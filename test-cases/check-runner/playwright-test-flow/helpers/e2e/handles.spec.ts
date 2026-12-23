@@ -94,6 +94,9 @@ import {
   unknown_page,
   unknown_pages,
   unknown_parentFrame,
+  page_exposeBinding,
+  context_exposeBinding,
+  unknown_element,
 } from '../helpers/handles';
 
 test('Page.locator', async ({ page }) => {
@@ -470,4 +473,16 @@ test('pages() on an untracked value', async ({ page, browser }) => {
 
 test('parentFrame() on an untracked value', async ({ page, browser }) => {
   await unknown_parentFrame(page, browser);
+});
+
+test('Page.exposeBinding', async ({ page }) => {
+  await page_exposeBinding(page);
+});
+
+test('BrowserContext.exposeBinding', async ({ page }) => {
+  await context_exposeBinding(page);
+});
+
+test('element() on an untracked value', async ({ page, browser }) => {
+  await unknown_element(page, browser);
 });

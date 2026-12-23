@@ -459,3 +459,16 @@ export async function unknown_parentFrame(page, other) {
   const reached = await other.parentFrame();
   await reached.goto('/x?x=1');
 }
+
+export async function page_exposeBinding(page) {
+  await page.exposeBinding('a', visit);
+}
+
+export async function context_exposeBinding(page) {
+  await page.context().exposeBinding('a', visit);
+}
+
+export async function unknown_element(page, other) {
+  const reached = await other.element();
+  await reached.goto('/x?x=1');
+}

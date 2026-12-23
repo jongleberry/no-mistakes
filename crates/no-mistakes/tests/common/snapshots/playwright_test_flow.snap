@@ -1595,237 +1595,252 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 283: the helper takes a page, frame, or locator the check does not track at the statement on line 284, in the call to `page_event_frameattached`"
+          "message": "test on line 286: the helper takes a page, frame, or locator the check does not track at the statement on line 287, in the call to `page_event_frameattached`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 287: the helper takes a page, frame, or locator the check does not track at the statement on line 288, in the call to `page_event_framedetached`"
+          "message": "test on line 290: the helper takes a page, frame, or locator the check does not track at the statement on line 291, in the call to `page_event_framedetached`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 291: the helper takes a page, frame, or locator the check does not track at the statement on line 292, in the call to `page_event_framenavigated`"
+          "message": "test on line 294: the helper takes a page, frame, or locator the check does not track at the statement on line 295, in the call to `page_event_framenavigated`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 295: the helper takes a page, frame, or locator the check does not track at the statement on line 296, in the call to `page_one_match`"
+          "message": "test on line 298: the helper takes a page, frame, or locator the check does not track at the statement on line 299, in the call to `page_one_match`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 299: the helper takes a page, frame, or locator the check does not track at the statement on line 300, in the call to `page_all_matches`"
+          "message": "test on line 302: the helper takes a page, frame, or locator the check does not track at the statement on line 303, in the call to `page_all_matches`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 303: the helper takes a page, frame, or locator the check does not track at the statement on line 304, in the call to `page_addScriptTag`"
+          "message": "test on line 306: the helper takes a page, frame, or locator the check does not track at the statement on line 307, in the call to `page_addScriptTag`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 307: the helper takes a page, frame, or locator the check does not track at the statement on line 308, in the call to `page_addStyleTag`"
+          "message": "test on line 310: the helper takes a page, frame, or locator the check does not track at the statement on line 311, in the call to `page_addStyleTag`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 311: the helper takes a page, frame, or locator the check does not track at the statement on line 312, in the call to `page_frame`"
+          "message": "test on line 314: the helper takes a page, frame, or locator the check does not track at the statement on line 315, in the call to `page_frame`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 315: the helper takes a page, frame, or locator the check does not track at the statement on line 316, in the call to `page_frames`"
+          "message": "test on line 318: the helper takes a page, frame, or locator the check does not track at the statement on line 319, in the call to `page_frames`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 319: the helper takes a page, frame, or locator the check does not track at the statement on line 320, in the call to `page_getByRef`"
+          "message": "test on line 322: the helper takes a page, frame, or locator the check does not track at the statement on line 323, in the call to `page_getByRef`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 323: the helper takes a page, frame, or locator the check does not track at the statement on line 324, in the call to `page_mainFrame`"
+          "message": "test on line 326: the helper takes a page, frame, or locator the check does not track at the statement on line 327, in the call to `page_mainFrame`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 327: the helper takes a page, frame, or locator the check does not track at the statement on line 328, in the call to `page_opener`"
+          "message": "test on line 330: the helper takes a page, frame, or locator the check does not track at the statement on line 331, in the call to `page_opener`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 331: the helper takes a page, frame, or locator the check does not track at the statement on line 332, in the call to `page_pickLocator`"
+          "message": "test on line 334: the helper takes a page, frame, or locator the check does not track at the statement on line 335, in the call to `page_pickLocator`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 335: the helper takes a page, frame, or locator the check does not track at the statement on line 336, in the call to `page_waitForSelector`"
+          "message": "test on line 338: the helper takes a page, frame, or locator the check does not track at the statement on line 339, in the call to `page_waitForSelector`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 339: the helper takes a page, frame, or locator the check does not track at the statement on line 340, in the call to `page_addLocatorHandler`"
+          "message": "test on line 342: the helper takes a page, frame, or locator the check does not track at the statement on line 343, in the call to `page_addLocatorHandler`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 343: the helper takes a page, frame, or locator the check does not track at the statement on line 344, in the call to `page_on`"
+          "message": "test on line 346: the helper takes a page, frame, or locator the check does not track at the statement on line 347, in the call to `page_on`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 347: the helper takes a page, frame, or locator the check does not track at the statement on line 348, in the call to `context_on`"
+          "message": "test on line 350: the helper takes a page, frame, or locator the check does not track at the statement on line 351, in the call to `context_on`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 351: the helper takes a page, frame, or locator the check does not track at the statement on line 352, in the call to `page_once`"
+          "message": "test on line 354: the helper takes a page, frame, or locator the check does not track at the statement on line 355, in the call to `page_once`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 355: the helper takes a page, frame, or locator the check does not track at the statement on line 356, in the call to `context_once`"
+          "message": "test on line 358: the helper takes a page, frame, or locator the check does not track at the statement on line 359, in the call to `context_once`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 359: the helper takes a page, frame, or locator the check does not track at the statement on line 360, in the call to `page_addListener`"
+          "message": "test on line 362: the helper takes a page, frame, or locator the check does not track at the statement on line 363, in the call to `page_addListener`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 363: the helper takes a page, frame, or locator the check does not track at the statement on line 364, in the call to `context_addListener`"
+          "message": "test on line 366: the helper takes a page, frame, or locator the check does not track at the statement on line 367, in the call to `context_addListener`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 367: the helper takes a page, frame, or locator the check does not track at the statement on line 368, in the call to `page_prependListener`"
+          "message": "test on line 370: the helper takes a page, frame, or locator the check does not track at the statement on line 371, in the call to `page_prependListener`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 371: the helper takes a page, frame, or locator the check does not track at the statement on line 372, in the call to `context_prependListener`"
+          "message": "test on line 374: the helper takes a page, frame, or locator the check does not track at the statement on line 375, in the call to `context_prependListener`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 375: the helper has a statement the check cannot follow at the statement on line 376, in the call to `page_listener_arrow`"
+          "message": "test on line 378: the helper has a statement the check cannot follow at the statement on line 379, in the call to `page_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 379: the helper has a statement the check cannot follow at the statement on line 380, in the call to `context_listener_arrow`"
+          "message": "test on line 382: the helper has a statement the check cannot follow at the statement on line 383, in the call to `context_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 387: the helper takes a page, frame, or locator the check does not track at the statement on line 388, in the call to `context_pages`"
+          "message": "test on line 390: the helper takes a page, frame, or locator the check does not track at the statement on line 391, in the call to `context_pages`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 391: the helper takes a page, frame, or locator the check does not track at the statement on line 392, in the call to `context_backgroundPages`"
+          "message": "test on line 394: the helper takes a page, frame, or locator the check does not track at the statement on line 395, in the call to `context_backgroundPages`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 395: the helper takes a page, frame, or locator the check does not track at the statement on line 396, in the call to `context_browser`"
+          "message": "test on line 398: the helper takes a page, frame, or locator the check does not track at the statement on line 399, in the call to `context_browser`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 399: the helper takes a page, frame, or locator the check does not track at the statement on line 400, in the call to `context_waitForEvent`"
+          "message": "test on line 402: the helper takes a page, frame, or locator the check does not track at the statement on line 403, in the call to `context_waitForEvent`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 403: the helper takes a page, frame, or locator the check does not track at the statement on line 404, in the call to `locator_all`"
+          "message": "test on line 406: the helper takes a page, frame, or locator the check does not track at the statement on line 407, in the call to `locator_all`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 407: the helper takes a page, frame, or locator the check does not track at the statement on line 408, in the call to `locator_elementHandle`"
+          "message": "test on line 410: the helper takes a page, frame, or locator the check does not track at the statement on line 411, in the call to `locator_elementHandle`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 411: the helper takes a page, frame, or locator the check does not track at the statement on line 412, in the call to `locator_elementHandles`"
+          "message": "test on line 414: the helper takes a page, frame, or locator the check does not track at the statement on line 415, in the call to `locator_elementHandles`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 415: the helper takes a page, frame, or locator the check does not track at the statement on line 416, in the call to `locator_normalize`"
+          "message": "test on line 418: the helper takes a page, frame, or locator the check does not track at the statement on line 419, in the call to `locator_normalize`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 419: the helper takes a page, frame, or locator the check does not track at the statement on line 420, in the call to `locator_visible`"
+          "message": "test on line 422: the helper takes a page, frame, or locator the check does not track at the statement on line 423, in the call to `locator_visible`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 423: the helper takes a page, frame, or locator the check does not track at the statement on line 424, in the call to `locator_within`"
+          "message": "test on line 426: the helper takes a page, frame, or locator the check does not track at the statement on line 427, in the call to `locator_within`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 427: the helper takes a page, frame, or locator the check does not track at the statement on line 428, in the call to `unknown_childFrames`"
+          "message": "test on line 430: the helper takes a page, frame, or locator the check does not track at the statement on line 431, in the call to `unknown_childFrames`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 431: the helper takes a page, frame, or locator the check does not track at the statement on line 432, in the call to `unknown_contentFrame`"
+          "message": "test on line 434: the helper takes a page, frame, or locator the check does not track at the statement on line 435, in the call to `unknown_contentFrame`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 435: the helper takes a page, frame, or locator the check does not track at the statement on line 436, in the call to `unknown_contexts`"
+          "message": "test on line 438: the helper takes a page, frame, or locator the check does not track at the statement on line 439, in the call to `unknown_contexts`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 439: the helper takes a page, frame, or locator the check does not track at the statement on line 440, in the call to `unknown_frame`"
+          "message": "test on line 442: the helper takes a page, frame, or locator the check does not track at the statement on line 443, in the call to `unknown_frame`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 443: the helper takes a page, frame, or locator the check does not track at the statement on line 444, in the call to `unknown_frames`"
+          "message": "test on line 446: the helper takes a page, frame, or locator the check does not track at the statement on line 447, in the call to `unknown_frames`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 447: the helper takes a page, frame, or locator the check does not track at the statement on line 448, in the call to `unknown_newContext`"
+          "message": "test on line 450: the helper takes a page, frame, or locator the check does not track at the statement on line 451, in the call to `unknown_newContext`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 451: the helper takes a page, frame, or locator the check does not track at the statement on line 452, in the call to `unknown_newPage`"
+          "message": "test on line 454: the helper takes a page, frame, or locator the check does not track at the statement on line 455, in the call to `unknown_newPage`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 455: the helper takes a page, frame, or locator the check does not track at the statement on line 456, in the call to `unknown_opener`"
+          "message": "test on line 458: the helper takes a page, frame, or locator the check does not track at the statement on line 459, in the call to `unknown_opener`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 459: the helper takes a page, frame, or locator the check does not track at the statement on line 460, in the call to `unknown_ownerFrame`"
+          "message": "test on line 462: the helper takes a page, frame, or locator the check does not track at the statement on line 463, in the call to `unknown_ownerFrame`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 463: the helper takes a page, frame, or locator the check does not track at the statement on line 464, in the call to `unknown_page`"
+          "message": "test on line 466: the helper takes a page, frame, or locator the check does not track at the statement on line 467, in the call to `unknown_page`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 467: the helper takes a page, frame, or locator the check does not track at the statement on line 468, in the call to `unknown_pages`"
+          "message": "test on line 470: the helper takes a page, frame, or locator the check does not track at the statement on line 471, in the call to `unknown_pages`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 471: the helper takes a page, frame, or locator the check does not track at the statement on line 472, in the call to `unknown_parentFrame`"
+          "message": "test on line 474: the helper takes a page, frame, or locator the check does not track at the statement on line 475, in the call to `unknown_parentFrame`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/handles.spec.ts",
+          "message": "test on line 478: the helper takes a page, frame, or locator the check does not track at the statement on line 479, in the call to `page_exposeBinding`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/handles.spec.ts",
+          "message": "test on line 482: the helper takes a page, frame, or locator the check does not track at the statement on line 483, in the call to `context_exposeBinding`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/handles.spec.ts",
+          "message": "test on line 486: the helper takes a page, frame, or locator the check does not track at the statement on line 487, in the call to `unknown_element`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -2246,990 +2261,990 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 100,
+          "line": 102,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('Page.locator', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/handles.spec.ts",
+          "line": 103,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_locator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_locator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 100,
+          "line": 103,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `page_locator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_locator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 103,
+          "line": 106,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.locator', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 104,
+          "line": 107,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_locator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_locator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 104,
+          "line": 107,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `locator_locator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_locator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 107,
+          "line": 110,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.locator', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 108,
+          "line": 111,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_locator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_locator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 108,
+          "line": 111,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `frame_locator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_locator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 111,
+          "line": 114,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.getByAltText', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 112,
+          "line": 115,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_getByAltText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByAltText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 112,
+          "line": 115,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `page_getByAltText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByAltText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 115,
+          "line": 118,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.getByAltText', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 116,
+          "line": 119,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_getByAltText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByAltText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 116,
+          "line": 119,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `locator_getByAltText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByAltText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 119,
+          "line": 122,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.getByAltText', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 120,
+          "line": 123,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_getByAltText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByAltText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 120,
+          "line": 123,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `frame_getByAltText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByAltText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 123,
+          "line": 126,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.getByLabel', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 124,
+          "line": 127,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_getByLabel`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByLabel(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 124,
+          "line": 127,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `page_getByLabel`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByLabel(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 127,
+          "line": 130,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.getByLabel', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 128,
+          "line": 131,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_getByLabel`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByLabel(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 128,
+          "line": 131,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `locator_getByLabel`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByLabel(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 131,
+          "line": 134,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.getByLabel', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 132,
+          "line": 135,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_getByLabel`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByLabel(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 132,
+          "line": 135,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `frame_getByLabel`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByLabel(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 135,
+          "line": 138,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.getByPlaceholder', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 136,
+          "line": 139,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_getByPlaceholder`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByPlaceholder(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 136,
+          "line": 139,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `page_getByPlaceholder`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByPlaceholder(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 139,
+          "line": 142,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.getByPlaceholder', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 140,
+          "line": 143,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_getByPlaceholder`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByPlaceholder(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 140,
+          "line": 143,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `locator_getByPlaceholder`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByPlaceholder(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 143,
+          "line": 146,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.getByPlaceholder', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 144,
+          "line": 147,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_getByPlaceholder`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByPlaceholder(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 144,
+          "line": 147,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `frame_getByPlaceholder`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByPlaceholder(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 147,
+          "line": 150,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.getByRole', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 148,
+          "line": 151,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_getByRole`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByRole(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 148,
+          "line": 151,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `page_getByRole`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByRole(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 151,
+          "line": 154,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.getByRole', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 152,
+          "line": 155,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_getByRole`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByRole(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 152,
+          "line": 155,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `locator_getByRole`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByRole(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 155,
+          "line": 158,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.getByRole', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 156,
+          "line": 159,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_getByRole`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByRole(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 156,
+          "line": 159,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `frame_getByRole`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByRole(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 159,
+          "line": 162,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.getByTestId', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 160,
+          "line": 163,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_getByTestId`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByTestId(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 160,
+          "line": 163,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `page_getByTestId`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByTestId(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 163,
+          "line": 166,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.getByTestId', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 164,
+          "line": 167,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_getByTestId`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByTestId(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 164,
+          "line": 167,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `locator_getByTestId`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByTestId(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 167,
+          "line": 170,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.getByTestId', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 168,
+          "line": 171,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_getByTestId`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByTestId(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 168,
+          "line": 171,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `frame_getByTestId`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByTestId(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 171,
+          "line": 174,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.getByText', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 172,
+          "line": 175,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_getByText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 172,
+          "line": 175,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `page_getByText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 175,
+          "line": 178,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.getByText', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 176,
+          "line": 179,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_getByText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 176,
+          "line": 179,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `locator_getByText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 179,
+          "line": 182,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.getByText', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 180,
+          "line": 183,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_getByText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 180,
+          "line": 183,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `frame_getByText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 183,
+          "line": 186,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.getByTitle', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 184,
+          "line": 187,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_getByTitle`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByTitle(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 184,
+          "line": 187,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `page_getByTitle`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByTitle(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 187,
+          "line": 190,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.getByTitle', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 188,
+          "line": 191,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_getByTitle`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByTitle(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 188,
+          "line": 191,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `locator_getByTitle`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByTitle(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 191,
+          "line": 194,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.getByTitle', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 192,
+          "line": 195,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_getByTitle`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByTitle(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 192,
+          "line": 195,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `frame_getByTitle`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByTitle(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 195,
+          "line": 198,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.frameLocator', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 196,
+          "line": 199,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_frameLocator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_frameLocator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 196,
+          "line": 199,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `page_frameLocator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_frameLocator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 199,
+          "line": 202,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.frameLocator', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 200,
+          "line": 203,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_frameLocator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_frameLocator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 200,
+          "line": 203,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `locator_frameLocator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_frameLocator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 203,
+          "line": 206,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.frameLocator', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 204,
+          "line": 207,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_frameLocator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_frameLocator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 204,
+          "line": 207,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `frame_frameLocator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_frameLocator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 207,
+          "line": 210,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.first', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 208,
+          "line": 211,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_first`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_first(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 208,
+          "line": 211,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `locator_first`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_first(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 211,
+          "line": 214,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.first', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 212,
+          "line": 215,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_first`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_first(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 212,
+          "line": 215,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `frame_first`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_first(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 215,
+          "line": 218,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.last', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 216,
+          "line": 219,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_last`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_last(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 216,
+          "line": 219,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `locator_last`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_last(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 219,
+          "line": 222,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.last', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 220,
+          "line": 223,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_last`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_last(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 220,
+          "line": 223,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `frame_last`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_last(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 223,
+          "line": 226,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.nth', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 224,
+          "line": 227,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_nth`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_nth(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 224,
+          "line": 227,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `locator_nth`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_nth(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 227,
+          "line": 230,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.nth', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 228,
+          "line": 231,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_nth`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_nth(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 228,
+          "line": 231,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `frame_nth`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_nth(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 231,
+          "line": 234,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.owner', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 232,
+          "line": 235,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_owner`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_owner(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 232,
+          "line": 235,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `frame_owner`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_owner(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 235,
+          "line": 238,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.filter', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 236,
+          "line": 239,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_filter`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_filter(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 236,
+          "line": 239,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `locator_filter`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_filter(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 239,
+          "line": 242,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.describe', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 240,
+          "line": 243,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_describe`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_describe(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 240,
+          "line": 243,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `locator_describe`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_describe(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 243,
+          "line": 246,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.and', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 244,
+          "line": 247,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_and`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_and(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 244,
+          "line": 247,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `locator_and`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_and(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 247,
+          "line": 250,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.or', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 248,
+          "line": 251,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_or`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_or(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 248,
+          "line": 251,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `locator_or`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_or(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 251,
+          "line": 254,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.contentFrame', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 252,
+          "line": 255,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_contentFrame`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_contentFrame(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 252,
+          "line": 255,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `locator_contentFrame`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_contentFrame(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 255,
+          "line": 258,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.page', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 256,
+          "line": 259,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_page`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_page(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 256,
+          "line": 259,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `locator_page`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_page(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 259,
+          "line": 262,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.context', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 260,
+          "line": 263,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_context`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_context(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 260,
+          "line": 263,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `page_context`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_context(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 263,
+          "line": 266,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.waitForEvent popup', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 264,
+          "line": 267,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_popup`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_popup(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 264,
+          "line": 267,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `page_popup`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_popup(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 267,
+          "line": 270,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.waitForEvent close', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 268,
+          "line": 271,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_event_close`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_event_close(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 268,
+          "line": 271,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `page_event_close`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_event_close(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 271,
+          "line": 274,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.waitForEvent crash', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 272,
+          "line": 275,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_event_crash`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_event_crash(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 272,
+          "line": 275,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `page_event_crash`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_event_crash(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 275,
+          "line": 278,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.waitForEvent domcontentloaded', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 276,
+          "line": 279,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_event_domcontentloaded`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_event_domcontentloaded(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 276,
+          "line": 279,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `page_event_domcontentloaded`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_event_domcontentloaded(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 279,
+          "line": 282,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.waitForEvent load', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 280,
+          "line": 283,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_event_load`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_event_load(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 280,
+          "line": 283,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `page_event_load`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_event_load(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 383,
+          "line": 386,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('BrowserContext.newPage', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 384,
+          "line": 387,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `context_newPage`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await context_newPage(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 384,
+          "line": 387,
           "message": "Navigation target `/x?x=1` matches disallowed pattern `/?`. Navigated by helper `context_newPage`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await context_newPage(page);"
-        },
-        {
-          "file": "e2e/handles.spec.ts",
-          "line": 99,
-          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
-          "rule": "playwright-test-flow",
-          "sourceLine": "test('Page.locator', async ({ page }) => {"
         },
         {
           "file": "e2e/handoff.spec.ts",
@@ -3494,237 +3509,252 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 283: the helper takes a page, frame, or locator the check does not track at the statement on line 284, in the call to `page_event_frameattached`"
+          "message": "test on line 286: the helper takes a page, frame, or locator the check does not track at the statement on line 287, in the call to `page_event_frameattached`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 287: the helper takes a page, frame, or locator the check does not track at the statement on line 288, in the call to `page_event_framedetached`"
+          "message": "test on line 290: the helper takes a page, frame, or locator the check does not track at the statement on line 291, in the call to `page_event_framedetached`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 291: the helper takes a page, frame, or locator the check does not track at the statement on line 292, in the call to `page_event_framenavigated`"
+          "message": "test on line 294: the helper takes a page, frame, or locator the check does not track at the statement on line 295, in the call to `page_event_framenavigated`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 295: the helper takes a page, frame, or locator the check does not track at the statement on line 296, in the call to `page_one_match`"
+          "message": "test on line 298: the helper takes a page, frame, or locator the check does not track at the statement on line 299, in the call to `page_one_match`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 299: the helper takes a page, frame, or locator the check does not track at the statement on line 300, in the call to `page_all_matches`"
+          "message": "test on line 302: the helper takes a page, frame, or locator the check does not track at the statement on line 303, in the call to `page_all_matches`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 303: the helper takes a page, frame, or locator the check does not track at the statement on line 304, in the call to `page_addScriptTag`"
+          "message": "test on line 306: the helper takes a page, frame, or locator the check does not track at the statement on line 307, in the call to `page_addScriptTag`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 307: the helper takes a page, frame, or locator the check does not track at the statement on line 308, in the call to `page_addStyleTag`"
+          "message": "test on line 310: the helper takes a page, frame, or locator the check does not track at the statement on line 311, in the call to `page_addStyleTag`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 311: the helper takes a page, frame, or locator the check does not track at the statement on line 312, in the call to `page_frame`"
+          "message": "test on line 314: the helper takes a page, frame, or locator the check does not track at the statement on line 315, in the call to `page_frame`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 315: the helper takes a page, frame, or locator the check does not track at the statement on line 316, in the call to `page_frames`"
+          "message": "test on line 318: the helper takes a page, frame, or locator the check does not track at the statement on line 319, in the call to `page_frames`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 319: the helper takes a page, frame, or locator the check does not track at the statement on line 320, in the call to `page_getByRef`"
+          "message": "test on line 322: the helper takes a page, frame, or locator the check does not track at the statement on line 323, in the call to `page_getByRef`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 323: the helper takes a page, frame, or locator the check does not track at the statement on line 324, in the call to `page_mainFrame`"
+          "message": "test on line 326: the helper takes a page, frame, or locator the check does not track at the statement on line 327, in the call to `page_mainFrame`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 327: the helper takes a page, frame, or locator the check does not track at the statement on line 328, in the call to `page_opener`"
+          "message": "test on line 330: the helper takes a page, frame, or locator the check does not track at the statement on line 331, in the call to `page_opener`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 331: the helper takes a page, frame, or locator the check does not track at the statement on line 332, in the call to `page_pickLocator`"
+          "message": "test on line 334: the helper takes a page, frame, or locator the check does not track at the statement on line 335, in the call to `page_pickLocator`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 335: the helper takes a page, frame, or locator the check does not track at the statement on line 336, in the call to `page_waitForSelector`"
+          "message": "test on line 338: the helper takes a page, frame, or locator the check does not track at the statement on line 339, in the call to `page_waitForSelector`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 339: the helper takes a page, frame, or locator the check does not track at the statement on line 340, in the call to `page_addLocatorHandler`"
+          "message": "test on line 342: the helper takes a page, frame, or locator the check does not track at the statement on line 343, in the call to `page_addLocatorHandler`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 343: the helper takes a page, frame, or locator the check does not track at the statement on line 344, in the call to `page_on`"
+          "message": "test on line 346: the helper takes a page, frame, or locator the check does not track at the statement on line 347, in the call to `page_on`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 347: the helper takes a page, frame, or locator the check does not track at the statement on line 348, in the call to `context_on`"
+          "message": "test on line 350: the helper takes a page, frame, or locator the check does not track at the statement on line 351, in the call to `context_on`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 351: the helper takes a page, frame, or locator the check does not track at the statement on line 352, in the call to `page_once`"
+          "message": "test on line 354: the helper takes a page, frame, or locator the check does not track at the statement on line 355, in the call to `page_once`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 355: the helper takes a page, frame, or locator the check does not track at the statement on line 356, in the call to `context_once`"
+          "message": "test on line 358: the helper takes a page, frame, or locator the check does not track at the statement on line 359, in the call to `context_once`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 359: the helper takes a page, frame, or locator the check does not track at the statement on line 360, in the call to `page_addListener`"
+          "message": "test on line 362: the helper takes a page, frame, or locator the check does not track at the statement on line 363, in the call to `page_addListener`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 363: the helper takes a page, frame, or locator the check does not track at the statement on line 364, in the call to `context_addListener`"
+          "message": "test on line 366: the helper takes a page, frame, or locator the check does not track at the statement on line 367, in the call to `context_addListener`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 367: the helper takes a page, frame, or locator the check does not track at the statement on line 368, in the call to `page_prependListener`"
+          "message": "test on line 370: the helper takes a page, frame, or locator the check does not track at the statement on line 371, in the call to `page_prependListener`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 371: the helper takes a page, frame, or locator the check does not track at the statement on line 372, in the call to `context_prependListener`"
+          "message": "test on line 374: the helper takes a page, frame, or locator the check does not track at the statement on line 375, in the call to `context_prependListener`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 375: the helper has a statement the check cannot follow at the statement on line 376, in the call to `page_listener_arrow`"
+          "message": "test on line 378: the helper has a statement the check cannot follow at the statement on line 379, in the call to `page_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 379: the helper has a statement the check cannot follow at the statement on line 380, in the call to `context_listener_arrow`"
+          "message": "test on line 382: the helper has a statement the check cannot follow at the statement on line 383, in the call to `context_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 387: the helper takes a page, frame, or locator the check does not track at the statement on line 388, in the call to `context_pages`"
+          "message": "test on line 390: the helper takes a page, frame, or locator the check does not track at the statement on line 391, in the call to `context_pages`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 391: the helper takes a page, frame, or locator the check does not track at the statement on line 392, in the call to `context_backgroundPages`"
+          "message": "test on line 394: the helper takes a page, frame, or locator the check does not track at the statement on line 395, in the call to `context_backgroundPages`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 395: the helper takes a page, frame, or locator the check does not track at the statement on line 396, in the call to `context_browser`"
+          "message": "test on line 398: the helper takes a page, frame, or locator the check does not track at the statement on line 399, in the call to `context_browser`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 399: the helper takes a page, frame, or locator the check does not track at the statement on line 400, in the call to `context_waitForEvent`"
+          "message": "test on line 402: the helper takes a page, frame, or locator the check does not track at the statement on line 403, in the call to `context_waitForEvent`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 403: the helper takes a page, frame, or locator the check does not track at the statement on line 404, in the call to `locator_all`"
+          "message": "test on line 406: the helper takes a page, frame, or locator the check does not track at the statement on line 407, in the call to `locator_all`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 407: the helper takes a page, frame, or locator the check does not track at the statement on line 408, in the call to `locator_elementHandle`"
+          "message": "test on line 410: the helper takes a page, frame, or locator the check does not track at the statement on line 411, in the call to `locator_elementHandle`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 411: the helper takes a page, frame, or locator the check does not track at the statement on line 412, in the call to `locator_elementHandles`"
+          "message": "test on line 414: the helper takes a page, frame, or locator the check does not track at the statement on line 415, in the call to `locator_elementHandles`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 415: the helper takes a page, frame, or locator the check does not track at the statement on line 416, in the call to `locator_normalize`"
+          "message": "test on line 418: the helper takes a page, frame, or locator the check does not track at the statement on line 419, in the call to `locator_normalize`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 419: the helper takes a page, frame, or locator the check does not track at the statement on line 420, in the call to `locator_visible`"
+          "message": "test on line 422: the helper takes a page, frame, or locator the check does not track at the statement on line 423, in the call to `locator_visible`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 423: the helper takes a page, frame, or locator the check does not track at the statement on line 424, in the call to `locator_within`"
+          "message": "test on line 426: the helper takes a page, frame, or locator the check does not track at the statement on line 427, in the call to `locator_within`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 427: the helper takes a page, frame, or locator the check does not track at the statement on line 428, in the call to `unknown_childFrames`"
+          "message": "test on line 430: the helper takes a page, frame, or locator the check does not track at the statement on line 431, in the call to `unknown_childFrames`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 431: the helper takes a page, frame, or locator the check does not track at the statement on line 432, in the call to `unknown_contentFrame`"
+          "message": "test on line 434: the helper takes a page, frame, or locator the check does not track at the statement on line 435, in the call to `unknown_contentFrame`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 435: the helper takes a page, frame, or locator the check does not track at the statement on line 436, in the call to `unknown_contexts`"
+          "message": "test on line 438: the helper takes a page, frame, or locator the check does not track at the statement on line 439, in the call to `unknown_contexts`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 439: the helper takes a page, frame, or locator the check does not track at the statement on line 440, in the call to `unknown_frame`"
+          "message": "test on line 442: the helper takes a page, frame, or locator the check does not track at the statement on line 443, in the call to `unknown_frame`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 443: the helper takes a page, frame, or locator the check does not track at the statement on line 444, in the call to `unknown_frames`"
+          "message": "test on line 446: the helper takes a page, frame, or locator the check does not track at the statement on line 447, in the call to `unknown_frames`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 447: the helper takes a page, frame, or locator the check does not track at the statement on line 448, in the call to `unknown_newContext`"
+          "message": "test on line 450: the helper takes a page, frame, or locator the check does not track at the statement on line 451, in the call to `unknown_newContext`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 451: the helper takes a page, frame, or locator the check does not track at the statement on line 452, in the call to `unknown_newPage`"
+          "message": "test on line 454: the helper takes a page, frame, or locator the check does not track at the statement on line 455, in the call to `unknown_newPage`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 455: the helper takes a page, frame, or locator the check does not track at the statement on line 456, in the call to `unknown_opener`"
+          "message": "test on line 458: the helper takes a page, frame, or locator the check does not track at the statement on line 459, in the call to `unknown_opener`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 459: the helper takes a page, frame, or locator the check does not track at the statement on line 460, in the call to `unknown_ownerFrame`"
+          "message": "test on line 462: the helper takes a page, frame, or locator the check does not track at the statement on line 463, in the call to `unknown_ownerFrame`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 463: the helper takes a page, frame, or locator the check does not track at the statement on line 464, in the call to `unknown_page`"
+          "message": "test on line 466: the helper takes a page, frame, or locator the check does not track at the statement on line 467, in the call to `unknown_page`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 467: the helper takes a page, frame, or locator the check does not track at the statement on line 468, in the call to `unknown_pages`"
+          "message": "test on line 470: the helper takes a page, frame, or locator the check does not track at the statement on line 471, in the call to `unknown_pages`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 471: the helper takes a page, frame, or locator the check does not track at the statement on line 472, in the call to `unknown_parentFrame`"
+          "message": "test on line 474: the helper takes a page, frame, or locator the check does not track at the statement on line 475, in the call to `unknown_parentFrame`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/handles.spec.ts",
+          "message": "test on line 478: the helper takes a page, frame, or locator the check does not track at the statement on line 479, in the call to `page_exposeBinding`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/handles.spec.ts",
+          "message": "test on line 482: the helper takes a page, frame, or locator the check does not track at the statement on line 483, in the call to `context_exposeBinding`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/handles.spec.ts",
+          "message": "test on line 486: the helper takes a page, frame, or locator the check does not track at the statement on line 487, in the call to `unknown_element`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -3975,661 +4005,661 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 100,
+          "line": 102,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('Page.locator', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/handles.spec.ts",
+          "line": 103,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_locator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_locator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 103,
+          "line": 106,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.locator', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 104,
+          "line": 107,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_locator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_locator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 107,
+          "line": 110,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.locator', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 108,
+          "line": 111,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_locator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_locator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 111,
+          "line": 114,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.getByAltText', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 112,
+          "line": 115,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_getByAltText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByAltText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 115,
+          "line": 118,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.getByAltText', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 116,
+          "line": 119,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_getByAltText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByAltText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 119,
+          "line": 122,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.getByAltText', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 120,
+          "line": 123,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_getByAltText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByAltText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 123,
+          "line": 126,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.getByLabel', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 124,
+          "line": 127,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_getByLabel`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByLabel(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 127,
+          "line": 130,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.getByLabel', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 128,
+          "line": 131,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_getByLabel`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByLabel(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 131,
+          "line": 134,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.getByLabel', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 132,
+          "line": 135,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_getByLabel`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByLabel(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 135,
+          "line": 138,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.getByPlaceholder', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 136,
+          "line": 139,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_getByPlaceholder`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByPlaceholder(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 139,
+          "line": 142,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.getByPlaceholder', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 140,
+          "line": 143,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_getByPlaceholder`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByPlaceholder(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 143,
+          "line": 146,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.getByPlaceholder', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 144,
+          "line": 147,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_getByPlaceholder`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByPlaceholder(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 147,
+          "line": 150,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.getByRole', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 148,
+          "line": 151,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_getByRole`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByRole(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 151,
+          "line": 154,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.getByRole', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 152,
+          "line": 155,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_getByRole`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByRole(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 155,
+          "line": 158,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.getByRole', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 156,
+          "line": 159,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_getByRole`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByRole(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 159,
+          "line": 162,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.getByTestId', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 160,
+          "line": 163,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_getByTestId`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByTestId(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 163,
+          "line": 166,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.getByTestId', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 164,
+          "line": 167,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_getByTestId`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByTestId(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 167,
+          "line": 170,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.getByTestId', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 168,
+          "line": 171,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_getByTestId`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByTestId(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 171,
+          "line": 174,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.getByText', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 172,
+          "line": 175,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_getByText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 175,
+          "line": 178,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.getByText', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 176,
+          "line": 179,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_getByText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 179,
+          "line": 182,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.getByText', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 180,
+          "line": 183,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_getByText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 183,
+          "line": 186,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.getByTitle', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 184,
+          "line": 187,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_getByTitle`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByTitle(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 187,
+          "line": 190,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.getByTitle', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 188,
+          "line": 191,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_getByTitle`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByTitle(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 191,
+          "line": 194,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.getByTitle', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 192,
+          "line": 195,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_getByTitle`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByTitle(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 195,
+          "line": 198,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.frameLocator', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 196,
+          "line": 199,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_frameLocator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_frameLocator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 199,
+          "line": 202,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.frameLocator', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 200,
+          "line": 203,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_frameLocator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_frameLocator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 203,
+          "line": 206,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.frameLocator', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 204,
+          "line": 207,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_frameLocator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_frameLocator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 207,
+          "line": 210,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.first', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 208,
+          "line": 211,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_first`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_first(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 211,
+          "line": 214,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.first', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 212,
+          "line": 215,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_first`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_first(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 215,
+          "line": 218,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.last', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 216,
+          "line": 219,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_last`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_last(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 219,
+          "line": 222,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.last', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 220,
+          "line": 223,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_last`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_last(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 223,
+          "line": 226,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.nth', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 224,
+          "line": 227,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_nth`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_nth(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 227,
+          "line": 230,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.nth', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 228,
+          "line": 231,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_nth`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_nth(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 231,
+          "line": 234,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.owner', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 232,
+          "line": 235,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_owner`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_owner(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 235,
+          "line": 238,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.filter', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 236,
+          "line": 239,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_filter`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_filter(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 239,
+          "line": 242,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.describe', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 240,
+          "line": 243,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_describe`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_describe(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 243,
+          "line": 246,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.and', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 244,
+          "line": 247,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_and`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_and(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 247,
+          "line": 250,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.or', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 248,
+          "line": 251,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_or`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_or(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 251,
+          "line": 254,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.contentFrame', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 252,
+          "line": 255,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_contentFrame`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_contentFrame(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 255,
+          "line": 258,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.page', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 256,
+          "line": 259,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_page`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_page(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 259,
+          "line": 262,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.context', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 260,
+          "line": 263,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_context`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_context(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 263,
+          "line": 266,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.waitForEvent popup', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 264,
+          "line": 267,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_popup`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_popup(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 267,
+          "line": 270,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.waitForEvent close', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 268,
+          "line": 271,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_event_close`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_event_close(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 271,
+          "line": 274,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.waitForEvent crash', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 272,
+          "line": 275,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_event_crash`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_event_crash(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 275,
+          "line": 278,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.waitForEvent domcontentloaded', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 276,
+          "line": 279,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_event_domcontentloaded`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_event_domcontentloaded(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 279,
+          "line": 282,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.waitForEvent load', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 280,
+          "line": 283,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_event_load`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_event_load(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 383,
+          "line": 386,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('BrowserContext.newPage', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 384,
+          "line": 387,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `context_newPage`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await context_newPage(page);"
-        },
-        {
-          "file": "e2e/handles.spec.ts",
-          "line": 99,
-          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
-          "rule": "playwright-test-flow",
-          "sourceLine": "test('Page.locator', async ({ page }) => {"
         },
         {
           "file": "e2e/locator-page.spec.ts",
@@ -4772,237 +4802,252 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 283: the helper takes a page, frame, or locator the check does not track at the statement on line 284, in the call to `page_event_frameattached`"
+          "message": "test on line 286: the helper takes a page, frame, or locator the check does not track at the statement on line 287, in the call to `page_event_frameattached`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 287: the helper takes a page, frame, or locator the check does not track at the statement on line 288, in the call to `page_event_framedetached`"
+          "message": "test on line 290: the helper takes a page, frame, or locator the check does not track at the statement on line 291, in the call to `page_event_framedetached`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 291: the helper takes a page, frame, or locator the check does not track at the statement on line 292, in the call to `page_event_framenavigated`"
+          "message": "test on line 294: the helper takes a page, frame, or locator the check does not track at the statement on line 295, in the call to `page_event_framenavigated`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 295: the helper takes a page, frame, or locator the check does not track at the statement on line 296, in the call to `page_one_match`"
+          "message": "test on line 298: the helper takes a page, frame, or locator the check does not track at the statement on line 299, in the call to `page_one_match`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 299: the helper takes a page, frame, or locator the check does not track at the statement on line 300, in the call to `page_all_matches`"
+          "message": "test on line 302: the helper takes a page, frame, or locator the check does not track at the statement on line 303, in the call to `page_all_matches`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 303: the helper takes a page, frame, or locator the check does not track at the statement on line 304, in the call to `page_addScriptTag`"
+          "message": "test on line 306: the helper takes a page, frame, or locator the check does not track at the statement on line 307, in the call to `page_addScriptTag`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 307: the helper takes a page, frame, or locator the check does not track at the statement on line 308, in the call to `page_addStyleTag`"
+          "message": "test on line 310: the helper takes a page, frame, or locator the check does not track at the statement on line 311, in the call to `page_addStyleTag`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 311: the helper takes a page, frame, or locator the check does not track at the statement on line 312, in the call to `page_frame`"
+          "message": "test on line 314: the helper takes a page, frame, or locator the check does not track at the statement on line 315, in the call to `page_frame`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 315: the helper takes a page, frame, or locator the check does not track at the statement on line 316, in the call to `page_frames`"
+          "message": "test on line 318: the helper takes a page, frame, or locator the check does not track at the statement on line 319, in the call to `page_frames`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 319: the helper takes a page, frame, or locator the check does not track at the statement on line 320, in the call to `page_getByRef`"
+          "message": "test on line 322: the helper takes a page, frame, or locator the check does not track at the statement on line 323, in the call to `page_getByRef`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 323: the helper takes a page, frame, or locator the check does not track at the statement on line 324, in the call to `page_mainFrame`"
+          "message": "test on line 326: the helper takes a page, frame, or locator the check does not track at the statement on line 327, in the call to `page_mainFrame`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 327: the helper takes a page, frame, or locator the check does not track at the statement on line 328, in the call to `page_opener`"
+          "message": "test on line 330: the helper takes a page, frame, or locator the check does not track at the statement on line 331, in the call to `page_opener`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 331: the helper takes a page, frame, or locator the check does not track at the statement on line 332, in the call to `page_pickLocator`"
+          "message": "test on line 334: the helper takes a page, frame, or locator the check does not track at the statement on line 335, in the call to `page_pickLocator`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 335: the helper takes a page, frame, or locator the check does not track at the statement on line 336, in the call to `page_waitForSelector`"
+          "message": "test on line 338: the helper takes a page, frame, or locator the check does not track at the statement on line 339, in the call to `page_waitForSelector`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 339: the helper takes a page, frame, or locator the check does not track at the statement on line 340, in the call to `page_addLocatorHandler`"
+          "message": "test on line 342: the helper takes a page, frame, or locator the check does not track at the statement on line 343, in the call to `page_addLocatorHandler`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 343: the helper takes a page, frame, or locator the check does not track at the statement on line 344, in the call to `page_on`"
+          "message": "test on line 346: the helper takes a page, frame, or locator the check does not track at the statement on line 347, in the call to `page_on`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 347: the helper takes a page, frame, or locator the check does not track at the statement on line 348, in the call to `context_on`"
+          "message": "test on line 350: the helper takes a page, frame, or locator the check does not track at the statement on line 351, in the call to `context_on`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 351: the helper takes a page, frame, or locator the check does not track at the statement on line 352, in the call to `page_once`"
+          "message": "test on line 354: the helper takes a page, frame, or locator the check does not track at the statement on line 355, in the call to `page_once`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 355: the helper takes a page, frame, or locator the check does not track at the statement on line 356, in the call to `context_once`"
+          "message": "test on line 358: the helper takes a page, frame, or locator the check does not track at the statement on line 359, in the call to `context_once`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 359: the helper takes a page, frame, or locator the check does not track at the statement on line 360, in the call to `page_addListener`"
+          "message": "test on line 362: the helper takes a page, frame, or locator the check does not track at the statement on line 363, in the call to `page_addListener`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 363: the helper takes a page, frame, or locator the check does not track at the statement on line 364, in the call to `context_addListener`"
+          "message": "test on line 366: the helper takes a page, frame, or locator the check does not track at the statement on line 367, in the call to `context_addListener`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 367: the helper takes a page, frame, or locator the check does not track at the statement on line 368, in the call to `page_prependListener`"
+          "message": "test on line 370: the helper takes a page, frame, or locator the check does not track at the statement on line 371, in the call to `page_prependListener`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 371: the helper takes a page, frame, or locator the check does not track at the statement on line 372, in the call to `context_prependListener`"
+          "message": "test on line 374: the helper takes a page, frame, or locator the check does not track at the statement on line 375, in the call to `context_prependListener`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 375: the helper has a statement the check cannot follow at the statement on line 376, in the call to `page_listener_arrow`"
+          "message": "test on line 378: the helper has a statement the check cannot follow at the statement on line 379, in the call to `page_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 379: the helper has a statement the check cannot follow at the statement on line 380, in the call to `context_listener_arrow`"
+          "message": "test on line 382: the helper has a statement the check cannot follow at the statement on line 383, in the call to `context_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 387: the helper takes a page, frame, or locator the check does not track at the statement on line 388, in the call to `context_pages`"
+          "message": "test on line 390: the helper takes a page, frame, or locator the check does not track at the statement on line 391, in the call to `context_pages`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 391: the helper takes a page, frame, or locator the check does not track at the statement on line 392, in the call to `context_backgroundPages`"
+          "message": "test on line 394: the helper takes a page, frame, or locator the check does not track at the statement on line 395, in the call to `context_backgroundPages`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 395: the helper takes a page, frame, or locator the check does not track at the statement on line 396, in the call to `context_browser`"
+          "message": "test on line 398: the helper takes a page, frame, or locator the check does not track at the statement on line 399, in the call to `context_browser`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 399: the helper takes a page, frame, or locator the check does not track at the statement on line 400, in the call to `context_waitForEvent`"
+          "message": "test on line 402: the helper takes a page, frame, or locator the check does not track at the statement on line 403, in the call to `context_waitForEvent`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 403: the helper takes a page, frame, or locator the check does not track at the statement on line 404, in the call to `locator_all`"
+          "message": "test on line 406: the helper takes a page, frame, or locator the check does not track at the statement on line 407, in the call to `locator_all`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 407: the helper takes a page, frame, or locator the check does not track at the statement on line 408, in the call to `locator_elementHandle`"
+          "message": "test on line 410: the helper takes a page, frame, or locator the check does not track at the statement on line 411, in the call to `locator_elementHandle`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 411: the helper takes a page, frame, or locator the check does not track at the statement on line 412, in the call to `locator_elementHandles`"
+          "message": "test on line 414: the helper takes a page, frame, or locator the check does not track at the statement on line 415, in the call to `locator_elementHandles`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 415: the helper takes a page, frame, or locator the check does not track at the statement on line 416, in the call to `locator_normalize`"
+          "message": "test on line 418: the helper takes a page, frame, or locator the check does not track at the statement on line 419, in the call to `locator_normalize`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 419: the helper takes a page, frame, or locator the check does not track at the statement on line 420, in the call to `locator_visible`"
+          "message": "test on line 422: the helper takes a page, frame, or locator the check does not track at the statement on line 423, in the call to `locator_visible`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 423: the helper takes a page, frame, or locator the check does not track at the statement on line 424, in the call to `locator_within`"
+          "message": "test on line 426: the helper takes a page, frame, or locator the check does not track at the statement on line 427, in the call to `locator_within`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 427: the helper takes a page, frame, or locator the check does not track at the statement on line 428, in the call to `unknown_childFrames`"
+          "message": "test on line 430: the helper takes a page, frame, or locator the check does not track at the statement on line 431, in the call to `unknown_childFrames`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 431: the helper takes a page, frame, or locator the check does not track at the statement on line 432, in the call to `unknown_contentFrame`"
+          "message": "test on line 434: the helper takes a page, frame, or locator the check does not track at the statement on line 435, in the call to `unknown_contentFrame`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 435: the helper takes a page, frame, or locator the check does not track at the statement on line 436, in the call to `unknown_contexts`"
+          "message": "test on line 438: the helper takes a page, frame, or locator the check does not track at the statement on line 439, in the call to `unknown_contexts`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 439: the helper takes a page, frame, or locator the check does not track at the statement on line 440, in the call to `unknown_frame`"
+          "message": "test on line 442: the helper takes a page, frame, or locator the check does not track at the statement on line 443, in the call to `unknown_frame`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 443: the helper takes a page, frame, or locator the check does not track at the statement on line 444, in the call to `unknown_frames`"
+          "message": "test on line 446: the helper takes a page, frame, or locator the check does not track at the statement on line 447, in the call to `unknown_frames`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 447: the helper takes a page, frame, or locator the check does not track at the statement on line 448, in the call to `unknown_newContext`"
+          "message": "test on line 450: the helper takes a page, frame, or locator the check does not track at the statement on line 451, in the call to `unknown_newContext`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 451: the helper takes a page, frame, or locator the check does not track at the statement on line 452, in the call to `unknown_newPage`"
+          "message": "test on line 454: the helper takes a page, frame, or locator the check does not track at the statement on line 455, in the call to `unknown_newPage`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 455: the helper takes a page, frame, or locator the check does not track at the statement on line 456, in the call to `unknown_opener`"
+          "message": "test on line 458: the helper takes a page, frame, or locator the check does not track at the statement on line 459, in the call to `unknown_opener`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 459: the helper takes a page, frame, or locator the check does not track at the statement on line 460, in the call to `unknown_ownerFrame`"
+          "message": "test on line 462: the helper takes a page, frame, or locator the check does not track at the statement on line 463, in the call to `unknown_ownerFrame`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 463: the helper takes a page, frame, or locator the check does not track at the statement on line 464, in the call to `unknown_page`"
+          "message": "test on line 466: the helper takes a page, frame, or locator the check does not track at the statement on line 467, in the call to `unknown_page`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 467: the helper takes a page, frame, or locator the check does not track at the statement on line 468, in the call to `unknown_pages`"
+          "message": "test on line 470: the helper takes a page, frame, or locator the check does not track at the statement on line 471, in the call to `unknown_pages`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 471: the helper takes a page, frame, or locator the check does not track at the statement on line 472, in the call to `unknown_parentFrame`"
+          "message": "test on line 474: the helper takes a page, frame, or locator the check does not track at the statement on line 475, in the call to `unknown_parentFrame`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/handles.spec.ts",
+          "message": "test on line 478: the helper takes a page, frame, or locator the check does not track at the statement on line 479, in the call to `page_exposeBinding`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/handles.spec.ts",
+          "message": "test on line 482: the helper takes a page, frame, or locator the check does not track at the statement on line 483, in the call to `context_exposeBinding`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/handles.spec.ts",
+          "message": "test on line 486: the helper takes a page, frame, or locator the check does not track at the statement on line 487, in the call to `unknown_element`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -5119,661 +5164,661 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 100,
+          "line": 102,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('Page.locator', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/handles.spec.ts",
+          "line": 103,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_locator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_locator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 103,
+          "line": 106,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.locator', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 104,
+          "line": 107,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_locator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_locator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 107,
+          "line": 110,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.locator', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 108,
+          "line": 111,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_locator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_locator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 111,
+          "line": 114,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.getByAltText', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 112,
+          "line": 115,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_getByAltText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByAltText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 115,
+          "line": 118,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.getByAltText', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 116,
+          "line": 119,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_getByAltText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByAltText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 119,
+          "line": 122,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.getByAltText', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 120,
+          "line": 123,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_getByAltText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByAltText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 123,
+          "line": 126,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.getByLabel', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 124,
+          "line": 127,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_getByLabel`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByLabel(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 127,
+          "line": 130,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.getByLabel', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 128,
+          "line": 131,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_getByLabel`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByLabel(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 131,
+          "line": 134,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.getByLabel', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 132,
+          "line": 135,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_getByLabel`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByLabel(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 135,
+          "line": 138,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.getByPlaceholder', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 136,
+          "line": 139,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_getByPlaceholder`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByPlaceholder(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 139,
+          "line": 142,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.getByPlaceholder', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 140,
+          "line": 143,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_getByPlaceholder`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByPlaceholder(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 143,
+          "line": 146,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.getByPlaceholder', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 144,
+          "line": 147,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_getByPlaceholder`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByPlaceholder(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 147,
+          "line": 150,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.getByRole', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 148,
+          "line": 151,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_getByRole`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByRole(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 151,
+          "line": 154,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.getByRole', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 152,
+          "line": 155,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_getByRole`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByRole(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 155,
+          "line": 158,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.getByRole', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 156,
+          "line": 159,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_getByRole`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByRole(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 159,
+          "line": 162,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.getByTestId', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 160,
+          "line": 163,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_getByTestId`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByTestId(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 163,
+          "line": 166,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.getByTestId', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 164,
+          "line": 167,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_getByTestId`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByTestId(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 167,
+          "line": 170,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.getByTestId', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 168,
+          "line": 171,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_getByTestId`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByTestId(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 171,
+          "line": 174,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.getByText', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 172,
+          "line": 175,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_getByText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 175,
+          "line": 178,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.getByText', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 176,
+          "line": 179,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_getByText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 179,
+          "line": 182,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.getByText', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 180,
+          "line": 183,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_getByText`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByText(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 183,
+          "line": 186,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.getByTitle', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 184,
+          "line": 187,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_getByTitle`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_getByTitle(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 187,
+          "line": 190,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.getByTitle', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 188,
+          "line": 191,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_getByTitle`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_getByTitle(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 191,
+          "line": 194,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.getByTitle', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 192,
+          "line": 195,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_getByTitle`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_getByTitle(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 195,
+          "line": 198,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.frameLocator', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 196,
+          "line": 199,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_frameLocator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_frameLocator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 199,
+          "line": 202,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.frameLocator', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 200,
+          "line": 203,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_frameLocator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_frameLocator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 203,
+          "line": 206,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.frameLocator', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 204,
+          "line": 207,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_frameLocator`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_frameLocator(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 207,
+          "line": 210,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.first', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 208,
+          "line": 211,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_first`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_first(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 211,
+          "line": 214,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.first', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 212,
+          "line": 215,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_first`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_first(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 215,
+          "line": 218,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.last', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 216,
+          "line": 219,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_last`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_last(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 219,
+          "line": 222,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.last', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 220,
+          "line": 223,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_last`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_last(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 223,
+          "line": 226,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.nth', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 224,
+          "line": 227,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_nth`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_nth(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 227,
+          "line": 230,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.nth', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 228,
+          "line": 231,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_nth`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_nth(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 231,
+          "line": 234,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('FrameLocator.owner', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 232,
+          "line": 235,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `frame_owner`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await frame_owner(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 235,
+          "line": 238,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.filter', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 236,
+          "line": 239,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_filter`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_filter(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 239,
+          "line": 242,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.describe', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 240,
+          "line": 243,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_describe`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_describe(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 243,
+          "line": 246,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.and', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 244,
+          "line": 247,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_and`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_and(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 247,
+          "line": 250,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.or', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 248,
+          "line": 251,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_or`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_or(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 251,
+          "line": 254,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.contentFrame', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 252,
+          "line": 255,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_contentFrame`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_contentFrame(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 255,
+          "line": 258,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Locator.page', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 256,
+          "line": 259,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `locator_page`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await locator_page(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 259,
+          "line": 262,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.context', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 260,
+          "line": 263,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_context`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_context(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 263,
+          "line": 266,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.waitForEvent popup', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 264,
+          "line": 267,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_popup`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_popup(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 267,
+          "line": 270,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.waitForEvent close', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 268,
+          "line": 271,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_event_close`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_event_close(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 271,
+          "line": 274,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.waitForEvent crash', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 272,
+          "line": 275,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_event_crash`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_event_crash(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 275,
+          "line": 278,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.waitForEvent domcontentloaded', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 276,
+          "line": 279,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_event_domcontentloaded`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_event_domcontentloaded(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 279,
+          "line": 282,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('Page.waitForEvent load', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 280,
+          "line": 283,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `page_event_load`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page_event_load(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 383,
+          "line": 386,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('BrowserContext.newPage', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
-          "line": 384,
+          "line": 387,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `context_newPage`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await context_newPage(page);"
-        },
-        {
-          "file": "e2e/handles.spec.ts",
-          "line": 99,
-          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
-          "rule": "playwright-test-flow",
-          "sourceLine": "test('Page.locator', async ({ page }) => {"
         },
         {
           "file": "e2e/options-object.spec.ts",

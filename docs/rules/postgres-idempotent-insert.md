@@ -15,7 +15,9 @@ polarity through `NOT`, parentheses, `AND`, and `OR`, so `NOT (true OR EXISTS
 `READ COMMITTED`, concurrent statements can both pass the guard, so prefer
 `ON CONFLICT` with a unique arbiter when writers can overlap. `DO UPDATE` SET
 lists must be convergent; volatile functions may only follow a self-reference
-in `COALESCE`; arbiter columns must stay `EXCLUDED` or unchanged; triggers that
+in `COALESCE`, wherever the call sits in the value: `abs(random())` changes
+with each replay as `random()` does. Each column of a `(a, b) = (...)` list is
+judged with its own value. Arbiter columns must stay `EXCLUDED` or unchanged; triggers that
 re-fire on replay are findings unless allowlisted; allowlisted triggers that
 write generated-arbiter source columns still fail. A conjunctive `DO UPDATE`
 `WHERE` that proves any one assigned `EXCLUDED` column (`IS DISTINCT FROM

@@ -31,7 +31,6 @@ fn symbol_runtime_owner_edges_cover_http_process_and_skips() {
         target_identity: CallTargetIdentity::Unknown,
         callee_binding_scope: None,
         static_arg: arg.map(str::to_string),
-        static_cwd: None,
     };
     let mut calls_by_caller = HashMap::new();
     calls_by_caller.insert(

@@ -1,4 +1,10 @@
 version: 2
+projects:
+  backend:
+    type: server
+    root: server
+    routes:
+      - routes/*.ts
 tests:
   swift:
     packages:

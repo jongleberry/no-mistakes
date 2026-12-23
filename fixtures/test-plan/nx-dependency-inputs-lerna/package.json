@@ -1,0 +1,7 @@
+{
+  "name": "nx-dependency-inputs-lerna-fixture",
+  "private": true,
+  "devDependencies": {
+    "@nx/js": "^22.0.0"
+  }
+}

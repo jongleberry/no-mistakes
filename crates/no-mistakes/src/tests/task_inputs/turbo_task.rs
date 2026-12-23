@@ -1,5 +1,5 @@
 //! The inputs Turbo hashes for one task, after package configuration inheritance: the root
-//! `turbo.json`, then each `extends` entry, then the package's own file.
+//! `turbo.json`, then the package's own file. Other `extends` entries are not read.
 
 use super::compile::compile_file_set;
 use super::patterns::{normalize_rel_path, FileSet, TaskGlob, Tool};
@@ -126,10 +126,12 @@ fn package_configs(
 }
 
 fn extends_another_package(config: &Value) -> bool {
-    config
-        .get("extends")
-        .and_then(Value::as_array)
-        .is_some_and(|entries| entries.iter().any(|entry| entry.as_str() != Some("//")))
+    match config.get("extends") {
+        None | Some(Value::Null) => false,
+        Some(Value::Array(entries)) => entries.iter().any(|entry| entry.as_str() != Some("//")),
+        // Not a list, so which configurations it names is unknown.
+        Some(_) => true,
+    }
 }
 
 /// The list replaces whatever it would inherit, so the inherited lists do not matter.

@@ -1,0 +1,7 @@
+{
+  "name": "@acme/ui",
+  "dependencies": {
+    "@acme/core": "workspace:*",
+    "react": "^18.0.0"
+  }
+}

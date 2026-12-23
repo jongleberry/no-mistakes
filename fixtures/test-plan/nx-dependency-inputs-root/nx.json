@@ -1,0 +1,9 @@
+{
+  "targetDefaults": {
+    "build": {
+      "inputs": [
+        "^default"
+      ]
+    }
+  }
+}

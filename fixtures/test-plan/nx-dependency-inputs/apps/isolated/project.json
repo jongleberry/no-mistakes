@@ -1,0 +1,10 @@
+{
+  "name": "isolated",
+  "targets": {
+    "caret": {
+      "inputs": [
+        "^production"
+      ]
+    }
+  }
+}

@@ -1,0 +1,14 @@
+tests:
+  vitest:
+    configs: vitest.config.mts
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      - name: web-dependencies
+        taskInputs:
+          - nx: { project: apps/web/project.json, target: caret-production }
+        targets:
+          - web
+    environments:
+      pre-push:
+        globalConfigFallback: false

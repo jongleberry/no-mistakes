@@ -1,0 +1,11 @@
+{
+  "name": "bad-implicit",
+  "targets": {
+    "caret": {
+      "inputs": [
+        "^production"
+      ]
+    }
+  },
+  "implicitDependencies": "tokens"
+}

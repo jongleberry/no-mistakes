@@ -1,0 +1,13 @@
+{
+  "name": "implicit-tag",
+  "implicitDependencies": [
+    "tag:ui"
+  ],
+  "targets": {
+    "caret": {
+      "inputs": [
+        "^default"
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "missing-implicit",
+  "targets": {
+    "caret": {
+      "inputs": [
+        "^production"
+      ]
+    }
+  },
+  "implicitDependencies": [
+    "ghost"
+  ]
+}

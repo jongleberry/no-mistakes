@@ -1,0 +1,11 @@
+version: 2
+postgresCatalog:
+  sqlInclude: ["migration/**/*.sql"]
+rules:
+  # no-mistakes-disable-next-line postgres-idempotent-insert: no schema in this repo yet
+  - rule: postgres-idempotent-insert
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      sqlInclude: ["queries/**/*.sql"]

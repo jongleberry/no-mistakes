@@ -17,6 +17,7 @@ impl<'a, 's> Context<'a, 's> {
     ) -> Self {
         Self {
             executes: Default::default(),
+            procedures: Vec::new(),
             source,
             locations,
             recursive_views,
@@ -26,6 +27,31 @@ impl<'a, 's> Context<'a, 's> {
             index_only: markers.index_only,
             comments: std::cell::RefCell::new(comments),
         }
+    }
+    pub(in crate::source) fn with_procedures(
+        mut self,
+        procedures: Vec<sqlparser::tokenizer::Location>,
+    ) -> Self {
+        self.procedures = procedures;
+        self
+    }
+    /// The facts of the function grammar's statement at `start`, which is a
+    /// procedure when its header was rewritten.
+    pub(in crate::source) fn routine(
+        &self,
+        start: sqlparser::tokenizer::Location,
+        value: &sqlparser::ast::CreateFunction,
+        function: super::super::types::PostgresSqlFunction,
+    ) -> Result<PostgresSqlStatementKind, String> {
+        if !self.procedures.contains(&start) {
+            return Ok(PostgresSqlStatementKind::CreateFunction { function });
+        }
+        if !crate::source::procedural_header(value) {
+            return Err("CREATE PROCEDURE cannot carry a function-only clause".into());
+        }
+        Ok(PostgresSqlStatementKind::CreateProcedure {
+            procedure: function,
+        })
     }
     pub(in crate::source) fn with_cte_predicates(
         mut self,

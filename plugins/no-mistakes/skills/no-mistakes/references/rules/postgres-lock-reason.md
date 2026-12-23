@@ -215,6 +215,25 @@ isolation cannot be determined locally, `unanalyzable` governs the diagnostic.
 Recovered locks in stored routine bodies use that policy because isolation
 depends on the caller's transaction.
 
+## Helpers that take an executor
+
+A call that only passes a transaction to a helper is silent when the helper is
+read: put the `lock-reason:` comment at the lock in the helper, not at the call.
+
+An `executor SQL could not be resolved` advisory stays at the call when:
+
+- the callee cannot be followed, such as a function parameter or a function
+  from a package other than `importSpecifier`;
+- the helper hands the executor to such a callee, and nothing in the helper
+  reports that place itself;
+- the helper is outside `include` and its SQL cannot be read, or its SQL
+  alternatives are incomplete;
+- the helper's parameter has no configured executor type and its SQL takes a
+  lock or cannot be read in full.
+
+To fix it, make the helper a function that the analyzer can follow, give its
+parameter a type listed in `executorTypeNames`, or make its SQL static.
+
 ## Valid example
 
 ```sql

@@ -146,6 +146,19 @@ SELECT id FROM items FOR KEY SHARE;
 Recovered locks in stored routine bodies use that policy because isolation
 depends on the caller's transaction.
 
+## Helpers that take an executor
+
+A call that only passes a transaction to a helper has no SQL of its own. When
+the helper is read, the rule judges each lock where its SQL is written, so the
+call needs no reason and no advisory. A helper in a file outside `include` was
+left out on purpose.
+
+The call keeps an advisory when some of that SQL is judged nowhere else: the
+helper cannot be read, it hands the executor to code that cannot be read, its
+SQL outside `include` cannot be read, or it takes a lock through a parameter
+that no executor type covers. An advisory that the helper's own unread SQL
+already raises is not repeated at the call.
+
 ## Valid example
 
 ```sql

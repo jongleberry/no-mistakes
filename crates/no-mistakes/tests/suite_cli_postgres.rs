@@ -81,6 +81,8 @@ mod cli_postgres_lock_inventory_lifecycle;
 mod cli_postgres_lock_inventory_rust_sqlx;
 #[path = "cli_postgres_lock_reason.rs"]
 mod cli_postgres_lock_reason;
+#[path = "cli_postgres_lock_reason_followed.rs"]
+mod cli_postgres_lock_reason_followed;
 #[path = "cli_postgres_lock_reason_ordering_rust_sqlx.rs"]
 mod cli_postgres_lock_reason_ordering_rust_sqlx;
 #[path = "cli_postgres_python_psycopg.rs"]

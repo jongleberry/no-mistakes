@@ -1,8 +1,10 @@
+use super::followed::Followed;
 use super::options::CompiledOptions;
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::postgres::compile_sql_include;
 use crate::codebase::rules::postgres_lock_inventory::options::LockScanTarget;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
+use crate::fx::FxHashSet;
 use anyhow::Result;
 use no_mistakes_postgres_rules::lock_reason::{
     check_native,
@@ -21,14 +23,29 @@ pub(super) fn collect(
     facts: &dyn SqlFactContext,
 ) -> Result<FileOutcome> {
     let sql = compile_sql_include(&options.schema.sql_include)?;
+    let scanned_ts: FxHashSet<&Path> = files
+        .iter()
+        .filter(|path| {
+            matches!(
+                options.classify_file(root, path, &sql),
+                Some(LockScanTarget::TypeScript)
+            )
+        })
+        .map(PathBuf::as_path)
+        .collect();
+    let followed = Followed::collect(options, facts, &scanned_ts)?;
     let rows = files
         .par_iter()
         .filter_map(|path| {
             let rel = relative_slash_path(root, path);
             match options.classify_file(root, path, &sql)? {
                 LockScanTarget::Sql => Some(native(options, path, &rel, sources, facts)),
-                LockScanTarget::TypeScript => Some(typescript(options, path, &rel, sources, facts)),
-                LockScanTarget::Rust => Some(super::rust::scan(options, path, &rel, sources, facts)),
+                LockScanTarget::TypeScript => {
+                    Some(typescript(options, path, &rel, sources, facts, &followed))
+                }
+                LockScanTarget::Rust => {
+                    Some(super::rust::scan(options, path, &rel, sources, facts))
+                }
             }
         })
         .collect::<Result<Vec<_>>>()?;
@@ -61,6 +78,7 @@ fn typescript(
     rel: &str,
     sources: &SourceStore,
     facts: &dyn SqlFactContext,
+    followed: &Followed<'_>,
 ) -> Result<FileOutcome> {
     let mut out = FileOutcome::default();
     let Some(file) = facts
@@ -93,6 +111,7 @@ fn typescript(
         } else {
             None
         },
+        followed: followed.in_file(path),
     };
     let calls = file
         .ts

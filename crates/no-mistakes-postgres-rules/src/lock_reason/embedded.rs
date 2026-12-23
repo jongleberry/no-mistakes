@@ -4,6 +4,7 @@ mod variant;
 use super::comments_index::TsComments;
 use super::findings::{push_undeclared_executors, unanalyzable_finding, FileOutcome};
 use super::Policy;
+use no_mistakes_postgres_engine::fx::FxHashSet;
 use no_mistakes_postgres_engine::{EmbeddedSqlCall, EmbeddedSqlKind};
 use no_mistakes_postgres_engine::{EmbeddedSqlFileFacts, SqlStatementFileFacts};
 
@@ -21,6 +22,7 @@ pub fn collect(
     mut statements: &[SqlStatementFileFacts],
     ts_comments: &mut TsComments<'_>,
     out: &mut FileOutcome,
+    followed: Option<&FxHashSet<(u32, u32)>>,
     mut record_gap: impl FnMut((u32, u32), &EmbeddedSqlCall),
 ) {
     push_undeclared_executors(
@@ -39,7 +41,7 @@ pub fn collect(
     for (call, &span) in embedded.calls.iter().zip(&embedded.call_spans) {
         let (versions, remaining) = statements.split_at(variant_count(call));
         statements = remaining;
-        let unresolved = is_unresolved_call(call, versions.is_empty());
+        let unresolved = is_unresolved_call(call);
         // Register every configured site before the first comment lookup.
         let positions = if unresolved {
             Vec::new()
@@ -55,11 +57,13 @@ pub fn collect(
         let prior_gaps = ctx.out.unanalyzable.len();
         let inherited = transactions.record(call, effect);
         if unresolved {
-            ctx.out.unanalyzable.push(unanalyzable_finding(
-                ctx.rel,
-                call.line as usize,
-                "executor SQL could not be resolved",
-            ));
+            if !followed.is_some_and(|spans| spans.contains(&call.execution_range)) {
+                ctx.out.unanalyzable.push(unanalyzable_finding(
+                    ctx.rel,
+                    call.line as usize,
+                    "executor SQL could not be resolved",
+                ));
+            }
         } else {
             for (variant_index, (statement, positions)) in
                 versions.iter().zip(positions).enumerate()
@@ -89,6 +93,7 @@ fn variant_count(call: &EmbeddedSqlCall) -> usize {
     }
 }
 
-fn is_unresolved_call(call: &EmbeddedSqlCall, versions_empty: bool) -> bool {
-    call.variants.is_empty() && (versions_empty || call.kind == EmbeddedSqlKind::Dynamic)
+/// Whether the rule has no SQL to read for this call.
+pub fn is_unresolved_call(call: &EmbeddedSqlCall) -> bool {
+    call.variants.is_empty() && (call.sql_text.is_none() || call.kind == EmbeddedSqlKind::Dynamic)
 }

@@ -50,7 +50,11 @@ pub(super) fn scan(
         sources,
         syntax: Some(&syntax),
         spans: &embedded.source_comment_spans,
-        embedded: Some((embedded, facts.postgres_statements(path, Some(&options.embedded))?)),
+        embedded: Some((
+            embedded,
+            facts.postgres_statements(path, Some(&options.embedded))?,
+        )),
+        followed: None,
     };
     let calls = rust
         .call_sites

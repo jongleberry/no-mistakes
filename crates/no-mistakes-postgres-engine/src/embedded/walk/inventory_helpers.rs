@@ -71,4 +71,7 @@ pub struct InventoryHelperCall {
     /// When that file is scanned by `postgres-lock-inventory`, the helper call
     /// site adds nothing so the lock or gap is listed only once.
     pub origin_file: Option<PathBuf>,
+    /// File the helper's SQL is written in, also when no executor call there
+    /// holds it (`origin_file` is `None`).
+    pub sql_file: PathBuf,
 }

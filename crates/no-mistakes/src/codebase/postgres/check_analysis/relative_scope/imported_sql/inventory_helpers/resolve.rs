@@ -165,6 +165,7 @@ fn record_direct_sql(
         ctx.out.push(InventoryHelperCall {
             call: super::anchor_call(call, ctx.template),
             origin_file: direct.map(|_| target_path.to_path_buf()),
+            sql_file: target_path.to_path_buf(),
         });
     } else {
         ctx.gaps.push(ctx.route.clone());

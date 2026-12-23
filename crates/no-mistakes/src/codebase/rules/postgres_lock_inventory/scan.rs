@@ -11,7 +11,7 @@ use no_mistakes_postgres_engine::lock_inventory::{
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
-mod gaps;
+pub(in crate::codebase::rules) mod gaps;
 
 pub(super) fn collect(
     root: &Path,

@@ -11,6 +11,18 @@ pub use positions::Positions;
 
 type VersionSites = BTreeMap<(Option<PathBuf>, Option<usize>, Occurrence), usize>;
 
+/// Whether `call` only hands its executor to a helper that was followed. It has
+/// no SQL of its own: the lock rules judge that SQL where it is written.
+pub fn hands_off_to_followed_helper(
+    call: &EmbeddedSqlCall,
+    covered_helper_spans: Option<&FxHashSet<(u32, u32)>>,
+) -> bool {
+    call.callback_transport
+        // A forwarded dynamic query can also appear as a provisional executor call.
+        || ((call.lock_helper_origin || call.is_unanalyzable())
+            && covered_helper_spans.is_some_and(|spans| spans.contains(&call.execution_range)))
+}
+
 pub fn record_embedded_calls(
     row: &mut FileInventory,
     calls: &[EmbeddedSqlCall],
@@ -29,11 +41,7 @@ pub fn record_embedded_calls(
         // Preparation emits one row per SQL-bearing version in call order.
         let (versions, remaining) = statements.split_at(version_count);
         statements = remaining;
-        if call.callback_transport
-            // A forwarded dynamic query can also appear as a provisional executor call.
-            || ((call.lock_helper_origin || call.is_unanalyzable())
-                && covered_helper_spans.is_some_and(|spans| spans.contains(&call.execution_range)))
-        {
+        if hands_off_to_followed_helper(call, covered_helper_spans) {
             continue;
         }
         let gap_fingerprint = embedded_gap_fingerprint(call, source, row);

@@ -1,5 +1,6 @@
-//! Checks whether `const row = LIST.find(...)` only reads fields from `row`
-//! (or checks `!row`), so the call cannot hand out a mutable row alias.
+//! Checks whether `const row = LIST.find(...)` or `const row = list[key]` only
+//! reads fields from `row` (or tests it), so it cannot hand out a mutable row
+//! alias.
 
 use super::{only_evaluated, only_reads_symbol, parent, reads_field, references};
 use oxc_ast::ast::{BindingPattern, Expression, UnaryOperator};

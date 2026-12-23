@@ -1,6 +1,6 @@
 //! The uses of an imported literal list that cannot hand out a row or write
-//! one: `.length`, `list[i].field`, numeric reads of string lists, safe `.find`
-//! reads, and a field-only iteration callback.
+//! one: `.length`, `list[i].field`, `const row = list[key]`, numeric reads of
+//! string lists, safe `.find` reads, and a field-only iteration callback.
 
 use oxc_ast::ast::{BindingIdentifier, BindingPattern, Expression, UnaryOperator};
 use oxc_ast::AstKind;

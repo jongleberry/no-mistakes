@@ -1116,6 +1116,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT (${selected.map(exists).join(' OR ')}) AS pending`)",
           "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8616/join-effect-statement.mts",
+          "line": 8,
+          "message": "issue-8616/join-effect-statement.mts:8: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export const run = () => read(locked())",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8616/join-effect.mts",
+          "line": 8,
+          "message": "issue-8616/join-effect.mts:8: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "export const run = () => read(locked())",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8616/open-join.mts",
+          "line": 7,
+          "message": "issue-8616/open-join.mts:7: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(q.text, q.values)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8616/written-queries.mts",
+          "line": 4,
+          "message": "issue-8616/written-queries.mts:4: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "read(`SELECT * FROM (${names.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])",
+          "target": "unanalyzable-sql"
         }
       ],
       "skills": [
@@ -1127,6 +1159,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "evidence": "exact",
+          "file": "issue-8616/join-clean.mts",
+          "helperLines": [
+            9
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            259,
+            275
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
         {
           "advisory": false,
           "application": {
@@ -1587,6 +1651,99 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             862,
             966
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8616/bare-join-imported.mts",
+          "helperLines": [
+            5
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            128,
+            150
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8616/bare-join.mts",
+          "helperLines": [
+            8
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            238,
+            260
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8616/unused-queries.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            191,
+            99
           ],
           "status": "proven-clear",
           "subcheck": "statement:ALTER SYSTEM"
@@ -3346,6 +3503,134 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             299,
             363
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "file": "issue-8616/join-effect-statement.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            213,
+            227
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "file": "issue-8616/join-effect.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            225,
+            239
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "file": "issue-8616/open-join.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            241,
+            263
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "file": "issue-8616/written-queries.mts",
+          "knownPrefix": "SELECT * FROM (sql_placeholder_1) u",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            101,
+            193
           ],
           "status": "abstain",
           "subcheck": "statement:ALTER SYSTEM"

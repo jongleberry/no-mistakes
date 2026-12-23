@@ -1,6 +1,7 @@
 //! SQL built from closed sets of constants: tuple indexes, imported records,
-//! helper arguments, filtered imported rows and filtered list joins. Each
-//! proven form sits beside twins that must stay unproven.
+//! helper arguments, filtered imported rows, filtered list joins, unused
+//! re-exports and joins inside query helpers. Each proven form sits beside
+//! twins that must stay unproven.
 
 use super::check_json_snapshot;
 use std::path::PathBuf;
@@ -79,6 +80,14 @@ fn postgres_sql_closed_values_check_json_snapshot() {
         ("issue-8594/forms.mts", (3, 10)),
         ("issue-8594/indexed-filter.mts", (0, 1)),
         ("issue-8594/written.mts", (0, 1)),
+        ("issue-8616/bare-join-imported.mts", (1, 0)),
+        ("issue-8616/bare-join.mts", (1, 0)),
+        ("issue-8616/join-clean.mts", (1, 0)),
+        ("issue-8616/join-effect-statement.mts", (0, 1)),
+        ("issue-8616/join-effect.mts", (0, 1)),
+        ("issue-8616/open-join.mts", (0, 1)),
+        ("issue-8616/unused-queries.mts", (1, 0)),
+        ("issue-8616/written-queries.mts", (0, 1)),
     ] {
         assert_eq!(count(file), expected, "{file}");
     }

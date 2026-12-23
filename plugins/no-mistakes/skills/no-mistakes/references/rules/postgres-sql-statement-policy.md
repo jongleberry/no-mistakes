@@ -262,7 +262,10 @@ alias or one `export … from` re-export:
 - `flag ? `…${name}…` : `…`` where `name` has a type made from an imported
   `as const` tuple. Both arms must be templates and the test a plain flag or
   its negation.
-- A builder that returns `{ text, values }` with a constant `.map().join()`.
+- A builder that returns `{ text, values }` with a constant `.map().join()`,
+  as the whole `text` or part of it. The joined list must be declared in the
+  builder's own module. Any other `.join()` a query helper evaluates leaves the
+  statement unanalyzable.
 
 - `const enabled = tables.filter(row => row.enabled)` then a guarded `.find`,
   over an exported list, including one built with `map` from an `as const`

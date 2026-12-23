@@ -57,16 +57,24 @@ function optionConcurrency(node, context, read = new Map()) {
   return concurrency;
 }
 
+// Is this an object, or a variable of this file declared with one?
+function startsAsObject(node, context) {
+  const value = unwrapExpression(node);
+  if (value.type !== "Identifier") return value.type === "ObjectExpression";
+  const declared = resolveVariable(value, context)?.defs[0]?.node;
+  return (
+    declared?.id?.type === "Identifier" &&
+    unwrapExpression(declared.init)?.type === "ObjectExpression"
+  );
+}
+
 // Does this test or suite call run its tests at the same time? Null when it does not say.
 function callConcurrency(node, context) {
   // Options stand between the name and the callback. A last argument that this file cannot read
   // is the callback or a timeout.
   const args = node.arguments.slice(1);
   const stated = args
-    .filter(
-      (argument, index) =>
-        index < args.length - 1 || writtenValue(argument, context).type === "ObjectExpression",
-    )
+    .filter((argument, index) => index < args.length - 1 || startsAsObject(argument, context))
     .map((argument) => optionConcurrency(argument, context));
   return stated.find((value) => value !== null) ?? calleeConcurrency(node.callee, context);
 }

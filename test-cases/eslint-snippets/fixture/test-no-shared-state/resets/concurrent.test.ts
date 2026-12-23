@@ -15,6 +15,8 @@ const together = it.concurrent;
 const togetherOptions = { concurrent: true };
 const slow = { timeout: 10_000 };
 const circular = { ...circular };
+let changing = { retry: 1 };
+if (isFast) changing = { ...testOptions };
 
 function changesAlone() {
   cart.owner = "Ada";
@@ -84,6 +86,13 @@ it("spreads unread options", { retry: 2, ...testOptions }, () => {
 it("spreads options that spread themselves", { ...circular }, () => {
   cart.owner = "Ada"; // report
 });
+it(
+  "takes changed options in the last place",
+  () => {
+    cart.owner = "Ada"; // report
+  },
+  changing,
+);
 it("takes an unread key", { [testOptions.mode]: true }, () => {
   cart.owner = "Ada"; // report
 });
@@ -108,6 +117,13 @@ it("spreads other options of this file", { ...slow, retry: 2 }, () => {
 it("spreads the same options twice", { ...slow, ...slow }, () => {
   cart.owner = "Ada";
 });
+it(
+  "takes options in the last place",
+  () => {
+    cart.owner = "Ada";
+  },
+  slow,
+);
 it("takes a timeout", () => {
   cart.owner = "Ada";
 }, TIMEOUT);

@@ -40,6 +40,7 @@ impl CatalogLocations {
             }
             if !relation.coverage.columns.is_proven() {
                 self.unknown_columns.insert(key.clone());
+                self.record_generated_columns(key.clone(), relation);
             }
             if !relation.coverage.triggers.is_proven() {
                 self.unknown_triggers.insert(key.clone());

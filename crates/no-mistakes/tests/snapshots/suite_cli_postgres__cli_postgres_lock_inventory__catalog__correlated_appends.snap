@@ -191,20 +191,62 @@ expression: "String::from_utf8(one).unwrap()"
       "category": "for-update"
     },
     {
-      "key": "3ebfa020419e1a77f060902f81b877e7#1",
-      "file": "with.js",
+      "key": "3b7e2cfee7cbd5a48e3a3e3cc45534d9#1",
+      "file": "with.cjs",
       "line": 9,
       "category": "for-update"
     },
     {
-      "key": "ff62e683c6ae05ecc1cd25d7e1baa8ec#1",
-      "file": "with.js",
+      "key": "a7236db81d9aca091227816695ab844a#1",
+      "file": "with.cjs",
       "line": 20,
+      "category": "for-update"
+    },
+    {
+      "key": "83445f1c075ce31e16d0d4a7ddd7cf99#1",
+      "file": "with.cjs",
+      "line": 31,
+      "category": "for-update"
+    },
+    {
+      "key": "9fb408201d45781ec0f26ad3d5aabaa9#1",
+      "file": "with.cjs",
+      "line": 51,
+      "category": "for-update"
+    },
+    {
+      "key": "12984ce40dd6133a872dc427d2a9c9bf#1",
+      "file": "with.cjs",
+      "line": 60,
+      "category": "for-update"
+    },
+    {
+      "key": "0a35d408d08464922bd29e3b762dde75#1",
+      "file": "with.cjs",
+      "line": 69,
+      "category": "for-update"
+    },
+    {
+      "key": "a9809bdbd7074fe8d6efae6930ab777d#1",
+      "file": "with.cjs",
+      "line": 80,
+      "category": "for-update"
+    },
+    {
+      "key": "e7e133baac76f48e73334e9616cf78a9#1",
+      "file": "with.cjs",
+      "line": 103,
+      "category": "for-update"
+    },
+    {
+      "key": "9c3c32e8ee153683d7cac10f6d163563#1",
+      "file": "with.cjs",
+      "line": 129,
       "category": "for-update"
     }
   ],
   "counts": {
-    "for-update": 33
+    "for-update": 40
   },
   "unanalyzed": [
     {
@@ -284,15 +326,27 @@ expression: "String::from_utf8(one).unwrap()"
       "line": 111,
       "reason": "SQL could not be parsed completely",
       "key": "6756e30096642786cf8441cc3abc9a8d#9"
+    },
+    {
+      "file": "with.cjs",
+      "line": 96,
+      "reason": "executor SQL could not be resolved",
+      "key": "79b30e2ee6ab56b5121a22107f127cbf#1"
+    },
+    {
+      "file": "with.cjs",
+      "line": 122,
+      "reason": "executor SQL could not be resolved",
+      "key": "79b30e2ee6ab56b5121a22107f127cbf#2"
     }
   ],
   "unanalyzedByReason": {
     "SQL could not be parsed completely": 3,
     "executor SQL alternatives are incomplete": 5,
-    "executor SQL could not be resolved": 5
+    "executor SQL could not be resolved": 7
   },
   "unanalyzedByDirectory": {
-    ".": 13
+    ".": 15
   },
   "baselineFile": ".no-mistakes/postgres-locks.json",
   "baselineUnanalyzed": false,
@@ -484,15 +538,57 @@ expression: "String::from_utf8(one).unwrap()"
       "category": "for-update"
     },
     {
-      "key": "3ebfa020419e1a77f060902f81b877e7#1",
-      "file": "with.js",
+      "key": "3b7e2cfee7cbd5a48e3a3e3cc45534d9#1",
+      "file": "with.cjs",
       "line": 9,
       "category": "for-update"
     },
     {
-      "key": "ff62e683c6ae05ecc1cd25d7e1baa8ec#1",
-      "file": "with.js",
+      "key": "a7236db81d9aca091227816695ab844a#1",
+      "file": "with.cjs",
       "line": 20,
+      "category": "for-update"
+    },
+    {
+      "key": "83445f1c075ce31e16d0d4a7ddd7cf99#1",
+      "file": "with.cjs",
+      "line": 31,
+      "category": "for-update"
+    },
+    {
+      "key": "9fb408201d45781ec0f26ad3d5aabaa9#1",
+      "file": "with.cjs",
+      "line": 51,
+      "category": "for-update"
+    },
+    {
+      "key": "12984ce40dd6133a872dc427d2a9c9bf#1",
+      "file": "with.cjs",
+      "line": 60,
+      "category": "for-update"
+    },
+    {
+      "key": "0a35d408d08464922bd29e3b762dde75#1",
+      "file": "with.cjs",
+      "line": 69,
+      "category": "for-update"
+    },
+    {
+      "key": "a9809bdbd7074fe8d6efae6930ab777d#1",
+      "file": "with.cjs",
+      "line": 80,
+      "category": "for-update"
+    },
+    {
+      "key": "e7e133baac76f48e73334e9616cf78a9#1",
+      "file": "with.cjs",
+      "line": 103,
+      "category": "for-update"
+    },
+    {
+      "key": "9c3c32e8ee153683d7cac10f6d163563#1",
+      "file": "with.cjs",
+      "line": 129,
       "category": "for-update"
     }
   ],

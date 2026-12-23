@@ -1,3 +1,4 @@
+use crate::codebase::ts_source::facts::sql_relations;
 use crate::codebase::ts_source::{json_key_uses::JsonKeyUseIndex, FixtureReadIndex};
 use globset::GlobSet;
 use std::collections::HashMap;
@@ -12,6 +13,8 @@ pub struct TsFactContext {
     pub value_flow_exclude: Arc<std::collections::BTreeSet<PathBuf>>,
     /// The files a `staticCallProperties` query names; only they pay for it.
     pub static_call_files: Arc<std::collections::BTreeSet<PathBuf>>,
+    /// The files `sqlRelations` queries name, with the tags each one trusts.
+    pub sql_relation_targets: Arc<sql_relations::SqlRelationTargets>,
     pub root: PathBuf,
     pub backend_route_extractors: Vec<BackendRouteExtractor>,
     pub queue_factory_specifier: Option<String>,
@@ -135,10 +138,7 @@ impl TsFactContext {
             merged.is_ok(),
             "conflicting queue factory roles: {merged:?}"
         );
-        if !other.static_call_files.is_empty() {
-            Arc::make_mut(&mut self.static_call_files)
-                .extend(other.static_call_files.iter().cloned());
-        }
+        sql_relations::merge_targets(self, &other.static_call_files, &other.sql_relation_targets);
         if self.http_client_helpers.is_empty() {
             self.http_client_helpers = other.http_client_helpers;
         }

@@ -1,0 +1,24 @@
+name: clean
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      UNUSED: one
+      USED: two
+    steps:
+      - name: parentheses
+        run: |
+          run_it() { echo "$USED" "$UNUSED"; }
+      - name: spaced-parentheses
+        run: |
+          run_it () { echo "$USED" "$UNUSED"; }
+      - name: keyword
+        run: |
+          function run_it { echo "$USED" "$UNUSED"; }
+      - name: keyword-parentheses
+        run: |
+          function run_it() { echo "$USED" "$UNUSED"; }
+      - name: subshell-body
+        run: |
+          run_it() (echo "$USED" "$UNUSED")

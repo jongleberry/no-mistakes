@@ -7,6 +7,12 @@
       "options": null
     },
     {
+      "file": "written-alias-valid.ts",
+      "findings": [],
+      "kind": "valid",
+      "options": null
+    },
+    {
       "file": "import-equals.ts",
       "findings": [
         {
@@ -106,6 +112,57 @@
           "endLine": 3,
           "file": "import-equals-suppressed.ts",
           "line": 3,
+          "message": "Do not create a differently named const alias. Use the original name directly so readers and tooling can trace symbols without indirection.",
+          "messageId": "alias",
+          "ruleId": "no-mistakes/ts-no-const-aliases",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "written-alias-invalid.ts",
+      "findings": [
+        {
+          "column": 7,
+          "endColumn": 28,
+          "endLine": 2,
+          "file": "written-alias-invalid.ts",
+          "line": 2,
+          "message": "Do not create a differently named const alias. Use the original name directly so readers and tooling can trace symbols without indirection.",
+          "messageId": "alias",
+          "ruleId": "no-mistakes/ts-no-const-aliases",
+          "severity": 2
+        },
+        {
+          "column": 7,
+          "endColumn": 34,
+          "endLine": 4,
+          "file": "written-alias-invalid.ts",
+          "line": 4,
+          "message": "Do not create a differently named const alias. Use the original name directly so readers and tooling can trace symbols without indirection.",
+          "messageId": "alias",
+          "ruleId": "no-mistakes/ts-no-const-aliases",
+          "severity": 2
+        },
+        {
+          "column": 7,
+          "endColumn": 29,
+          "endLine": 6,
+          "file": "written-alias-invalid.ts",
+          "line": 6,
+          "message": "Do not create a differently named const alias. Use the original name directly so readers and tooling can trace symbols without indirection.",
+          "messageId": "alias",
+          "ruleId": "no-mistakes/ts-no-const-aliases",
+          "severity": 2
+        },
+        {
+          "column": 9,
+          "endColumn": 27,
+          "endLine": 8,
+          "file": "written-alias-invalid.ts",
+          "line": 8,
           "message": "Do not create a differently named const alias. Use the original name directly so readers and tooling can trace symbols without indirection.",
           "messageId": "alias",
           "ruleId": "no-mistakes/ts-no-const-aliases",

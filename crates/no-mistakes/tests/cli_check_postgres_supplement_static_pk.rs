@@ -191,14 +191,15 @@ fn postgres_view_binding_follow_ups_check_json_snapshot() {
         assert_eq!(findings.len(), 1, "{case}: {findings:?}");
         assert_eq!(findings[0]["target"], target);
     }
-    for case in [
-        "follow-up-view-cascade-table",
-        "follow-up-view-kind",
-        "follow-up-view-late-source",
-        "follow-up-view-rename",
-    ] {
+    for case in ["follow-up-view-kind", "follow-up-view-late-source"] {
         assert_eq!(result[case]["exitCode"], 0, "{case}: {result}");
         assert_eq!(result[case]["report"]["rules"], serde_json::json!([]));
+    }
+    // No uncertain relation is judged, but a replay that proves no table says so.
+    for case in ["follow-up-view-cascade-table", "follow-up-view-rename"] {
+        let findings = result[case]["report"]["rules"].as_array().unwrap();
+        assert_eq!(findings.len(), 1, "{case}: {findings:?}");
+        assert_eq!(findings[0]["file"], format!("{case}.yml"));
     }
     let qualified = &result["replay-qualified"]["report"]["rules"];
     assert_eq!(qualified.as_array().unwrap().len(), 2);

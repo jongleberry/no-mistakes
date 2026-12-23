@@ -92,6 +92,10 @@ HTML, is not reported as unrecoverable SQL: it was never going to be a query.
 When nothing readable comes before the first interpolation, the rule cannot tell
 and still reports it.
 
+When migrations are configured but prove no table, and no selected file declares
+one, the rule reports once that table-dependent shapes were not checked. A wrong folder name
+would otherwise give a run that looks clean and checked nothing against a table.
+
 ## Valid example
 
 ```sql

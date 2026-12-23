@@ -1,21 +1,48 @@
 use super::{PreparedSqlRelations, QualifierRow, RelationRow, SqlRelationsReport, UnresolvedRow};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::dependencies::extract::is_indexable;
+use crate::codebase::dependencies::graph::TsFactLookup;
+use crate::codebase::ts_source::facts::sql_relations::add_target;
+use crate::codebase::ts_source::facts::SqlRelationTargets;
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Result;
-use no_mistakes_postgres_engine::template_relations::{template_relations, TemplateRelationFacts};
+use no_mistakes_postgres_engine::template_relations::{
+    template_relations_from_program, ParseFailure, TemplateRelationFacts,
+};
 use no_mistakes_postgres_sql::idents::relation_part_key;
 use rayon::prelude::*;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 impl PreparedSqlRelations {
-    pub(super) fn report(&self, session: &AnalysisSession) -> Result<SqlRelationsReport> {
-        let read: Vec<_> = self
+    /// Have the request's fact pass read the named files it can. A file that is
+    /// missing or not TS/JS stays out of it, and the report says why.
+    pub fn add_targets(&self, targets: &mut SqlRelationTargets) -> Vec<PathBuf> {
+        let files: Vec<_> = self
             .files
-            .par_iter()
-            .map(|path| {
+            .iter()
+            .filter(|path| is_indexable(path) && path.is_file())
+            .cloned()
+            .collect();
+        for path in &files {
+            add_target(targets, path, &self.tags);
+        }
+        files
+    }
+
+    pub(super) fn report(
+        &self,
+        session: &AnalysisSession,
+        facts: Option<&dyn TsFactLookup>,
+    ) -> Result<SqlRelationsReport> {
+        // Looked up before the parallel read, which only reads what is missing.
+        let collected: Vec<_> = (self.files.iter())
+            .map(|path| (path, self.collected(facts, path)))
+            .collect();
+        let read: Vec<_> = collected
+            .into_par_iter()
+            .map(|(path, collected)| {
                 let file = relative_slash_path(&self.root, path);
-                (file, self.read(session, path))
+                (file, collected.map_or_else(|| self.read(session, path), Ok))
             })
             .collect();
         crate::invocation::check_timeout()?;
@@ -37,6 +64,16 @@ impl PreparedSqlRelations {
         Ok(report)
     }
 
+    fn collected(
+        &self,
+        facts: Option<&dyn TsFactLookup>,
+        path: &Path,
+    ) -> Option<TemplateRelationFacts> {
+        let found = facts?.get_ts_facts(path)?.sql_relations.as_ref()?;
+        let fact = found.iter().find(|fact| fact.tags == self.tags)?;
+        Some(fact.facts.clone())
+    }
+
     fn read(
         &self,
         session: &AnalysisSession,
@@ -46,7 +83,14 @@ impl PreparedSqlRelations {
             return Err("unsupported-file");
         }
         let source = session.read_source(path).map_err(|_| "unreadable-file")?;
-        Ok(template_relations(path, &source, &self.tags))
+        session
+            .with_recovered_program(path, &source, |program, parsed, parse_error| {
+                let failure = parse_error.map(|_| ParseFailure {
+                    offset: no_mistakes_ts_facts::ast::current_diagnostic_offset(),
+                });
+                template_relations_from_program(path, program, parsed, &self.tags, failure)
+            })
+            .map_err(|_| "unsupported-file")
     }
 
     fn rows(&self, report: &mut SqlRelationsReport, file: &str, facts: TemplateRelationFacts) {

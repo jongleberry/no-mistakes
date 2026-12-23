@@ -1,4 +1,5 @@
 use super::catalog_schema::{parse_generated_sources, ResolvedGeneratedColumn, TargetSchema};
+use super::schema_script::{is_temporary_create, migration_order};
 use crate::catalog::SchemaCatalog;
 use crate::types::{SqlColumnMetadata, SqlSchemaFileFacts, SqlTableSchemaEvent};
 use no_mistakes_postgres_sql::idents::{parse_relation_identity, relation_suffix_key};
@@ -11,6 +12,7 @@ pub(super) fn resolve_inline_table(
     insert_path: &Path,
     schema: &[SqlSchemaFileFacts],
     catalog: &SchemaCatalog,
+    shadowed: bool,
 ) -> Option<TargetSchema> {
     let target_key = parse_relation_identity(effective)?;
     let declared_schema = catalog.declared_schema();
@@ -24,17 +26,20 @@ pub(super) fn resolve_inline_table(
     let mut collected: Vec<&SqlSchemaFileFacts> = schema
         .iter()
         .filter(|file| file.table_events_collected)
+        // A temporary table hides every other file's table of that name.
+        .filter(|file| !shadowed || file.path.as_path() == insert_path)
         .collect();
-    collected.sort_by(|left, right| left.path.cmp(&right.path));
+    collected.sort_by(|left, right| migration_order(&left.path, &right.path));
     let mut found: Option<(bool, Vec<SqlColumnMetadata>)> = None;
     for file in collected {
         let own = file.path.as_path() == insert_path;
-        if ordered && file.path.as_path() > insert_path {
+        if ordered && migration_order(&file.path, insert_path).is_gt() {
             continue;
         }
         let limit = (!embedded && own).then_some((insert.line, insert.column));
         for event in events_before(file, limit) {
-            // Another file's temporary table is not visible to this insert.
+            // Read in any order, another file's temporary table must not replace a
+            // declaration. The fallback below still finds it, as `main` does.
             if !own && catalog.from_migrations() && is_temporary_create(event) {
                 continue;
             }
@@ -60,16 +65,6 @@ pub(super) fn resolve_inline_table(
         columns_complete: true,
         missing_partition_ancestor: None,
     })
-}
-
-fn is_temporary_create(event: &SqlTableSchemaEvent) -> bool {
-    matches!(
-        event,
-        SqlTableSchemaEvent::Create {
-            temporary: true,
-            ..
-        }
-    )
 }
 
 fn events_before(

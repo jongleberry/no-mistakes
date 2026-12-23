@@ -198,12 +198,17 @@ Without `schemaCatalogPath`, the rule replays the migrations selected by
 `postgresCatalog.sqlInclude` (or the project's `postgres.sqlInclude`). Only new
 tables declared in the rule's `sqlInclude` files are added to them: a column
 such a file adds to a migration table is not applied. An unqualified
-table means `public` unless `postgresCatalog.schema` says otherwise.
+table means `public` unless `postgresCatalog.schema` says otherwise; with a
+schema set, `app.t` and `t` name one table. A temporary table hides every other
+table of its name for later inserts in the same file.
 
 A query file finds tables and constraints declared in any selected file,
 whatever their paths. A `.sql` file that creates or alters a table that is not
 temporary is a schema script: it sees constraints from itself (above the insert)
-and from files that sort before it, as a migration does.
+and from files that sort before it, as a migration does. Indexing or altering a
+temporary table does not make a file a schema script. Files sort by directory
+and then version number, so `V2` comes before `V10`. Trigger history, described
+above, still sorts by plain path.
 
 With `unanalyzable: error`, a gap in the replayed migrations is a blocking
 `PostgreSQL schema replay could not verify postgres-idempotent-insert` finding.

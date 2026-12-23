@@ -5,6 +5,7 @@ use super::replays::{replayed, ConstraintReplays};
 use super::temp_shadow::shadowing_key;
 use crate::catalog::{decoded_parts, CatalogTable, SchemaCatalog};
 use crate::types::SqlSchemaFileFacts;
+use no_mistakes_postgres_sql::sql_names::parts;
 use no_mistakes_postgres_sql::statement_facts::SqlInsertFact;
 use std::path::Path;
 
@@ -33,7 +34,31 @@ pub(super) fn columns(
     let replay = replayed(replays, insert, insert_path, schema);
     let inline = replay.as_ref().as_ref()?;
     let effective = strip_database_prefix(target, inline)?;
-    in_table(inline.proven_relation(&effective)?, name)
+    let declared = replays.and_then(ConstraintReplays::declared_schema);
+    in_table(replayed_table(inline, &effective, declared)?, name)
+}
+
+/// With a configured schema, `app.jobs` and `jobs` name one table, as they do
+/// when the columns are looked up.
+fn replayed_table<'a>(
+    replay: &'a SchemaCatalog,
+    target: &str,
+    declared: Option<&str>,
+) -> Option<&'a CatalogTable> {
+    let Some(own) = declared else {
+        return replay.proven_relation(target);
+    };
+    let written = parts(target);
+    let name = match decoded_parts(target).as_slice() {
+        [_] => written.first(),
+        [schema, _] if schema == own => written.last(),
+        _ => return replay.proven_relation(target),
+    }?;
+    // The replay keys a declaration written without a schema under `public`.
+    replay
+        .proven_relation(&format!("{own}.{name}"))
+        .or_else(|| replay.proven_relation(&format!("public.{name}")))
+        .or_else(|| replay.proven_relation(name))
 }
 
 pub(super) fn unproven_constraint(name: &str) -> String {

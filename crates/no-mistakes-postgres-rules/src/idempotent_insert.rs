@@ -83,12 +83,17 @@ impl<'a> Evaluation<'a> {
             .check_triggers
             .then(|| InstalledTriggers::with_schema_catalog(catalog.triggers, schema_catalog));
 
+        let replays = ConstraintReplays::new(schema_catalog);
         Self {
             catalog,
             installed,
             fail_unanalyzable,
-            replays: ConstraintReplays::new(schema_catalog, schema),
+            replays,
         }
+    }
+    pub fn with_declared_schema(mut self, schema: Option<&str>) -> Self {
+        self.replays = self.replays.or_declared_schema(schema);
+        self
     }
     /// Embedded verdicts see the final installation state, unlike statements in migrations.
     pub fn final_triggers(&self) -> Vec<SqlTriggerFact> {
@@ -153,9 +158,11 @@ impl<'a> Evaluation<'a> {
                 .cloned()
                 .collect::<Vec<_>>()
         });
+        let history_replays = replayed.then(|| self.replays.for_history());
         let mut catalog = self.verdict_catalog(history.as_deref().unwrap_or(self.catalog.triggers));
         if replayed {
             catalog.schema_catalog = None;
+            catalog.replays = history_replays.as_ref();
         }
         let positioned = history
             .as_deref()

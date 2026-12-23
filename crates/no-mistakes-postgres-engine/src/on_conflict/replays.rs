@@ -1,12 +1,14 @@
 //! Schema states replayed for constraint lookups, shared by one rule application.
 
+use super::schema_script::changes_schema;
 use crate::catalog::SchemaCatalog;
-use crate::types::{SqlSchemaFileFacts, SqlTableSchemaEvent};
+use crate::types::SqlSchemaFileFacts;
 use no_mistakes_invocation::RepoPath;
+use no_mistakes_postgres_sql::migration_order::cmp_sql_rel;
 use no_mistakes_postgres_sql::schema_state::{SqlSchemaEvent, SqlSchemaEventKind};
 use no_mistakes_postgres_sql::statement_facts::SqlInsertFact;
 use no_mistakes_postgres_sql::SchemaState;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -15,26 +17,41 @@ type Cut = (usize, Option<(PathBuf, usize)>);
 
 #[derive(Default)]
 pub struct ConstraintReplays {
-    /// The selected files that the catalog replayed as migrations.
-    migrations: BTreeSet<PathBuf>,
-    states: Mutex<BTreeMap<Cut, Arc<Option<SchemaCatalog>>>>,
+    /// Whether the inserts come from a file the catalog replayed as a migration.
+    history: bool,
+    /// The configured `postgresCatalog.schema`.
+    declared_schema: Option<String>,
+    states: Arc<Mutex<BTreeMap<Cut, Arc<Option<SchemaCatalog>>>>>,
 }
 
 impl ConstraintReplays {
-    pub fn new(catalog: Option<&SchemaCatalog>, schema: &[SqlSchemaFileFacts]) -> Self {
-        let migrations = schema
-            .iter()
-            .filter(|file| {
-                catalog.is_some_and(|catalog| {
-                    catalog.replayed_file(&RepoPath::slash_os_display(&file.path))
-                })
-            })
-            .map(|file| file.path.clone())
-            .collect();
+    pub fn new(catalog: Option<&SchemaCatalog>) -> Self {
         Self {
-            migrations,
-            states: Default::default(),
+            declared_schema: catalog
+                .and_then(SchemaCatalog::declared_schema)
+                .map(str::to_owned),
+            ..Default::default()
         }
+    }
+
+    /// The replayed catalog states its schema. Without one, the configured
+    /// schema applies.
+    pub fn or_declared_schema(mut self, schema: Option<&str>) -> Self {
+        self.declared_schema = self.declared_schema.or(schema.map(str::to_owned));
+        self
+    }
+
+    /// The same replays, asked for by a replayed migration.
+    pub fn for_history(&self) -> Self {
+        Self {
+            history: true,
+            declared_schema: self.declared_schema.clone(),
+            states: self.states.clone(),
+        }
+    }
+
+    pub(super) fn declared_schema(&self) -> Option<&str> {
+        self.declared_schema.as_deref()
     }
 }
 
@@ -49,15 +66,19 @@ pub(super) fn replayed(
 ) -> Arc<Option<SchemaCatalog>> {
     let ordered = schema.iter().any(|file| {
         file.path == insert_path
-            && (replays.is_some_and(|replays| replays.migrations.contains(&file.path))
-                || changes_schema(file))
+            && (replays.is_some_and(|replays| replays.history)
+                || changes_schema(file, &declarations(file).collect::<Vec<_>>()))
     });
-    let mut whole: Vec<&SqlSchemaFileFacts> = schema
+    // Migration order, as the catalog replays it: `V2` comes before `V10`.
+    let own_name = RepoPath::slash_os_display(insert_path);
+    let mut named: Vec<(String, &SqlSchemaFileFacts)> = schema
         .iter()
         .filter(|file| contributes(file))
-        .filter(|file| !ordered || file.path.as_path() < insert_path)
+        .map(|file| (RepoPath::slash_os_display(&file.path), file))
+        .filter(|(name, _)| !ordered || cmp_sql_rel(name, &own_name).is_lt())
         .collect();
-    whole.sort_by(|left, right| left.path.cmp(&right.path));
+    named.sort_by(|left, right| cmp_sql_rel(&left.0, &right.0));
+    let mut whole: Vec<&SqlSchemaFileFacts> = named.into_iter().map(|(_, file)| file).collect();
     let mut cut = None;
     if let Some(own) = schema
         .iter()
@@ -93,32 +114,6 @@ fn declarations(file: &SqlSchemaFileFacts) -> impl Iterator<Item = &SqlSchemaEve
         .schema_events
         .iter()
         .filter(|event| !matches!(event.kind, SqlSchemaEventKind::OpaqueTypeInventory))
-}
-
-/// Whether a file is a schema script: it declares or alters something that
-/// outlives a session.
-fn changes_schema(file: &SqlSchemaFileFacts) -> bool {
-    let creates = file.table_events.iter().any(|event| {
-        matches!(
-            event,
-            SqlTableSchemaEvent::Create {
-                temporary: false,
-                ..
-            }
-        )
-    });
-    creates
-        || declarations(file).any(|event| {
-            matches!(
-                event.kind,
-                SqlSchemaEventKind::AlterTable { .. }
-                    | SqlSchemaEventKind::AddColumn { .. }
-                    | SqlSchemaEventKind::AddConstraint { .. }
-                    | SqlSchemaEventKind::CreateIndex(_)
-                    | SqlSchemaEventKind::RenameIndex(_)
-                    | SqlSchemaEventKind::OpaqueAlter { .. }
-            )
-        })
 }
 
 fn contributes(file: &SqlSchemaFileFacts) -> bool {

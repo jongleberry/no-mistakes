@@ -107,6 +107,7 @@ pub(super) fn resolve_target(
         insert_path,
         schema,
         catalog,
+        shadowed.is_some(),
     ) {
         return inline;
     }

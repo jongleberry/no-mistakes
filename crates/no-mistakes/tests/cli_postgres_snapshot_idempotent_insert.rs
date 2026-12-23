@@ -465,6 +465,13 @@ fn postgres_idempotent_insert_replay_proof_check_json_snapshot() {
         ("query_order", "query-order", "query-order.yml"),
         ("query_order_catalog", "query-order", "query-order-catalog.yml"),
         ("replay_gap", "replay-gap", "replay-gap.yml"),
+        ("history_rename", "history-rename", "history.yml"),
+        ("history_versions", "history-versions", "history.yml"),
+        ("saved_versions", "saved-versions", "catalog.yml"),
+        ("temp_index", "temp-index", "query-order-catalog.yml"),
+        ("declared_schema", "declared-schema", "declared-schema.yml"),
+        ("declared_schema_migrated", "declared-schema-migrated", "declared-schema.yml"),
+        ("shadow_other_file", "shadow-other-file", "query-order-catalog.yml"),
     ]
     .map(|(label, fixture, config)| {
         let rule = "postgres-idempotent-insert";

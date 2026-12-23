@@ -6,6 +6,7 @@ mod catalog_schema;
 mod catalog_triggers;
 mod constraint;
 mod replays;
+mod schema_script;
 mod temp_shadow;
 pub use catalog_triggers::catalog_triggers;
 mod convergence;

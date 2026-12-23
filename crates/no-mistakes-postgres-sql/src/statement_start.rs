@@ -28,8 +28,9 @@ pub fn can_start_statement(sql: &str) -> bool {
         .is_none_or(|token| match token {
             Token::Word(word) => word.quote_style.is_none(),
             Token::LParen | Token::SemiColon | Token::Placeholder(_) | Token::EOF => true,
-            // Markers for a value that was never filled in.
-            Token::Char('\0' | '\u{10FFFE}' | '\u{10FFFF}') => true,
+            // A constant that was never filled in. The `U+10FFFF` and `U+10FFFE`
+            // markers tokenize as unquoted words, so the word arm covers them.
+            Token::Char('\0') => true,
             _ => false,
         })
 }

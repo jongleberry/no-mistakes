@@ -94,9 +94,10 @@ being assigned.
 Tables, constraints and triggers come from a saved catalog, or else from the
 migrations in `postgresCatalog.sqlInclude`. New tables that the selected files
 declare add to those facts and never replace them; a column a selected file adds
-to a migration table is not applied. Path order is migration order, so a query
-file finds a declaration whether the declaring file sorts before or after it. A temporary table
-hides a catalog table of the same name only for later inserts in its own SQL
+to a migration table is not applied. Files are ordered as migrations are, by
+directory and then version, so `V2` comes before `V10`. A query file finds a
+declaration whether the declaring file sorts before or after it. A temporary
+table hides every other table of the same name for later inserts in its own SQL
 file, because it lives in one session. A redeclaration or `ALTER TABLE` in a
 selected file does not override what the catalog says about its table.
 

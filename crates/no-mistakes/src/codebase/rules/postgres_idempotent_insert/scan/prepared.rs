@@ -72,7 +72,8 @@ pub(crate) fn scan(
         schema_catalog,
         &triggers,
         opts.fail_unanalyzable,
-    );
+    )
+    .with_declared_schema(opts.declared_schema.as_deref());
     if opts.policy.scans_embedded() && facts.wants_sql_verdicts() {
         let final_triggers = evaluation.final_triggers();
         let verdict_catalog = evaluation.verdict_catalog(&final_triggers);

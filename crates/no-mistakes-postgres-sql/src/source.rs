@@ -44,6 +44,8 @@ mod metadata;
 mod metadata_preparation;
 mod parsing;
 mod procedural;
+mod procedure_head;
+pub(crate) use procedure_head::{procedural as procedural_header, procedure_keyword};
 mod procedural_classify;
 pub(crate) use procedural_classify::{plpgsql_label_word, stored_plpgsql_label};
 mod procedural_label;

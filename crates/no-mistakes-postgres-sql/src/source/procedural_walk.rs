@@ -1,18 +1,12 @@
 //! Classify procedural occurrences without executing SQL or evaluating conditions.
 use super::body::Body;
 use super::locations::Locations;
+use super::procedural_classify::Classified;
 use super::types::{
     PostgresSqlDiagnostic, PostgresSqlProceduralBlock, PostgresSqlProceduralOccurrence,
     PostgresSqlProceduralOccurrenceKind, PostgresSqlSpan,
 };
 use sqlparser::tokenizer::TokenWithSpan;
-
-pub(super) struct Walk {
-    pub occurrences: Vec<PostgresSqlProceduralOccurrence>,
-    pub legacy_stop: bool,
-    pub walker_only: bool,
-    pub empty_headers: Vec<PostgresSqlSpan>,
-}
 
 pub(super) const DYNAMIC_MESSAGE: &str = "Dynamic EXECUTE is unknown; no SQL statement is inferred";
 pub(super) const UNKNOWN_MESSAGE: &str =
@@ -21,19 +15,17 @@ pub(super) const EMPTY_CONDITION_MESSAGE: &str =
     "Procedural condition is missing; add a condition before THEN or LOOP";
 pub(super) const DML_MESSAGE: &str = "Static DML is a source occurrence, not an executed statement";
 
-pub(super) fn walk(tokens: &[TokenWithSpan], body: &Body<'_>, locations: &Locations<'_>) -> Walk {
+pub(super) fn walk(
+    tokens: &[TokenWithSpan],
+    body: &Body<'_>,
+    locations: &Locations<'_>,
+) -> Classified {
     let local = Locations::new(body.sql.as_ref());
-    let classified = super::procedural_classify::classify(
+    super::procedural_classify::classify(
         tokens,
         &|start, end| map_span(tokens, start, end, body, &local, locations),
         true,
-    );
-    Walk {
-        occurrences: classified.occurrences,
-        legacy_stop: classified.legacy_stop,
-        walker_only: classified.walker_only,
-        empty_headers: classified.empty_headers,
-    }
+    )
 }
 
 pub(super) fn finish_unparsed(block: &mut PostgresSqlProceduralBlock, span: &PostgresSqlSpan) {

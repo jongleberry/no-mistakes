@@ -1629,3 +1629,22 @@ test(
     assert.deepEqual(child.insert.diagnostics, []);
   },
 );
+
+test(
+  "compiled source API exposes atomic procedure bodies and nested DO blocks without a stray END",
+  { skip: !compiled },
+  async () => {
+    const api = require("../index.js");
+    const read = (name) =>
+      readFileSync(
+        join(__dirname, "../../../crates/no-mistakes/fixtures/postgres-recovery", name),
+        "utf8",
+      );
+    const procedures = await api.parsePostgresSql({ sql: read("atomic-procedures.sql") });
+    const [procedure] = procedures.statements;
+    assert.equal(procedure.kind, "createProcedure");
+    assert.equal(procedure.procedure.wrapper.statements[0].kind, "insert");
+    const blocks = await api.parsePostgresSql({ sql: read("do-nested-blocks.sql") });
+    assert.equal(blocks.statements[0].block.statements[0].sql, "INSERT INTO one VALUES (1);");
+  },
+);

@@ -3,6 +3,7 @@ pub(super) mod label;
 
 use super::body::Body;
 use super::locations::Locations;
+use super::procedural_classify::Block;
 use super::types::{PostgresSqlProceduralOccurrence, PostgresSqlProceduralOccurrenceKind};
 use sqlparser::tokenizer::{Location, TokenWithSpan};
 use std::cell::Cell;
@@ -10,23 +11,26 @@ use std::cell::Cell;
 pub(super) fn omit_non_sql(
     tokens: &mut Vec<TokenWithSpan>,
     body: &Body<'_>,
-    occurrences: &[PostgresSqlProceduralOccurrence],
+    statements: &[PostgresSqlProceduralOccurrence],
+    blocks: &[Block],
 ) {
     let local = Locations::new(body.sql.as_ref());
     let len = body.end.saturating_sub(body.start);
-    let mut marks = non_sql_marks(body.start, len, occurrences);
+    // Only the words around a nested block go.
+    let mut marks = non_sql_marks(body.start, len, statements);
+    marks.cover_many(blocks.iter().flat_map(|block| block.words));
     // The walker skips `<<label>>` before the span. Extend the omitted interval only.
-    marks.cover_many(label::opening_labels(body, occurrences, tokens, &local));
+    marks.cover_many(label::opening_labels(body, statements, tokens, &local));
     let count = tokens.len();
     tokens.retain(|token| {
         let start = body_offset(&local, body, token.span.start);
         let end = body_offset(&local, body, token.span.end);
         !marks.overlaps(start, end)
     });
-    debug_assert_eq!(marks.span_passes(), occurrences.len());
-    debug_assert!(marks.body_passes() <= occurrences.len());
+    debug_assert_eq!(marks.span_passes(), statements.len());
+    debug_assert!(marks.body_passes() <= statements.len());
     debug_assert_eq!(marks.token_checks(), count);
-    debug_assert!(marks.merge_passes() <= 2);
+    debug_assert!(marks.merge_passes() <= 3);
 }
 
 pub(super) fn sql_occurrence(kind: PostgresSqlProceduralOccurrenceKind) -> bool {

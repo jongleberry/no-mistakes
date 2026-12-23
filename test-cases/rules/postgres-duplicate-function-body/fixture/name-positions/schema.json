@@ -1,0 +1,23 @@
+{
+  "formatVersion": 2, "coverage": "complete",
+  "functions": {
+    "fn_log_orders": {
+      "definition": "CREATE FUNCTION fn_log_orders() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO order_log (row_id, note) VALUES (NEW.id, NEW.note); RETURN NEW; END $$;"
+    },
+    "fn_log_invoices": {
+      "definition": "CREATE FUNCTION fn_log_invoices() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO invoice_log (row_id, note) VALUES (NEW.id, NEW.note); RETURN NEW; END $$;"
+    },
+    "fn_copy_name": {
+      "definition": "CREATE FUNCTION fn_copy_name() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE accounts SET name = NEW.name WHERE id = NEW.id AND name IS NULL; RETURN NEW; END $$;"
+    },
+    "fn_copy_title": {
+      "definition": "CREATE FUNCTION fn_copy_title() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE accounts SET title = NEW.title WHERE id = NEW.id AND title IS NULL; RETURN NEW; END $$;"
+    },
+    "fn_stamp_lower": {
+      "definition": "CREATE FUNCTION fn_stamp_lower() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO order_log (row_id, note) VALUES (NEW.id, lower(NEW.note)); RETURN NEW; END $$;"
+    },
+    "fn_remove_name": {
+      "definition": "CREATE FUNCTION fn_remove_name() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN DELETE FROM accounts WHERE id = NEW.id AND name IS NULL; RETURN NEW; END $$;"
+    }
+  }
+}

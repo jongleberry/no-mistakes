@@ -1,8 +1,88 @@
-use super::{normalize, Occurrence, SchemaCatalog, SqlSelectFact};
+use super::{table_matches, Occurrence, SchemaCatalog, SqlRelationPredicateFact, SqlSelectFact};
+use crate::required_predicates::scan::sql_finding;
+use crate::required_predicates::CompiledRelation;
 use no_mistakes_postgres_sql::SqlNullColumn;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+
+/// What one statement filters by: its table instances and its predicate text.
+pub(in super::super) struct Read<'a> {
+    relations: &'a [SqlRelationPredicateFact],
+    predicate_sql: &'a str,
+}
+
+impl<'a> Read<'a> {
+    pub(in super::super) fn select(select: &'a SqlSelectFact) -> Self {
+        Self {
+            relations: &select.relations,
+            predicate_sql: &select.predicate_sql,
+        }
+    }
+
+    /// The relation instances of one `UPDATE` or `DELETE`.
+    pub(in super::super) fn write(group: &'a [SqlRelationPredicateFact]) -> Self {
+        let predicate = group.first().and_then(|r| r.write_predicate_sql.as_deref());
+        Self {
+            relations: group,
+            predicate_sql: predicate.unwrap_or_default(),
+        }
+    }
+}
+
+/// The textual `require` fragments of `configured` that `read` does not include.
+pub(in super::super) fn textual_require(
+    file: &str,
+    read: &Read<'_>,
+    configured: &CompiledRelation,
+    line: usize,
+    catalog: Option<&SchemaCatalog>,
+) -> Vec<RuleFinding> {
+    configured
+        .require
+        .iter()
+        .filter(|required| !contains_predicate(read, &configured.table, required, catalog))
+        .map(|required| {
+            sql_finding(
+                file,
+                line.max(1),
+                &format!(
+                    "queries against {} must include `{}`{}",
+                    configured.table,
+                    required,
+                    equality_hint(read.predicate_sql, required)
+                ),
+                Some(configured.table.as_str()),
+                None,
+            )
+        })
+        .collect()
+}
+
+/// An equality on a column that must be `IS NULL` selects exactly the
+/// non-NULL rows the requirement excludes, so it never satisfies the
+/// requirement. Explain the right fix instead of weakening the rule.
+fn equality_hint(predicate_sql: &str, required: &str) -> String {
+    let required = normalize(required);
+    let Some(column) = required.strip_suffix(" is null") else {
+        return String::new();
+    };
+    let sql = normalize(predicate_sql);
+    if !(sql.contains(&format!("{column} = ")) || sql.contains(&format!("{column} in "))) {
+        return String::new();
+    }
+    format!(
+        "; an equality on `{column}` selects only rows where it is not NULL, which `{required}` excludes. If this query intentionally reads those rows, add `requireColumns: [{column}]` instead of `require`, or suppress with `no-mistakes-disable-next-line postgres-required-predicates` and a reason"
+    )
+}
+
+fn normalize(sql: &str) -> String {
+    sql.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_ascii_lowercase()
+}
 
 pub(in super::super) fn contains_predicate(
-    select: &SqlSelectFact,
+    read: &Read<'_>,
     table: &str,
     required: &str,
     catalog: Option<&SchemaCatalog>,
@@ -11,42 +91,43 @@ pub(in super::super) fn contains_predicate(
     if let Some(column) = needle.strip_suffix(" is null").filter(|name| {
         !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
     }) {
-        let mut matches = select
+        let mut matches = read
             .relations
             .iter()
             .enumerate()
-            .filter(|(_, r)| r.table.eq_ignore_ascii_case(table))
+            .filter(|(_, r)| table_matches(&r.table, table))
             .peekable();
         if matches.peek().is_some() {
             return matches.all(|(index, relation)| {
                 relation.null_columns.iter().any(|(test, proven)| {
-                    let occurrence = occurrence(select, index, test, catalog);
+                    let occurrence = occurrence(read.relations, index, test, catalog);
                     occurrence.physical_name(&test.name) == Some(column)
                         && (*proven
-                            || catalog
-                                .is_some_and(|catalog| owns_column(select, index, test, catalog)))
+                            || catalog.is_some_and(|catalog| {
+                                owns_column(read.relations, index, test, catalog)
+                            }))
                 })
             });
         }
     }
-    normalize(&select.predicate_sql).contains(&needle)
+    normalize(read.predicate_sql).contains(&needle)
 }
 
 fn occurrence<'a>(
-    select: &'a SqlSelectFact,
+    relations: &'a [SqlRelationPredicateFact],
     index: usize,
     test: &SqlNullColumn,
     catalog: Option<&SchemaCatalog>,
 ) -> Occurrence<'a> {
     if test.before_join_alias {
-        Occurrence::new(&select.relations[index], catalog)
+        Occurrence::new(&relations[index], catalog)
     } else {
-        Occurrence::with_null_join(&select.relations, index, catalog)
+        Occurrence::with_null_join(relations, index, catalog)
     }
 }
 
 fn owns_column(
-    select: &SqlSelectFact,
+    relations: &[SqlRelationPredicateFact],
     index: usize,
     test: &SqlNullColumn,
     catalog: &SchemaCatalog,
@@ -57,11 +138,11 @@ fn owns_column(
             return false;
         }
         return catalog
-            .relation(&select.relations[index].table)
+            .relation(&relations[index].table)
             .zip(catalog.relation(qualified))
             .is_some_and(|(source, referenced)| source.name == referenced.name);
     }
-    select.relations.iter().enumerate().all(|(other, _)| {
+    relations.iter().enumerate().all(|(other, _)| {
         if other != index
             && test
                 .join_peers
@@ -70,7 +151,7 @@ fn owns_column(
         {
             return true;
         }
-        occurrence(select, other, test, Some(catalog)).has_column(catalog, &test.name)
+        occurrence(relations, other, test, Some(catalog)).has_column(catalog, &test.name)
             == Some(other == index)
     })
 }

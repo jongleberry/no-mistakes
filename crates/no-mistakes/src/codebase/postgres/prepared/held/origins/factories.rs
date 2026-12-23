@@ -8,9 +8,16 @@ impl Origins {
         (direct, inner)
     }
 
-    pub(in super::super) fn scoped(&self, function: &syn::ItemFn) -> Self {
+    pub(in super::super) fn is_permit(&self, expr: &Expr) -> bool {
+        self.permits.initializer(expr)
+    }
+
+    pub(in super::super) fn scoped(&self, sig: &syn::Signature, self_type: Option<&str>) -> Self {
         let mut scoped = self.clone();
-        for arg in &function.sig.inputs {
+        if let Some(owner) = self_type {
+            scoped.permits.declare_self(owner);
+        }
+        for arg in &sig.inputs {
             let syn::FnArg::Typed(arg) = arg else {
                 continue;
             };

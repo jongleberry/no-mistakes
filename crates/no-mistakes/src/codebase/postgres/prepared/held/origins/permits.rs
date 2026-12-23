@@ -14,14 +14,14 @@ const SEMAPHORE: &str = "tokio::sync::Semaphore";
 const ARC: &str = "std::sync::Arc";
 
 impl Permits {
-    pub(super) fn new(file: &syn::File) -> Self {
+    pub(super) fn new(items: &[Item]) -> Self {
         let mut index = Self::default();
-        for item in &file.items {
+        for item in items {
             if let Item::Use(u) = item {
                 index.import(&u.tree, "");
             }
         }
-        for item in &file.items {
+        for item in items {
             let Item::Struct(s) = item else { continue };
             for field in &s.fields {
                 if let Some(name) = &field.ident {
@@ -36,6 +36,22 @@ impl Permits {
             }
         }
         index
+    }
+
+    /// Take the parent's `name`, or everything it declares for a glob import.
+    pub(super) fn inherit(&mut self, parent: &Self, name: Option<&str>) {
+        let wanted = |local: &str| name.is_none_or(|name| name == local);
+        for (local, path) in parent.imports.iter().filter(|(local, _)| wanted(local)) {
+            self.imports.entry(local.clone()).or_insert(path.clone());
+        }
+        for (owner, fields) in parent.fields.iter().filter(|(owner, _)| wanted(owner)) {
+            self.fields.entry(owner.clone()).or_insert(fields.clone());
+        }
+    }
+
+    /// The struct whose `impl` block `self` belongs to.
+    pub(super) fn declare_self(&mut self, owner: &str) {
+        self.receivers.insert("self".into(), owner.into());
     }
 
     fn import(&mut self, tree: &UseTree, prefix: &str) {

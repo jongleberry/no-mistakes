@@ -1,6 +1,10 @@
 //! Keep checkout identities separate from their movable local bindings.
 use std::collections::{BTreeMap, BTreeSet};
-use syn::{spanned::Spanned, Expr, Item, ItemFn, Pat, Stmt};
+
+mod body;
+mod receiver;
+mod units;
+use syn::{Expr, Item, Pat, Stmt};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum SiteKind {
@@ -21,8 +25,6 @@ pub(crate) struct Site {
     pub callee: String,
     pub kind: SiteKind,
 }
-
-use classify::{classify, local_helpers};
 
 fn unparen(mut expr: &Expr) -> &Expr {
     while let Expr::Paren(p) = expr {
@@ -68,7 +70,6 @@ fn acquire(expr: &Expr) -> Option<String> {
 
 mod imports;
 mod origins;
-use imports::pools;
 
 fn statement(stmt: &Stmt) -> Option<(Option<String>, &Expr)> {
     match stmt {
@@ -90,98 +91,8 @@ fn statement(stmt: &Stmt) -> Option<(Option<String>, &Expr)> {
 }
 
 pub(super) fn collect(file: &syn::File) -> Vec<Site> {
-    let origins = origins::Origins::new(file);
-    let functions = file.items.iter().filter_map(|item| match item {
-        Item::Fn(f) => Some(f),
-        _ => None,
-    });
-    let helpers = local_helpers(functions.clone(), &origins);
     let mut sites = Vec::new();
-    for f in functions {
-        let mut origins = origins.scoped(f);
-        let mut params = pools(f, &origins.pools);
-        let mut aliases = helpers.clone();
-        let mut handles = BTreeMap::new();
-        let mut held = BTreeMap::new();
-        for (id, stmt) in f.block.stmts.iter().enumerate() {
-            let Some((binding, e)) = statement(stmt) else {
-                continue;
-            };
-            let returning = matches!(e, Expr::Return(_));
-            let e = match e {
-                Expr::Return(ret) => {
-                    let Some(value) = ret.expr.as_deref() else {
-                        break;
-                    };
-                    value
-                }
-                _ => e,
-            };
-            if let Some(key) = classify::dropped_owner(e).and_then(|n| handles.remove(&n)) {
-                held.remove(&key);
-            }
-            let receiver = acquire(e);
-            if let Some(p) = receiver
-                .as_ref()
-                .filter(|p| origins.unknown_values.contains(*p))
-            {
-                sites.push(Site {
-                    line: e.span().start().line,
-                    callee: p.clone(),
-                    kind: SiteKind::UnresolvedPool,
-                });
-            }
-            let pool = receiver.and_then(|p| params.get(&p).copied());
-            if !held.is_empty() {
-                if let Some(base) = awaited(e) {
-                    if let Some(site) = classify(
-                        base,
-                        pool,
-                        f.sig.inputs.len(),
-                        &aliases,
-                        &params,
-                        &held.values().copied().collect(),
-                    ) {
-                        sites.push(site);
-                    }
-                }
-            }
-            if returning {
-                break;
-            }
-            if let Some(b) = binding {
-                let source = name(e);
-                let moved = owned(e).and_then(|n| handles.remove(&n));
-                let helper = source.as_ref().and_then(|n| aliases.get(n)).copied();
-                origins.rebind(&b, stmt, e, f.sig.inputs.len() + id, &mut params);
-                aliases.remove(&b);
-                // Assignment drops the old value after evaluating the RHS. Shadowing keeps it alive.
-                if let Some(old) = handles.remove(&b) {
-                    if matches!(stmt, Stmt::Expr(Expr::Assign(_), _)) {
-                        if classify::takes_owner(e, &b) {
-                            sites.push(Site {
-                                line: e.span().start().line,
-                                callee: b.clone(),
-                                kind: SiteKind::UnresolvedOwner,
-                            });
-                            // The helper may return the same owner. A later drop still releases it.
-                            handles.insert(b, old);
-                            continue;
-                        }
-                        held.remove(&old);
-                    }
-                }
-                if let Some(pool) = pool {
-                    held.insert(id, pool);
-                    handles.insert(b, id);
-                } else if let Some(key) = moved {
-                    handles.insert(b, key);
-                } else if let Some(index) = helper {
-                    aliases.insert(b, index);
-                }
-            }
-        }
-    }
+    units::module(&file.items, &origins::Origins::new(&file.items), &mut sites);
     sites
 }
 

@@ -352,6 +352,8 @@ Awaited calls to imported, re-exported, or path-qualified helpers that pass a
 held pool cannot be resolved from a single file and are reported as
 `unanalyzable` through the rule's configured `unanalyzable` policy rather than
 treated as clean.
+Every function body is checked, including `impl` methods, trait default methods
+and inline modules. A bare call reaches only a free function of its own module.
 
 ## Drivers with explicit reservations
 

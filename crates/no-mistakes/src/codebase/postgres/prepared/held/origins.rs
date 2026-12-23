@@ -56,13 +56,13 @@ impl Origins {
         Origin::Other
     }
 
-    pub fn new(file: &syn::File) -> Self {
+    pub fn new(items: &[Item]) -> Self {
         let mut index = Self {
-            permits: permits::Permits::new(file),
-            pools: super::imports::pool_names(file),
+            permits: permits::Permits::new(items),
+            pools: super::imports::pool_names(items),
             ..Self::default()
         };
-        for item in &file.items {
+        for item in items {
             match item {
                 Item::Mod(module) => {
                     index.opaque.insert(module.ident.to_string());
@@ -75,7 +75,7 @@ impl Origins {
         // Resolve chains independent of declaration order. Cycles stop at a fixed point.
         loop {
             let mut changed = false;
-            for item in &file.items {
+            for item in items {
                 let Item::Type(alias) = item else { continue };
                 changed |= match index.pool_type(&alias.ty) {
                     Origin::Pool => index.pools.insert(alias.ident.to_string()),
@@ -87,7 +87,7 @@ impl Origins {
                 break;
             }
         }
-        for item in &file.items {
+        for item in items {
             if let Item::Fn(f) = item {
                 if let ReturnType::Type(_, ty) = &f.sig.output {
                     let outputs = index.outputs(ty);
@@ -136,4 +136,5 @@ impl Origins {
 }
 
 mod factories;
+mod inherit;
 mod permits;

@@ -1,5 +1,6 @@
-use super::{name, BTreeMap, BTreeSet, Expr, ItemFn, Site, SiteKind, Spanned};
+use super::{name, BTreeMap, BTreeSet, Expr, Site, SiteKind};
 use syn::visit::Visit;
+use syn::{spanned::Spanned, ItemFn};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum LocalHelper {
@@ -130,7 +131,7 @@ pub(super) fn classify(
     }
 }
 
-use super::{acquire, origins, pools, statement};
+use super::{acquire, imports::pools, origins, statement};
 
 pub(super) fn local_helpers<'a>(
     functions: impl Iterator<Item = &'a ItemFn>,
@@ -138,7 +139,7 @@ pub(super) fn local_helpers<'a>(
 ) -> BTreeMap<String, LocalHelper> {
     let mut helpers = BTreeMap::new();
     for f in functions {
-        let params = pools(f, &origins.pools);
+        let params = pools(&f.sig, &origins.pools);
         if let Some(index) = f
             .block
             .stmts

@@ -451,7 +451,12 @@ Include the Rust source in the rule scope. For a parameter typed as
 awaiting another acquisition, including wildcard bindings such as
 `let _ = pool.acquire().await?`. List external crate names under
 `externalModules`. The Rust projection inspects top-level statements
-and same-file functions whose first statement awaits acquisition.
+of every function body, including `impl` methods, trait default methods and
+functions in inline modules. A helper is a free function of the same module
+whose first statement awaits acquisition.
+A nested module sees the parent's pool types through `use super::*`.
+An acquisition called directly on a field or method result, such as
+`service.pool.acquire()`, is `unanalyzable` like the same value bound first.
 If an imported type such as `shared::Database` produces an `unanalyzable`
 acquisition, use an explicit SQLx pool type to establish pool identity.
 Reuse one pool binding for shared factories. Pass a mutable connection reference to setup helpers so ownership stays visible.

@@ -59,6 +59,10 @@ $1` allows deleted rows through. A filter such as `i.deleted_at IS NULL AND
 Other `relations[].require` entries match WHERE/JOIN SQL as case-insensitive,
 whitespace-normalized substrings.
 
+`require` applies to SELECT, UPDATE and DELETE, because an unfiltered write
+reaches the rows the predicate guards. Table names match as they do for
+`requireColumns`, so `posts` and `public.posts` are one table.
+
 An equality never satisfies a `require: ["col IS NULL"]` entry. `col = $1`,
 `col IN (...)`, and `col = ANY(...)` match only rows where `col` is not NULL,
 which are exactly the rows `col IS NULL` excludes (for example soft-deleted or

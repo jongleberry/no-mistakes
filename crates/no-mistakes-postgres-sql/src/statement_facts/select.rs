@@ -17,10 +17,7 @@ pub struct SqlSelectFact {
     pub not_in_subqueries: Vec<usize>,
     /// Original SQL columns corresponding to `not_in_subqueries`.
     pub not_in_columns: Vec<usize>,
-    /// `COUNT(*)` compared with 0 or 1 to test existence.
-    ///
-    /// Each fact keeps the comparison's line, SQL column, and `negated`
-    /// (true when the comparison tests zero rows).
+    /// `COUNT(*)` compared with 0 or 1 to test existence, with `negated` for zero rows.
     pub count_existence_checks: Vec<SqlCountExistenceFact>,
     /// `*` / `alias.*` projections over base FROM relations.
     pub star_projections: Vec<SqlStarProjectionFact>,
@@ -158,6 +155,9 @@ pub struct SqlRelationPredicateFact {
     pub inner_scope_predicates: Option<Box<SqlInnerScopePredicateFact>>,
     #[doc(hidden)]
     pub uncertain_unqualified_columns: Vec<String>,
+    /// WHERE and JOIN ON text of the `UPDATE` or `DELETE` holding this instance.
+    #[doc(hidden)]
+    pub write_predicate_sql: Option<std::sync::Arc<str>>,
     pub line: usize,
 }
 

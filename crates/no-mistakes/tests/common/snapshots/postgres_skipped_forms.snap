@@ -1,0 +1,301 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "duplicate_function_body": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: function:fn_copy_name: function body duplicates 1 other function(s) after normalizing names and literals: fn_copy_title. Copied functions drift, so a fix has to be repeated in each copy; replace them with one function parameterized by TG_TABLE_NAME / TG_ARGV",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "{",
+          "target": "function:fn_copy_name"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: function:fn_copy_title: function body duplicates 1 other function(s) after normalizing names and literals: fn_copy_name. Copied functions drift, so a fix has to be repeated in each copy; replace them with one function parameterized by TG_TABLE_NAME / TG_ARGV",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "{",
+          "target": "function:fn_copy_title"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: function:fn_log_invoices: function body duplicates 1 other function(s) after normalizing names and literals: fn_log_orders. Copied functions drift, so a fix has to be repeated in each copy; replace them with one function parameterized by TG_TABLE_NAME / TG_ARGV",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "{",
+          "target": "function:fn_log_invoices"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: function:fn_log_orders: function body duplicates 1 other function(s) after normalizing names and literals: fn_log_invoices. Copied functions drift, so a fix has to be repeated in each copy; replace them with one function parameterized by TG_TABLE_NAME / TG_ARGV",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "{",
+          "target": "function:fn_log_orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-duplicate-function-body"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "held_client": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/bodies.rs",
+          "import": "acquire",
+          "line": 16,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "pool.acquire().await?;",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/bodies.rs",
+          "import": "acquire",
+          "line": 24,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "pool.acquire().await?;",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/bodies.rs",
+          "import": "acquire",
+          "line": 34,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "pool.acquire().await?;",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/bodies.rs",
+          "import": "acquire",
+          "line": 5,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "pool.acquire().await?;",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/bodies.rs",
+          "import": "pool",
+          "line": 41,
+          "message": "Could not determine whether `pool` is a SQLx pool at acquire(). Annotate the binding with SQLx PgPool or the fully qualified non-pool type",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "pool.acquire().await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/bodies.rs",
+          "import": "service.pool",
+          "line": 46,
+          "message": "Could not determine whether `service.pool` is a SQLx pool at acquire(). Annotate the binding with SQLx PgPool or the fully qualified non-pool type",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "service.pool.acquire().await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/bodies.rs",
+          "import": "service.pool()",
+          "line": 51,
+          "message": "Could not determine whether `service.pool()` is a SQLx pool at acquire(). Annotate the binding with SQLx PgPool or the fully qualified non-pool type",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "service.pool().acquire().await?;",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "lock_inventory": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/clean.ts",
+          "line": 6,
+          "message": "new PostgreSQL lock site (for-update, 71901d671b36ad532bbbeaf68d286160#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await tx.query(\"SELECT id FROM jobs WHERE id = 1 FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 13,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const repo = new Repo(tx);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 6,
+          "message": "new PostgreSQL lock site (for-update, 65b81501c8490e71d11faee0989f2722#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await tx.query(\"SELECT id FROM jobs WHERE id = 1 FOR UPDATE\");",
+          "target": "for-update"
+        },
+        {
+          "file": "src/jobs.ts",
+          "line": 7,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await tx.execute(\"SELECT id FROM accounts WHERE id = 1 FOR UPDATE\");",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "query_annotation": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "batches.ts",
+          "line": 2,
+          "message": "batches.ts:2: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await db.query(\"SELECT id FROM jobs\");",
+          "target": "annotation"
+        },
+        {
+          "file": "batches.ts",
+          "line": 3,
+          "message": "batches.ts:3: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await db.query(\"BEGIN; DELETE FROM jobs\");",
+          "target": "annotation"
+        },
+        {
+          "file": "batches.ts",
+          "line": 4,
+          "message": "batches.ts:4: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await db.query(\"/**/ SELECT id FROM jobs /* later */\");",
+          "target": "annotation"
+        },
+        {
+          "file": "batches.ts",
+          "line": 5,
+          "message": "batches.ts:5: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await db.query(`BEGIN; DELETE FROM jobs WHERE id = '${id}'`);",
+          "target": "annotation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-query-annotation"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "required_predicates": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "db/queries/posts.sql",
+          "line": 1,
+          "message": "db/queries/posts.sql:1: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM posts WHERE id = $1;",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/posts.sql",
+          "line": 2,
+          "message": "db/queries/posts.sql:2: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UPDATE posts SET title = $2 WHERE id = $1;",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/posts.sql",
+          "line": 3,
+          "message": "db/queries/posts.sql:3: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DELETE FROM posts WHERE id = $1;",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/posts.sql",
+          "line": 4,
+          "message": "db/queries/posts.sql:4: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM public.posts WHERE id = $1;",
+          "target": "posts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -1,6 +1,7 @@
 use super::ExecutedPostgresSql;
 use crate::{EmbeddedSqlCall, EmbeddedSqlKind};
 use no_mistakes_postgres_sql::annotation::leading_query_annotation;
+use no_mistakes_postgres_sql::{classify_sql_access, SqlAccess};
 
 pub fn project_calls(file_name: &str, calls: Vec<EmbeddedSqlCall>) -> Vec<ExecutedPostgresSql> {
     let mut statements = Vec::new();
@@ -87,6 +88,10 @@ fn statement(
         .as_deref()
         .and_then(leading_query_annotation)
         .map(str::to_owned);
+    // Text that is incomplete for more than value binds may be a prefix.
+    let access = sql_text.as_deref().map_or(SqlAccess::Unknown, |sql| {
+        classify_sql_access(sql, !complete && !only_value_placeholders)
+    });
     ExecutedPostgresSql {
         file_name: file_name.to_string(),
         line,
@@ -97,6 +102,7 @@ fn statement(
         kind,
         incomplete_reason: (!complete && !only_value_placeholders)
             .then(|| "unresolved-sql-fragment".into()),
+        access,
     }
 }
 

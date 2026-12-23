@@ -14,10 +14,7 @@ impl Dialect for ProceduralDialect {
         PostgreSqlDialect {}.is_interval_qualifier(kw)
     }
 
-    pg_bool!(
-        supports_empty_projections,
-        supports_table_inheritance_markers,
-    );
+    pg_bool!(supports_table_inheritance_markers,);
 
     fn parse_prefix(&self, parser: &mut Parser) -> Option<Result<Expr, ParserError>> {
         parser

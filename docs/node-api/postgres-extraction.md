@@ -92,6 +92,43 @@ SQL construction; consumers must inspect the statement before classifying a
 opaque top-level effects and unscheduled async helper work make affected shared
 builders unproven. Use `check()` for project-wide annotation enforcement.
 
+### Read or write
+
+Every record has `access`: `"read"`, `"write"`, or `"unknown"`, typed as
+`ExecutedPostgresSqlAccess`. It classifies `sqlText` by its syntax, so use it
+instead of matching keywords yourself. Treat `"unknown"` as possibly writing.
+
+A parsed statement is classified from its syntax tree. Text that does not parse
+is classified from the SQL tokenizer's words, so comments, strings, quoted names
+and column names decide nothing.
+
+| Statement | `access` |
+| --- | --- |
+| `SELECT`, `TABLE`, `VALUES`, set operations, parenthesized queries | `read` |
+| `SELECT … FOR UPDATE` and other row locks | `read` |
+| `WITH` whose bodies and main statement are all reads | `read` |
+| `INSERT`, `UPDATE`, `DELETE`, `MERGE` | `write` |
+| `SELECT … INTO`, a data-modifying `WITH` body | `write` |
+| `CREATE`, `ALTER`, `DROP`, `TRUNCATE`, `GRANT`, `REVOKE`, `COMMENT` | `write` |
+| `EXPLAIN` without `ANALYZE` | `read` |
+| `EXPLAIN ANALYZE` | the explained statement's |
+| `COPY … TO STDOUT` | `read`, or `write` when the copied query writes |
+| `COPY … FROM` | `write` |
+| `COPY … TO` a file or `PROGRAM` | `unknown` |
+| `CALL`, `DO`, `SET`, `SHOW`, `LOCK`, transaction control, and anything else | `unknown` |
+| `WITH` with an unresolved CTE list or body, and no visible write | `unknown` |
+| An unresolved leading keyword, `sqlText: null`, or no statement | `unknown` |
+| `EXPLAIN` or `COPY` text that does not parse | `unknown` |
+| `WITH RECURSIVE` with a `SEARCH` or `CYCLE` clause | `unknown` |
+
+Text with several statements is `write` if any writes, `read` only if all are
+reads, and otherwise `unknown`. Incomplete text that ends with `;` can be
+followed by another statement, so it is not `read`.
+
+A `SELECT` with an unresolved tail is `read`. An `INTO`, or a further statement,
+inside the unresolved part cannot be seen. The classification is about syntax:
+a function called by a `SELECT` can still write.
+
 ### Undeclared executor types
 
 Use `includeDiagnostics: true` when a coverage or explain report needs to detect

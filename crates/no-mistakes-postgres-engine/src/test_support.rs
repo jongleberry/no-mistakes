@@ -49,3 +49,13 @@ impl SourceAccess for FsSources {
             .map_err(|error| JsonLoadError::Syntax(Arc::new(error)))
     }
 }
+
+/// The saved fixtures of the `sql-relations` query, CLI and `analyzeProject`.
+pub(crate) fn sql_relations_fixtures() -> [PathBuf; 2] {
+    [
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/sql-relations/fixture/src"),
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/napi/analyze-project-sql-relations/project/src"),
+    ]
+}

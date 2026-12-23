@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-#[derive(PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Word {
     pub text: String,
     pub line: usize,

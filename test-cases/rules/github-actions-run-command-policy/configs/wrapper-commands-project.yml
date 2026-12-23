@@ -1,0 +1,12 @@
+projects:
+  app:
+    root: packages/app
+rules:
+  - rule: github-actions-run-command-policy
+    projects: [app]
+    options:
+      shellFiles: ['**/*.sh']
+      commands:
+        - command: [tar]
+          requireArgs: [--verbose]
+      requireWrapper: { command: timeout }

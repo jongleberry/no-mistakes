@@ -164,11 +164,20 @@ column list still fail. Disjunctive `WHERE` and constant `SET` plus a matching
 `WHERE` still fail.
 
 A `SET` target that writes part of a column (a subscript, a slice, or a field of
-a composite) must also choose the same part on every replay. Each subscript and
-slice bound is judged as a value is, except that nothing read from the target
-row is stable: `values[values[1]] = 2` changes another element each time, while
-`values[1] = 2` and `values[EXCLUDED.position] = 2` do not. Assigning part of a
-column from the column itself is not a self-assignment.
+a composite) must also choose the same part on every replay. A subscript or
+slice bound is stable when everything in it is a constant, an `EXCLUDED` value
+(including an element of an `EXCLUDED` array), or a conflict column of the
+target row that the same `DO UPDATE` does not assign: the conflicting row holds
+the proposed value there. Any other column of the target row is not stable:
+`values[foo.values[1]] = 2` changes another element each time, while
+`values[1] = 2`, `values[EXCLUDED.position] = 2` and, under
+`ON CONFLICT (id)`, `values[foo.id] = 2` do not. Assigning part of a column from
+the column itself is not a self-assignment.
+
+A name counts as the target row only when its qualifier is the insert's alias
+or, without an alias, its table name, with the schema the insert names if one is
+written. A record field, another table and a bare name are not proven: a bare
+column is ambiguous with `EXCLUDED`, so one that runs is a PL/pgSQL variable.
 
 Declaring a function or procedure with a `BEGIN ATOMIC` body runs nothing, so
 its `INSERT`s are not replayed inserts, just as with a quoted body. A `LOCK
@@ -300,10 +309,26 @@ ON CONFLICT (id) DO UPDATE SET seen = now();
 Use `DO NOTHING`, `WHERE NOT EXISTS`, `SET col = EXCLUDED.col`, or
 `COALESCE(table.col, now())` so replay is an identity.
 
-For `col subscript ...` findings, address the element with a literal or an
-`EXCLUDED` column (`SET col[EXCLUDED.position] = EXCLUDED.value`) or assign the
-whole column. A `(a, col[1]) = (...)` list is judged column by column; a list
-without a subscript or a field is judged as one value, so write `a = x, b = y` instead.
+For `col subscript ...` findings, address the element with a constant, an
+`EXCLUDED` value (`SET col[EXCLUDED.position] = EXCLUDED.value`) or an arbiter
+column the update leaves alone, or assign the whole column. The finding names
+what can change. Stable subscripts may combine those with `+ - * / %`, casts to
+integer types, `COALESCE`, `GREATEST` and `LEAST`; any other expression is
+reported. A volatile call in a subscript, outside a subquery, is reported when
+`checkConvergence` or `checkVolatility` is on. Qualify a conflict column with the alias or table name
+(`values[foo.id]`). In SQL text that sets `#variable_conflict use_variable`, no
+name is proven, because a variable may win over it.
+
+A conflict column counts only when the rule can tell the arbiter holds it: a
+column listed in `ON CONFLICT (...)`, not one inside an index expression, or a
+column of `ON CONFLICT ON CONSTRAINT`, when the rule can find the constraint in
+the schema catalog or in the selected schema files. The constraint of a
+temporary table is not read, so its columns are never stable. The arbiter check reports
+every subscript written under `ON CONFLICT ON CONSTRAINT`, so these are accepted
+only with `checkArbiter: false`. No column counts when the
+update assigns a source of a generated arbiter column. A `(a, col[1]) = (...)`
+list is judged column by column; a list without a subscript or a field is judged
+as one value, so write `a = x, b = y` instead.
 
 ## Analysis
 

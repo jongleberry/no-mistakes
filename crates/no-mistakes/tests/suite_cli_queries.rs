@@ -78,6 +78,8 @@ mod cli_server_bun;
 mod cli_server_lang;
 #[path = "cli_skill.rs"]
 mod cli_skill;
+#[path = "cli_sql_relations.rs"]
+mod cli_sql_relations;
 #[path = "cli_static_call_properties.rs"]
 mod cli_static_call_properties;
 #[path = "cli_string_literals.rs"]

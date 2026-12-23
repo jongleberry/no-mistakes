@@ -1,0 +1,20 @@
+---
+source: crates/no-mistakes/tests/postgres_rules_contract/idempotent_insert.rs
+expression: "lines.join(\"\\n\")"
+---
+findings line 2: sql/002_reported.sql:2: a subscript reads a from the target row, so a replay can write a different element
+findings line 5: sql/002_reported.sql:5: a subscript reads n from the target row, so a replay can write a different element
+findings line 8: sql/002_reported.sql:8: a subscript reads n from the target row, so a replay can write a different element
+findings line 11: sql/002_reported.sql:11: a subscript reads a from the target row, so a replay can write a different element
+findings line 14: sql/002_reported.sql:14: a subscript reads id from the target row, so a replay can write a different element
+findings line 17: sql/002_reported.sql:17: n = a non-convergent expression
+findings line 20: sql/002_reported.sql:20: a subscript calls the volatile random, so a replay can write a different element
+findings line 23: sql/002_reported.sql:23: a subscript calls the volatile nextval, so a replay can write a different element
+findings line 26: sql/002_reported.sql:26: a subscript depends on `abs(EXCLUDED.id)`, which is not proven stable, so a replay can write a different element
+findings line 29: sql/002_reported.sql:29: a subscript depends on `EXCLUDED.id::TEXT`, which is not proven stable, so a replay can write a different element
+findings line 32: sql/002_reported.sql:32: a subscript reads n from the target row, so a replay can write a different element
+findings line 35: sql/002_reported.sql:35: a subscript depends on `length(e.email)`, which is not proven stable, so a replay can write a different element
+findings line 38: sql/002_reported.sql:38: a subscript reads slot from the target row, so a replay can write a different element
+findings line 41: sql/002_reported.sql:41: a subscript reads id from the target row, so a replay can write a different element
+findings line 2: sql/003_named_constraint.sql:2: named-constraint ON CONFLICT assignment to a must be EXCLUDED or a self-reference
+findings line 5: sql/003_named_constraint.sql:5: named-constraint ON CONFLICT assignment to a must be EXCLUDED or a self-reference

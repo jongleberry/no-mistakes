@@ -367,6 +367,11 @@ outer-graph-parallelism gates: CodSpeed noise can dominate
 (≥5% e2e) and outer graph parallelism (≥10% speed, ≤10% peak memory,
 byte-identical output) can be measured without OOMing CI bench jobs.
 
+`fixtures/performance/dependents-mixed` holds a few TypeScript and Rust sources
+beside 600 tracked data files. Its `dependents_mixed` benchmark, in the
+`graph-core` shard, builds the graph and runs `dependents_of`, so work repeated
+for every tracked file shows up even though little source is parsed.
+
 The harness measures only in-process APIs: lazy traversal, fact extraction,
 canonical graph build/query, workspace load/resolution, symbols, aggregate
 checks, reused multi-report analysis, impacted checks,

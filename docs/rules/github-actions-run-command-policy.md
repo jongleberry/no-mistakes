@@ -120,6 +120,10 @@ runs:
         timeout 60 tar -cf "out-$(date +%s).tar" dist
 ```
 
+A repository that sets both `commands` and `requireWrapper` keeps its argument
+checks after putting commands under the wrapper: each entry also applies to the
+command the wrapper starts, and one command gives one finding.
+
 ## Related rules
 
 - [`gh-api-argument-safety`](../eslint-rules/gh-api-argument-safety.md) checks

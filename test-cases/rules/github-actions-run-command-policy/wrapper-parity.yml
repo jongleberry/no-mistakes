@@ -1,0 +1,109 @@
+# Each script in `same` and `differs` runs as `bash -c '<script>'` and as
+# `<wrapper> bash -c '<script>'`, once for each wrapper (`timeout 5` for
+# `timeout`). The test adds one `commands` entry for each Bash builtin, each
+# forbidding `boom`, and runs `<builtin> boom` for each. A `differs` entry holds
+# for every wrapper unless it names some. Scripts here hold no single quote.
+options: |
+  commands:
+  - { command: [tar], forbidArgPatterns: [{ pattern: boom }] }
+  - { command: [git, push], forbidArgPatterns: [{ pattern: boom }] }
+  - { command: [bash], forbidArgPatterns: [{ pattern: boom }] }
+  - { command: [dash], forbidArgPatterns: [{ pattern: boom }] }
+  - { command: [ksh], forbidArgPatterns: [{ pattern: boom }] }
+  - { command: [nohup], forbidArgPatterns: [{ pattern: boom }] }
+  - { command: [deploy], requireEnv: [REGION] }
+  - { command: [sudo], forbidArgPatterns: [{ pattern: boom }] }
+  - { command: [env], forbidArgPatterns: [{ pattern: boom }] }
+  - { command: [time], forbidArgPatterns: [{ pattern: boom }] }
+  - { command: [xargs], forbidArgPatterns: [{ pattern: boom }] }
+same:
+  - tar boom
+  - /bin/tar boom
+  - git push boom
+  - git $VERB boom
+  - tar ok; git status
+  - kill -9 boom; echo boom; export boom=1
+  - trap "echo ok" boom
+  - deploy
+  - REGION=eu deploy
+  - env -i deploy
+  - export REGION=eu; deploy
+  - nohup tar boom
+  - command tar boom
+  - exec tar boom
+  - time tar boom
+  - sudo tar boom
+  # A launcher written by path is judged as itself.
+  - /usr/bin/sudo boom
+  - /usr/bin/env boom
+  - /usr/bin/nohup boom
+  - /usr/bin/time boom
+  - /usr/bin/xargs boom
+  - /usr/bin/command boom
+  - /usr/bin/exec boom
+  - env A=1 tar boom
+  - xargs tar boom
+  - builtin echo boom
+  - bash -c "tar boom"
+  - sh -c "tar boom"
+  - zsh -c "tar boom"
+  - bash script.sh boom
+  - dash script.sh boom
+  - bash -c "bash -c tar"
+  - bash -c "sh -c \"tar boom\""
+  - eval "$SCRIPT"
+  - source boom
+  - . boom
+  - bash -c "$SCRIPT"
+  - sh -c "$SCRIPT"
+  - $TOOL boom
+  - "\"$@\""
+  - $DIR/build.sh boom
+  - timeout 5 tar boom
+  - x=$(tar boom)
+  - "if true; then tar boom; fi"
+  - "f() { tar boom; }; f"
+  - "tar() { :; }; tar boom"
+  - "echo \"unterminated"
+# Each of these runs as written and as `<wrapper> <script>`.
+started:
+  - /usr/bin/sudo boom
+  - /usr/bin/env boom
+  - /usr/bin/nohup boom
+  - /usr/bin/time boom
+  - /usr/bin/xargs boom
+  - /usr/bin/command boom
+  - /usr/bin/exec boom
+differs:
+  # `sudo` resets the environment, as it does without `requireWrapper`.
+  - script: deploy
+    wrappers: [sudo]
+    only_wrapped:
+      - "runs `deploy` where required env `REGION` cannot be proven because an unknown caller, an earlier step, or the inherited environment may supply them. Set the variable explicitly on the step or command."
+    only_bare: ["deploy: env REGION"]
+  # The command pass does not read a trap action; `requireWrapper` does.
+  - script: trap "tar boom" EXIT
+    only_wrapped: ["tar: forbidden"]
+  # Nor `dash -c` or `ksh -c`, or a `-c` after `-o` options.
+  - script: dash -c "tar ok"
+    only_wrapped: []
+  - script: dash -c "tar boom"
+    only_wrapped: ["tar: forbidden"]
+  - script: ksh -c "tar boom"
+    only_wrapped: ["tar: forbidden"]
+  # The callback runs under the wrapper and cannot be read, so it is said.
+  - script: mapfile -C callback boom
+    only_wrapped:
+      - "runs `mapfile` under the wrapper, where configured command policies could not be checked: its `-C` command cannot be checked. Write the command and its script as literal words."
+  - script: compgen -C callback boom
+    only_wrapped:
+      - "runs `compgen` under the wrapper, where configured command policies could not be checked: its `-C` command cannot be checked. Write the command and its script as literal words."
+  - script: trap "tar $F" EXIT
+    only_wrapped:
+      - "runs `trap` under the wrapper, where configured command policies could not be checked: its action cannot be read. Write the command and its script as literal words."
+  # The command pass skips here-document bodies (#8708); `requireWrapper` reads
+  # the substitutions of an unquoted one.
+  - script: "cat <<EOF\n$(tar boom)\nEOF"
+    only_wrapped: ["tar: forbidden"]
+  - script: "cat <<\"EOF\"\n$(tar boom)\nEOF"
+    only_wrapped: []

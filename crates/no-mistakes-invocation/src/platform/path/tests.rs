@@ -1,3 +1,7 @@
+use super::rebuild::{
+    append_component_lexically, is_windows_drive_prefixed,
+    push_without_prefix_reset_with_windows_syntax, work::REBUILDS,
+};
 use super::*;
 use std::ffi::OsStr;
 
@@ -132,6 +136,22 @@ fn normalize_os_path_spells_equal_paths_the_same() {
         // `Path` equality ignores repeated and trailing slashes.
         let actual = os_path_to_slash_string(&actual);
         assert_eq!(actual, normal, "{spelled:?}");
+    }
+}
+
+#[test]
+fn normalize_os_path_rebuilds_only_a_path_that_is_not_normal() {
+    let rebuilds = |path: &str| {
+        REBUILDS.set(0);
+        normalize_os_path(Path::new(path));
+        REBUILDS.get()
+    };
+    for normal in ["/repo/src/index.ts", "src/index.ts", "src/.hidden/..name"] {
+        // Windows rebuilds every path to rewrite its separators.
+        assert_eq!(rebuilds(normal), usize::from(is_windows_host()), "{normal}");
+    }
+    for other in ["/repo/src/../index.ts", "./src", "/repo//src", "src/"] {
+        assert_eq!(rebuilds(other), 1, "{other}");
     }
 }
 

@@ -2,6 +2,7 @@
 
 use super::launchers::{Launcher, Step};
 use super::resolve::Run;
+use super::under::{findings, unquoted};
 use super::{unwrapped, Hit};
 use crate::download_integrity::words::is_assignment;
 
@@ -15,14 +16,11 @@ impl Run<'_, '_> {
         hits: &mut Vec<Hit>,
     ) {
         let keyword = in_shell && self.words.text(index) == Some("time");
+        let judged = findings(hits);
         let mut next = index + 1;
         while let Some(word) = self.words.text(next) {
             // A word with an expansion keeps its quotes in its source text.
-            let text = if self.words.dynamic[next] {
-                word.trim_start_matches(['"', '\''])
-            } else {
-                word
-            };
+            let text = unquoted(word, self.words.dynamic[next]);
             // Bash's `time` keyword takes assignments before its command.
             if (launcher.assignments || keyword) && is_assignment(text) {
                 next += 1;
@@ -37,9 +35,7 @@ impl Run<'_, '_> {
                     let reason = format!(
                         "cannot tell which command `{name}` starts after its option `{text}`"
                     );
-                    self.script
-                        .report(&self.words.words[index], Some(reason), hits);
-                    return;
+                    return self.unknown(index, reason, hits);
                 }
             }
         }
@@ -48,6 +44,9 @@ impl Run<'_, '_> {
         if starts {
             let shell = keyword || matches!(name, "command" | "builtin");
             self.at(next, shell, keyword, hits);
+        }
+        if self.under {
+            return self.own(index, judged, hits);
         }
         // `xargs` reads its input and starts the command over and over, so
         // bounding each run does not bound `xargs`.

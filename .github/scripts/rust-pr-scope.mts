@@ -77,7 +77,7 @@ function selectScope(changes) {
   }
 }
 
-// The CLI's whole stdout. Callers in one process share the workspace scan.
+// The CLI's whole stdout. In-process callers share the manifest read and any full graph already loaded.
 export function scopeOutput(changes, { all = false } = {}) {
   const { selection, validation } = selectScope(changes);
   let output = "";

@@ -385,7 +385,6 @@ fn postgres_idempotent_insert_empty_replay_check_json_snapshot() {
         "sql-only",
         "typescript-only",
         "project",
-        "suppressed",
         "created",
         "selected-table",
         "no-setting",
@@ -396,5 +395,13 @@ fn postgres_idempotent_insert_empty_replay_check_json_snapshot() {
         "project-no-upsert",
     ]
     .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))));
+    let suppressed = super::check_json_snapshot::rules_path(
+        "postgres-idempotent-insert",
+        "fixture",
+        "replay-empty-suppressed",
+    );
+    let config = suppressed.join(".no-mistakes.yml");
+    let mut cases = cases.to_vec();
+    cases.push(("suppressed", suppressed, config));
     super::check_json_snapshot::assert_saved_fixture("postgres_idempotent_insert_empty_replay", &cases);
 }

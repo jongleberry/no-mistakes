@@ -5,16 +5,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "check-generated-off": {
     "exitCode": 0,
     "report": {
-      "advisories": [
-        {
-          "file": "suppressed.yml",
-          "line": 5,
-          "message": "directive for `postgres-idempotent-insert` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
-          "rule": "unused-disable-directive",
-          "sourceLine": "# no-mistakes-disable-next-line postgres-idempotent-insert: no schema in this repo yet",
-          "target": "postgres-idempotent-insert"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -26,16 +17,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "conditional": {
     "exitCode": 1,
     "report": {
-      "advisories": [
-        {
-          "file": "suppressed.yml",
-          "line": 5,
-          "message": "directive for `postgres-idempotent-insert` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
-          "rule": "unused-disable-directive",
-          "sourceLine": "# no-mistakes-disable-next-line postgres-idempotent-insert: no schema in this repo yet",
-          "target": "postgres-idempotent-insert"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -64,16 +46,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "created": {
     "exitCode": 1,
     "report": {
-      "advisories": [
-        {
-          "file": "suppressed.yml",
-          "line": 5,
-          "message": "directive for `postgres-idempotent-insert` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
-          "rule": "unused-disable-directive",
-          "sourceLine": "# no-mistakes-disable-next-line postgres-idempotent-insert: no schema in this repo yet",
-          "target": "postgres-idempotent-insert"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -110,16 +83,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "dropped": {
     "exitCode": 1,
     "report": {
-      "advisories": [
-        {
-          "file": "suppressed.yml",
-          "line": 5,
-          "message": "directive for `postgres-idempotent-insert` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
-          "rule": "unused-disable-directive",
-          "sourceLine": "# no-mistakes-disable-next-line postgres-idempotent-insert: no schema in this repo yet",
-          "target": "postgres-idempotent-insert"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -148,16 +112,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "no-create": {
     "exitCode": 1,
     "report": {
-      "advisories": [
-        {
-          "file": "suppressed.yml",
-          "line": 5,
-          "message": "directive for `postgres-idempotent-insert` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
-          "rule": "unused-disable-directive",
-          "sourceLine": "# no-mistakes-disable-next-line postgres-idempotent-insert: no schema in this repo yet",
-          "target": "postgres-idempotent-insert"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -186,16 +141,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "no-setting": {
     "exitCode": 0,
     "report": {
-      "advisories": [
-        {
-          "file": "suppressed.yml",
-          "line": 5,
-          "message": "directive for `postgres-idempotent-insert` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
-          "rule": "unused-disable-directive",
-          "sourceLine": "# no-mistakes-disable-next-line postgres-idempotent-insert: no schema in this repo yet",
-          "target": "postgres-idempotent-insert"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -207,16 +153,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "no-upsert-exclude": {
     "exitCode": 0,
     "report": {
-      "advisories": [
-        {
-          "file": "suppressed.yml",
-          "line": 5,
-          "message": "directive for `postgres-idempotent-insert` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
-          "rule": "unused-disable-directive",
-          "sourceLine": "# no-mistakes-disable-next-line postgres-idempotent-insert: no schema in this repo yet",
-          "target": "postgres-idempotent-insert"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -228,16 +165,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "no-upsert-include": {
     "exitCode": 0,
     "report": {
-      "advisories": [
-        {
-          "file": "suppressed.yml",
-          "line": 5,
-          "message": "directive for `postgres-idempotent-insert` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
-          "rule": "unused-disable-directive",
-          "sourceLine": "# no-mistakes-disable-next-line postgres-idempotent-insert: no schema in this repo yet",
-          "target": "postgres-idempotent-insert"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -249,16 +177,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "other-schema": {
     "exitCode": 1,
     "report": {
-      "advisories": [
-        {
-          "file": "suppressed.yml",
-          "line": 5,
-          "message": "directive for `postgres-idempotent-insert` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
-          "rule": "unused-disable-directive",
-          "sourceLine": "# no-mistakes-disable-next-line postgres-idempotent-insert: no schema in this repo yet",
-          "target": "postgres-idempotent-insert"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -328,16 +247,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "saved-catalog": {
     "exitCode": 1,
     "report": {
-      "advisories": [
-        {
-          "file": "suppressed.yml",
-          "line": 5,
-          "message": "directive for `postgres-idempotent-insert` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
-          "rule": "unused-disable-directive",
-          "sourceLine": "# no-mistakes-disable-next-line postgres-idempotent-insert: no schema in this repo yet",
-          "target": "postgres-idempotent-insert"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -390,16 +300,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "selected-table": {
     "exitCode": 1,
     "report": {
-      "advisories": [
-        {
-          "file": "suppressed.yml",
-          "line": 5,
-          "message": "directive for `postgres-idempotent-insert` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
-          "rule": "unused-disable-directive",
-          "sourceLine": "# no-mistakes-disable-next-line postgres-idempotent-insert: no schema in this repo yet",
-          "target": "postgres-idempotent-insert"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -436,16 +337,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "sql-only": {
     "exitCode": 1,
     "report": {
-      "advisories": [
-        {
-          "file": "suppressed.yml",
-          "line": 5,
-          "message": "directive for `postgres-idempotent-insert` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
-          "rule": "unused-disable-directive",
-          "sourceLine": "# no-mistakes-disable-next-line postgres-idempotent-insert: no schema in this repo yet",
-          "target": "postgres-idempotent-insert"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -486,16 +378,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "typescript-only": {
     "exitCode": 1,
     "report": {
-      "advisories": [
-        {
-          "file": "suppressed.yml",
-          "line": 5,
-          "message": "directive for `postgres-idempotent-insert` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
-          "rule": "unused-disable-directive",
-          "sourceLine": "# no-mistakes-disable-next-line postgres-idempotent-insert: no schema in this repo yet",
-          "target": "postgres-idempotent-insert"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -524,16 +407,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "unmatched": {
     "exitCode": 1,
     "report": {
-      "advisories": [
-        {
-          "file": "suppressed.yml",
-          "line": 5,
-          "message": "directive for `postgres-idempotent-insert` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
-          "rule": "unused-disable-directive",
-          "sourceLine": "# no-mistakes-disable-next-line postgres-idempotent-insert: no schema in this repo yet",
-          "target": "postgres-idempotent-insert"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -562,16 +436,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "unreadable": {
     "exitCode": 1,
     "report": {
-      "advisories": [
-        {
-          "file": "suppressed.yml",
-          "line": 5,
-          "message": "directive for `postgres-idempotent-insert` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
-          "rule": "unused-disable-directive",
-          "sourceLine": "# no-mistakes-disable-next-line postgres-idempotent-insert: no schema in this repo yet",
-          "target": "postgres-idempotent-insert"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],

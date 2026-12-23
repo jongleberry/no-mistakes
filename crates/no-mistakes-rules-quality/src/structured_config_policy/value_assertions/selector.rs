@@ -1,3 +1,4 @@
+use super::super::keys::{Part, Selector};
 use serde_yaml::Value;
 
 pub(crate) struct SelectorValues<'a> {
@@ -5,52 +6,43 @@ pub(crate) struct SelectorValues<'a> {
     pub(crate) has_missing: bool,
 }
 
-pub(crate) fn values_at_selector<'a>(value: &'a Value, selector: &str) -> SelectorValues<'a> {
-    walk(value, selector, false)
+pub(crate) fn values_at_selector<'a>(
+    value: &'a Value,
+    selector: Selector<'_>,
+) -> SelectorValues<'a> {
+    walk(value, &selector.parts(), false)
 }
 
-pub(crate) fn any_groups<'a>(value: &'a Value, selector: &str) -> Vec<Vec<&'a Value>> {
-    let parts: Vec<&str> = selector
-        .split('.')
-        .filter(|part| !part.is_empty())
-        .collect();
-    let Some(last) = parts.iter().rposition(|part| *part == "[]") else {
-        return walk(value, selector, true)
+pub(crate) fn any_groups<'a>(value: &'a Value, selector: Selector<'_>) -> Vec<Vec<&'a Value>> {
+    let parts = selector.parts();
+    let Some(last) = parts.iter().rposition(|part| matches!(part, Part::Each)) else {
+        return walk(value, &parts, true)
             .values
             .into_iter()
             .map(|selected| vec![selected])
             .collect();
     };
-    let parent_sel = parts[..last].join(".");
-    let rest = parts[last + 1..].join(".");
-    let parents = if parent_sel.is_empty() {
-        vec![value]
-    } else {
-        walk(value, &parent_sel, true).values
-    };
     let mut groups = Vec::new();
-    for parent in parents {
+    for parent in walk(value, &parts[..last], true).values {
         let Some(items) = parent.as_sequence() else {
             groups.push(Vec::new());
             continue;
         };
-        let mut group = Vec::new();
-        for item in items {
-            if rest.is_empty() {
-                group.push(item);
-            } else {
-                group.extend(walk(item, &rest, true).values);
-            }
-        }
-        groups.push(group);
+        let rest = &parts[last + 1..];
+        groups.push(
+            items
+                .iter()
+                .flat_map(|item| walk(item, rest, true).values)
+                .collect(),
+        );
     }
     groups
 }
 
-fn walk<'a>(value: &'a Value, selector: &str, skip_missing: bool) -> SelectorValues<'a> {
+fn walk<'a>(value: &'a Value, parts: &[Part<'_>], skip_missing: bool) -> SelectorValues<'a> {
     let mut current = vec![Some(value)];
     let mut has_missing = false;
-    for part in selector.split('.').filter(|part| !part.is_empty()) {
+    for part in parts {
         let mut next = Vec::new();
         for selected in current {
             step_part(selected, part, skip_missing, &mut next, &mut has_missing);
@@ -65,31 +57,25 @@ fn walk<'a>(value: &'a Value, selector: &str, skip_missing: bool) -> SelectorVal
 
 fn step_part<'a>(
     selected: Option<&'a Value>,
-    part: &str,
+    part: &Part<'_>,
     skip_missing: bool,
     next: &mut Vec<Option<&'a Value>>,
     has_missing: &mut bool,
 ) {
-    if part == "[]" {
-        if let Some(Value::Sequence(items)) = selected {
-            next.extend(items.iter().map(Some));
-            return;
-        }
-        push_missing(skip_missing, next, has_missing);
-        return;
-    }
-    if let Ok(index) = part.parse::<usize>() {
-        if let Some(Value::Sequence(items)) = selected {
-            match items.get(index) {
-                Some(item) => next.push(Some(item)),
-                None => push_missing(skip_missing, next, has_missing),
+    let child = match part {
+        Part::Each => {
+            if let Some(Value::Sequence(items)) = selected {
+                next.extend(items.iter().map(Some));
+                return;
             }
-            return;
+            None
         }
-        push_missing(skip_missing, next, has_missing);
-        return;
-    }
-    match selected.and_then(|selected| selected.get(part)) {
+        Part::Index(index) => selected
+            .and_then(Value::as_sequence)
+            .and_then(|items| items.get(*index)),
+        Part::Name(name) => selected.and_then(|selected| selected.get(name)),
+    };
+    match child {
         Some(child) => next.push(Some(child)),
         None => push_missing(skip_missing, next, has_missing),
     }

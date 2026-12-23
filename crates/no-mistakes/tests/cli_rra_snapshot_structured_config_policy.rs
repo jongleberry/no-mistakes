@@ -230,3 +230,35 @@ fn check_json_snapshot_structured_config_merge_location_unavailable() {
     });
     assert_saved_fixture("structured_config_merge_location_unavailable", &cases);
 }
+
+#[test]
+fn check_json_snapshot_structured_config_literal_keys() {
+    let cases = [
+        "issue",
+        "dotted",
+        "empty-segment",
+        "value-paths",
+        "key-lists",
+        "policy-lists",
+        "key-path",
+        "equals-file",
+        "partial",
+        "error-both",
+        "error-neither",
+        "error-empty-key-path",
+        "error-both-from",
+        "error-ancestor-key-path",
+        "error-empty-required-path",
+        "error-empty-value-path",
+        "error-missing-value",
+        "error-empty-banned-path",
+    ]
+    .map(|mode| {
+        (
+            mode,
+            root("literal-keys"),
+            cfg(&format!("literal-{mode}.yml")),
+        )
+    });
+    assert_saved_fixture("structured_config_literal_keys", &cases);
+}

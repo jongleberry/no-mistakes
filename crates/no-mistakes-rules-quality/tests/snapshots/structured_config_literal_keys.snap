@@ -1,0 +1,550 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "dotted": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "dotted/literal-matches-path-does-not.json",
+          "line": 1,
+          "message": "dotted/literal-matches-path-does-not.json: config value `settings` must contain `a.b` with the configured value",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\"settings\":{\"a\":{\"b\":2},\"a.b\":1}}",
+          "target": "settings"
+        },
+        {
+          "file": "dotted/literal-only.json",
+          "line": 1,
+          "message": "dotted/literal-only.json: config value `settings` must contain object key `a.b`",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\"settings\":{\"a.b\":1}}",
+          "target": "settings"
+        },
+        {
+          "file": "dotted/literal-only.yml",
+          "line": 1,
+          "message": "dotted/literal-only.yml: config value `settings` must contain object key `a.b`",
+          "rule": "structured-config-policy",
+          "sourceLine": "settings:",
+          "target": "settings"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "empty-segment": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "empty-segment/absent.yaml",
+          "line": 1,
+          "message": "empty-segment/absent.yaml: config value `exports` must contain object key `./x`",
+          "rule": "structured-config-policy",
+          "sourceLine": "exports:",
+          "target": "exports"
+        },
+        {
+          "file": "empty-segment/literal-wrong.json",
+          "line": 1,
+          "message": "empty-segment/literal-wrong.json: config value `exports` must contain `./x` with the configured value",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\"exports\":{\"./x\":2}}",
+          "target": "exports"
+        },
+        {
+          "file": "empty-segment/path-wrong.json",
+          "line": 1,
+          "message": "empty-segment/path-wrong.json: config value `exports` must contain `./x` with the configured value",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\"exports\":{\"\":{\"/x\":2},\"./x\":1}}",
+          "target": "exports"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "equals-file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "equals-file/failing.json",
+          "line": 1,
+          "message": "equals-file/failing.json: config value `[\"v\", \"a.b\"]` must equal `[\"v\", \"a.b\"]` from `equals-file/source/both.yml`",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\"v\":{\"a.b\":2},\"path\":{\"a\":{\"b\":2}}}",
+          "target": "[\"v\", \"a.b\"]"
+        },
+        {
+          "file": "equals-file/failing.json",
+          "line": 1,
+          "message": "equals-file/failing.json: config value `[\"v\", \"a.b\"]` must equal `path.a.b` from `equals-file/source/both.yml`",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\"v\":{\"a.b\":2},\"path\":{\"a\":{\"b\":2}}}",
+          "target": "[\"v\", \"a.b\"]"
+        },
+        {
+          "file": "equals-file/failing.json",
+          "line": 1,
+          "message": "equals-file/failing.json: config value `path.a.b` must equal `[\"v\", \"a.b\"]` from `equals-file/source/both.yml`",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\"v\":{\"a.b\":2},\"path\":{\"a\":{\"b\":2}}}",
+          "target": "path.a.b"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "error-ancestor-key-path": {
+    "exitCode": 2,
+    "stderr": "error: ../configs/literal-error-ancestor-key-path.yml:9: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: `ancestor-override-subset` does not take `keyPath`\n"
+  },
+  "error-both": {
+    "exitCode": 2,
+    "stderr": "error: ../configs/literal-error-both.yml:9: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: specify either `key` or `keyPath`, not both\n"
+  },
+  "error-both-from": {
+    "exitCode": 2,
+    "stderr": "error: ../configs/literal-error-both-from.yml:9: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: specify either `fromKey` or `fromKeyPath`, not both\n"
+  },
+  "error-empty-banned-path": {
+    "exitCode": 2,
+    "stderr": "error: ../configs/literal-error-empty-banned-path.yml:8: invalid options for rule `structured-config-policy` at options.policies[0].bannedKeyPaths[0]: must list at least one key\n"
+  },
+  "error-empty-key-path": {
+    "exitCode": 2,
+    "stderr": "error: ../configs/literal-error-empty-key-path.yml:9: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n"
+  },
+  "error-empty-required-path": {
+    "exitCode": 2,
+    "stderr": "error: ../configs/literal-error-empty-required-path.yml:11: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0].requiredKeyPaths[0]: must list at least one key\n"
+  },
+  "error-empty-value-path": {
+    "exitCode": 2,
+    "stderr": "error: ../configs/literal-error-empty-value-path.yml:12: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0].requiredValuePaths[0].keyPath: must list at least one key\n"
+  },
+  "error-missing-value": {
+    "exitCode": 2,
+    "stderr": "error: ../configs/literal-error-missing-value.yml:12: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0].requiredValuePaths[0]: missing field `value`\n"
+  },
+  "error-neither": {
+    "exitCode": 2,
+    "stderr": "error: ../configs/literal-error-neither.yml:9: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n"
+  },
+  "issue": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "backend/missing/package.json",
+          "line": 1,
+          "message": "backend/missing/package.json: config value `exports` must contain object key `./a`",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\"exports\":{\"./b\":null}}",
+          "target": "exports"
+        },
+        {
+          "file": "backend/wrong-value/package.json",
+          "line": 1,
+          "message": "backend/wrong-value/package.json: config value `exports` must contain `./a` with the configured value",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\"exports\":{\"./a\":\"./a.js\"}}",
+          "target": "exports"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "key-lists": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "key-lists/failing.json",
+          "line": 1,
+          "message": "key-lists/failing.json: config value `exports` must contain object key `./a`",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\"exports\":{\"./b\":1,\"chalk\":{\"js\":1},\"old.js\":1,\"./internal\":1}}",
+          "target": "exports"
+        },
+        {
+          "file": "key-lists/failing.json",
+          "line": 1,
+          "message": "key-lists/failing.json: config value `exports` must contain object key `[\"chalk.js\"]`",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\"exports\":{\"./b\":1,\"chalk\":{\"js\":1},\"old.js\":1,\"./internal\":1}}",
+          "target": "exports"
+        },
+        {
+          "file": "key-lists/failing.json",
+          "line": 1,
+          "message": "key-lists/failing.json: config value `exports` must not contain object key `./internal`",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\"exports\":{\"./b\":1,\"chalk\":{\"js\":1},\"old.js\":1,\"./internal\":1}}",
+          "target": "exports"
+        },
+        {
+          "file": "key-lists/failing.json",
+          "line": 1,
+          "message": "key-lists/failing.json: config value `exports` must not contain object key `[\"old.js\"]`",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\"exports\":{\"./b\":1,\"chalk\":{\"js\":1},\"old.js\":1,\"./internal\":1}}",
+          "target": "exports"
+        },
+        {
+          "file": "key-lists/failing.yml",
+          "line": 1,
+          "message": "key-lists/failing.yml: config value `exports` must contain object key `./a`",
+          "rule": "structured-config-policy",
+          "sourceLine": "exports:",
+          "target": "exports"
+        },
+        {
+          "file": "key-lists/failing.yml",
+          "line": 1,
+          "message": "key-lists/failing.yml: config value `exports` must contain object key `[\"chalk.js\"]`",
+          "rule": "structured-config-policy",
+          "sourceLine": "exports:",
+          "target": "exports"
+        },
+        {
+          "file": "key-lists/failing.yml",
+          "line": 1,
+          "message": "key-lists/failing.yml: config value `exports` must not contain object key `./internal`",
+          "rule": "structured-config-policy",
+          "sourceLine": "exports:",
+          "target": "exports"
+        },
+        {
+          "file": "key-lists/failing.yml",
+          "line": 1,
+          "message": "key-lists/failing.yml: config value `exports` must not contain object key `[\"old.js\"]`",
+          "rule": "structured-config-policy",
+          "sourceLine": "exports:",
+          "target": "exports"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "key-path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "key-path/failing.json",
+          "line": 1,
+          "message": "key-path/failing.json: config value `[\"deps\", \"lodash.get\"]` required by assertion is missing",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\"exports\":{\".\":{\"/a\":\"./a.js\"}},\"deps\":{\"lodash\":{\"get\":\"^4\"}},\"items\":[true],\"list\":[true],\"optional\":{\"a.b\":\"yes\"}}",
+          "target": "[\"deps\", \"lodash.get\"]"
+        },
+        {
+          "file": "key-path/failing.json",
+          "line": 1,
+          "message": "key-path/failing.json: config value `[\"exports\", \"./a\"]` required by assertion is missing",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\"exports\":{\".\":{\"/a\":\"./a.js\"}},\"deps\":{\"lodash\":{\"get\":\"^4\"}},\"items\":[true],\"list\":[true],\"optional\":{\"a.b\":\"yes\"}}",
+          "target": "[\"exports\", \"./a\"]"
+        },
+        {
+          "file": "key-path/failing.json",
+          "line": 1,
+          "message": "key-path/failing.json: config value `[\"items\", \"[]\"]` required by assertion is missing",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\"exports\":{\".\":{\"/a\":\"./a.js\"}},\"deps\":{\"lodash\":{\"get\":\"^4\"}},\"items\":[true],\"list\":[true],\"optional\":{\"a.b\":\"yes\"}}",
+          "target": "[\"items\", \"[]\"]"
+        },
+        {
+          "file": "key-path/failing.json",
+          "line": 1,
+          "message": "key-path/failing.json: config value `[\"list\", \"0\"]` required by assertion is missing",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\"exports\":{\".\":{\"/a\":\"./a.js\"}},\"deps\":{\"lodash\":{\"get\":\"^4\"}},\"items\":[true],\"list\":[true],\"optional\":{\"a.b\":\"yes\"}}",
+          "target": "[\"list\", \"0\"]"
+        },
+        {
+          "file": "key-path/failing.json",
+          "line": 1,
+          "message": "key-path/failing.json: config value `[\"optional\", \"a.b\"]` must match at least one array entry",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\"exports\":{\".\":{\"/a\":\"./a.js\"}},\"deps\":{\"lodash\":{\"get\":\"^4\"}},\"items\":[true],\"list\":[true],\"optional\":{\"a.b\":\"yes\"}}",
+          "target": "[\"optional\", \"a.b\"]"
+        },
+        {
+          "file": "key-path/failing.yml",
+          "line": 1,
+          "message": "key-path/failing.yml: config value `[\"deps\", \"lodash.get\"]` must be a string starting with `^`",
+          "rule": "structured-config-policy",
+          "sourceLine": "exports:",
+          "target": "[\"deps\", \"lodash.get\"]"
+        },
+        {
+          "file": "key-path/failing.yml",
+          "line": 1,
+          "message": "key-path/failing.yml: config value `[\"exports\", \"./a\"]` must equal the configured value",
+          "rule": "structured-config-policy",
+          "sourceLine": "exports:",
+          "target": "[\"exports\", \"./a\"]"
+        },
+        {
+          "file": "key-path/failing.yml",
+          "line": 1,
+          "message": "key-path/failing.yml: config value `[\"items\", \"[]\"]` must be a strict boolean",
+          "rule": "structured-config-policy",
+          "sourceLine": "exports:",
+          "target": "[\"items\", \"[]\"]"
+        },
+        {
+          "file": "key-path/failing.yml",
+          "line": 1,
+          "message": "key-path/failing.yml: config value `[\"list\", \"0\"]` must be a strict boolean",
+          "rule": "structured-config-policy",
+          "sourceLine": "exports:",
+          "target": "[\"list\", \"0\"]"
+        },
+        {
+          "file": "key-path/integer-key.yml",
+          "line": 1,
+          "message": "key-path/integer-key.yml: config value `[\"list\", \"0\"]` required by assertion is missing",
+          "rule": "structured-config-policy",
+          "sourceLine": "exports:",
+          "target": "[\"list\", \"0\"]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "partial": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "partial/known.yml",
+          "line": 1,
+          "message": "partial/known.yml: banned config key `./present` is present",
+          "rule": "structured-config-policy",
+          "sourceLine": "./present: 1",
+          "target": "./present"
+        },
+        {
+          "file": "partial/known.yml",
+          "line": 1,
+          "message": "partial/known.yml: banned config key `[\"exports\", \"c.d\"]` is present",
+          "rule": "structured-config-policy",
+          "sourceLine": "./present: 1",
+          "target": "[\"exports\", \"c.d\"]"
+        },
+        {
+          "file": "partial/known.yml",
+          "line": 1,
+          "message": "partial/known.yml: config value `[\"exports\", \"a.b\"]` required by assertion is missing",
+          "rule": "structured-config-policy",
+          "sourceLine": "./present: 1",
+          "target": "[\"exports\", \"a.b\"]"
+        },
+        {
+          "file": "partial/known.yml",
+          "line": 1,
+          "message": "partial/known.yml: required config key `./gone` is missing",
+          "rule": "structured-config-policy",
+          "sourceLine": "./present: 1",
+          "target": "./gone"
+        },
+        {
+          "file": "partial/known.yml",
+          "line": 1,
+          "message": "partial/known.yml: required config key `./there` is missing",
+          "rule": "structured-config-policy",
+          "sourceLine": "./present: 1",
+          "target": "./there"
+        },
+        {
+          "file": "partial/known.yml",
+          "line": 1,
+          "message": "partial/known.yml: required config key `[\"exports\", \"a.b\"]` is missing",
+          "rule": "structured-config-policy",
+          "sourceLine": "./present: 1",
+          "target": "[\"exports\", \"a.b\"]"
+        },
+        {
+          "file": "partial/known.yml",
+          "line": 1,
+          "message": "partial/known.yml: required config key `exports../x` is missing",
+          "rule": "structured-config-policy",
+          "sourceLine": "./present: 1",
+          "target": "exports../x"
+        },
+        {
+          "file": "partial/unknown.yml",
+          "line": 1,
+          "message": "partial/unknown.yml: failed to apply YAML merge keys (could not match a YAML `<<` key to its source location). Write the merged keys explicitly so the policy can check them.",
+          "rule": "structured-config-policy",
+          "sourceLine": "./there: 1",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "partial/unknown.yml",
+          "line": 1,
+          "message": "partial/unknown.yml: required config key `./gone` is missing",
+          "rule": "structured-config-policy",
+          "sourceLine": "./there: 1",
+          "target": "./gone"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "policy-lists": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "policy-lists/failing.json",
+          "line": 1,
+          "message": "policy-lists/failing.json: banned config key `.legacy` is present",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\".legacy\":1,\"exports\":{\"a.b\":1}}",
+          "target": ".legacy"
+        },
+        {
+          "file": "policy-lists/failing.json",
+          "line": 1,
+          "message": "policy-lists/failing.json: banned config key `[\"exports\", \"a.b\"]` is present",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\".legacy\":1,\"exports\":{\"a.b\":1}}",
+          "target": "[\"exports\", \"a.b\"]"
+        },
+        {
+          "file": "policy-lists/failing.json",
+          "line": 1,
+          "message": "policy-lists/failing.json: required config key `.npmrc-like` is missing",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\".legacy\":1,\"exports\":{\"a.b\":1}}",
+          "target": ".npmrc-like"
+        },
+        {
+          "file": "policy-lists/failing.json",
+          "line": 1,
+          "message": "policy-lists/failing.json: required config key `[\"exports\", \"./a\"]` is missing",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\".legacy\":1,\"exports\":{\"a.b\":1}}",
+          "target": "[\"exports\", \"./a\"]"
+        },
+        {
+          "file": "policy-lists/failing.yml",
+          "line": 1,
+          "message": "policy-lists/failing.yml: banned config key `.legacy` is present",
+          "rule": "structured-config-policy",
+          "sourceLine": ".legacy: 1",
+          "target": ".legacy"
+        },
+        {
+          "file": "policy-lists/failing.yml",
+          "line": 1,
+          "message": "policy-lists/failing.yml: banned config key `[\"exports\", \"a.b\"]` is present",
+          "rule": "structured-config-policy",
+          "sourceLine": ".legacy: 1",
+          "target": "[\"exports\", \"a.b\"]"
+        },
+        {
+          "file": "policy-lists/failing.yml",
+          "line": 1,
+          "message": "policy-lists/failing.yml: required config key `.npmrc-like` is missing",
+          "rule": "structured-config-policy",
+          "sourceLine": ".legacy: 1",
+          "target": ".npmrc-like"
+        },
+        {
+          "file": "policy-lists/failing.yml",
+          "line": 1,
+          "message": "policy-lists/failing.yml: required config key `[\"exports\", \"./a\"]` is missing",
+          "rule": "structured-config-policy",
+          "sourceLine": ".legacy: 1",
+          "target": "[\"exports\", \"./a\"]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "value-paths": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "value-paths/both-literal-differs.json",
+          "line": 1,
+          "message": "value-paths/both-literal-differs.json: config value `settings` must contain `[\"a.b\"]` with the configured value",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\"settings\":{\"a\":{\"b\":1},\"a.b\":2}}",
+          "target": "settings"
+        },
+        {
+          "file": "value-paths/path-only.json",
+          "line": 1,
+          "message": "value-paths/path-only.json: config value `settings` must contain object key `[\"a.b\"]`",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\"settings\":{\"a\":{\"b\":1}}}",
+          "target": "settings"
+        },
+        {
+          "file": "value-paths/path-only.yml",
+          "line": 1,
+          "message": "value-paths/path-only.yml: config value `settings` must contain object key `[\"a.b\"]`",
+          "rule": "structured-config-policy",
+          "sourceLine": "settings:",
+          "target": "settings"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

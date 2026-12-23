@@ -4,9 +4,12 @@ use serde_yaml::Value;
 
 mod ancestor_override_subset;
 mod equals_file;
+mod key_lists;
+mod keys;
 mod partial;
 mod paths;
 mod scan;
+mod validate;
 mod value_assertions;
 mod when;
 pub use scan::scan;
@@ -22,7 +25,7 @@ pub struct Options {
 
 impl Options {
     pub fn validate(&self) -> Result<()> {
-        when::validate_policies(&self.policies)
+        validate::policies(&self.policies)
     }
 }
 
@@ -32,6 +35,8 @@ pub(crate) struct Policy {
     pub(crate) files: Vec<String>,
     pub(crate) required_keys: Vec<String>,
     pub(crate) banned_keys: Vec<String>,
+    pub(crate) required_key_paths: Vec<Vec<String>>,
+    pub(crate) banned_key_paths: Vec<Vec<String>>,
     pub(crate) value_assertions: Vec<ValueAssertion>,
     pub(crate) when: Vec<PolicyWhen>,
 }
@@ -54,6 +59,7 @@ pub(crate) enum WhenKind {
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct ValueAssertion {
     pub(crate) key: String,
+    pub(crate) key_path: Vec<String>,
     #[serde(default, deserialize_with = "deserialize_assertion_kind")]
     pub(crate) kind: Option<AssertionKind>,
     pub(crate) prefix: String,
@@ -62,9 +68,13 @@ pub(crate) struct ValueAssertion {
     pub(crate) required_keys: Vec<String>,
     pub(crate) forbidden_keys: Vec<String>,
     pub(crate) required_values: std::collections::BTreeMap<String, Value>,
+    pub(crate) required_key_paths: Vec<Vec<String>>,
+    pub(crate) forbidden_key_paths: Vec<Vec<String>>,
+    pub(crate) required_value_paths: Vec<RequiredValuePath>,
     pub(crate) message: Option<String>,
     pub(crate) file: String,
     pub(crate) from_key: String,
+    pub(crate) from_key_path: Vec<String>,
     pub(crate) extends_key: String,
     pub(crate) overrides_key: String,
     pub(crate) files_key: String,
@@ -72,6 +82,13 @@ pub(crate) struct ValueAssertion {
     pub(crate) rules_key: String,
     #[serde(rename = "match", default)]
     pub(crate) match_mode: MatchMode,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct RequiredValuePath {
+    pub(crate) key_path: Vec<String>,
+    pub(crate) value: Value,
 }
 
 #[derive(Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]

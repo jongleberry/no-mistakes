@@ -1,0 +1,6 @@
+{
+  "name": "path-linked",
+  "dependencies": {
+    "local-tokens": "file:../../libs/tokens"
+  }
+}

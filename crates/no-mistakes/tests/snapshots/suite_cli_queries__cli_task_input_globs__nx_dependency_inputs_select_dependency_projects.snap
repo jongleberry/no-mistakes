@@ -1,0 +1,370 @@
+---
+source: crates/no-mistakes/tests/cli_task_input_globs.rs
+expression: "selections(\"nx-dependency-inputs\", DEPENDENCY_FILES)"
+---
+libs/ui/src/a.ts
+  app-aliased
+  app-bad-implicit
+  app-missing-implicit
+  app-missing-workspace
+  app-partial-name
+  app-path-linked
+  app-pruned-unreadable
+  app-tagged
+  caret-default
+  caret-env
+  caret-inside-named
+  caret-negated-string
+  caret-production
+  caret-undefined
+  defaults-unknown-root
+  defaults-with-root
+  defaults-without-project
+  dependencies-alone
+  dependencies-not-bool
+  fileset-dependencies
+  input-dependencies
+  input-not-string
+  json-dependencies
+  no-inputs
+  projects-dependencies
+  projects-glob
+  projects-inside-named
+  projects-mixed-list
+  projects-number
+  projects-of-dependencies
+  projects-undefined-input
+  projects-unknown
+  projects-unknown-tag
+  projects-unreadable
+  source-analysis
+libs/ui/src/a.spec.ts
+  app-bad-implicit
+  app-missing-implicit
+  app-missing-workspace
+  caret-default
+  caret-env
+  caret-inside-named
+  caret-negated-string
+  caret-undefined
+  defaults-unknown-root
+  defaults-without-project
+  dependencies-alone
+  dependencies-not-bool
+  fileset-dependencies
+  input-not-string
+  json-dependencies
+  no-inputs
+  projects-glob
+  projects-inside-named
+  projects-mixed-list
+  projects-number
+  projects-of-dependencies
+  projects-undefined-input
+  projects-unknown
+  projects-unknown-tag
+  projects-unreadable
+libs/ui/docs/a.md
+  app-aliased
+  app-bad-implicit
+  app-missing-implicit
+  app-missing-workspace
+  app-partial-name
+  app-path-linked
+  app-pruned-unreadable
+  app-tagged
+  caret-default
+  caret-fileset
+  caret-inside-named
+  caret-negated-string
+  caret-production
+  caret-undefined
+  defaults-unknown-root
+  defaults-with-root
+  defaults-without-project
+  dependencies-alone
+  dependencies-not-bool
+  fileset-dependencies-negated
+  input-dependencies
+  input-not-string
+  json-dependencies
+  no-inputs
+  projects-dependencies
+  projects-glob
+  projects-inside-named
+  projects-mixed-list
+  projects-number
+  projects-of-dependencies
+  projects-undefined-input
+  projects-unknown
+  projects-unknown-tag
+  projects-unreadable
+  source-analysis
+libs/core/src/a.ts
+  app-aliased
+  app-bad-implicit
+  app-missing-implicit
+  app-missing-workspace
+  app-partial-name
+  app-path-linked
+  app-pruned-unreadable
+  app-tagged
+  caret-default
+  caret-env
+  caret-inside-named
+  caret-negated-string
+  caret-production
+  caret-undefined
+  defaults-unknown-root
+  defaults-with-root
+  defaults-without-project
+  dependencies-alone
+  dependencies-not-bool
+  fileset-dependencies
+  input-dependencies
+  input-not-string
+  json-dependencies
+  no-inputs
+  projects-dependencies
+  projects-glob
+  projects-inside-named
+  projects-list
+  projects-mixed-list
+  projects-number
+  projects-of-dependencies
+  projects-tag
+  projects-undefined-input
+  projects-unknown
+  projects-unknown-tag
+  projects-unreadable
+  source-analysis
+libs/core/src/a.spec.ts
+  app-bad-implicit
+  app-missing-implicit
+  app-missing-workspace
+  caret-default
+  caret-env
+  caret-inside-named
+  caret-negated-string
+  caret-undefined
+  defaults-unknown-root
+  defaults-without-project
+  dependencies-alone
+  dependencies-not-bool
+  fileset-dependencies
+  input-not-string
+  json-dependencies
+  no-inputs
+  projects-glob
+  projects-inside-named
+  projects-list
+  projects-mixed-list
+  projects-number
+  projects-of-dependencies
+  projects-tag
+  projects-undefined-input
+  projects-unknown
+  projects-unknown-tag
+  projects-unreadable
+libs/tokens/src/a.ts
+  app-bad-implicit
+  app-missing-implicit
+  app-missing-workspace
+  app-path-linked
+  caret-default
+  caret-env
+  caret-inside-named
+  caret-negated-string
+  caret-production
+  caret-undefined
+  defaults-unknown-root
+  defaults-with-root
+  defaults-without-project
+  dependencies-alone
+  dependencies-not-bool
+  fileset-dependencies
+  input-dependencies
+  input-not-string
+  json-dependencies
+  no-inputs
+  projects-dependencies
+  projects-directory
+  projects-exclude
+  projects-exclude-unreadable
+  projects-inside-named
+  projects-list
+  projects-mixed-list
+  projects-name
+  projects-number
+  projects-tag-label
+  projects-undefined-input
+  projects-unknown
+  projects-unknown-tag
+  projects-unlabeled-directory
+  projects-unreadable
+  source-analysis
+libs/tokens/docs/a.md
+  app-bad-implicit
+  app-missing-implicit
+  app-missing-workspace
+  caret-default
+  caret-fileset
+  caret-inside-named
+  caret-negated-string
+  caret-undefined
+  defaults-unknown-root
+  defaults-without-project
+  dependencies-alone
+  dependencies-not-bool
+  fileset-dependencies-negated
+  input-not-string
+  json-dependencies
+  no-inputs
+  projects-directory
+  projects-exclude
+  projects-exclude-unreadable
+  projects-inside-named
+  projects-list
+  projects-mixed-list
+  projects-number
+  projects-tag-label
+  projects-undefined-input
+  projects-unknown
+  projects-unknown-tag
+  projects-unlabeled-directory
+  projects-unreadable
+libs/unrelated/src/a.ts
+  app-bad-implicit
+  app-missing-implicit
+  app-missing-workspace
+  caret-inside-named
+  caret-negated-string
+  caret-undefined
+  defaults-unknown-root
+  defaults-without-project
+  dependencies-alone
+  dependencies-not-bool
+  input-not-string
+  json-dependencies
+  projects-glob
+  projects-inside-named
+  projects-mixed-list
+  projects-number
+  projects-undefined-input
+  projects-unknown
+  projects-unknown-tag
+  projects-unreadable
+libs/admin/src/a.ts
+  app-bad-implicit
+  app-missing-implicit
+  app-missing-workspace
+  caret-inside-named
+  caret-negated-string
+  caret-undefined
+  defaults-unknown-root
+  defaults-without-project
+  dependencies-alone
+  dependencies-not-bool
+  input-not-string
+  json-dependencies
+  projects-glob
+  projects-inside-named
+  projects-mixed-list
+  projects-number
+  projects-undefined-input
+  projects-unknown
+  projects-unknown-tag
+  projects-unreadable
+apps/web/src/a.ts
+  app-bad-implicit
+  app-missing-implicit
+  app-missing-workspace
+  caret-inside-named
+  caret-negated-string
+  caret-undefined
+  defaults-unknown-root
+  defaults-without-project
+  dependencies-alone
+  dependencies-false
+  dependencies-not-bool
+  env-dependencies
+  input-not-string
+  json-dependencies
+  no-inputs
+  projects-fileset
+  projects-inside-named
+  projects-mixed-list
+  projects-number
+  projects-self
+  projects-undefined-input
+  projects-unknown
+  projects-unknown-tag
+  projects-unreadable
+  vitest
+shared/web.env
+  app-bad-implicit
+  app-missing-implicit
+  app-missing-workspace
+  caret-inside-named
+  caret-negated-string
+  caret-undefined
+  caret-workspace-fileset
+  defaults-unknown-root
+  defaults-without-project
+  dependencies-alone
+  dependencies-not-bool
+  input-not-string
+  json-dependencies
+  projects-inside-named
+  projects-mixed-list
+  projects-number
+  projects-undefined-input
+  projects-unknown
+  projects-unknown-tag
+  projects-unreadable
+examples/demo/src/a.ts
+  app-bad-implicit
+  app-missing-implicit
+  app-missing-workspace
+  caret-inside-named
+  caret-negated-string
+  caret-undefined
+  defaults-unknown-root
+  defaults-without-project
+  dependencies-alone
+  dependencies-not-bool
+  input-not-string
+  json-dependencies
+  projects-inside-named
+  projects-mixed-list
+  projects-number
+  projects-undefined-input
+  projects-unknown
+  projects-unknown-tag
+  projects-unreadable
+warnings
+  Nx also infers project dependencies from source imports, which are not followed, so this selection can be incomplete; declare them in `implicitDependencies` or `package.json`
+  Nx does not read other projects from inside a named input in `apps/web/project.json`; selecting every file
+  Nx ignores `projects` next to `fileset` in `apps/web/project.json`
+  Nx input `default` in `apps/web/project.json` names no project
+  Nx project pattern `!@acme/!(ui)` in `apps/web/project.json` cannot be read; ignoring the exclusion
+  `implicitDependencies` in `apps/bad-implicit/project.json` is not a list of strings; selecting every file
+  `projects` is not a name or a list of names in `apps/web/project.json`; selecting every file
+  dependency `@acme/ghost` of `apps/missing-workspace/project.json` cannot be matched to a project; selecting every file
+  implicit dependency `ghost` in `apps/missing-implicit/project.json` names no readable project; selecting every file
+  implicit dependency exclusion `!@acme/!(ui)` in `apps/pruned-unreadable/project.json` cannot be read; ignoring the exclusion
+  project `@acme/core` does not define named input `!{projectRoot}/**/*.md`; selecting every file
+  project `@acme/core` does not define named input `only-web`; selecting every file
+  project `@acme/ui` does not define named input `!{projectRoot}/**/*.md`; selecting every file
+  project `@acme/ui` does not define named input `only-web`; selecting every file
+  project `tokens` does not define named input `!{projectRoot}/**/*.md`; selecting every file
+  project `tokens` does not define named input `only-web`; selecting every file
+  project pattern `@acme/!(ui)` cannot be read; selecting every file
+  project pattern `ghost` matches no project; selecting every file
+  project pattern `tag:ghost` matches no project; selecting every file
+  unsupported Nx input object (dependencies) in `apps/web/project.json`; selecting every file
+  unsupported Nx input object (env) in `nx.json`
+  unsupported Nx input object (env, dependencies) in `apps/web/project.json`
+  unsupported Nx input object (input, dependencies) in `apps/web/project.json`; selecting every file
+  unsupported Nx input object (json, dependencies) in `apps/web/project.json`; selecting every file
+  which project this target belongs to is unknown; set `project` in the task input; selecting every file

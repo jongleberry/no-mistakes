@@ -1,0 +1,87 @@
+checks:
+  commands:
+    - name: tag
+      command: ["echo", "tag"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: tag }
+    - name: name-glob
+      command: ["echo", "name-glob"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: name-glob }
+    - name: directory-glob
+      command: ["echo", "directory-glob"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: directory-glob }
+    - name: glob
+      command: ["echo", "glob"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: glob }
+    - name: name-exact
+      command: ["echo", "name-exact"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: name-exact }
+    - name: directory-exact
+      command: ["echo", "directory-exact"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: directory-exact }
+    - name: plain-exact
+      command: ["echo", "plain-exact"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: plain-exact }
+    - name: tag-exclude
+      command: ["echo", "tag-exclude"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: tag-exclude }
+    - name: name-exclude
+      command: ["echo", "name-exclude"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: name-exclude }
+    - name: directory-exclude
+      command: ["echo", "directory-exclude"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: directory-exclude }
+    - name: glob-exclude
+      command: ["echo", "glob-exclude"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: glob-exclude }
+    - name: implicit-tag
+      command: ["echo", "implicit-tag"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/implicit-tag/project.json, target: caret }
+    - name: implicit-glob
+      command: ["echo", "implicit-glob"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/implicit-glob/project.json, target: caret }
+    - name: implicit-partial
+      command: ["echo", "implicit-partial"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/implicit-partial/project.json, target: caret }
+    - name: implicit-exact
+      command: ["echo", "implicit-exact"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/implicit-exact/project.json, target: caret }
+    - name: implicit-exclude
+      command: ["echo", "implicit-exclude"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/implicit-exclude/project.json, target: caret }
+    - name: broken-dependency
+      command: ["echo", "broken-dependency"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/broken-dependency/project.json, target: caret }

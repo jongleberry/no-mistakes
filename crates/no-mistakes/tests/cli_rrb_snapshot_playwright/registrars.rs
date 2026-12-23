@@ -42,10 +42,43 @@ fn report(source: &str, config: &str, registrar: &str) -> serde_json::Value {
 fn playwright_test_flow_helpers_match_under_both_registrars() {
     let source = "playwright-test-flow/helpers";
     for config in [".no-mistakes.yml", ".no-mistakes-default.yml"] {
-        assert_eq!(
-            report(source, config, PLAIN),
-            report(source, config, SHARED),
-            "{config}"
-        );
+        let plain = report(source, config, PLAIN);
+        assert_eq!(plain, report(source, config, SHARED), "{config}");
+        assert_every_route_is_reported(&plain, config);
+    }
+}
+
+/// Each test in `handles.spec.ts` reaches a page one way and navigates it, so
+/// none may pass silently.
+fn assert_every_route_is_reported(report: &serde_json::Value, config: &str) {
+    let spec = include_str!(
+        "../../../../test-cases/check-runner/playwright-test-flow/helpers/e2e/handles.spec.ts"
+    );
+    let reported: Vec<u64> = report
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|entries| entries.as_array().into_iter().flatten())
+        .filter(|entry| {
+            let file = entry["file"].as_str().unwrap();
+            file.ends_with("handles.spec.ts")
+        })
+        .map(|entry| match entry["line"].as_u64() {
+            Some(line) => line,
+            None => {
+                let message = entry["message"].as_str().unwrap();
+                let line = message.strip_prefix("test on line ").unwrap();
+                line.split(':').next().unwrap().parse().unwrap()
+            }
+        })
+        .collect();
+    for (index, line) in spec.lines().enumerate() {
+        if line.starts_with("test('") {
+            let start = index as u64 + 1;
+            assert!(
+                reported.iter().any(|at| (start..start + 3).contains(at)),
+                "{config}: {line}"
+            );
+        }
     }
 }

@@ -1,11 +1,11 @@
 mod values;
+use super::handles::{page_event, untracked, Handle, PageEvent, UNTRACKED};
 use super::trial::trial_action;
 use super::{Effects, Frame, Modules, Runtime};
 use crate::test_flow::Value;
 use values::{assertion_subject, user_action, web_first};
 pub(super) use values::{carries_fixture, container_fixture, unknown};
 pub(super) use values::{is_keyboard_action, is_mouse_action};
-pub(super) use values::{untracked_page, UNTRACKED_PAGE};
 
 impl<'a> Frame<'a> {
     pub(super) fn call(
@@ -50,6 +50,17 @@ impl<'a> Frame<'a> {
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
         let (args, awaited) = invocation;
+        let handle = match &receiver {
+            Runtime::Page(_) => Some(Handle::Page),
+            Runtime::Context => Some(Handle::Context),
+            Runtime::Locator(_) => Some(Handle::Locator),
+            Runtime::FrameLocator(_) => Some(Handle::FrameLocator),
+            Runtime::Other => Some(Handle::Unknown),
+            _ => None,
+        };
+        if self.helper.is_some() && handle.is_some_and(|handle| untracked(handle, method)) {
+            return Err(UNTRACKED);
+        }
         if awaited && user_action(&receiver, method) {
             match trial_action(&receiver, method, args) {
                 Some(false) => effects.acts = true,
@@ -75,11 +86,8 @@ impl<'a> Frame<'a> {
                     Err("could not establish a shared page and frame for composed locators")
                 };
             }
-            Runtime::Page(_) | Runtime::Context
-                if self.helper.is_some()
-                    && untracked_page(matches!(receiver, Runtime::Context), method) =>
-            {
-                return Err(UNTRACKED_PAGE);
+            Runtime::Locator(location) if method == "page" => {
+                return Ok(Runtime::Page(location.page));
             }
             Runtime::Page(_) if method == "context" => return Ok(Runtime::Context),
             Runtime::Page(_) if method == "mainFrame" => {
@@ -102,12 +110,16 @@ impl<'a> Frame<'a> {
             Runtime::Page(page) if method == "waitForURL" && awaited => {
                 effects.pending.remove(&page);
             }
-            Runtime::Page(_) if method == "waitForEvent" => {
+            Runtime::Page(page) if method == "waitForEvent" => {
                 let Some(Runtime::Text(event)) = args.first() else {
                     return Ok(Runtime::UnknownEvent);
                 };
                 if event.as_ref() != "popup" {
-                    return Ok(Runtime::Other);
+                    return match page_event(event) {
+                        PageEvent::SamePage if self.helper.is_some() => Ok(Runtime::Page(page)),
+                        PageEvent::Frame if self.helper.is_some() => Err(UNTRACKED),
+                        _ => Ok(Runtime::Other),
+                    };
                 }
                 if !awaited {
                     return Err("could not establish when the popup promise completes");

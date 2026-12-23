@@ -10,6 +10,7 @@ pub(super) fn resolve_trial(
         Trial::Literal(value) => Some(value),
         Trial::Binding(id) => match bindings.get(&id) {
             Some(Runtime::Boolean(value)) => Some(*value),
+            Some(Runtime::Absent) => Some(false),
             _ => None,
         },
         Trial::Unknown => None,
@@ -38,6 +39,7 @@ pub(super) fn trial_action(
 fn written_trial(options: &Runtime<'_>) -> Option<bool> {
     match options {
         Runtime::Options(trial) | Runtime::ContainerWithFixture { trial } => *trial,
+        Runtime::Absent => Some(false),
         _ => None,
     }
 }

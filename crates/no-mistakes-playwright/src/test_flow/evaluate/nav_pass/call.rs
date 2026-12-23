@@ -2,7 +2,7 @@ use super::{
     expr::{carries_fixture, check_unknown_args, nav_locator_chain, nav_user_action},
     BlockOutcome, NavCount, NavFrame, NavObject, NavPass, NavValue, ReturnValue,
 };
-use crate::test_flow::evaluate::calls::{untracked_page, UNTRACKED_PAGE};
+use crate::test_flow::evaluate::handles::{page_event, untracked, Handle, PageEvent, UNTRACKED};
 use crate::test_flow::Value;
 use std::rc::Rc;
 
@@ -50,6 +50,17 @@ impl<'a> NavPass<'a, '_, '_> {
         awaited: bool,
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
+        let handle = match &receiver {
+            NavValue::Page(_) => Some(Handle::Page),
+            NavValue::Context => Some(Handle::Context),
+            NavValue::Locator(_) => Some(Handle::Locator),
+            NavValue::FrameLocator(_) => Some(Handle::FrameLocator),
+            NavValue::Other => Some(Handle::Unknown),
+            _ => None,
+        };
+        if frame.helper.is_some() && handle.is_some_and(|handle| untracked(handle, method)) {
+            return Err(UNTRACKED);
+        }
         if awaited && nav_user_action(&receiver, method) {
             return Ok((NavValue::Other, NavCount::Exact(0)));
         }
@@ -57,11 +68,8 @@ impl<'a> NavPass<'a, '_, '_> {
             return Ok((locator, NavCount::Exact(0)));
         }
         match receiver {
-            NavValue::Page(_) | NavValue::Context
-                if frame.helper.is_some()
-                    && untracked_page(matches!(receiver, NavValue::Context), method) =>
-            {
-                Err(UNTRACKED_PAGE)
+            NavValue::Locator(location) if method == "page" => {
+                Ok((NavValue::Page(location.page), NavCount::Exact(0)))
             }
             NavValue::Locator(location) if matches!(method, "and" | "or") => {
                 if matches!(args, [NavValue::Locator(other)] if location.same_frame(other)) {
@@ -77,7 +85,7 @@ impl<'a> NavPass<'a, '_, '_> {
                     Err("could not establish a shared page and frame for composed locators")
                 }
             }
-            NavValue::Page(_) => self.eval_page_call(frame, method, args, awaited, line),
+            NavValue::Page(page) => self.eval_page_call(frame, (page, method), args, awaited, line),
             NavValue::Expect if matches!(method, "soft" | "poll") => {
                 Ok((NavValue::Assertion, NavCount::Exact(0)))
             }
@@ -116,7 +124,7 @@ impl<'a> NavPass<'a, '_, '_> {
     fn eval_page_call(
         &mut self,
         frame: &NavFrame<'a>,
-        method: &str,
+        (page, method): (u32, &str),
         args: &[NavValue<'a>],
         awaited: bool,
         line: u32,
@@ -141,7 +149,14 @@ impl<'a> NavPass<'a, '_, '_> {
                     }
                     Ok((self.new_page(), NavCount::Exact(0)))
                 }
-                Some(NavValue::Text(_)) => Ok((NavValue::Other, NavCount::Exact(0))),
+                Some(NavValue::Text(event)) => {
+                    let value = match page_event(event) {
+                        PageEvent::SamePage if frame.helper.is_some() => NavValue::Page(page),
+                        PageEvent::Frame if frame.helper.is_some() => return Err(UNTRACKED),
+                        _ => NavValue::Other,
+                    };
+                    Ok((value, NavCount::Exact(0)))
+                }
                 _ => Ok((NavValue::UnknownEvent, NavCount::Exact(0))),
             },
             _ => {

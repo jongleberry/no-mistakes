@@ -22,6 +22,7 @@ use counts::{BlockOutcome, PathCounts, ReturnValue};
 #[derive(Clone)]
 enum NavValue<'a> {
     Other,
+    Absent,
     Context,
     Page(u32),
     Locator(Location),

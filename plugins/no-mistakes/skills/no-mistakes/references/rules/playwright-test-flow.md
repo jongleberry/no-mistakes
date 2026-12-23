@@ -105,9 +105,11 @@ wrapped function (`retry(async (page) => {})`), a function declared inside a
 `describe` or a test, a generator, rest parameters, a reassigned parameter, a
 parameter default that is not a literal, a body with `let`, destructuring, or a
 nested function declaration, a `for` loop over anything holding a fixture, a
-method call on an options object that holds a page, a page or frame from
-`opener()`, `frames()`, or `context.pages()`, and a navigating helper that is not
-awaited. Write the helper as a top-level function with `const` bindings,
+method call on an options object that holds a page, a route to a page or locator that
+the check does not track (`opener()`, `frames()`, `context.pages()`,
+`context.browser()`, `page.$()`, `locator.all()`, a `page.on()` listener,
+`dialog.page()`), and a navigating helper that is not awaited.
+`locator.page()` is the locator's own page, in helpers and test bodies. Write the helper as a top-level function with `const` bindings,
 and `await` it.
 
 Locators combined with `and()` or `or()` must belong to the same page and

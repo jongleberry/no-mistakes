@@ -98,8 +98,12 @@ be established. This includes:
 - a condition that calls anything other than a locator or a state read on a
   page or locator;
 - a method call on an options object that holds a page;
-- a page or frame from `opener()`, `frame()`, `frames()`, `context.pages()`, or
-  `context.waitForEvent()`.
+- anything else that hands out a page, frame, context, browser, element handle,
+  or locator the check does not track, such as `opener()`, `frames()`,
+  `context.pages()`, `context.browser()`, `page.$()`, `locator.all()`, a
+  `page.on()` listener, or `dialog.page()`.
+
+`locator.page()` is the locator's own page, in helpers and in test bodies.
 
 Once a helper passes its options object to a call that cannot be followed, the
 object's properties are unknown, not their defaults.

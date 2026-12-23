@@ -1,3 +1,4 @@
+use super::helpers::MAX_DEPTH;
 use super::{Effects, Frame, Modules, Object, Runtime, MAX_OBJECT_EXPANSIONS};
 use crate::schema::ImportRef;
 use crate::test_flow::{ContainerFacts, ContainerReferences, Statement, Value};
@@ -181,7 +182,7 @@ impl<'a> Frame<'a> {
         line: Option<u32>,
         effects: &mut Effects,
     ) -> Result<Self, &'static str> {
-        if self.depth >= 16 {
+        if self.depth >= MAX_DEPTH {
             return Err("exceeded the page-object nesting limit");
         }
         if effects.object_expansions >= MAX_OBJECT_EXPANSIONS {

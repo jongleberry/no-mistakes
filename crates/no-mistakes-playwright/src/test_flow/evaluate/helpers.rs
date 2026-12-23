@@ -41,6 +41,9 @@ impl<T: Clone> Record<T> {
 
 pub(super) trait HelperValue: Clone {
     fn unknown() -> Self;
+    /// A parameter the call left out, which JavaScript sees as `undefined`.
+    fn absent() -> Self;
+    fn is_absent(&self) -> bool;
     fn literal(value: &Value) -> Self;
     fn record(record: Rc<Record<Self>>) -> Self;
     fn as_record(&self) -> Option<&Record<Self>>;
@@ -60,6 +63,12 @@ macro_rules! impl_helper_value {
         impl $crate::test_flow::evaluate::helpers::HelperValue for $ty {
             fn unknown() -> Self {
                 Self::Other
+            }
+            fn absent() -> Self {
+                Self::Absent
+            }
+            fn is_absent(&self) -> bool {
+                matches!(self, Self::Absent)
             }
             fn literal(value: &$crate::test_flow::Value) -> Self {
                 match value {
@@ -118,16 +127,17 @@ pub(super) fn bind<T: HelperValue>(
     params: &[Param],
     args: &[T],
 ) -> Result<FxHashMap<SymbolId, T>, &'static str> {
-    let fallback = |default: &Option<Value>| default.as_ref().map_or_else(T::unknown, T::literal);
+    let fallback = |default: &Option<Value>| default.as_ref().map_or_else(T::absent, T::literal);
     let mut bindings = FxHashMap::default();
     for (index, param) in params.iter().enumerate() {
         match param {
             Param::Name(symbol, default) => {
-                let value = args.get(index).cloned();
+                // Passing `undefined` on applies the default, like leaving it out.
+                let value = args.get(index).filter(|arg| !arg.is_absent()).cloned();
                 bindings.insert(*symbol, value.unwrap_or_else(|| fallback(default)));
             }
             Param::Object(fields) => {
-                let arg = args.get(index);
+                let arg = args.get(index).filter(|arg| !arg.is_absent());
                 let record = arg.and_then(HelperValue::as_record);
                 let lost = match record {
                     Some(record) => record.escaped.get() && record.any(HelperValue::carries),

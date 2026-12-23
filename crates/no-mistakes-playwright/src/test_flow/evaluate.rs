@@ -12,6 +12,7 @@ mod failures;
 pub use failures::finding;
 mod follow;
 mod frame;
+mod handles;
 mod helpers;
 mod locator;
 mod nav_pass;
@@ -45,6 +46,7 @@ const MAX_OBJECT_EXPANSIONS: usize = 256;
 #[derive(Clone)]
 enum Runtime<'a> {
     Other,
+    Absent,
     Context,
     Page(u32),
     Locator(locator::Location),

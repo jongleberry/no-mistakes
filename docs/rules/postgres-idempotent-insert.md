@@ -71,6 +71,31 @@ when `schemaCatalogPath` is inherited from `projects.<name>.postgres` and is
 not a valid complete catalog (for example an ordering-only project catalog), the
 rule behaves as it does with no catalog.
 
+A named arbiter (`ON CONFLICT ON CONSTRAINT name`) is the same arbiter as its
+column list, so the rule resolves the name to columns and applies the same
+generated-column and trigger checks. When the name cannot be resolved and the
+table has generated columns, or its columns are unknown, the rule reports that
+it cannot prove them: a source column of an unseen constraint could be the one
+being assigned.
+
+Tables, constraints and triggers come from a saved catalog, or else from the
+migrations in `postgresCatalog.sqlInclude`. `CREATE TABLE` statements in the
+selected files add to those facts and never replace them. A temporary table
+hides a catalog table of the same name only for later inserts in its own SQL
+file, because it lives in one session. A redeclaration or `ALTER TABLE` in a
+selected file does not override what the catalog says about its table.
+
+A file that is itself one of the replayed migrations is history: the end state
+does not describe the schema it ran against, so it is checked from the
+statements of the selected files, in order, without the replayed facts.
+
+A literal `DO` block body is SQL that runs, so its `INSERT`s are checked and the
+triggers it creates or drops count. `EXECUTE` of a literal string runs that
+string and is checked the same way. An `EXECUTE` that builds its statement at
+runtime names no statement to prove: an `INSERT` visible in such an expression
+is reported as unproven, never as safe, and SQL held only in a variable filled
+at runtime is not analyzed.
+
 ## Valid example
 
 ```sql

@@ -179,6 +179,55 @@ explicit proof failure. This conservative result may include an unrelated assign
 simplify the expression or use a rule suppression when you have verified its
 safety.
 
+## Table facts and named constraints
+
+Without `schemaCatalogPath`, the rule replays the migrations selected by
+`postgresCatalog.sqlInclude` (or the project's `postgres.sqlInclude`). Tables
+declared only in the rule's `sqlInclude` files are added to them. An unqualified
+table means `public` unless `postgresCatalog.schema` says otherwise.
+
+A file that the replay itself includes is checked without the replayed facts,
+from the statements of the selected files. Keep query files out of
+`postgresCatalog.sqlInclude`, or they are treated as migrations.
+
+- `target table t is missing from schema facts`: add the migration that creates
+  `t` to `postgresCatalog.sqlInclude`, or set `postgresCatalog.schema` when the
+  table is not in `public`.
+- `cannot prove source columns of generated arbiter behind constraint c`: the
+  table has generated columns (or unknown columns) and `c` is not a unique,
+  primary key or index-backed constraint the facts name. Declare `c` with an
+  explicit name in the migrations, or name the columns: `ON CONFLICT (a, b)`.
+- `cannot prove source columns of generated arbiter id`: the migrations hold an
+  `ALTER TABLE` form the replay cannot read. Use a saved catalog
+  (`schemaCatalogPath`) or suppress with a reason.
+
+A `CREATE TEMP TABLE` hides the catalog table of the same name for unqualified
+or `pg_temp.` inserts later in the same SQL file, until `DROP TABLE` or
+`DISCARD`. With `ON COMMIT DROP` it needs an open `BEGIN`.
+
+## `DO` blocks and `EXECUTE`
+
+| Form inside a literal `DO` body                        | Result                                   |
+| ------------------------------------------------------ | ---------------------------------------- |
+| `INSERT ...`                                           | checked                                  |
+| `EXECUTE '...'`, `E'...'`, `$q$...$q$`                 | checked, with or without `USING`, `INTO` |
+| `EXECUTE ('...')`, `EXECUTE '...' \|\| '...'`            | reported: statement cannot be analyzed   |
+| `EXECUTE format('INSERT ...', ...)`                    | reported: cannot be proven replay-safe   |
+| `EXECUTE 'INSERT ...' \|\| name`                        | reported: statement cannot be analyzed   |
+| `EXECUTE name` filled by a literal in the same body    | the literal is checked                   |
+| `EXECUTE name` filled at runtime, such as `SELECT INTO` | not analyzed                             |
+
+Runtime concatenation is not analyzed. Rewrite a `format(...)` insert as a
+static statement, with values passed as parameters:
+
+```sql
+-- instead of: EXECUTE format('INSERT INTO items (id) VALUES (%L)', item_id);
+INSERT INTO items (id) VALUES (item_id) ON CONFLICT (id) DO NOTHING;
+```
+
+When the table name really varies, write one static `INSERT` per table, or
+suppress the finding with a reason.
+
 ## Options and defaults
 
 See [options and executor configuration](postgres-idempotent-insert-options.md).

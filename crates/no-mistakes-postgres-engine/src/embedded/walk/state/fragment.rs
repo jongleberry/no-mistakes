@@ -28,4 +28,17 @@ impl ScopeVisitor<'_> {
             recovered_placeholder_positions: Vec::new(),
         });
     }
+
+    /// A returned value may be markup or other text rather than SQL.
+    pub(in crate::embedded::walk) fn push_returned_fragment(
+        &mut self,
+        line: u32,
+        sql: String,
+        expression: &oxc_ast::ast::Expression<'_>,
+    ) {
+        if !no_mistakes_postgres_sql::statement_start::can_start_statement(&sql) {
+            self.non_statement_lines.insert(line);
+        }
+        self.push_fragment(line, Some(sql), Some(expression), None);
+    }
 }

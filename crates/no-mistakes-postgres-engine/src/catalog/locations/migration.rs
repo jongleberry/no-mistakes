@@ -130,7 +130,7 @@ impl crate::catalog::SchemaCatalog {
             })
     }
 
-    pub(crate) fn replayed_file(&self, file: &str) -> bool {
+    pub fn replayed_file(&self, file: &str) -> bool {
         self.locations.migration_files.contains(file)
     }
 

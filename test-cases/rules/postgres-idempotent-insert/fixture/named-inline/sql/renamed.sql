@@ -1,0 +1,2 @@
+INSERT INTO renamed (id, a) VALUES (1, 2)
+ON CONFLICT ON CONSTRAINT after_key DO UPDATE SET a = EXCLUDED.a;

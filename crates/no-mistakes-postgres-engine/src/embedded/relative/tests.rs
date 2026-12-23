@@ -62,6 +62,7 @@ fn facts(calls: Vec<EmbeddedSqlCall>, pending: PendingRelativeScope) -> Embedded
         fragments: Vec::new(),
         fragment_variants: Vec::new(),
         fragment_sites: Vec::new(),
+        non_statement_lines: Default::default(),
         call_fragments: Default::default(),
         runtime_loop_appends: Vec::new(),
         param_append_fragments: Vec::new(),

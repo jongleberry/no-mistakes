@@ -1,0 +1,363 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "named_constraint_catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/generated.sql",
+          "line": 1,
+          "message": "sql/generated.sql:1: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/unknown.sql",
+          "line": 1,
+          "message": "sql/unknown.sql:1: cannot prove source columns of generated arbiter behind constraint jobs_other_key",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id, a) VALUES (1, 2)",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "named_constraint_inline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/added.sql",
+          "line": 1,
+          "message": "sql/added.sql:1: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO late (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/app.ts",
+          "line": 5,
+          "message": "sql/app.ts:5: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "\"INSERT INTO jobs (id, a) VALUES (1, 2) ON CONFLICT ON CONSTRAINT jobs_derived_key DO UPDATE SET a = EXCLUDED.a\",",
+          "target": "insert"
+        },
+        {
+          "file": "sql/auto-named.sql",
+          "line": 1,
+          "message": "sql/auto-named.sql:1: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO auto (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/dropped.sql",
+          "line": 1,
+          "message": "sql/dropped.sql:1: cannot prove source columns of generated arbiter behind constraint dropped_key",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO dropped (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/generated.sql",
+          "line": 1,
+          "message": "sql/generated.sql:1: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/later.sql",
+          "line": 1,
+          "message": "sql/later.sql:1: cannot prove source columns of generated arbiter behind constraint afterwards_key",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO afterwards (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/renamed.sql",
+          "line": 1,
+          "message": "sql/renamed.sql:1: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO renamed (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/trigger-unknown-constraint.sql",
+          "line": 1,
+          "message": "sql/trigger-unknown-constraint.sql:1: cannot prove source columns of generated arbiter behind constraint watched_other_key",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO watched (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/trigger-writes-source.sql",
+          "line": 1,
+          "message": "sql/trigger-writes-source.sql:1: allowlisted trigger bump writes a conflict-arbiter column",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO watched (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/unknown.sql",
+          "line": 1,
+          "message": "sql/unknown.sql:1: cannot prove source columns of generated arbiter behind constraint jobs_other_key",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id, a) VALUES (1, 2)",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "replayed_catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/altered.sql",
+          "line": 3,
+          "message": "src/altered.sql:3: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id, a, b) VALUES (1, 2, 3)",
+          "target": "insert"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 5,
+          "message": "src/app.ts:5: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "\"INSERT INTO jobs (id, a, b) VALUES (1, 2, 3) ON CONFLICT (derived) DO UPDATE SET a = EXCLUDED.a\",",
+          "target": "insert"
+        },
+        {
+          "file": "src/catalog-trigger.sql",
+          "line": 1,
+          "message": "src/catalog-trigger.sql:1: ON CONFLICT DO UPDATE can re-fire trigger stamp",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO audited (id, note) VALUES (1, $1) ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;",
+          "target": "insert"
+        },
+        {
+          "file": "src/generated-arbiter.sql",
+          "line": 1,
+          "message": "src/generated-arbiter.sql:1: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id, a, b) VALUES (1, 2, 3)",
+          "target": "insert"
+        },
+        {
+          "file": "src/named-generated.sql",
+          "line": 1,
+          "message": "src/named-generated.sql:1: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id, a, b) VALUES (1, 2, 3)",
+          "target": "insert"
+        },
+        {
+          "file": "src/named-unknown.sql",
+          "line": 1,
+          "message": "src/named-unknown.sql:1: cannot prove source columns of generated arbiter behind constraint jobs_other_key",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id, a, b) VALUES (1, 2, 3)",
+          "target": "insert"
+        },
+        {
+          "file": "src/redeclared.sql",
+          "line": 2,
+          "message": "src/redeclared.sql:2: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id, a, b) VALUES (1, 2, 3)",
+          "target": "insert"
+        },
+        {
+          "file": "src/shadow-discarded.sql",
+          "line": 3,
+          "message": "src/shadow-discarded.sql:3: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id, a, b) VALUES (1, 2, 3)",
+          "target": "insert"
+        },
+        {
+          "file": "src/shadow-dropped.sql",
+          "line": 3,
+          "message": "src/shadow-dropped.sql:3: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id, a, b) VALUES (1, 2, 3)",
+          "target": "insert"
+        },
+        {
+          "file": "src/shadow-late.sql",
+          "line": 1,
+          "message": "src/shadow-late.sql:1: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id, a, b) VALUES (1, 2, 3)",
+          "target": "insert"
+        },
+        {
+          "file": "src/shadow-on-commit-autocommit.sql",
+          "line": 2,
+          "message": "src/shadow-on-commit-autocommit.sql:2: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id, a, b) VALUES (1, 2, 3)",
+          "target": "insert"
+        },
+        {
+          "file": "src/undeclared.sql",
+          "line": 1,
+          "message": "src/undeclared.sql:1: target table nowhere is missing from schema facts; generated-arbiter cannot be proven",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO nowhere (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id;",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "replayed_history": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0004.sql",
+          "line": 6,
+          "message": "migrations/0004.sql:6: ON CONFLICT DO UPDATE assigns a source column of generated arbiter rank_key",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO stages (id, score) VALUES (1, 10)",
+          "target": "insert"
+        },
+        {
+          "file": "src/upsert.sql",
+          "line": 1,
+          "message": "src/upsert.sql:1: ON CONFLICT DO UPDATE can re-fire trigger stamp",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO audited (id, note) VALUES (1, $1) ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "replayed_partial": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/opaque.sql",
+          "line": 1,
+          "message": "src/opaque.sql:1: note = an unresolved bind parameter cannot be proven convergent",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO opaque (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id, note = $1;",
+          "target": "insert"
+        },
+        {
+          "file": "src/plain.sql",
+          "line": 1,
+          "message": "src/plain.sql:1: cannot prove source columns of generated arbiter id",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO plain (id, note) VALUES (1, $1) ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "replayed_unmatched": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/generated-arbiter.sql",
+          "line": 1,
+          "message": "src/generated-arbiter.sql:1: target table jobs is missing from schema facts; generated-arbiter cannot be proven",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id, a, b) VALUES (1, 2, 3)",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

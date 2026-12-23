@@ -4,6 +4,8 @@ mod arbiter;
 mod catalog_inline;
 mod catalog_schema;
 mod catalog_triggers;
+mod constraint;
+mod temp_shadow;
 pub use catalog_triggers::catalog_triggers;
 mod convergence;
 mod generated;
@@ -108,15 +110,21 @@ fn judge_insert(
     installed: Option<&InstalledTriggers<'_>>,
     path: &std::path::Path,
 ) -> Option<String> {
+    // A temporary table has none of the triggers the catalog holds for its name.
+    let shadowed = catalog.schema_catalog.is_some()
+        && temp_shadow::shadowing_key(insert, path, catalog.schema).is_some();
     let triggers = || {
-        installed.into_iter().flat_map(|p| {
-            p.at_relation(
-                path,
-                (insert.line, insert.column),
-                &insert.catalog_table,
-                &insert.table,
-            )
-        })
+        installed
+            .into_iter()
+            .flat_map(|p| {
+                p.at_relation(
+                    path,
+                    (insert.line, insert.column),
+                    &insert.catalog_table,
+                    &insert.table,
+                )
+            })
+            .filter(move |trigger| !shadowed || !trigger.source_path.as_os_str().is_empty())
     };
     if insert.guarded_select {
         return catalog
@@ -150,7 +158,7 @@ fn judge_insert(
     if catalog.check_generated {
         let message = match catalog.schema_catalog {
             Some(sc) => generated_catalog::judge(insert, conflict, path, catalog.schema, sc),
-            None => generated::judge(insert, conflict, catalog.schema),
+            None => generated::judge(insert, conflict, path, catalog.schema),
         };
         if message.is_some() {
             return message;

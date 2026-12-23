@@ -1,0 +1,58 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "returned_markup": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/leading-comment-value.ts",
+          "line": 4,
+          "message": "src/leading-comment-value.ts:4: builder SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return `/* body */ ${render(document)}`;",
+          "target": "correlated-exists-set-operation"
+        },
+        {
+          "file": "src/leading-space-value.ts",
+          "line": 4,
+          "message": "src/leading-space-value.ts:4: builder SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return `  ${render(document)}`;",
+          "target": "correlated-exists-set-operation"
+        },
+        {
+          "file": "src/leading-value.ts",
+          "line": 4,
+          "message": "src/leading-value.ts:4: builder SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return `${render(document)} </p>`;",
+          "target": "correlated-exists-set-operation"
+        },
+        {
+          "file": "src/unreadable-comment.ts",
+          "line": 4,
+          "message": "src/unreadable-comment.ts:4: builder SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return `/* ${render(document)} */`;",
+          "target": "correlated-exists-set-operation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

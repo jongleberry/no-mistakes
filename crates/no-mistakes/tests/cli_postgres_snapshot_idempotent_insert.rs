@@ -442,3 +442,31 @@ fn postgres_idempotent_insert_check_json_snapshot() {
     assert_eq!(configured_pg, expected_pg);
     assert_saved_fixture("postgres_idempotent_insert", &cases);
 }
+
+#[test]
+fn postgres_idempotent_insert_catalog_facts_check_json_snapshot() {
+    let cases = [
+        ("replayed_catalog", "migration-catalog"),
+        ("replayed_history", "migration-history"),
+        ("replayed_partial", "migration-partial"),
+        ("replayed_unmatched", "migration-unmatched"),
+        ("named_constraint_inline", "named-inline"),
+        ("named_constraint_catalog", "named-catalog"),
+    ]
+    .map(|(label, fixture)| {
+        let root = rules_path("postgres-idempotent-insert", "fixture", fixture);
+        let config = root.join(".no-mistakes.yml");
+        (label, root, config)
+    });
+    assert_saved_fixture("postgres_idempotent_insert_catalog_facts", &cases);
+}
+
+#[test]
+fn postgres_sql_shape_policy_returned_markup_check_json_snapshot() {
+    let root = rules_path("postgres-sql-shape-policy", "fixture", "returned-markup");
+    let config = root.join(".no-mistakes.yml");
+    assert_saved_fixture(
+        "postgres_sql_shape_policy_returned_markup",
+        &[("returned_markup", root, config)],
+    );
+}

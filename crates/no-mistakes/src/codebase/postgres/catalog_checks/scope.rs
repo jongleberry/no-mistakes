@@ -38,7 +38,11 @@ impl RuleInput {
     pub(super) fn uses_catalog(&self, rule: &str, live: bool, migrations: bool) -> bool {
         let supplied = live || !self.schema_catalog_path.trim().is_empty();
         match rule {
-            "postgres-idempotent-insert" => false,
+            // A saved catalog already holds its own facts; replay only fills in
+            // for a configuration that has none.
+            "postgres-idempotent-insert" => {
+                migrations && self.schema_catalog_path.trim().is_empty()
+            }
             rule if migrations && is_shape_rule(rule) => true,
             "postgres-redundant-index" => self.use_schema_catalog,
             "postgres-grouping-not-aggregation" | "postgres-lock-ordering" => {
@@ -170,3 +174,6 @@ pub fn has_migration_scope(config: &NoMistakesConfig, rule: &RuleDef) -> bool {
 }
 
 pub(super) use projection::report_projected_storage;
+
+#[cfg(test)]
+mod tests;

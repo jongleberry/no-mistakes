@@ -1,6 +1,6 @@
 use super::offline::{
-    duplicate_keyed_lookups_offline, json_relation_ids_offline, lock_ordering_offline,
-    lock_rewrite_evidence_warning, lock_written_rows_offline, no_warning,
+    duplicate_keyed_lookups_offline, json_relation_ids_offline, keep_offline,
+    lock_ordering_offline, lock_rewrite_evidence_warning, lock_written_rows_offline, no_warning,
     required_predicates_offline, skip_offline, sql_shape_policy_offline, OfflineOutcome,
 };
 use crate::config::v2::schema::RuleDef;
@@ -18,6 +18,8 @@ pub(crate) enum CatalogCoverageRequirement {
     QuerySchema,
     MigrationObjects,
     LockProofs,
+    /// Binds any replay: the rule reports each table it cannot prove.
+    Replay,
 }
 
 use CatalogCoverageRequirement::{
@@ -102,7 +104,13 @@ pub(crate) const CATALOG_RULE_SPECS: &[CatalogRuleSpec] = &[
         prepare_offline: duplicate_keyed_lookups_offline,
         ..spec("postgres-no-duplicate-keyed-lookups", QuerySchema)
     },
-    spec("postgres-idempotent-insert", Complete),
+    CatalogRuleSpec {
+        prepare_offline: keep_offline,
+        ..spec(
+            "postgres-idempotent-insert",
+            CatalogCoverageRequirement::Replay,
+        )
+    },
 ];
 
 pub(crate) fn catalog_rule_spec(rule_id: &str) -> CatalogRuleSpec {
@@ -144,6 +152,12 @@ pub(crate) fn uses_migration_objects(rule: &str) -> bool {
         catalog_rule_spec(rule).coverage,
         CatalogCoverageRequirement::MigrationObjects | CatalogCoverageRequirement::LockProofs
     )
+}
+
+/// Whether check must prepare migration facts for the rule to bind.
+pub(crate) fn requests_replay(rule: &str) -> bool {
+    uses_migration_objects(rule)
+        || catalog_rule_spec(rule).coverage == CatalogCoverageRequirement::Replay
 }
 
 /// Whether the rule scans migration files directly, so its include filter

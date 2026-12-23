@@ -1,0 +1,2 @@
+INSERT INTO dropped (id, a) VALUES (1, 2)
+ON CONFLICT ON CONSTRAINT dropped_key DO UPDATE SET a = EXCLUDED.a;

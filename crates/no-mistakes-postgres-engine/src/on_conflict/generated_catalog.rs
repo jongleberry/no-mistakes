@@ -14,12 +14,9 @@ pub(super) fn judge(
     schema: &[SqlSchemaFileFacts],
     catalog: &SchemaCatalog,
 ) -> Option<String> {
-    let arbiter_cols = match &conflict.arbiter {
-        SqlConflictArbiter::Columns(columns) | SqlConflictArbiter::Expressions { columns, .. } => {
-            columns.as_slice()
-        }
-        _ => return None,
-    };
+    if matches!(conflict.arbiter, SqlConflictArbiter::Unknown) {
+        return None;
+    }
     let (generated_columns, non_generated_columns, columns_complete) =
         match resolve_target(insert, insert_path, schema, catalog) {
             TargetSchema::MissingTable(table) => {
@@ -38,6 +35,25 @@ pub(super) fn judge(
         .assignments
         .iter()
         .any(|assignment| !form_is_self(&assignment.form, &assignment.column));
+    let constraint_cols;
+    let arbiter_cols = match &conflict.arbiter {
+        SqlConflictArbiter::Columns(columns) | SqlConflictArbiter::Expressions { columns, .. } => {
+            columns.as_slice()
+        }
+        SqlConflictArbiter::Constraint(name) => {
+            constraint_cols =
+                super::constraint::columns(name, insert, insert_path, schema, Some(catalog));
+            match &constraint_cols {
+                Some(columns) => columns.as_slice(),
+                None => {
+                    return (has_non_self_assignment
+                        && (!generated_columns.is_empty() || !columns_complete))
+                        .then(|| unproven_constraint(name))
+                }
+            }
+        }
+        SqlConflictArbiter::Unknown => return None,
+    };
     for column in &generated_columns {
         if !arbiter_cols
             .iter()
@@ -86,12 +102,9 @@ pub(super) fn arbiter_source_columns(
     schema: &[SqlSchemaFileFacts],
     catalog: &SchemaCatalog,
 ) -> Result<Vec<String>, String> {
-    let arbiter = match &conflict.arbiter {
-        SqlConflictArbiter::Columns(columns) | SqlConflictArbiter::Expressions { columns, .. } => {
-            columns.as_slice()
-        }
-        _ => return Ok(Vec::new()),
-    };
+    if matches!(conflict.arbiter, SqlConflictArbiter::Unknown) {
+        return Ok(Vec::new());
+    }
     let TargetSchema::Resolved {
         generated_columns,
         non_generated_columns,
@@ -100,6 +113,22 @@ pub(super) fn arbiter_source_columns(
     } = resolve_target(insert, insert_path, schema, catalog)
     else {
         return Ok(Vec::new());
+    };
+    let constraint_cols;
+    let arbiter = match &conflict.arbiter {
+        SqlConflictArbiter::Columns(columns) | SqlConflictArbiter::Expressions { columns, .. } => {
+            columns.as_slice()
+        }
+        SqlConflictArbiter::Constraint(name) => {
+            constraint_cols =
+                super::constraint::columns(name, insert, insert_path, schema, Some(catalog));
+            match &constraint_cols {
+                Some(columns) => columns.as_slice(),
+                None if generated_columns.is_empty() && columns_complete => return Ok(Vec::new()),
+                None => return Err(format!("behind constraint {name}")),
+            }
+        }
+        SqlConflictArbiter::Unknown => return Ok(Vec::new()),
     };
     let mut sources = Vec::new();
     for ResolvedGeneratedColumn {
@@ -126,7 +155,14 @@ pub(super) fn arbiter_source_columns(
             return Err(unproven.to_string());
         }
     }
+    if let SqlConflictArbiter::Constraint(_) = conflict.arbiter {
+        sources.extend(arbiter.iter().cloned());
+    }
     Ok(sources)
+}
+
+pub(super) fn unproven_constraint(name: &str) -> String {
+    format!("cannot prove source columns of generated arbiter behind constraint {name}")
 }
 
 fn first_unproven_arbiter<'a>(

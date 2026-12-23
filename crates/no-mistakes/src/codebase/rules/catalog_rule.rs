@@ -9,7 +9,7 @@ mod offline;
 pub(crate) mod specs;
 pub(crate) use offline::{OfflineOutcome, LOCK_ORDERING_EVIDENCE_WARNING};
 pub(crate) use specs::{
-    catalog_rule_spec, scans_migrations_directly, uses_migration_objects,
+    catalog_rule_spec, requests_replay, scans_migrations_directly, uses_migration_objects,
     CatalogCoverageRequirement,
 };
 

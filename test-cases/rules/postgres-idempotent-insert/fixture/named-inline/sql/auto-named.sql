@@ -1,0 +1,2 @@
+INSERT INTO auto (id, a) VALUES (1, 2)
+ON CONFLICT ON CONSTRAINT auto_derived_key DO UPDATE SET a = EXCLUDED.a;

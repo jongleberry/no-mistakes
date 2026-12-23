@@ -132,15 +132,40 @@ impl<'a> Evaluation<'a> {
         file: &SqlStatementFileFacts,
         mut emit: impl FnMut(SqlFactSite, RuleFinding),
     ) {
+        // A replayed migration is history: the end state does not describe the
+        // schema or the triggers it ran against, so only its statements apply.
+        let history = self
+            .catalog
+            .schema_catalog
+            .is_some_and(|catalog| catalog.replayed_file(rel))
+            .then(|| {
+                self.catalog
+                    .triggers
+                    .iter()
+                    .filter(|trigger| !trigger.source_path.as_os_str().is_empty())
+                    .cloned()
+                    .collect::<Vec<_>>()
+            });
+        let catalog = history
+            .as_deref()
+            .map_or(self.catalog, |triggers| IdempotentCatalog {
+                schema_catalog: None,
+                ..self.verdict_catalog(triggers)
+            });
+        let positioned = history
+            .as_deref()
+            .filter(|_| catalog.check_triggers)
+            .map(|triggers| InstalledTriggers::with_schema_catalog(triggers, None));
+        let installed = positioned.as_ref().or(self.installed.as_ref());
         let judged = if !self.fail_unanalyzable
             && (file.parse_failed || !file.dynamic_execute_parse_failures.is_empty())
         {
             let mut recoverable = file.clone();
             recoverable.parse_failed = false;
             recoverable.dynamic_execute_parse_failures.clear();
-            judge_file_with_prepared_triggers(&recoverable, &self.catalog, self.installed.as_ref())
+            judge_file_with_prepared_triggers(&recoverable, &catalog, installed)
         } else {
-            judge_file_with_prepared_triggers(file, &self.catalog, self.installed.as_ref())
+            judge_file_with_prepared_triggers(file, &catalog, installed)
         };
 
         for (site, line, message) in judged {

@@ -105,6 +105,9 @@ pub struct EmbeddedSqlFileFacts {
     #[doc(hidden)]
     pub rust_sql_executions: Vec<crate::RustSqlExecution>,
     pub fragments: Vec<EmbeddedSqlFragment>,
+    /// Lines of returned fragments whose text cannot start a statement, such as HTML.
+    #[doc(hidden)]
+    pub non_statement_lines: crate::fx::FxHashSet<u32>,
     /// Private complete alternatives, parallel to the legacy fragment records.
     pub fragment_sites: Vec<Option<u32>>,
     pub fragment_variants: Vec<Vec<EmbeddedSqlVariant>>,

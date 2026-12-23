@@ -44,6 +44,7 @@ pub mod sql_include_policy;
 pub mod sql_names;
 pub mod star_projection;
 pub mod statement_facts;
+pub mod statement_start;
 pub mod statements;
 pub mod types;
 

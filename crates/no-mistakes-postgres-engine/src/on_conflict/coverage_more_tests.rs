@@ -121,7 +121,10 @@ fn generated_judge_skips_non_column_arbiters_and_unrelated_generated_cols() {
         }],
         ..Default::default()
     }];
-    assert!(judge_file(&file, &catalog(&schema)).is_empty());
+    // The unseen constraint could cover the generated column.
+    let unproven = judge_file(&file, &catalog(&schema));
+    assert_eq!(unproven.len(), 1);
+    assert!(unproven[0].1.ends_with("behind constraint items_pkey"));
     let columns = extract_sql_statement_facts(
         "INSERT INTO items (id, note) VALUES (1, 'a')
          ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;",

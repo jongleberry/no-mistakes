@@ -69,7 +69,11 @@ pub(super) fn resolve_target(
     let Some(effective) = strip_database_prefix(display, catalog) else {
         return TargetSchema::MissingTable(display.to_string());
     };
-    if let Some(table) = catalog.proven_relation(&effective) {
+    let shadowed = super::temp_shadow::shadowing_key(insert, insert_path, schema);
+    if let Some(table) = catalog
+        .proven_relation(&effective)
+        .filter(|_| shadowed.is_none())
+    {
         let generated_columns = table
             .columns
             .iter()
@@ -89,15 +93,16 @@ pub(super) fn resolve_target(
         return TargetSchema::Resolved {
             generated_columns,
             non_generated_columns,
-            columns_complete: true,
+            // Replay leaves the column list empty when it cannot prove it.
+            columns_complete: !table.columns.is_empty(),
             missing_partition_ancestor: missing_ancestor(catalog, &table.name),
         };
     }
-    if is_catalog_view(catalog, &effective) {
+    if shadowed.is_none() && is_catalog_view(catalog, &effective) {
         return TargetSchema::MissingTable(display.to_string());
     }
     if let Some(inline) = super::catalog_inline::resolve_inline_table(
-        &effective,
+        shadowed.as_deref().unwrap_or(&effective),
         insert,
         insert_path,
         schema,
@@ -117,6 +122,14 @@ pub(super) fn strip_database_prefix(raw: &str, catalog: &SchemaCatalog) -> Optio
         let decoded = decoded_parts(raw);
         let current = catalog.current_database()?;
         return (current == decoded[0]).then(|| format!("{}.{}", raw_parts[1], raw_parts[2]));
+    }
+    // A replay without a selected schema keys every table by schema, and an
+    // unqualified name means `public` under the default search path.
+    if raw_parts.len() == 1 && catalog.from_migrations() && catalog.declared_schema().is_none() {
+        let public = format!("public.{raw}");
+        if catalog.proven_relation(&public).is_some() {
+            return Some(public);
+        }
     }
     Some(raw.to_string())
 }

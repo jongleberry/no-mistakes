@@ -151,6 +151,7 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(crate) track_order: bool,
     pub(crate) fragments: Vec<EmbeddedSqlFragment>,
     pub(crate) fragment_sites: Vec<Option<u32>>,
+    pub(crate) non_statement_lines: crate::fx::FxHashSet<u32>,
     pub(crate) fragment_variants: Vec<Vec<super::super::EmbeddedSqlVariant>>,
     pub(crate) suppress_nested_builder_fragments: usize,
     pub(crate) variant_paths: Vec<Vec<(u64, u32)>>,

@@ -85,10 +85,15 @@ pub(super) fn judge_with_triggers<'a>(
             Ok(cols) => (cols, None),
             Err(col) => (Vec::new(), Some(col)),
         },
-        None => (
-            super::generated::arbiter_source_columns(insert, conflict, catalog.schema),
-            None,
-        ),
+        None => match super::generated::arbiter_source_columns(
+            insert,
+            conflict,
+            insert_path,
+            catalog.schema,
+        ) {
+            Ok(cols) => (cols, None),
+            Err(col) => (Vec::new(), Some(col)),
+        },
     };
     if let SqlConflictArbiter::Columns(columns) | SqlConflictArbiter::Expressions { columns, .. } =
         &conflict.arbiter

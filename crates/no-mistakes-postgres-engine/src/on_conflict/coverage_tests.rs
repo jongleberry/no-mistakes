@@ -68,16 +68,17 @@ fn form_is_self_matches_column_names() {
 }
 
 #[test]
-fn generated_sources_empty_for_non_column_arbiter() {
+fn generated_sources_empty_for_constraint_without_generated_columns() {
     let file = extract_sql_statement_facts(
         "INSERT INTO items (id) VALUES (1) ON CONFLICT ON CONSTRAINT items_pkey DO NOTHING;",
     );
     let sources = super::generated::arbiter_source_columns(
         &file.inserts[0],
         file.inserts[0].on_conflict.as_ref().unwrap(),
+        std::path::Path::new("insert.sql"),
         &[],
     );
-    assert!(sources.is_empty());
+    assert_eq!(sources, Ok(Vec::new()));
 }
 
 #[test]

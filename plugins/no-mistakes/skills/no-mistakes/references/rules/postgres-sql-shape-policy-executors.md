@@ -50,4 +50,14 @@ A configured module also recognizes
 its transaction helpers. Native SQL and recovered SQL-builder fragments retain
 their existing scopes.
 
+### Returned text that is not SQL
+
+A returned template or string is not reported as unrecoverable SQL when its
+leading static text, after whitespace and SQL comments, cannot start a
+statement (for example `<p>`). A statement starts with an unquoted word, `(`,
+`;` or a bind. Text that is empty before the first interpolation is still
+reported. `executorNames: []` does not change this: it skips executor calls
+only, and builder returns in application code are still scanned. Use `include`
+and `exclude` to narrow the files.
+
 [Back to the rule](postgres-sql-shape-policy.md)

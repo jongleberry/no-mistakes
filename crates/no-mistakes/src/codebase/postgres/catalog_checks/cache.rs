@@ -186,9 +186,9 @@ fn can_bind(
                         .any(|table| table.partition_key.is_some()))
         }
         CatalogCoverageRequirement::QuerySchema => evidence.query_schema_complete,
-        CatalogCoverageRequirement::MigrationObjects | CatalogCoverageRequirement::LockProofs => {
-            true
-        }
+        CatalogCoverageRequirement::MigrationObjects
+        | CatalogCoverageRequirement::LockProofs
+        | CatalogCoverageRequirement::Replay => true,
         CatalogCoverageRequirement::Complete
         | CatalogCoverageRequirement::Ordering
         | CatalogCoverageRequirement::UsableIndexes => false,

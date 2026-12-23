@@ -83,7 +83,7 @@ impl ScopeVisitor<'_> {
             self.source,
             argument.span().start as usize,
         );
-        self.push_fragment(line, Some(sql), Some(argument), None);
+        self.push_returned_fragment(line, sql, argument);
         true
     }
 

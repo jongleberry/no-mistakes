@@ -25,9 +25,13 @@ pub(crate) fn scan(
             .ok()
             .filter(|catalog| {
                 catalog.coverage() == crate::codebase::postgres::CatalogCoverage::Complete
+                    || catalog.from_migrations()
             }),
         Some(path) => Some(prepared.postgres_schema_catalog(path)?),
     };
+    // A replay that declares no table has no facts to add to.
+    let schema_catalog = schema_catalog
+        .filter(|catalog| !catalog.from_migrations() || catalog.tables().next().is_some());
     let sql_paths = postgres_sql_paths(root, files, &opts.schema)?;
     let schema = sql_paths
         .iter()

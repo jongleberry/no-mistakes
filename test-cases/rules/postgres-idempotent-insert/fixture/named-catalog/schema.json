@@ -1,0 +1,59 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "jobs": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "integer",
+          "nullable": true,
+          "ordinalPosition": 1,
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null
+        },
+        "a": {
+          "dataType": "integer",
+          "nullable": true,
+          "ordinalPosition": 2,
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null
+        },
+        "derived": {
+          "dataType": "integer",
+          "nullable": true,
+          "ordinalPosition": 3,
+          "defaultExpression": null,
+          "generated": "stored",
+          "generatedExpression": "(a + 1)"
+        }
+      },
+      "primaryKey": null,
+      "foreignKeys": {},
+      "checkConstraints": {},
+      "uniqueConstraints": {
+        "jobs_derived_key": {
+          "columns": [
+            "derived"
+          ],
+          "definition": "UNIQUE (derived)"
+        },
+        "jobs_id_key": {
+          "columns": [
+            "id"
+          ],
+          "definition": "UNIQUE (id)"
+        }
+      },
+      "indexes": {},
+      "triggers": {}
+    }
+  },
+  "functions": {},
+  "enums": {},
+  "views": {},
+  "extensions": {}
+}

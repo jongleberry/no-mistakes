@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
@@ -111,7 +112,7 @@ fn diagnostics(
         }
         if let Some(prefix) = &rule.message {
             for finding in findings.iter_mut().chain(unanalyzable.iter_mut()) {
-                finding.message = format!("{prefix} {}", finding.message);
+                finding.message = with_message(Some(prefix), std::mem::take(&mut finding.message));
             }
         }
         if !defer_suppression {

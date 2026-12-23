@@ -30,6 +30,32 @@ YAML merge keys (`<<: *base`) are not supported on rule entries: `<<` is
 rejected as an unknown key, and the error adds a hint to write the shared keys
 out on each entry instead.
 
+### Message
+
+`message` is shown first in every finding, advisory and "could not check"
+report of its entry, and the rule's own text stays after it:
+
+```text
+Keep exports unique so agents can trace symbols: <the rule's own text>
+```
+
+It never replaces the rule's text, so the file, name or reason in it is not
+lost. A message that ends in `.`, `!`, `?`, `:` or `;` is followed by a space
+instead of `: `.
+
+- An `options` message that is more specific, such as `forbiddenPathsMessage`
+  or a `message` on one list item, is used instead of the entry's `message`
+  for the findings it covers.
+- `unused-allow-entry` reports do not show it.
+- `assert-no-fetch`, `route-consistency`, `queue-dashboard-reachability`,
+  `http-route-static-paths` and `http-call-static-paths` entries report no
+  findings, so `message` on them is a configuration error (exit code 2).
+- When several entries of one rule cover the same file and the rule does not
+  record which one reported it, the different messages are all shown, in
+  config order. If one of those entries has no message, none is added.
+- Suppressions and baselines match the rule's own text, so changing `message`
+  does not bring back a baselined finding.
+
 ### Severity
 
 `severity: error | advisory` defaults to `error`, which fails `check` when the
@@ -927,8 +953,8 @@ For [`github-actions-cache-key-policy`](../../rules/github-actions-cache-key-pol
 `caches` lists each portable cache `path`, the `lockfile` that must be digested, and the
 `keyParts` expression fragments (such as `runner.os`) that the key must contain.
 `forbiddenPaths` lists normalized cache paths whose `actions/cache`, `actions/cache/restore`, and
-`actions/cache/save` steps are forbidden entirely, with optional `forbiddenPathsMessage` (or
-rule-level `message`) to customize the finding. At least one of `caches` or `forbiddenPaths` must
+`actions/cache/save` steps are forbidden entirely, with optional `forbiddenPathsMessage` to
+replace the finding text. At least one of `caches` or `forbiddenPaths` must
 be configured.
 `rejectRestoreKeys` defaults to true. `allowHashFiles` defaults to false. Set
 `forbidBroadHashFiles: true` to report broad literal `hashFiles` patterns in `key` and

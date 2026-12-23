@@ -2,6 +2,7 @@ use super::compile::Compiled;
 use super::name_flags::NameFlags;
 use super::scan_name::NameCheck;
 use no_mistakes_postgres_engine::{CatalogObjectRef, SchemaCatalog};
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 
 mod tables;
@@ -99,8 +100,7 @@ fn apply_message<'a>(compiled: &Compiled, findings: impl Iterator<Item = &'a mut
         return;
     };
     for finding in findings {
-        let target = finding.target.as_deref().unwrap_or_default();
-        finding.message = format!("{}: {target}: {message}", finding.file);
+        finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
     }
 }
 

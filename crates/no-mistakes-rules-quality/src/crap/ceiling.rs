@@ -1,6 +1,7 @@
 use super::evaluate::EvaluateRequest;
 use super::finding::finding;
 use no_mistakes_metrics::FunctionComplexity;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 
 /// Fails a function whose complexity rose above its saved ceiling, whatever its coverage.
@@ -24,5 +25,5 @@ pub(super) fn check(
     );
     output
         .findings
-        .push(finding(function, request.message.unwrap_or(&message)));
+        .push(finding(function, with_message(request.message, message)));
 }

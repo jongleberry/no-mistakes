@@ -40,6 +40,18 @@ pub(in crate::run_command_policy) enum HitKind {
     },
 }
 
+impl HitKind {
+    pub(in crate::run_command_policy) fn has_policy_message(&self) -> bool {
+        match self {
+            Self::MissingRequired { policy_message, .. }
+            | Self::MissingAnyRequired { policy_message, .. }
+            | Self::MissingEnv { policy_message, .. }
+            | Self::ForbiddenArg { policy_message, .. } => policy_message.is_some(),
+            Self::Unwrapped { .. } | Self::Unanalyzable { .. } => false,
+        }
+    }
+}
+
 impl Hit {
     pub(in crate::run_command_policy) fn token(&self) -> Option<&str> {
         match &self.kind {

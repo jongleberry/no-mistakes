@@ -2,6 +2,7 @@ use super::options::{CompiledComplexityOptions, RULE_ID};
 use super::total::check_total;
 use no_mistakes_metrics::FunctionComplexity;
 use no_mistakes_rule_kernel::baseline::{BaselineIndex, BaselineSource};
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::{sorted, AnalysisDiagnostics, Unanalyzable};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, BTreeSet};
@@ -42,9 +43,7 @@ pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
             analyzed_files.insert(input.file.as_str());
         }
         for mut unanalyzable in input.unanalyzable.iter().cloned() {
-            if let Some(message) = request.custom_message {
-                unanalyzable.message = format!("{message}: {}", unanalyzable.message);
-            }
+            unanalyzable.message = with_message(request.custom_message, unanalyzable.message);
             diagnostics.unanalyzable(request.unanalyzable_policy, unanalyzable);
         }
         let threshold = request.options.threshold_for(&input.file);
@@ -63,7 +62,7 @@ pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
                         &input.file,
                         func.start_line,
                         &func.name,
-                        request.custom_message.map(str::to_owned).unwrap_or_else(|| {
+                        with_message(request.custom_message, {
                             format!(
                                 "function `{}` has cyclomatic complexity {} which exceeds baseline limit {} (threshold {}); split into smaller helpers or simplify branching",
                                 func.name, func.complexity, indexed.entry.max, threshold
@@ -76,7 +75,7 @@ pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
                     &input.file,
                     func.start_line,
                     &func.name,
-                    request.custom_message.map(str::to_owned).unwrap_or_else(|| {
+                    with_message(request.custom_message, {
                         format!(
                             "function `{}` has cyclomatic complexity {} which exceeds threshold {}; split into smaller helpers or simplify branching",
                             func.name, func.complexity, threshold
@@ -125,10 +124,7 @@ fn append_stale_baseline_findings(
             Some(_) => None,
         };
         if let Some(default_message) = detail {
-            let message = match request.custom_message {
-                Some(custom) => format!("{custom}: {default_message}"),
-                None => default_message,
-            };
+            let message = with_message(request.custom_message, default_message);
             diagnostics.findings.push(RuleFinding {
                 rule: RULE_ID.to_string(),
                 file: finding_file.to_string(),

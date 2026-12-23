@@ -122,8 +122,8 @@ rules:
   `nextval(...)`, and stored generated columns do not count. Setting
   `compositePrimaryKeys` while `checkCompositePrimaryKeys` is `false` fails at
   startup.
-- Application-level `message` replaces the policy text only. Stale and
-  mismatched-alias text stay fixed. The default severity is `error`. Set
+- Application-level `message` is shown before the text of every finding, stale
+  and mismatched-alias reports included. The default severity is `error`. Set
   `severity: advisory` to adopt without failing `check`.
 
 Type names are trimmed, stripped of one leading `pg_catalog.`, stripped of
@@ -267,7 +267,7 @@ stale:
 `{catalog}: stale postgres-relational-storage <opaqueIds|opaqueJson|aliases|sharedPrimaryKeys|compositePrimaryKeys|encodedIdNamePatterns> entry: <object-or-pattern>`
 
 The stale finding is on line 1 and its `target` is the object or pattern. A
-custom `message` does not replace it.
+custom `message` is shown before it.
 
 ## Counterexample
 

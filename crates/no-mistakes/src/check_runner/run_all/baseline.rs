@@ -194,5 +194,6 @@ pub(super) fn finalize(
         inputs.live_catalog,
     );
     results.finish_baseline(baseline, coverage)?;
+    results.apply_entry_messages(root, inputs.config)?;
     Ok(results)
 }

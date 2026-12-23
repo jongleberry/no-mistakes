@@ -5,6 +5,7 @@ mod options;
 use no_mistakes_metrics::duplication::{detect_selected, CloneMatch, CloneSpan, DuplicationSource};
 use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use no_mistakes_rule_kernel::baseline::{BaselineEntry, BaselineIndex, BaselineSource};
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 pub use options::{CompiledDuplicationOptions, DuplicationRuleOptions};
 use std::collections::BTreeMap;
@@ -98,7 +99,7 @@ fn findings_for_matches(
             rule: RULE_ID.to_owned(),
             file: first.file.clone(),
             line: first.start_line as usize,
-            message: message.map(str::to_owned).unwrap_or_else(|| format!(
+            message: with_message(message, format!(
                 "duplicated code also appears at {}:{}–{} ({} matching tokens, {:.1}% similarity); extract a shared helper",
                 second.file, second.start_line, second.end_line, matched.token_count, matched.similarity * 100.0
             )),

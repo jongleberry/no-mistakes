@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use super::inventory::PreparedInventory;
 use super::{locations, malformed, Options, RULE_ID};
 use crate::codebase::analysis_session::AnalysisSession;
@@ -87,7 +88,7 @@ pub fn diagnostics_prepared(
         }
         if let Some(message) = &rule.message {
             for finding in &mut output.findings[first_finding..] {
-                finding.message.clone_from(message);
+                finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
             }
         }
     }

@@ -1,0 +1,5 @@
+rules:
+  - rule: nextjs-no-api-routes
+  - rule: nextjs-no-api-routes
+    include: ["admin/**"]
+    message: Ask the admin team

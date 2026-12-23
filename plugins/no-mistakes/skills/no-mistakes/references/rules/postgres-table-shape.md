@@ -172,7 +172,7 @@ They also select the saved catalog path itself: an excluded
 such as `include: ['db/migrations/**']` with a catalog at `db/schema.json`
 yields no findings. See
 [catalog path filters](../docs/postgres-facts/generated-schema-catalogs.md).
-A non-empty rule `message` replaces the text of policy findings and keeps the migration path and object locator. Stale allow-entry diagnostics retain their specific text.
+A rule `message` is shown before the text of findings, which keeps the migration path and object locator. Stale allow-entry diagnostics show it too.
 
 Findings use `table:<name>`. Shape texts start with `(shape <name>)`.
 
@@ -596,7 +596,7 @@ the application’s repository or project file inventory. Use
   could read selected columns even if its migration is outside the rule's
   `include` or `exclude` scope. Read the full view identity from `import`.
   The application-wide gap leaves `target` unset.
-  The finding keeps its diagnostic text under
+  The finding keeps its diagnostic text after
   a custom `message` and fails the check at error severity. Rewrite the view
   so its definition can be replayed, supply a matching saved
   `schemaCatalogPath`, or connect to the matching database with

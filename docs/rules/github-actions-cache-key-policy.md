@@ -28,8 +28,8 @@ When a normalized `with.path` entry equals a `forbiddenPaths` entry, the rule re
 its `path` line (or the first item line for a `path` sequence) regardless of its `key` or
 `restore-keys`. When one step lists multiple `forbiddenPaths` entries, each matched path produces
 its own finding on that same line, differing only in the path unless a custom message is configured.
-Use `forbiddenPathsMessage` (or a rule-level `message`) to customize the reported
-message.
+Use `forbiddenPathsMessage` to replace the reported message. A rule-level `message`
+is shown before the built-in message instead.
 
 For each `caches` match, the `key` must contain every configured `keyParts` fragment as its own
 `${{ }}` expression token. `matrix.os` does not satisfy `runner.os`. `runner.os_name`,

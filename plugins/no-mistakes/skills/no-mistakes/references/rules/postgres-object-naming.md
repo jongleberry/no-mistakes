@@ -150,8 +150,8 @@ defaults to `[table]`. `plural.irregularPlurals` defaults to `{}`.
 `spelling` defaults to `{}`. `doubleUnderscore` defaults to unset.
 `doubleUnderscore.allowPattern` defaults to unset when the key is present, and
 then every `__` is reported. `allow` defaults to `[]`. `include`, `exclude`, and `projects` filter
-`schemaCatalogPath`. A non-empty `message` replaces the finding text and keeps
-the `file: object:` locator.
+`schemaCatalogPath`. A `message` is shown before the finding text, which keeps
+its `file: object:` locator.
 
 Unknown pattern kinds, invalid regexes, `{table}` outside index, unique index,
 and trigger patterns, `tableMinWords` outside 1 to 32, `minLetters` below 1, an empty or

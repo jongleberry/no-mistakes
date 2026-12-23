@@ -4,6 +4,7 @@ use super::RULE_ID;
 use no_mistakes_postgres_engine::{
     catalog_finding, CatalogObjectRef, SchemaCatalog, SchemaProvenance,
 };
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 use std::collections::BTreeMap;
 
@@ -84,11 +85,7 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Eva
         .filter(|message| !message.trim().is_empty())
     {
         for (_, finding) in &mut findings {
-            finding.message = format!(
-                "{}: {}: {message}",
-                finding.file,
-                finding.target.as_deref().unwrap_or_default()
-            );
+            finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
         }
     }
     let mut findings = compiled

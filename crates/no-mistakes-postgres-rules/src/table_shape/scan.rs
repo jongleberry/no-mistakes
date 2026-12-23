@@ -4,6 +4,7 @@ use anyhow::{Context, Result};
 use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
 use no_mistakes_postgres_sql::usage::SqlCatalogUsage;
 use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 mod duplicate_columns;
@@ -139,8 +140,7 @@ fn scan(
         .filter(|message| !message.trim().is_empty())
     {
         for finding in &mut findings {
-            let object = finding.target.clone().unwrap_or_default();
-            finding.message = format!("{}: {object}: {message}", finding.file);
+            finding.message = with_message(Some(&message), std::mem::take(&mut finding.message));
         }
     }
     compiled.allow.bind_catalog_columns(catalog).apply_with(

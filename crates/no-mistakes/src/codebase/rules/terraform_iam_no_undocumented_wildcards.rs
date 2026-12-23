@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::analysis_session::AnalysisSession;
@@ -172,7 +173,7 @@ fn build_finding(
         rule: RULE_ID.to_owned(),
         file: file.to_owned(),
         line,
-        message: prefix.map_or_else(|| body.to_owned(), |prefix| format!("{prefix}: {body}")),
+        message: with_message(prefix, body.to_owned()),
         import: None,
         target: unanalyzable.then(|| "unanalyzable".to_owned()),
         causes: Vec::new(),

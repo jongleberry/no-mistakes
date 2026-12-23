@@ -1,0 +1,11 @@
+rules:
+  - rule: assert-no-fetch
+    message: Never shown
+  - rule: route-consistency
+    message: Never shown
+  - rule: queue-dashboard-reachability
+    message: Never shown
+  - rule: http-route-static-paths
+    message: Never shown
+  - rule: http-call-static-paths
+    message: Never shown

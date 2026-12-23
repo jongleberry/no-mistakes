@@ -108,8 +108,8 @@ is the function language, not a word in the body. A comment or literal that
 says `SECURITY DEFINER` does not make the function a definer. Quoted
 `search_path` entries keep their case. Trigger functions, event
 triggers, and ordinary functions are separate groups. Bare `RAISE;` stays
-distinct from `RAISE EXCEPTION`. A top-level `message` replaces the generated
-finding text.
+distinct from `RAISE EXCEPTION`. A top-level `message` is shown before the
+generated finding text.
 
 ## Valid example
 

@@ -1,0 +1,11 @@
+baselineRatchet: .no-mistakes-baseline.json
+rules:
+  - rule: postgres-no-offset
+    severity: advisory
+    message: Page by key, see the paging guide
+  - rule: no-empty-or-comments-only-files
+    severity: advisory
+    message: Delete unused files
+  - rule: nextjs-no-api-routes
+    severity: advisory
+    message: Web routes go through the gateway

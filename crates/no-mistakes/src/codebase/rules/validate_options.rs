@@ -18,6 +18,7 @@ pub(super) use applications::{
 mod compiled;
 mod compiled_misc;
 mod locations;
+mod message;
 mod no_options;
 mod postgres;
 mod postgres_compiled;
@@ -97,6 +98,9 @@ pub(crate) fn validate_rule_options(
             let display = display_config_path(root, &path);
             format!("{display}:{line}: {message}")
         };
+        if let Some(error) = message::unused_message(rule) {
+            errors.push(stamp(&ConfigPath::default().key("message"), error));
+        }
         match config
             .requested_rule_analysis(rule)
             .and_then(|_| application_errors(root, config, rule))

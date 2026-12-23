@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
 use crate::codebase::dependencies::graph::rust_test_facts::{cargo_target_roots, CargoTargetRoots};
@@ -137,7 +138,7 @@ pub(super) fn check_prepared(
                 }
                 if let Some(message) = &rule.message {
                     for finding in &mut file_findings {
-                        finding.message.clone_from(message);
+                        finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
                     }
                 }
                 Ok(file_findings)

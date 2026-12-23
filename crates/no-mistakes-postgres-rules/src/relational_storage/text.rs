@@ -10,10 +10,7 @@ pub(super) enum Policy {
     Json(String),
 }
 
-pub(super) fn policy_text(policy: &Policy, custom: Option<&str>) -> String {
-    if let Some(custom) = custom.filter(|text| !text.trim().is_empty()) {
-        return custom.to_string();
-    }
+pub(super) fn policy_text(policy: &Policy) -> String {
     match policy {
         Policy::UuidArray => "column is a uuid[] array; model each reference as a child row with a foreign key".to_string(),
         Policy::Unknown(data_type) => format!("column type {data_type} is not a built-in PostgreSQL type, a catalog enum, or an allowedTypes entry"),

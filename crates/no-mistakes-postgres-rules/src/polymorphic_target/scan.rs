@@ -3,6 +3,7 @@ use no_mistakes_postgres_engine::{
     catalog_finding, mark_used, AllowList, CatalogObjectRef, CatalogTable, SchemaCatalog,
 };
 use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 use std::collections::BTreeSet;
 
@@ -84,14 +85,12 @@ fn table_findings(
             continue;
         }
         let object = CatalogObjectRef::Table(table.name.clone());
-        let text = match &compiled.message {
-            Some(custom) => format!("columns {} and {}: {custom}", column.name, id_name),
-            None => format!(
-                "columns {} and {} form a polymorphic target without a foreign key on {}; {FIX_ADVICE}",
-                column.name, id_name, id_name
-            ),
-        };
+        let text = format!(
+            "columns {} and {} form a polymorphic target without a foreign key on {}; {FIX_ADVICE}",
+            column.name, id_name, id_name
+        );
         let mut finding = catalog_finding(RULE_ID, path, &object, &text);
+        finding.message = with_message(compiled.message.as_deref(), finding.message);
         finding.line = catalog.table_line(&table.name);
         findings.push(finding);
     }

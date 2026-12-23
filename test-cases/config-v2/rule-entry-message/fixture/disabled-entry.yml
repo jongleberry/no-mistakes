@@ -1,0 +1,5 @@
+rules:
+  - rule: nextjs-no-api-routes
+  - rule: nextjs-no-api-routes
+    enabled: false
+    message: Ask the admin team

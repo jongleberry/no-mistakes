@@ -1,5 +1,6 @@
 use crate::run_command_policy::judge::{Hit, HitKind};
 use crate::run_command_policy::RULE_ID;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 fn prefix(rel: &str, line: usize, place: Option<&str>) -> String {
@@ -23,7 +24,7 @@ pub(super) fn build_finding(
             required,
             policy_message,
         } => {
-            let tail = custom_or_default(policy_message.as_deref().or(rule_message), || {
+            let tail = custom_or_default(policy_message.as_deref(), || {
                 format!("Add `{required}` to the `{command}` command.")
             });
             (
@@ -41,7 +42,7 @@ pub(super) fn build_finding(
                 .map(|item| format!("`{item}`"))
                 .collect::<Vec<_>>()
                 .join(" or ");
-            let tail = custom_or_default(policy_message.as_deref().or(rule_message), || {
+            let tail = custom_or_default(policy_message.as_deref(), || {
                 format!("Pass one of those arguments to `{command}`.")
             });
             (
@@ -54,7 +55,7 @@ pub(super) fn build_finding(
             name,
             policy_message,
         } => {
-            let tail = custom_or_default(policy_message.as_deref().or(rule_message), || {
+            let tail = custom_or_default(policy_message.as_deref(), || {
                 format!("Set `{name}` in the step, job, or workflow `env`, or as a leading `{name}=value` assignment.")
             });
             (
@@ -68,7 +69,7 @@ pub(super) fn build_finding(
             pattern,
             policy_message,
         } => {
-            let tail = custom_or_default(policy_message.as_deref().or(rule_message), || {
+            let tail = custom_or_default(policy_message.as_deref(), || {
                 format!("Rewrite the `{command}` invocation without that argument pattern.")
             });
             (
@@ -86,9 +87,7 @@ pub(super) fn build_finding(
             let because = reason
                 .as_deref()
                 .map_or_else(String::new, |reason| format!(": {reason}"));
-            let tail = custom_or_default(rule_message, || {
-                format!("Run it under `{wrapper}`, or list it in `requireWrapper.except`.")
-            });
+            let tail = format!("Run it under `{wrapper}`, or list it in `requireWrapper.except`.");
             (
                 command.clone(),
                 format!("{head} runs `{command}` outside `{wrapper}`{because}. {tail}"),
@@ -104,7 +103,10 @@ pub(super) fn build_finding(
         rule: RULE_ID.to_string(),
         file: rel.to_string(),
         line,
-        message,
+        message: with_message(
+            rule_message.filter(|_| !hit.kind.has_policy_message()),
+            message,
+        ),
         import: None,
         target: Some(target),
     }

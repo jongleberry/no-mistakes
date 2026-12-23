@@ -133,10 +133,7 @@ fn finding(root: &Path, application: &RuleDef, class: &ClassDeclaration) -> Rule
     } else {
         format!("exported error class `{name}`")
     };
-    let message = application.message.as_deref().map_or_else(
-        || format!("{subject} is never constructed or subclassed in non-test source"),
-        |message| format!("{message}: `{name}`"),
-    );
+    let message = application.with_message(format!("{subject} is never constructed or subclassed in non-test source"));
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),

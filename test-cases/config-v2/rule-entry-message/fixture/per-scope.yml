@@ -1,0 +1,7 @@
+rules:
+  - rule: nextjs-no-api-routes
+    include: ["web/**"]
+    message: Web routes go through the gateway.
+  - rule: nextjs-no-api-routes
+    include: ["admin/**"]
+    message: Ask the admin team

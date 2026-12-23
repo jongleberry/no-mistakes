@@ -3,6 +3,7 @@ use super::{
     proof, RULE_ID,
 };
 use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef, CatalogTable, SchemaCatalog};
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::{sort_findings, RuleFinding};
 use std::collections::BTreeSet;
 
@@ -71,8 +72,9 @@ fn table_findings(
                 RULE_ID,
                 path,
                 &object,
-                compiled.message.as_deref().unwrap_or(&default),
+                &default,
             );
+            finding.message = with_message(compiled.message.as_deref(), finding.message);
             finding.line = catalog.column_line(&table.name, &column.name);
             (object, finding)
         })

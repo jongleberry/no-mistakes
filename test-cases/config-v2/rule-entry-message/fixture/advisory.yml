@@ -1,0 +1,4 @@
+rules:
+  - rule: nextjs-no-api-routes
+    message: Ask the admin team
+    severity: advisory

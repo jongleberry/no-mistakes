@@ -112,7 +112,7 @@ the array when the config imports it into that property. An unrelated
 `exclude` on another object, including an object in a module that is not the
 configured config or helper, is outside the check.
 
-The shared `message` field replaces finding text. Normal severity and
+The shared `message` field is shown before the finding text. Normal severity and
 `include`/`exclude` application filters apply. There is no automatic fix: choosing
 worker settings or changing inheritance can change how tests run.
 

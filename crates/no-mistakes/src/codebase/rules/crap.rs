@@ -144,7 +144,7 @@ fn run_application(
             rule: RULE_ID.to_owned(),
             file: relative_slash_path(root, &crate::config::resolve(root, &missing)),
             line: 1,
-            message: rule.message.clone().unwrap_or_else(|| {
+            message: rule.with_message({
                 "configured scope.paths entry matched no eligible source file; correct the path or include filters".to_owned()
             }),
             import: None,

@@ -35,7 +35,7 @@ pub(super) fn render(
     site: &ResolvedCallSite,
     target: String,
 ) -> RuleFinding {
-    let message = application.message.as_deref().unwrap_or("forbidden call");
+    let message = application.with_message("forbidden call".to_owned());
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),

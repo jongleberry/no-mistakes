@@ -133,7 +133,7 @@ A blank entry in `references` is a configuration error.
 A blank `type` is a configuration error.
 `bannedTablePatterns` apply whether or not a shape matches.
 `include`, `exclude`, and `projects` filter the finding’s source file.
-A non-empty rule `message` replaces the text of policy findings and keeps the finding’s source file and line. Stale allow-entry diagnostics retain their specific text.
+A rule `message` is shown before the text of findings and keeps the finding’s source file and line. Stale allow-entry diagnostics show it too.
 
 Findings use `table:<name>`. Shape texts start with `(shape <name>)`.
 When count-ownership analysis encounters an unparseable regular view or a

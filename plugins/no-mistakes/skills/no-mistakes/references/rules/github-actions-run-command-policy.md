@@ -212,7 +212,7 @@ rules:
 
 It works alone or beside `commands`, on the same files (`include`,
 `shellFiles`). A finding names the command and the wrapper. The rule's
-`message` replaces the default advice.
+`message` is shown before the default advice.
 
 The wrapper covers the one command it starts, with everything that command
 runs. `timeout 5 a | b` covers `a` only. Text that the outer shell expands

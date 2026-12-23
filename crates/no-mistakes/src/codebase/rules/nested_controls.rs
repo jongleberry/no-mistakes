@@ -3,6 +3,7 @@ mod extract;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
 
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::analysis_session::AnalysisSession;
@@ -175,7 +176,7 @@ fn check_file(
             rule: RULE_ID.into(),
             file: file.clone(),
             line: location.line,
-            message: custom_message.map(str::to_owned).unwrap_or(default_message),
+            message: with_message(custom_message, default_message),
             import: None,
             target,
             causes: Vec::new(),

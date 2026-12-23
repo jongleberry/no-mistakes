@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use super::{sort_findings, suppress_rule_findings_with_sources};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::NoMistakesConfig;
@@ -58,7 +59,7 @@ pub fn diagnostics_with_files_and_sources(
         }
         if let Some(message) = &rule.message {
             for item in app.findings.iter_mut().chain(&mut app.advisories) {
-                item.message.clone_from(message);
+                item.message = with_message(Some(message), std::mem::take(&mut item.message));
             }
         }
         output.append(app);

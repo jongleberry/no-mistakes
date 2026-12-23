@@ -161,7 +161,7 @@ stale:
 `{catalog}: stale postgres-relational-storage <list> entry: <object-or-pattern>`
 
 The stale finding is on line 1 and its `target` is the object or pattern. A
-custom `message` does not replace it.
+custom `message` is shown before it.
 
 ## Counterexample
 

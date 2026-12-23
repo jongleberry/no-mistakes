@@ -19,6 +19,7 @@ mod graph_source_prerequisites;
 mod ids;
 mod lexical_mask;
 pub(crate) use lexical_mask::{csharp_code_mask, swift_code_mask, swift_declaration_mask};
+pub mod entry_messages;
 mod manifest_analysis;
 mod masked_source;
 mod native_sql_advice;

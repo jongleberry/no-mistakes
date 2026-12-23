@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::rules::path_filter::GlobMatcher;
@@ -155,7 +156,7 @@ pub(crate) fn check_prepared(
         let mut findings: Vec<_> = findings?.into_iter().flatten().flatten().collect();
         if let Some(message) = &rule.message {
             for finding in &mut findings {
-                finding.message.clone_from(message);
+                finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
             }
         }
         findings.extend(audit.finish_scoped(

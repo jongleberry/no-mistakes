@@ -1,0 +1,2 @@
+rules:
+  - rule: nextjs-no-api-routes

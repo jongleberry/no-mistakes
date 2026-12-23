@@ -14,6 +14,7 @@ use super::pools::{ExprResolution, PoolResolver};
 use super::summaries::SummaryIndex;
 use super::{RULE_ID, TARGET_EXTERNAL_CALL, TARGET_HELD_POOL_QUERY};
 use no_mistakes_rule_kernel::allow_usage::AllowUsage;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rustc_hash::FxHashSet;
 
@@ -176,8 +177,7 @@ fn make_finding(
     body: &str,
     custom_message: Option<&str>,
 ) -> RuleFinding {
-    let message =
-        custom_message.map_or_else(|| body.to_owned(), |prefix| format!("{prefix}: {body}"));
+    let message = with_message(custom_message, body.to_owned());
     RuleFinding {
         rule: RULE_ID.to_owned(),
         file: file_path.to_owned(),

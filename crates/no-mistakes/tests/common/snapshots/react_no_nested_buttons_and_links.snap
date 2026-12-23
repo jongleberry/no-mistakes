@@ -285,6 +285,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "pages/bad.tsx",
+          "line": 60,
+          "message": "<Unknown> inside a button or link is outside the supported static wrapper tags (a, button, div, em, span, strong), so nested controls cannot be proven absent. Use a supported native wrapper, move controls to siblings, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<Unknown />",
+          "target": "unanalyzable"
+        },
+        {
           "file": "pages/local.tsx",
           "line": 15,
           "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
@@ -442,6 +450,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "A link or button is passed to a component that may render its children inside a button or link, so control nesting cannot be proven. Pass the control as a sibling, or suppress with a reason.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "<button type=\"button\">unknown href</button>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "pages/bad.tsx",
+          "line": 60,
+          "message": "<Unknown> inside a button or link is outside the supported static wrapper tags (a, button, div, em, span, strong), so nested controls cannot be proven absent. Use a supported native wrapper, move controls to siblings, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<Unknown />",
           "target": "unanalyzable"
         },
         {

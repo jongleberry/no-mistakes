@@ -56,6 +56,11 @@ export function Bad({ label, on }: { label: string; on: boolean }) {
       <DynamicLink href={label}>
         <button type="button">unknown href</button>
       </DynamicLink>
+      <ActionButton>
+        <Unknown />
+      </ActionButton>
     </div>
   );
 }
+
+import { Unknown } from "some-package";

@@ -34,15 +34,18 @@ function writtenValue(node, context) {
 }
 
 // What this file cannot read counts as concurrent, and only a literal `true` as sequential.
-function optionConcurrency(node, context) {
+// `read` holds the result of each object, so one that spreads itself is read once.
+function optionConcurrency(node, context, read = new Map()) {
   const options = writtenValue(node, context);
   if (options.type === "Literal" || isFunction(options) || localFunction(options, context))
     return null;
   if (options.type !== "ObjectExpression") return true;
+  if (read.has(options)) return read.get(options);
+  read.set(options, true);
   let concurrency = null;
   for (const property of options.properties) {
     if (property.type === "SpreadElement") {
-      concurrency = optionConcurrency(property.argument, context) ?? concurrency;
+      concurrency = optionConcurrency(property.argument, context, read) ?? concurrency;
       continue;
     }
     const name = property.computed ? null : propertyName(property.key);
@@ -50,6 +53,7 @@ function optionConcurrency(node, context) {
     if (name === null || name === "concurrent") concurrency = value !== false;
     if (name === "sequential" && value === true) concurrency = false;
   }
+  read.set(options, concurrency);
   return concurrency;
 }
 

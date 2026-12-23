@@ -40,6 +40,11 @@ For configured Go modules, `dependencies()` and `dependents()` report
 An unreadable or malformed Go file appears in `diagnostics` with kind
 `unanalyzable-go-source`. Results from other files remain available.
 
+A source or manifest of another configured language that cannot be read appears
+in `diagnostics` with kind `unreadable-source`, and in the `warnings` of
+`testsPlan()`, `testsImpact()` and `impactedChecks()`. Without it, a missing
+dependent or test would look like proof that nothing else is affected.
+
 A shared project analysis can answer several questions about the same source
 snapshot. For example, an editor can show the consumers of a changed file
 alongside the tests affected by that change. Each result retains the scope

@@ -2,6 +2,7 @@ use super::declaration_lines::unzip_declaration_records;
 use super::facts::{
     configured_roots, files_under, rust_module_from_path, LangFactMap, LangFileFacts,
 };
+use super::source_text::{read_or_record, SourceLanguage};
 use super::strip::strip_comments_keep_strings_rust;
 #[path = "rust_http.rs"]
 mod http;
@@ -78,9 +79,17 @@ pub(crate) fn collect_rust_facts(
     let mut facts = super::facts::index_parsed_files(file_facts);
     facts.scanned_files = scanned_files;
     facts.unread_files = unread_files;
-    facts
-        .unread_files
-        .extend(workspace.failed_manifests.iter().cloned());
+    for manifest in &workspace.failed_manifests {
+        // Cargo reads manifests as UTF-8. One that reads but does not parse
+        // keeps its place in `unread_files` without a read failure.
+        match sources.read_path(manifest) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+                sources.record_unread_source(manifest, SourceLanguage::Rust, error.to_string());
+            }
+            _ => {}
+        }
+        facts.unread_files.insert(manifest.clone());
+    }
     apply_workspace_facts(&workspace, &external_by_file, &mut facts);
     for (path, external) in external_by_file {
         sources.save_rust_projection(&path, external.into_projection());
@@ -96,7 +105,7 @@ fn parse_rust_file(
     workspace: &OrdinaryWorkspace,
     sources: &SourceStore,
 ) -> Option<(LangFileFacts, ExternalPaths)> {
-    let source = sources.read_path(path).ok()?;
+    let source = read_or_record(path, SourceLanguage::Rust, sources)?;
     let loc = resolve_file_location(root, path, roots, packages, workspace);
     let (package, package_root, src_root, module) =
         (loc.package, loc.package_root, loc.src_root, loc.module);

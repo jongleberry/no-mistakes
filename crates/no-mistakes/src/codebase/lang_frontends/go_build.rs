@@ -1,7 +1,11 @@
 use super::{
-    configured_roots, exclude_nested_go_modules, files_under, parse_go_file, read_go_module,
-    HashMap, LangFactMap, Path, PathBuf, SourceStore,
+    configured_roots, exclude_nested_go_modules, files_under, go_module_name, parse_go_file,
+    HashMap, LangFactMap, Path, PathBuf,
 };
+use crate::codebase::lang_frontends::source_text::{
+    collect_files_parallel, read_manifest, read_or_record, SourceLanguage,
+};
+use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::schema::GoBuild;
 use no_mistakes_invocation::RepoPath;
 
@@ -23,9 +27,19 @@ pub(crate) fn collect(
 ) -> LangFactMap {
     let roots = configured_roots(root, modules);
     let files = exclude_nested_go_modules(files_under(all_files, &roots, "go"), &roots, all_files);
+    let mut unread_manifests = Vec::new();
     let manifests: HashMap<PathBuf, Option<String>> = roots
         .iter()
-        .map(|module_root| (module_root.clone(), read_go_module(module_root, sources)))
+        .map(|module_root| {
+            let manifest = crate::config::resolve(module_root, Path::new("go.mod"));
+            let source =
+                read_manifest(manifest, SourceLanguage::Go, sources).unwrap_or_else(|path| {
+                    unread_manifests.push(path);
+                    None
+                });
+            let name = source.and_then(|source| go_module_name(&source));
+            (module_root.clone(), name)
+        })
         .collect();
     let mut failures = Vec::new();
     let mut files = files;
@@ -34,9 +48,7 @@ pub(crate) fn collect(
             if !filename_matches(path, build) {
                 return false;
             }
-            match sources
-                .read_path(path)
-                .ok()
+            match read_or_record(path, SourceLanguage::Go, sources)
                 .and_then(|text| matches_header(&text, build))
             {
                 Some(active) => active,
@@ -47,8 +59,8 @@ pub(crate) fn collect(
             }
         });
     }
-    let mut facts = super::super::facts::collect_files_parallel(files, |path| {
-        parse_go_file(path, &roots, modules, &manifests, sources)
+    let mut facts = collect_files_parallel(files, SourceLanguage::Go, sources, |path, source| {
+        parse_go_file(path, &roots, modules, &manifests, source)
     });
     super::super::go_interfaces::normalize(&mut facts);
     if !failures.is_empty() {
@@ -67,6 +79,7 @@ pub(crate) fn collect(
     }
     facts.scanned_files += failures.len();
     facts.unread_files.extend(failures);
+    facts.unread_files.extend(unread_manifests);
     facts
 }
 

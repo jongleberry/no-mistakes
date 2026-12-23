@@ -1,0 +1,45 @@
+/// Files a language frontend could not read, when the traversal follows edges
+/// of that language. Unread Go files are already in the graph's parse errors.
+fn unread_source_diagnostics(
+    sources: &crate::codebase::ts_source::SourceStore,
+    allowed: Option<&std::collections::HashSet<EdgeKind>>,
+) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
+    use crate::codebase::lang_frontends::source_text::SourceLanguage;
+
+    let follows = |kinds: &[EdgeKind]| {
+        allowed.is_none_or(|allowed| kinds.iter().any(|kind| allowed.contains(kind)))
+    };
+    // Every frontend also contributes route and queue edges.
+    let shared = follows(&[
+        EdgeKind::RouteRef,
+        EdgeKind::QueueEnqueue,
+        EdgeKind::QueueWorker,
+    ]);
+    let unread = sources.unread_sources(|language| {
+        let relationship = match language {
+            SourceLanguage::Go => return false,
+            SourceLanguage::Queue => return shared,
+            SourceLanguage::Python => RelationshipArg::Python,
+            SourceLanguage::Rust => RelationshipArg::Rust,
+            SourceLanguage::Ruby => RelationshipArg::Ruby,
+            SourceLanguage::Php => RelationshipArg::Php,
+            SourceLanguage::Java => RelationshipArg::Java,
+            SourceLanguage::Kotlin => RelationshipArg::Kotlin,
+            SourceLanguage::Elixir => RelationshipArg::Elixir,
+            SourceLanguage::Dart => RelationshipArg::Dart,
+        };
+        shared || language_relationship_edges(&relationship).is_some_and(follows)
+    });
+    unread
+        .into_iter()
+        .map(
+            |(path, error)| crate::codebase::ts_resolver::TsConfigDiagnostic {
+                kind: crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableSource,
+                config: None,
+                file: Some(path),
+                detail: format!("could not read this source: {error}"),
+                candidates: Vec::new(),
+            },
+        )
+        .collect()
+}

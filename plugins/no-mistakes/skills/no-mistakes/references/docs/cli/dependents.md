@@ -13,6 +13,11 @@ When Playwright project discovery is incomplete, JSON reports include an
 edges remain visible. Route and selector relationships may be missing.
 Import-only queries are unaffected.
 
+A language source that cannot be read appears in `diagnostics` as
+`unreadable-source`, and on stderr. Its edges are missing from the report. Fix
+its encoding or permissions; see
+[source encodings](../../limits-and-fallbacks.md#source-encodings).
+
 ```sh
 no-mistakes dependents src/utils.mts --test vitest --format paths
 no-mistakes dependents src/api.mts#handler --format json

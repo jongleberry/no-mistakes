@@ -451,6 +451,7 @@ fn playwright_and_tsconfig_diagnostics_keep_distinct_warning_types() {
         (Kind::UnresolvedPlaywrightProjects, "test-config-fallback"),
         (Kind::DotnetMsbuildFallback, "dotnet-msbuild-fallback"),
         (Kind::UnanalyzableGoSource, "unanalyzable-go-source"),
+        (Kind::UnreadableSource, "unreadable-source"),
     ] {
         assert_eq!(
             crate::tests::unresolved_config::warning_type(kind),

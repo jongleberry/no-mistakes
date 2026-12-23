@@ -1,6 +1,7 @@
 use super::facts::{KotlinSymbols, SubjectSymbols};
 use super::CollectedLangFacts;
 use crate::codebase::ts_source::SourceStore;
+use no_mistakes_rule_kernel::source_access::reread_source;
 use rayon::prelude::*;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -24,7 +25,7 @@ impl CorrespondenceFacts {
                 if !matches!(extension, "go" | "php" | "java" | "kt") {
                     return None;
                 }
-                let source = sources.read_path(path).ok()?;
+                let source = reread_source(sources, path)?;
                 let subject = match extension {
                     "go" => super::correspondence_symbols::go(&source),
                     "php" => super::correspondence_symbols::php(&source),

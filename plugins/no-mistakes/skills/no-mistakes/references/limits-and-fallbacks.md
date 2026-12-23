@@ -18,6 +18,27 @@ shared across workspace packages.
 }
 ```
 
+## Source encodings
+
+A source that is not UTF-8 is read the way its compiler reads it:
+
+| Source | A byte that is not UTF-8 |
+| --- | --- |
+| PHP, Ruby, Java, Kotlin, Dart | Replaced with U+FFFD; the file keeps its edges |
+| Python | The same when a comment on line 1 or 2 names another encoding (`# -*- coding: latin-1 -*-`); otherwise unread |
+| Go, Rust, Elixir, `composer.json`, YAML | Unread |
+| UTF-16 in any of these languages | Unread |
+
+An import or a declaration whose own name contains such a byte does not resolve.
+
+An unread file has no edges, so its dependents and tests can be missing from a
+result. `dependencies` and `dependents` name it in `diagnostics` with kind
+`unreadable-source` (`unanalyzable-go-source` for Go), and `tests plan`,
+`tests impact` and `impacted-checks` name it in `warnings` with type
+`unreadable-source` (`python-fixture-unanalyzable` for a Python plan). Save the
+file as UTF-8, declare its encoding, or fix its permissions, then run the
+command again.
+
 ## Dynamic import()
 
 String-literal `import("...")` expressions are tracked as `dynamic-import` edges under `--relationship import`. Non-literal expressions are not graph edges.

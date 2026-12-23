@@ -30,6 +30,7 @@ mod global_config;
 mod run;
 pub(crate) mod swift_warnings;
 mod trace_changed;
+pub(crate) mod unread_sources;
 mod warnings;
 pub(crate) use global_config::global_config_trigger;
 pub(crate) use run::run;

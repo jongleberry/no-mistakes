@@ -1,5 +1,6 @@
 use super::facts::LangFactMap;
 use super::jvm::{self, Syntax};
+use super::source_text::SourceLanguage;
 #[path = "java_http.rs"]
 mod http;
 use crate::codebase::ts_source::SourceStore;
@@ -19,6 +20,7 @@ pub(crate) fn collect_java_facts(
         packages,
         sources,
         Syntax {
+            language: SourceLanguage::Java,
             extension: "java",
             package_pattern: java_package_re(),
             declaration_pattern: java_decl_re(),

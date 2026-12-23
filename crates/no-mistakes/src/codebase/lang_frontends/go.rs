@@ -5,7 +5,6 @@ use super::strip::strip_comments_keep_strings_go;
 mod declarations;
 #[path = "go_http.rs"]
 mod http;
-use crate::codebase::ts_source::SourceStore;
 use regex::Regex;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -19,31 +18,30 @@ fn parse_go_file(
     roots: &[PathBuf],
     modules: &[String],
     manifests: &HashMap<PathBuf, Option<String>>,
-    sources: &SourceStore,
-) -> Option<LangFileFacts> {
-    let source = sources.read_path(path).ok()?;
-    let text = strip_comments_keep_strings_go(&source);
+    source: &str,
+) -> LangFileFacts {
+    let text = strip_comments_keep_strings_go(source);
     let in_code = http_clients::go_in_code(&text);
     let symbols = super::strip::mask_strings(&text);
     let package = owning_package(path, roots, modules);
     let module = go_import_path(path, roots, manifests);
     let declaration_lines = declarations::extract_go_declarations(&symbols);
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
-    let parsed_go = http::parse_go(&source);
+    let parsed_go = http::parse_go(source);
     let routes = parsed_go
         .as_ref()
-        .map(|tree| http::extract_from_tree(tree, &source))
+        .map(|tree| http::extract_from_tree(tree, source))
         .unwrap_or_default();
     let route_handlers = super::http_evidence::route_pairs_from_facts(&routes);
     let http_call_facts = parsed_go
         .as_ref()
-        .map(|tree| http_clients::extract_go_facts_from_tree(tree, &source))
+        .map(|tree| http_clients::extract_go_facts_from_tree(tree, source))
         .unwrap_or_default();
     let http_calls = super::http_evidence::call_paths_from_facts(&http_call_facts);
-    Some(LangFileFacts {
+    LangFileFacts {
         go_types: parsed_go
             .as_ref()
-            .and_then(|tree| super::go_interfaces::extract(tree, &source))
+            .and_then(|tree| super::go_interfaces::extract(tree, source))
             .map(Box::new),
         path: path.to_path_buf(),
         package,
@@ -60,7 +58,7 @@ fn parse_go_file(
         queue_workers: extract_named(&text, asynq_handle_re(), &in_code),
         mods: Vec::new(),
         ..Default::default()
-    })
+    }
 }
 
 fn exclude_nested_go_modules(
@@ -93,16 +91,11 @@ fn exclude_nested_go_modules(
         .collect()
 }
 
-fn read_go_module(root: &Path, sources: &SourceStore) -> Option<String> {
-    sources
-        .read_path(&crate::config::resolve(root, Path::new("go.mod")))
-        .ok()
-        .and_then(|source| {
-            source.lines().find_map(|line| {
-                line.strip_prefix("module ")
-                    .map(|value| value.split("//").next().unwrap_or(value).trim().to_string())
-            })
-        })
+fn go_module_name(source: &str) -> Option<String> {
+    source.lines().find_map(|line| {
+        line.strip_prefix("module ")
+            .map(|value| value.split("//").next().unwrap_or(value).trim().to_string())
+    })
 }
 
 fn go_import_path(

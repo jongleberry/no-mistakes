@@ -18,7 +18,7 @@ mod catalog;
 use catalog::catalog;
 
 pub(crate) struct ImpactGraph {
-    pub(crate) dotnet_warnings: Vec<super::Warning>,
+    pub(crate) source_warnings: Vec<super::Warning>,
     pub(crate) graph: DepGraph,
     pub(crate) test_filter: TestFileFilter,
     pub(crate) vitest_projects: Vec<no_mistakes::integration_tests::types::ConfigProject>,
@@ -414,10 +414,18 @@ fn build_test_impact_graph_for_request(
     )?;
     Ok(PreparedImpactGraph {
         impact: ImpactGraph {
-            dotnet_warnings: projects
+            source_warnings: projects
                 .dotnet_facts()
                 .map(|facts| super::plan::dotnet_warnings::evaluation(root, &sources, facts))
-                .unwrap_or_default(),
+                .into_iter()
+                .flatten()
+                .chain(super::plan::unread_sources::warnings(
+                    root,
+                    None,
+                    &sources,
+                    &[],
+                ))
+                .collect(),
             graph: graph.with_vitest_setup_projects(projects.vitest_setup_projects()),
             test_filter,
             vitest_projects,

@@ -13,16 +13,21 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
         if diagnostic.kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::DotnetMsbuildFallback {
             crate::diagnostics::print_stderr(format_args!("warning: {}", diagnostic.detail));
         }
-        if diagnostic.kind
-            == crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnanalyzableGoSource
-        {
-            if let Some(file) = &diagnostic.file {
-                crate::diagnostics::print_stderr(format_args!(
-                    "warning: {}: {}. Go interface dependencies may be incomplete.",
-                    file.display(),
-                    diagnostic.detail
-                ));
+        let missing = match diagnostic.kind {
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnanalyzableGoSource => {
+                "Go interface dependencies may be incomplete"
             }
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableSource => {
+                "Its dependencies are missing from this result"
+            }
+            _ => continue,
+        };
+        if let Some(file) = &diagnostic.file {
+            crate::diagnostics::print_stderr(format_args!(
+                "warning: {}: {}. {missing}.",
+                file.display(),
+                diagnostic.detail
+            ));
         }
     }
     let output_result = output_results(&args, &result);

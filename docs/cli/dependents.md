@@ -8,3 +8,7 @@ an edit. A transitive consumer may be affected even without a direct import.
 Workspace imports use the importing project's TypeScript `customConditions`.
 An export with a Bun branch can therefore have different dependents from
 its default branch. Package key order determines the first matching branch.
+
+A source that is not UTF-8 keeps its edges when its own compiler accepts it, for
+example a Latin-1 Java or PHP file. A file that cannot be read is named in the
+report, so its missing dependents are not mistaken for an unused target.

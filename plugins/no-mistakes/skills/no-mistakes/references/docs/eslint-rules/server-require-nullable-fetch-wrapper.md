@@ -86,7 +86,12 @@ An import rename is spelled back to the imported name before the getter pattern 
 ## Getter paths
 
 Each entry is a glob (`*` stays within one path segment, `**` crosses them) or a
-`/regex/`; one that does not compile fails the rule when it loads. A call is
+`/regex/`; one that does not compile fails the rule when it loads. So does a glob
+that can match no path as read below: a `{` or `}` that cannot be part of `{}`, a
+`#`, a trailing `/` on anything longer than `/`, or only placeholders and
+slashes, such as `{}/{}`. `?` is a wildcard for one character, not a query. A
+pattern with a `/` at both ends is a `/regex/`, so `/api/v1/things/` is a regular
+expression, and a `/regex/` is not checked this way. A call is
 reported only when its callee matches `getterCalleePatterns` and its path matches
 one entry. It applies to every checked function, so with
 `topLevelEntityPathPatterns` both the file and the path must match. Unset or `[]`
@@ -107,12 +112,18 @@ The path is read from the argument like this:
 | `` `/api/v1/things${query}` `` | `/api/v1/things{}` |
 | `"/api/v1/things/{}"` (literal braces) | `/api/v1/things/%7B%7D` |
 | `path` (parameter, `let`, import), `paths.things`, `build(id)`, `` `${path}` ``, a conditional | unknown |
+| `` `${BASE}/${id}` ``, `thingsPath() + "/" + id`, `` `/${id}` `` | unknown: only placeholders and slashes |
+| `"/"` | `/` |
 
 `{}` is the placeholder, one for each template expression and each unknown `+`
 operand. Literal braces are percent-encoded, so `{}` in a pattern only ever means
 an expression; `*` matches a placeholder or literal text. An unknown path reports
 `unanalyzablePath`, which `unanalyzable: "ignore"` drops. To fix it, write the
 path where the getter is called.
+
+A partly spelled path is judged as written. `` `/api/v1/${RESOURCE}/${id}` `` reads
+as `/api/v1/{}/{}`, even when `RESOURCE` is a `const` in the file, so
+`**/things/{}` does not match it and the call passes.
 
 ```js
 {

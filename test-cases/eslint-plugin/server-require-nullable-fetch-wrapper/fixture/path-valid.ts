@@ -21,6 +21,9 @@ export async function getChildren(id: string): Promise<string[]> {
 export async function getLiteralBraces(): Promise<string> {
   return serverApi.get("/api/v1/things/{}");
 }
+export async function getRoot(): Promise<string> {
+  return serverApi.get("/");
+}
 export async function getThing(id: string): Promise<string> {
   return nullableEntity(serverApi.get(`/api/v1/things/${id}`));
 }

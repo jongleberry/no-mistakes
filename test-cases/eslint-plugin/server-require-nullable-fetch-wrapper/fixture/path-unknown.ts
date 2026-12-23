@@ -51,3 +51,14 @@ export async function fromUrl(): Promise<string> {
 export async function fromNumber(): Promise<string> {
   return serverApi.get(1);
 }
+export async function fromConstBase(id: string): Promise<string> {
+  return serverApi.get(`${BASE}/${id}`);
+}
+export async function fromCallBase(id: string): Promise<string> {
+  return serverApi.get(thingsPath() + "/" + id);
+}
+export async function fromSlashAndPlaceholder(id: string): Promise<string> {
+  return serverApi.get(`/${id}/`);
+}
+
+const BASE = "/api/v1/things";

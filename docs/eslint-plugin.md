@@ -867,11 +867,12 @@ independent lexical `callNamePattern`, or both. `reportComputedSpecifiers: true`
 and `require()` whose specifier the file does not fully spell, and `includeTypeMembers: true` on a
 target adds interface and type literal members to `propertyNamePattern`. Bare-importable Node built-ins match with or without `node:` in both
 directions (`child_process` and `node:child_process`), while packages and `node:`-only modules stay
-distinct. `message` supplies a local reason and safe rewrite. `includeTypeImports: true` (default
+distinct. This `node:` aliasing applies to `source` only: a `sourcePattern` reads the specifier as
+written. `message` supplies a local reason and safe rewrite. `includeTypeImports: true` (default
 `false`) extends `importedNamePattern` and `source` checks to declaration-level and inline
 type-only imports, type-only re-exports, and namespace uses in TypeScript type positions.
-On a `source` target, `allImportDeclarations` reports every static import and
-`export ... from` declaration of it, and `includeSubpaths` also matches its
+On a `source` or `sourcePattern` target, `allImportDeclarations` reports every static import and
+`export ... from` declaration of its modules, and `includeSubpaths` also matches their
 subpaths.
 `discardedResultOnly: true` limits `callNamePattern` to calls whose result is
 discarded (expression statement, `void`, non-final comma operand, awaited or not).

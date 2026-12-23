@@ -136,7 +136,7 @@ client.send(new ListEntriesCommand({ cursor }));
   destructured namespace keys, and named re-exports from any module by the
   original exported name (`referenceNamePattern` matches the local alias
   instead); whole-module loads (`export * from`, `import()`, `require()`, and
-  passing a namespace on) still require `source`.
+  passing a namespace on) still require `source` or `sourcePattern`.
 - Named value imports are findings even when unused or renamed. Named value
   re-exports match the original name. Matching namespace member reads and
   destructured keys report the access itself; direct imported calls also report.
@@ -312,7 +312,7 @@ and excluded contract-test cases then preserve the intended prevention policy.
   module, `const { [key]: value } = ns`, is the same unproven member. A static key,
   including a static computed key, `require("pkg").name`, and
   `const { name } = require("pkg")` are judged. Dynamic module specifiers stay
-  unresolved.
+  unresolved unless `reportComputedSpecifiers` is set, which reports them.
 - Import declarations remain findings even when matching calls are independently
   suppressed. A target matching both selectors reports a namespace call at its
   member access once.

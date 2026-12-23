@@ -11,6 +11,7 @@ const suite = {
     [path, "path-unknown.ts"],
     [path, "path-dynamic-unknown.ts"],
     [forms, "path-forms-invalid.ts"],
+    [".oxlintrc.glob-wildcards.json", "path-invalid.ts"],
     [".oxlintrc.no-path.json", "path-valid.ts"],
   ],
   valid: [
@@ -21,7 +22,13 @@ const suite = {
     [".oxlintrc.path-excluded.json", "path-unknown.ts"],
     [".oxlintrc.path-not-included.json", "path-invalid.ts"],
   ],
-  rejected: [".oxlintrc.bad-path.json"],
+  rejected: [
+    ".oxlintrc.bad-path.json",
+    ".oxlintrc.glob-brace.json",
+    ".oxlintrc.glob-fragment.json",
+    ".oxlintrc.glob-slash.json",
+    ".oxlintrc.glob-placeholders.json",
+  ],
 };
 
 describeOptInForms("server-require-nullable-fetch-wrapper", suite, "nullable-fetch-wrapper-path");

@@ -5,6 +5,27 @@ fn fixture() -> PathBuf {
         .join("../../test-cases/react-traits-usages/basic/fixture")
 }
 
+/// Resolver inputs for a request that prepared no files.
+fn empty_resolution() -> UsageResolution<'static> {
+    static EMPTY: std::sync::LazyLock<(
+        crate::codebase::ts_resolver::TsConfigCatalog,
+        crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+        std::sync::Arc<AnalysisSession>,
+    )> = std::sync::LazyLock::new(|| {
+        (
+            crate::codebase::ts_resolver::TsConfigCatalog::from_visible(&fixture(), &[], &[]),
+            Default::default(),
+            AnalysisSession::disabled(),
+        )
+    });
+    UsageResolution {
+        catalog: &EMPTY.0,
+        visible_paths: &[],
+        workspace: &EMPTY.1,
+        session: &EMPTY.2,
+    }
+}
+
 #[test]
 fn usages_with_symbol_reports_callsites_stories_tests_and_prop_types() {
     let root = fixture();
@@ -224,6 +245,8 @@ fn parent_relative_target_and_frontend_root_resolve() {
         },
         &parent_visible_paths,
         None,
+        &AnalysisSession::disabled(),
+        None,
     )
     .unwrap();
     assert_eq!(via_frontend_root.callsites.len(), 1);
@@ -242,6 +265,7 @@ fn loaded_usages_rejects_an_absolute_missing_target() {
         &[],
         &UsagesInclude::all(),
         &crate::codebase::check_facts::CheckFactMap::default(),
+        &empty_resolution(),
     )
     .unwrap_err();
     assert!(error.to_string().contains("target file not found"));
@@ -263,6 +287,7 @@ fn loaded_usages_skips_files_without_prepared_usage_facts() {
         &[],
         &UsagesInclude::all(),
         &facts,
+        &empty_resolution(),
     )
     .unwrap();
     assert!(report.callsites.is_empty());
@@ -285,11 +310,11 @@ fn run_usages_returns_error_for_nonexistent_config_path() {
 }
 
 #[test]
-fn collect_usage_file_facts_supports_unscoped_import_resolution() {
+fn collect_usage_file_facts_keeps_import_specifiers_unresolved() {
     let file = fixture().join("app/pages/home.tsx");
     let source = std::fs::read_to_string(&file).unwrap();
     let facts = crate::ast::with_program(&file, &source, |program, _| {
-        collect_usage_file_facts(&file, &source, program, None)
+        collect_usage_file_facts(&file, &source, program)
     })
     .unwrap();
     assert!(!facts.imports.is_empty());

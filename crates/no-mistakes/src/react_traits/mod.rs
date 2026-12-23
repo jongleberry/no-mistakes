@@ -14,7 +14,7 @@ pub use pipeline::check::{
 };
 pub use pipeline::run_analyze;
 pub use pipeline::run_check;
-pub use pipeline::{run_usages, UsagesInclude};
+pub use pipeline::{run_usages, run_usages_with_tsconfig, UsagesInclude};
 pub use report::text::{
     print_results, print_results_md, print_usages, print_usages_md, print_violations,
     print_violations_md,

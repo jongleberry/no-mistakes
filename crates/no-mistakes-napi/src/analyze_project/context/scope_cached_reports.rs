@@ -43,6 +43,14 @@ impl PreparedScope {
                 .as_deref()
                 .context("target is required for react usages")?;
             let include = no_mistakes::react_traits::UsagesInclude::parse(options.include.as_deref())?;
+            let visible = self.traversal.visible_paths();
+            let session = self.traversal.session_arc();
+            let resolution = no_mistakes::react_traits::pipeline::usages::UsageResolution {
+                catalog: self.traversal.tsconfig_catalog(),
+                visible_paths: &visible.paths_for(self.traversal.root()),
+                workspace: self.traversal.workspace(),
+                session: &session,
+            };
             let usages =
                 no_mistakes::react_traits::pipeline::usages::run_usages_with_loaded_config_and_facts(
                     self.traversal.root(),
@@ -51,6 +59,7 @@ impl PreparedScope {
                     &options.targets,
                     &include,
                     &self.facts,
+                    &resolution,
                 );
             let usages = usages?;
             return Ok(json_raw_report(&usages));

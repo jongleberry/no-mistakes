@@ -1,9 +1,12 @@
 use std::path::PathBuf;
 
-/// A resolved JSX render site before it is filtered against a target component.
+/// A JSX render site before its import is resolved and filtered against a
+/// target component.
 #[derive(Clone)]
 pub struct RawCallsite {
-    pub resolved_path: PathBuf,
+    /// The import specifier the rendered name comes from, or the file's own
+    /// path for a component declared in it.
+    pub module: PathBuf,
     pub exported_name: String,
     pub line: usize,
     pub props: Vec<String>,
@@ -12,6 +15,7 @@ pub struct RawCallsite {
 
 #[derive(Clone)]
 pub struct UsageFileFacts {
-    pub imports: Vec<(PathBuf, String)>,
+    /// `(import specifier, exported name)` for each runtime import binding.
+    pub imports: Vec<(String, String)>,
     pub callsites: Vec<RawCallsite>,
 }

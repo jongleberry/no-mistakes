@@ -42,7 +42,7 @@ impl<'a> Visit<'a> for CallsiteVisitor<'a> {
                     }
                 }
                 self.callsites.push(RawCallsite {
-                    resolved_path,
+                    module: resolved_path,
                     exported_name,
                     line,
                     props,

@@ -52,6 +52,79 @@ fn react_usages_json_reports_callsites_props_and_sections() {
     assert_eq!(json["propTypes"][0], "ButtonProps");
 }
 
+/// The callsite files of `target`, and its stories and tests.
+fn importers(fixture: &str, target: &str) -> (Vec<String>, Vec<String>, Vec<String>) {
+    let root = react_fixture(fixture);
+    let root = root.to_str().unwrap();
+    let output = run(&["react", "--root", root, "--json", "usages", target]);
+    assert!(output.status.success());
+    let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let files = |value: &serde_json::Value| -> Vec<String> {
+        let rows = value.as_array().unwrap().iter();
+        rows.map(|row| row.get("file").unwrap_or(row).as_str().unwrap().to_string())
+            .collect()
+    };
+    (
+        files(&json["callsites"]),
+        files(&json["stories"]),
+        files(&json["tests"]),
+    )
+}
+
+#[test]
+fn react_usages_follows_aliases_workspace_packages_and_barrels() {
+    let (callsites, stories, tests) = importers("imports", "src/Button.tsx#Button");
+    assert_eq!(
+        callsites,
+        [
+            "src/Alias.tsx",
+            "src/BaseUrl.tsx",
+            "src/Button.stories.tsx",
+            "src/Button.test.tsx",
+            "src/Emitted.tsx",
+            "src/ViaBarrel.tsx",
+            "src/ViaLoop.tsx",
+            "src/ViaNamespace.tsx",
+            "src/ViaRebound.tsx",
+            "src/ViaStar.tsx",
+        ]
+    );
+    assert_eq!(stories, ["src/Button.stories.tsx"]);
+    assert_eq!(tests, ["src/Button.test.tsx"]);
+
+    let (defaults, ..) = importers("imports", "src/Card.tsx#default");
+    assert_eq!(
+        defaults,
+        [
+            "src/DefaultAlias.tsx",
+            "src/ViaBarrel.tsx",
+            "src/ViaRebound.tsx"
+        ]
+    );
+    let (workspace, ..) = importers("imports", "packages/ui/src/Badge.tsx#Badge");
+    assert_eq!(workspace, ["packages/app/src/Workspace.tsx"]);
+}
+
+#[test]
+fn react_usages_keeps_a_same_named_component_apart() {
+    let (button, ..) = importers("imports", "src/other/Button.tsx#Button");
+    assert_eq!(button, ["src/OtherAlias.tsx", "src/OtherBarrel.tsx"]);
+    let (card, ..) = importers("imports", "src/other/Card.tsx#default");
+    assert_eq!(card, ["src/OtherAlias.tsx"]);
+    let (badge, ..) = importers("imports", "packages/other/src/Badge.tsx#Badge");
+    assert_eq!(badge, ["packages/app/src/OtherWorkspace.tsx"]);
+}
+
+#[test]
+fn react_usages_reads_a_dotted_file_name_as_part_of_the_name() {
+    let (plain, ..) = importers("suffixes", "src/Button.tsx#Button");
+    assert_eq!(plain, ["src/Plain.tsx"]);
+    let (client, ..) = importers("suffixes", "src/Button.client.tsx#Button");
+    assert_eq!(client, ["src/Button.tsx", "src/Toolbar.tsx"]);
+    let (server, ..) = importers("suffixes", "src/Button.server.tsx#Button");
+    assert_eq!(server, ["src/Server.tsx"]);
+}
+
 #[test]
 fn react_usages_missing_target_file_errors() {
     let root = react_fixture("basic");

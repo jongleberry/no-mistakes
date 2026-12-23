@@ -21,7 +21,6 @@ const TIMEOUT_MATCHERS = new Set([
   "poll",
   "toBeOK",
   "toHaveScreenshot",
-  "toPass",
   "toHaveTitle",
   "toHaveURL",
   "toMatchAriaSnapshot",
@@ -107,6 +106,14 @@ function namespaceExpect(node, context) {
   return fact?.status === "namespace" && fact.source === "@playwright/test";
 }
 
+// `test.describe` and many other objects have a `configure` with a timeout of their own, so an
+// object that is not proven to be `expect` is not judged.
+function configuresExpect(node, context, expectNames) {
+  const receiver = unwrapExpression(node);
+  const direct = receiver.type === "Identifier" || memberName(receiver) === "expect";
+  return direct && expectRoot(receiver, context, expectNames) === true;
+}
+
 function propertyName(node) {
   if (typeof node.name === "string" && node.type !== "Literal") return node.name;
   return patternKey({ type: "Property", computed: true, key: node });
@@ -151,7 +158,9 @@ module.exports = Object.assign(
         if (!invoked || invoked.callee?.type !== "MemberExpression") return;
         const method = memberName(invoked.callee);
         if (!TIMEOUT_MATCHERS.has(method)) return;
-        const root = expectRoot(invoked.callee.object, context, expectNames);
+        const receiver = invoked.callee.object;
+        if (method === "configure" && !configuresExpect(receiver, context, expectNames)) return;
+        const root = expectRoot(receiver, context, expectNames);
         const options = unwrapExpression(invoked.arguments.at(-1));
         const timeout =
           options?.type === "ObjectExpression"

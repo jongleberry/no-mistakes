@@ -88,17 +88,6 @@
         "messageId": "timeout",
         "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
         "severity": 2
-      },
-      {
-        "column": 9,
-        "endColumn": 91,
-        "endLine": 24,
-        "file": "orders.spec.ts",
-        "line": 24,
-        "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead.",
-        "messageId": "timeout",
-        "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
-        "severity": 2
       }
     ],
     "expected": {
@@ -110,8 +99,7 @@
         "20 report",
         "21 report",
         "22 report",
-        "23 report",
-        "24 report"
+        "23 report"
       ],
       "oxlint": [
         "11 report",
@@ -121,8 +109,7 @@
         "20 report",
         "21 report",
         "22 report",
-        "23 report",
-        "24 report"
+        "23 report"
       ]
     },
     "file": "orders.spec.ts",
@@ -135,8 +122,7 @@
         "20 report",
         "21 report",
         "22 report",
-        "23 report",
-        "24 report"
+        "23 report"
       ],
       "oxlint": [
         "11 report",
@@ -146,8 +132,7 @@
         "20 report",
         "21 report",
         "22 report",
-        "23 report",
-        "24 report"
+        "23 report"
       ]
     }
   }

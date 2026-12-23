@@ -9,6 +9,7 @@ it.each([
   ["pagination-no-exact-limit-has-next", "users.ts"],
   ["playwright-assert-after-navigation", "retried.spec.ts"],
   ["playwright-assertion-timeout-cap", "doubled.spec.ts"],
+  ["playwright-assertion-timeout-cap", "e2e/configure.spec.ts"],
   ["playwright-assertion-timeout-cap", "orders.spec.ts"],
   ["playwright-no-hoisted-unique-token", "seed.spec.ts"],
   ["playwright-require-exported-component-attribute", "cards.tsx"],

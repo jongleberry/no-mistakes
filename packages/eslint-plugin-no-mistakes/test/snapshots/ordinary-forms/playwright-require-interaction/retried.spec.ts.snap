@@ -11,23 +11,38 @@
         "messageId": "missingAction",
         "ruleId": "no-mistakes/playwright-require-interaction",
         "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 3,
+        "endLine": 31,
+        "file": "retried.spec.ts",
+        "line": 26,
+        "message": "This test navigates with page.goto but does not perform a user action. Add a click, fill, or other user action, or tag the test to opt out.",
+        "messageId": "missingAction",
+        "ruleId": "no-mistakes/playwright-require-interaction",
+        "severity": 2
       }
     ],
     "expected": {
       "eslint": [
-        "19 report"
+        "19 report",
+        "26 report"
       ],
       "oxlint": [
-        "19 report"
+        "19 report",
+        "26 report"
       ]
     },
     "file": "retried.spec.ts",
     "reported": {
       "eslint": [
-        "19 report"
+        "19 report",
+        "26 report"
       ],
       "oxlint": [
-        "19 report"
+        "19 report",
+        "26 report"
       ]
     }
   }

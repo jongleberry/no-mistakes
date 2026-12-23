@@ -21,12 +21,12 @@ test("shows the orders", async ({ page }) => {
   await expect(rows).toHaveCount(3, { timeout: QUICK + 6_000 }); // report
   await expect(rows).toHaveCount(3, { timeout: SLOW - 1 }); // report
   await expect(rows).toHaveCount(3, { timeout: SLOW / 2 }); // report
-  await expect(async () => expect(await rows.count()).toBe(3)).toPass({ timeout: 60_000 }); // report
+  await expect(async () => expect(await rows.count()).toBe(3)).toPass({ timeout: 60_000 });
+  await expect(async () => expect(await rows.count()).toBe(3)).toPass({ timeout: SLOW });
 
   await expect(rows).toHaveCount(3, { timeout: QUICK });
   await expect(rows).toHaveCount(3, { timeout: 5 * 1000 });
   await expect(rows).toHaveCount(3, { timeout: SLOW / 6 });
-  await expect(async () => expect(await rows.count()).toBe(3)).toPass({ timeout: 5_000 });
   await expect(async () => expect(await rows.count()).toBe(3)).toPass();
   await slowExpect(rows).toHaveCount(3);
   await quickExpect(rows).toHaveCount(3);

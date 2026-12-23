@@ -22,3 +22,18 @@ test("retries only an assertion", async ({ page }) => { // report
     await expect(page.getByRole("row")).toHaveCount(3);
   }).toPass();
 });
+
+test("retries the navigation and only looks", async ({ page }) => { // report
+  await expect(async () => {
+    await page.goto("/orders");
+    await expect(page.getByRole("row")).toHaveCount(3);
+  }).toPass();
+});
+
+test("retries the navigation and an action", async ({ page }) => {
+  await expect(async () => {
+    await page.goto("/orders");
+    await page.getByRole("button", { name: "Refresh" }).click();
+    await expect(page.getByRole("row")).toHaveCount(3);
+  }).toPass();
+});

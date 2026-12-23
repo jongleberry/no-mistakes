@@ -73,7 +73,9 @@ import { verify } from "../assertions.mjs";
 verify(page.getByRole("status")).toBeVisible({ timeout: 30_000 }); // unanalyzable
 ```
 
-The cap covers `toPass` and `expect.configure` too. It reads a number, a sum, difference,
+The cap covers `expect.configure` too, but not the `configure` of another object, such as
+`test.describe`. It does not cover `toPass`: that call retries a whole block and has no timeout
+by default, so a written one is a bound worth keeping. The rule reads a number, a sum, difference,
 product or quotient of numbers, and a `const` of the same file that holds one, so
 `{ timeout: 60 * SECOND }` is checked. It does not judge a timeout imported from another
 file, a `let`, or a value known only when the test runs.

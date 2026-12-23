@@ -1,0 +1,10 @@
+{
+  "name": "missing-workspace",
+  "targets": {
+    "caret": {
+      "inputs": [
+        "^production"
+      ]
+    }
+  }
+}

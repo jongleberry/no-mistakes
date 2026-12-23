@@ -1,0 +1,13 @@
+{
+  "name": "partial-name",
+  "targets": {
+    "caret": {
+      "inputs": [
+        "^production"
+      ]
+    }
+  },
+  "implicitDependencies": [
+    "ui"
+  ]
+}

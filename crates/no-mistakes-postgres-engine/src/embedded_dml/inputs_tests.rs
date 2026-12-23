@@ -46,9 +46,9 @@ fn inputs_differ_when_any_fact_the_projection_reads_differs() {
         },
     ];
     for (index, change) in changes.iter().enumerate() {
-        let mut changed = file();
-        change(&mut changed);
-        assert!(!same(&changed), "change {index}");
+        let mut other = file();
+        change(&mut other);
+        assert!(!same(&other), "change {index}");
     }
     let mut unread = file();
     unread.postgres_rule_ids = vec!["postgres-no-offset".to_owned()];

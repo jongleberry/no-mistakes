@@ -98,11 +98,9 @@ fn logical_clauses_are_alternatives_until_an_unknown_branch() {
         sql_of(&calls[3]),
         vec![
             "SELECT id FROM orders WHERE account_id = $1 AND id < $2 /*no*/".to_string(),
-            "SELECT id FROM orders WHERE account_id = $1 AND id < $2 /*yes*/".to_string(),
-            "SELECT id FROM orders WHERE account_id = $1 AND id > $2 /*no*/".to_string(),
             "SELECT id FROM orders WHERE account_id = $1 AND id > $2 /*yes*/".to_string(),
         ],
-        "independent holes {calls:?}"
+        "agreeing holes {calls:?}"
     );
     assert_eq!(
         sql_of(&calls[4]),

@@ -12,8 +12,8 @@ use oxc_ast_visit::{walk, Visit};
 
 #[derive(Default)]
 pub(in crate::embedded::walk) struct Writes {
-    names: FxHashSet<String>,
-    opaque: bool,
+    pub(in crate::embedded::walk) names: FxHashSet<String>,
+    pub(in crate::embedded::walk) opaque: bool,
     escaped: FxHashSet<String>,
     calls: Vec<oxc_span::Span>,
     suspensions: Vec<oxc_span::Span>,

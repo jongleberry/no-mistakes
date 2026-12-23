@@ -1,0 +1,503 @@
+---
+source: crates/no-mistakes/tests/cli_postgres_lock_inventory_catalog.rs
+expression: "String::from_utf8(one).unwrap()"
+---
+{
+  "sites": [
+    {
+      "key": "ca5298eb5e8909940c4429cc128471b3#1",
+      "file": "changed.ts",
+      "line": 13,
+      "category": "for-update"
+    },
+    {
+      "key": "952e3936c9c226a836d0cae8d5e5652b#1",
+      "file": "changed.ts",
+      "line": 22,
+      "category": "for-update"
+    },
+    {
+      "key": "78439afd553a21e4fdef03b60e93b045#1",
+      "file": "changed.ts",
+      "line": 31,
+      "category": "for-update"
+    },
+    {
+      "key": "91d91367f936bf0dd40bab9ec696b020#1",
+      "file": "changed.ts",
+      "line": 40,
+      "category": "for-update"
+    },
+    {
+      "key": "ba0f61e672d83996da2d8e5a0c21ab05#1",
+      "file": "changed.ts",
+      "line": 49,
+      "category": "for-update"
+    },
+    {
+      "key": "725559e8a144ebc02c036e29bbad6a69#1",
+      "file": "changed.ts",
+      "line": 58,
+      "category": "for-update"
+    },
+    {
+      "key": "f912732818e0cc57ff7a0115cd876342#1",
+      "file": "changed.ts",
+      "line": 70,
+      "category": "for-update"
+    },
+    {
+      "key": "54e1996def20e1d5a87dd07e182d28dc#1",
+      "file": "changed.ts",
+      "line": 80,
+      "category": "for-update"
+    },
+    {
+      "key": "c2f347be6d60d14a63e733dcf2621022#1",
+      "file": "changed.ts",
+      "line": 89,
+      "category": "for-update"
+    },
+    {
+      "key": "4ec7d9e571e6bcf009bb76e03ed91f4d#1",
+      "file": "changed.ts",
+      "line": 98,
+      "category": "for-update"
+    },
+    {
+      "key": "eab3d8114634950fa801d06597096c81#1",
+      "file": "changed.ts",
+      "line": 107,
+      "category": "for-update"
+    },
+    {
+      "key": "0ac5db5eb40996bb89845c7ef1440412#1",
+      "file": "changed.ts",
+      "line": 115,
+      "category": "for-update"
+    },
+    {
+      "key": "dc95cb9150092ca788b4b405226e15f8#1",
+      "file": "changed.ts",
+      "line": 124,
+      "category": "for-update"
+    },
+    {
+      "key": "a58311f207423e382a48705000a85d1d#1",
+      "file": "changed.ts",
+      "line": 133,
+      "category": "for-update"
+    },
+    {
+      "key": "f73efb453d73dbe31644ea1fbd4f5d54#1",
+      "file": "changed.ts",
+      "line": 142,
+      "category": "for-update"
+    },
+    {
+      "key": "e230e1ba2a6b58c720d93e94e441681a#1",
+      "file": "changed.ts",
+      "line": 150,
+      "category": "for-update"
+    },
+    {
+      "key": "57be71d007a245bd40f0c2a11dfb750a#1",
+      "file": "changed.ts",
+      "line": 158,
+      "category": "for-update"
+    },
+    {
+      "key": "380bb24672f4acd325ef84d48f5586be#1",
+      "file": "changed.ts",
+      "line": 166,
+      "category": "for-update"
+    },
+    {
+      "key": "e313fa7c1036005a663f679408ee026f#1",
+      "file": "changed.ts",
+      "line": 174,
+      "category": "for-update"
+    },
+    {
+      "key": "d8bce460c5cc3b5b196f00c224a8b5a4#1",
+      "file": "changed.ts",
+      "line": 183,
+      "category": "for-update"
+    },
+    {
+      "key": "4a58710443d8993005b927a41c16304a#1",
+      "file": "changed.ts",
+      "line": 191,
+      "category": "for-update"
+    },
+    {
+      "key": "4fe28801eca7868612456bc9fc6342fa#1",
+      "file": "changed.ts",
+      "line": 199,
+      "category": "for-update"
+    },
+    {
+      "key": "1dae9039aa10cbce8eb920412785628d#1",
+      "file": "changed.ts",
+      "line": 208,
+      "category": "for-update"
+    },
+    {
+      "key": "27d49b3650861f5cdf473687e3a74428#1",
+      "file": "changed.ts",
+      "line": 217,
+      "category": "for-update"
+    },
+    {
+      "key": "b2c6545336a1458cd00304b5923a37cc#1",
+      "file": "locked.ts",
+      "line": 22,
+      "category": "for-update"
+    },
+    {
+      "key": "aa7e4f41fbfebb6c77269a456a996fef#1",
+      "file": "locked.ts",
+      "line": 22,
+      "category": "for-update"
+    },
+    {
+      "key": "fb42011d5ff28ab03172e4f1a8888f86#1",
+      "file": "locked.ts",
+      "line": 22,
+      "category": "for-update"
+    },
+    {
+      "key": "4013e7ca3da2610cd23e0cada91b3e26#1",
+      "file": "locked.ts",
+      "line": 22,
+      "category": "for-update"
+    },
+    {
+      "key": "5bf3e2b9b4f1bcfdb56cf975a873ab81#1",
+      "file": "runs.ts",
+      "line": 69,
+      "category": "for-update"
+    },
+    {
+      "key": "827e47f4b6bf9ed8690857b571024232#1",
+      "file": "runs.ts",
+      "line": 73,
+      "category": "for-update"
+    },
+    {
+      "key": "92e35f73513c43c4d0f194ce0b33466d#1",
+      "file": "runs.ts",
+      "line": 105,
+      "category": "for-update"
+    },
+    {
+      "key": "3ebfa020419e1a77f060902f81b877e7#1",
+      "file": "with.js",
+      "line": 9,
+      "category": "for-update"
+    },
+    {
+      "key": "ff62e683c6ae05ecc1cd25d7e1baa8ec#1",
+      "file": "with.js",
+      "line": 20,
+      "category": "for-update"
+    }
+  ],
+  "counts": {
+    "for-update": 33
+  },
+  "unanalyzed": [
+    {
+      "file": "over-limit.ts",
+      "line": 13,
+      "reason": "executor SQL alternatives are incomplete",
+      "key": "8b03bf3fb4cb1d1e61b52caccb524809#1"
+    },
+    {
+      "file": "runs.ts",
+      "line": 16,
+      "reason": "executor SQL alternatives are incomplete",
+      "key": "6756e30096642786cf8441cc3abc9a8d#1"
+    },
+    {
+      "file": "runs.ts",
+      "line": 25,
+      "reason": "executor SQL alternatives are incomplete",
+      "key": "6756e30096642786cf8441cc3abc9a8d#2"
+    },
+    {
+      "file": "runs.ts",
+      "line": 36,
+      "reason": "executor SQL alternatives are incomplete",
+      "key": "6756e30096642786cf8441cc3abc9a8d#3"
+    },
+    {
+      "file": "runs.ts",
+      "line": 45,
+      "reason": "executor SQL alternatives are incomplete",
+      "key": "6756e30096642786cf8441cc3abc9a8d#4"
+    },
+    {
+      "file": "runs.ts",
+      "line": 53,
+      "reason": "executor SQL could not be resolved",
+      "key": "6756e30096642786cf8441cc3abc9a8d#5"
+    },
+    {
+      "file": "runs.ts",
+      "line": 59,
+      "reason": "executor SQL could not be resolved",
+      "key": "6756e30096642786cf8441cc3abc9a8d#6"
+    },
+    {
+      "file": "runs.ts",
+      "line": 65,
+      "reason": "executor SQL could not be resolved",
+      "key": "6756e30096642786cf8441cc3abc9a8d#7"
+    },
+    {
+      "file": "runs.ts",
+      "line": 81,
+      "reason": "SQL could not be parsed completely",
+      "key": "d11c254117e7cc1e14dc2f841c8adc5b#1"
+    },
+    {
+      "file": "runs.ts",
+      "line": 85,
+      "reason": "SQL could not be parsed completely",
+      "key": "c44fd304cfa63a7574aaae8a4d8f3adf#1"
+    },
+    {
+      "file": "runs.ts",
+      "line": 89,
+      "reason": "executor SQL could not be resolved",
+      "key": "1f5c7b4e4f3025276a0fc410d75ba236#1"
+    },
+    {
+      "file": "runs.ts",
+      "line": 100,
+      "reason": "executor SQL could not be resolved",
+      "key": "6756e30096642786cf8441cc3abc9a8d#8"
+    },
+    {
+      "file": "runs.ts",
+      "line": 111,
+      "reason": "SQL could not be parsed completely",
+      "key": "6756e30096642786cf8441cc3abc9a8d#9"
+    }
+  ],
+  "unanalyzedByReason": {
+    "SQL could not be parsed completely": 3,
+    "executor SQL alternatives are incomplete": 5,
+    "executor SQL could not be resolved": 5
+  },
+  "unanalyzedByDirectory": {
+    ".": 13
+  },
+  "baselineFile": ".no-mistakes/postgres-locks.json",
+  "baselineUnanalyzed": false,
+  "added": [
+    {
+      "key": "ca5298eb5e8909940c4429cc128471b3#1",
+      "file": "changed.ts",
+      "line": 13,
+      "category": "for-update"
+    },
+    {
+      "key": "952e3936c9c226a836d0cae8d5e5652b#1",
+      "file": "changed.ts",
+      "line": 22,
+      "category": "for-update"
+    },
+    {
+      "key": "78439afd553a21e4fdef03b60e93b045#1",
+      "file": "changed.ts",
+      "line": 31,
+      "category": "for-update"
+    },
+    {
+      "key": "91d91367f936bf0dd40bab9ec696b020#1",
+      "file": "changed.ts",
+      "line": 40,
+      "category": "for-update"
+    },
+    {
+      "key": "ba0f61e672d83996da2d8e5a0c21ab05#1",
+      "file": "changed.ts",
+      "line": 49,
+      "category": "for-update"
+    },
+    {
+      "key": "725559e8a144ebc02c036e29bbad6a69#1",
+      "file": "changed.ts",
+      "line": 58,
+      "category": "for-update"
+    },
+    {
+      "key": "f912732818e0cc57ff7a0115cd876342#1",
+      "file": "changed.ts",
+      "line": 70,
+      "category": "for-update"
+    },
+    {
+      "key": "54e1996def20e1d5a87dd07e182d28dc#1",
+      "file": "changed.ts",
+      "line": 80,
+      "category": "for-update"
+    },
+    {
+      "key": "c2f347be6d60d14a63e733dcf2621022#1",
+      "file": "changed.ts",
+      "line": 89,
+      "category": "for-update"
+    },
+    {
+      "key": "4ec7d9e571e6bcf009bb76e03ed91f4d#1",
+      "file": "changed.ts",
+      "line": 98,
+      "category": "for-update"
+    },
+    {
+      "key": "eab3d8114634950fa801d06597096c81#1",
+      "file": "changed.ts",
+      "line": 107,
+      "category": "for-update"
+    },
+    {
+      "key": "0ac5db5eb40996bb89845c7ef1440412#1",
+      "file": "changed.ts",
+      "line": 115,
+      "category": "for-update"
+    },
+    {
+      "key": "dc95cb9150092ca788b4b405226e15f8#1",
+      "file": "changed.ts",
+      "line": 124,
+      "category": "for-update"
+    },
+    {
+      "key": "a58311f207423e382a48705000a85d1d#1",
+      "file": "changed.ts",
+      "line": 133,
+      "category": "for-update"
+    },
+    {
+      "key": "f73efb453d73dbe31644ea1fbd4f5d54#1",
+      "file": "changed.ts",
+      "line": 142,
+      "category": "for-update"
+    },
+    {
+      "key": "e230e1ba2a6b58c720d93e94e441681a#1",
+      "file": "changed.ts",
+      "line": 150,
+      "category": "for-update"
+    },
+    {
+      "key": "57be71d007a245bd40f0c2a11dfb750a#1",
+      "file": "changed.ts",
+      "line": 158,
+      "category": "for-update"
+    },
+    {
+      "key": "380bb24672f4acd325ef84d48f5586be#1",
+      "file": "changed.ts",
+      "line": 166,
+      "category": "for-update"
+    },
+    {
+      "key": "e313fa7c1036005a663f679408ee026f#1",
+      "file": "changed.ts",
+      "line": 174,
+      "category": "for-update"
+    },
+    {
+      "key": "d8bce460c5cc3b5b196f00c224a8b5a4#1",
+      "file": "changed.ts",
+      "line": 183,
+      "category": "for-update"
+    },
+    {
+      "key": "4a58710443d8993005b927a41c16304a#1",
+      "file": "changed.ts",
+      "line": 191,
+      "category": "for-update"
+    },
+    {
+      "key": "4fe28801eca7868612456bc9fc6342fa#1",
+      "file": "changed.ts",
+      "line": 199,
+      "category": "for-update"
+    },
+    {
+      "key": "1dae9039aa10cbce8eb920412785628d#1",
+      "file": "changed.ts",
+      "line": 208,
+      "category": "for-update"
+    },
+    {
+      "key": "27d49b3650861f5cdf473687e3a74428#1",
+      "file": "changed.ts",
+      "line": 217,
+      "category": "for-update"
+    },
+    {
+      "key": "b2c6545336a1458cd00304b5923a37cc#1",
+      "file": "locked.ts",
+      "line": 22,
+      "category": "for-update"
+    },
+    {
+      "key": "aa7e4f41fbfebb6c77269a456a996fef#1",
+      "file": "locked.ts",
+      "line": 22,
+      "category": "for-update"
+    },
+    {
+      "key": "fb42011d5ff28ab03172e4f1a8888f86#1",
+      "file": "locked.ts",
+      "line": 22,
+      "category": "for-update"
+    },
+    {
+      "key": "4013e7ca3da2610cd23e0cada91b3e26#1",
+      "file": "locked.ts",
+      "line": 22,
+      "category": "for-update"
+    },
+    {
+      "key": "5bf3e2b9b4f1bcfdb56cf975a873ab81#1",
+      "file": "runs.ts",
+      "line": 69,
+      "category": "for-update"
+    },
+    {
+      "key": "827e47f4b6bf9ed8690857b571024232#1",
+      "file": "runs.ts",
+      "line": 73,
+      "category": "for-update"
+    },
+    {
+      "key": "92e35f73513c43c4d0f194ce0b33466d#1",
+      "file": "runs.ts",
+      "line": 105,
+      "category": "for-update"
+    },
+    {
+      "key": "3ebfa020419e1a77f060902f81b877e7#1",
+      "file": "with.js",
+      "line": 9,
+      "category": "for-update"
+    },
+    {
+      "key": "ff62e683c6ae05ecc1cd25d7e1baa8ec#1",
+      "file": "with.js",
+      "line": 20,
+      "category": "for-update"
+    }
+  ],
+  "removed": [],
+  "unanalyzedAdded": [],
+  "unanalyzedRemoved": [],
+  "baselineUpdated": false
+}

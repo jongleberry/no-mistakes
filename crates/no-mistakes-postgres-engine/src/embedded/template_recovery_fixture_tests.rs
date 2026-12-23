@@ -47,12 +47,7 @@ fn template_clauses_keep_independent_choices_shadowing_and_distinct_reference_si
     assert_sql(&calls[3], &["SELECT 2"]);
     assert_sql(
         &calls[4],
-        &[
-            "SELECT id FROM orders",
-            "SELECT id FROM accounts",
-            "SELECT name FROM orders",
-            "SELECT name FROM accounts",
-        ],
+        &["SELECT id FROM orders", "SELECT name FROM accounts"],
     );
     assert_sql(&calls[5], &["SELECT created_at", "SELECT updated_at"]);
     for call in &calls[6..9] {

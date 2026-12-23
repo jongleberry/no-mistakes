@@ -14,7 +14,7 @@ fn postgres_sql_closed_values_check_json_snapshot() {
         "postgres_sql_closed_values",
         &[
             ("verdicts", root.clone(), root.join(".no-mistakes.yml")),
-            // The five issues' own files, with the rules that show each row.
+            // The files `demos.yml` includes, with the rules that show each row.
             ("demos", root.clone(), root.join("demos.yml")),
             // The rows a truthiness filter keeps, named by table.
             ("truthy", root.clone(), root.join("truthy.yml")),
@@ -62,6 +62,11 @@ fn postgres_sql_closed_values_check_json_snapshot() {
         ("issue-8568/row-passed.mts", (0, 1)),
         ("issue-8568/row-written.mts", (0, 1)),
         ("issue-8568/spread.mts", (0, 1)),
+        ("issue-8568/strings-filter.mts", (0, 1)),
+        ("issue-8568/strings-find-barrel.mts", (1, 0)),
+        ("issue-8568/strings-find-mixed.mts", (1, 0)),
+        ("issue-8568/strings-find.mts", (1, 0)),
+        ("issue-8568/strings-index.mts", (1, 0)),
         ("issue-8568/third-party.mts", (0, 1)),
         ("issue-8571/forms.mts", (2, 4)),
         ("issue-8585/callback-leaks.mts", (0, 1)),
@@ -79,7 +84,14 @@ fn postgres_sql_closed_values_check_json_snapshot() {
         ("issue-8585/third-party.mts", (0, 1)),
         ("issue-8585/unbound.mts", (0, 1)),
         ("issue-8594/demo.mts", (1, 0)),
+        ("issue-8594/copy-written.mts", (0, 1)),
+        ("issue-8594/find-after.mts", (0, 1)),
+        ("issue-8594/find-inside.mts", (1, 0)),
+        ("issue-8594/find-returned.mts", (1, 0)),
         ("issue-8594/forms.mts", (3, 11)),
+        ("issue-8594/index-after.mts", (0, 1)),
+        ("issue-8594/index-inside.mts", (1, 0)),
+        ("issue-8594/index-returned.mts", (1, 0)),
         ("issue-8594/indexed-filter.mts", (0, 1)),
         ("issue-8594/long-list.mts", (0, 1)),
         ("issue-8594/written.mts", (0, 1)),

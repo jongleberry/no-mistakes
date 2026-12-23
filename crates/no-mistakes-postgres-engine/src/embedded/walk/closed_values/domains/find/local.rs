@@ -108,8 +108,9 @@ impl ScopeVisitor<'_> {
             );
             return;
         };
-        // A list of imported records closes only as opaque members.
-        let records = self.domains().record_lists.contains_key(xs);
+        // A list of imported records closes only as opaque members, so reading
+        // a field needs their exports. Comparing the item itself does not.
+        let records = !field.is_empty() && self.domains().record_lists.contains_key(xs);
         let Some(rows) = self.array_rows(xs).filter(|_| !records) else {
             self.defer_find(id, xs, field, key, range);
             let reason = format!("cannot resolve {} because {}", id.name, self.unclosed(xs));

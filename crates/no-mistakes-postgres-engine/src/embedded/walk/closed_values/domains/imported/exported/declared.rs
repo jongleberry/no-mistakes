@@ -114,7 +114,8 @@ pub(in crate::embedded::walk::closed_values::domains) fn truthiness_key(field: &
     format!("\u{1}{field}")
 }
 
-/// The string fields of one object literal whose other fields are primitives.
+/// The string fields of one object literal whose other fields are primitives,
+/// plus a `truthiness_key` entry for each of those other fields.
 pub(super) fn row(value: &Expression<'_>) -> Option<BTreeMap<String, String>> {
     let Expression::ObjectExpression(object) = unwrap_ts_wrappers(value) else {
         return None;

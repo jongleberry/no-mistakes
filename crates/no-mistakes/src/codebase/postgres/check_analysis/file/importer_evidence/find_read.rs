@@ -67,7 +67,7 @@ pub(super) fn safe_string_binding(semantic: &Semantic<'_>, node: NodeId) -> bool
     })
 }
 
-/// `!value`, `if (value)` and strict comparisons.
+/// `!value`, `if (value)` and equality comparisons, loose or strict.
 fn is_tested(semantic: &Semantic<'_>, node: NodeId) -> bool {
     match parent(semantic, node).1 {
         AstKind::UnaryExpression(unary) => unary.operator == UnaryOperator::LogicalNot,

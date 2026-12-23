@@ -48,6 +48,11 @@ impl Uses {
                 domains.stable_locals.insert(id);
             }
         }
+        for (copy, start) in self.callbacks.reads() {
+            if let Some(refs) = self.references.get_mut(copy) {
+                refs.remove(&start);
+            }
+        }
         for (name, id, start, end) in self.copies {
             if !self
                 .references

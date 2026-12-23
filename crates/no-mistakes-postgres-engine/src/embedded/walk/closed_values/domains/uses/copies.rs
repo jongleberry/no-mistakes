@@ -1,4 +1,5 @@
 //! A filtered copy of a string list, and the calls that only read it.
+use super::callbacks::takes_one;
 use super::{finish::Element, unwrap_ts_wrappers, Expression, Statement, Uses};
 use oxc_ast::ast::{Argument, BindingIdentifier, CallExpression};
 use oxc_span::GetSpan;
@@ -22,15 +23,26 @@ impl Uses {
                 if self.strings.contains(list.name.as_str()) =>
             {
                 let one_param = matches!(call.arguments.as_slice(),
-                    [Argument::ArrowFunctionExpression(arrow)]
-                        if arrow.params.items.len() == 1 && arrow.params.rest.is_none());
+                    [Argument::ArrowFunctionExpression(arrow)] if takes_one(arrow));
                 if one_param {
                     self.safe.insert(list.span.start);
                 }
             }
+            // `map` hands its callback the array, so only a callback that
+            // takes the item alone cannot write the copy.
             Some((Expression::CallExpression(map), "join")) => {
                 if let Some((Expression::Identifier(copy), "map")) = method(map) {
-                    self.field_reads.insert(copy.span.start);
+                    match map.arguments.as_slice() {
+                        [Argument::ArrowFunctionExpression(arrow)] if takes_one(arrow) => {
+                            self.field_reads.insert(copy.span.start);
+                        }
+                        [Argument::Identifier(callback)] => self.callbacks.calls.push((
+                            copy.name.to_string(),
+                            copy.span.start,
+                            callback.name.to_string(),
+                        )),
+                        _ => {}
+                    }
                 }
             }
             _ => {}

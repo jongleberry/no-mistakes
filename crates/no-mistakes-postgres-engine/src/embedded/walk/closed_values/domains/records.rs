@@ -1,4 +1,4 @@
-//! A module-level list whose rows are records other modules export, whole or
+//! A module-level list of objects and records other modules export, whole or
 //! field by field. The rows are known only once those imports are.
 use super::imported::ImportedLiterals;
 use super::{unwrap_ts_wrappers, BindingPattern, Expression, Program, Statement};
@@ -87,7 +87,8 @@ fn record(element: &Expression<'_>, imports: &FxHashSet<String>) -> Option<Recor
     Some(Record::Fields(fields))
 }
 
-/// Every unwritten top-level `const` array made only of imported records.
+/// Every unwritten top-level `const` array of objects and imported records with
+/// at least one imported row.
 pub(super) fn collect(
     program: &Program<'_>,
     imports: &FxHashSet<String>,

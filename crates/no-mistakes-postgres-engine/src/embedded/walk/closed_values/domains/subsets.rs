@@ -102,7 +102,7 @@ impl ScopeVisitor<'_> {
             return None;
         }
         for variable in variables {
-            let values = self.variable_values(variable)?;
+            let values = self.variable_values(variable, call.span.start)?;
             assignments = assignments
                 .iter()
                 .flat_map(|assigned| {
@@ -140,8 +140,9 @@ impl ScopeVisitor<'_> {
         Some(subsets)
     }
 
-    /// Every value a variable can hold, from its declared closed type.
-    fn variable_values(&self, name: &str) -> Option<Vec<Option<String>>> {
+    /// Every value a variable can hold at `position`, from its declared closed
+    /// type. A guarded row is defined only inside its guard's range.
+    fn variable_values(&self, name: &str, position: u32) -> Option<Vec<Option<String>>> {
         if let Some(Local::Optional(values)) = self.local_value(name) {
             return Some(
                 std::iter::once(None)
@@ -150,7 +151,7 @@ impl ScopeVisitor<'_> {
             );
         }
         let scope = self.domain_scope(name)?;
-        let domain = self.domains().frames.get(scope)?.get(name)?;
+        let domain = self.declared_domain(scope, name, position)?;
         (domain.rows.count == domain.rows.items.len() && domain.field.is_none()).then(|| {
             domain
                 .rows

@@ -14,12 +14,14 @@ pub(in crate::embedded::walk) struct Find {
     keys: Option<Vec<String>>,
     within: std::ops::Range<u32>,
     projection: String,
-    /// `catalog[key]`: every row answers, whatever its fields hold.
+    /// `catalog[key]` or `tuple[position]`: every row answers, whatever its
+    /// fields hold.
     keyed: bool,
 }
 
 impl Find {
-    /// Every row of a catalog read by one of its own keys.
+    /// Every row of a catalog read by one of its own keys, or of a tuple read
+    /// by a `number` position.
     pub(super) fn keyed(within: std::ops::Range<u32>) -> Self {
         Self {
             predicates: vec![],
@@ -91,7 +93,8 @@ fn project(
 }
 
 impl ScopeVisitor<'_> {
-    // The local array use scan can be skipped when no local list exists.
+    // The use scan is skipped when the module has no local list, no filtered
+    // root and no imported name.
     pub(in crate::embedded::walk) fn record_find_guards(&mut self, statements: &[Statement<'_>]) {
         let domains = &mut self.literal_objects.closed.domains;
         for pair in statements.windows(2) {

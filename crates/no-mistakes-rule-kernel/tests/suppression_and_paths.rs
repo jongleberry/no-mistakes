@@ -1,7 +1,8 @@
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::path_filter::{GlobMatcher, ProjectScope, RulePathFilter, RuleScope};
 use no_mistakes_rule_kernel::paths::{
-    is_portably_absolute_path, normalize_discovery_path, relative_slash_path,
+    glob_below_directory, glob_in_directory, is_portably_absolute_path, normalize_discovery_path,
+    rebase_glob, relative_slash_path, split_glob_directory,
 };
 use no_mistakes_rule_kernel::rule_ids::UNUSED_ALLOW_ENTRY;
 use no_mistakes_rule_kernel::suppression::{
@@ -456,4 +457,69 @@ fn unix_relative_slash_path_preserves_literal_backslashes() {
     assert_eq!(nested, "v:/legacy.js");
     assert_eq!(literal_backslash, r"v:\legacy.js");
     assert_ne!(nested, literal_backslash);
+}
+
+#[test]
+fn a_directory_joined_to_a_glob_names_only_itself() {
+    for (directory, twin) in [
+        ("app/plain", "app/plains"),
+        ("app/[slug]", "app/s"),
+        ("app/[user-id]", "app/u"),
+        ("app/[...rest]", "app/r"),
+        ("app/[[...rest]]", "app/r]"),
+        ("app/(group)", "app/group"),
+        ("app/{a,b}", "app/a"),
+        ("app/a*?", "app/abc"),
+        ("app/\\[a]", "app/[a]"),
+    ] {
+        let glob = glob_in_directory(directory, "posts/*.md");
+        let matcher = globset::Glob::new(&glob).unwrap().compile_matcher();
+        assert!(
+            matcher.is_match(format!("{directory}/posts/a.md")),
+            "{glob}"
+        );
+        assert!(
+            !matcher.is_match(format!("{directory}/posts/a.txt")),
+            "{glob}"
+        );
+        assert!(!matcher.is_match(format!("{twin}/posts/a.md")), "{glob}");
+    }
+    assert_eq!(
+        glob_in_directory("app/web", "[ab]/*.ts"),
+        "app/web/[ab]/*.ts"
+    );
+    assert_eq!(
+        glob_below_directory("app/web", "app/web/*.ts"),
+        "app/web/*.ts"
+    );
+    assert_eq!(
+        glob_below_directory("app/web", "app/website/*.ts"),
+        "app/web/app/website/*.ts"
+    );
+    assert_eq!(
+        glob_below_directory("app/[a]", "app/[a]/*.ts"),
+        "app/[[]a[]]/*.ts"
+    );
+}
+
+#[test]
+fn a_glob_keeps_its_directory_as_a_path() {
+    let split = |directory: &str, pattern: &str| {
+        split_glob_directory(Path::new(directory), pattern)
+            .map(|(directory, rest)| (relative_slash_path(Path::new(""), &directory), rest))
+    };
+    let found = |directory: &str, rest: &str| Some((directory.to_string(), rest.to_string()));
+    assert_eq!(split("/r/[a]", "*.md"), found("/r/[a]", "*.md"));
+    assert_eq!(split("/r/[a]", "./x/*.md"), found("/r/[a]", "x/*.md"));
+    assert_eq!(
+        split("/r/[a]/b", "./../../x/[c].md"),
+        found("/r", "x/[c].md")
+    );
+    assert_eq!(split("/r", "../../x"), None);
+
+    let rebase = |base: &str, pattern: &str| rebase_glob(Path::new("/r"), Path::new(base), pattern);
+    assert_eq!(rebase("/r", "./src/*.ts"), "src/*.ts");
+    assert_eq!(rebase("/r/a/b", "../src/*.ts"), "a/src/*.ts");
+    assert_eq!(rebase("/r/[a]/b", "../src/*.ts"), "[[]a[]]/src/*.ts");
+    assert_eq!(rebase("/r", "../../x/*.ts"), "../../x/*.ts");
 }

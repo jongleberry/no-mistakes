@@ -1,6 +1,7 @@
-use super::{frameworks, path_kind, push, Field, Ref};
+use super::{frameworks, path_kind, push, Field, Kind, Ref};
 use crate::codebase::posix_path::normalize;
 use crate::config::v2::{schema::TestPlanProjectDependency, NoMistakesConfig};
+use no_mistakes_rule_kernel::paths::glob_in_directory;
 
 pub(super) fn collect(config: &NoMistakesConfig, refs: &mut Vec<Ref>, origins: bool) {
     for (framework, plan) in frameworks(config) {
@@ -22,8 +23,8 @@ pub(super) fn collect(config: &NoMistakesConfig, refs: &mut Vec<Ref>, origins: b
                 TestPlanProjectDependency::All(_) => continue,
             };
             for (index, path) in paths.iter().enumerate() {
-                if let Some(path) = project_relative(root, path) {
-                    push(refs, authored.index(index), path_kind(&path), &path);
+                if let Some((kind, path)) = project_relative(root, path) {
+                    push(refs, authored.index(index), kind, &path);
                 }
             }
         }
@@ -46,15 +47,19 @@ pub(super) fn collect(config: &NoMistakesConfig, refs: &mut Vec<Ref>, origins: b
     }
 }
 
-fn project_relative(root: &str, value: &str) -> Option<String> {
+fn project_relative(root: &str, value: &str) -> Option<(Kind, String)> {
     if value.trim().is_empty() || value.starts_with('!') {
         return None;
     }
     let root = root.trim().trim_matches('/');
     let value = value.trim().trim_start_matches("./");
-    Some(normalize(&if root.is_empty() || root == "." {
+    let kind = path_kind(value);
+    let path = if root.is_empty() || root == "." {
         value.to_string()
+    } else if kind == Kind::Glob {
+        glob_in_directory(root, value)
     } else {
         format!("{root}/{value}")
-    }))
+    };
+    Some((kind, normalize(&path)))
 }

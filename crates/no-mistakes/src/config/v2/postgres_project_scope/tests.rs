@@ -3,6 +3,7 @@ use std::path::Path;
 use crate::config::v2::discover::parse_v2_config_quiet;
 use crate::config::v2::schema::NoMistakesConfig;
 
+mod bracket_root;
 mod edges;
 mod executor_names;
 

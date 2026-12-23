@@ -20,6 +20,7 @@ pub use frontend_apps::{
     frontend_apps, frontend_apps_lenient, frontend_apps_or_default, FrontendApp,
 };
 pub use schema::{DisableDirectivePolicy, NoMistakesConfig};
+pub(crate) use view::project_relative_glob;
 pub use view::ConfigView;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

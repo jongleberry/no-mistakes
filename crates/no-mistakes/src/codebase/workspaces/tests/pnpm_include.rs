@@ -74,6 +74,24 @@ fn included_package_globs_are_rebased_onto_the_file() {
 }
 
 #[test]
+fn included_package_globs_keep_a_bracket_folder_literal() {
+    let include = resolve(
+        "include:\n  './tools/[pnpm]/packages.yaml': [packages]\n",
+        &[(
+            "/tools/[pnpm]/packages.yaml",
+            "packages: ['./nested/*', '../../packages/*']\n",
+        )],
+    );
+    assert_eq!(
+        list(&include),
+        [
+            "tools/[[]pnpm[]]/nested/*".to_string(),
+            "packages/*".to_string(),
+        ]
+    );
+}
+
+#[test]
 fn config_dependency_sources_are_ignored() {
     let include = resolve(
         "include:\n  '@acme/pnpm-policy': [packages]\n",

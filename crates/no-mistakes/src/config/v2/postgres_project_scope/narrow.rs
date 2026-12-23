@@ -1,5 +1,6 @@
 use anyhow::{bail, Result};
 use globset::GlobBuilder;
+use no_mistakes_rule_kernel::paths::{glob_in_directory, literal_path_glob};
 
 /// Project-root prefix used when a repository-relative pattern is required.
 pub(super) fn root_prefix(root: Option<&str>) -> Option<&str> {
@@ -16,6 +17,16 @@ pub(crate) fn prefix_pattern(root: Option<&str>, pattern: &str) -> String {
     match root_prefix(root) {
         Some(root) if !pattern.is_empty() => format!("{root}/{pattern}"),
         Some(root) => root.to_string(),
+        None => pattern.to_string(),
+    }
+}
+
+/// [`prefix_pattern`] for a glob: the project root names a folder, not glob syntax.
+pub(crate) fn prefix_glob(root: Option<&str>, pattern: &str) -> String {
+    let pattern = pattern.trim().trim_start_matches("./");
+    match root_prefix(root) {
+        Some(root) if !pattern.is_empty() => glob_in_directory(root, pattern),
+        Some(root) => literal_path_glob(root),
         None => pattern.to_string(),
     }
 }

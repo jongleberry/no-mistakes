@@ -68,17 +68,8 @@ fn record_empty_glob(
 }
 
 fn prefixed_one(root: &Option<String>, glob: &str) -> String {
-    let prefix = root
-        .as_deref()
-        .map(str::trim)
-        .map(|root| root.trim_start_matches("./").trim_end_matches('/'))
-        .filter(|root| !root.is_empty() && *root != ".");
-    let glob = glob.trim_start_matches("./");
-    match prefix {
-        Some(root) if glob == root || glob.starts_with(&format!("{root}/")) => glob.to_string(),
-        Some(root) => format!("{root}/{glob}"),
-        None => glob.to_string(),
-    }
+    crate::codebase::dependencies::graph::prefix_project_globs(root.as_deref(), &[glob.to_string()])
+        .remove(0)
 }
 
 fn glob_matches(glob: &str, files: &[PathBuf]) -> bool {

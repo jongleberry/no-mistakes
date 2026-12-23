@@ -77,6 +77,53 @@ pub fn normalize_glob(pattern: &str) -> String {
     parts.join("/")
 }
 
+/// A glob that matches only `path`. Character classes keep their meaning when a
+/// caller turns `\` into `/`; an escaping backslash would not.
+pub fn literal_path_glob(path: &str) -> String {
+    globset::escape(path).replace('\\', "\\\\")
+}
+
+/// `pattern`, relative to `directory`, as a glob relative to the repository. Only
+/// `pattern` is glob syntax: a folder such as `app/[slug]` names itself.
+pub fn glob_in_directory(directory: &str, pattern: &str) -> String {
+    format!("{}/{pattern}", literal_path_glob(directory))
+}
+
+/// Like [`glob_in_directory`], for a pattern that may already repeat `directory`.
+pub fn glob_below_directory(directory: &str, pattern: &str) -> String {
+    let below = pattern
+        .strip_prefix(directory)
+        .and_then(|rest| rest.strip_prefix('/'));
+    glob_in_directory(directory, below.unwrap_or(pattern))
+}
+
+/// The folder that the leading `./` and `../` of `pattern` reach from `directory`,
+/// and the glob below it. `None` when they climb past the filesystem root.
+pub fn split_glob_directory(directory: &Path, pattern: &str) -> Option<(PathBuf, String)> {
+    let mut directory = normalize_path(directory);
+    let mut rest = pattern;
+    while let Some(below) = rest.strip_prefix("./").unwrap_or(rest).strip_prefix("../") {
+        directory = directory.parent()?.to_owned();
+        rest = below;
+    }
+    let rest = rest.strip_prefix("./").unwrap_or(rest).to_owned();
+    Some((directory, rest))
+}
+
+/// `pattern`, relative to `base`, as a glob relative to `root`.
+pub fn rebase_glob(root: &Path, base: &Path, pattern: &str) -> String {
+    let pattern = relative_slash_path(Path::new(""), &normalize_path(Path::new(pattern)));
+    let Some((directory, rest)) = split_glob_directory(base, &pattern) else {
+        return pattern;
+    };
+    let directory = relative_slash_path(&normalize_path(root), &directory);
+    if directory.is_empty() || directory == "." {
+        rest
+    } else {
+        glob_in_directory(&directory, &rest)
+    }
+}
+
 /// Detect absolute paths from either native or Windows syntax. Finding paths
 /// are external input at suppression boundaries, so host-native `Path`
 /// parsing alone is not enough to recognize a foreign Windows absolute path.

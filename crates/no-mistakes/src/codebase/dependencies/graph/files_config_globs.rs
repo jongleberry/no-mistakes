@@ -47,15 +47,10 @@ pub(crate) fn prefix_project_globs(root: Option<&str>, globs: &[String]) -> Vec<
         .map(|glob| {
             let glob = glob.trim_start_matches("./");
             match prefix {
-                Some(root) if glob_has_root_prefix(glob, root) => glob.to_string(),
-                Some(root) => format!("{root}/{glob}"),
+                Some(root) if glob == root => no_mistakes_rule_kernel::paths::literal_path_glob(root),
+                Some(root) => no_mistakes_rule_kernel::paths::glob_below_directory(root, glob),
                 None => glob.to_string(),
             }
         })
         .collect()
-}
-
-fn glob_has_root_prefix(glob: &str, root: &str) -> bool {
-    let root = root.trim_end_matches('/');
-    glob == root || glob.starts_with(&format!("{root}/"))
 }

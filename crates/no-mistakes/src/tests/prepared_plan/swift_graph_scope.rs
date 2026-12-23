@@ -1,4 +1,6 @@
-use super::swift_graph_scope_dotnet::{dotnet_may_serve_a_route, extract_dotnet_route_scan};
+use super::swift_graph_scope_dotnet::{
+    dotnet_may_serve_a_route, dotnet_path_is_possible, extract_dotnet_route_scan,
+};
 use super::{PreparedTestPlanRequest, TestFramework};
 use no_mistakes::codebase::swift::{is_swift_manifest_file, is_xcode_manifest_path, SwiftFactMap};
 use no_mistakes::codebase::ts_resolver::normalize_path;
@@ -7,10 +9,9 @@ use std::path::{Path, PathBuf};
 /// Traversal starts for a Swift plan that cannot leave Swift: every input is a
 /// Swift file or manifest, and no queue or Swift server route connects a Swift
 /// consumer to another language. Such a plan needs only the Swift edges its
-/// starts can reach and no .NET edges, unless the narrowed graph then shows a
-/// path through .NET (`dotnet_path_is_possible`). `None` keeps the whole graph.
-/// The second element carries .NET facts extracted for the route scan, so the
-/// caller can check the .NET paths and a whole-graph build can reuse them.
+/// starts can reach and no .NET edges. `None` keeps the whole graph.
+/// The second element carries .NET facts extracted for the route scan, so a
+/// whole-graph build can reuse them.
 pub(super) fn swift_only_seeds(
     request: &PreparedTestPlanRequest,
     graph_files: &no_mistakes::codebase::dependencies::graph::GraphFiles,
@@ -87,12 +88,13 @@ pub(super) fn swift_only_seeds(
         return (None, None);
     }
     // The narrowed graph drops every .NET fact. A C# route can carry the
-    // reverse path back into Swift, so keep the whole graph when one may
-    // serve. C# HTTP clients need the narrowed graph to decide; see
-    // `dotnet_path_is_possible`.
+    // reverse path back into Swift, and so can a C# HTTP client, so keep the
+    // whole graph when either may.
     let dotnet_extracted = extract_dotnet_route_scan(request, graph_files, facts);
     if let Some(extracted) = &dotnet_extracted {
-        if dotnet_may_serve_a_route(request, extracted) {
+        if dotnet_may_serve_a_route(request, extracted)
+            || dotnet_path_is_possible(request, extracted)
+        {
             return (None, dotnet_extracted);
         }
     }

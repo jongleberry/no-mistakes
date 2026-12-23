@@ -173,3 +173,11 @@ fn collect_swift_decl_candidates<'a>(
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "edge_swift_seeded_tests.rs"]
 mod edge_swift_seeded_tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "edge_swift_seeded/xcode_tests.rs"]
+mod edge_swift_seeded_xcode_tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "edge_swift_seeded/fixture_parity_tests.rs"]
+mod edge_swift_seeded_fixture_parity_tests;

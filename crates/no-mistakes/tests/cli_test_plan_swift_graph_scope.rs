@@ -295,12 +295,13 @@ fn swift_plan_follows_a_path_that_goes_into_dotnet_and_comes_back() {
     assert_eq!(selected_files(&plan), vec![ITEMS_CLIENT_TEST]);
 }
 
-// The same C# client with nothing depending on its source: no path comes back
-// out of .NET, so the plan still narrows.
+// The same C# client with nothing depending on its source. Knowing that takes a
+// built graph, so the client alone keeps the whole graph: it is built once
+// instead of a narrowed graph that may be thrown away.
 #[test]
-fn swift_plan_narrows_when_nothing_depends_on_the_dotnet_client() {
+fn swift_plan_keeps_the_whole_graph_for_a_dotnet_client_nothing_reads() {
     let (plan, edges, full_edges) =
         plan_against_the_full_graph("swift-plan-graph-csharp-client-leaf");
     assert_eq!(selected_files(&plan), vec![ITEMS_CLIENT_TEST]);
-    assert!(edges < full_edges, "{edges} < {full_edges}");
+    assert_eq!(edges, full_edges);
 }

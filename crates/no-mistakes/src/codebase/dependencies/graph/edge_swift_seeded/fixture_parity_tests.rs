@@ -1,6 +1,6 @@
-// no-mistakes-disable-file test-correspondence: fixture-fact parity half of edge_swift_seeded_tests.rs, split for the line limit
 use super::*;
 use crate::codebase::ts_source::{discover_files_from_visible, VisiblePathSnapshot};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 fn reverse_closure(
     edges: &[Edge],

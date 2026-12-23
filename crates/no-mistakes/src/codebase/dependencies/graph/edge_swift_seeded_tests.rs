@@ -1,11 +1,11 @@
 use super::*;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-fn p(rel: &str) -> PathBuf {
+pub(super) fn p(rel: &str) -> PathBuf {
     PathBuf::from(rel)
 }
 
-fn build_reverse_bfs_parents(
+pub(super) fn build_reverse_bfs_parents(
     edges: &[Edge],
     start: &Path,
 ) -> BTreeMap<PathBuf, (PathBuf, EdgeKind)> {
@@ -202,9 +202,3 @@ fn seeded_swift_edges_match_full_bfs_and_cut_fanout_on_multi_target_graph() {
     );
     assert!(empty.is_empty());
 }
-
-#[path = "edge_swift_seeded_roots_tests.rs"]
-mod xcode;
-
-#[path = "edge_swift_seeded_fixture_parity_tests.rs"]
-mod fixture_parity;

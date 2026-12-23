@@ -1,5 +1,5 @@
 use super::PreparedTestPlanRequest;
-use no_mistakes::codebase::dependencies::graph::{DepGraph, GraphFiles, NodeId};
+use no_mistakes::codebase::dependencies::graph::GraphFiles;
 use no_mistakes::codebase::dotnet::{DotnetFactMap, DotnetFileFacts};
 use no_mistakes::codebase::swift::SwiftFactMap;
 use std::sync::Arc;
@@ -62,16 +62,14 @@ pub(super) fn dotnet_may_serve_a_route(
     }) || facts.unread_files.iter().any(|path| may_serve(path))
 }
 
-/// Whether a path can go into .NET and come back out, which a narrowed graph
-/// without .NET edges cannot follow. It goes in where a C# file calls a route
-/// that is not C#. It comes back out where any other file depends on a C#
-/// source file, for example by reading or importing it; `narrowed` holds all of
-/// those edges, because only .NET and Swift edges are left out of it. Without
-/// both, no dependent of a changed Swift file is reached through .NET.
+/// Whether a path can go into .NET, which a narrowed graph without .NET edges
+/// cannot follow: a C# file calls a route that is not C#. Whether any file then
+/// leads back out, by reading or importing a C# source, is known only from a
+/// built graph, and building the narrowed one just to ask made every such plan
+/// pay for two builds. So the possible way in is enough to keep the whole graph.
 pub(super) fn dotnet_path_is_possible(
     request: &PreparedTestPlanRequest,
     facts: &DotnetFactMap,
-    narrowed: &DepGraph,
 ) -> bool {
     request
         .prepared_graph_config
@@ -80,11 +78,6 @@ pub(super) fn dotnet_path_is_possible(
             .files
             .values()
             .any(|file| !file.http_calls.is_empty() || !file.http_call_facts.is_empty())
-        && facts.files.keys().any(|path| {
-            narrowed
-                .dependents_of_node(&NodeId::file(path.clone()))
-                .is_some_and(|dependents| !dependents.is_empty())
-        })
 }
 
 /// Error recovery gutted the file: the parser flagged errors and extraction

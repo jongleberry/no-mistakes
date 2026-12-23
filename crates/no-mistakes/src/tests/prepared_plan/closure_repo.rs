@@ -145,12 +145,6 @@ pub(super) fn build_dep_graph(
             .map_err(|error| format!("{error:#}"))
         };
         let mut graph = build(swift_seeds.as_ref())?;
-        if let (Some(_), Some(scan_facts)) = (&swift_seeds, scan_facts.as_deref()) {
-            if super::swift_graph_scope_dotnet::dotnet_path_is_possible(request, scan_facts, &graph)
-            {
-                graph = build(None)?;
-            }
-        }
         if request.graph_plan.vitest_barrel_runtime {
             if request.prepared_test_projects.plain_vitest_json {
                 graph.classify_json_data(&request.changed_files, &request.sources, facts);

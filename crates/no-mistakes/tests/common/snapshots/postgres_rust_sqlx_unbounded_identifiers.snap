@@ -2,6 +2,72 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "chained": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/reported.rs",
+          "import": "fixture_table",
+          "line": 19,
+          "message": "Unbounded identifier source `fixture_table` reaches a SQL identifier fragment in this Rust SQLx call without a visible runtime finite-domain validator in this analyzed construction. Match accepted values to literal identifiers and reject unknown values; type annotations are not validation. Bound `.bind` and `push_bind` values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "::sqlx::QueryBuilder::<::sqlx::Postgres>::new(format!(\"SELECT id FROM {fixture_table}\"))",
+          "target": "fixture_table"
+        },
+        {
+          "file": "src/reported.rs",
+          "import": "fixture_table",
+          "line": 29,
+          "message": "Unbounded identifier source `fixture_table` reaches a SQL identifier fragment in this Rust SQLx call without a visible runtime finite-domain validator in this analyzed construction. Match accepted values to literal identifiers and reject unknown values; type annotations are not validation. Bound `.bind` and `push_bind` values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query.execute(db).await?;",
+          "target": "fixture_table"
+        },
+        {
+          "file": "src/reported.rs",
+          "import": "fixture_table",
+          "line": 3,
+          "message": "Unbounded identifier source `fixture_table` reaches a SQL identifier fragment in this Rust SQLx call without a visible runtime finite-domain validator in this analyzed construction. Match accepted values to literal identifiers and reject unknown values; type annotations are not validation. Bound `.bind` and `push_bind` values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "builder.push(fixture_table).build().execute(db).await?;",
+          "target": "fixture_table"
+        },
+        {
+          "file": "src/reported.rs",
+          "import": "fixture_table",
+          "line": 35,
+          "message": "Unbounded identifier source `fixture_table` reaches a SQL identifier fragment in this Rust SQLx call without a visible runtime finite-domain validator in this analyzed construction. Match accepted values to literal identifiers and reject unknown values; type annotations are not validation. Bound `.bind` and `push_bind` values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "builder.push(fixture_table).build().fetch(db).try_next().await?;",
+          "target": "fixture_table"
+        },
+        {
+          "file": "src/reported.rs",
+          "import": "fixture_table",
+          "line": 8,
+          "message": "Unbounded identifier source `fixture_table` reaches a SQL identifier fragment in this Rust SQLx call without a visible runtime finite-domain validator in this analyzed construction. Match accepted values to literal identifiers and reject unknown values; type annotations are not validation. Bound `.bind` and `push_bind` values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "::sqlx::QueryBuilder::new(\"SELECT id FROM \")",
+          "target": "fixture_table"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-unbounded-sql-identifier"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "counter": {
     "exitCode": 0,
     "report": {

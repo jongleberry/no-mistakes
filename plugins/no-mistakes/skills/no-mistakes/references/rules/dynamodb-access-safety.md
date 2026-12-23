@@ -96,6 +96,21 @@ or function end can lose items even after a valid wait.
   the same table is not reported. A temporary built by another function is
   unproven, so combine inline to have it proven.
 
+To resolve a shared Rust client, declare it in the file that uses it, with
+`Client` bound to `aws_sdk_dynamodb` by an import or a full path:
+
+| Declaration | Calls that resolve |
+| --- | --- |
+| `static C: LazyLock<Client>` or `static C: &'static Client` | `C.op()`, `&*C`, `C.clone()` |
+| `static C: OnceLock<Client>`, `tokio::sync::OnceCell<Client>` or `once_cell::sync::OnceCell<Client>` | `C.get().unwrap()`, `C.get().expect(..)`, `C.get_or_init(..)`, `if let Some(c) = C.get()` |
+| `fn client() -> &'static Client` (or `&Client`, `Client`) | `client()`, `client().await` |
+
+Inline modules and `use` paths within the file are followed. For any other
+report, use one of these forms or pass the client as a `&Client` parameter.
+`crate::` paths, other files, associated functions and methods, type aliases,
+`once_cell::sync::Lazy`, `LazyLock<Arc<Client>>`, `?`, `match`, `let ... else`
+and macro-generated statics are not followed.
+
 ## Setup
 
 Enable the opt-in rule with `scope: repository` or `projects:`:

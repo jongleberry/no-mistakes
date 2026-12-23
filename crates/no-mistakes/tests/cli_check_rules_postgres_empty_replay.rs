@@ -43,7 +43,13 @@ fn assert_rule(rule: &str, forms: &[&str]) {
 fn postgres_bounded_statements_empty_replay_check_json_snapshot() {
     assert_rule(
         "postgres-bounded-statements",
-        &["declared-bound", "delete", "quiet-relations", "update"],
+        &[
+            "declared-bound",
+            "delete",
+            "quiet-relations",
+            "update",
+            "unreadable",
+        ],
     );
 }
 
@@ -56,6 +62,7 @@ fn postgres_explicit_columns_empty_replay_check_json_snapshot() {
             "listed-relation",
             "qualified-star",
             "returning",
+            "unreadable",
         ],
     );
 }
@@ -64,7 +71,7 @@ fn postgres_explicit_columns_empty_replay_check_json_snapshot() {
 fn postgres_no_transformed_uuid_predicates_empty_replay_check_json_snapshot() {
     assert_rule(
         "postgres-no-transformed-uuid-predicates",
-        &["low-bare", "low-literal"],
+        &["low-bare", "low-literal", "unreadable"],
     );
 }
 
@@ -72,7 +79,7 @@ fn postgres_no_transformed_uuid_predicates_empty_replay_check_json_snapshot() {
 fn postgres_required_predicates_empty_replay_check_json_snapshot() {
     assert_rule(
         "postgres-required-predicates",
-        &["delete", "exempt-table", "update"],
+        &["delete", "exempt-table", "update", "unreadable"],
     );
 }
 
@@ -87,6 +94,7 @@ fn postgres_sql_shape_policy_empty_replay_check_json_snapshot() {
             "table-free-shape",
             "upsert-overwrite",
             "vacuous-or",
+            "unreadable",
         ],
     );
 }

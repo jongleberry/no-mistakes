@@ -1,12 +1,13 @@
 use super::{
     callsite_props, print_results, print_results_md, print_usages, print_usages_md,
     print_violations, print_violations_md, render_results, render_results_md, render_usages,
-    render_usages_md, render_violations, render_violations_md, target_label,
+    render_usages_md, render_violations, render_violations_md, target_label, NO_FETCH_FIX,
 };
 use crate::react_traits::report::types::{
     AggregatedFacts, Callsite, ComponentFacts, ComponentRef, Environment, FetchCall, UsagesReport,
     UsagesTarget, Violation,
 };
+use crate::react_traits::ReactSuppressionTarget;
 
 fn make_facts(name: &str, file: &str) -> ComponentFacts {
     ComponentFacts {

@@ -57,7 +57,7 @@ impl<'a> FirstImport<'a> {
     }
 
     fn line(&mut self, origin: &Path, target: &NodeId, specifier: Option<&str>) -> Option<u32> {
-        let imports = &self.facts?.ts.get(origin)?.imports;
+        let imports = &self.facts?.ts.get(origin)?.ts.imports;
         let (graph, allowed) = (self.graph, self.allowed);
         let reaching = self.reaching.entry(target.clone()).or_insert_with(|| {
             graph

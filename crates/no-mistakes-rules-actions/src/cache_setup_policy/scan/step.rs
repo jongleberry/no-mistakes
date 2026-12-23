@@ -1,9 +1,8 @@
-use super::super::options::{normalized_path, Compiled};
+use super::super::options::{normalized_path, Compiled, KeyPattern};
 use super::StepLocation;
 use crate::action_input_policy::policy::family_of;
 use crate::script_expressions::interpolated_expression_end;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use regex::Regex;
 use serde_yaml::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -63,7 +62,7 @@ fn deadline(value: Option<&Value>, max: u64, location: &StepLocation<'_>) -> Opt
 
 fn cache(
     with: Option<&Value>,
-    paths: &BTreeMap<String, Regex>,
+    paths: &BTreeMap<String, KeyPattern>,
     location: &StepLocation<'_>,
     findings: &mut Vec<RuleFinding>,
 ) {
@@ -127,13 +126,13 @@ fn add_paths<'a>(value: &'a Value, entries: &mut BTreeSet<&'a str>) -> bool {
 fn key(
     value: Option<&Value>,
     path: &str,
-    pattern: &Regex,
+    pattern: &KeyPattern,
     location: &StepLocation<'_>,
 ) -> Option<RuleFinding> {
     let field = &["with", "key"];
     let text = value.and_then(Value::as_str).map(str::trim);
     if let Some(text) = text {
-        if pattern.is_match(text) {
+        if pattern.regex.is_match(text) {
             return None;
         }
         if opaque_expression(text) {
@@ -150,7 +149,8 @@ fn key(
         field,
         "cache-key-shape",
         &format!(
-            "cache path `{path}` needs a key matching its configured keyPattern `{pattern}`, found {}",
+            "cache path `{path}` needs a key matching its configured keyPattern `{}`, found {}",
+            pattern.configured,
             text.map_or_else(|| "no text key".to_owned(), |text| format!("`{text}`"))
         ),
     ))

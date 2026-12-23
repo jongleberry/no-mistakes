@@ -75,6 +75,9 @@ pub(super) fn stale_or_blank_allow_findings(
         let eligible = audit.is_none_or(|(scope, selected, catalog)| {
             scope.exact(&relative) && !selected.failed_file(&resolved) && !catalog.failed()
         });
+        // Beside a file directive, the opt-out is what keeps the component quiet. Calling both
+        // redundant would lead the reader to remove both.
+        let eligible = eligible && !super::selection::file_disabled(shared, &resolved);
         if in_scope(&relative)
             && (reason.trim().is_empty() || (eligible && !component_keys.contains(key)))
         {

@@ -1,5 +1,3 @@
-use super::RULE_ID;
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Policy {
     UuidArray,

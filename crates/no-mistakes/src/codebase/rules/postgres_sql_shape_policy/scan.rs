@@ -75,7 +75,7 @@ pub(super) fn scan(
                     fragment,
                     SqlFactSite::Origin,
                     source,
-                    unknown::builder(&rel, fragment, opts),
+                    unknown::builder(&rel, fragment.line, opts),
                 );
                 continue;
             }

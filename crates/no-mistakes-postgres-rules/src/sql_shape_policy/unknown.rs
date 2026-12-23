@@ -31,16 +31,16 @@ pub fn record<A>(
             && file.fragment_variants.get(index).is_none_or(Vec::is_empty)
             && opts.fail_standalone_unanalyzable
         {
-            push(builder(rel, fragment, opts));
+            push(builder(rel, fragment.line, opts));
         }
     }
 }
 
 /// A builder fragment whose SQL text is unknown.
-pub fn builder<A>(rel: &str, fragment: &PreparedSqlFragment, opts: &Policy<A>) -> RuleFinding {
+pub fn builder<A>(rel: &str, line: u32, opts: &Policy<A>) -> RuleFinding {
     finding(
         rel,
-        fragment.line.max(1) as usize,
+        line.max(1) as usize,
         &unrecoverable_sql("builder SQL is not statically recoverable for shape policy"),
         opts.shapes.unanalyzable_target(),
     )

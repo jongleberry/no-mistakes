@@ -22,6 +22,20 @@ fn stale_entries_point_at_the_entry_check_json_snapshot() {
 }
 
 #[test]
+fn stale_entries_follow_the_file_that_holds_them_check_json_snapshot() {
+    let root = fixture("split-config");
+    assert_saved_fixture(
+        "finding_advice_split_config",
+        &[
+            // `--config` skips fragments, so this case names no config.
+            ("fragments", root.clone(), PathBuf::new()),
+            ("aliases", root.clone(), root.join("aliases.yml")),
+            ("suppressed", root.clone(), root.join("suppressed.yml")),
+        ],
+    );
+}
+
+#[test]
 fn manifest_findings_point_at_the_key_check_json_snapshot() {
     let root = fixture("manifest-lines");
     assert_saved_fixture(

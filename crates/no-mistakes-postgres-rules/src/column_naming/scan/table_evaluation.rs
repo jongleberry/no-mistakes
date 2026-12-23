@@ -67,7 +67,6 @@ pub fn evaluate_table(
 pub fn finish_evaluation(
     catalog: &SchemaCatalog,
     compiled: &Compiled,
-    path: &str,
     table_evaluation: TableEvaluation,
 ) -> Evaluation {
     let mut used_ignore_patterns = vec![false; compiled.ignore.len()];

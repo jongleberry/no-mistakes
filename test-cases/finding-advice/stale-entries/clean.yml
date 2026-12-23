@@ -40,6 +40,9 @@ rules:
     options:
       stories: ["stories/**/*.stories.tsx"]
       includeAllReactNamedExports: true
-      allowComponents: { 'components/Card.tsx#Card': 'no visual states' }
+      allowComponents:
+        'components/Card.tsx#Card': 'no visual states'
+        # The file also carries a directive. Only the directive is redundant.
+        'components/Legacy.tsx#Legacy': 'removed with the next release'
 projects:
   web: { type: nextjs, root: web }

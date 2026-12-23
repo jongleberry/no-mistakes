@@ -55,7 +55,7 @@ fn next_step(target: &str) -> &'static str {
     if target.starts_with("unknown") {
         "; call a statically imported function with literal arguments so the rule can check it"
     } else {
-        "; use the project's replacement for it, or exclude this file in the rule if the call belongs here"
+        "; use its replacement, or exclude this file in the rule"
     }
 }
 fn target_label(

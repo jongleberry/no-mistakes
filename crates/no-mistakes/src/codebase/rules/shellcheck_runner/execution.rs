@@ -57,14 +57,21 @@ pub(crate) fn handle_shellcheck_result(
     }
 }
 
+/// A long list costs the reader more than running ShellCheck again.
+const MAX_SHOWN_ISSUES: usize = 10;
+
 /// One finding for each file, on line 1, so that a suppression covers the whole script.
 fn issues_finding(root: &Path, path: &Path, issues: &[String]) -> RuleFinding {
     let noun = if issues.len() == 1 { "issue" } else { "issues" };
-    let details = format!(
+    let shown = &issues[..issues.len().min(MAX_SHOWN_ISSUES)];
+    let mut details = format!(
         "shellcheck found {} {noun}: {}",
         issues.len(),
-        issues.join("; ")
+        shown.join("; ")
     );
+    if shown.len() < issues.len() {
+        details.push_str("; run shellcheck on the file for the rest");
+    }
     make_finding(root, path, &details)
 }
 

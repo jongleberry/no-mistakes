@@ -103,7 +103,7 @@ fn a_file_wide_consume_names_the_forwarded_argument() {
     let mut provenance = PathProvenance::default();
     let mut origin = parameter_origin(20);
     origin.param_owner = Some(20);
-    provenance.arg_paths.insert(50, vec![(0, origin)]);
+    provenance.arg_paths.insert(50, vec![(0, Arc::new(origin))]);
     provenance.arg_text.insert(
         50,
         vec![ArgumentText {
@@ -139,7 +139,7 @@ fn an_argument_without_a_parameter_source_is_forwarded() {
     let mut provenance = PathProvenance::default();
     provenance
         .arg_paths
-        .insert(50, vec![(0, parameter_origin(20))]);
+        .insert(50, vec![(0, Arc::new(parameter_origin(20)))]);
     provenance.arg_text.insert(
         50,
         vec![ArgumentText {

@@ -21,7 +21,7 @@ pub fn factory_end_groups(config: &NoMistakesConfig) -> Arc<[Arc<[String]>]> {
         .rule_applications(RULE_ID)
         .iter()
         .flat_map(|rule| rule.rule_options::<Options>().transaction_factories)
-        .filter_map(|entry| normalize_end_methods(entry.end_methods.as_deref()).ok())
+        .filter_map(|entry| normalize_end_methods(RULE_ID, entry.end_methods.as_deref()).ok())
         .collect();
     groups.sort();
     groups.dedup();

@@ -13,7 +13,8 @@ fn marked_offset(read: &Read, case: &str) -> u32 {
 fn marked_origin(read: &Read, case: &str) -> PathOrigin {
     read.facts.call_arguments.as_ref().unwrap()[&marked_offset(read, case)]
         .path
-        .clone()
+        .as_deref()
+        .cloned()
         .unwrap()
 }
 

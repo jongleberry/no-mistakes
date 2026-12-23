@@ -56,7 +56,7 @@ impl Links {
                 .into_iter()
                 .chain(paths.arg_unproven.get(&site.offset))
                 .flatten();
-            let target = args.clone().find(|(i, _)| *i == 0).map(|(_, path)| path);
+            let target = args.clone().find(|(i, _)| *i == 0).map(|(_, path)| path.as_ref());
             let value = paths
                 .relative_parent_targets
                 .get(&site.offset)

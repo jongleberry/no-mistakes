@@ -4,9 +4,11 @@ pub mod model;
 pub mod options;
 
 mod analyze;
+mod entry_map;
 mod external;
+mod factory_calls;
 mod factory_holds;
-mod factory_options;
+pub(crate) mod factory_options;
 mod helpers;
 mod holds;
 mod local_sites;
@@ -52,6 +54,8 @@ mod factory_options_tests;
 #[cfg(test)]
 #[path = "held_client/factory_holds_tests.rs"]
 mod factory_holds_tests;
+
+pub use factory_calls::FactoryCalls;
 
 use no_mistakes_rule_kernel::allow_usage::AllowUsage;
 use no_mistakes_rule_kernel::finding::RuleFinding;

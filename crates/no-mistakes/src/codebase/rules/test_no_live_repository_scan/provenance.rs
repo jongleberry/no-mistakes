@@ -8,7 +8,7 @@ pub(super) fn scan_origin<'a>(
     site: &ResolvedCallSite,
 ) -> Option<&'a PathOrigin> {
     let arguments = super::super::call_policy::call_argument_values(facts, site.offset)?;
-    let origin = arguments.path.as_ref()?;
+    let origin = arguments.path.as_deref()?;
     if super::enumerators::node_callback_glob(site, facts) && arguments.spread_from.is_none() {
         let paths = super::owned::path_provenance(facts)?;
         return paths
@@ -36,7 +36,7 @@ pub(super) fn raw_scan_origin(facts: &TsFileFacts, offset: u32) -> Option<&PathO
         .chain(paths.arg_unproven.get(&offset))
         .flatten()
         .find(|(index, _)| *index == 0)
-        .map(|(_, origin)| origin)
+        .map(|(_, origin)| origin.as_ref())
 }
 
 pub(super) use no_mistakes_rules_testing::test_no_live_repository_scan::provenance::{

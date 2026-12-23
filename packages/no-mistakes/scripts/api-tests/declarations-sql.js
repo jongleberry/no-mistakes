@@ -180,7 +180,7 @@ test("EXPLAIN write rollback exports SQL, executor, and rollback helper options"
   );
   assert.match(
     declaration,
-    /export interface PostgresExplainWriteRollbackHelper \{[\s\S]*export interface PostgresExplainWriteRollbackOptions \{[\s\S]*sqlInclude\?: string\[\];[\s\S]*importSpecifier\?: string;[\s\S]*rollbackHelpers\?: PostgresExplainWriteRollbackHelper\[\];[\s\S]*unanalyzable\?: Unanalyzable;/,
+    /export interface PostgresExplainWriteRollbackHelper \{[\s\S]*export interface PostgresExplainWriteRollbackOptions \{[\s\S]*sqlInclude\?: string\[\];[\s\S]*importSpecifier\?: string;[\s\S]*rollbackHelpers\?: PostgresExplainWriteRollbackHelper\[\];[\s\S]*transactionFactories\?: PostgresHeldClientImportedCallsTransactionFactory\[\];[\s\S]*unanalyzable\?: Unanalyzable;/,
   );
   assert.match(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),

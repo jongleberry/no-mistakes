@@ -26,19 +26,22 @@ impl ScopeVisitor<'_> {
             line,
             sql_text,
             recovered_placeholder_positions: Vec::new(),
+            returned: false,
+            dropped_markup: false,
         });
     }
 
-    /// A returned value may be markup or other text rather than SQL.
+    /// A returned value may be markup or other text rather than SQL. The rules
+    /// judge that on the fragment's final text, once constants are filled in.
     pub(in crate::embedded::walk) fn push_returned_fragment(
         &mut self,
         line: u32,
         sql: String,
-        expression: &oxc_ast::ast::Expression<'_>,
+        expression: Option<&oxc_ast::ast::Expression<'_>>,
     ) {
-        if !no_mistakes_postgres_sql::statement_start::can_start_statement(&sql) {
-            self.non_statement_lines.insert(line);
+        self.push_fragment(line, Some(sql), expression, None);
+        if let Some(fragment) = self.fragments.last_mut() {
+            fragment.returned = true;
         }
-        self.push_fragment(line, Some(sql), Some(expression), None);
     }
 }

@@ -38,7 +38,6 @@ fn verdict_recording_errors_when_embedded_path_has_no_statement_facts() {
             rust_sql_executions: Vec::new(),
             fragments: Vec::new(),
             fragment_sites: Vec::new(),
-            non_statement_lines: Default::default(),
             fragment_variants: Vec::new(),
             call_fragments: Default::default(),
             runtime_loop_appends: Vec::new(),

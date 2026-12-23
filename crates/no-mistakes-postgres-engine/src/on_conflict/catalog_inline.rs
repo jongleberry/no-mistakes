@@ -18,6 +18,9 @@ pub(super) fn resolve_inline_table(
         insert_path.extension().and_then(|ext| ext.to_str()),
         Some("js" | "ts" | "mjs" | "mts" | "cjs" | "cts" | "tsx" | "jsx" | "rs")
     );
+    // Path order is migration order. A replayed migration is judged without the
+    // replay, so an insert that sees one is a query and may follow any file.
+    let ordered = !embedded && !catalog.from_migrations();
     let mut collected: Vec<&SqlSchemaFileFacts> = schema
         .iter()
         .filter(|file| file.table_events_collected)
@@ -25,12 +28,16 @@ pub(super) fn resolve_inline_table(
     collected.sort_by(|left, right| left.path.cmp(&right.path));
     let mut found: Option<(bool, Vec<SqlColumnMetadata>)> = None;
     for file in collected {
-        if !embedded && file.path.as_path() > insert_path {
+        let own = file.path.as_path() == insert_path;
+        if ordered && file.path.as_path() > insert_path {
             continue;
         }
-        let limit = (!embedded && file.path.as_path() == insert_path)
-            .then_some((insert.line, insert.column));
+        let limit = (!embedded && own).then_some((insert.line, insert.column));
         for event in events_before(file, limit) {
+            // Another file's temporary table is not visible to this insert.
+            if !own && catalog.from_migrations() && is_temporary_create(event) {
+                continue;
+            }
             apply_event(event, &target_key, declared_schema, &mut found);
         }
     }
@@ -44,7 +51,7 @@ pub(super) fn resolve_inline_table(
     }
     let legacy = schema
         .iter()
-        .filter(|file| !file.table_events_collected)
+        .filter(|file| catalog.from_migrations() || !file.table_events_collected)
         .flat_map(|file| &file.tables)
         .find(|table| table.table_name.eq_ignore_ascii_case(&insert.table))?;
     Some(TargetSchema::Resolved {
@@ -53,6 +60,16 @@ pub(super) fn resolve_inline_table(
         columns_complete: true,
         missing_partition_ancestor: None,
     })
+}
+
+fn is_temporary_create(event: &SqlTableSchemaEvent) -> bool {
+    matches!(
+        event,
+        SqlTableSchemaEvent::Create {
+            temporary: true,
+            ..
+        }
+    )
 }
 
 fn events_before(

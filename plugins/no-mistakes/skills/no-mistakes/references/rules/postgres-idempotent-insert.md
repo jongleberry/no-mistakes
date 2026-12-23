@@ -195,9 +195,19 @@ safety.
 ## Table facts and named constraints
 
 Without `schemaCatalogPath`, the rule replays the migrations selected by
-`postgresCatalog.sqlInclude` (or the project's `postgres.sqlInclude`). Tables
-declared only in the rule's `sqlInclude` files are added to them. An unqualified
+`postgresCatalog.sqlInclude` (or the project's `postgres.sqlInclude`). Only new
+tables declared in the rule's `sqlInclude` files are added to them: a column
+such a file adds to a migration table is not applied. An unqualified
 table means `public` unless `postgresCatalog.schema` says otherwise.
+
+A query file finds tables and constraints declared in any selected file,
+whatever their paths. A `.sql` file that creates or alters a table that is not
+temporary is a schema script: it sees constraints from itself (above the insert)
+and from files that sort before it, as a migration does.
+
+With `unanalyzable: error`, a gap in the replayed migrations is a blocking
+`PostgreSQL schema replay could not verify postgres-idempotent-insert` finding.
+Rewrite the statement as static DDL or supply `schemaCatalogPath`.
 
 A file that the replay itself includes is checked without the replayed facts,
 from the statements of the selected files. Keep query files out of

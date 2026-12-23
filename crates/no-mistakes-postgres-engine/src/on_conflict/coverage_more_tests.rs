@@ -102,7 +102,7 @@ fn arbiter_self_assignments_are_safe() {
 }
 
 #[test]
-fn generated_judge_skips_non_column_arbiters_and_unrelated_generated_cols() {
+fn generated_judge_reports_unresolved_constraint_and_skips_unrelated_generated_cols() {
     let file = extract_sql_statement_facts(
         "INSERT INTO items (id, note) VALUES (1, 'a')
          ON CONFLICT ON CONSTRAINT items_pkey DO UPDATE SET note = EXCLUDED.note;",

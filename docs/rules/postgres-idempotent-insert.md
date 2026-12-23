@@ -92,8 +92,10 @@ it cannot prove them: a source column of an unseen constraint could be the one
 being assigned.
 
 Tables, constraints and triggers come from a saved catalog, or else from the
-migrations in `postgresCatalog.sqlInclude`. `CREATE TABLE` statements in the
-selected files add to those facts and never replace them. A temporary table
+migrations in `postgresCatalog.sqlInclude`. New tables that the selected files
+declare add to those facts and never replace them; a column a selected file adds
+to a migration table is not applied. Path order is migration order, so a query
+file finds a declaration whether the declaring file sorts before or after it. A temporary table
 hides a catalog table of the same name only for later inserts in its own SQL
 file, because it lives in one session. A redeclaration or `ALTER TABLE` in a
 selected file does not override what the catalog says about its table.
@@ -101,6 +103,9 @@ selected file does not override what the catalog says about its table.
 A file that is itself one of the replayed migrations is history: the end state
 does not describe the schema it ran against, so it is checked from the
 statements of the selected files, in order, without the replayed facts.
+
+With `unanalyzable: error`, a migration statement that the replay cannot read
+fails the check, because the facts above would be incomplete.
 
 A literal `DO` block body is SQL that runs, so its `INSERT`s are checked and the
 triggers it creates or drops count. `EXECUTE` of a literal string runs that

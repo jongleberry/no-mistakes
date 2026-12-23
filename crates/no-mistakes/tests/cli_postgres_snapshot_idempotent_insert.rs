@@ -462,6 +462,9 @@ fn postgres_idempotent_insert_replay_proof_check_json_snapshot() {
         ("do_lock", "do-lock-table", "sql.yml"),
         ("do_lock_catalog", "do-lock-table", "replay-catalog.yml"),
         ("partial_excluded", "partial-excluded", "sql.yml"),
+        ("query_order", "query-order", "query-order.yml"),
+        ("query_order_catalog", "query-order", "query-order-catalog.yml"),
+        ("replay_gap", "replay-gap", "replay-gap.yml"),
     ]
     .map(|(label, fixture, config)| {
         let rule = "postgres-idempotent-insert";
@@ -487,14 +490,4 @@ fn postgres_idempotent_insert_catalog_facts_check_json_snapshot() {
         (label, root, config)
     });
     assert_saved_fixture("postgres_idempotent_insert_catalog_facts", &cases);
-}
-
-#[test]
-fn postgres_sql_shape_policy_returned_markup_check_json_snapshot() {
-    let root = rules_path("postgres-sql-shape-policy", "fixture", "returned-markup");
-    let config = root.join(".no-mistakes.yml");
-    assert_saved_fixture(
-        "postgres_sql_shape_policy_returned_markup",
-        &[("returned_markup", root, config)],
-    );
 }

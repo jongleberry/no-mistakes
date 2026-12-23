@@ -70,7 +70,6 @@ pub(super) fn assemble(
         fragments,
         fragment_variants: collected.fragment_variants,
         fragment_sites: collected.fragment_sites,
-        non_statement_lines: collected.non_statement_lines,
         call_fragments: collected.call_fragments,
         runtime_loop_appends: collected.runtime_loop_appends,
         param_append_fragments: collected.param_append_fragments,

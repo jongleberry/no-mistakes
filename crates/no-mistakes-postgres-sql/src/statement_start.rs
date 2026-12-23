@@ -5,7 +5,7 @@ use sqlparser::tokenizer::{Token, Tokenizer, Whitespace};
 
 /// Judge by the first token after whitespace and comments. A statement starts
 /// with an unquoted word, `(` or an empty `;`. Text with no readable first
-/// token, or starting with a bind, is not judged and counts as a possible start.
+/// token, or starting with a bind or an internal marker, is not judged and counts as a possible start.
 pub fn can_start_statement(sql: &str) -> bool {
     let mut tokens = Vec::new();
     // An error later in the text keeps the tokens read before it.
@@ -28,6 +28,8 @@ pub fn can_start_statement(sql: &str) -> bool {
         .is_none_or(|token| match token {
             Token::Word(word) => word.quote_style.is_none(),
             Token::LParen | Token::SemiColon | Token::Placeholder(_) | Token::EOF => true,
+            // Markers for a value that was never filled in.
+            Token::Char('\0' | '\u{10FFFE}' | '\u{10FFFF}') => true,
             _ => false,
         })
 }

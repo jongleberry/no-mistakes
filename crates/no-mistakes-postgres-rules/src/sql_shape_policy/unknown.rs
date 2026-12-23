@@ -4,8 +4,8 @@ use no_mistakes_postgres_engine::EmbeddedSqlFileFacts;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 /// A recovered fragment that was meant to be SQL and did not parse.
-pub fn failed(file: &EmbeddedSqlFileFacts, fragment: &PreparedSqlFragment) -> bool {
-    fragment.statements.parse_failed && !file.non_statement_lines.contains(&fragment.original_line)
+pub fn failed(fragment: &PreparedSqlFragment) -> bool {
+    fragment.statements.parse_failed && !fragment.is_returned_non_statement()
 }
 
 pub fn record<A>(
@@ -26,9 +26,9 @@ pub fn record<A>(
     }
     for (index, fragment) in file.fragments.iter().enumerate() {
         if fragment.sql_text.is_none()
+            && !fragment.dropped_markup
             && file.fragment_variants.get(index).is_none_or(Vec::is_empty)
             && opts.fail_standalone_unanalyzable
-            && !file.non_statement_lines.contains(&fragment.line)
         {
             push(finding(
                 rel,

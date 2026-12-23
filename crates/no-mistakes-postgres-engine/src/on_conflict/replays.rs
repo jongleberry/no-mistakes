@@ -1,12 +1,12 @@
 //! Schema states replayed for constraint lookups, shared by one rule application.
 
 use crate::catalog::SchemaCatalog;
-use crate::types::SqlSchemaFileFacts;
+use crate::types::{SqlSchemaFileFacts, SqlTableSchemaEvent};
 use no_mistakes_invocation::RepoPath;
 use no_mistakes_postgres_sql::schema_state::{SqlSchemaEvent, SqlSchemaEventKind};
 use no_mistakes_postgres_sql::statement_facts::SqlInsertFact;
 use no_mistakes_postgres_sql::SchemaState;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -15,29 +15,53 @@ type Cut = (usize, Option<(PathBuf, usize)>);
 
 #[derive(Default)]
 pub struct ConstraintReplays {
+    /// The selected files that the catalog replayed as migrations.
+    migrations: BTreeSet<PathBuf>,
     states: Mutex<BTreeMap<Cut, Arc<Option<SchemaCatalog>>>>,
 }
 
-/// A SQL file sees the files before it and its own statements above the insert;
-/// an application query sees every selected file. Only files with DDL take part,
-/// so inserts that see the same ones share a replay.
+impl ConstraintReplays {
+    pub fn new(catalog: Option<&SchemaCatalog>, schema: &[SqlSchemaFileFacts]) -> Self {
+        let migrations = schema
+            .iter()
+            .filter(|file| {
+                catalog.is_some_and(|catalog| {
+                    catalog.replayed_file(&RepoPath::slash_os_display(&file.path))
+                })
+            })
+            .map(|file| file.path.clone())
+            .collect();
+        Self {
+            migrations,
+            states: Default::default(),
+        }
+    }
+}
+
+/// A migration sees the files before it and its own statements above the
+/// insert. A query, in application code or SQL, sees every selected file. Only
+/// files with DDL take part, so inserts that see the same ones share a replay.
 pub(super) fn replayed(
     replays: Option<&ConstraintReplays>,
     insert: &SqlInsertFact,
     insert_path: &Path,
     schema: &[SqlSchemaFileFacts],
 ) -> Arc<Option<SchemaCatalog>> {
-    let ordered_sql = schema.iter().any(|file| file.path == insert_path);
+    let ordered = schema.iter().any(|file| {
+        file.path == insert_path
+            && (replays.is_some_and(|replays| replays.migrations.contains(&file.path))
+                || changes_schema(file))
+    });
     let mut whole: Vec<&SqlSchemaFileFacts> = schema
         .iter()
         .filter(|file| contributes(file))
-        .filter(|file| !ordered_sql || file.path.as_path() < insert_path)
+        .filter(|file| !ordered || file.path.as_path() < insert_path)
         .collect();
     whole.sort_by(|left, right| left.path.cmp(&right.path));
     let mut cut = None;
     if let Some(own) = schema
         .iter()
-        .find(|file| file.path == insert_path && contributes(file))
+        .find(|file| ordered && file.path == insert_path && contributes(file))
     {
         let total = declarations(own).count();
         let kept = declarations(own)
@@ -69,6 +93,32 @@ fn declarations(file: &SqlSchemaFileFacts) -> impl Iterator<Item = &SqlSchemaEve
         .schema_events
         .iter()
         .filter(|event| !matches!(event.kind, SqlSchemaEventKind::OpaqueTypeInventory))
+}
+
+/// Whether a file is a schema script: it declares or alters something that
+/// outlives a session.
+fn changes_schema(file: &SqlSchemaFileFacts) -> bool {
+    let creates = file.table_events.iter().any(|event| {
+        matches!(
+            event,
+            SqlTableSchemaEvent::Create {
+                temporary: false,
+                ..
+            }
+        )
+    });
+    creates
+        || declarations(file).any(|event| {
+            matches!(
+                event.kind,
+                SqlSchemaEventKind::AlterTable { .. }
+                    | SqlSchemaEventKind::AddColumn { .. }
+                    | SqlSchemaEventKind::AddConstraint { .. }
+                    | SqlSchemaEventKind::CreateIndex(_)
+                    | SqlSchemaEventKind::RenameIndex(_)
+                    | SqlSchemaEventKind::OpaqueAlter { .. }
+            )
+        })
 }
 
 fn contributes(file: &SqlSchemaFileFacts) -> bool {

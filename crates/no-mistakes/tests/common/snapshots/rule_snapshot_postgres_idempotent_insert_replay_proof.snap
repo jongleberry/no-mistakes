@@ -751,6 +751,157 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "query_order": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/a_constraint.sql",
+          "line": 2,
+          "message": "sql/a_constraint.sql:2: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO items (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/a_table.sql",
+          "line": 2,
+          "message": "sql/a_table.sql:2: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO items (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/z_constraint.sql",
+          "line": 2,
+          "message": "sql/z_constraint.sql:2: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO items (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/z_table.sql",
+          "line": 2,
+          "message": "sql/z_table.sql:2: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO items (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/z_trigger.sql",
+          "line": 1,
+          "message": "sql/z_trigger.sql:1: ON CONFLICT DO UPDATE can re-fire trigger stamp",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO watched (id, note) VALUES (1, 'x')",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "query_order_catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/a_constraint.sql",
+          "line": 2,
+          "message": "sql/a_constraint.sql:2: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO items (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/a_table.sql",
+          "line": 2,
+          "message": "sql/a_table.sql:2: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO items (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/z_constraint.sql",
+          "line": 2,
+          "message": "sql/z_constraint.sql:2: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO items (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/z_table.sql",
+          "line": 2,
+          "message": "sql/z_table.sql:2: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO items (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/z_trigger.sql",
+          "line": 1,
+          "message": "sql/z_trigger.sql:1: ON CONFLICT DO UPDATE can re-fire trigger stamp",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO watched (id, note) VALUES (1, 'x')",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "replay_gap": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0002.sql",
+          "line": 3,
+          "message": "PostgreSQL schema replay could not verify postgres-idempotent-insert: conditional ALTER TABLE statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "EXECUTE format('ALTER TABLE %I ADD COLUMN b int', current_setting('app.table'));",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "subscripts": {
     "exitCode": 1,
     "report": {

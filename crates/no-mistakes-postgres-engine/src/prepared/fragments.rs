@@ -13,6 +13,7 @@ pub struct PreparedSqlFragment {
     pub sql: Arc<str>,
     pub statements: Arc<SqlStatementFileFacts>,
     pub enumerated: bool,
+    returned: bool,
     executor_lines: Vec<u32>,
     pub synthetic_context: bool,
     origin: Option<locations::FragmentOrigin>,
@@ -20,6 +21,11 @@ pub struct PreparedSqlFragment {
 }
 
 impl PreparedSqlFragment {
+    /// A returned value whose final text cannot start a statement is not SQL.
+    pub fn is_returned_non_statement(&self) -> bool {
+        self.returned && !no_mistakes_postgres_sql::statement_start::can_start_statement(&self.sql)
+    }
+
     pub fn is_call_fallback(&self) -> bool {
         !self.executor_lines.is_empty()
     }
@@ -67,6 +73,7 @@ pub fn collect(file: &EmbeddedSqlFileFacts) -> Vec<PreparedSqlFragment> {
                 sql: fragment.sql.into(),
                 statements: Arc::clone(statements),
                 enumerated: fragment.enumerated,
+                returned: fragment.returned,
                 executor_lines: fragment.executor_lines,
                 synthetic_context: sql.len() != fragment.sql.len(),
                 origin: fragment.span.map(|span| locations::FragmentOrigin {

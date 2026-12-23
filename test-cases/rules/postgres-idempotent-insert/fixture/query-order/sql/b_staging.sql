@@ -1,0 +1,3 @@
+CREATE TEMP TABLE staging (id int);
+INSERT INTO items (id, a) VALUES (1, 2)
+ON CONFLICT ON CONSTRAINT items_pkey DO UPDATE SET a = EXCLUDED.a;

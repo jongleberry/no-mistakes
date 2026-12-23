@@ -39,6 +39,10 @@ pub(crate) fn finalize(
         // Keep positions before the cut; later offsets must not point past it.
         let Some((kept, cut)) = trimmed_prefix(&text) else {
             fragment.recovered_placeholder_positions.clear();
+            // A leading marker counts as a possible start, so only static text
+            // can make this markup.
+            fragment.dropped_markup = fragment.returned
+                && !no_mistakes_postgres_sql::statement_start::can_start_statement(&text);
             continue;
         };
         fragment

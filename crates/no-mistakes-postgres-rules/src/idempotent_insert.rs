@@ -87,7 +87,7 @@ impl<'a> Evaluation<'a> {
             catalog,
             installed,
             fail_unanalyzable,
-            replays: ConstraintReplays::default(),
+            replays: ConstraintReplays::new(schema_catalog, schema),
         }
     }
     /// Embedded verdicts see the final installation state, unlike statements in migrations.
@@ -140,20 +140,21 @@ impl<'a> Evaluation<'a> {
     ) {
         // A replayed migration is history: the end state does not describe the
         // schema or the triggers it ran against, so only its statements apply.
-        let history = self
+        let replayed = self
             .catalog
             .schema_catalog
-            .is_some_and(|catalog| catalog.replayed_file(rel))
-            .then(|| {
-                self.catalog
-                    .triggers
-                    .iter()
-                    .filter(|trigger| !trigger.source_path.as_os_str().is_empty())
-                    .cloned()
-                    .collect::<Vec<_>>()
-            });
+            .is_some_and(|catalog| catalog.replayed_file(rel));
+        let has_inserts = !file.inserts.is_empty() || !file.dynamic_execute_inserts.is_empty();
+        let history = (replayed && has_inserts).then(|| {
+            self.catalog
+                .triggers
+                .iter()
+                .filter(|trigger| !trigger.source_path.as_os_str().is_empty())
+                .cloned()
+                .collect::<Vec<_>>()
+        });
         let mut catalog = self.verdict_catalog(history.as_deref().unwrap_or(self.catalog.triggers));
-        if history.is_some() {
+        if replayed {
             catalog.schema_catalog = None;
         }
         let positioned = history

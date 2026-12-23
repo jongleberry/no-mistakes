@@ -83,7 +83,7 @@ impl ScopeVisitor<'_> {
             self.source,
             argument.span().start as usize,
         );
-        self.push_returned_fragment(line, sql, argument);
+        self.push_returned_fragment(line, sql, Some(argument));
         true
     }
 
@@ -176,7 +176,7 @@ impl ScopeVisitor<'_> {
             });
         } else if self.is_plain_member() {
             // Member calls have no lexical callable key: retain recall conservatively.
-            self.push_fragment(line, Some(sql), None, None);
+            self.push_returned_fragment(line, sql, None);
         }
     }
 

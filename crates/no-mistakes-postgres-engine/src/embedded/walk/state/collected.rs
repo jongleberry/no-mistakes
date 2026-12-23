@@ -26,7 +26,6 @@ pub(crate) struct CollectedCalls {
     pub(crate) pending_spans: BTreeMap<u32, (u32, u32)>,
     pub(crate) fragments: Vec<EmbeddedSqlFragment>,
     pub(crate) fragment_sites: Vec<Option<u32>>,
-    pub non_statement_lines: crate::fx::FxHashSet<u32>,
     pub(crate) fragment_variants: Vec<Vec<EmbeddedSqlVariant>>,
     pub(crate) call_fragments:
         crate::fx::FxHashMap<(u32, u32), Vec<crate::embedded::CallSqlFragment>>,

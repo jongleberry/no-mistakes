@@ -74,3 +74,107 @@ app/quill/stem_arm64.go"
     );
     assert!(!String::from_utf8_lossy(&output.stderr).contains("quill"));
 }
+
+fn package_paths(command: &str, file: &str) -> Vec<String> {
+    let root = fixture("go-package-tests");
+    let root = root.to_str().unwrap();
+    let output = run(&[command, file, "--root", root, "--format", "paths"]);
+    assert!(output.status.success(), "{output:?}");
+    stdout(&output).lines().map(str::to_owned).collect()
+}
+
+fn package_plan(changed: &str, extra: &[&str]) -> Vec<String> {
+    let root = fixture("go-package-tests");
+    let mut args = vec!["tests", "plan", "go", "--root", root.to_str().unwrap()];
+    args.extend(["--changed-file", changed, "--format", "commands"]);
+    args.extend(extra);
+    let output = run(&args);
+    assert!(output.status.success(), "{output:?}");
+    stdout(&output).lines().map(str::to_owned).collect()
+}
+
+#[test]
+fn go_unexported_names_connect_the_files_of_a_package() {
+    assert_eq!(
+        package_paths("dependents", "cart/discount.go"),
+        [
+            "api/api.go",
+            "cart/cart.go",
+            "cart/discount_test.go",
+            "api/api_test.go"
+        ]
+    );
+    assert_eq!(
+        package_paths("dependents", "coupon/discount.go"),
+        [
+            "coupon/coupon.go",
+            "coupon/coupon_test.go",
+            "coupon/helpers_test.go"
+        ]
+    );
+    assert_eq!(
+        package_paths("dependents", "coupon/helpers_test.go"),
+        ["coupon/coupon_test.go"]
+    );
+    assert_eq!(
+        package_paths("dependents", "cmd/shop/settings.go"),
+        ["cmd/shop/main.go", "cmd/shop/main_test.go"]
+    );
+    // A platform file is one of several declarations, and each may be built.
+    for variant in ["clock/ticks_linux.go", "clock/ticks_windows.go"] {
+        assert_eq!(
+            package_paths("dependents", variant),
+            ["clock/clock.go", "clock/clock_test.go"]
+        );
+    }
+}
+
+#[test]
+fn go_package_level_names_are_followed_in_every_syntax_form() {
+    let root = fixture("go-package-tests");
+    let mut expected: Vec<String> = std::fs::read_dir(root.join("forms"))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .filter(|name| name.starts_with("use_") || name == "names_test.go")
+        .map(|name| format!("forms/{name}"))
+        .collect();
+    expected.sort();
+    assert_eq!(package_paths("dependents", "forms/names.go"), expected);
+}
+
+#[test]
+fn go_tests_depend_on_every_file_of_the_package_they_run_with() {
+    assert_eq!(
+        package_paths("dependencies", "cart/discount_test.go"),
+        ["cart/cart.go", "cart/discount.go", "cart/totals.go"]
+    );
+    assert_eq!(
+        package_paths("dependencies", "price/price_test.go"),
+        ["price/export_test.go", "price/price.go", "price/round.go"]
+    );
+}
+
+#[test]
+fn go_plan_selects_the_tests_of_the_changed_package_and_its_importers() {
+    for (changed, expected) in [
+        ("cart/discount.go", vec!["go test ./api", "go test ./cart"]),
+        ("cart/totals.go", vec!["go test ./api", "go test ./cart"]),
+        ("cmd/shop/settings.go", vec!["go test ./cmd/shop"]),
+        ("price/round.go", vec!["go test ./price"]),
+        ("coupon/discount.go", vec!["go test ./coupon"]),
+        ("forms/not_field.go", vec!["go test ./forms"]),
+    ] {
+        assert_eq!(package_plan(changed, &[]), expected, "{changed}");
+    }
+}
+
+#[test]
+fn go_package_links_respect_the_build_context_and_plan_scope() {
+    let build = ["--config", "build.yml"];
+    assert_eq!(
+        package_plan("clock/ticks_linux.go", &build),
+        ["go test ./clock"]
+    );
+    let scoped = ["--config", "scoped.yml", "--environment", "pre-push"];
+    assert_eq!(package_plan("cart/discount.go", &scoped), ["go test ./api"]);
+}

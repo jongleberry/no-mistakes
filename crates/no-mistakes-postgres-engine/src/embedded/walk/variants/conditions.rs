@@ -111,6 +111,12 @@ fn binding_choice_key(
         {
             return (Some(key), arm ^ polarity);
         }
+        return (visitor.parameter_test_key(id.name.as_str()), arm);
+    }
+    if let Expression::BinaryExpression(binary) = expression {
+        if let Some((key, negated)) = visitor.comparison_test_key(binary) {
+            return (Some(key), arm ^ negated);
+        }
     }
     (None, arm)
 }

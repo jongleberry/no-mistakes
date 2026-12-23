@@ -92,6 +92,8 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) stable_parameter_fields:
         crate::fx::FxHashMap<u32, super::stable_binds::ParameterFields>,
     pub(super) stable_primitives: crate::fx::FxHashSet<u32>,
+    /// Parameters never written again: their tests must agree.
+    pub(super) stable_tests: crate::fx::FxHashSet<u32>,
     pub(super) const_bind_origins:
         crate::fx::FxHashMap<std::num::NonZeroU32, super::stable_binds::BindOrigins>,
     pub(super) scalar_literals: crate::fx::FxHashMap<std::num::NonZeroU32, String>,

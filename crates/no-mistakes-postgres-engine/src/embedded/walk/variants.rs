@@ -23,6 +23,7 @@ mod recovery;
 mod state;
 pub(super) mod switch;
 pub(super) mod template;
+mod test_identity;
 mod text;
 
 #[derive(Clone, Debug, PartialEq, Eq)]

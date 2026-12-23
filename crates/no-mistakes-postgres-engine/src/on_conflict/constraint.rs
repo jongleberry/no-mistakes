@@ -4,6 +4,7 @@ use super::catalog_schema::strip_database_prefix;
 use super::temp_shadow::shadowing_key;
 use crate::catalog::{decoded_parts, CatalogTable, SchemaCatalog};
 use crate::types::SqlSchemaFileFacts;
+use no_mistakes_invocation::RepoPath;
 use no_mistakes_postgres_sql::statement_facts::SqlInsertFact;
 use no_mistakes_postgres_sql::SchemaState;
 use std::path::Path;
@@ -54,7 +55,7 @@ fn replay(
     }
     let names: Vec<String> = visible
         .iter()
-        .map(|file| file.path.to_string_lossy().into_owned())
+        .map(|file| RepoPath::slash_os_display(&file.path))
         .collect();
     let inputs: Vec<_> = names.iter().map(String::as_str).zip(&visible).collect();
     let state = SchemaState::from_named_files(&inputs);

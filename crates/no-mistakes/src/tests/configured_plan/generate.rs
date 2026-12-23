@@ -175,13 +175,7 @@ pub(super) fn generate_configured_plan_with_prepared(
     }
     let mut plan = finish_configured_plan(FinalizeInputs {
         owners: &mut owners,
-        framework,
-        root,
-        config,
-        changed_files,
-        deleted_files,
-        discovered_tests,
-        graph,
+        framework, root, config, changed_files, deleted_files, discovered_tests, graph,
         cargo_view: cargo_view.as_ref(),
         native_dependency_candidates,
         native_semantic_seeds,
@@ -193,6 +187,12 @@ pub(super) fn generate_configured_plan_with_prepared(
         vitest_setup_fallback,
         selection,
     })?;
+    if framework == TestFramework::Playwright {
+        plan.warnings.extend(crate::playwright::navigation_warnings::for_selection(
+            root, graph, changed_files, discovered_tests, &plan.selected_tests,
+        ));
+        plan.warnings = sorted_warnings(plan.warnings);
+    }
     if framework == TestFramework::Dotnet {
         if let Some(facts) = prepared.dotnet_facts() {
             dotnet_owners::narrow_linked_targets(root, facts, &owners, &mut plan.selected_tests);

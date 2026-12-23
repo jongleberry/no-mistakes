@@ -8,6 +8,7 @@ impl PreparedGraphConfig {
         crate::codebase::playwright_hooks::PlaywrightGraphScope {
             settings: &self.playwright_settings,
             unresolved: Some(&self.unresolved_projects),
+            imports: None,
         }
     }
 

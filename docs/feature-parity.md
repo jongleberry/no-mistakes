@@ -181,7 +181,8 @@ produce scoped aggregate-check warnings; see
 Playwright plans can trace static calls on
 [configured HTTP client imports](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/tests.md#http-client-helpers)
 from Next.js pages to TypeScript or JavaScript server routes and their
-imported services.
+imported services. The CLI and Node plans also link a spec to the pages it opens
+through [page objects, fixtures and helpers](graph-edges.md#examples-and-counterexamples).
 
 The ESLint plugin provides opt-in, file-local test hygiene checks for
 [config-mirror assertions](eslint-rules/test-no-config-mirror-assertion.md),

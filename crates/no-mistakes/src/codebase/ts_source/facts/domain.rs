@@ -11,6 +11,7 @@ use crate::codebase::ts_routes::refs::{
 use crate::queue_analysis_hooks::{self, QueueFileFacts};
 use oxc_ast::ast::Program;
 use std::path::Path;
+use std::sync::Arc;
 
 #[path = "domain_types.rs"]
 mod domain_types;
@@ -140,6 +141,15 @@ pub(crate) fn collect_domain_facts(
         call_sites: fused.call_sites,
         call_owners: fused.call_owners,
     }
+}
+
+pub(crate) fn collect_playwright_navigation(
+    plan: TsFactPlan,
+    program: &Program<'_>,
+    source: &str,
+) -> Option<Arc<no_mistakes_playwright::navigation::FileNavigation>> {
+    plan.playwright_navigation
+        .then(|| Arc::new(no_mistakes_playwright::navigation::collect(program, source)))
 }
 
 fn classify_rsc_environment(program: &Program<'_>) -> RscEnvironmentFact {

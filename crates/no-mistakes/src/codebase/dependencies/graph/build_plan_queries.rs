@@ -67,6 +67,7 @@ impl GraphBuildPlan {
             process_spawns: self.process,
             trpc_router: self.trpc,
             trpc_calls: self.trpc,
+            playwright_navigation: self.playwright_routes,
             ..TsFactPlan::default()
         }
     }

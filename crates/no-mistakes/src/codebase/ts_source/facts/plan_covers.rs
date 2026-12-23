@@ -52,5 +52,6 @@ impl TsFactPlan {
             && (!required.rsc_environment || self.rsc_environment)
             && (!required.trpc_router || self.trpc_router)
             && (!required.trpc_calls || self.trpc_calls)
+            && (!required.playwright_navigation || self.playwright_navigation)
     }
 }

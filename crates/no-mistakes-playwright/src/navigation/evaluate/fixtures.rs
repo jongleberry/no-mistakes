@@ -1,0 +1,162 @@
+use super::{Arguments, Cell, Evaluator, FixtureKey, Memo, Site, Value, Values};
+use crate::navigation::ir::{Expr, ExprId, Key};
+
+impl Evaluator<'_> {
+    /// The value of a fixture. Running it is what makes its code reachable.
+    pub(super) fn fixture(&mut self, key: FixtureKey) -> Values {
+        self.memoized(Memo::Fixture(key), |evaluator| {
+            let options = evaluator.cell(Cell::Option(key.name));
+            let mut values = evaluator.provide(&options, key);
+            let Some(level) = key.level else {
+                if &*evaluator.texts[key.name as usize] == "page" {
+                    values.insert(Value::Page);
+                }
+                return values;
+            };
+            let mut declared = Values::default();
+            if !key.overridden || options.is_known() {
+                for definition in evaluator.definitions(level).iter() {
+                    if let Value::Object(object) = definition {
+                        declared.extend(&evaluator.object_member(object, key.name));
+                    }
+                }
+                values.extend(&evaluator.provide(&declared, key));
+            }
+            if !declared.is_known() {
+                for parent in evaluator.cell(Cell::Parents(level)).iter() {
+                    let level = match parent {
+                        Value::Test(_, level) => level,
+                        _ => {
+                            values.insert(Value::Unknown);
+                            None
+                        }
+                    };
+                    values.extend(&evaluator.fixture(FixtureKey {
+                        level,
+                        overridden: false,
+                        ..key
+                    }));
+                }
+            }
+            values
+        })
+    }
+
+    /// The objects passed to `test.extend`.
+    fn definitions(&mut self, test: Site) -> Values {
+        let Expr::Call(callee, arguments) = self.expression(test.0, test.1) else {
+            return Values::default();
+        };
+        let definitions = self.list(test.0, arguments).first();
+        match (self.expression(test.0, callee), definitions) {
+            (Expr::Member(_, name), Some(definitions))
+                if self.facts(test.0).text(name) == "extend" =>
+            {
+                self.eval(test.0, *definitions)
+            }
+            _ => Values::default(),
+        }
+    }
+
+    fn provide(&mut self, definitions: &Values, key: FixtureKey) -> Values {
+        let mut values = Values::default();
+        for definition in definitions.iter() {
+            // `[value, { scope, auto, option }]`
+            let options = match definition {
+                Value::Array(array) => self.fixture_options(array).and(self.tuple_item(array, 0)),
+                _ => None,
+            };
+            let definition = match (definition, options) {
+                (Value::Array(array), Some(value)) => self.eval(array.0, value),
+                _ => Values::one(definition),
+            };
+            for definition in definition.iter() {
+                values.extend(&self.provide_one(definition, key));
+            }
+        }
+        values
+    }
+
+    fn provide_one(&mut self, definition: Value, key: FixtureKey) -> Values {
+        match definition {
+            Value::Function(function, receiver) => {
+                let arguments = Arguments {
+                    given: vec![
+                        Values::one(Value::Fixtures(key.root, Some((key.level, key.name)))),
+                        Values::one(Value::Use(key.level, key.name)),
+                    ],
+                    missing: Value::Unknown,
+                };
+                self.invoke(function, receiver, &arguments);
+                self.cell(Cell::Fixture(key.level, key.name))
+            }
+            Value::Undefined => Values::default(),
+            value => Values::one(value),
+        }
+    }
+
+    /// The options of a `[value, options]` fixture.
+    fn fixture_options(&mut self, array: Site) -> Option<Values> {
+        let options = self.tuple_item(array, 1)?;
+        let options = self.eval(array.0, options);
+        let is_object = |option| matches!(option, Value::Object(_) | Value::Unknown);
+        let is_tuple = options.iter().any(is_object);
+        is_tuple.then_some(options)
+    }
+
+    fn tuple_item(&self, array: Site, index: usize) -> Option<ExprId> {
+        match self.expression(array.0, array.1) {
+            Expr::Array(items) => self.list(array.0, items).get(index).copied(),
+            _ => None,
+        }
+    }
+
+    /// Automatic fixtures run for every test, whatever its callback names.
+    pub(super) fn run_automatic_fixtures(&mut self, test: Site) {
+        let mut tests = vec![test];
+        let mut next = 0;
+        while let Some(&current) = tests.get(next) {
+            next += 1;
+            for definition in self.definitions(current).iter() {
+                if let Value::Object(object) = definition {
+                    for &(key, value) in self.properties(object) {
+                        let Key::Named(name) = key else { continue };
+                        if self.is_automatic(object, value) {
+                            let name = self.text_id(object.0, name);
+                            self.fixture(FixtureKey {
+                                root: Some(test),
+                                level: Some(test),
+                                name,
+                                overridden: false,
+                            });
+                        }
+                    }
+                }
+            }
+            for parent in self.cell(Cell::Parents(current)).iter() {
+                if let Value::Test(_, Some(parent)) = parent {
+                    if !tests.contains(&parent) {
+                        tests.push(parent);
+                    }
+                }
+            }
+        }
+    }
+
+    fn is_automatic(&mut self, object: Site, value: ExprId) -> bool {
+        self.eval(object.0, value).iter().any(|fixture| {
+            let Value::Array(array) = fixture else {
+                return false;
+            };
+            let Some(options) = self.fixture_options(array) else {
+                return false;
+            };
+            let auto = self.intern("auto".into());
+            self.member(&options, auto).iter().any(|value| match value {
+                Value::Undefined => false,
+                Value::Text(text) => self.texts[text as usize] != "false",
+                _ => true,
+            })
+        })
+    }
+}

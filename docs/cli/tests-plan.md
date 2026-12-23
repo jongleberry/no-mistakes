@@ -110,6 +110,12 @@ is declared elsewhere. A method returning `Int` can also run when a SwiftPM
 dependency provides an inherited alias for `Void`. An explicit `Swift.Int`
 return still identifies a value-returning helper.
 
+Playwright plans follow navigation through the page objects, fixtures, helpers and
+route constants a spec uses. A changed page or layout therefore selects the spec
+even when the spec file itself holds no URL. A navigation whose URL is not readable
+is reported when it can be the reason a spec is missing, so an incomplete plan does
+not look complete. See [route-test edges](../graph-edges.md#examples-and-counterexamples).
+
 Playwright planning exits with code 2 when a project depends on a `testDir`
 accessor or a dynamic value that discovery cannot resolve. Even a run-all
 plan needs a directory to assign tests to the right project.

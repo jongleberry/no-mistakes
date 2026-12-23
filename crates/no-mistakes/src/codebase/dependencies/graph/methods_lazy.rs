@@ -15,6 +15,13 @@ impl DepGraph {
         &self.resource_diagnostics
     }
 
+    /// Navigations a Playwright spec reaches but the graph cannot link.
+    pub(crate) fn unread_playwright_navigations(
+        &self,
+    ) -> &[crate::codebase::playwright_hooks::UnreadNavigation] {
+        &self.unread_playwright_navigations
+    }
+
     pub(crate) fn dotnet_solution_errors(
         &self,
     ) -> &[crate::codebase::dotnet::DotnetSolutionDiagnostic] {

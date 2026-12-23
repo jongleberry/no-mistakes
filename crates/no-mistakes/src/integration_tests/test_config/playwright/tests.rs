@@ -349,6 +349,7 @@ fn non_string_direct_compat_fields_attribute_routes_and_selectors_correctly() {
     let scope = PlaywrightGraphScope {
         settings: std::slice::from_ref(&settings),
         unresolved: None,
+        imports: None,
     };
 
     let route_edges = collect_playwright_route_edges_from_snapshot(
@@ -359,7 +360,8 @@ fn non_string_direct_compat_fields_attribute_routes_and_selectors_correctly() {
         (&snapshot, &tsconfig, None),
         scope,
         &interner,
-    );
+    )
+    .edges;
     let selector_edges = collect_playwright_selector_edges_with_graph(
         &root,
         None,

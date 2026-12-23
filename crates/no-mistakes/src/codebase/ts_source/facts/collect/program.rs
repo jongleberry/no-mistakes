@@ -1,6 +1,6 @@
 use super::super::{domain, TsFactContext, TsFactPlan, TsFileFacts};
 use crate::codebase::dependencies::extract::extract_import_facts_with_forwarders;
-use crate::codebase::ts_source::module_facts;
+use crate::codebase::ts_source::{builtin_receivers, module_facts};
 use crate::codebase::ts_symbols::{extract_symbols_from_program, is_pure_reexport_program};
 use std::{path::Path, sync::Arc};
 mod ancestry;
@@ -104,8 +104,6 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     } else {
         Default::default()
     };
-    let builtin_calls =
-        crate::codebase::ts_source::builtin_receivers::collect_for_plan(plan, program);
     let sql_relations = super::super::sql_relations::for_plan(
         plan,
         context,
@@ -114,6 +112,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         source,
         parse_error.as_deref(),
     );
+    let builtin_calls = builtin_receivers::collect_for_plan(plan, program);
     TsFileFacts {
         sql_relations,
         literal_sets: super::super::literal_sets::for_file(context, path, program),
@@ -196,5 +195,6 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         rsc_environment: domain.rsc_environment,
         trpc_procedures: domain.trpc_procedures,
         trpc_calls: domain.trpc_calls,
+        playwright_navigation: domain::collect_playwright_navigation(plan, program, source),
     }
 }

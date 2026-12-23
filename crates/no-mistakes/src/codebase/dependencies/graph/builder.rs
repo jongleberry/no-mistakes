@@ -21,8 +21,7 @@ pub struct DepGraph {
     /// Class ancestry records in deterministic preparation order. Empty unless
     /// the graph was built with [`GraphBuildPlan::extends`].
     class_declarations: Vec<ClassDeclaration>,
-    class_ancestry:
-        std::sync::Arc<crate::codebase::analysis_session::class_ancestry::ClassAncestry>,
+    class_ancestry: std::sync::Arc<crate::codebase::analysis_session::class_ancestry::ClassAncestry>,
     /// Ranges into the sorted `resolved_call_sites` vector, keyed by file.
     /// Per-file membership and scans must use this instead of walking the
     /// whole-repo site list.
@@ -35,6 +34,7 @@ pub struct DepGraph {
     resource_edge_details: ResourceEdgeDetails,
     selector_import_sites: SelectorImportSites,
     resource_diagnostics: Vec<ResourceGraphDiagnostic>,
+    unread_playwright_navigations: Vec<crate::codebase::playwright_hooks::UnreadNavigation>,
     unresolved_playwright_projects:
         Vec<crate::codebase::playwright_hooks::UnresolvedPlaywrightProject>,
     skipped_http_helpers: Vec<(PathBuf, Vec<SkippedHttpHelperCall>)>,

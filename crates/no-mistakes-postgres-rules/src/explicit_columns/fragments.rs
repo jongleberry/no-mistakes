@@ -21,6 +21,8 @@ pub use advisory::{executed_unresolved_star, ExecutedStarContext};
 pub struct FragmentEvaluation {
     pub findings: Vec<RuleFinding>,
     pub advisories: Vec<SqlObligationVerdict>,
+    /// A star the pass could measure only with a table the catalog does not describe.
+    pub needs_table_facts: bool,
 }
 
 pub fn evaluate_file_fragments(
@@ -74,6 +76,7 @@ pub fn evaluate_fragments(
         advise_only: false,
         findings: Vec::new(),
         advisories: Vec::new(),
+        needs_table_facts: false,
     };
     for span in &file.call_spans {
         if let Some(fragments) = file.call_fragments.get(span) {
@@ -93,6 +96,7 @@ pub fn evaluate_fragments(
     FragmentEvaluation {
         findings: scanner.findings,
         advisories: scanner.advisories,
+        needs_table_facts: scanner.needs_table_facts,
     }
 }
 
@@ -106,6 +110,7 @@ struct FileScanner<'a> {
     advise_only: bool,
     findings: Vec<RuleFinding>,
     advisories: Vec<SqlObligationVerdict>,
+    needs_table_facts: bool,
 }
 
 impl FileScanner<'_> {

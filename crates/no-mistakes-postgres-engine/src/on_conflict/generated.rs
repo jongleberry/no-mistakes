@@ -10,20 +10,14 @@ fn declares_no_table(schema: &[SqlSchemaFileFacts]) -> bool {
     schema.iter().all(|file| file.tables.is_empty())
 }
 
-/// Whether `file` has an upsert whose generated arbiter goes unchecked because
-/// `schema` declares no table.
-pub fn unchecked_without_tables(
-    file: &SqlStatementFileFacts,
-    schema: &[SqlSchemaFileFacts],
-) -> bool {
-    declares_no_table(schema)
-        && file
-            .inserts
-            .iter()
-            .chain(&file.dynamic_execute_inserts)
-            .filter(|insert| insert.executed && !insert.guarded_select)
-            .filter_map(|insert| insert.on_conflict.as_ref())
-            .any(|conflict| conflict.action == SqlOnConflictAction::DoUpdate)
+/// Whether `file` has an upsert whose generated arbiter needs table facts.
+pub fn has_updating_upsert(file: &SqlStatementFileFacts) -> bool {
+    file.inserts
+        .iter()
+        .chain(&file.dynamic_execute_inserts)
+        .filter(|insert| insert.executed && !insert.guarded_select)
+        .filter_map(|insert| insert.on_conflict.as_ref())
+        .any(|conflict| conflict.action == SqlOnConflictAction::DoUpdate)
 }
 
 pub(super) fn judge(

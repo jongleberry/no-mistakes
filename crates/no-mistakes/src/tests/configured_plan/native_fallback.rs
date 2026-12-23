@@ -28,6 +28,7 @@ pub(super) struct NativeFallbackScope<'a> {
     pub(super) discovered: &'a DiscoveredTests,
     pub(super) visible_paths: &'a [PathBuf],
     pub(super) allow_full_suite_fallback: bool,
+    pub(super) unknown_users: Option<UnknownUsers<'a>>,
 }
 
 pub(super) struct NativeFallbackSelectionInputs<'a> {
@@ -71,20 +72,13 @@ pub(super) fn native_fallback_selection(
         owners,
     } = inputs;
     let NativeFallbackScope {
-        framework,
-        root,
-        config,
-        discovered,
-        ..
+        framework, root, ..
     } = scope;
     let triggers = untraced_native_changes(
-        framework,
-        root,
-        config,
+        scope,
         [changed_files, deleted_files],
         selected_map,
         extra_traced_changed_files,
-        &discovered.support,
     );
     if triggers.is_empty() {
         return None;
@@ -127,14 +121,19 @@ pub(super) fn native_fallback_selection(
 }
 
 pub(super) fn untraced_native_changes(
-    framework: TestFramework,
-    root: &Path,
-    config: &NoMistakesConfig,
+    scope: NativeFallbackScope<'_>,
     changed_and_deleted: [&[PathBuf]; 2],
     selected_map: &BTreeMap<PathBuf, SelectedTest>,
     extra_traced_changed_files: &HashSet<String>,
-    support: &BTreeSet<PathBuf>,
 ) -> Vec<PathBuf> {
+    let NativeFallbackScope {
+        framework,
+        root,
+        config,
+        discovered,
+        unknown_users,
+        ..
+    } = scope;
     if !super::native_fallback_lang::is_native_framework(framework) {
         return Vec::new();
     }
@@ -152,9 +151,10 @@ pub(super) fn untraced_native_changes(
     let mut triggers = BTreeSet::new();
     for changed in changed_and_deleted.into_iter().flatten() {
         let rel = slash_path(&relative_path(root, changed));
-        if (support.contains(changed)
+        if (discovered.support.contains(changed)
             || is_native_source_or_project_change(framework, root, config, &rel))
-            && !traced_changed_files.contains(&rel)
+            && (!traced_changed_files.contains(&rel)
+                || unknown_users.is_some_and(|unknown| unknown.reached_by(changed)))
         {
             triggers.insert(changed.clone());
         }
@@ -164,9 +164,11 @@ pub(super) fn untraced_native_changes(
 
 mod scope;
 mod targets;
+mod unknown_users;
 use scope::is_native_source_or_project_change;
 pub(super) use scope::native_fallback_tests;
 use targets::{dotnet_fallback_tests, swift_manifest_fallback_tests, tests_with_target_configs};
+pub(super) use unknown_users::UnknownUsers;
 
 pub(super) fn slash_path(path: &str) -> String {
     no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(path))

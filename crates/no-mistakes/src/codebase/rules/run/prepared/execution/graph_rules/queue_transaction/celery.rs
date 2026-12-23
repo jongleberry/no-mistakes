@@ -121,7 +121,7 @@ fn input(
 ) -> Option<(Arc<str>, Arc<ModModule>)> {
     let reason = match sources.read_source_path(path) {
         Ok(source) => {
-            if let Some(module) = sources.python_module(path, &source) {
+            if let Ok(module) = sources.python_module(path, &source) {
                 return Some((source, module));
             }
             "failed to parse Python source".to_owned()

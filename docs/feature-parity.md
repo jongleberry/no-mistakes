@@ -944,8 +944,12 @@ path(prefix + "/users/", views.user_list)
 Pytest plans select whole files. Required test parameters connect to local
 fixtures and the nearest visible `conftest.py` providers within a configured
 Python package. Fixture dependencies resolve from the test's directory, so
-nested overrides also apply to inherited fixtures. Dynamic fixture lookup,
-plugin registration and automatically applied fixtures are outside this analysis.
+nested overrides also apply to inherited fixtures. An automatic fixture applies to
+every test below its `conftest.py`, and a mark can name fixtures too.
+
+A `conftest.py` can also reach tests in ways that name no fixture, such as a hook,
+a plugin or a lookup by a computed name. Its users are then not all known. A
+short list would look complete, so the plan also runs the tests of the package.
 
 A test folder also holds helpers. A `conftest.py`, factory or other file that is
 proven to hold no tests is planned as source, so changing it selects the tests

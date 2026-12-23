@@ -1,0 +1,21 @@
+tests:
+  python:
+    packages:
+      - alias
+      - base
+      - broken
+      - calls
+      - clean
+      - conditional
+      - decorated
+      - effects
+      - hooks
+      - imported
+      - importedauto
+      - lookup
+      - marker
+      - maybe
+      - naming
+      - params
+      - plugins
+      - star

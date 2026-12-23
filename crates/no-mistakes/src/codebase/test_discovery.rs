@@ -7,6 +7,7 @@ mod lang_targets;
 mod ownership;
 pub(crate) use super::testing_analysis::project_patterns;
 mod projects;
+pub(crate) mod python_layout;
 mod python_support;
 mod reserved;
 mod swift_projects;

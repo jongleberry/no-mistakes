@@ -12,6 +12,7 @@ mod roots;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "python_imports_tests.rs"]
 mod tests;
+use crate::codebase::test_discovery::python_layout::PythonLayout;
 use crate::codebase::ts_source::SourceStore;
 use regex::Regex;
 use std::path::{Path, PathBuf};
@@ -25,18 +26,25 @@ pub(crate) fn collect_python_facts(
 ) -> LangFactMap {
     let roots = configured_roots(root, packages);
     let files = files_under(all_files, &roots, "py");
+    let layout = PythonLayout::new(sources);
     let fixtures = dashmap::DashMap::new();
     let mut facts = super::facts::collect_files_parallel(files, |path| {
         let source = sources
             .read_path(path)
             .map_err(|error| sources.record_python_error(path, error.to_string()))
             .ok()?;
-        if let Some(parsed) = super::pytest::extract(path, &source, sources) {
+        if let Some(parsed) = super::pytest::extract(path, &source, sources, &layout) {
             fixtures.insert(path.to_owned(), parsed);
         }
         Some(parse_python_file(root, path, &roots, packages, &source))
     });
-    facts.pytest = fixtures.into_iter().collect();
+    let fixtures = fixtures.into_iter().collect();
+    let super::pytest::Links {
+        providers,
+        unknown_users,
+    } = super::pytest::link(&facts, &fixtures, sources, &layout);
+    facts.pytest = providers;
+    sources.record_unknown_fixture_users(unknown_users);
     roots::resolve(root, all_files, &roots, packages, &mut facts, sources);
     facts
 }

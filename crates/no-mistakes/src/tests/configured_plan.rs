@@ -63,7 +63,7 @@ use lockfile_seeds::{
 };
 use native_fallback::{
     native_dependency_candidates, native_fallback_selection, NativeFallbackScope,
-    NativeFallbackSelectionInputs,
+    NativeFallbackSelectionInputs, UnknownUsers,
 };
 use native_semantic_fallback::{native_semantic_fallback_plan, NativeSemanticFallbackInputs};
 use native_semantic_seeds::native_semantic_seed_candidates;

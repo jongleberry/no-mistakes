@@ -4,23 +4,14 @@
 //! Planning one of them as a test runs a command that collects nothing and
 //! hides the tests that use it.
 
+use super::python_layout::{is_python_test_name, PythonLayout};
 use crate::codebase::ts_source::SourceStore;
-use crate::fx::FxHashSet;
 use rayon::prelude::*;
 use ruff_python_ast::statement_visitor::{walk_stmt, StatementVisitor};
-use ruff_python_ast::{Expr, Stmt, StmtClassDef, StmtFunctionDef, StmtImportFrom};
+use ruff_python_ast::{Expr, ModModule, Stmt, StmtClassDef, StmtFunctionDef, StmtImportFrom};
 use std::collections::BTreeSet;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
-use std::sync::LazyLock;
-
-const PYTEST_CONFIGS: [&str; 5] = [
-    "pytest.ini",
-    ".pytest.ini",
-    "pyproject.toml",
-    "tox.ini",
-    "setup.cfg",
-];
 
 /// The files of `tests` that are proven to hold no tests.
 ///
@@ -29,48 +20,28 @@ const PYTEST_CONFIGS: [&str; 5] = [
 /// pytest configuration above it renames tests, and no statement can define one.
 #[doc(hidden)]
 pub fn python_support_files(sources: &SourceStore, tests: &[PathBuf]) -> BTreeSet<PathBuf> {
-    let paths = sources.inventory().as_paths();
-    // Names that an absolute import can find in this repository.
-    let first_party = LazyLock::new(|| {
-        let parts = paths.iter().flat_map(|path| path.iter());
-        parts
-            .chain(paths.iter().filter_map(|path| path.file_stem()))
-            .collect::<FxHashSet<&OsStr>>()
-    });
-    // A mention in a comment counts too, which only keeps a file a test.
-    let renamed = LazyLock::new(|| {
-        let configs = paths.iter().filter(|path| {
-            let name = path.file_name().and_then(OsStr::to_str);
-            name.is_some_and(|name| PYTEST_CONFIGS.contains(&name))
-                && sources.read_path(path).is_ok_and(|text| {
-                    text.contains("python_functions") || text.contains("python_classes")
-                })
-        });
-        configs.filter_map(|path| path.parent()).collect::<Vec<_>>()
-    });
+    let layout = PythonLayout::new(sources);
     let is_support = |path: &Path| {
         let name = path.file_name().and_then(OsStr::to_str).unwrap_or_default();
-        if name == "conftest.py" {
-            return true;
-        }
-        if name.starts_with("test_") || name.ends_with("_test.py") || name == "tests.py" {
-            return false;
-        }
-        let module = sources
-            .read_path(path)
-            .ok()
-            .and_then(|source| sources.python_module(path, &source));
-        module.is_some_and(|module| {
-            let mut evidence = TestEvidence {
-                is_first_party: &|name| first_party.contains(OsStr::new(name)),
-                found: false,
-            };
-            evidence.visit_body(&module.body);
-            !evidence.found && !renamed.iter().any(|dir| path.starts_with(dir))
-        })
+        name == "conftest.py"
+            || !is_python_test_name(name)
+                && sources.read_path(path).is_ok_and(|source| {
+                    let module = sources.python_module(path, &source);
+                    module.is_ok_and(|module| !layout.may_hold_tests(path, &module))
+                })
     };
     let support = tests.par_iter().filter(|path| is_support(path));
     support.cloned().collect()
+}
+
+/// Whether a statement of `module` can define, inherit or bind a test.
+pub(super) fn may_define_tests(module: &ModModule, is_first_party: &dyn Fn(&str) -> bool) -> bool {
+    let mut evidence = TestEvidence {
+        is_first_party,
+        found: false,
+    };
+    evidence.visit_body(&module.body);
+    evidence.found
 }
 
 struct TestEvidence<'s> {

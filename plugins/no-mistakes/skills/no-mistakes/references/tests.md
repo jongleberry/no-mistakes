@@ -711,13 +711,27 @@ Set `tests.python.packages` to the package roots that own the tests and
 their `conftest.py` files. Run `no-mistakes tests plan python --root .
 --changed-file studio/conftest.py --format json` to inspect consumers.
 Required parameters follow local and ancestor fixtures, including literal
-`name=` aliases. Check `warnings` for `python-fixture-unanalyzable` and fix
+`name=` aliases. `autouse=True` applies to every test below the `conftest.py`.
+`pytest.mark.usefixtures("db")` counts on a function, on a class and in
+`pytestmark`. Check `warnings` for `python-fixture-unanalyzable` and fix
 the indicated read or syntax error before relying on the selection.
 
 A `conftest.py` or helper without tests is never a planned command. When nothing
-traced uses it, for example because it only has `autouse` fixtures, the plan
-falls back to the tests of its package. Name a helper that generates tests at
-run time `test_*.py`, so it is always planned.
+traced uses it, the plan falls back to the tests of its package. Name a helper
+that generates tests at run time `test_*.py`, so it is always planned.
+
+The plan also falls back when the changed file is, or is imported by, a
+`conftest.py` whose users are not all known (`fallback_triggered` is `true`).
+To get a narrower plan, change what hides them:
+
+- in the `conftest.py`: a `pytest_*` hook, `pytest_plugins`, a statement or call
+  that runs at import time, a fixture under `if`, or an unknown decorator such as
+  `pytest_asyncio.fixture`. Move them to a `conftest.py` of their own folder.
+- a fixture imported into it: define it there instead.
+- a fixture name that is not a string literal, in `usefixtures`,
+  `getfixturevalue`, `name=` or `autouse=`: write the literal.
+- `usefixtures` kept in a variable or in `pytest.param`, or a base class whose
+  tests take fixtures: put the mark or the parameters on the tests.
 
 ### Python import roots
 

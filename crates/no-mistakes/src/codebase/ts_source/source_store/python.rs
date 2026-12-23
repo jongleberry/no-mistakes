@@ -1,10 +1,20 @@
 use super::{once_lock_slot, SourceStore};
 use dashmap::DashMap;
 use ruff_python_ast::ModModule;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
-pub(super) type Slots = DashMap<PathBuf, Arc<OnceLock<Option<Arc<ModModule>>>>>;
+pub(super) type Slots = DashMap<PathBuf, Arc<OnceLock<Result<Arc<ModModule>, String>>>>;
+
+/// What the Python analysis could not prove, for reports with a warnings field.
+#[derive(Default)]
+pub(super) struct Diagnostics {
+    errors: OnceLock<DashMap<PathBuf, String>>,
+    import_gaps: OnceLock<Vec<(PathBuf, String)>>,
+    unknown_fixture_users: OnceLock<BTreeSet<PathBuf>>,
+    in_report: OnceLock<()>,
+}
 
 impl SourceStore {
     pub(crate) fn python_dynamo(
@@ -13,39 +23,82 @@ impl SourceStore {
         rel: &str,
         source: &str,
     ) -> no_mistakes_dynamodb_engine::facts::DynamoFileFacts {
-        let module = self.python_module(path, source);
+        let module = self.python_module(path, source).ok();
         no_mistakes_dynamodb_engine::python::extract(rel, source, module.as_deref())
+    }
+
+    pub(crate) fn record_python_error(&self, path: &Path, message: String) {
+        let errors = self.python_diagnostics.errors.get_or_init(DashMap::new);
+        errors.insert(path.to_owned(), message);
+    }
+
+    #[doc(hidden)]
+    pub fn python_fixture_errors(&self) -> BTreeMap<PathBuf, String> {
+        let errors = self.python_diagnostics.errors.get().into_iter();
+        errors
+            .flat_map(|errors| errors.iter())
+            .map(|entry| (entry.key().clone(), entry.value().clone()))
+            .collect()
+    }
+
+    /// The caller returns [`Self::python_import_gaps`] itself, so they are not
+    /// printed as well.
+    #[doc(hidden)]
+    pub fn report_python_import_gaps(&self) {
+        self.python_diagnostics.in_report.get_or_init(|| ());
     }
 
     /// Imports of first-party modules that no edge represents, with the first
     /// importer of each. Queries without a warnings field get them on stderr.
     pub(crate) fn record_python_import_gaps(&self, root: &Path, gaps: Vec<(PathBuf, String)>) {
-        let entries: Vec<_> = gaps
-            .iter()
-            .map(|(file, message)| {
-                let file = super::super::relative_slash_path(root, file);
-                serde_json::json!({ "file": file, "message": message })
-            })
-            .collect();
-        eprintln!(
-            "{}",
-            serde_json::json!({
-                "level": "warning", "kind": "python-import-unresolved", "imports": entries
-            })
-        );
-        let _ = self.python_import_gaps.set(gaps);
+        if self.python_diagnostics.in_report.get().is_none() {
+            let entries: Vec<_> = gaps
+                .iter()
+                .map(|(file, message)| {
+                    let file = super::super::relative_slash_path(root, file);
+                    serde_json::json!({ "file": file, "message": message })
+                })
+                .collect();
+            eprintln!(
+                "{}",
+                serde_json::json!({
+                    "level": "warning", "kind": "python-import-unresolved", "imports": entries
+                })
+            );
+        }
+        let _ = self.python_diagnostics.import_gaps.set(gaps);
     }
 
     #[doc(hidden)]
     pub fn python_import_gaps(&self) -> &[(PathBuf, String)] {
-        self.python_import_gaps.get().map_or(&[], Vec::as_slice)
+        let gaps = self.python_diagnostics.import_gaps.get();
+        gaps.map_or(&[], Vec::as_slice)
     }
 
-    pub(crate) fn python_module(&self, path: &Path, source: &str) -> Option<Arc<ModModule>> {
-        let slot = once_lock_slot(self.python.get_or_init(DashMap::new), path.to_path_buf());
-        slot.get_or_init(|| {
-            no_mistakes_dynamodb_engine::python::syntax::parse(source).map(Arc::new)
-        })
-        .clone()
+    pub(crate) fn record_unknown_fixture_users(&self, providers: BTreeSet<PathBuf>) {
+        let _ = self.python_diagnostics.unknown_fixture_users.set(providers);
     }
+
+    /// Files whose pytest fixtures or hooks can reach tests that no edge shows.
+    #[doc(hidden)]
+    pub fn unknown_fixture_users(&self) -> Option<&BTreeSet<PathBuf>> {
+        self.python_diagnostics.unknown_fixture_users.get()
+    }
+
+    pub(crate) fn python_module(
+        &self,
+        path: &Path,
+        source: &str,
+    ) -> Result<Arc<ModModule>, String> {
+        let slot = once_lock_slot(self.python.get_or_init(DashMap::new), path.to_path_buf());
+        slot.get_or_init(|| parse_python(source).map(Arc::new))
+            .clone()
+    }
+}
+
+/// Parses without keeping the tree, for files that only one consumer reads.
+pub(crate) fn parse_python(source: &str) -> Result<ModModule, String> {
+    ruff_python_parser::parse_module(source)
+        .map(ruff_python_parser::Parsed::into_syntax)
+        .map_err(|error| error.to_string())
 }

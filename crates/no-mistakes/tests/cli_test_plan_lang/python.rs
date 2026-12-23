@@ -63,6 +63,8 @@ fn changed_python_helpers_select_the_tests_that_use_them() {
     for (changed, expected) in [
         ("tests/conftest.py", &["tests/test_orders.py"][..]),
         ("tests/api/conftest.py", &["tests/api/test_api.py"]),
+        // An automatic fixture.
+        ("tests/hooks/conftest.py", &["tests/hooks/test_clock.py"]),
         (
             "tests/factories.py",
             &[
@@ -84,7 +86,7 @@ fn changed_python_helpers_select_the_tests_that_use_them() {
         ("tests/scenarios.py", &["tests/scenarios.py"]),
         ("tests/data.py", &["tests/test_data.py"]),
         // Nothing is proven about a file that does not parse.
-        ("tests/broken.py", &["tests/broken.py"]),
+        ("legacy/tests/broken.py", &["legacy/tests/broken.py"]),
     ] {
         assert_traced(&root, DEFAULT, changed, expected);
     }
@@ -109,11 +111,7 @@ fn python_files_that_may_hold_tests_are_still_planned() {
 #[test]
 fn untraced_python_helpers_fall_back_to_the_package_tests() {
     let root = fixture("python-test-helpers");
-    for changed in [
-        "tests/hooks/conftest.py",
-        "shop/tests/seeds.py",
-        "tests/__init__.py",
-    ] {
+    for changed in ["shop/tests/seeds.py", "tests/__init__.py"] {
         let plan = plan(&root, DEFAULT, changed, &[]);
         assert_eq!(plan["fallback_triggered"], true, "{changed}");
         let files = selected(&plan);
@@ -272,6 +270,16 @@ fn unproven_python_imports_are_reported_instead_of_guessed() {
         paths(&partial, DEFAULT, "dependents", "services/worker/app/db.py"),
         ["services/worker/tests/test_worker_db.py"]
     );
+
+    // Only a command without a `warnings` field prints them.
+    let copy = crate::saved_fixture::materialize_path(&root);
+    let at = copy.path().to_str().unwrap();
+    let printed = |args: &[&str]| {
+        let output = run(&[args, &["--root", at]].concat());
+        String::from_utf8_lossy(&output.stderr).contains("python-import-unresolved")
+    };
+    assert!(printed(&["dependents", changed]));
+    assert!(!printed(&["tests", "plan", "python", "--changed-file", changed]));
 
     // The advice works.
     let test = "services/api/tests/test_db.py";

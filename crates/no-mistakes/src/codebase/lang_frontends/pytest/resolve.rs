@@ -1,44 +1,128 @@
-use super::{LangFactMap, LangFileFacts, Scope};
-use std::collections::BTreeSet;
-use std::path::PathBuf;
+use super::{Fixtures, Kind, LangFactMap, LangFileFacts, Scope};
+use crate::codebase::test_discovery::python_layout::{is_python_test_name, PythonLayout};
+use crate::codebase::ts_source::SourceStore;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+
+pub(in crate::codebase::lang_frontends) struct Links {
+    /// The files whose fixtures each test file uses.
+    pub(in crate::codebase::lang_frontends) providers: BTreeMap<PathBuf, BTreeSet<PathBuf>>,
+    /// The files that can reach tests which `providers` does not show.
+    pub(in crate::codebase::lang_frontends) unknown_users: BTreeSet<PathBuf>,
+}
+
+type Files = BTreeMap<PathBuf, Fixtures>;
+type Scopes<'a> = Vec<(&'a PathBuf, &'a Fixtures, &'a Scope)>;
+
+/// Connects each test file to its fixtures, and lists the files whose users
+/// this cannot tell.
+pub(in crate::codebase::lang_frontends) fn link(
+    facts: &LangFactMap,
+    files: &Files,
+    sources: &SourceStore,
+    layout: &PythonLayout<'_>,
+) -> Links {
+    let mut loose = BTreeSet::new();
+    let mut providers = BTreeMap::new();
+    for (path, local) in files.iter().filter(|(_, file)| file.kind != Kind::Outside) {
+        if let Some(file) = facts.files.get(path) {
+            let targets = file_providers(file, local, facts, files, &mut loose);
+            providers.insert(path.clone(), targets);
+        }
+    }
+    let any = files.values().any(|file| file.any)
+        || !files.is_empty() && layout.uses_fixtures_everywhere();
+    let named = named_fixtures(files, loose);
+    let automatic = automatic_elsewhere(files);
+    let is_unknown = |path: &Path, file: &Fixtures| match file.kind {
+        Kind::Conftest => {
+            any || file.open
+                || file
+                    .module
+                    .definitions
+                    .keys()
+                    .any(|name| named.contains(name))
+                || file.imported.iter().any(|(local, original)| {
+                    named.contains(local)
+                        || named.contains(original)
+                        || automatic.contains(original.as_str())
+                })
+        }
+        Kind::Test(_) if is_test_file(path) => false,
+        // A plugin or a shared module: its importers decide who uses it.
+        _ => !file.module.definitions.is_empty(),
+    };
+    let unknown = files.iter().filter(|(path, file)| is_unknown(path, file));
+    // Whatever an unread file asks for comes from a `conftest.py` above it.
+    let above_unread = sources
+        .python_fixture_errors()
+        .into_keys()
+        .flat_map(|path| {
+            let dirs = path.ancestors().skip(1);
+            dirs.map(|dir| dir.join("conftest.py")).collect::<Vec<_>>()
+        });
+    Links {
+        providers,
+        unknown_users: unknown
+            .map(|(path, _)| path.clone())
+            .chain(above_unread)
+            .collect(),
+    }
+}
 
 // Resolve dependencies from the requesting test's perspective, including
 // overrides of dependencies used by an inherited fixture.
-pub(crate) fn providers(test: &LangFileFacts, facts: &LangFactMap) -> BTreeSet<PathBuf> {
+fn file_providers(
+    test: &LangFileFacts,
+    local: &Fixtures,
+    facts: &LangFactMap,
+    files: &Files,
+    loose: &mut BTreeSet<String>,
+) -> BTreeSet<PathBuf> {
     let mut targets = BTreeSet::new();
-    let Some(local) = facts.pytest.get(&test.path) else {
-        return targets;
-    };
-    let mut scopes = vec![(&test.path, &local.module)];
+    let mut scopes = vec![(&test.path, local, &local.module)];
     for dir in test.path.ancestors().skip(1) {
         let path = dir.join("conftest.py");
         if let Some((file, provider)) = facts
             .files
             .get(&path)
             .filter(|file| file.package == test.package)
-            .zip(facts.pytest.get(&path))
+            .zip(files.get(&path))
         {
-            scopes.push((&file.path, &provider.module));
+            scopes.push((&file.path, provider, &provider.module));
         }
     }
-    resolve(&scopes, &mut targets);
+    resolve(&scopes, &mut targets, loose);
     for class in &local.classes {
-        scopes.insert(0, (&test.path, class));
-        resolve(&scopes, &mut targets);
+        scopes.insert(0, (&test.path, local, class));
+        resolve(&scopes, &mut targets, loose);
         scopes.remove(0);
     }
     targets
 }
 
-fn resolve(scopes: &[(&PathBuf, &Scope)], targets: &mut BTreeSet<PathBuf>) {
-    let mut pending: Vec<_> = scopes[0].1.requests.iter().map(|name| (name, 0)).collect();
+fn resolve(scopes: &Scopes<'_>, targets: &mut BTreeSet<PathBuf>, loose: &mut BTreeSet<String>) {
+    let (_, local, requesting) = scopes[0];
+    let mut pending: Vec<_> = requesting.requests.iter().map(|name| (name, 0)).collect();
+    if local.kind == Kind::Test(true) {
+        // The nearest override runs, but the outer `autouse` is what applies it.
+        for (path, _, scope) in scopes
+            .iter()
+            .filter(|(_, _, scope)| !scope.autouse.is_empty())
+        {
+            targets.insert((*path).clone());
+            pending.extend(scope.autouse.iter().map(|name| (name, 0)));
+        }
+    }
     let mut seen = BTreeSet::new();
     while let Some((name, start)) = pending.pop() {
         if !seen.insert((name, start)) {
             continue;
         }
-        for (index, &(path, scope)) in scopes.iter().enumerate().skip(start) {
+        for (index, &(path, file, scope)) in scopes.iter().enumerate().skip(start) {
             let Some(args) = scope.definitions.get(name) else {
+                // An imported fixture: its own file says what it uses.
+                loose.extend(file.imported.get(name).cloned());
                 continue;
             };
             targets.insert(path.clone());
@@ -50,4 +134,49 @@ fn resolve(scopes: &[(&PathBuf, &Scope)], targets: &mut BTreeSet<PathBuf>) {
             break;
         }
     }
+}
+
+/// Every fixture name that a test of unknown location can use, directly or
+/// through another fixture.
+fn named_fixtures(files: &Files, loose: BTreeSet<String>) -> BTreeSet<String> {
+    let mut definitions: BTreeMap<&str, Vec<&[String]>> = BTreeMap::new();
+    let mut pending: Vec<String> = loose.into_iter().collect();
+    for (path, file) in files {
+        for scope in file.classes.iter().chain([&file.module]) {
+            for (name, args) in &scope.definitions {
+                definitions.entry(name).or_default().push(args);
+                if file.kind != Kind::Conftest && !is_test_file(path) {
+                    pending.extend(args.iter().cloned());
+                }
+            }
+            if file.kind == Kind::Outside {
+                pending.extend(scope.requests.iter().cloned());
+            }
+        }
+        pending.extend(file.loose.iter().cloned());
+    }
+    let mut named = BTreeSet::new();
+    while let Some(name) = pending.pop() {
+        if named.contains(&name) {
+            continue;
+        }
+        let args = definitions.get(name.as_str()).into_iter().flatten();
+        pending.extend(args.flat_map(|args| args.iter().cloned()));
+        named.insert(name);
+    }
+    named
+}
+
+/// Automatic fixtures that a `conftest.py` can import.
+fn automatic_elsewhere(files: &Files) -> BTreeSet<&str> {
+    let elsewhere = files.values().filter(|file| file.kind != Kind::Conftest);
+    elsewhere
+        .flat_map(|file| &file.module.autouse)
+        .map(String::as_str)
+        .collect()
+}
+
+fn is_test_file(path: &Path) -> bool {
+    let name = path.file_name().and_then(|name| name.to_str());
+    name.is_some_and(is_python_test_name)
 }

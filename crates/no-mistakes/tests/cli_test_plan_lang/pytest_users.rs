@@ -1,0 +1,145 @@
+//! Plans for a changed `conftest.py`, and for a file it imports.
+
+use super::{fixture, plan, selected_files};
+use std::path::{Path, PathBuf};
+
+fn layout(name: &str) -> PathBuf {
+    fixture("python-fixture-users").join(name)
+}
+
+fn assert_traced(root: &Path, changed: &str, expected: &[&str]) {
+    let plan = plan("python", root, changed);
+    assert_eq!(selected_files(&plan), expected, "{changed}");
+    assert_eq!(plan["fallback_triggered"], false, "{changed}");
+    assert_eq!(plan["warnings"], serde_json::json!([]), "{changed}");
+}
+
+fn assert_falls_back(root: &Path, changed: &str, expected: &[&str]) {
+    let plan = plan("python", root, changed);
+    assert_eq!(plan["fallback_triggered"], true, "{changed}");
+    assert_eq!(selected_files(&plan), expected, "{changed}");
+}
+
+#[test]
+fn a_file_behind_a_conftest_selects_every_kind_of_user() {
+    let root = layout("shop");
+    let users = [
+        "tests/test_mode.py",
+        "tests/test_orders.py",
+        "tests/test_uses.py",
+    ];
+    assert_traced(&root, "src/shop/db.py", &users);
+    assert_traced(&root, "tests/conftest.py", &users);
+    assert_traced(&root, "src/shop/prices.py", &["unit/test_prices.py"]);
+}
+
+#[test]
+fn a_root_conftest_selects_every_kind_of_user_in_its_package() {
+    assert_traced(
+        &layout("root"),
+        "conftest.py",
+        &[
+            "tests/test_mode.py",
+            "tests/test_user.py",
+            "tests/test_uses.py",
+        ],
+    );
+}
+
+#[test]
+fn every_place_of_a_usefixtures_mark_is_followed() {
+    assert_traced(
+        &layout("forms"),
+        "marks/conftest.py",
+        &[
+            "marks/test_class.py",
+            "marks/test_class_mark.py",
+            "marks/test_function.py",
+            "marks/test_method.py",
+            "marks/test_module_mark.py",
+            "marks/test_module_marks.py",
+            "marks/test_unittest.py",
+        ],
+    );
+}
+
+#[test]
+fn automatic_fixtures_apply_below_their_definition() {
+    let root = layout("forms");
+    let nested = "automatic/nested/test_nested.py";
+    assert_traced(
+        &root,
+        "automatic/conftest.py",
+        &[nested, "automatic/test_plain.py"],
+    );
+    // Only the automatic fixture asks for `zone`, which this file overrides.
+    assert_traced(&root, "automatic/nested/conftest.py", &[nested]);
+    assert_traced(
+        &root,
+        "local/conftest.py",
+        &["local/test_class.py", "local/test_module.py"],
+    );
+}
+
+#[test]
+fn a_conftest_with_unknown_users_falls_back_to_its_package() {
+    let root = layout("unknown");
+    for package in [
+        "alias",
+        "base",
+        "broken",
+        "calls",
+        "conditional",
+        "decorated",
+        "effects",
+        "hooks",
+        "imported",
+        "importedauto",
+        "lookup",
+        "marker",
+        "maybe",
+        "naming",
+        "params",
+        "plugins",
+        "star",
+    ] {
+        let tests = ["test_other.py", "test_param.py"].map(|name| format!("{package}/{name}"));
+        let changed = format!("{package}/conftest.py");
+        assert_falls_back(&root, &changed, &[&tests[0], &tests[1]]);
+    }
+    // The names above are not used here, and `broken` lies in another folder.
+    let clean = plan("python", &root, "clean/conftest.py");
+    assert_eq!(selected_files(&clean), ["clean/test_param.py"]);
+    assert_eq!(clean["fallback_triggered"], false);
+}
+
+/// The changed file reaches one test directly. That does not prove the tests
+/// behind the `conftest.py` or the plugin that also imports it.
+#[test]
+fn a_file_behind_unknown_users_falls_back_although_a_test_is_traced() {
+    let root = layout("unknown");
+    for (changed, package) in [
+        ("calls/app.py", "calls"),
+        ("plugins/ledger.py", "plugins"),
+        ("imported/shared.py", "imported"),
+    ] {
+        let tests = ["test_other.py", "test_param.py"].map(|name| format!("{package}/{name}"));
+        assert_falls_back(&root, changed, &[&tests[0], &tests[1]]);
+    }
+}
+
+#[test]
+fn a_use_of_any_fixture_leaves_no_conftest_traced() {
+    for name in ["any-config", "any-factory", "any-lookup", "any-mark"] {
+        assert_falls_back(
+            &layout(name),
+            "conftest.py",
+            &["test_other.py", "test_param.py"],
+        );
+    }
+    assert_falls_back(
+        &layout("renamed"),
+        "tests/conftest.py",
+        &["tests/test_other.py", "tests/test_param.py"],
+    );
+}

@@ -45,7 +45,8 @@ pub(crate) struct KotlinSymbols {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct LangFactMap {
-    pub pytest: BTreeMap<PathBuf, super::pytest::Fixtures>,
+    /// The files whose pytest fixtures each test file uses.
+    pub pytest: BTreeMap<PathBuf, BTreeSet<PathBuf>>,
     pub files: BTreeMap<PathBuf, LangFileFacts>,
     pub declarations: HashMap<String, BTreeSet<PathBuf>>,
     pub files_by_module: HashMap<String, BTreeSet<PathBuf>>,

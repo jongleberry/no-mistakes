@@ -1,0 +1,150 @@
+//! Reads the fixtures of one parsed file and the tests that ask for them.
+
+use super::loose::Loose;
+use super::names::Names;
+use super::{Fixtures, Kind, Scope};
+use ruff_python_ast::visitor::Visitor;
+use ruff_python_ast::{Decorator, Expr, ModModule, Stmt, StmtClassDef, StmtFunctionDef};
+use std::collections::BTreeSet;
+
+pub(super) struct Reader {
+    pub(super) names: Names,
+    /// Offsets of the function names and mark ends whose tests are known.
+    known: BTreeSet<u32>,
+    pub(super) facts: Fixtures,
+}
+
+impl Reader {
+    pub(super) fn read(module: &ModModule, kind: Kind, renamed: bool) -> Fixtures {
+        let mut reader = Self {
+            names: Names::read(&module.body),
+            known: BTreeSet::new(),
+            facts: Fixtures {
+                kind,
+                ..Default::default()
+            },
+        };
+        let mut scope = Scope::default();
+        for stmt in &module.body {
+            match (kind, stmt) {
+                (Kind::Conftest, _) => reader.provider(stmt, false, &mut scope),
+                (_, Stmt::ClassDef(class)) if is_test_class(class) => reader.class(class),
+                _ => reader.member(stmt, false, &mut scope),
+            }
+        }
+        let Self {
+            names,
+            known,
+            mut facts,
+        } = reader;
+        facts.module = scope;
+        facts.open |= names.star;
+        Loose {
+            names: &names,
+            renamed: renamed && kind != Kind::Conftest,
+            known: &known,
+            facts: &mut facts,
+        }
+        .visit_body(&module.body);
+        facts.imported = names.imported;
+        facts
+    }
+
+    fn class(&mut self, class: &StmtClassDef) {
+        let mut scope = Scope::default();
+        self.marks(expressions(&class.decorator_list), &mut scope);
+        for stmt in &class.body {
+            self.member(stmt, true, &mut scope);
+        }
+        self.facts.classes.push(scope);
+    }
+
+    /// Reads a function or a `pytestmark` of a test module or class.
+    fn member(&mut self, stmt: &Stmt, method: bool, scope: &mut Scope) {
+        let (target, value) = match stmt {
+            Stmt::FunctionDef(function) => {
+                self.function(function, method, scope);
+                if function.name.starts_with("test") && self.names.declared(function).is_none() {
+                    self.known.insert(function.name.range.start().to_u32());
+                    scope.requests.extend(required(function, method));
+                    self.marks(expressions(&function.decorator_list), scope);
+                }
+                return;
+            }
+            Stmt::Assign(assign) => (assign.targets.first(), Some(&*assign.value)),
+            Stmt::AnnAssign(assign) => (Some(&*assign.target), assign.value.as_deref()),
+            _ => return,
+        };
+        if matches!(target, Some(Expr::Name(name)) if name.id.as_str() == "pytestmark") {
+            match value {
+                Some(Expr::List(marks)) => self.marks(marks.elts.iter(), scope),
+                Some(Expr::Tuple(marks)) => self.marks(marks.elts.iter(), scope),
+                value => self.marks(value.into_iter(), scope),
+            }
+        }
+    }
+
+    /// Records a `@pytest.fixture` with its literal options.
+    pub(super) fn function(&mut self, function: &StmtFunctionDef, method: bool, scope: &mut Scope) {
+        let Some(declared) = self.names.declared(function) else {
+            return;
+        };
+        let Some(name) = declared.name else {
+            scope.dynamic_name = true;
+            return;
+        };
+        match declared.autouse {
+            Some(true) => {
+                scope.autouse.insert(name.clone());
+            }
+            Some(false) => {}
+            // Any test below can use it.
+            None => {
+                self.facts.loose.insert(name.clone());
+            }
+        }
+        self.known.insert(function.name.range.start().to_u32());
+        scope.definitions.insert(name, required(function, method));
+    }
+
+    /// Records the fixtures that `usefixtures` marks name for `scope`.
+    fn marks<'e>(&mut self, marks: impl Iterator<Item = &'e Expr>, scope: &mut Scope) {
+        for call in marks.filter_map(|mark| self.names.usefixtures(mark)) {
+            let names = call.arguments.args.iter().map(|name| match name {
+                Expr::StringLiteral(name) => Some(name.value.to_str().to_owned()),
+                _ => None,
+            });
+            if let Some(names) = names.collect::<Option<Vec<_>>>() {
+                scope.requests.extend(names);
+                self.known.insert(call.arguments.range.end().to_u32());
+            }
+        }
+    }
+}
+
+fn expressions(decorators: &[Decorator]) -> impl Iterator<Item = &Expr> {
+    decorators.iter().map(|decorator| &decorator.expression)
+}
+
+/// pytest collects `Test*` classes, and `unittest` cases of any name.
+fn is_test_class(class: &StmtClassDef) -> bool {
+    class.name.starts_with("Test")
+        || class.bases().iter().any(|base| match base {
+            Expr::Name(name) => name.id.ends_with("TestCase"),
+            Expr::Attribute(attribute) => attribute.attr.ends_with("TestCase"),
+            _ => false,
+        })
+}
+
+/// Parameters without a default, which pytest fills from fixtures.
+pub(super) fn required(function: &StmtFunctionDef, method: bool) -> Vec<String> {
+    let params = &function.parameters;
+    params
+        .args
+        .iter()
+        .skip(usize::from(method))
+        .chain(&params.kwonlyargs)
+        .filter(|param| param.default.is_none())
+        .map(|param| param.parameter.name.to_string())
+        .collect()
+}

@@ -181,7 +181,7 @@ pub(super) fn generate_configured_plan_with_prepared(
         changed_files,
         deleted_files,
         discovered_tests,
-        graph,
+        graph, sources: prepared.source_store(),
         cargo_view: cargo_view.as_ref(),
         native_dependency_candidates,
         native_semantic_seeds,

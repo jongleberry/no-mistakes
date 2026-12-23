@@ -16,6 +16,7 @@ pub(in crate::tests::configured_plan) fn native_fallback_tests(
         discovered,
         visible_paths,
         allow_full_suite_fallback,
+        ..
     } = scope;
     let scoped = match framework {
         TestFramework::Swift => {

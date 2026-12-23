@@ -33,7 +33,7 @@ pub(super) mod native_bases;
 pub(crate) mod native_syntax_gaps;
 mod partition;
 mod php;
-pub(crate) mod pytest;
+mod pytest;
 mod python;
 mod ruby;
 mod rustlang;

@@ -1,0 +1,40 @@
+on: push
+env:
+  REGISTRY_KEY: ${{ secrets.REGISTRY_KEY }}
+  NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      NPM_TOKEN: placeholder
+      NPM_TOKEN_FILE: /run/secrets/npm
+      VERSION: ${{ github.sha }}
+    steps:
+      - run: docker build --build-arg TOKEN=$NPM_TOKEN .
+      - run: docker build --build-arg TOKEN=${{ env.NPM_TOKEN }} .
+      - run: docker build --build-arg TOKEN='$REGISTRY_KEY' .
+      - run: docker build --build-arg TOKEN=\$REGISTRY_KEY .
+      - run: docker build --build-arg FILE=$NPM_TOKEN_FILE .
+      - run: docker build --build-arg VERSION=$VERSION --build-arg SHA=${{ env.VERSION }} .
+      - run: docker build --build-arg LENGTH=${#REGISTRY_KEY} --build-arg SET=${REGISTRY_KEY:+yes} .
+      - env:
+          REGISTRY_KEY: public
+        run: docker build --build-arg TOKEN=$REGISTRY_KEY .
+      - run: |
+          REGISTRY_KEY=public
+          docker build --build-arg TOKEN=$REGISTRY_KEY .
+      - env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          export NPM_TOKEN=dummy
+          docker build --build-arg TOKEN=$NPM_TOKEN .
+      - env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: docker build --secret id=NPM_TOKEN,env=NPM_TOKEN --build-arg NODE_ENV=$NODE_ENV .
+      - uses: docker/build-push-action@v6
+        with:
+          build-args: |
+            TOKEN=${{ env.NPM_TOKEN }}
+            LITERAL=$REGISTRY_KEY
+      - run: bash scripts/from-here.sh
+      - run: bash "$RUNNER_TEMP/push.sh"

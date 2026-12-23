@@ -28,14 +28,28 @@ When enabled, `docker-build-secrets` scans:
    declare any variable listed in `options.secretNames`. `RUN
    --mount=type=secret,...` mounts are not reported.
 
+A value can also reach a build argument through a variable:
+`--build-arg TOKEN=$NAME`, `${NAME}`, or `${{ env.NAME }}` (the last one in
+`build-args:` too). `NAME` holds a secret when the step, job, or workflow
+`env:` (in that order of precedence) binds it to a secret expression, or when
+it is listed in `secretNames` and no `env:` binds it to a literal. In the same
+script, an assignment from a secret carries it to the new name, and a literal
+assignment on the way to the command clears it. `'$NAME'`, `\$NAME`,
+`${#NAME}`, `${NAME:+word}`, and the output of `$(...)` pass no value of
+`NAME`. Writes to `$GITHUB_ENV` in other steps are not followed, so bind the
+value in `env:` for the rule to see it under an unlisted name.
+
 A workflow that sets `folder=kit` and then runs `cd "$folder" && sh pack.sh`
 can expose a secret in `kit/pack.sh`. The rule follows a single literal
 assignment in straight-line shell code, and in an invoked script reached by a
 known path it follows a static script-relative folder derived from
 `BASH_SOURCE` or `$0` with `dirname`, `cd`, and `pwd` (when `cd` cannot fail
-without stopping the command substitution or script). A directory supplied by an unknown
+without stopping the command substitution or script). The same applies to a
+script named directly, such as `bash "$here/push.sh"`, when `here` is assigned
+once at the top level of the script. A directory supplied by an unknown
 variable, an argument, another command's output, a conditional assignment, or a
-`cd` that can fail without stopping remains unresolved.
+`cd` that can fail without stopping remains unresolved: a later `cd` into it
+follows `unanalyzable`, and a script path that names it is not followed.
 
 A quoted test such as `[ "$1" = apple ]` in a continued `RUN` is shell code.
 It leaves later `ARG` and `ENV` declarations visible to the rule.

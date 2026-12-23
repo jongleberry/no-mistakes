@@ -8,6 +8,20 @@ pub(crate) enum SecretExpr {
 }
 
 pub(crate) fn scan_secret_expressions(text: &str) -> Vec<SecretExpr> {
+    scan_expressions(text, "secrets")
+}
+
+pub(crate) fn env_references(text: &str) -> Vec<String> {
+    scan_expressions(text, "env")
+        .into_iter()
+        .filter_map(|expr| match expr {
+            SecretExpr::Static(name) => Some(name),
+            SecretExpr::Dynamic | SecretExpr::Unclosed => None,
+        })
+        .collect()
+}
+
+fn scan_expressions(text: &str, context: &str) -> Vec<SecretExpr> {
     let mut found = Vec::new();
     let mut at = 0;
     while let Some(rel) = text[at..].find("${{") {
@@ -16,34 +30,35 @@ pub(crate) fn scan_secret_expressions(text: &str) -> Vec<SecretExpr> {
             found.push(SecretExpr::Unclosed);
             break;
         };
-        collect_expr_tokens(&text[inner..inner + end], &mut found);
+        collect_expr_tokens(&text[inner..inner + end], context, &mut found);
         at = inner + end + 2;
     }
     found
 }
 
-fn collect_expr_tokens(expr: &str, out: &mut Vec<SecretExpr>) {
+fn collect_expr_tokens(expr: &str, context: &str, out: &mut Vec<SecretExpr>) {
     let b = expr.as_bytes();
     let mut idx = 0;
     while idx < b.len() {
-        match b[idx] {
-            b'\'' | b'"' => idx = skip_quoted(b, idx),
-            b's' | b'S' if is_secrets_keyword(b, idx) => {
-                idx += 7;
-                match read_selector(expr, &mut idx) {
-                    Some(name) => out.push(SecretExpr::Static(name)),
-                    None => out.push(SecretExpr::Dynamic),
-                }
+        if matches!(b[idx], b'\'' | b'"') {
+            idx = skip_quoted(b, idx);
+        } else if is_context_keyword(b, idx, context.as_bytes()) {
+            idx += context.len();
+            match read_selector(expr, &mut idx) {
+                Some(name) => out.push(SecretExpr::Static(name)),
+                None => out.push(SecretExpr::Dynamic),
             }
-            _ => idx += 1,
+        } else {
+            idx += 1;
         }
     }
 }
 
-fn is_secrets_keyword(b: &[u8], idx: usize) -> bool {
+fn is_context_keyword(b: &[u8], idx: usize, context: &[u8]) -> bool {
+    let end = idx + context.len();
     let matches_kw = b
-        .get(idx..idx + 7)
-        .is_some_and(|w| w.eq_ignore_ascii_case(b"secrets"));
+        .get(idx..end)
+        .is_some_and(|w| w.eq_ignore_ascii_case(context));
     let left_ok = (idx == 0
         || !(b[idx - 1].is_ascii_alphanumeric() || matches!(b[idx - 1], b'_' | b'.' | b'-')))
         && b[..idx]
@@ -51,7 +66,7 @@ fn is_secrets_keyword(b: &[u8], idx: usize) -> bool {
             .rfind(|c| !c.is_ascii_whitespace())
             .is_none_or(|&prev| prev != b'.');
     let right_ok = !b
-        .get(idx + 7)
+        .get(end)
         .is_some_and(|c| c.is_ascii_alphanumeric() || matches!(*c, b'_' | b'-'));
     matches_kw && left_ok && right_ok
 }

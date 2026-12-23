@@ -14,7 +14,8 @@ should select the project and leave filtering to Vitest's project config.
 Workflow steps and composite actions can narrow a project run by passing a
 file to Vitest. A reporting flag still runs the project, while a positional
 file selects only part of it. A test name can also restrict the run when a
-project prohibits name filters.
+project prohibits name filters. Starting Vitest through `nice`, `env`, or
+`sudo`, with their options, narrows the project in the same way.
 
 ## Valid example
 

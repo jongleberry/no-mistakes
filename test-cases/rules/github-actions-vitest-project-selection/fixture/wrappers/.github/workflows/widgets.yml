@@ -1,0 +1,15 @@
+name: Widgets
+on: push
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - run: nice vitest run --project widgets src/plain.test.ts
+      - run: nice -n 10 vitest run --project widgets src/nice.test.ts
+      - run: nice --adjustment 10 vitest run --project widgets src/adjustment.test.ts
+      - run: env -u CI vitest run --project widgets src/unset.test.ts
+      - run: env --unset=CI vitest run --project widgets src/unset-inline.test.ts
+      - run: env -iC apps/web FOO=1 vitest run --project widgets src/chdir.test.ts
+      - run: sudo -u ci vitest run --project widgets src/user.test.ts
+      - run: sudo -Eu ci --group staff vitest run --project widgets src/cluster.test.ts
+      - run: time -o timing.txt vitest run --project widgets src/time.test.ts

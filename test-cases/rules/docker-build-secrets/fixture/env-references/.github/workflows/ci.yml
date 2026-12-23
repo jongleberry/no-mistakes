@@ -1,0 +1,42 @@
+on: push
+env:
+  REGISTRY_KEY: ${{ secrets.REGISTRY_KEY }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      ALIAS: ${{ env.REGISTRY_KEY }}
+    steps:
+      - run: docker build --build-arg TOKEN=$NPM_TOKEN .
+      - run: docker build --build-arg "TOKEN=${NPM_TOKEN}" .
+      - run: docker build --build-arg=TOKEN="$REGISTRY_KEY" .
+      - run: docker build --build-arg TOKEN=${{ env.NPM_TOKEN }} .
+      - run: docker build --build-arg TOKEN="${NPM_TOKEN:-none}" .
+      - run: |
+          copy=$ALIAS
+          docker build --build-arg TOKEN=$copy .
+      - run: |
+          if [ -z "$CI" ]; then
+            REGISTRY_KEY=local
+          else
+            docker build --build-arg TOKEN=$REGISTRY_KEY .
+          fi
+      - env:
+          STEP_KEY: ${{ secrets.STEP_KEY }}
+        run: docker buildx build --build-arg TOKEN=$STEP_KEY .
+      - run: |
+          export NPM_TOKEN="$NPM_TOKEN"
+          if [ -z "$CI" ]; then NPM_TOKEN=local; fi
+          docker build --build-arg TOKEN=$NPM_TOKEN .
+      - uses: docker/build-push-action@v6
+        with:
+          build-args: |
+            TOKEN=${{ env.NPM_TOKEN }}
+      - run: bash scripts/direct.sh
+      - run: bash scripts/from-here.sh
+      - run: scripts/quoted.sh
+  inherited:
+    runs-on: ubuntu-latest
+    steps:
+      - run: docker build --build-arg TOKEN=$NPM_TOKEN .

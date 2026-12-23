@@ -1,13 +1,17 @@
-use super::findings::{cli_build_arg_message, finding};
+use super::findings::{cli_build_arg_message, cli_variable_message, finding};
 use super::secret_expr::evaluate_secret_value;
 use super::shell_args::{unquote, valid_build_arg_name};
 use super::shell_build::ShellScanCtx;
+use super::shell_walk::variables::ShellVariables;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use tree_sitter::Node;
 
 pub(super) fn scan_docker_build_args(
     ctx: &ShellScanCtx<'_>,
     subcommand: &str,
     args: &[(&str, usize)],
+    nodes: &[Node<'_>],
+    variables: &ShellVariables<'_, '_>,
     diagnostics: &mut AnalysisDiagnostics,
 ) {
     let mut index = 0;
@@ -17,22 +21,31 @@ pub(super) fn scan_docker_build_args(
         if unquoted == "--" {
             break;
         }
-        let (spec, consumed) = if unquoted == "--build-arg" {
+        let (spec, value_at) = if unquoted == "--build-arg" {
             let Some((next_raw, _)) = args.get(index + 1) else {
                 break;
             };
-            (*next_raw, 2)
+            (*next_raw, index + 1)
         } else if let Some(after) = unquoted.strip_prefix("--build-arg=") {
             let eq_raw = raw
                 .split_once("--build-arg=")
                 .map_or(after, |(_, rest)| rest);
-            (eq_raw, 1)
+            (eq_raw, index)
         } else {
             index += 1;
             continue;
         };
-        index += consumed;
-        report_cli_build_arg(ctx, ctx.base_line + row, subcommand, spec, diagnostics);
+        index = value_at + 1;
+        let line = ctx.base_line + row;
+        report_cli_build_arg(
+            ctx,
+            line,
+            subcommand,
+            spec,
+            nodes[value_at],
+            variables,
+            diagnostics,
+        );
     }
 }
 
@@ -41,11 +54,21 @@ fn report_cli_build_arg(
     line: usize,
     subcommand: &str,
     spec: &str,
+    word: Node<'_>,
+    variables: &ShellVariables<'_, '_>,
     diagnostics: &mut AnalysisDiagnostics,
 ) {
     let arg_name = valid_build_arg_name(spec);
     let (hit, _) = evaluate_secret_value(spec, &arg_name, ctx.options);
-    let Some(secret_name) = hit else {
+    let msg = if let Some(secret_name) = hit {
+        cli_build_arg_message(ctx.rel, line, subcommand, &arg_name, secret_name.as_deref())
+    } else if let Some(name) = variables.secret_in(word) {
+        let source = format!("${name}");
+        cli_variable_message(ctx.rel, line, subcommand, &arg_name, &source, &name)
+    } else if let Some(name) = ctx.env.secret_reference(spec, ctx.options) {
+        let source = format!("env.{name}");
+        cli_variable_message(ctx.rel, line, subcommand, &arg_name, &source, &name)
+    } else {
         return;
     };
     let target = ctx.fixed_target.unwrap_or(if arg_name.is_empty() {
@@ -53,7 +76,6 @@ fn report_cli_build_arg(
     } else {
         &arg_name
     });
-    let msg = cli_build_arg_message(ctx.rel, line, subcommand, &arg_name, secret_name.as_deref());
     diagnostics
         .findings
         .push(finding(ctx.rel, line, target, msg));

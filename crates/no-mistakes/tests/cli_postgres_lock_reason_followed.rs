@@ -6,6 +6,8 @@ fn postgres_lock_reason_followed_helpers_check_json_snapshot() {
     let cases = [
         ("advise", root.clone(), root.join(".no-mistakes.yml")),
         ("report", root.clone(), root.join("report.yml")),
+        ("ignore", root.clone(), root.join("ignore.yml")),
+        ("inventory", root.clone(), root.join("inventory.yml")),
     ];
     assert_saved_fixture_checked(
         "postgres_lock_reason_followed_helpers",
@@ -22,7 +24,8 @@ fn postgres_lock_reason_followed_helpers_check_json_snapshot() {
                 advised
                     .iter()
                     .filter(|finding| finding["rule"] == "postgres-lock-reason")
-                    .all(|finding| finding["file"] != "src/followed.mts"),
+                    .all(|finding| finding["file"] != "src/followed.mts"
+                        && finding["file"] != "src/left-out.mts"),
                 "{advised:?}"
             );
         },

@@ -150,16 +150,20 @@ depends on the caller's transaction.
 
 A call that only passes a transaction to a helper has no SQL of its own. When
 the helper is read, the rule judges each lock where its SQL is written, so the
-call needs no reason and no advisory. A helper in a file outside `include` was
-left out on purpose. Functions of the configured `importSpecifier` package are
-trusted library calls, as in `postgres-lock-inventory`: they are not read, and
-passing a transaction to one raises no advisory.
+call needs no reason and no advisory. Functions of the configured
+`importSpecifier` package are trusted library calls, as in
+`postgres-lock-inventory`: they are not read, and passing a transaction to one
+raises no advisory. Every other package keeps it.
 
 The call keeps an advisory when some of that SQL is judged nowhere else: the
-helper cannot be read, it hands the executor to code that cannot be read, its
-SQL outside `include` cannot be read, or it takes a lock through a parameter
-that no executor type covers. An advisory that the helper's own unread SQL
-already raises is not repeated at the call.
+helper cannot be followed, it hands the executor to code that cannot be read, or
+it takes a lock through a parameter that no executor type covers. An advisory
+that the helper's own unread SQL already raises is not repeated at the call.
+
+A helper in a file outside `include` was left out on purpose, so the call is
+silent even when that SQL cannot be read or takes a lock. The two lock rules
+differ here: `postgres-lock-inventory` counts such SQL at the nearest call inside
+its scope.
 
 ## Valid example
 

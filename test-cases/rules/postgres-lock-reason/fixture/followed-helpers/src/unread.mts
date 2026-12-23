@@ -10,6 +10,19 @@ export async function handOff(id: string, query: TransactionQuery) {
   await audit(id, query)
 }
 
+export async function lockThroughAdapter(
+  adapter: { lock(query: TransactionQuery): Promise<void> },
+  query: TransactionQuery,
+) {
+  await adapter.lock(query)
+}
+
+const held: { query?: TransactionQuery } = {}
+
+export async function remember(query: TransactionQuery) {
+  held.query = query
+}
+
 export async function partlyRead(id: string, query: TransactionQuery) {
   await query('UPDATE jobs SET seen = true WHERE id = $1', [id])
   await audit(id, query)

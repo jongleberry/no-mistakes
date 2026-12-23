@@ -8,6 +8,10 @@ export async function chainCursor(id: string, query: TransactionQuery) {
   await updateCursor(id, query)
 }
 
-export async function handBack(query: TransactionQuery) {
-  return query
+export const touchArrow = async (id: string, query: TransactionQuery) => {
+  await query('UPDATE cursors SET touched = true WHERE id = $1', [id])
+}
+
+export async function ignoreTransaction(id: string, _query: TransactionQuery) {
+  console.log(id)
 }

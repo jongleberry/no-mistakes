@@ -2,41 +2,80 @@
 import { beginTransaction, type TransactionQuery } from '@app/db'
 import { audit } from '@app/audit'
 import { buildSql } from '@app/builder'
-import { handBack } from './cursor.mts'
-import { handOff, partlyRead } from './unread.mts'
+import { updateCursor } from './cursor.mts'
+import { gone } from './gone.mts'
+import {
+  handOff,
+  lockThroughAdapter,
+  partlyRead,
+  remember,
+} from './unread.mts'
 import { lockUntyped } from './untyped.mts'
-import { buildOutside, truncatedOutside } from '../outside/helpers.mts'
 
-export async function unreadHelpers(id: string, flags: boolean[]) {
+export async function handedToPackage(id: string) {
   await using query = await beginTransaction()
-  await buildOutside(id, query)
-  await truncatedOutside(flags, query)
   await handOff(id, query)
+}
+
+export async function partly(id: string) {
+  await using query = await beginTransaction()
   await partlyRead(id, query)
+}
+
+export async function partlyAgain(id: string) {
+  await using query = await beginTransaction()
+  await partlyRead(id, query)
+}
+
+export async function handedToAdapter(adapter: {
+  lock(query: TransactionQuery): Promise<void>
+}) {
+  await using query = await beginTransaction()
+  await lockThroughAdapter(adapter, query)
+}
+
+export async function stored() {
+  await using query = await beginTransaction()
+  await remember(query)
+}
+
+export async function untypedLock(id: string) {
+  await using query = await beginTransaction()
   await lockUntyped(id, query)
-  await query.commit()
 }
 
-export async function secondCaller(id: string) {
+export async function missingImport(id: string) {
   await using query = await beginTransaction()
-  await partlyRead(id, query)
-  await query.commit()
+  await gone(id, query)
 }
 
-export async function returnedExecutor(id: string) {
+export async function optionalCall(
+  id: string,
+  optional?: typeof updateCursor,
+) {
   await using query = await beginTransaction()
-  const same = await handBack(query)
-  await same(buildSql(id))
-  await query.commit()
+  await optional?.(id, query)
 }
 
-export async function unknownCallees(
+export async function spreadCall(rest: [string]) {
+  await using query = await beginTransaction()
+  await updateCursor(...rest, query)
+}
+
+export async function parameter(
   id: string,
   step: (id: string, query: TransactionQuery) => Promise<void>,
 ) {
   await using query = await beginTransaction()
   await step(id, query)
+}
+
+export async function packageFunction(id: string) {
+  await using query = await beginTransaction()
   await audit(id, query)
+}
+
+export async function direct(id: string) {
+  await using query = await beginTransaction()
   await query(buildSql(id))
-  await query.commit()
 }

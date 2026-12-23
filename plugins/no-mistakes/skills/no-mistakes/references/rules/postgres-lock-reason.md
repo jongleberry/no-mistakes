@@ -109,7 +109,9 @@ scope (never inferred from hardcoded test globs).
 - `unanalyzable` (`report`, `advise`, or `ignore`; default `advise`): policy
   for dynamic executor SQL, unparseable SQL or TypeScript, unsupported routine
   bodies (`CREATE FUNCTION` / `CREATE PROCEDURE`), truncated SQL alternatives,
-  unresolved executor receivers, and unknown transaction isolation for UX locks. Unresolved SQL and helpers are never
+  unresolved executor receivers, and unknown transaction isolation for UX locks
+  (see [helpers that take an executor](#helpers-that-take-an-executor) for calls
+  that only pass a transaction on). Unresolved SQL and helpers are never
   treated as reasoned, even when a `lock-reason:` comment appears nearby.
   Legacy `unanalyzableSql` is also accepted (`fail` maps to `report`).
 - `reportUnmatchedExecutorNames`: report configured `executorFactoryNames` or
@@ -222,18 +224,21 @@ read: put the `lock-reason:` comment at the lock in the helper, not at the call.
 Functions imported from the `importSpecifier` package are trusted library calls,
 as in `postgres-lock-inventory`: they are not read and raise no advisory.
 
+A helper in a file outside `include` is silent at the call, even when its SQL
+cannot be read or takes a lock. `postgres-lock-inventory` differs: it counts such
+SQL at the nearest call inside its scope. Add the file to `include` to judge it.
+
 An `executor SQL could not be resolved` advisory stays at the call when:
 
-- the callee cannot be followed, such as a function parameter or a function
-  from a package other than `importSpecifier`;
-- the helper hands the executor to such a callee, and nothing in the helper
-  reports that place itself;
-- the helper is outside `include` and its SQL cannot be read, or its SQL
-  alternatives are incomplete;
+- the callee cannot be followed, such as a function parameter, a function from a
+  package other than `importSpecifier`, a missing import, or an optional call or
+  a call with a spread argument before the transaction;
+- the helper stores the transaction or hands it to such a callee, and nothing in
+  the helper reports that place itself;
 - the helper's parameter has no configured executor type and its SQL takes a
   lock or cannot be read in full.
 
-To fix it, make the helper a function that the analyzer can follow, give its
+To fix it, call a function that the analyzer can follow, give the helper's
 parameter a type listed in `executorTypeNames`, or make its SQL static.
 
 ## Valid example

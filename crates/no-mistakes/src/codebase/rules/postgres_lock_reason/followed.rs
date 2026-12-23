@@ -61,16 +61,19 @@ impl<'a> Followed<'a> {
         for &(path, embedded) in &files {
             let helpers = &embedded.inventory_helpers;
             let mut kept = Spans::default();
+            // A route runs from a call here to the place that could not be read.
             for route in &helpers.gap_paths {
-                let Some(((_, span), later)) = route.split_first() else {
+                let (Some((_, call)), Some((file, end))) = (route.first(), route.last()) else {
                     continue;
                 };
-                // Unread SQL with an advisory of its own needs no second one here.
-                if !later
-                    .iter()
-                    .any(|(file, span)| reported.contains(&(file.as_path(), *span)))
+                // The call itself cannot be followed, or the place is in a file of
+                // the rule that raises no advisory of its own for it. A file
+                // outside the rule's scope was left out on purpose.
+                if route.len() == 1
+                    || (scanned.contains(file.as_path())
+                        && !reported.contains(&(file.as_path(), *end)))
                 {
-                    kept.insert(*span);
+                    kept.insert(*call);
                 }
             }
             for helper in &embedded.inventory_helper_calls {
@@ -104,18 +107,13 @@ fn judged_nowhere(
     scanned: &FxHashSet<&Path>,
     helper: &InventoryHelperCall,
 ) -> bool {
-    // Incomplete alternatives are reported where an executor call holds them.
-    if helper.call.is_unanalyzable() {
-        return !helper
-            .origin_file
-            .as_deref()
-            .is_some_and(|file| scanned.contains(file));
-    }
     // With no executor call around it in the helper's file, nothing checks this
     // SQL there. A file outside the rule's scope was left out on purpose.
     helper.origin_file.is_none()
         && scanned.contains(helper.sql_file.as_path())
-        && helper_call_statements(std::slice::from_ref(&helper.call))
-            .iter()
-            .any(|statement| statement_is_judged(&options.policy(), statement))
+        // A lock could hide in an alternative that was cut off.
+        && (helper.call.is_unanalyzable()
+            || helper_call_statements(std::slice::from_ref(&helper.call))
+                .iter()
+                .any(|statement| statement_is_judged(&options.policy(), statement)))
 }

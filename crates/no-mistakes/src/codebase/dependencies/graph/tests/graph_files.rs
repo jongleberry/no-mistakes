@@ -428,3 +428,36 @@ fn scoped_session_visibility_keeps_canonical_aliases_from_graph_files() {
         );
     }
 }
+
+// `a-b` and `a.ts` sort between `a` and `a/x`.
+fn sibling_paths() -> Vec<PathBuf> {
+    let paths = ["/r/a", "/r/a-b/x", "/r/a.ts", "/r/a/x", "/r/a/y/x", "/r/b/x"];
+    paths.map(PathBuf::from).to_vec()
+}
+
+#[test]
+fn resource_keys_find_the_same_files_as_a_full_scan() {
+    let candidates = sibling_paths();
+    let expand = |key: ResourceResolutionKey| -> Vec<_> {
+        let paths = expand_resource_key(&key, &candidates).into_iter();
+        paths.map(|path| path.display().to_string()).collect()
+    };
+    let glob = |cwd: &str, pattern: &str| {
+        expand(ResourceResolutionKey::Glob {
+            cwd: cwd.into(),
+            pattern: pattern.to_string(),
+        })
+    };
+    let directory = |path: &str| expand(ResourceResolutionKey::Directory(path.into()));
+    assert_eq!(expand(ResourceResolutionKey::Exact("/r/a".into())), ["/r/a"]);
+    assert!(expand(ResourceResolutionKey::Exact("/r/c".into())).is_empty());
+    assert_eq!(directory("/r/a"), ["/r/a/x"]);
+    assert_eq!(directory("/r"), ["/r/a", "/r/a.ts"]);
+    assert_eq!(glob("/r", "a/**"), ["/r/a/x", "/r/a/y/x"]);
+    assert_eq!(glob("/r", "a*/x"), ["/r/a/x", "/r/a-b/x"]);
+    assert_eq!(glob("/r", "{a,b}/x"), ["/r/a/x", "/r/b/x"]);
+    assert_eq!(glob("/r", "a/x"), ["/r/a/x"]);
+    assert_eq!(glob("/r/b", "/r/a/*"), ["/r/a/x"]);
+    // A pattern matches text, so it never climbs out of its directory.
+    assert!(glob("/r/a", "../b/*").is_empty());
+}

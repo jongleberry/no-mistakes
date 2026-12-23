@@ -52,20 +52,18 @@ fn normalize_glob_pattern(pattern: &str) -> String {
     normalized
 }
 
-fn expand_resource_key(
-    key: &ResourceResolutionKey,
-    candidates: &[PathBuf],
-    candidate_set: &HashSet<PathBuf>,
-) -> Vec<PathBuf> {
+/// `candidates` is in byte order.
+fn expand_resource_key(key: &ResourceResolutionKey, candidates: &[PathBuf]) -> Vec<PathBuf> {
     let mut targets = match key {
-        ResourceResolutionKey::Exact(path) => candidate_set
-            .contains(path)
-            .then_some(path.clone())
-            .into_iter()
-            .collect(),
-        ResourceResolutionKey::Directory(directory) => candidates
+        ResourceResolutionKey::Exact(path) => {
+            let found = candidates.binary_search_by(|candidate| {
+                crate::codebase::ts_source::cmp_os_str_paths(candidate, path)
+            });
+            found.map_or_else(|_| Vec::new(), |_| vec![path.clone()])
+        }
+        ResourceResolutionKey::Directory(directory) => paths_with_prefix(candidates, directory)
             .iter()
-            .filter(|candidate| candidate.parent() == Some(directory.as_path()))
+            .filter(|candidate| candidate.parent() == Some(directory))
             .cloned()
             .collect(),
         ResourceResolutionKey::Glob { cwd, pattern } => glob_targets(candidates, cwd, pattern),
@@ -83,7 +81,12 @@ fn glob_targets(candidates: &[PathBuf], cwd: &Path, pattern: &str) -> Vec<PathBu
     };
     let matcher = glob.compile_matcher();
     let matches_absolute_path = Path::new(pattern).is_absolute();
-    candidates
+    // Every match is below the directories that the pattern spells out.
+    let literal = pattern.find(|c: char| !c.is_ascii_alphanumeric() && !"/._-".contains(c));
+    let literal = &pattern[..literal.unwrap_or(pattern.len())];
+    let directory = literal.rfind('/').map_or("", |end| &literal[..end]);
+    let directory = crate::codebase::ts_resolver::normalize_path(&cwd.join(directory));
+    paths_with_prefix(candidates, &directory)
         .iter()
         .filter(|candidate| {
             let target = if matches_absolute_path {
@@ -123,7 +126,7 @@ fn safe_resource_candidates(root: &Path, candidates: &[PathBuf]) -> Vec<PathBuf>
         })
         .cloned()
         .collect::<Vec<_>>();
-    safe.sort();
+    crate::codebase::ts_source::sort_os_str_paths(&mut safe);
     safe.dedup();
     safe
 }

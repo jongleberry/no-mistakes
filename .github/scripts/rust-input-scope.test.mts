@@ -435,7 +435,7 @@ test("rust-pr-scope skips Rust and every crate job for JS dependency and Vitest 
   });
   assert.equal(cli.status, 0, cli.stderr);
   assert.equal(cli.stdout, "shadow=false\n" + expected);
-  // Several paths need the whole workspace scan, which this process already holds.
+  // None of these is a Rust input, so no workspace graph is loaded and this can run in process.
   const configs = ["package.json", "pnpm-workspace.yaml", "vitest.config.js"];
   assert.equal(scopeOutput(configs.map((file) => ({ status: "M", path: file }))), expected);
 });

@@ -127,6 +127,9 @@ jobs:
       - name: Test GitHub scripts
         timeout-minutes: 3
         run: node .github/scripts/node-test-lcov.mts run scripts -- '.github/scripts/**/*.test.mts'
+      - name: Test Rust selectors
+        timeout-minutes: 3
+        run: node .github/scripts/node-test-lcov.mts run rust-selectors --suite rust-selectors -- .github/scripts/ci-rust-selectors.test.mts
       - name: Test Cargo archive guard
         timeout-minutes: 2
         run: python3 -m unittest discover -s .github/scripts -p test_check_cargo_package_contents.py

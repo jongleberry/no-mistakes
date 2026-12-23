@@ -384,6 +384,10 @@ jobs:
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 3
         run: node .github/scripts/node-test-lcov.mts run scripts -- '.github/scripts/**/*.test.mts'
+      - name: Test Rust selectors
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+        timeout-minutes: 3
+        run: node .github/scripts/node-test-lcov.mts run rust-selectors --suite rust-selectors -- .github/scripts/ci-rust-selectors.test.mts
       - name: Test Cargo archive guard
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') }}
         timeout-minutes: 2

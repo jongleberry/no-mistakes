@@ -120,9 +120,12 @@ Commands are found where the shell runs them:
   that never closes is recorded as a diagnostic.
 - The script of `bash -c`, `sh -c` or `zsh -c` is the first word after the
   shell's options, as in `bash -c -e '…'`, `bash -c -- '…'` and
-  `bash -euo pipefail -c '…'`. A `[bash]` entry reads the shell's options only
-  when one begins with `+` or takes a value in a later word, as `-euo pipefail`
-  does.
+  `bash -euo pipefail -c '…'`. Bash's long options count with one dash too, as
+  in `bash -login -c '…'`, and after `--version`, `--help` or a usage error
+  nothing runs. A `[bash]` entry reads the shell's options only when one begins
+  with `+`, is `--init-file`, or is a cluster such as `-euo pipefail` that takes
+  a value in a later word. A lone `-o`, `-O` or `--rcfile` with its value does
+  not count.
 
 ## Options and defaults
 

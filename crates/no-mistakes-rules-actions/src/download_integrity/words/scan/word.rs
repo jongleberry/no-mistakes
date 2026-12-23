@@ -131,6 +131,15 @@ impl Scan<'_> {
         true
     }
 
+    pub(super) fn whitespace(&mut self, ch: char) -> bool {
+        if !ch.is_whitespace() {
+            return false;
+        }
+        self.flush_word();
+        self.index += 1;
+        true
+    }
+
     pub(super) fn escaped(&self) -> bool {
         self.escaped_at(self.index)
     }
@@ -162,6 +171,7 @@ impl Scan<'_> {
             });
             if !quoted {
                 self.mark_header();
+                self.track_case();
             }
         }
     }

@@ -25,6 +25,8 @@ pub struct Command {
 }
 
 mod expansion;
+mod heredoc_body;
+pub use heredoc_body::next_substitution;
 mod scan;
 mod shell_syntax;
 
@@ -38,7 +40,8 @@ pub struct Parse {
     pub unterminated_heredoc: bool,
     pub unterminated_quote: bool,
     pub unterminated_substitution: bool,
-    /// Nested bodies as `(line, char_start, body)` in the parent script.
+    /// Nested bodies as `(line, char_start, body)` in the parent script. For a
+    /// here-document substitution, `char_start` is the `<<` operator's offset.
     pub substitutions: Vec<(usize, usize, String)>,
     pub(super) skip_lines: Vec<usize>,
     // Character offsets in the unmodified shell source.

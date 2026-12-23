@@ -2,7 +2,7 @@
 //! the grammar does not parse all of them.
 
 use super::{scan_at, unparsed, Context, Hit, Node, Script, MAX_NESTED_DEPTH};
-use crate::download_integrity::words::expansion_char_end;
+use crate::download_integrity::words::next_substitution;
 
 pub(super) fn scan(script: &Script<'_>, body: Node<'_>, hits: &mut Vec<Hit>) {
     let source = script.text;
@@ -19,39 +19,24 @@ pub(super) fn scan(script: &Script<'_>, body: Node<'_>, hits: &mut Vec<Hit>) {
     }
     let chars: Vec<char> = source[body.byte_range()].chars().collect();
     let first = script.line_offset + body.start_position().row;
-    let mut index = 0;
-    while index < chars.len() {
-        let (start, end, next) = match (chars[index], chars.get(index + 1)) {
-            // A backslash keeps the next character literal.
-            ('\\', _) => {
-                index += 2;
-                continue;
-            }
-            ('`', _) => {
-                let Some(length) = chars[index + 1..].iter().position(|ch| *ch == '`') else {
-                    break;
-                };
-                (index + 1, index + 1 + length, index + 2 + length)
-            }
-            // `$((` is arithmetic; a substitution inside it is found next.
-            ('$', Some('(')) if chars.get(index + 2) != Some(&'(') => {
-                let after = expansion_char_end(&chars, index);
-                (index + 2, after.saturating_sub(1).max(index + 2), after)
-            }
-            _ => {
-                index += 1;
-                continue;
-            }
-        };
-        let line = first + chars[..start].iter().filter(|ch| **ch == '\n').count();
+    let (mut index, mut seen, mut line) = (0, 0, first);
+    while let Some(found) = next_substitution(&chars, index) {
+        // An unclosed backtick has nothing to read.
+        if !found.closed && found.body.is_empty() {
+            return;
+        }
+        line += chars[seen..found.start]
+            .iter()
+            .filter(|ch| **ch == '\n')
+            .count();
+        seen = found.start;
         if script.depth >= MAX_NESTED_DEPTH {
             hits.push(unparsed(line + 1));
             return;
         }
-        let inner: String = chars[start..end].iter().collect();
         let inherited = script.functions.available_at(body);
         scan_at(
-            &inner,
+            &found.body,
             Context {
                 env: script.env_before(body.start_byte()),
                 ..script.context.clone()
@@ -61,6 +46,6 @@ pub(super) fn scan(script: &Script<'_>, body: Node<'_>, hits: &mut Vec<Hit>) {
             script.depth + 1,
             hits,
         );
-        index = next;
+        index = found.next;
     }
 }

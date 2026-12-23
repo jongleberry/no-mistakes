@@ -38,3 +38,9 @@ jobs:
       - name: shell-long-options
         run: |
           bash -euo pipefail -c 'tar -xf a.tar'
+      - name: keyword-spaced-subshell-body
+        run: |
+          function run_it () (tar -xf a.tar)
+      - name: shell-one-dash-option
+        run: |
+          bash -login -c 'tar -xf a.tar'

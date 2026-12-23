@@ -46,3 +46,9 @@ jobs:
       - name: keyword-named-like-entry
         run: |
           function tar { :; }
+      - name: keyword-spaced-subshell-body
+        run: |
+          function run_it () (tar -xf a.tar --verbose)
+      - name: shell-one-dash-option
+        run: |
+          bash -login -c 'tar --verbose -xf a.tar'

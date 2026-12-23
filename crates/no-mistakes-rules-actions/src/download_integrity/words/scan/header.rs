@@ -1,5 +1,9 @@
 //! Function definition headers: `name()`, `name ()`, `function name` and
 //! `function name()`.
+//!
+//! This stays in the word scanner rather than `tree-sitter-bash` because the
+//! rules that share it need each command's words as Bash splits them; reading
+//! headers from the grammar means replacing that reader for all of them.
 
 use super::Scan;
 use crate::download_integrity::words::Word;
@@ -15,34 +19,12 @@ impl Scan<'_> {
         let words = &mut self.current.words;
         let start = opening(words);
         let rest = longest(&words[start..]);
-        self.header_open = is_header(&words[..start], &rest);
+        self.header_open = is_header(&rest);
         if self.header_open {
             words[start..]
                 .iter_mut()
                 .for_each(|word| word.header = true);
         }
-    }
-
-    /// The parentheses around a `name() (...)` body are its syntax, not part
-    /// of its first command or last argument. Returns whether `ch` is one.
-    pub(super) fn body_paren(&mut self, ch: char) -> bool {
-        let opens = self.header_open && self.word.is_empty() && !self.word_quoted;
-        let outer = match ch {
-            '(' if opens || self.body_depth > 0 => {
-                self.body_depth += 1;
-                std::mem::take(&mut self.header_open)
-            }
-            ')' if self.body_depth > 0 => {
-                self.body_depth -= 1;
-                self.body_depth == 0
-            }
-            _ => false,
-        };
-        if outer {
-            self.flush_word();
-            self.index += 1;
-        }
-        outer
     }
 
     /// `name()(body)` and `name(){` glue the body to the header: end the word
@@ -55,7 +37,7 @@ impl Scan<'_> {
         let start = opening(words);
         let mut rest = longest(&words[start..]);
         rest.push(&self.word);
-        if is_header(&words[..start], &rest) {
+        if is_header(&rest) {
             self.flush_word();
         }
     }
@@ -71,30 +53,25 @@ fn longest(words: &[Word]) -> Vec<&str> {
         .collect()
 }
 
-/// Whether `rest`, the words after `before`, is a whole header.
-fn is_header(before: &[Word], rest: &[&str]) -> bool {
+/// Whether `rest` is a whole header.
+fn is_header(rest: &[&str]) -> bool {
     let named = |name: &str| is_name(name.trim_start_matches('('));
     match *rest {
-        // `function name ()`: the parentheses follow a marked name.
-        ["()"] | ["(", ")"] => follows_function(before),
         [word] => word.strip_suffix("()").is_some_and(named),
         ["function", name] => is_name(name.strip_suffix("()").unwrap_or(name)),
         [name, "()"] | [name, "(", ")"] => named(name),
         [name, ")"] => name.strip_suffix('(').is_some_and(named),
+        ["function", name, ")"] => name.strip_suffix('(').is_some_and(is_name),
         _ => false,
     }
 }
 
 /// Where the words after the leading openers and headers start.
-fn opening(words: &[Word]) -> usize {
+pub(super) fn opening(words: &[Word]) -> usize {
     words
         .iter()
         .take_while(|word| word.header || OPENERS.contains(&word.text.as_str()))
         .count()
-}
-
-fn follows_function(before: &[Word]) -> bool {
-    matches!(before, [.., keyword, name] if keyword.text == "function" && name.header)
 }
 
 /// Bash allows most characters in a function name, but `=` makes `name=()` an

@@ -3,7 +3,7 @@
 
 use super::Scan;
 use crate::command_lex::heredoc::{self as shell_heredoc, CarriageReturn};
-use crate::download_integrity::words::{expansion::take_expansion, HeredocBody, Range};
+use crate::download_integrity::words::{next_substitution, HeredocBody, Range};
 
 impl Scan<'_> {
     pub(super) fn skip_heredocs(&mut self) {
@@ -38,47 +38,23 @@ impl Scan<'_> {
         self.current.anchor = self.index;
     }
 
-    /// Record `$(...)` and backtick bodies. Quote characters are literal here
-    /// and a backslash keeps the next character literal. Each substitution runs
-    /// where the here-document operator is, so it takes that offset.
+    /// Record `$(...)` and backtick bodies. Each substitution runs where the
+    /// here-document operator is, so it takes that offset.
     fn heredoc_substitutions(&mut self, range: Range<usize>, operator: usize) {
         let chars = &self.chars[..range.end];
-        let (mut index, mut line) = (range.start, self.line);
-        while index < chars.len() {
-            match (chars[index], chars.get(index + 1)) {
-                ('\n', _) => line += 1,
-                ('\\', Some(&next)) => {
-                    line += usize::from(next == '\n');
-                    index += 1;
-                }
-                ('`', _) => {
-                    let Some(length) = chars[index + 1..].iter().position(|ch| *ch == '`') else {
-                        self.unread_heredoc_substitution.get_or_insert(line);
-                        return;
-                    };
-                    let body: String = chars[index + 1..index + 1 + length].iter().collect();
-                    let newlines = body.matches('\n').count();
-                    self.substitutions.push((line, operator, body));
-                    line += newlines;
-                    index += length + 1;
-                }
-                // `$((` is arithmetic; a substitution inside it is found next.
-                ('$', Some('(')) if chars.get(index + 2) != Some(&'(') => {
-                    let first = line;
-                    let mut word = String::new();
-                    let (next, terminated) = take_expansion(chars, index, &mut word, &mut line);
-                    if !terminated {
-                        self.unread_heredoc_substitution.get_or_insert(first);
-                        return;
-                    }
-                    let body = chars[index + 2..next - 1].iter().collect();
-                    self.substitutions.push((first, operator, body));
-                    index = next;
-                    continue;
-                }
-                _ => {}
+        let (mut index, mut seen, mut line) = (range.start, range.start, self.line);
+        while let Some(found) = next_substitution(chars, index) {
+            line += chars[seen..found.start]
+                .iter()
+                .filter(|ch| **ch == '\n')
+                .count();
+            seen = found.start;
+            if !found.closed {
+                self.unread_heredoc_substitution.get_or_insert(line);
+                return;
             }
-            index += 1;
+            self.substitutions.push((line, operator, found.body));
+            index = found.next;
         }
     }
 }

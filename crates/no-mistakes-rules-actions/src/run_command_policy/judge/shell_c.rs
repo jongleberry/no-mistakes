@@ -1,4 +1,4 @@
-use super::{env::EnvState, scan_nested_body, unanalyzable, Hit};
+use super::{env::EnvState, scan_nested_body, shell_options, unanalyzable, Hit};
 use crate::download_integrity::words::Word;
 use crate::run_command_policy::{matcher, options::CompiledOptions};
 
@@ -48,9 +48,7 @@ pub(super) fn script_operand<'a>(name: &str, words: &'a [Word], at: usize) -> Op
 
 struct ShellScript<'a> {
     operand: &'a Word,
-    /// An option begins with `+`, or names its value in a later word in a way
-    /// other than a lone `-o`, `-O` or `--rcfile`, as in `-euo pipefail`. The
-    /// shell's own entry still judges those options.
+    /// The shell's own entry also judges its options.
     judge_shell: bool,
 }
 
@@ -59,68 +57,14 @@ fn shell_script<'a>(name: &str, words: &'a [Word], at: usize) -> Option<ShellScr
     if !matches!(name, "bash" | "sh" | "zsh") {
         return None;
     }
-    let (mut index, mut command, mut judge_shell) = (at + 1, false, false);
-    let mut short = false;
-    while let Some(word) = words.get(index) {
-        let text = word.text.as_str();
-        match text {
-            "-" | "--" => {
-                index += 1;
-                break;
-            }
-            _ if rejects(name, text, short) => return None,
-            "--command" => command = true,
-            "--rcfile" => index += 1,
-            "--init-file" => {
-                index += 1;
-                judge_shell = true;
-            }
-            _ if text.starts_with("--") => {}
-            _ if text.len() > 1 && text.starts_with(['-', '+']) => {
-                short = true;
-                command |= text.starts_with('-') && flags(name, text).contains('c');
-                let values = option_names(name, text);
-                let lone = matches!(text, "-o" | "-O");
-                judge_shell |= text.starts_with('+') || (values > 0 && !lone);
-                index += values;
-            }
-            _ => break,
-        }
-        index += 1;
-    }
-    let operand = words.get(index).filter(|_| command)?;
+    let read = shell_options::read(name, at + 1, |index| {
+        words.get(index).map(|word| (word.text.as_str(), false))
+    });
+    let operand = words
+        .get(read.operand)
+        .filter(|_| read.command && !read.runs_nothing)?;
     Some(ShellScript {
         operand,
-        judge_shell,
+        judge_shell: read.judge_shell,
     })
-}
-
-/// The shell stops with a usage error on this long option and runs nothing:
-/// Bash takes long options only before the short ones, and zsh has none of
-/// Bash's own.
-fn rejects(name: &str, text: &str, short: bool) -> bool {
-    match name {
-        "zsh" => matches!(
-            text,
-            "--rcfile" | "--init-file" | "--norc" | "--noprofile" | "--posix"
-        ),
-        _ => short && text.len() > 2 && text.starts_with("--"),
-    }
-}
-
-/// The flag letters of a cluster. zsh reads the rest of one after `o` as the
-/// option name.
-fn flags<'a>(name: &str, cluster: &'a str) -> &'a str {
-    match cluster.find('o').filter(|_| name == "zsh") {
-        Some(at) => &cluster[..at],
-        None => cluster,
-    }
-}
-
-/// How many of the next words name options for this cluster.
-fn option_names(name: &str, cluster: &str) -> usize {
-    if name == "zsh" {
-        return usize::from(cluster.ends_with('o'));
-    }
-    cluster.matches(['o', 'O']).count()
 }

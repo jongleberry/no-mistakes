@@ -8,6 +8,7 @@ mod env;
 mod hit;
 mod operands;
 mod shell_c;
+mod shell_options;
 mod wrapper;
 
 pub(in crate::run_command_policy) use env::EnvState;

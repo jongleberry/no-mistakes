@@ -47,6 +47,18 @@ forms:
   - { script: "one() (x=(a b); gzip --keep)", found: [] }
   - { script: "one() (gzip --keep) && gzip -d", found: ["gzip: missing"] }
   - { script: "one() (gzip -d)", found: ["gzip: missing"] }
+  - { script: "function one () (gzip --keep)", found: [] }
+  - { script: "function one ( ) (gzip --keep)", found: [] }
+  - { script: "function one( ) (gzip --keep)", found: [] }
+  - { script: "function one () { gzip --keep; }", found: [] }
+  - { script: "function one () (gzip -d)", found: ["gzip: missing"] }
+  - { script: "function one( ) { tar boom; }", found: ["tar: boom"] }
+  - { script: "one() ( two() (gzip --keep) )", found: [] }
+  - { script: "one() ( case $x in a) gzip --keep;; esac )", found: [] }
+  - { script: "one() (case $x in a) y;; *) gzip --keep; esac)", found: [] }
+  - { script: "one() ( case $x in (a) y;; esac; gzip --keep )", found: [] }
+  - { script: "one() ( echo \\); gzip --keep )", found: [] }
+  - { script: "one() (\n  case $x in\n    a)\n      gzip -d;;\n  esac\n)", found: ["gzip: missing"] }
   # A header declares a name and runs nothing.
   - { script: "tar() { :; }", found: [] }
   - { script: "tar () { echo boom; }", found: [] }
@@ -82,6 +94,13 @@ forms:
   - { script: "cat <<EOF\n$(tar ok)\nEOF", found: [] }
   - { script: "cat <<EOF\n$(tar boom\nEOF", found: ["unanalyzable"] }
   - { script: "cat <<EOF\n`tar boom\nEOF", found: ["unanalyzable"] }
+  # `$$` is the process ID, so the `(` after it is text.
+  - { script: "cat <<EOF\n$$(tar boom)\nEOF", found: [] }
+  - { script: "cat <<EOF\n$$(tar boom\nEOF", found: [] }
+  - { script: "cat <<EOF\n$$$(tar boom)\nEOF", found: ["tar: boom"] }
+  # Backticks nest when escaped.
+  - { script: "cat <<EOF\n`echo \\`tar boom\\``\nEOF", found: ["tar: boom"] }
+  - { script: "cat <<EOF\n`echo \\$(tar boom)`\nEOF", found: ["tar: boom"] }
   # `-c` takes the first word after the shell's options.
   - { script: "bash -c -e 'tar boom'", found: ["tar: boom"] }
   - { script: "bash -c -- 'tar boom'", found: ["tar: boom"] }
@@ -111,3 +130,22 @@ forms:
   # The shell stops with a usage error, so the string never runs.
   - { script: "bash -e -c --norc 'tar boom'", found: ["bash: --norc"] }
   - { script: "zsh --norc -c 'tar boom'", found: [] }
+  # Bash takes its long options with one dash too, before the short ones.
+  - { script: "bash -login -c 'tar boom'", found: ["tar: boom"] }
+  - { script: "bash -posix -c 'tar boom'", found: ["tar: boom"] }
+  - { script: "bash -noprofile -norc -c 'tar boom'", found: ["tar: boom"] }
+  - { script: "bash -noediting -restricted -verbose -c 'tar boom'", found: ["tar: boom"] }
+  - { script: "bash -debug -debugger -c 'tar boom'", found: ["tar: boom"] }
+  - { script: "bash -rcfile rc -c 'tar boom'", found: ["tar: boom"] }
+  - { script: "bash --norc -init-file rc -c 'tar boom'", found: ["bash: --norc", "tar: boom"] }
+  - { script: "sh -login -c 'tar boom'", found: ["tar: boom"] }
+  - { script: "bash -login -c 'tar ok'", found: [] }
+  - { script: "bash -norc script.sh boom", found: [] }
+  # After a short option `-login` is a cluster, and Bash stops on it.
+  - { script: "bash -e -login -c 'tar boom'", found: [] }
+  # The shell only prints, so the string never runs.
+  - { script: "bash --version -c 'tar boom'", found: [] }
+  - { script: "bash -help -c 'tar boom'", found: [] }
+  - { script: "bash -dump-strings -c 'tar boom'", found: [] }
+  - { script: "bash -dump-po-strings -c 'tar boom'", found: [] }
+  - { script: "bash -pretty-print -c 'tar boom'", found: [] }

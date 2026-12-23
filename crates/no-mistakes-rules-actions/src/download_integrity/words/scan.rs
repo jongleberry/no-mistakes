@@ -2,10 +2,13 @@ use super::{flush_command, push_char, Command, HeredocBody, Parse, Range};
 use crate::command_lex::heredoc::Document;
 
 mod arithmetic;
+mod body;
 mod comment;
 mod header;
 mod heredoc;
 mod redirection;
+#[cfg(test)]
+mod tests;
 mod word;
 
 struct Scan<'a> {
@@ -42,8 +45,7 @@ struct Scan<'a> {
     unread_heredoc_substitution: Option<usize>,
     /// A header was read and its body has not started.
     header_open: bool,
-    /// Open parentheses of a `name() (...)` body.
-    body_depth: usize,
+    open: Vec<body::Open>,
 }
 
 pub(super) fn run(
@@ -91,7 +93,7 @@ pub(super) fn run(
         substitutions: Vec::new(),
         unread_heredoc_substitution: None,
         header_open: false,
-        body_depth: 0,
+        open: Vec::new(),
     };
     while scan.index < scan.chars.len() && !scan.step() {}
     scan.flush_word();
@@ -185,15 +187,6 @@ impl Scan<'_> {
         {
             self.index += 1;
         }
-        self.index += 1;
-        true
-    }
-
-    fn whitespace(&mut self, ch: char) -> bool {
-        if !ch.is_whitespace() {
-            return false;
-        }
-        self.flush_word();
         self.index += 1;
         true
     }

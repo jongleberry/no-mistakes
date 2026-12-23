@@ -313,6 +313,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/bad.yml",
+          "line": 43,
+          "message": ".github/workflows/bad.yml:43: job `build` step 11 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "function run_it () (tar -xf a.tar)",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 46,
+          "message": ".github/workflows/bad.yml:46: job `build` step 12 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash -login -c 'tar -xf a.tar'",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
           "line": 9,
           "message": ".github/workflows/bad.yml:9: job `build` step 1 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
           "rule": "github-actions-run-command-policy",

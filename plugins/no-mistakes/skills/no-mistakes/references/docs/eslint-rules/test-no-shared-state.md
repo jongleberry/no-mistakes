@@ -98,16 +98,30 @@ assignments, updates, property writes, and mutating calls on that variable in
 the tests the hook applies to. An assignment behind a condition, loop, `catch`,
 or earlier `return` is not that reset, and neither is `??=`,
 `list = list.concat(item)`, or a value that reads the variable through a local,
-as in `const next = id + 1; id = next`. The result of a call or constructor
-counts as a new object, so a factory that returns a cached object is not
-detected. An object the hook takes from elsewhere is still shared: after
-`state = { ...defaults }`, `state.count = 1` is allowed and
-`state.items.push(1)` is reported. Assigning a property in the hook, such as
+as in `const next = id + 1; id = next`. Assigning a property in the hook, such as
 `state.items = []`, is not a reset of `state`.
+
+A reset covers only new objects. An object the hook takes from elsewhere is
+still shared:
+
+- After `state = { ...defaults }`, `state.count = 1` is allowed and
+  `state.items.push(1)` is reported.
+- A lookup, such as `users.find(...)`, `users.at(0)`, `cache.get(id)` or
+  `store.getState()`, an element of a copied list, such as `[...users][0]`, and
+  a function of this file that returns a shared object give a shared object.
+- `users = []; users.push(admin)` and `Object.assign(state, defaults)` put a
+  shared object into a new one, in the hook, the test or a function of this file.
+- The result of any other call or constructor counts as new, so an imported
+  factory that returns a cached object is not detected. What the call was given
+  stays shared: after `store = createStore(defaults)`, `store.name = "a"` is
+  allowed and `store.items.push(1)` is reported.
+- With `afterEach` alone, the first test gets the value from the declaration, so
+  that value has to be new too.
 
 A reset does not cover concurrent tests, which share the value of the last hook
 call: `it.concurrent`, `describe.concurrent`, or the `concurrent` option, unless
-an inner call turns it off. Concurrency set in the Vitest configuration is not
+an inner call turns it off. Options that this file cannot read count as
+concurrent, and only a literal `sequential: true` counts as sequential. Concurrency set in the Vitest configuration is not
 visible here.
 
 A new array, such as `list = []`, is an older and looser case: it counts as

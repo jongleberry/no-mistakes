@@ -8,17 +8,17 @@ const { createNullishState } = require("./react-nullish-scope");
 function createNullishReadings(context) {
   const written = createNullishState(context);
   const library = createNullishState(context);
-  const both = Object.fromEntries(
-    Object.keys(written).map((method) => [
-      method,
-      (...args) => {
-        written[method](...args);
-        library[method](...args);
-      },
-    ]),
-  );
+  function both(read) {
+    read(written);
+    read(library);
+  }
   return {
-    ...both,
+    defineVariable: (node) => both((state) => state.defineVariable(node)),
+    enterFunction: (node) => both((state) => state.enterFunction(node)),
+    finishLoop: () => both((state) => state.finishLoop()),
+    popScope: () => both((state) => state.popScope()),
+    pushScope: (kind, pattern) => both((state) => state.pushScope(kind, pattern)),
+    shadowName: (name) => both((state) => state.shadowName(name)),
     setFacts(facts) {
       written.setFacts(facts);
       library.setFacts({ ...facts, libraryTypes: true });

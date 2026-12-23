@@ -56,6 +56,7 @@ module.exports = rule(meta, (context) => {
     cleanupTracker,
     (name) => viMockTracker.isCaptured(name),
     suppressed,
+    roleOf,
   );
   const depth = { test: 0, setup: 0 };
   const {
@@ -69,15 +70,21 @@ module.exports = rule(meta, (context) => {
     cleanupTracker,
     context,
     depths: { setup: () => depth.setup, test: () => depth.test },
-    isHook(fn) {
-      const call = callbackCall(fn);
-      return call
-        ? Boolean(setupCallbackKind(call, testCalleeNames, namespaces))
-        : pendingNamedSetupCallbacks.some(({ declaration }) => declaration === fn);
-    },
     mutableTopLevel,
     registryReports,
+    roleOf,
   });
+  // What runs this function: a hook "before" or "after" the test, a "test", a "suite" or null.
+  function roleOf(fn) {
+    const named = pendingNamedSetupCallbacks.find(({ declaration }) => declaration === fn);
+    const call = named?.call ?? callbackCall(fn);
+    if (!call || testAliases.isShadowed(call.callee)) return null;
+    if (setupCallbackKind(call, testCalleeNames, namespaces))
+      return /\bafter/.test(context.sourceCode.getText(call.callee)) ? "after" : "before";
+    if (isSuite(call)) return "suite";
+    return isTestCall(call, testCalleeNames, namespaces) ? "test" : null;
+  }
+  const isSuite = (call) => isDescribeCall(call) || testAliases.isDescribeAliasCall(call.callee);
   const nested = (node) =>
     isInsideUncalledNestedFunction(node, depth.test, depth.setup, isInlineCallback, context);
 
@@ -122,8 +129,7 @@ module.exports = rule(meta, (context) => {
       const source = node;
       node = registered;
       const isShadowed = testAliases.isShadowed(node.callee);
-      const isDescribe =
-        !isShadowed && (isDescribeCall(node) || testAliases.isDescribeAliasCall(node.callee));
+      const isDescribe = !isShadowed && isSuite(node);
       const isSerialSuite =
         isDescribe &&
         (testAliases.hasProperty(node.callee, "serial") || testAliases.isSerialAlias(node.callee));
@@ -149,6 +155,7 @@ module.exports = rule(meta, (context) => {
       const setupCallback = setupKind && firstNamedCallbackArgument(node.arguments);
       if (setupCallback) {
         pendingNamedSetupCallbacks.push({
+          call: node,
           declaration: resolveFunctionCallback(node, setupCallback),
           suiteKey: cleanupTracker.currentSuiteKey(),
           kind: setupKind,
@@ -182,7 +189,7 @@ module.exports = rule(meta, (context) => {
       }
       const isInsideNested = nested(original);
       if (!isInsideNested) mutationHandlers.rememberCall(original);
-      if (!isShadowed && (isDescribeCall(node) || testAliases.isDescribeAliasCall(node.callee))) {
+      if (!isShadowed && isSuite(node)) {
         cleanupTracker.exitSuite();
       }
     },

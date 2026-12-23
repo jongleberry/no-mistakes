@@ -1,7 +1,12 @@
 "use strict";
 
-const { unwrapExpression } = require("./async-ast");
-const { isReassigned, resolveVariable } = require("./async-target-bindings");
+const { isFunction, unwrapExpression } = require("./async-ast");
+const { localFunction } = require("./async-consumer-local-proof");
+const {
+  isReassigned,
+  resolveVariable,
+  stableConstInitializer,
+} = require("./async-target-bindings");
 const { memberPropertyName } = require("./logical-call");
 const { propertyName } = require("./test-no-shared-state-callees");
 
@@ -22,24 +27,44 @@ function calleeConcurrency(callee, context, seen = new Set()) {
   return calleeConcurrency(def.node.init, context, seen.add(variable));
 }
 
-// `it(name, { concurrent: true }, fn)`. A value this file cannot read counts as concurrent.
-function optionConcurrency(args) {
+// The value itself, or what a `const` of this file holds.
+function writtenValue(node, context) {
+  const value = unwrapExpression(node);
+  return unwrapExpression(stableConstInitializer(value, context, new Set())) ?? value;
+}
+
+// What this file cannot read counts as concurrent, and only a literal `true` as sequential.
+function optionConcurrency(node, context) {
+  const options = writtenValue(node, context);
+  if (options.type === "Literal" || isFunction(options) || localFunction(options, context))
+    return null;
+  if (options.type !== "ObjectExpression") return true;
   let concurrency = null;
-  for (const argument of args.map(unwrapExpression)) {
-    if (argument?.type !== "ObjectExpression") continue;
-    for (const property of argument.properties) {
-      const name = property.type === "Property" && !property.computed && propertyName(property.key);
-      const off = property.value?.type === "Literal" && property.value.value === false;
-      if (name === "concurrent") concurrency = !off;
-      if (name === "sequential" && !off) concurrency = false;
+  for (const property of options.properties) {
+    if (property.type === "SpreadElement") {
+      concurrency = optionConcurrency(property.argument, context) ?? concurrency;
+      continue;
     }
+    const name = property.computed ? null : propertyName(property.key);
+    const { value } = property.value;
+    if (name === null || name === "concurrent") concurrency = value !== false;
+    if (name === "sequential" && value === true) concurrency = false;
   }
   return concurrency;
 }
 
 // Does this test or suite call run its tests at the same time? Null when it does not say.
 function callConcurrency(node, context) {
-  return optionConcurrency(node.arguments) ?? calleeConcurrency(node.callee, context);
+  // Options stand between the name and the callback. A last argument that this file cannot read
+  // is the callback or a timeout.
+  const args = node.arguments.slice(1);
+  const stated = args
+    .filter(
+      (argument, index) =>
+        index < args.length - 1 || writtenValue(argument, context).type === "ObjectExpression",
+    )
+    .map((argument) => optionConcurrency(argument, context));
+  return stated.find((value) => value !== null) ?? calleeConcurrency(node.callee, context);
 }
 
 module.exports = { callConcurrency };

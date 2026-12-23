@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Cart, isFast } from "./support";
+import { Cart, isFast, testOptions, TIMEOUT } from "./support";
 
 let cart: Cart;
 let count = 0;
@@ -12,6 +12,12 @@ beforeEach(() => {
 });
 
 const together = it.concurrent;
+const togetherOptions = { concurrent: true };
+const slow = { timeout: 10_000 };
+
+function changesAlone() {
+  cart.owner = "Ada";
+}
 
 function addsNamed() {
   cart.owner = "Ada"; // report
@@ -65,13 +71,48 @@ describe("a suite with an option", { concurrent: true }, () => {
   });
 });
 
+it("takes unread options", testOptions, () => {
+  cart.owner = "Ada"; // report
+});
+it("takes options of this file", togetherOptions, () => {
+  cart.owner = "Ada"; // report
+});
+it("spreads unread options", { retry: 2, ...testOptions }, () => {
+  cart.owner = "Ada"; // report
+});
+it("takes an unread key", { [testOptions.mode]: true }, () => {
+  cart.owner = "Ada"; // report
+});
+describe.concurrent("another concurrent suite", () => {
+  it("may stay concurrent", { sequential: isFast }, () => {
+    cart.owner = "Ada"; // report
+  });
+  it("stays concurrent", { sequential: false }, () => {
+    cart.owner = "Ada"; // report
+  });
+  it("leaves the mode after unread options", { ...testOptions, sequential: true }, () => {
+    cart.owner = "Ada";
+  });
+});
+
+it("takes other options of this file", slow, () => {
+  cart.owner = "Ada";
+});
+it("spreads other options of this file", { ...slow, retry: 2 }, () => {
+  cart.owner = "Ada";
+});
+it("takes a timeout", () => {
+  cart.owner = "Ada";
+}, TIMEOUT);
+it("runs a named callback with a timeout", changesAlone, 1000);
+
 it("runs alone", { retry: 2 }, () => {
   cart.owner = "Ada";
   count++;
   expect(count).toBe(1);
 });
 
-// An array that the hook assigns again was a cleanup before and still is.
+// An array that the hook assigns again counts as cleanup, also in a concurrent test.
 it.concurrent("changes a list", () => {
   list.push(1);
   expect(list).toHaveLength(1);

@@ -15,6 +15,9 @@ const files = [
   "local-values.test.ts",
   "concurrent.test.ts",
   "value-forms.test.ts",
+  "taken-values.test.ts",
+  "filled-values.test.ts",
+  "later-values.test.ts",
   "runner.spec.mjs",
 ];
 

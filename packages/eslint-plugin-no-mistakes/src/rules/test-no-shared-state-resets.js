@@ -2,12 +2,10 @@
 
 const { findContainingFunction, isTransparentExpression, traverse } = require("./async-ast");
 const { findVariable } = require("./async-target-bindings");
-const { contains, isFresh, overlaps } = require("./test-no-shared-state-fresh");
-const {
-  collectPatternNames,
-  mutationRootName,
-  mutationSegments,
-} = require("./test-no-shared-state-helpers");
+const { freshState, isFresh } = require("./test-no-shared-state-fresh");
+const { collectPatternNames } = require("./test-no-shared-state-helpers");
+const { contains } = require("./test-no-shared-state-paths");
+const { freshUse } = require("./test-no-shared-state-writes");
 
 const ALWAYS_RUN_CHILDREN = new Set([
   "AwaitExpression",
@@ -58,40 +56,80 @@ function readsVariable(node, variable, hook, context, seen = new Set()) {
     .some((value) => value && readsVariable(value, variable, hook, context, seen));
 }
 
-// What one hook assignment leaves in each shared variable it writes.
-function assignmentResets(node, isHook, context) {
+// The shared variables that one hook assignment gives a value.
+function assignmentResets(node, roleOf, context) {
   const { left, right } = node;
+  if (left.type === "MemberExpression") return [];
   const hook = findContainingFunction(node);
-  if (left.type === "MemberExpression") {
-    const name = mutationRootName(left);
-    return name ? [{ name, at: mutationSegments(left), hook, value: right, from: [] }] : [];
-  }
-  const whole = left.type === "Identifier";
-  const runs = Boolean(hook) && isHook(hook) && alwaysRuns(node, hook, context);
+  const role = hook && roleOf(hook);
+  const runs = (role === "before" || role === "after") && alwaysRuns(node, hook, context);
   return [...collectPatternNames(left)].map((name) => {
     const variable = findVariable(context.sourceCode.getScope(node), name);
     // Reading the variable, as `list = list.concat(x)` and `count += 1` do, keeps its old state.
     const keepsState = Boolean(variable) && readsVariable(node, variable, hook, context);
     return {
       name,
-      at: [],
-      hook,
       certain: runs && !keepsState,
+      from: left.type === "Identifier" ? [] : [null],
+      role,
+      state: freshState(context, hook ?? node, Boolean(role)),
       value: keepsState || hasPatternDefault(left, context) ? null : right,
-      from: whole ? [] : [null],
+      variable,
     };
   });
 }
 
+// The outermost function around `use` that can run before `change` in the same test: a hook of
+// its suite, the test itself or a helper. Null for other tests and for code that runs once.
+function owningFunction(use, change, roleOf) {
+  let owner = null;
+  for (let fn = findContainingFunction(use); fn; fn = findContainingFunction(fn)) {
+    const role = roleOf(fn);
+    if (role === "suite") return owner;
+    if (role === "test") return contains(fn, change) ? fn : null;
+    owner = fn;
+    if (role) {
+      let suite = findContainingFunction(fn);
+      while (suite && roleOf(suite) !== "suite") suite = findContainingFunction(suite);
+      return !suite || contains(suite, change) ? fn : null;
+    }
+  }
+  return owner;
+}
+
+// Do all uses of the variable that `change` can see leave a new object at `path`?
+function onlyFreshUses(variable, path, change, roleOf, context) {
+  return variable.references.every((reference) => {
+    const { identifier, writeExpr } = reference;
+    const owner = owningFunction(identifier, change, roleOf);
+    if (!owner) return true;
+    const inHook = ["before", "after"].includes(roleOf(owner));
+    const state = freshState(context, owner, inHook);
+    if (!reference.isWrite()) return freshUse(identifier, path, state);
+    // The resets hold what hooks assign.
+    if (inHook || !writeExpr) return true;
+    const from = identifier.parent.type === "AssignmentExpression" ? [] : [null];
+    return isFresh(writeExpr, [...from, ...path], state);
+  });
+}
+
 // `path` is the changed object below the variable, or null when the variable itself is assigned.
-function resetCovers(resets, path, context) {
-  if (!resets.some((reset) => reset.certain)) return false;
+function resetCovers(resets, path, change, roleOf, context) {
+  const certain = resets.filter((reset) => reset.certain);
+  if (certain.length === 0) return false;
   if (path === null) return true;
-  return resets
-    .filter((reset) => overlaps(reset.at, path))
-    .every(({ at, from, hook, value }) =>
-      isFresh(value, [...from, ...path.slice(at.length)], { context, hook }),
-    );
+  const { variable } = certain[0];
+  // With `afterEach` alone, the first test gets the value from the declaration.
+  const { node } = variable.defs[0];
+  const starts =
+    certain.some((reset) => reset.role === "before") ||
+    !node.init ||
+    isFresh(node.init, path, freshState(context, node, false));
+  return (
+    starts &&
+    resets.every(({ from, state, value }) => isFresh(value, [...from, ...path], state)) &&
+    onlyFreshUses(variable, path, change, roleOf, context)
+  );
 }
 
 module.exports = { assignmentResets, resetCovers };

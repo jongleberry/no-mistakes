@@ -17,7 +17,7 @@ function createMutationHandlers({
   cleanupTracker,
   context,
   depths,
-  isHook,
+  roleOf,
   mutableTopLevel,
   registryReports,
 }) {
@@ -53,7 +53,7 @@ function createMutationHandlers({
 
   function rememberAssignmentCleanup(node) {
     if (depths.setup() === 0) return;
-    for (const reset of assignmentResets(node, isHook, context))
+    for (const reset of assignmentResets(node, roleOf, context))
       rememberSetupCleanup(node, reset.name, reset);
     if (!isResetAssignment(node, isMutableInitializer)) return;
     if (node.left.type === "Identifier") {

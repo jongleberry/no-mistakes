@@ -134,6 +134,7 @@ function createRegistryReports(
   cleanupTracker,
   isCaptured,
   suppressed = () => false,
+  roleOf = () => null,
 ) {
   const pending = [];
 
@@ -144,7 +145,7 @@ function createRegistryReports(
         if (
           !cleanupTracker.has(path, suiteKey) &&
           // Concurrent tests share the value that the last hook call assigned.
-          (concurrent || !resetCovers(resets, segments, context)) &&
+          (concurrent || !resetCovers(resets, segments, node, roleOf, context)) &&
           !suppressed(node)
         ) {
           context.report({ node, messageId: "shared" });

@@ -1,4 +1,7 @@
-//! All integration tests, linked in one harness.
+//! All integration tests of this crate, linked in one harness.
+
+// The harness belongs to the crate root, which the test-correspondence rule reads from this import.
+use no_mistakes_dynamodb_engine as _;
 
 #[path = "../access_safety_tests.rs"]
 mod access_safety_tests;

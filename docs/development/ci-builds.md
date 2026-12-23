@@ -946,6 +946,16 @@ function names; reproduce them with a local build that sets
 For local debugging, set `CARGO_PROFILE_DEV_DEBUG=2` or
 `CARGO_PROFILE_TEST_DEBUG=2` when invoking Cargo to restore debugger symbols.
 
+The merge-queue and Rust backstop archives also set
+`CARGO_PROFILE_TEST_STRIP=symbols`, which removes the symbol table from each
+test executable. It is about half of one, so the archive every shard downloads
+and unpacks is much smaller. A panic still reports its message, file and line.
+Backtraces and the stacks `nextest-stacks.sh` collects from a hung test lose
+function names; reproduce locally, where the setting is off, to get them.
+[`rust-merge-queue-shards.mts`](../../.github/scripts/rust-merge-queue-shards.mts)
+sets it for the cache-warming and archive builds alike. Coverage builds keep
+their symbols.
+
 ## Library test compile shards
 
 <!-- cspell:ignore nm_shard_all nm_shard_postgres_source NM_TEST_SHARD codegen nextest CODEGEN dead_code unused_imports -->

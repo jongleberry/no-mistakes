@@ -114,7 +114,14 @@ function codegenOverrides() {
   ];
 }
 
-function archive(directory, env = process.env, run = command, runStdout = captureCargo) {
+// Symbol tables are about half of each test executable. Panic messages keep file and line
+// without them. Set here so the cache-warming and archive builds cannot differ.
+function buildEnv(env) {
+  return { ...env, CARGO_PROFILE_TEST_STRIP: "symbols" };
+}
+
+function archive(directory, baseEnv = process.env, run = command, runStdout = captureCargo) {
+  const env = buildEnv(baseEnv);
   const identity = scope(env);
   const group = mergeQueueGroup(env);
   const { selection, targets, empty } = resolveSelection(group, env, () =>

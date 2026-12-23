@@ -1,4 +1,7 @@
-//! All integration tests, linked in one harness.
+//! All integration tests of this crate, linked in one harness.
+
+// The harness belongs to the crate root, which the test-correspondence rule reads from this import.
+use no_mistakes_postgres_rules as _;
 
 #[path = "../array_columns.rs"]
 mod array_columns;

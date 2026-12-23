@@ -25,6 +25,7 @@ pub(super) fn lower(scope: &mut Scope<'_>, template: &TemplateLiteral<'_>, binds
             sql_column: 1,
             source_line: line,
             source_path: None,
+            inserted_line: None,
         }];
         let Some(raw) = scope
             .ctx
@@ -49,6 +50,7 @@ pub(super) fn lower(scope: &mut Scope<'_>, template: &TemplateLiteral<'_>, binds
                     sql_column: 1,
                     source_line: line + next - 1,
                     source_path: None,
+                    inserted_line: None,
                 });
             }
         }

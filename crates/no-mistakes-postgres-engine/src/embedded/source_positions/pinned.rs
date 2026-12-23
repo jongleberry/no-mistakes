@@ -36,6 +36,7 @@ fn entry(sql_line: u32, source_line: u32, path: Option<&Path>) -> EmbeddedSqlSou
         sql_column: 1,
         source_line,
         source_path: path.map(Path::to_path_buf),
+        inserted_line: None,
     }
 }
 
@@ -55,15 +56,12 @@ pub(in crate::embedded) fn replace(
     // The column just after the inserted text.
     let end = if added == 0 { at.1 + last } else { last + 1 };
     let split = positions.partition_point(|p| (p.sql_line, p.sql_column) <= at);
-    let (line, path) = split.checked_sub(1).map(|index| &positions[index]).map_or(
-        (first_line + at.0 - 1, None),
-        |position| {
-            (
-                position.source_line + at.0 - position.sql_line,
-                position.source_path.clone(),
-            )
-        },
-    );
+    let governing = split.checked_sub(1).map(|index| &positions[index]);
+    let line = governing.map_or(first_line + at.0 - 1, |position| {
+        position.source_line + at.0 - position.sql_line
+    });
+    let path = governing.and_then(|position| position.source_path.clone());
+    let inserted_line = governing.and_then(|position| position.inserted_line);
     for position in &mut positions[split..] {
         if position.sql_line == at.0 {
             position.sql_column = end + position.sql_column.saturating_sub(at.1 + width);
@@ -72,6 +70,9 @@ pub(in crate::embedded) fn replace(
     }
     positions.splice(
         split..split,
-        (1..=added).map(|offset| entry(at.0 + offset, line, path.as_deref())),
+        (1..=added).map(|offset| EmbeddedSqlSourcePosition {
+            inserted_line,
+            ..entry(at.0 + offset, line, path.as_deref())
+        }),
     );
 }

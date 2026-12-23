@@ -233,6 +233,7 @@ fn native_parse_failures_verdict_checks_and_foreign_source_are_handled() {
             source_line: 1,
             source_offset: Some(0),
             source_path: Some(origin),
+            inserted_line: None,
         },
     );
     foreign.variant_locations = Some(locations);

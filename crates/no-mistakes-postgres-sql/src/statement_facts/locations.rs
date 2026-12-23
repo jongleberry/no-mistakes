@@ -66,6 +66,8 @@ pub struct SqlFactPosition {
     pub source_line: usize,
     pub source_offset: Option<usize>,
     pub source_path: Option<PathBuf>,
+    /// The executor file's line that inserts an imported constant's text.
+    pub inserted_line: Option<u32>,
 }
 
 /// Provenance is populated only for complete variants, preserving legacy facts.
@@ -123,6 +125,7 @@ impl SqlVariantLocations {
                 source_line: line.max(1),
                 source_offset: None,
                 source_path: None,
+                inserted_line: None,
             },
         );
     }

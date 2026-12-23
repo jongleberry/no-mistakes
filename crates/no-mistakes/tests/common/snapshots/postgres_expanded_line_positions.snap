@@ -1,0 +1,162 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "cases": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/after-hole.mts",
+          "line": 12,
+          "message": "src/after-hole.mts:12: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 5`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/changed-constant.mts",
+          "line": 12,
+          "message": "src/changed-constant.mts:12: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 5`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/conditional-append.mts",
+          "line": 20,
+          "message": "src/conditional-append.mts:20: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "if (on) statement.append(FRAGMENT)",
+          "target": "offset"
+        },
+        {
+          "file": "src/conditional-append.mts",
+          "line": 21,
+          "message": "src/conditional-append.mts:21: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(statement)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/conditional-hole.mts",
+          "line": 10,
+          "message": "src/conditional-hole.mts:10: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "`SELECT id FROM rooms ${paged ? PAGE : ''}`,",
+          "target": "offset"
+        },
+        {
+          "file": "src/imported-tail.mts",
+          "line": 11,
+          "message": "src/imported-tail.mts:11: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "FROM rooms ${TAIL}`,",
+          "target": "offset"
+        },
+        {
+          "file": "src/join-separator.mts",
+          "line": 9,
+          "message": "src/join-separator.mts:9: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 5`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/literal-hole.mts",
+          "line": 5,
+          "message": "src/literal-hole.mts:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(`SELECT id FROM rooms ${'\\nORDER BY id\\nOFFSET 5'}`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/local-hole.mts",
+          "line": 10,
+          "message": "src/local-hole.mts:10: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "`SELECT id FROM rooms ${LOCAL}`,",
+          "target": "offset"
+        },
+        {
+          "file": "src/namespace-tail.mts",
+          "line": 6,
+          "message": "src/namespace-tail.mts:6: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(`SELECT id FROM rooms ${constants.TAIL}`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/nested-constant.mts",
+          "line": 12,
+          "message": "src/nested-constant.mts:12: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 5`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/object-member.mts",
+          "line": 14,
+          "message": "src/object-member.mts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 5`)",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/object-member.mts",
+          "line": 9,
+          "message": "src/object-member.mts:9: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(`SELECT id FROM rooms ${CLAUSES.tail}`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/two-holes.mts",
+          "line": 14,
+          "message": "src/two-holes.mts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 5`)",
+          "target": "offset"
+        },
+        {
+          "file": "src/unchanged.mts",
+          "line": 11,
+          "message": "src/unchanged.mts:11: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(`SELECT id FROM rooms\\nORDER BY id\\nOFFSET 5`)",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/unchanged.mts",
+          "line": 19,
+          "message": "src/unchanged.mts:19: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 5`)",
+          "target": "offset#3"
+        },
+        {
+          "file": "src/unchanged.mts",
+          "line": 7,
+          "message": "src/unchanged.mts:7: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 5`)",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

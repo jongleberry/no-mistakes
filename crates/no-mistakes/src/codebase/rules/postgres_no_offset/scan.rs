@@ -15,7 +15,8 @@ pub(super) fn scan(
 ) -> Result<crate::codebase::rules::PostgresFindings> {
     let prepared = facts.prepared();
     let mut findings = crate::codebase::rules::PostgresFindings::default();
-    let mut dedup = crate::codebase::rules::VariantFindingDedup::for_root(root, sources);
+    let mut dedup =
+        crate::codebase::rules::VariantFindingDedup::for_root(root, sources).at_insertion_site();
     for path in files {
         let rel = relative_slash_path(root, path);
         let profile = (!rel.ends_with(".sql")).then_some(&opts.embedded);

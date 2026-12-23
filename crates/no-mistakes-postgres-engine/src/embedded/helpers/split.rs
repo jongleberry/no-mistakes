@@ -2,11 +2,10 @@
 //! physical source-line map of every piece exact.
 
 use crate::embedded::placeholders::publish_placeholders;
-use crate::embedded::source_positions::pinned;
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 use crate::embedded::EmbeddedSqlSourcePosition;
 use std::ops::Range;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 /// SQL line and column of byte `offset` once generated markers are published.
 pub fn coordinate(sql: &str, offset: usize) -> (u32, u32) {
@@ -56,6 +55,7 @@ pub fn plain(sql: String, marker: Marker) -> RecoveredSql {
             sql_column: 1,
             source_line: line,
             source_path: path,
+            inserted_line: None,
         }],
     }
 }
@@ -91,6 +91,11 @@ fn piece(recovered: &RecoveredSql, range: &Range<usize>) -> RecoveredSql {
     let from = coordinate(&recovered.sql, range.start);
     let to = coordinate(&recovered.sql, range.end);
     let (line, path) = origin_at(&recovered.positions, recovered.line, from);
+    let inserted_line = recovered
+        .positions
+        .iter()
+        .rfind(|position| (position.sql_line, position.sql_column) <= from)
+        .and_then(|position| position.inserted_line);
     let mut positions: Vec<EmbeddedSqlSourcePosition> = recovered
         .positions
         .iter()
@@ -107,6 +112,7 @@ fn piece(recovered: &RecoveredSql, range: &Range<usize>) -> RecoveredSql {
             },
             source_line: position.source_line,
             source_path: position.source_path.clone(),
+            inserted_line: position.inserted_line,
         })
         .collect();
     if positions
@@ -120,6 +126,7 @@ fn piece(recovered: &RecoveredSql, range: &Range<usize>) -> RecoveredSql {
                 sql_column: 1,
                 source_line: line,
                 source_path: path,
+                inserted_line,
             },
         );
     }
@@ -138,20 +145,6 @@ fn piece(recovered: &RecoveredSql, range: &Range<usize>) -> RecoveredSql {
     }
 }
 
-/// Where an imported string is reported. Its own lines belong to `origin`, so
-/// unless the true file and line are asked for, all of it reads from `line`,
-/// which inserts it.
-pub fn imported(sql: RecoveredSql, origin: &Path, line: u32, exact: bool) -> RecoveredSql {
-    if exact {
-        return with_origin_entry(sql).with_source_file(origin);
-    }
-    RecoveredSql {
-        positions: pinned(&sql.sql, line, None),
-        line,
-        ..sql
-    }
-}
-
 /// A fragment must open with an explicit entry, otherwise a module change
 /// between it and its prefix would be invisible to the position map.
 pub fn with_origin_entry(mut recovered: RecoveredSql) -> RecoveredSql {
@@ -167,6 +160,7 @@ pub fn with_origin_entry(mut recovered: RecoveredSql) -> RecoveredSql {
                 sql_column: 1,
                 source_line: recovered.line,
                 source_path: None,
+                inserted_line: None,
             },
         );
     }

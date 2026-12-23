@@ -1,7 +1,9 @@
 use crate::statements::SqlFactSite;
 use crate::{EmbeddedSqlCall, EmbeddedSqlKind, SqlStatementFileFacts};
 
+mod grouping;
 mod policy;
+use grouping::grouping_identity;
 use policy::policy_lines;
 
 pub fn rebase_embedded_lines(
@@ -50,14 +52,16 @@ pub fn rebase_embedded_lines(
                 call.source_offset_at_sql_position(sql, position.sql_line, position.sql_column)
             })
             .flatten();
-            position.source_path = call
+            let origin = call
                 .sql_source_positions
                 .partition_point(|origin| {
                     (origin.sql_line as usize, origin.sql_column as usize)
                         <= (position.sql_line, position.sql_column)
                 })
                 .checked_sub(1)
-                .and_then(|index| call.sql_source_positions[index].source_path.clone());
+                .map(|index| &call.sql_source_positions[index]);
+            position.source_path = origin.and_then(|origin| origin.source_path.clone());
+            position.inserted_line = origin.and_then(|origin| origin.inserted_line);
         }
     }
     let physical_line = |site: SqlFactSite, line: usize, column: usize| {
@@ -152,23 +156,6 @@ pub fn rebase_embedded_lines(
     }
     rebase_source_lines(facts, &source_line);
     facts.variant_locations = locations;
-}
-fn grouping_identity(
-    call: &EmbeddedSqlCall,
-    site: &SqlFactSite,
-    sql: &str,
-    position: (usize, usize),
-) -> Option<Vec<u32>> {
-    if !matches!(
-        site,
-        SqlFactSite::BoundStatement(_)
-            | SqlFactSite::TransformedExpression(_)
-            | SqlFactSite::PlanQuery(_)
-    ) {
-        return None;
-    }
-    let identity = call.variants.first()?.invocations.at(sql, position);
-    (!identity.is_empty()).then_some(identity)
 }
 
 fn rebase_source_lines(

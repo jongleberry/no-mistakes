@@ -9,6 +9,7 @@
 mod const_record;
 mod constant;
 pub mod finalize;
+pub mod inserted;
 pub mod program;
 pub mod returns;
 pub mod sentinel;

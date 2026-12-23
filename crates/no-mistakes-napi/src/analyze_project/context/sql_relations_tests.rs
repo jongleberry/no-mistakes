@@ -5,7 +5,14 @@ use std::path::PathBuf;
 
 fn query() -> Value {
     json!({
-        "files": ["src/matching.ts", "src/appends.ts", "missing.ts"],
+        "files": [
+            "src/matching.ts",
+            "src/appends.ts",
+            "src/broken.ts",
+            "src/unterminated.ts",
+            "notes.sql",
+            "missing.ts",
+        ],
         "sqlTags": [{ "module": "@example/db", "name": "sql" }],
         "relations": ["public.items"],
     })
@@ -52,6 +59,51 @@ fn the_report_matches_the_standalone_query_alone_and_in_a_batch() {
             output["reports"][0]["result"], expected,
             "beside {others:?}"
         );
+    }
+}
+
+#[test]
+fn a_batch_parses_each_named_file_once() {
+    // Its own copy, so that no other test's parses are counted.
+    let fixture = no_mistakes::test_support::materialize_saved_fixture(&root());
+    let root = fixture.path().canonicalize().unwrap();
+    let mut report = query();
+    report["type"] = json!("sqlRelations");
+    // A second tag list reads the same files.
+    let mut other = report.clone();
+    other["sqlTags"] = json!([{ "module": "@example/other", "name": "sql" }]);
+    let named = ["src/matching.ts", "src/appends.ts", "src/broken.ts"];
+    let dependencies = json!({ "type": "dependencies", "files": ["src/matching.ts"] });
+    // `symbols` fails on a file it cannot parse.
+    let symbols = json!({ "type": "symbols", "files": named[..2] });
+    let literals = json!({ "type": "stringLiterals", "files": named });
+    let check = json!({ "type": "check" });
+    for others in [
+        vec![other.clone()],
+        vec![dependencies.clone()],
+        vec![symbols],
+        vec![literals],
+        vec![check.clone()],
+        vec![check, dependencies, other],
+    ] {
+        let mut reports = vec![report.clone()];
+        reports.extend(others.clone());
+        no_mistakes::ast::begin_parse_count(&root);
+        let output = analyze_project_json_impl(crate::options::test_json_arg(
+            json!({ "root": root, "reports": reports }).to_string(),
+        ))
+        .unwrap();
+        let counts = no_mistakes::ast::finish_parse_count(&root);
+        let output: Value = serde_json::from_str(&output).unwrap();
+
+        assert_eq!(output["reports"][0]["result"], standalone(), "{others:?}");
+        for file in named {
+            assert_eq!(
+                counts.get(&root.join(file)),
+                Some(&1),
+                "{file} beside {others:?}: {counts:#?}"
+            );
+        }
     }
 }
 

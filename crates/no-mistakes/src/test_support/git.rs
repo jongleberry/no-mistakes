@@ -3,6 +3,9 @@ use std::process::Command;
 
 pub fn git_init(root: &Path) {
     run_git(root, &["init", "-q", "--initial-branch=main"]);
+    // The user's global excludes (`~/.config/git/ignore` by default) would
+    // otherwise keep fixture paths such as `build/` out of the repository.
+    run_git(root, &["config", "core.excludesFile", "/dev/null"]);
 }
 
 pub fn git_add_all(root: &Path) {

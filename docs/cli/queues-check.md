@@ -19,3 +19,12 @@ a single key removes that conflict only within the same queue. A dynamic key
 counts only when its fixed text proves it cannot coincide with the other key;
 ambiguous templates, queues proven to be BullMQ, and retry overlap remain
 outside this check.
+
+## Queue globs that match nothing
+
+A mistyped `enqueues` or `workers` glob turns the queue analysis off for that
+side without any other sign, so `empty-glob` reports it. The finding means that
+the glob matches no visible file. Files of any language count, and `--filter`
+has no effect on this finding. A glob that matches only built-in skipped
+directories counts as non-empty. The batched `queueCheck` and `queues` reports
+give the same finding as the separate calls.

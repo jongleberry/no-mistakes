@@ -1,0 +1,9 @@
+{
+  "targets": {
+    "project-name-unnamed": {
+      "inputs": [
+        "{workspaceRoot}/shared/{projectName}/**"
+      ]
+    }
+  }
+}

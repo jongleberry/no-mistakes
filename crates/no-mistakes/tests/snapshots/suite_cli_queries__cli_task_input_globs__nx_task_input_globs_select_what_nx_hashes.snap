@@ -1,0 +1,148 @@
+---
+source: crates/no-mistakes/tests/cli_task_input_globs.rs
+expression: "selections(\"nx-task-input-globs\")"
+---
+apps/web/README.md
+  bare-token
+  negated-only
+apps/web/package.json
+  bare-token
+  negated-only
+apps/web/docs/guide.md
+  bare-token
+  negated-only
+  unreadable
+apps/web/src/a.ts
+  at-group
+  bare-token
+  brace-empty
+  braces
+  class
+  extglob
+  extglob-negated
+  globstar
+  globstar-prefix
+  invalid
+  negated
+  negated-dir
+  negated-first
+  negated-trailing-slash
+  posix-class
+  question
+  star
+  star-group
+  unprefixed
+  unreadable
+  unreadable-negated
+  workspace-scope
+apps/web/src/a.spec.ts
+  bare-token
+  brace-empty
+  extglob
+  globstar
+  globstar-prefix
+  invalid
+  negated-dir
+  negated-trailing-slash
+  posix-class
+  star
+  star-group
+  unprefixed
+  unreadable
+  unreadable-negated
+  workspace-scope
+apps/web/src/.hidden.ts
+  bare-token
+  dotfile
+  extglob
+  extglob-negated
+  globstar
+  globstar-prefix
+  invalid
+  negated
+  negated-dir
+  negated-first
+  negated-trailing-slash
+  posix-class
+  star
+  star-group
+  unprefixed
+  unreadable
+  unreadable-negated
+  workspace-scope
+apps/web/src/one/b.ts
+  bare-dir
+  bare-token
+  braces
+  extglob-negated
+  globstar
+  globstar-prefix
+  group
+  invalid
+  negated
+  negated-first
+  negated-star
+  posix-class
+  star-group
+  trailing-slash
+  unreadable
+  unreadable-negated
+  workspace-scope
+apps/web/src/one/two/c.ts
+  bare-dir
+  bare-token
+  extglob-negated
+  globstar
+  globstar-prefix
+  group
+  invalid
+  negated
+  negated-first
+  negated-star
+  posix-class
+  star-group
+  trailing-slash
+  unreadable
+  unreadable-negated
+  workspace-scope
+apps/web/src/(one)/d.ts
+  bare-token
+  extglob-negated
+  globstar
+  globstar-prefix
+  group
+  invalid
+  negated
+  negated-dir
+  negated-first
+  negated-star
+  negated-trailing-slash
+  posix-class
+  star-group
+  unreadable
+  unreadable-negated
+  workspace-scope
+apps/[id]/page.ts
+  bracket-root
+shared/env/root.env
+  project-name-unnamed
+  workspace
+  workspace-negated-only
+  workspace-scope
+shared/env/nested/deep.env
+  project-name-unnamed
+  workspace
+  workspace-negated-only
+  workspace-scope
+shared/web/conf.json
+  project-name
+  project-name-unnamed
+  workspace-negated-only
+warnings
+  cannot evaluate task input glob `docs/{1..3}.md`: a brace range is not supported; matching `apps/web/docs/**`
+  cannot evaluate task input glob `src/!(a).ts`: a negated `!(...)` group is not supported; ignoring the exclusion
+  cannot evaluate task input glob `src/!(a).ts`: a negated `!(...)` group is not supported; matching `apps/web/src/**`
+  cannot evaluate task input glob `src/*(a).ts`: a `*(...)` group is not supported; matching `apps/web/src/**`
+  cannot evaluate task input glob `src/[[:alpha:]].ts`: a POSIX character class is not supported; matching `apps/web/src/**`
+  cannot evaluate task input glob `src/[a.ts`: error parsing glob 'apps/web/src/[a.ts': unclosed character class; missing ']'; matching `apps/web/src/**`
+  no `name` for `{projectName}` in `{workspaceRoot}/shared/{projectName}/**`; matching any name

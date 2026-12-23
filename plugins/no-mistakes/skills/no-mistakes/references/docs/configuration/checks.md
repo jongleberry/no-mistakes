@@ -70,6 +70,42 @@ checks:
             projectRoot: apps/api         # optional: defaults to project.json root or parent dir
 ```
 
+#### How task input globs match
+
+Both tools: `*` and `?` stay within one path segment, `**` crosses segments
+(`**/x` also matches `x` at the base), `{a,b}` and `[ab]` work, dotfiles match
+like other files, `!` exclusions apply whatever their order, and an input with
+no wildcard names a file or a directory with everything under it.
+
+Turbo (paths relative to `projectRoot`):
+
+- An exclusion also excludes everything under what it matches, so `!src/*`
+  drops all of `src/`.
+- `package.json`, `turbo.json` and `turbo.jsonc` in the project are always
+  inputs, even when an exclusion names them.
+- Omitted or empty `inputs` means every file in the project. A `packageConfig`
+  task without `inputs` inherits the root task's.
+- Exclusions alone select nothing but those package files. Add
+  `$TURBO_DEFAULT$` to start from every file.
+- `**.ts` is read as `**/*.ts`.
+
+Nx:
+
+- `{projectRoot}` and `{workspaceRoot}` filesets are matched apart: an exclusion
+  in one does not remove files the other selects.
+- A group of exclusions alone selects every other file in its scope.
+- `{projectName}` is the `name` in `project.json`; without one it matches any
+  name and warns.
+- `@(a|b)`, `+(a|b)` and `?(a)` work, as in Nx's default spec-file exclusion.
+
+`!(...)`, `*(...)`, `{1..3}`, `[[:alpha:]]`, Turbo's `<...>` and `(?...)`, and
+invalid globs cannot be evaluated: an inclusion widens to every file under its
+leading literal directories, an exclusion is ignored, and a
+`task-input-unanalyzable` warning names the pattern. To fix it, rewrite the
+pattern with `*`, `**`, `{a,b}` or `[ab]`.
+
+#### What is read
+
 Turbo resolves `globalDependencies` and `tasks.<task>.inputs` (including
 `$TURBO_DEFAULT$`, `$TURBO_ROOT$/...`, `$TURBO_EXTENDS$`, and `!` exclusions).
 Nx resolves `namedInputs` (merged from `nx.json` and `project.json`),

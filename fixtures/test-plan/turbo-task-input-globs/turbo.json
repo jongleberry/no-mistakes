@@ -1,0 +1,159 @@
+{
+  "tasks": {
+    "star": {
+      "inputs": [
+        "src/*.ts"
+      ]
+    },
+    "globstar": {
+      "inputs": [
+        "src/**"
+      ]
+    },
+    "globstar-prefix": {
+      "inputs": [
+        "**/*.ts"
+      ]
+    },
+    "globstar-joined": {
+      "inputs": [
+        "src/**.ts"
+      ]
+    },
+    "negated": {
+      "inputs": [
+        "src/**",
+        "!src/**/*.spec.ts"
+      ]
+    },
+    "negated-first": {
+      "inputs": [
+        "!src/**/*.spec.ts",
+        "src/**"
+      ]
+    },
+    "negated-star": {
+      "inputs": [
+        "src/**",
+        "!src/*"
+      ]
+    },
+    "negated-dir": {
+      "inputs": [
+        "src/**",
+        "!src/one"
+      ]
+    },
+    "negated-only": {
+      "inputs": [
+        "!src/**"
+      ]
+    },
+    "braces": {
+      "inputs": [
+        "src/{a,one/b}.ts"
+      ]
+    },
+    "class": {
+      "inputs": [
+        "src/[ab].ts"
+      ]
+    },
+    "question": {
+      "inputs": [
+        "src/?.ts"
+      ]
+    },
+    "dotfile": {
+      "inputs": [
+        "src/.*"
+      ]
+    },
+    "trailing-slash": {
+      "inputs": [
+        "src/one/"
+      ]
+    },
+    "negated-trailing-slash": {
+      "inputs": [
+        "src/**",
+        "!src/one/"
+      ]
+    },
+    "negated-package-json": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!package.json"
+      ]
+    },
+    "bare-dir": {
+      "inputs": [
+        "src/one"
+      ]
+    },
+    "root-token": {
+      "inputs": [
+        "$TURBO_ROOT$/shared/env"
+      ]
+    },
+    "default": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!docs/**"
+      ]
+    },
+    "empty": {
+      "inputs": []
+    },
+    "unreadable": {
+      "inputs": [
+        "src/one/<a:1,>.ts",
+        "!src/(?i)a.ts"
+      ]
+    },
+    "inherited": {
+      "inputs": [
+        "$TURBO_ROOT$/shared/web/conf.json"
+      ]
+    },
+    "brace-empty": {
+      "inputs": [
+        "src/a{,.spec}.ts"
+      ]
+    },
+    "dot-segments": {
+      "inputs": [
+        "./src/a.ts",
+        "../../shared/env/root.env"
+      ]
+    },
+    "default-negated": {
+      "inputs": [
+        "src/a.ts",
+        "!$TURBO_DEFAULT$"
+      ]
+    },
+    "extends-no-parent": {
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "src/a.ts"
+      ]
+    },
+    "blank": {
+      "inputs": [
+        "  ",
+        "src/a.ts"
+      ]
+    },
+    "root-token-bare": {
+      "inputs": [
+        "$TURBO_ROOT$"
+      ]
+    },
+    "invalid": {
+      "inputs": [
+        "src/[a.ts"
+      ]
+    }
+  }
+}

@@ -1,7 +1,7 @@
 use super::patterns::{
-    compile_pattern_list, join_project_root, normalize_project_root, normalize_rel_path,
-    OrderedPattern,
+    compile_file_set, normalize_project_root, normalize_rel_path, FileSet, Tool,
 };
+use super::turbo_expand::{package_config_globs, signed_glob, task_globs};
 use super::{unanalyzable_warning, TaskInputView};
 use crate::tests::Warning;
 use no_mistakes_rule_kernel::config::ci_checks::TurboTaskInputRef;
@@ -13,7 +13,7 @@ pub(super) fn compile_turbo(
     cache: &TaskInputView<'_>,
     spec: &TurboTaskInputRef,
     warnings: &mut Vec<Warning>,
-) -> Vec<Vec<OrderedPattern>> {
+) -> Vec<FileSet> {
     let root_file = normalize_rel_path(spec.config.as_deref().unwrap_or(DEFAULT_TURBO_CONFIG));
     let root_json = match cache.load_json_object(&root_file) {
         Ok(value) => value,
@@ -26,7 +26,8 @@ pub(super) fn compile_turbo(
     if let Some(global) = root_json.get("globalDependencies") {
         let patterns = extract_string_list(global, &root_file, "globalDependencies", warnings);
         if !patterns.is_empty() {
-            groups.push(compile_pattern_list(&patterns, &root_file, warnings));
+            let globs: Vec<_> = patterns.iter().map(|p| signed_glob(p, "")).collect();
+            groups.push(compile_file_set(Tool::Turbo, &globs, &root_file, warnings));
         }
     }
 
@@ -41,15 +42,20 @@ pub(super) fn compile_turbo(
             Ok(pkg_json) => {
                 if let Some(pkg_task) = lookup_task(&pkg_json, spec.package.as_deref(), &spec.task)
                 {
-                    let pkg_raw = extract_task_inputs(pkg_task, &pkg_file, &spec.task, warnings);
-                    let expanded = expand_turbo_inputs(
-                        &pkg_raw,
-                        &project_root,
-                        root_raw_inputs.as_deref(),
-                        &pkg_file,
-                        warnings,
-                    );
-                    groups.push(compile_pattern_list(&expanded, &pkg_file, warnings));
+                    // A package task inherits the root task's `inputs` unless it sets its own.
+                    let (raw, file) = match &root_raw_inputs {
+                        Some(root_raw) if !pkg_task.contains_key("inputs") => {
+                            (root_raw.clone(), &root_file)
+                        }
+                        _ => (
+                            extract_task_inputs(pkg_task, &pkg_file, &spec.task, warnings),
+                            &pkg_file,
+                        ),
+                    };
+                    let parent = root_raw_inputs.as_deref();
+                    let globs = task_globs(&raw, &project_root, parent, file, warnings);
+                    groups.push(compile_file_set(Tool::Turbo, &globs, file, warnings));
+                    groups.push(package_configs(&project_root, file, warnings));
                     return groups;
                 }
             }
@@ -62,8 +68,9 @@ pub(super) fn compile_turbo(
 
     match root_raw_inputs {
         Some(raw) => {
-            let expanded = expand_turbo_inputs(&raw, &project_root, None, &root_file, warnings);
-            groups.push(compile_pattern_list(&expanded, &root_file, warnings));
+            let globs = task_globs(&raw, &project_root, None, &root_file, warnings);
+            groups.push(compile_file_set(Tool::Turbo, &globs, &root_file, warnings));
+            groups.push(package_configs(&project_root, &root_file, warnings));
         }
         None => warnings.push(unanalyzable_warning(
             &root_file,
@@ -74,6 +81,11 @@ pub(super) fn compile_turbo(
         )),
     }
     groups
+}
+
+fn package_configs(project_root: &str, file: &str, warnings: &mut Vec<Warning>) -> FileSet {
+    let globs = package_config_globs(project_root);
+    compile_file_set(Tool::Turbo, &globs, file, warnings)
 }
 
 fn display_task_name(spec: &TurboTaskInputRef) -> String {
@@ -108,10 +120,11 @@ fn extract_task_inputs(
     warnings: &mut Vec<Warning>,
 ) -> Vec<String> {
     match task_obj.get("inputs") {
-        Some(value) => {
+        // An empty list means the default: every file in the package.
+        Some(value) if !value.as_array().is_some_and(Vec::is_empty) => {
             extract_string_list(value, file, &format!("tasks.{task_name}.inputs"), warnings)
         }
-        None => vec!["$TURBO_DEFAULT$".to_string()],
+        _ => vec!["$TURBO_DEFAULT$".to_string()],
     }
 }
 
@@ -138,59 +151,6 @@ fn extract_string_list(
                 format!("unsupported non-string entry in `{field}` of `{file}`"),
             ));
         }
-    }
-    out
-}
-
-fn expand_turbo_inputs(
-    raw: &[String],
-    project_root: &str,
-    extends_inputs: Option<&[String]>,
-    file: &str,
-    warnings: &mut Vec<Warning>,
-) -> Vec<String> {
-    let mut out = Vec::new();
-    for entry in raw {
-        let trimmed = entry.trim();
-        let (negated, body) = trimmed
-            .strip_prefix('!')
-            .map_or((false, trimmed), |rest| (true, rest.trim()));
-        if body == "$TURBO_EXTENDS$" && !negated {
-            match extends_inputs {
-                Some(parent) => out.extend(expand_turbo_inputs(
-                    parent,
-                    project_root,
-                    None,
-                    file,
-                    warnings,
-                )),
-                None => warnings.push(unanalyzable_warning(
-                    file,
-                    format!("`$TURBO_EXTENDS$` in `{file}` has no parent task inputs to extend"),
-                )),
-            }
-            continue;
-        }
-        let resolved = if body == "$TURBO_DEFAULT$" {
-            join_project_root(project_root, "**")
-        } else if let Some(rest) = body.strip_prefix("$TURBO_ROOT$/") {
-            normalize_rel_path(rest)
-        } else if body == "$TURBO_ROOT$" {
-            "**".to_string()
-        } else if body.contains("$TURBO_") {
-            warnings.push(unanalyzable_warning(
-                file,
-                format!("unsupported Turbo input token `{entry}` in `{file}`"),
-            ));
-            continue;
-        } else {
-            join_project_root(project_root, body)
-        };
-        out.push(if negated {
-            format!("!{resolved}")
-        } else {
-            resolved
-        });
     }
     out
 }

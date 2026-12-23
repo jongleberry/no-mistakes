@@ -304,3 +304,79 @@ fn independent_task_input_views_share_parses_only_within_the_request() {
         assert!(!Arc::ptr_eq(&first, &load(&next)));
     }
 }
+
+#[test]
+fn turbo_globstars_sharing_a_segment_are_rewritten_like_turbo() {
+    use super::syntax::turbo_spellings;
+    for (pattern, rewritten) in [
+        ("src/**.ts", "src/**/*.ts"),
+        ("src**", "src*/**"),
+        ("src/**/**/a.ts", "src/**/a.ts"),
+    ] {
+        assert_eq!(
+            turbo_spellings(pattern, false).unwrap(),
+            [pattern, rewritten]
+        );
+        assert_eq!(turbo_spellings(pattern, true).unwrap(), [rewritten]);
+    }
+    assert_eq!(turbo_spellings("src/**", false).unwrap(), ["src/**"]);
+    for unreadable in ["<a:1,2>", "(?i)a.ts"] {
+        assert!(turbo_spellings(unreadable, false).is_err(), "{unreadable}");
+    }
+}
+
+#[test]
+fn nx_extended_groups_become_alternations() {
+    use super::syntax::nx_spellings;
+    for (pattern, spelling) in [
+        (
+            "**/?(*.)+(spec|test).[jt]s?(x)?(.snap)",
+            "**/{,*.}{spec,test}.[jt]s{,x}{,.snap}",
+        ),
+        ("@(a|b)/c?.ts", "{a,b}/c?.ts"),
+        ("@scope/a+b/x.ts", "@scope/a+b/x.ts"),
+        ("src/(one)/**", "src/{one,(one)}/**"),
+        (r"src/\(one\)/a.ts", r"src/\(one\)/a.ts"),
+        ("[](]/[..]/x", "[](]/[..]/x"),
+        ("{a,b}.ts", "{a,b}.ts"),
+        ("[", "["),
+    ] {
+        assert_eq!(
+            nx_spellings(pattern, false).unwrap(),
+            [spelling],
+            "{pattern}"
+        );
+    }
+    assert_eq!(nx_spellings("(a|b)", true).unwrap(), ["{a,b}"]);
+    for unreadable in [
+        "!(a).ts",
+        "*(a).ts",
+        "{1..3}.ts",
+        "[[:alpha:]].ts",
+        "@(a|(b)).ts",
+        "?(a.ts",
+    ] {
+        assert!(nx_spellings(unreadable, false).is_err(), "{unreadable}");
+    }
+}
+
+#[test]
+fn an_unreadable_inclusion_widens_and_an_unreadable_exclusion_is_dropped() {
+    use super::patterns::{compile_file_set, TaskGlob, Tool};
+    let mut warnings = Vec::new();
+    let set = compile_file_set(
+        Tool::Turbo,
+        &[
+            TaskGlob::new(false, "apps/web", "src/a["),
+            TaskGlob::new(false, "", "{open"),
+            TaskGlob::new(true, "apps/web", "src/b["),
+        ],
+        "turbo.json",
+        &mut warnings,
+    );
+    assert!(set.matches("apps/web/src/b.ts"));
+    assert!(set.matches("anywhere.ts"));
+    assert_eq!(warnings.len(), 3, "{warnings:?}");
+    assert!(warnings[0].message.contains("matching `apps/web/src/**`"));
+    assert!(warnings[2].message.contains("ignoring the exclusion"));
+}

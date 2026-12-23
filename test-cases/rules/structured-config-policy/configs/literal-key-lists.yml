@@ -1,0 +1,20 @@
+version: 2
+rules:
+  - rule: structured-config-policy
+    scope: repository
+    options:
+      policies:
+        - files: ["key-lists/*"]
+          valueAssertions:
+            - key: exports
+              kind: object-shape
+              requiredKeys: ["./a"]
+            - key: exports
+              kind: object-shape
+              forbiddenKeys: ["./internal"]
+            - key: exports
+              kind: object-shape
+              requiredKeyPaths: [["chalk.js"]]
+            - key: exports
+              kind: object-shape
+              forbiddenKeyPaths: [["old.js"]]

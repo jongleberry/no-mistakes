@@ -1,0 +1,28 @@
+name: Start dotnet before the tests
+description: >
+  Evaluate one saved project twice, so that a runner's first dotnet start is
+  not paid inside a test's command limit. Prints both durations. Set
+  timeout-minutes on the caller.
+
+runs:
+  using: composite
+  steps:
+    - name: Evaluate a saved project with dotnet msbuild
+      shell: bash
+      env:
+        MSBUILDDISABLENODEREUSE: "1"
+        DOTNET_CLI_USE_MSBUILD_SERVER: "0"
+        MSBUILDUSESERVER: "0"
+        DOTNET_NOLOGO: "1"
+        DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+        DOTNET_GENERATE_ASPNET_CERTIFICATE: "false"
+        DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE: "true"
+      run: |
+        set -euo pipefail
+        project=test-cases/codebase-analysis/dotnet-graph-gaps/fixture/src/Core/Core.csproj
+        for start in first second; do
+          TIMEFORMAT="$start dotnet start: %R seconds"
+          time dotnet msbuild -nodeReuse:false -noLogo "$project" \
+            -getProperty:TargetFramework -getItem:Compile >"$RUNNER_TEMP/warm-dotnet.log" \
+            || { cat "$RUNNER_TEMP/warm-dotnet.log"; exit 1; }
+        done

@@ -164,7 +164,7 @@ pub(crate) fn collect_dotnet_facts_with_options(
         }
     }
 
-    csharp_attributes::resolve_project_attributes(&mut facts);
+    csharp_attributes::resolve_project_attributes(&mut facts, all_files);
     facts
 }
 

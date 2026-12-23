@@ -59,9 +59,18 @@ fn is_xunit(name: &str) -> bool {
     )
 }
 
-pub(super) fn method_owner(attribute: Node<'_>, source: &str) -> Option<String> {
-    let method = attribute.parent()?.parent()?;
-    let class = method.parent()?.parent()?;
+pub(super) fn simple_name(name: &str) -> &str {
+    let name = short_form(name);
+    name.rsplit(['.', ':']).next().unwrap_or(name)
+}
+
+// The class an attribute belongs to: its own, or that of its method.
+pub(super) fn owner_class(attribute: Node<'_>, source: &str) -> Option<String> {
+    let member = attribute.parent()?.parent()?;
+    let class = match member.kind() {
+        "class_declaration" => member,
+        _ => member.parent()?.parent()?,
+    };
     if class.kind() != "class_declaration" {
         return None;
     }
@@ -72,20 +81,29 @@ pub(super) fn method_owner(attribute: Node<'_>, source: &str) -> Option<String> 
 }
 
 pub(super) fn shared_setup(targets: &BTreeSet<String>) -> Option<&'static str> {
-    targets.iter().find_map(
-        |target| match short_form(target).rsplit(['.', ':']).next()? {
-            "SetUpFixture" => Some("NUnit setup can affect other classes"),
-            "AssemblyInitialize" | "AssemblyCleanup" => {
-                Some("MSTest assembly hooks can affect other classes")
-            }
-            _ => None,
-        },
-    )
+    targets.iter().find_map(|target| match simple_name(target) {
+        "SetUpFixture" => Some("NUnit setup can affect other classes"),
+        "AssemblyInitialize" | "AssemblyCleanup" => {
+            Some("MSTest assembly hooks can affect other classes")
+        }
+        _ => None,
+    })
+}
+
+// A package attribute named like a test, such as `SkippableFact`. The word must
+// start a PascalCase part, so `Latest` and `Artifact` do not count.
+pub(super) fn name_suggests_test(target: &str) -> bool {
+    let name = simple_name(target);
+    ["Fact", "Theory", "Test", "TestCase", "TestMethod"]
+        .iter()
+        .any(|word| name.len() > word.len() && name.ends_with(word))
 }
 
 pub(super) fn is_test(raw: &str) -> bool {
     let name = short_form(raw);
+    // `Property` alone is ambiguous: NUnit has one that is not a test.
     is_xunit(raw)
+        || matches!(name, "FsCheck.Xunit.Property" | "FsCheck.NUnit.Property")
         || matches!(
             name.strip_prefix("NUnit.Framework.").unwrap_or(name),
             "Test" | "TestCase" | "TestCaseSource" | "Theory"
@@ -95,44 +113,4 @@ pub(super) fn is_test(raw: &str) -> bool {
                 .unwrap_or(name),
             "TestMethod" | "DataTestMethod" | "STATestMethod"
         )
-}
-
-pub(in super::super) fn resolve_project_attributes(facts: &mut super::super::DotnetFactMap) {
-    // Linked sources can run in any compiling project. Keep pending names
-    // available for every membership and only ever clear the support flag.
-    for (project, paths) in &facts.files_by_project {
-        let owner = facts.projects.get(project);
-        let mut globals: Vec<_> = paths
-            .iter()
-            .filter_map(|path| facts.files.get(path))
-            .flat_map(|file| {
-                file.attributes
-                    .globals
-                    .iter()
-                    .filter_map(move |import| super::conditions::active(import, owner, &file.path))
-            })
-            .collect();
-        if let Some(owner) = owner {
-            globals.extend(owner.usings.iter().map(|target| Import {
-                conditions: Vec::new(),
-                speculative: false,
-                alias: None,
-                target: target.clone(),
-            }));
-        }
-        let bases: std::collections::HashSet<_> = paths
-            .iter()
-            .filter_map(|path| facts.files.get(path))
-            .flat_map(|file| file.attributes.possible_bases.iter().cloned())
-            .collect();
-        for path in paths {
-            if let Some(file) = facts.files.get_mut(path) {
-                super::resolve_pending(file, &globals);
-                if file.test_classes.iter().any(|name| bases.contains(name)) {
-                    file.filter_blocker
-                        .get_or_insert("Inherited tests may run under another class");
-                }
-            }
-        }
-    }
 }

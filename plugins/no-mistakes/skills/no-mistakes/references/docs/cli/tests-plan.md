@@ -518,8 +518,30 @@ arrays or `String` do not establish XCTest eligibility. A matching type alias
 in any candidate test target keeps the method eligible. A discarded expression
 in a `Void` method does not change its signature. An explicit `@Test` still wins.
 An incomplete Swift or C# parse keeps the file eligible.
-The .NET check recognizes test methods with xUnit, NUnit
-or MSTest attributes such as `[Fact]`, `[Test]`, `[TestMethod]` and `[STATestMethod]`.
+The .NET check treats a method as a test when its attribute is one of these:
+
+- A built-in xUnit, NUnit or MSTest attribute such as `[Fact]`, `[Test]`,
+  `[TestMethod]` or `[STATestMethod]`, or `[Property]` from `FsCheck.Xunit` or
+  `FsCheck.NUnit`.
+- A class in a configured project that extends one, directly or through other
+  classes, or that lists `ITestBuilder` or `ISimpleTestBuilder`. The class can
+  live in a shared test library.
+- In a test project only, a name that ends in `Fact`, `Theory`, `Test`,
+  `TestCase` or `TestMethod` with that capitalization, such as
+  `[SkippableFact]`. A test project is marked `test: true`, sets a test
+  property, references an xUnit, NUnit, MSTest, TUnit, Reqnroll, SpecFlow or
+  `Microsoft.NET.Test.Sdk` package, or holds a test found by the two rules above.
+
+For any other test attribute, extend a built-in one or give it such a name.
+Otherwise its class is left out of `--filter`.
+
+Reqnroll and SpecFlow scenarios have no class in a `.cs` file to list. When a
+project folder holds a `.feature` file, a `.cs` file with `Given`, `When`,
+`Then` or `StepDefinition` methods in a `[Binding]` class selects the whole
+project, with `full_suite_reason` "Scenarios in .feature files have no class to
+list". A change to the `.feature` file itself is reported in
+`unaccounted_changed_files`.
+
 Without explicit includes, .NET discovery keeps every compile member of
 the configured test project, including linked helpers. A direct edit to a
 shared helper selects each compiling test project even when their directories
@@ -602,8 +624,8 @@ uses only its exact spelling. Escapes on qualifiers such as `[@Suite.Fact]`
 leave both spellings available. A linked file stays eligible if any compiling
 project recognizes a test method.
 These are syntax checks. A helper named `MockTests.swift` can be marked even if it
-mentions `@Test` in a string. Indirect base classes and custom attributes
-may need separate handling. Missing or incomplete parses leave the field
+mentions `@Test` in a string. For Swift, indirect base classes and custom
+attributes may need separate handling. Missing or incomplete parses leave the field
 absent, so absence alone does not guarantee a runnable class.
 
 Dotnet and Swift plans require explicit config to build the native source graph

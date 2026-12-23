@@ -67,7 +67,7 @@ pub(crate) fn parse_csharp_file_with_sources(
         exports: extract_export_facts(&tree, &source),
     };
     if file.project.is_none() {
-        super::csharp_attributes::resolve_pending(&mut file, &[]);
+        super::csharp_attributes::resolve_pending(&mut file, &[], &Default::default());
     }
     Some(file)
 }

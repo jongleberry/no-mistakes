@@ -1,9 +1,13 @@
 mod conditions;
+mod declared;
+mod pending;
 mod resolve;
+mod scenarios;
 
 use super::types::{AttributeFacts, AttributeUsage, Import};
+pub(super) use pending::{resolve_pending, resolve_project_attributes};
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 use resolve::candidates;
-pub(super) use resolve::resolve_project_attributes;
 use tree_sitter::Node;
 
 pub(super) struct AttributeFlags {
@@ -44,6 +48,9 @@ pub(super) fn collect_attribute_flags_from_tree(
                 }) {
                     filter_blocker = Some("Inherited tests may run under another class");
                 }
+                imports
+                    .class_bases
+                    .extend(declared::class_bases(node, source));
             }
             "using_directive" => {
                 if let Some(mut import) = using_import(node, source) {
@@ -81,7 +88,7 @@ pub(super) fn collect_attribute_flags_from_tree(
                     };
                     let last = name.child_by_field_name("name").unwrap_or(name);
                     usages.push(AttributeUsage {
-                        owner: resolve::method_owner(node, source),
+                        owner: resolve::owner_class(node, source),
                         offset: node.start_byte(),
                         name: attribute_name(name, source),
                         verbatim: source[last.byte_range()].starts_with('@'),
@@ -153,33 +160,6 @@ fn using_import(node: Node<'_>, source: &str) -> Option<Import> {
         alias,
         target: attribute_name(target, source),
     })
-}
-
-pub(super) fn resolve_pending(file: &mut super::DotnetFileFacts, globals: &[Import]) {
-    let facts = &file.attributes;
-    for usage in &facts.non_methods {
-        let targets = candidates(usage, &facts.local, globals);
-        if let Some(reason) = resolve::shared_setup(&targets) {
-            file.filter_blocker = Some(reason);
-        }
-    }
-    for usage in &facts.methods {
-        let targets = candidates(usage, &facts.local, globals);
-        if let Some(reason) = resolve::shared_setup(&targets) {
-            file.filter_blocker = Some(reason);
-        }
-        if targets.iter().any(|target| resolve::is_test(target)) {
-            file.has_test_methods = true;
-            file.is_support = false;
-        }
-        // A second class can use a custom test attribute. Once a file is
-        // runnable, include every attributed method owner in its filter.
-        if let Some(owner) = &usage.owner {
-            file.test_classes.insert(owner.clone());
-        } else {
-            file.filter_blocker = Some("Unresolved C# test method owner");
-        }
-    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

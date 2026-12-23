@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import { test } from '../support';
 import { readUrl } from '../helpers/cross-file';
+import { log } from 'external-logger';
 
 test('navigation through a locator in the test', async ({ page }) => {
   await readUrl(page);
@@ -21,4 +22,9 @@ test('waited through a locator', async ({ page }) => {
   await link.page().goto('/a');
   await link.page().waitForURL('/a');
   await link.click();
+});
+
+test('logged through a locator', async ({ page }) => {
+  const link = page.getByRole('link');
+  await log(link.page());
 });

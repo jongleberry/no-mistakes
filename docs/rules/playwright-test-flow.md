@@ -123,7 +123,8 @@ The `incomplete` report gives the test's file, line, and reason when the
 registrar for a callback with a `page` or `context` fixture cannot be resolved,
 or when the evaluator cannot follow a statement in a Playwright test. This includes ambiguous re-exports, unsupported fixture wrappers or page-object
 constructors, and calls that pass a page to a function the check cannot
-follow. Analysis is also incomplete if a test needs more than 256 page-object method or field
+follow. Analysis is also incomplete if a test needs more than 256 helper,
+page-object method, or field
 evaluations.
 
 If a selected spec fails to parse, `file` is relative to the check root for

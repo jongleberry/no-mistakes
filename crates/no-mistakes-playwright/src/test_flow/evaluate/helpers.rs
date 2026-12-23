@@ -100,7 +100,6 @@ macro_rules! impl_helper_value {
                     Self::Page(_) => Some(Handle::Page),
                     Self::Context => Some(Handle::Context),
                     Self::Locator(_) => Some(Handle::Locator),
-                    Self::FrameLocator(_) => Some(Handle::FrameLocator),
                     Self::Other => Some(Handle::Unknown),
                     _ => None,
                 }
@@ -162,7 +161,10 @@ pub(super) fn bind<T: HelperValue>(
                 for (key, symbol, default) in fields {
                     let value = match record {
                         Some(record) if record.escaped.get() => T::unknown(),
-                        Some(record) => record.get(key).unwrap_or_else(|| fallback(default)),
+                        Some(record) => record
+                            .get(key)
+                            .filter(|value| !value.is_absent())
+                            .unwrap_or_else(|| fallback(default)),
                         None if arg.is_none() => fallback(default),
                         None => T::unknown(),
                     };

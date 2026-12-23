@@ -1904,6 +1904,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "consumer": "playwright-test-flow",
+          "file": "e2e/locator-page.spec.ts",
+          "message": "test on line 27: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 29, in the call to `log`"
+        },
+        {
+          "consumer": "playwright-test-flow",
           "file": "e2e/loops.spec.ts",
           "message": "test on line 13: could not analyze Playwright operations inside a loop header at the statement on line 14, in the call to `visitContext`"
         },
@@ -2268,6 +2273,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Navigation target `/short?ref=a` matches disallowed pattern `/?`. Navigated by helper `openOneOf`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await openOneOf(page, true);"
+        },
+        {
+          "file": "e2e/forwarded.spec.ts",
+          "line": 17,
+          "message": "Navigation target `/a?x=1` matches disallowed pattern `/?`. Navigated by helper `go`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await forwardThroughShelf(page);"
+        },
+        {
+          "file": "e2e/forwarded.spec.ts",
+          "line": 28,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('omitted trial takes the default', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/forwarded.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/a?x=1` matches disallowed pattern `/?`. Navigated by helper `go`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await forwardUrl(page);"
         },
         {
           "file": "e2e/handles.spec.ts",
@@ -3279,21 +3305,21 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "e2e/locator-page.spec.ts",
-          "line": 5,
+          "line": 6,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('navigation through a locator in the test', async ({ page }) => {"
         },
         {
           "file": "e2e/locator-page.spec.ts",
-          "line": 7,
+          "line": 8,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.getByRole('link').page().goto('/a?x=1');"
         },
         {
           "file": "e2e/locator-page.spec.ts",
-          "line": 7,
+          "line": 8,
           "message": "Navigation target `/a?x=1` matches disallowed pattern `/?`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.getByRole('link').page().goto('/a?x=1');"
@@ -3818,6 +3844,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "consumer": "playwright-test-flow",
+          "file": "e2e/locator-page.spec.ts",
+          "message": "test on line 27: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 29, in the call to `log`"
+        },
+        {
+          "consumer": "playwright-test-flow",
           "file": "e2e/loops.spec.ts",
           "message": "test on line 13: could not analyze Playwright operations inside a loop header at the statement on line 14, in the call to `visitContext`"
         },
@@ -4017,6 +4048,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `openInNewPage`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await openInNewPage(page.context(), '/tab?x=1');"
+        },
+        {
+          "file": "e2e/forwarded.spec.ts",
+          "line": 28,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('omitted trial takes the default', async ({ page }) => {"
         },
         {
           "file": "e2e/handles.spec.ts",
@@ -4678,14 +4716,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "e2e/locator-page.spec.ts",
-          "line": 5,
+          "line": 6,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('navigation through a locator in the test', async ({ page }) => {"
         },
         {
           "file": "e2e/locator-page.spec.ts",
-          "line": 7,
+          "line": 8,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.getByRole('link').page().goto('/a?x=1');"

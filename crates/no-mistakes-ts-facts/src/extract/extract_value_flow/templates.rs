@@ -108,7 +108,7 @@ impl ImportCollector {
         if self.deferred_field_owner == Some(context) {
             self.value_flow.deferred_calls.insert(offset);
         }
-        self.value_flow.calls.push(ValueCall {
+        let value_call = ValueCall {
             context,
             offset,
             end: tagged.span.end,
@@ -121,7 +121,8 @@ impl ImportCollector {
             spread_at: None,
             once: false,
             repeated: self.repeat_depth > self.call_repeat_base,
-        });
+        };
+        self.value_flow.calls.push(std::sync::Arc::new(value_call));
     }
 }
 

@@ -449,7 +449,7 @@ fn tags_require_a_matching_sql_import() {
     let mut named_tag = fragment_facts(&[("widgetColumns", 10)]);
     named_tag.imported_bindings[0] =
         import("@example/sql", "sql", "sql", ImportedBindingKind::Named);
-    named_tag.value_flow.calls[0].callee = named("sql");
+    Arc::make_mut(&mut named_tag.value_flow.calls[0]).callee = named("sql");
     let proven = named_tag.value_flow.bindings[0].clone();
     let tag = TrustedSqlTag {
         module: "@example/sql".to_string(),

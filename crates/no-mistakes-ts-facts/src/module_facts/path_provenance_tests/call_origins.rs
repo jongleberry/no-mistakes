@@ -124,6 +124,7 @@ fn issue_7137_suffix_choices_merge_and_preserve_stable_lets_only() {
             .find(|(i, _)| *i == index)
             .unwrap()
             .1
+            .as_ref()
             .clone()
     };
 
@@ -161,4 +162,21 @@ fn issue_7137_suffix_choices_merge_and_preserve_stable_lets_only() {
         .iter()
         .enumerate()
         .all(|(i, atom)| atom.suffix_choice.ordinals == (1 << i)));
+}
+
+#[test]
+fn arguments_that_are_not_paths_share_one_origin_per_file() {
+    let read = read("origins.mjs");
+    let unknown: Vec<_> = read
+        .provenance()
+        .arg_unproven
+        .values()
+        .flatten()
+        .map(|(_, origin)| origin)
+        .filter(|origin| ***origin == PathOrigin::unknown())
+        .collect();
+    assert!(unknown.len() > 1, "{unknown:#?}");
+    assert!(unknown
+        .iter()
+        .all(|origin| std::sync::Arc::ptr_eq(origin, unknown[0])));
 }

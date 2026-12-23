@@ -1,0 +1,33 @@
+# Two applications, one with factories and one without, both limited to a project.
+projects:
+  queries:
+    root: src/query
+rules:
+  - rule: postgres-explain-write-rollback
+    projects: [queries]
+    options:
+      executorNames: [query]
+      exclude: [excluded.ts]
+      transactionFactories:
+        - module: src/db.ts
+          export: beginTransaction
+          rollbackOnDispose: true
+          clientProperty: client
+        - module: src/db.ts
+          export: beginHeld
+        - module: "@example/tx-kit"
+          export: openScoped
+          rollbackOnDispose: true
+        - module: src/db.ts
+          export: default
+          rollbackOnDispose: true
+        - module: src/db.ts
+          export: beginTwice
+          rollbackOnDispose: true
+        - module: src/db.ts
+          export: beginAgain
+  - rule: postgres-explain-write-rollback
+    scope: repository
+    options:
+      executorNames: [query]
+      include: [src/query/excluded.ts]

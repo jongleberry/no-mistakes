@@ -74,7 +74,7 @@ pub(super) fn argument_paths<'a>(
     projector: &mut Projector<'a, '_>,
     call: &CallExpression<'a>,
     out: &mut PathProvenance,
-) -> Vec<(usize, PathOrigin)> {
+) -> Vec<(usize, std::sync::Arc<PathOrigin>)> {
     let mut paths = Vec::new();
     let mut unproven = Vec::new();
     for index in 0..MAX_ARGUMENTS {
@@ -127,9 +127,9 @@ pub(super) fn argument_paths<'a>(
             }
         }
         if kept(&origin) {
-            paths.push((index, origin));
+            paths.push((index, projector.immutable.share_origin(origin)));
         } else {
-            unproven.push((index, origin));
+            unproven.push((index, projector.immutable.share_origin(origin)));
         }
     }
     if !unproven.is_empty() {

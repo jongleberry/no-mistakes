@@ -372,7 +372,10 @@ rules:
   and `await using` scope exit also end the hold. An ending method on only one
   branch leaves the hold active on the other. When `poolArgument` is omitted,
   repository factories infer held pools from their summary so pool-level writes
-  report `held-pool-query`.
+  report `held-pool-query`. `rollbackOnDispose` and `clientProperty` are
+  accepted for
+  [`postgres-explain-write-rollback`](postgres-explain-write-rollback.md) and
+  do not change this rule.
 - `extraModules` (default `[]`): additional module specifiers whose `Pool`
   export counts like `"pg"`. Modules listed here (and `"pg"`) are never treated
   as external modules.

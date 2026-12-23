@@ -1,0 +1,191 @@
+name: bad
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: pipe
+        run: |
+          cat names.txt | sort
+      - name: pipe-only-first-wrapped
+        run: |
+          timeout 5 cat names.txt | grep prod
+      - name: and-or
+        run: |
+          curl -fO https://example.com/a && tar -xf a || rm -f a
+      - name: substitution
+        run: |
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          version=`cat VERSION`
+      - name: substitution-inside-wrapped
+        run: |
+          timeout 60 tar -cf "out-$(date +%s).tar" dist
+      - name: process-substitution-and-redirect
+        run: |
+          timeout 5 diff expected <(sort actual)
+          timeout 5 ls > "$(mktemp)"
+      - name: subshell-and-group
+        run: |
+          (cd dist; ls -l)
+          { make build; }
+      - name: function
+        run: |
+          fetch() {
+            curl -fO "$1"
+          }
+          fetch https://example.com/a
+      - name: function-called-before-definition
+        run: |
+          deploy production
+          deploy() {
+            timeout 60 ./deploy.sh "$1"
+          }
+      - name: function-defined-conditionally
+        run: |
+          if [ -n "$CI" ]; then
+            lint() { timeout 60 make lint; }
+          fi
+          lint
+      - name: function-shadows-wrapper
+        run: |
+          timeout() { shift; "$@"; }
+          timeout 5 curl -fO https://example.com/a
+      - name: if
+        run: |
+          if grep -q prod env.txt; then
+            make deploy
+          elif [ -f x ]; then
+            make x
+          else
+            make y
+          fi
+      - name: while
+        run: |
+          while ! nc -z localhost 5432; do
+            sleep 1
+          done
+      - name: for-and-case
+        run: |
+          for file in $(ls dist); do
+            case "$file" in
+              curl|tar) gzip "$file" ;;
+            esac
+          done
+      - name: conditions
+        run: |
+          [[ "$(uname)" == Linux ]] && (( $(nproc) > 1 ))
+      - name: env-prefix
+        run: |
+          GZIP=-9 tar -czf a.tgz dist
+      - name: env
+        run: |
+          env -u HOME LANG=C sort names.txt
+          env
+      - name: sudo
+        run: |
+          sudo -u root apt-get update
+          sudo -v
+      - name: command
+        run: |
+          command -p tar -xf a.tar
+      - name: exec
+        run: |
+          exec -a web node server.js
+      - name: exec-external-builtin
+        run: |
+          exec printf ready
+      - name: nohup-and-time
+        run: |
+          nohup ./server.sh &
+          time make build
+      - name: timeout-options
+        run: |
+          tail -f app.log
+      - name: bash-c-wrapped-twin
+        run: |
+          bash -c 'tar -xf a.tar'
+      - name: bash-c-inner-wrapped
+        run: |
+          bash -c 'timeout 5 tar -xf a.tar'
+      - name: bash-c-dynamic
+        run: |
+          bash -c "$SCRIPT"
+          bash ./build.sh
+      - name: bash-c-outer-substitution
+        run: |
+          timeout 5 bash -c "echo $(hostname)"
+      - name: xargs
+        run: |
+          find . -name '*.log' | xargs -0 -n1 rm
+          xargs -a list.txt
+      - name: xargs-inner-wrapped
+        run: |
+          timeout 5 cat list | xargs timeout 5 rm
+      - name: heredoc
+        run: |
+          cat <<EOF > notes.txt
+          built $(date)
+          rm -rf /
+          EOF
+          bash <<'EOF'
+          make test
+          EOF
+      - name: builtin-external-forms
+        run: |
+          /bin/printf ready
+          env test -f a
+          sudo kill 1
+      - name: eval-and-source
+        run: |
+          eval "$SETUP"
+          source ./env.sh
+          . "$HOME/.cargo/env"
+          mapfile -C show lines
+      - name: trap
+        run: |
+          trap 'rm -rf "$tmp"' EXIT
+          trap "$CLEANUP" INT
+      - name: unresolved
+        run: |
+          $TOOL run
+          "${BIN}/lint" .
+          ${{ inputs.command }}
+          $GITHUB_ACTION_PATH/build.sh
+      - name: unknown-launcher-option
+        run: |
+          env --split-string='tar -xf a' 
+          xargs --replace rm
+      - name: except
+        run: |
+          git -C app status
+          git push
+          git $VERB
+      - name: repeated-names
+        run: |
+          timeout 5 tar -cf out.tar dist
+          tar -xf out.tar
+      - name: negated-group
+        run: |
+          if ! { grep -q a f && true; }; then
+            make x
+          fi
+      - name: heredoc-substitutions
+        run: |
+          timeout 5 cat <<EOF
+          built $(date) on `hostname`
+          sum $((1 + $(nproc)))
+          EOF
+          timeout 5 cat <<-EOF
+          	$(whoami)
+          	EOF
+      - name: functions-from-heredoc-and-trap
+        run: |
+          trap "rm -rf $tmp" EXIT
+          timeout 5 cat <<EOF
+          $(name)
+          EOF
+          name() { echo x; }
+      - name: background-definition
+        run: |
+          serve() { timeout 60 ./serve.sh; } &
+          serve

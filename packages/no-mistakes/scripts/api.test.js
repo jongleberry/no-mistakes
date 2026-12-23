@@ -1100,6 +1100,7 @@ test("GitHub Actions run command policy exports named option types", () => {
     "GithubActionsRunCommandArgScope",
     "GithubActionsRunCommandForbiddenPattern",
     "GithubActionsRunCommandPolicy",
+    "GithubActionsRunCommandRequireWrapper",
     "GithubActionsRunCommandPolicyOptions",
   ]) {
     assert.match(declarations, new RegExp(`export (?:type|interface) ${name}\\b`));
@@ -1116,6 +1117,9 @@ test("GitHub Actions run command policy exports named option types", () => {
     "commands?: GithubActionsRunCommandPolicy[];",
     "shellFiles?: string[];",
     "unanalyzable?: Unanalyzable;",
+    "command: string;",
+    "except?: string[][];",
+    "requireWrapper?: GithubActionsRunCommandRequireWrapper;",
   ]) {
     assert.ok(declarations.includes(field), `missing ${field}`);
   }

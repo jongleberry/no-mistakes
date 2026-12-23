@@ -1,7 +1,7 @@
 use super::super::RULE_ID;
 use super::{
     ArgMatcher, ArgOption, CommandPolicyOption, CompiledForbiddenPattern, CompiledOptions,
-    CompiledPolicy, Options,
+    CompiledPolicy, CompiledWrapper, Options, RequireWrapperOption,
 };
 use anyhow::{bail, ensure, Context, Result};
 use no_mistakes_rule_kernel::path_filter::GlobMatcher;
@@ -14,7 +14,9 @@ pub(super) fn compile(options: Options) -> Result<CompiledOptions> {
     for (index, entry) in options.commands.into_iter().enumerate() {
         commands.push(compile_policy(entry, index)?);
     }
+    let require_wrapper = options.require_wrapper.map(compile_wrapper).transpose()?;
     Ok(CompiledOptions {
+        require_wrapper,
         commands,
         include: options.include,
         shell_files: options.shell_files,
@@ -32,17 +34,46 @@ fn validate_globs(globs: &[String], field: &str) -> Result<()> {
     Ok(())
 }
 
-fn compile_policy(entry: CommandPolicyOption, index: usize) -> Result<CompiledPolicy> {
+fn compile_wrapper(entry: RequireWrapperOption) -> Result<CompiledWrapper> {
     ensure!(
-        !entry.command.is_empty(),
-        "{RULE_ID}: options.commands[{index}].command must be a non-empty list of command tokens"
+        is_token(&entry.command),
+        "{RULE_ID}: options.requireWrapper.command must be a non-empty token without whitespace"
     );
-    for (pos, token) in entry.command.iter().enumerate() {
+    let mut except = Vec::with_capacity(entry.except.len());
+    for (index, command) in entry.except.into_iter().enumerate() {
+        validate_command(&command, &format!("requireWrapper.except[{index}]"))?;
+        except.push(CompiledPolicy {
+            label: command.join(" "),
+            command,
+            ..CompiledPolicy::default()
+        });
+    }
+    Ok(CompiledWrapper {
+        command: entry.command,
+        except,
+    })
+}
+
+fn is_token(token: &str) -> bool {
+    !token.is_empty() && !token.chars().any(char::is_whitespace)
+}
+
+fn validate_command(command: &[String], field: &str) -> Result<()> {
+    ensure!(
+        !command.is_empty(),
+        "{RULE_ID}: options.{field} must be a non-empty list of command tokens"
+    );
+    for (pos, token) in command.iter().enumerate() {
         ensure!(
-            !token.is_empty() && !token.chars().any(char::is_whitespace),
-            "{RULE_ID}: options.commands[{index}].command[{pos}] must be a non-empty token without whitespace"
+            is_token(token),
+            "{RULE_ID}: options.{field}[{pos}] must be a non-empty token without whitespace"
         );
     }
+    Ok(())
+}
+
+fn compile_policy(entry: CommandPolicyOption, index: usize) -> Result<CompiledPolicy> {
+    validate_command(&entry.command, &format!("commands[{index}].command"))?;
     let mut value_flags = Vec::new();
     for (pos, flag) in entry.value_flags.into_iter().enumerate() {
         ensure!(

@@ -78,6 +78,22 @@ pub(super) fn build_finding(
                 ),
             )
         }
+        HitKind::Unwrapped {
+            command,
+            wrapper,
+            reason,
+        } => {
+            let because = reason
+                .as_deref()
+                .map_or_else(String::new, |reason| format!(": {reason}"));
+            let tail = custom_or_default(rule_message, || {
+                format!("Run it under `{wrapper}`, or list it in `requireWrapper.except`.")
+            });
+            (
+                command.clone(),
+                format!("{head} runs `{command}` outside `{wrapper}`{because}. {tail}"),
+            )
+        }
         HitKind::Unanalyzable { detail, .. } => {
             ("unanalyzable".to_string(), format!("{head} {detail}"))
         }

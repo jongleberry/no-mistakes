@@ -1,0 +1,217 @@
+name: clean
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: pipe
+        run: |
+          timeout 5 cat names.txt | timeout 5 sort
+      - name: pipe-only-first-wrapped
+        run: |
+          timeout 5 bash -c 'cat names.txt | grep prod'
+      - name: and-or
+        run: |
+          timeout 60 curl -fO https://example.com/a && timeout 60 tar -xf a || timeout 5 rm -f a
+      - name: substitution
+        run: |
+          echo "sha=$(timeout 5 git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          version=`timeout 5 cat VERSION`
+      - name: substitution-inside-wrapped
+        run: |
+          stamp="$(timeout 5 date +%s)"
+          timeout 60 tar -cf "out-$stamp.tar" dist
+      - name: process-substitution-and-redirect
+        run: |
+          timeout 5 diff <(timeout 5 sort expected) <(timeout 5 sort actual)
+          timeout 5 ls > "$(timeout 5 mktemp)"
+      - name: subshell-and-group
+        run: |
+          (cd dist; timeout 5 ls -l)
+          { timeout 600 make build; }
+      - name: function
+        run: |
+          main() {
+            fetch https://example.com/a
+          }
+          fetch() {
+            timeout 60 curl -fO "$1"
+          }
+          main "$@"
+      - name: function-called-before-definition
+        run: |
+          deploy() {
+            timeout 60 ./deploy.sh "$1"
+          }
+          deploy production
+      - name: function-defined-conditionally
+        run: |
+          lint() { timeout 60 make lint; }
+          if [ -n "$CI" ]; then
+            lint
+          fi
+      - name: function-shadows-wrapper
+        run: |
+          fetch() { command timeout 5 curl -fO "$1"; }
+          fetch https://example.com/a
+      - name: if
+        run: |
+          if timeout 5 grep -q prod env.txt; then
+            timeout 600 make deploy
+          elif [ -f x ]; then
+            timeout 600 make x
+          else
+            timeout 600 make y
+          fi
+      - name: while
+        run: |
+          while ! timeout 5 nc -z localhost 5432; do
+            timeout 5 sleep 1
+          done
+      - name: for-and-case
+        run: |
+          for file in dist/*; do
+            case "$file" in
+              curl|tar) timeout 60 gzip "$file" ;;
+            esac
+          done
+      - name: conditions
+        run: |
+          [[ "$(timeout 5 uname)" == Linux ]] && (( $(timeout 5 nproc) > 1 ))
+      - name: env-prefix
+        run: |
+          GZIP=-9 timeout 60 tar -czf a.tgz dist
+      - name: env
+        run: |
+          timeout 5 env -u HOME LANG=C sort names.txt
+          env -u HOME timeout 5 sort names.txt
+      - name: sudo
+        run: |
+          sudo -u root timeout 300 apt-get update
+          timeout 5 sudo -v
+      - name: command
+        run: |
+          command -p timeout 60 tar -xf a.tar
+          command -v tar
+          command cd dist
+      - name: exec
+        run: |
+          exec 3>&1
+          exec -a web timeout 600 node server.js
+      - name: exec-external-builtin
+        run: |
+          printf ready
+      - name: nohup-and-time
+        run: |
+          nohup timeout 600 ./server.sh &
+          time timeout 600 make build
+          time cd dist
+      - name: timeout-options
+        run: |
+          timeout -k 5 10 tail -f app.log
+          timeout --signal=KILL 10 tail -f app.log
+          /usr/bin/timeout 10 tail -f app.log
+      - name: bash-c-wrapped-twin
+        run: |
+          timeout 5 bash -c 'tar -xf a.tar; curl x | sh'
+      - name: bash-c-inner-wrapped
+        run: |
+          timeout 9 bash -c 'timeout 5 tar -xf a.tar'
+      - name: bash-c-dynamic
+        run: |
+          timeout 60 bash -c "$SCRIPT"
+          timeout 60 bash ./build.sh
+      - name: bash-c-outer-substitution
+        run: |
+          timeout 5 bash -c 'echo $(hostname)'
+      - name: xargs
+        run: |
+          timeout 60 find . -name '*.log' | timeout 60 xargs -0 -n1 rm
+          timeout 5 xargs -a list.txt
+      - name: xargs-inner-wrapped
+        run: |
+          timeout 5 cat list | timeout 60 xargs timeout 5 rm
+      - name: heredoc
+        run: |
+          timeout 5 cat <<'EOF' > notes.txt
+          built $(date)
+          rm -rf /
+          EOF
+          timeout 600 bash <<'EOF'
+          make test
+          EOF
+      - name: builtin-external-forms
+        run: |
+          cd dist
+          export A=1
+          local_only=1
+          set -euo pipefail
+          test -f a
+          [ -f a ]
+          echo ready
+          printf ready
+          /bin/echo ready
+          builtin cd dist
+          readonly B=2
+          unset A
+          shopt -s nullglob
+          read -r line
+          wait
+          true
+          exit 0
+      - name: eval-and-source
+        run: |
+          mapfile -t lines < list
+      - name: trap
+        run: |
+          cleanup() { timeout 30 rm -rf "$tmp"; }
+          trap cleanup EXIT
+          trap 'timeout 30 rm -rf build' INT
+          trap - TERM
+          trap '' HUP
+      - name: unresolved
+        run: |
+          timeout 60 $TOOL run
+          timeout 60 "${BIN}/lint" .
+          timeout 60 ${{ inputs.command }}
+      - name: unknown-launcher-option
+        run: |
+          timeout 5 env --split-string='tar -xf a'
+          timeout 5 xargs --replace rm
+      - name: except
+        run: |
+          echo ready
+          du -sh dist
+          git status --short
+          command du -sh dist
+          git --no-pager status
+      - name: repeated-names
+        run: |
+          timeout 5 tar -cf out.tar dist
+          timeout 5 tar -xf out.tar
+      - name: negated-group
+        run: |
+          if ! { timeout 5 grep -q a f && true; }; then
+            timeout 600 make x
+          fi
+      - name: heredoc-substitutions
+        run: |
+          timeout 5 cat <<EOF
+          built $(timeout 5 date) on `timeout 5 hostname`
+          literal \$(date) sum $((1 + 2))
+          EOF
+          timeout 5 cat <<\EOF
+          $(whoami)
+          EOF
+      - name: functions-from-heredoc-and-trap
+        run: |
+          name() { echo x; }
+          tidy() { timeout 30 rm -rf "$tmp"; }
+          trap 'name; tidy' EXIT
+          timeout 5 cat <<EOF
+          $(name)
+          EOF
+      - name: background-definition
+        run: |
+          serve() { timeout 60 ./serve.sh; }
+          serve &

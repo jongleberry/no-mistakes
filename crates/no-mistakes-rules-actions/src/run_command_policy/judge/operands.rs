@@ -76,13 +76,13 @@ fn expression_end(node: Node<'_>) -> Option<usize> {
     }
 }
 
-fn descend<'a>(node: Node<'a>, stack: &mut Vec<Node<'a>>) {
+pub(super) fn descend<'a>(node: Node<'a>, stack: &mut Vec<Node<'a>>) {
     let start = stack.len();
     stack.extend(node.named_children(&mut node.walk()));
     stack[start..].reverse();
 }
 
-fn bash_tree(script: &str) -> Option<tree_sitter::Tree> {
+pub(super) fn bash_tree(script: &str) -> Option<tree_sitter::Tree> {
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_bash::LANGUAGE.into())

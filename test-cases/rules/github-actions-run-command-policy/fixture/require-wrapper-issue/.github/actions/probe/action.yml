@@ -1,0 +1,10 @@
+name: probe
+description: probe
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        timeout 5 tar -cf out.tar dist
+        tar -xf out.tar
+        curl -O https://example.com/file

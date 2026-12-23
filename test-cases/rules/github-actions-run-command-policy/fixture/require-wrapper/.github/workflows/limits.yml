@@ -1,0 +1,28 @@
+name: limits
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: folded scalar
+        run: >
+          curl -fO https://example.com/a
+      - name: single line
+        run: make build
+      - name: suppressed
+        run: |
+          # no-mistakes-disable-next-line github-actions-run-command-policy
+          make build
+          make test # no-mistakes-disable-line github-actions-run-command-policy
+      - name: unparsable
+        run: |
+          curl -fO https://example.com/a
+          if then fi (
+      - name: powershell
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path dist
+      - name: python
+        shell: python
+        run: |
+          print("ready")

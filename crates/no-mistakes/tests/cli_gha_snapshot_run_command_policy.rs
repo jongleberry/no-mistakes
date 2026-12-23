@@ -82,6 +82,37 @@ fn github_actions_run_command_policy_json_matches_snapshot() {
 }
 
 #[test]
+fn github_actions_run_command_policy_require_wrapper_json_matches_snapshot() {
+    let issue = rules_path(RULE, "fixture", "require-wrapper-issue");
+    let cases = rules_path(RULE, "fixture", "require-wrapper");
+    let scope = rules_path(RULE, "fixture", "require-wrapper-scope");
+    let except = rules_path(RULE, "fixture", "require-wrapper-except");
+    let config = |name: &str| rules_path(RULE, "configs", &format!("require-wrapper-{name}.yml"));
+    assert_saved_fixture(
+        "github_actions_run_command_policy_require_wrapper",
+        &[
+            (
+                "issue-commands-only",
+                issue.clone(),
+                issue.join(".no-mistakes.yml"),
+            ),
+            ("issue-require-wrapper", issue.clone(), config("issue")),
+            ("issue-combined", issue, config("combined")),
+            ("cases", cases.clone(), cases.join(".no-mistakes.yml")),
+            (
+                "except-launchers",
+                except.clone(),
+                except.join(".no-mistakes.yml"),
+            ),
+            ("include", scope.clone(), config("include")),
+            ("shell-files", scope.clone(), config("shell-files")),
+            ("exclude", scope.clone(), config("exclude")),
+            ("project", scope, config("project")),
+        ],
+    );
+}
+
+#[test]
 fn github_actions_run_command_policy_invalid_options_fail_early_with_exit_2() {
     let root = rules_path(RULE, "fixture", "shell-scripts");
     let config = rules_path(RULE, "configs", "invalid-shell-glob.yml");

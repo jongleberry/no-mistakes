@@ -1,0 +1,6 @@
+rules:
+  - rule: github-actions-run-command-policy
+    scope: repository
+    options:
+      shellFiles: [scripts/in.sh]
+      requireWrapper: { command: timeout }

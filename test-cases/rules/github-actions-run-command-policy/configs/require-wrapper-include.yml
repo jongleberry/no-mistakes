@@ -1,0 +1,6 @@
+rules:
+  - rule: github-actions-run-command-policy
+    scope: repository
+    options:
+      include: [.github/workflows/in.yml]
+      requireWrapper: { command: timeout }

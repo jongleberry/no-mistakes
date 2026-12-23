@@ -27,6 +27,13 @@ pub(in crate::run_command_policy) enum HitKind {
         pattern: String,
         policy_message: Option<String>,
     },
+    Unwrapped {
+        command: String,
+        wrapper: String,
+        /// Why the command is not under the wrapper, when a bare name is not
+        /// the whole story.
+        reason: Option<String>,
+    },
     Unanalyzable {
         token: String,
         detail: String,
@@ -39,6 +46,7 @@ impl Hit {
             HitKind::MissingRequired { command, .. }
             | HitKind::MissingAnyRequired { command, .. }
             | HitKind::MissingEnv { command, .. } => command.split_whitespace().next(),
+            HitKind::Unwrapped { command, .. } => Some(command.as_str()),
             HitKind::ForbiddenArg { argument, .. } => Some(argument.as_str()),
             HitKind::Unanalyzable { token, .. } => (!token.is_empty()).then_some(token.as_str()),
         }

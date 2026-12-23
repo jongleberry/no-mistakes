@@ -19,12 +19,24 @@ This rule is opt-in and has no hardcoded commands. A repository declares the
 exact commands, required arguments or argument pairs, forbidden argument
 patterns, and messages it wants to enforce.
 
+A list of commands cannot say what a new, unlisted command must do. A repository
+that wants every command bounded, for example by `timeout`, can require one
+wrapper for all of them and list only the exceptions.
+
 ## What it catches
 
 The rule checks commands in workflow steps, composite actions and selected
 shell scripts. Findings identify calls that lack a required argument or put
 a forbidden value in a positional argument. Commands outside the repository's
 policy pass without a finding.
+
+With `requireWrapper`, every external command must start under the wrapper,
+whether or not any entry names it. The rule follows what Bash runs: pipes,
+`&&` and `||`, command substitutions, grouped commands, function bodies, conditions,
+loops and literal `bash -c` scripts. Shell builtins and calls to functions the
+script has defined pass, because a wrapper cannot start them. A command whose
+name is only known at run time is reported, because nothing shows it is under
+the wrapper.
 
 A command entry may also set `requireEnv`. The rule uses parsed command facts,
 not text search: for every matched invocation, each listed name must be visible
@@ -76,6 +88,36 @@ jobs:
       - run: gh api -f x=1 repos/my-org/my-repo/labels
       - run: gh api "repos/my-org/my-repo/labels?per_page=100"
       - run: 'git commit -m "chore: update"'
+```
+
+## Required wrapper
+
+With `timeout` required and `du` excepted, this step passes:
+
+```yaml
+# .github/actions/probe/action.yml
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        cd dist
+        timeout 60 tar -cf out.tar .
+        du -sh out.tar
+```
+
+This one is reported twice, because `timeout` covers only the command it starts
+and the substitution runs before it:
+
+```yaml
+# .github/actions/probe/action.yml
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        timeout 5 cat names.txt | sort
+        timeout 60 tar -cf "out-$(date +%s).tar" dist
 ```
 
 ## Related rules

@@ -1,7 +1,9 @@
 use super::{runner::check_diagnostics_with_resolver, CheckFactMap, NoMistakesConfig};
 use crate::codebase::analysis_session::AnalysisSession;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use crate::codebase::ts_resolver::{normalize_path, ScopedImportResolver, TsConfigCatalog};
+use crate::codebase::ts_resolver::{
+    normalize_path, ScopedImportResolver, TsConfigCatalog, WorkspaceFallbackResolver,
+};
 use anyhow::Result;
 use std::path::Path;
 
@@ -38,8 +40,10 @@ fn check_with_optional_inferred(input: PreparedStorybookCheck<'_>) -> Result<Ana
         .iter()
         .map(|path| normalize_path(path))
         .collect::<crate::fx::PathSet>();
-    let resolver =
+    let scoped =
         ScopedImportResolver::new_in_session(prepared_tsconfig_catalog, &visible_files, session);
+    let workspace = session.workspace(root);
+    let resolver = WorkspaceFallbackResolver::new(&scoped, &workspace, &visible_files);
     check_diagnostics_with_resolver(
         root,
         config,

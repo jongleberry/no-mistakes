@@ -11,6 +11,7 @@ pub(crate) fn impact_reason_label(edge: EdgeKind) -> &'static str {
         | EdgeKind::ConditionalDynamicImport
         | EdgeKind::RouteImport
         | EdgeKind::Require
+        | EdgeKind::ConditionalRequire
         | EdgeKind::RequireResolve
         | EdgeKind::WorkspaceImport
         | EdgeKind::WorkspaceTypeImport => "dependency",

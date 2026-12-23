@@ -157,6 +157,16 @@ fn emitted_source_candidates(extension: &str) -> &'static [&'static str] {
     }
 }
 
+/// `path`, then the TypeScript sources that emit it. The literal file wins here,
+/// because a URL names a file and does not resolve a module.
+pub fn emitted_module_paths(path: &Path) -> Vec<PathBuf> {
+    let extension = path.extension().and_then(|extension| extension.to_str());
+    let sources = emitted_source_candidates(extension.unwrap_or_default());
+    std::iter::once(path.to_path_buf())
+        .chain(sources.iter().map(|source| path.with_extension(&source[1..])))
+        .collect()
+}
+
 /// Declaration and `.jsx` fallbacks for a NodeNext/ESM emitted extension.
 /// Tried only when neither a TypeScript source nor the literal file exists,
 /// so the literal `.js`/`.mjs`/`.cjs` always takes priority over `.d.*` and `.jsx`.

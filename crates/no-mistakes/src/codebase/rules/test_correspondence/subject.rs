@@ -168,7 +168,7 @@ fn subject_edge(language: Language, kind: EdgeKind) -> bool {
     match language {
         Language::Rust => kind == EdgeKind::RustUse,
         Language::TypeScript => matches!(kind, EdgeKind::Import | EdgeKind::Require
-            | EdgeKind::DynamicImport | EdgeKind::ConditionalDynamicImport
+            | EdgeKind::ConditionalRequire | EdgeKind::DynamicImport | EdgeKind::ConditionalDynamicImport
             | EdgeKind::WorkspaceImport | EdgeKind::TypeImport | EdgeKind::WorkspaceTypeImport),
         _ => profiles::frontend_edges(language).is_some_and(|edges| edges.contains(&kind)),
     }

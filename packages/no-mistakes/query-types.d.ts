@@ -145,11 +145,13 @@ export interface ResolveCheckFilesOptions {
   tsconfig?: string;
 }
 
-export type ImportResolutionStatus = "resolved" | "unresolved" | "external";
+/** `unknown` is only for a `url` row whose file is missing but may be created later. */
+export type ImportResolutionStatus = "resolved" | "unresolved" | "external" | "unknown";
 
 export interface ResolveCheckImport {
   specifier: string;
-  kind: "static" | "type" | "dynamic" | "require" | "require-resolve";
+  /** `url` is a literal `new URL("./file", import.meta.url)`. */
+  kind: "static" | "type" | "dynamic" | "require" | "require-resolve" | "url";
   status: ImportResolutionStatus;
   /** Root-relative resolved target, when the import resolves locally. */
   resolved?: string;

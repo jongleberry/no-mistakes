@@ -13,6 +13,7 @@ mod visitor_bindings;
 mod visitor_calls;
 mod visitor_paths;
 mod visitor_scopes;
+mod visitor_urls;
 mod visitor_vars;
 mod visitor_visit;
 mod visitor_walk;
@@ -29,6 +30,10 @@ pub enum ResourceCallKind {
     ReadDirectorySync,
     Glob,
     GlobSync,
+    /// `new URL("./file", import.meta.url)`: names a file, which may never be read.
+    ModuleUrl,
+    /// The same URL as the script of a `Worker` or `SharedWorker`.
+    WorkerUrl,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Ord, PartialOrd)]

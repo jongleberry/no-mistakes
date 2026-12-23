@@ -5,6 +5,8 @@ use crate::codebase::ts_resources::{
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 enum ResourceResolutionKey {
     Exact(PathBuf),
+    /// A file, or else the TypeScript source that emits it.
+    Emitted(PathBuf),
     Directory(PathBuf),
     Glob { cwd: PathBuf, pattern: String },
 }
@@ -15,6 +17,11 @@ struct ResolvedResourceCall {
     key: ResourceResolutionKey,
     site: ResourceCallSite,
     eager: bool,
+}
+
+/// A URL is a reference to the file wherever it stands: no read has to run.
+fn names_module_url(call: &ResourceCall) -> bool {
+    matches!(call.kind, ResourceCallKind::ModuleUrl | ResourceCallKind::WorkerUrl)
 }
 
 /// Produce canonical consumer → resource edges using only the prepared tracked
@@ -61,7 +68,9 @@ fn collect_timed_resource_edges(
             let calls = file_facts
                 .resource_calls
                 .iter()
-                .filter(|call| resource_is_reachable(call, file_facts, &reachable))
+                .filter(|call| {
+                    names_module_url(call) || resource_is_reachable(call, file_facts, &reachable)
+                })
                 .map(|call| ResolvedResourceCall {
                     consumer: consumer.clone(),
                     eager: trace_initialization
@@ -79,6 +88,8 @@ fn collect_timed_resource_edges(
                             ResourceCallKind::ReadDirectorySync => "read-directory-sync",
                             ResourceCallKind::Glob => "glob",
                             ResourceCallKind::GlobSync => "glob-sync",
+                            ResourceCallKind::ModuleUrl => "module-url",
+                            ResourceCallKind::WorkerUrl => "worker-url",
                         }
                         .to_string(),
                         line: call.line,

@@ -64,7 +64,8 @@ module nodes reached via `dotnet-project` match `forbiddenModules`
 case-insensitively to follow NuGet package identity (reporting the original
 `PackageReference` spelling in `target` and `Reproduce:` commands). On JS/TS
 import edges (`import`, `type-import`, `dynamic-import`,
-`conditional-dynamic-import`, `require`, `require-resolve`), exact
+`conditional-dynamic-import`, `require`, `conditional-require`,
+`require-resolve`), exact
 bare-importable Node.js built-ins and built-in subpaths match in both directions
 (`child_process` and `node:child_process`, `fs/promises` and `node:fs/promises`,
 or `node:*` matching `child_process`), reporting the authored specifier spelling

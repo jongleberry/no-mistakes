@@ -16,6 +16,7 @@ pub(super) const fn key(kind: EdgeKind) -> (u8, u8) {
         | EdgeKind::ConditionalDynamicImport
         | EdgeKind::RouteImport
         | EdgeKind::Require
+        | EdgeKind::ConditionalRequire
         | EdgeKind::RequireResolve
         | EdgeKind::TestOf
         | EdgeKind::RouteRef
@@ -85,6 +86,7 @@ const fn core(kind: EdgeKind) -> (u8, u8) {
         EdgeKind::ConditionalDynamicImport => (2, 1),
         EdgeKind::RouteImport => (3, 0),
         EdgeKind::Require => (4, 0),
+        EdgeKind::ConditionalRequire => (4, 1),
         EdgeKind::TestOf => (5, 0),
         EdgeKind::RouteRef => (6, 0),
         EdgeKind::QueueEnqueue => (7, 0),

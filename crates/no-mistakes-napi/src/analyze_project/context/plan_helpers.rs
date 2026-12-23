@@ -38,6 +38,9 @@ fn graph_build_plan(options: &AnalyzeProjectOptions) -> Result<GraphBuildPlan> {
                 effect_selectors: true,
                 ..runtime_import_graph_plan()
             });
+        } else if request.report_type == "resolveCheckDependencies" {
+            // Its rows include `new URL("./file", import.meta.url)` references.
+            plan.resources = true;
         } else if request.report_type == "rscCallers" {
             plan.include(runtime_import_graph_plan());
         }

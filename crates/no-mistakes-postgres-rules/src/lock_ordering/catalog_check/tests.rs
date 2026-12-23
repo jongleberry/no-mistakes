@@ -37,6 +37,7 @@ fn lock(order: Vec<CanonicalOrderKey>, pinned: Option<Vec<&str>>) -> LockingSele
         }),
         join_equalities: Vec::new(),
         only_tables: Default::default(),
+        in_write: false,
     }
 }
 

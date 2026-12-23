@@ -35,6 +35,9 @@ export const exactLimitPaginationOptions: PaginationNoExactLimitHasNextOptions =
   literalFetchSizes: true,
   checkUnverifiedLengths: true,
 };
+export const perNamePagination: PaginationNoExactLimitHasNextOptions = {
+  checkUnverifiedLengths: ["hasNext"],
+};
 export const commonJsPaginationOptions: pluginRequire.PaginationNoExactLimitHasNextOptions = {};
 
 // @ts-expect-error The await run threshold takes a number.
@@ -84,4 +87,16 @@ export const invalidJsxReportSpread: pluginRequire.RestrictedJsxOptions = {
   // @ts-expect-error reportSpread requires requiredProp.
   targets: [{ element: "main", reportSpread: true, message: "No." }],
 };
+export const jsxPattern: pluginRequire.RestrictedJsxOptions = {
+  targets: [{ sourcePattern: "**/markdown", imported: "Markdown", message: "No." }],
+};
+export const invalidJsxBothSources: pluginRequire.RestrictedJsxOptions = {
+  // @ts-expect-error Cannot specify both source and sourcePattern.
+  targets: [{ source: "@acme/ui", sourcePattern: "**", imported: "Main", message: "No." }],
+};
 export const serialPolicy: pluginRequire.NoEagerPromiseFanoutOptions = { functions: ["glaze"] };
+export const asyncPatterns: pluginRequire.TestNoAsyncToThrowOptions = {
+  asyncImportPatterns: [
+    { sourceSpecifierPatterns: ["**/jobs"], calleeNamePatterns: ["enqueue*"] },
+  ] satisfies pluginRequire.AsyncOperationImportPattern[],
+};

@@ -1,0 +1,9 @@
+# .oxlintrc.per-name.json per-name-invalid.ts
+eslint
+  2: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+  7: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+  12: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+oxlint
+  2: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+  7: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.
+  12: Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.

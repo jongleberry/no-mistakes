@@ -112,6 +112,18 @@ function fetchesExactly(init, bound, context) {
   return limitFetch(init, bound, context, (node) => positiveInteger(node) === bound.value);
 }
 
+// `true` covers every checked name; a list covers only the names in it.
+function unverifiedNames(option, names) {
+  if (!Array.isArray(option)) return option ? names : new Set();
+  const unknown = option.filter((name) => !names.has(name));
+  if (unknown.length > 0) {
+    throw new Error(
+      `pagination-no-exact-limit-has-next: every checkUnverifiedLengths entry must be in 'names': ${unknown.join(", ")}`,
+    );
+  }
+  return new Set(option);
+}
+
 module.exports = rule(
   {
     type: "problem",
@@ -128,7 +140,12 @@ module.exports = rule(
             uniqueItems: true,
           },
           literalFetchSizes: { type: "boolean" },
-          checkUnverifiedLengths: { type: "boolean" },
+          checkUnverifiedLengths: {
+            anyOf: [
+              { type: "boolean" },
+              { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true },
+            ],
+          },
         },
         additionalProperties: false,
       },
@@ -140,6 +157,7 @@ module.exports = rule(
   (context) => {
     const names = new Set(context.options[0]?.names ?? ["hasNext", "hasMore"]);
     const bounds = createBounds(context.options[0] ?? {});
+    const unverified = unverifiedNames(context.options[0]?.checkUnverifiedLengths, names);
     const suppressed = ruleSuppression(context, "pagination-no-exact-limit-has-next");
     function check(node, name, value) {
       if (!names.has(name)) return;
@@ -147,8 +165,7 @@ module.exports = rule(
       if (!comparison || suppressed(node)) return;
       const fetched = fetchedListCall(comparison.rows, context, bounds);
       if (!fetched) {
-        if (context.options[0]?.checkUnverifiedLengths)
-          context.report({ node, messageId: "exactLimit" });
+        if (unverified.has(name)) context.report({ node, messageId: "exactLimit" });
         return;
       }
       // A helper name alone cannot establish the size of a visible fetch.

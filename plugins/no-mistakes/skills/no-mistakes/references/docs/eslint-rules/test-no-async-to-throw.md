@@ -50,6 +50,21 @@ selects an exact module `source` and export `name` before aliasing. Use
 { "asyncImports": [{ "source": "tile-kit", "name": "render" }] }
 ```
 
+`asyncImportPatterns` covers many exports and works beside `asyncImports`. Each
+entry needs non-empty `sourceSpecifierPatterns` and `calleeNamePatterns`, and an
+import must match one of each. A pattern is a glob (`*` stays within one path
+segment, `**` crosses them) or a `/regex/`, tested against the import specifier
+as written and the exported name (`default` for default imports). A pattern that
+does not compile fails the rule when it loads.
+
+```json
+{
+  "asyncImportPatterns": [
+    { "sourceSpecifierPatterns": ["./jobs", "**/jobs"], "calleeNamePatterns": ["enqueue*"] }
+  ]
+}
+```
+
 ## Fix
 
 Await the rejection assertion or use `resolves` to check the expected fulfillment value.

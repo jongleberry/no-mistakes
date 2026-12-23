@@ -113,7 +113,7 @@ fn collect_swift_edges_for_plan(
             sources: Some(sources),
             session,
             reverse_seeds: inputs.swift_reverse_seeds,
-                    },
+        },
         session.interner(),
     )
 }

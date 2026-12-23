@@ -39,6 +39,9 @@ fn any_other_input_keeps_the_whole_graph() {
         "swift-packages/plain/Package.swift",
         // A missing file, as a deletion is: nothing proves it was Swift input.
         "swift-packages/core/Sources/CoreModels/Removed.swift",
+        // A missing path shaped like a configured package's manifest: a
+        // deletion or rename of Package.resolved keeps the whole graph.
+        "swift-packages/app/Package.resolved",
     ] {
         assert!(reads_dotnet(&["--changed-file", path]), "{path}");
         assert!(reads_dotnet(&["--entrypoint", path]), "entrypoint {path}");

@@ -29,6 +29,12 @@ pub(super) fn swift_only_seeds(request: &PreparedTestPlanRequest) -> Option<Vec<
         .cloned()
         .chain(entrypoints)
         .collect();
+    // A missing, deleted or renamed input has no facts to prove it was Swift
+    // input, and a deletion's impact is carried by phantom nodes outside the
+    // seeded closure.
+    if seeds.iter().any(|path| !path.exists()) {
+        return None;
+    }
     if !seeds.iter().all(|path| is_swift_input(path, facts)) {
         return None;
     }
@@ -55,11 +61,11 @@ pub(super) fn swift_only_seeds(request: &PreparedTestPlanRequest) -> Option<Vec<
 }
 
 fn is_swift_input(path: &Path, facts: &SwiftFactMap) -> bool {
-    if facts.files.contains_key(path) || is_xcode_manifest_path(path) {
+    if facts.files.contains_key(path) {
         return true;
     }
     let is_resolved = path.file_name().and_then(|name| name.to_str()) == Some("Package.resolved");
-    (is_swift_manifest_file(path) || is_resolved)
+    (is_swift_manifest_file(path) || is_resolved || is_xcode_manifest_path(path))
         && facts.packages.iter().any(|package| {
             path.parent() == Some(package.package_root.as_path())
                 || package

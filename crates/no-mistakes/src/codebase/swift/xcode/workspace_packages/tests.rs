@@ -131,6 +131,15 @@ fn local_packages_are_identified_by_their_folder() {
 }
 
 #[test]
+fn a_script_target_is_not_a_missing_package_product() {
+    let palette = "ios/Packages/Theme/Sources/Theme/Palette.swift";
+    let plan = plan("swift-xcode-workspace-script-target", None, palette);
+    // `Shop` depends on the aggregate target `SwiftLint` and links `Theme`.
+    assert_eq!(selected(&plan), [SHOP]);
+    assert!(plan.warnings.is_empty(), "{:?}", plan.warnings);
+}
+
+#[test]
 fn uncertain_products_are_reported_and_other_remote_packages_stay_external() {
     let app = |name: &str| format!("ios/{name}/{name}Tests/{name}ScreenTests.swift");
     for (changed, apps) in [
@@ -181,9 +190,53 @@ fn uncertain_products_are_reported_and_other_remote_packages_stay_external() {
         warnings,
         [
             start("Broken") + "Package product `Theme` of target `Broken` is offered by more than one local package, so all of them are linked. Rename one of the products",
-            start("Broken") + "Target `Broken` links package product `NetworkingKit` from package reference `PKG_GONE`, which is missing or incomplete in the project",
+            start("Broken") + "Target `Broken` links package product `NetworkingKit` from package reference `PKG_GONE`, which is missing or incomplete in the project. In Xcode, remove the product from the target and add it again",
             start("Shop") + "Package product `Icons` of target `Shop` is not in a local package that could be read. Write the product names and targets of each `Package.swift` as literals",
             start("Shop") + "Package product `Theme` of target `Shop` is offered by more than one local package, so all of them are linked. Rename one of the products",
+        ]
+    );
+}
+
+#[test]
+fn packages_read_only_in_part_are_linked_and_reported() {
+    let case = "swift-xcode-workspace-partial-packages";
+    let admin = "ios/Admin/AdminTests/AdminScreenTests.swift";
+    for (package, expected) in [
+        // The product names its target through a constant of a type.
+        ("Core", vec![]),
+        ("Feeds", vec![admin, SHOP]),
+        ("Kit", vec![]),
+        // `Shop` references `Theme`, and `Skins` offers a product `Theme` too.
+        ("Theme", vec![SHOP]),
+        ("Skins", vec![SHOP]),
+        // `Shop` depends on a script target with the name of this product.
+        ("Lint", vec![]),
+    ] {
+        let changed = format!("ios/Packages/{package}/Sources/{package}/{package}Value.swift");
+        assert_eq!(selected(&plan(case, None, &changed)), expected, "{package}");
+    }
+    let report = swift_api::analyze_project(&fixture_root(case), None).expect("analyze");
+    let warnings: Vec<_> = report
+        .warnings()
+        .iter()
+        .map(|warning| {
+            let message = warning.message.as_str();
+            let start = "Incomplete Xcode project analysis. Package product ";
+            let message = message.strip_prefix(start).expect("a product");
+            message.split_once(". ").expect("a fix").0
+        })
+        .collect();
+    let part = "is in a local package that could be read only in part";
+    let none = "is not in a local package that could be read";
+    assert_eq!(
+        warnings,
+        [
+            format!("`CoreKit` of target `Admin` {none}"),
+            format!("`FeedKit` of target `Admin` {part}"),
+            format!("`CoreKit` of target `Shop` {none}"),
+            format!("`FeedKit` of target `Shop` {part}"),
+            format!("`KitPro` of target `Shop` {none}"),
+            "`Theme` of target `Shop` may be offered by more than one local package, because not all of their products could be read, so all of them are linked".to_string(),
         ]
     );
 }

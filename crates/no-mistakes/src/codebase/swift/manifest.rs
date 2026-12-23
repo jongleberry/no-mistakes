@@ -6,6 +6,7 @@ mod gaps;
 mod helpers;
 mod names;
 mod parser;
+mod products;
 mod read;
 mod written;
 use super::scanner::{
@@ -15,9 +16,9 @@ use bindings::validate_binding_list;
 pub(super) use expand::expand_manifest;
 pub(crate) use gaps::ManifestGap;
 use parser::target_calls;
+pub(super) use products::{has_unread_products, parse_manifest_products};
 pub(super) use read::{
-    has_unread_products, parse_local_package_bindings, parse_local_package_paths,
-    parse_manifest_products, parse_manifest_targets,
+    parse_local_package_bindings, parse_local_package_paths, parse_manifest_targets,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

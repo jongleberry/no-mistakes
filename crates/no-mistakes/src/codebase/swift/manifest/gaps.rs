@@ -1,4 +1,4 @@
-use super::arguments::target_name;
+use super::arguments::literal_name;
 use super::expand::Edit;
 use super::helpers::{return_type, Helpers};
 use super::names::is_value_name;
@@ -53,7 +53,7 @@ pub(super) fn find_gaps(
         pending.extend(node.named_children(&mut cursor));
     }
     for call in target_calls(text) {
-        if target_name(call.body).is_some() {
+        if literal_name(call.body).is_some() {
             continue;
         }
         let Some(start) = original_offset(edits, call.start) else {

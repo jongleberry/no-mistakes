@@ -75,28 +75,29 @@ pub(super) fn target_calls(source: &str) -> Vec<TargetCall<'_>> {
     calls
 }
 
-/// Text from the first item to the last of a list, or of lists joined by `+`.
-pub(super) fn dependencies_body(target_body: &str) -> Option<&str> {
-    let label = find_label_colon(target_body, "dependencies")?;
+/// Text from the first item to the last of a list, or of lists joined by `+`,
+/// and the text after it.
+pub(super) fn list_body<'a>(call_body: &'a str, label: &str) -> Option<(&'a str, &'a str)> {
+    let label = find_label_colon(call_body, label)?;
     let next_code = |from: usize| {
-        let mut scanner = Scanner::new(target_body);
+        let mut scanner = Scanner::new(call_body);
         scanner.skip_to(from);
         std::iter::from_fn(move || scanner.next_code_index())
-            .find(|index| !target_body.as_bytes()[*index].is_ascii_whitespace())
+            .find(|index| !call_body.as_bytes()[*index].is_ascii_whitespace())
     };
     let list_end = |open: Option<usize>| {
-        let open = open.filter(|open| target_body[*open..].starts_with('['))?;
-        find_matching_delimiter(target_body, open, '[', ']')
+        let open = open.filter(|open| call_body[*open..].starts_with('['))?;
+        find_matching_delimiter(call_body, open, '[', ']')
     };
     let first = next_code(label + 1);
     let mut end = list_end(first)?;
-    while let Some(plus) = next_code(end + 1).filter(|at| target_body[*at..].starts_with('+')) {
+    while let Some(plus) = next_code(end + 1).filter(|at| call_body[*at..].starts_with('+')) {
         let Some(next) = list_end(next_code(plus + 1)) else {
             break;
         };
         end = next;
     }
-    target_body.get(first? + 1..end)
+    Some((&call_body[first? + 1..end], &call_body[end + 1..]))
 }
 
 #[derive(Default)]

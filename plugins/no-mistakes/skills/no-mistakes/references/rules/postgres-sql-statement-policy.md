@@ -106,7 +106,9 @@ annotated with configured imported executor types. For `.query`, the receiver
 can also be a nested parameter property declared by an interface, type alias,
 or inline object. Follow `unprovenMemberQuerySites[].reason` to the missing
 type or property. Declare an explicit executor property instead of relying on
-an index signature, `any`, `unknown`, a generic, or a mixed union. The proof
+an index signature, `any`, `unknown`, a generic, or a mixed union. `null` and
+`undefined` do not make a union mixed: `client: PoolClient | null` is proven the
+same way as `client: PoolClient`. The proof
 follows re-exports, `export *` and tsconfig `paths` aliases, type aliases and
 intersections (a property on any member counts; an `any` member abstains), and
 a workspace package's declared `types`/`exports` entry, such as `dist/*.d.mts`.

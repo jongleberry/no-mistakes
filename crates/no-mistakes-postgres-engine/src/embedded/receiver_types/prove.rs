@@ -63,10 +63,16 @@ pub(super) fn prove(
         Type::Object(fields, indexed, bases, _) => {
             object(env, (fields, *indexed, bases), path, file, module)
         }
-        Type::Union(members) => members.iter().try_for_each(|member| {
-            prove(env, member, path, file, module)
-                .map_err(|reason| format!("non-executor union member: {reason}"))
-        }),
+        Type::Union(members) => {
+            // A call on a nullish value throws or is skipped, so those members
+            // say nothing about which executor receives the SQL.
+            let mut receivers = members.iter().filter(|ty| !is_nullish(ty)).peekable();
+            receivers.peek().ok_or("no executor in a nullish union")?;
+            receivers.try_for_each(|member| {
+                prove(env, member, path, file, module)
+                    .map_err(|reason| format!("non-executor union member: {reason}"))
+            })
+        }
         Type::Intersection(members) => intersection(env, members, path, file, module),
         Type::Call(base, method, awaited) => {
             let (returned, at, home) =
@@ -78,6 +84,13 @@ pub(super) fn prove(
             prove(env, &returned, path, &at, &home)
                 .map_err(|reason| format!("{method}() returns: {reason}"))
         }
+    }
+}
+
+fn is_nullish(ty: &Type) -> bool {
+    match ty {
+        Type::Union(members) => members.iter().all(is_nullish),
+        other => *other == super::types::NULLISH,
     }
 }
 

@@ -1,0 +1,27 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "fragment": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/views/fragments/account.rs",
+          "import": "rust-use,rust-mod",
+          "line": 1,
+          "message": "src/views/fragments/account.rs reaches forbidden file 'src/server/session.rs' via rust-use,rust-mod. Reproduce: no-mistakes dependencies 'src/views/fragments/account.rs' --filter 'src/server/session.rs' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "// The including module imports `Session`, so this file reaches the server.",
+          "target": "src/server/session.rs"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -1,22 +1,6 @@
-use super::super::names::{Entry, Names};
-use super::{modules, Found, Trace};
-use crate::codebase::dependencies::graph::rust_test_facts::syntax::{ScopedPath, Visible};
+use super::{modules, Found, Kind, Trace};
+use crate::codebase::dependencies::graph::rust_test_facts::syntax::{Decl, ScopedPath};
 use std::path::Path;
-
-impl Names<'_> {
-    /// Whether code in the module `from` can see a name declared in `owner`.
-    fn sees(&self, from: usize, owner: usize, visible: Visible) -> bool {
-        let up = match visible {
-            Visible::Everywhere => return true,
-            Visible::Up(count) => count,
-            Visible::Depth(depth) => self.nodes[owner].depth.saturating_sub(depth),
-        };
-        let above = |node: usize| std::iter::successors(Some(node), |&n| self.nodes[n].parent);
-        above(owner)
-            .nth(up)
-            .is_some_and(|limit| above(from).any(|node| node == limit))
-    }
-}
 
 impl<'a> Trace<'_, 'a> {
     /// `None` when no module, import or crate explains the first name.
@@ -25,25 +9,30 @@ impl<'a> Trace<'_, 'a> {
         node: usize,
         file: &'a Path,
         path: &'a ScopedPath,
+        kind: Kind,
     ) -> Option<Vec<Found<'a>>> {
         let nodes = &self.names.nodes;
         let (head, rest) = path.segments.split_first()?;
+        // Only an item or a module can hold the next name.
+        let kind_of = |last: bool| if last { kind } else { Kind::Other };
+        let head_kind = kind_of(rest.is_empty());
         let single = path.import == Some(false) && rest.is_empty();
         let mut found = match head.as_str() {
             _ if path.absolute => self.external(node, head)?,
             "crate" => vec![Found::Module(self.names.targets[nodes[node].target].root)],
             "self" => vec![Found::Module(node)],
             "super" => vec![Found::Module(nodes[node].parent?)],
-            _ => match self.in_blocks(node, file, path, head) {
+            _ => match self.in_blocks(node, file, path, head_kind) {
                 Some(found) => found,
-                None => match self.lookup(node, head, None, &mut Vec::new()) {
+                None => match self.lookup(node, head, head_kind, None, &mut Vec::new()) {
                     Some(found) => found,
                     None if single => return None,
                     None => self.external(node, head)?,
                 },
             },
         };
-        for name in rest {
+        for (index, name) in rest.iter().enumerate() {
+            let kind = kind_of(index + 1 == rest.len());
             let mut next = Vec::new();
             for step in found {
                 match step {
@@ -53,11 +42,11 @@ impl<'a> Trace<'_, 'a> {
                         next.extend(nodes[node].parent.map(Found::Module));
                     }
                     Found::Module(node) => {
-                        match self.lookup(node, name, None, &mut Vec::new()) {
+                        match self.lookup(node, name, kind, None, &mut Vec::new()) {
                             Some(hits) => next.extend(hits),
                             // The path names this module, whatever declares the rest.
                             None => {
-                                self.files.insert(nodes[node].file);
+                                self.files.push(nodes[node].file);
                             }
                         }
                     }
@@ -91,20 +80,23 @@ impl<'a> Trace<'_, 'a> {
         node: usize,
         file: &'a Path,
         path: &'a ScopedPath,
-        name: &str,
+        kind: Kind,
     ) -> Option<Vec<Found<'a>>> {
         let parsed = self.names.parsed[file];
+        let name = path.segments[0].as_str();
         let mut next = path.block;
         while let Some(index) = next {
             let block = &parsed.blocks[index];
-            if block.decls.iter().any(|decl| decl.name == name) {
+            let declares = |decl: &Decl| decl.name == name && kind.fits(decl.kind.is_macro());
+            if block.decls.iter().any(declares) {
                 return Some(Vec::new());
             }
             let mut imported = None;
             for import in block.bindings.iter().filter(|b| b.name == name) {
                 if !self.is_open(&import.path) {
-                    let found = self.follow(node, file, &import.path);
-                    imported.get_or_insert_with(Vec::new).extend(found);
+                    if let Some(found) = self.import(node, file, &import.path, kind) {
+                        imported.get_or_insert_with(Vec::new).extend(found);
+                    }
                 }
             }
             if imported.is_some() {
@@ -114,11 +106,11 @@ impl<'a> Trace<'_, 'a> {
                 if self.is_open(&glob.path) {
                     continue;
                 }
-                let hops = std::mem::take(&mut self.files);
-                let targets = self.follow(node, file, &glob.path);
-                self.files = hops;
+                let hops = self.files.len();
+                let targets = self.follow(node, file, &glob.path, Kind::Any);
+                self.files.truncate(hops);
                 for target in modules(&targets) {
-                    let found = self.lookup(target, name, Some(node), &mut Vec::new());
+                    let found = self.lookup(target, name, kind, Some(node), &mut Vec::new());
                     if found.is_some() {
                         return found;
                     }
@@ -129,68 +121,42 @@ impl<'a> Trace<'_, 'a> {
         None
     }
 
-    fn is_open(&self, path: &ScopedPath) -> bool {
+    pub(super) fn is_open(&self, path: &ScopedPath) -> bool {
         self.open.iter().any(|open| std::ptr::eq(*open, path))
     }
 
-    fn follow(&mut self, node: usize, file: &'a Path, path: &'a ScopedPath) -> Vec<Found<'a>> {
+    fn follow(
+        &mut self,
+        node: usize,
+        file: &'a Path,
+        path: &'a ScopedPath,
+        kind: Kind,
+    ) -> Vec<Found<'a>> {
         self.open.push(path);
-        let found = self.resolve(node, file, path).unwrap_or_default();
+        let found = self.resolve(node, file, path, kind).unwrap_or_default();
         self.open.pop();
         found
     }
 
-    /// Everything `name` can mean in a module, or `None` if the module does not
-    /// hold it. Repeated names exist only under exclusive conditions or in
-    /// separate namespaces, so each one is a real declaration.
-    fn lookup(
+    /// What an import brings in, or `None` when it brings in only the other
+    /// kind of name. An import that leads nowhere known can bring in any kind.
+    pub(super) fn import(
         &mut self,
         node: usize,
-        name: &str,
-        importer: Option<usize>,
-        seen: &mut Vec<usize>,
+        file: &'a Path,
+        path: &'a ScopedPath,
+        kind: Kind,
     ) -> Option<Vec<Found<'a>>> {
-        let names = self.names;
-        let module = &names.nodes[node];
-        let visible_here = |visible| importer.is_none_or(|from| names.sees(from, node, visible));
-        let mut known = false;
-        let mut found = Vec::new();
-        for entry in module.names.get(name).into_iter().flatten() {
-            match *entry {
-                Entry::Module(visible) if visible_here(visible) => {
-                    let children = module.children.get(name).into_iter().flatten();
-                    found.extend(children.map(|&child| Found::Module(child)));
-                }
-                Entry::Item(file, visible) if visible_here(visible) => {
-                    self.files.insert(file);
-                    found.push(Found::Item(file));
-                }
-                Entry::Import(file, path, visible)
-                    if visible_here(visible) && !self.is_open(path) =>
-                {
-                    self.files.insert(file);
-                    found.extend(self.follow(node, file, path));
-                }
-                _ => continue,
-            }
-            known = true;
+        let start = self.files.len();
+        self.files.push(file);
+        let found = self.follow(node, file, path, kind);
+        if found.is_empty() && kind != Kind::Any {
+            let hops = self.files.len();
+            let other = self.follow(node, file, path, Kind::Any);
+            self.files
+                .truncate(if other.is_empty() { hops } else { start });
+            return other.is_empty().then_some(found);
         }
-        if !known && !seen.contains(&node) {
-            seen.push(node);
-            for &index in &module.globs {
-                let glob = &names.globs[index];
-                if !visible_here(glob.declared.visible) {
-                    continue;
-                }
-                for &target in &glob.targets {
-                    if let Some(hits) = self.lookup(target, name, Some(node), seen) {
-                        self.files.insert(glob.file);
-                        found.extend(hits);
-                        known = true;
-                    }
-                }
-            }
-        }
-        known.then_some(found)
+        Some(found)
     }
 }

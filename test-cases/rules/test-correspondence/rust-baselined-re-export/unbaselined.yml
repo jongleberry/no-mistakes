@@ -1,0 +1,17 @@
+version: 2
+tests:
+  rust:
+    packages: [crates/money, crates/shop]
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["crates/**"]
+    options:
+      language: rust
+      direction: test-to-source
+  # This rule asks for every relationship, which adds the ordinary Rust links.
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: [crates/money/src/lib.rs]
+      forbiddenFiles: [crates/shop/src/lib.rs]

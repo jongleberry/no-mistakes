@@ -1,4 +1,5 @@
-// Only `inherited` uses `limits`. The other children declare the name themselves.
+// `inherited` and `conditions` use `limits`. The other children declare the name
+// themselves.
 use crate::limits::*;
 
 mod inner {
@@ -7,6 +8,7 @@ mod inner {
     }
 }
 
+mod conditions;
 mod variables;
 mod items;
 mod explicit;

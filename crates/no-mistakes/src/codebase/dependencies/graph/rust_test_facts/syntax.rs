@@ -1,6 +1,7 @@
 mod generics;
 mod inline_modules;
 mod libtest;
+mod locals;
 use std::path::PathBuf;
 use syn::ext::IdentExt;
 use syn::visit::{self, Visit};
@@ -11,6 +12,7 @@ mod model;
 mod module_attributes;
 mod names;
 mod paths;
+mod singles;
 pub(super) use imports::Binding;
 pub(super) use includes_fixtures::IncludeDecl;
 pub(super) use model::{Block, Inline, Module, ScopedPath};
@@ -52,7 +54,7 @@ pub(super) struct Parsed {
     pub(super) decls: Vec<Decl>,
     pub(super) globs: Vec<GlobUse>,
     pub(super) singles: Vec<ScopedPath>,
-    single_keys: crate::fx::FxHashSet<(Option<usize>, Vec<String>, String)>,
+    single_names: singles::SingleNames,
     locals: Vec<String>,
 }
 
@@ -132,7 +134,7 @@ impl<'ast> Visit<'ast> for Parsed {
             self.macro_defs.push(name.unraw().to_string());
         }
         includes_fixtures::record_item_macro(self, item);
-        self.record_path(&item.mac.path, None);
+        self.record_macro_call(&item.mac.path);
     }
     fn visit_expr_method_call(&mut self, c: &'ast syn::ExprMethodCall) {
         if !includes_fixtures::record_method_chain(self, c) {
@@ -148,7 +150,7 @@ impl<'ast> Visit<'ast> for Parsed {
     }
     fn visit_macro(&mut self, i: &'ast syn::Macro) {
         includes_fixtures::record_expr_macro(self, i);
-        self.record_path(&i.path, None);
+        self.record_macro_call(&i.path);
         macros::visit(self, i);
     }
     fn visit_expr_path(&mut self, e: &'ast syn::ExprPath) {
@@ -182,7 +184,10 @@ impl<'ast> Visit<'ast> for Parsed {
         self.with_locals(|p| visit::visit_expr_closure(p, c));
     }
     fn visit_expr_if(&mut self, i: &'ast syn::ExprIf) {
-        self.with_locals(|p| visit::visit_expr_if(p, i));
+        self.visit_if(i);
+    }
+    fn visit_expr_let(&mut self, l: &'ast syn::ExprLet) {
+        self.visit_condition(l);
     }
     fn visit_expr_while(&mut self, w: &'ast syn::ExprWhile) {
         self.with_locals(|p| visit::visit_expr_while(p, w));

@@ -16,6 +16,8 @@ pub(in super::super) struct ScopedPath {
     pub(in super::super) segments: Vec<String>,
     pub(in super::super) absolute: bool,
     pub(in super::super) import: Option<bool>,
+    /// The path of a macro call. Its last name can only be a macro.
+    pub(in super::super) macro_call: bool,
 }
 
 #[derive(Clone)]

@@ -1,6 +1,6 @@
 //! Follows each used name through imports, re-exports and globs to the file
-//! that declares it. A name that leads out of the workspace, or that no module
-//! declares, adds no edge.
+//! that declares it. A name that leads out of the workspace adds no edge. A
+//! path to an undeclared name still adds the last module it reaches.
 use super::super::syntax::{Parsed, ScopedPath};
 use super::super::OrdinaryWorkspace;
 use super::names::Names;
@@ -10,6 +10,7 @@ use rayon::prelude::*;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+mod lookup;
 mod trace;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -18,9 +19,18 @@ enum Found<'a> {
     Item(&'a Path),
 }
 
+/// What the last name of a path can be. A macro and an item can share a name.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    Any,
+    Macro,
+    Other,
+}
+
 struct Trace<'n, 'a> {
     names: &'n Names<'a>,
-    files: BTreeSet<&'a Path>,
+    /// Every file on the way, in order, so that a dead end can be taken back.
+    files: Vec<&'a Path>,
     // Imports being followed. An import never explains its own path.
     open: Vec<&'a ScopedPath>,
 }
@@ -54,8 +64,8 @@ fn file_targets<'a>(names: &Names<'a>, file: &'a Path, parsed: &'a Parsed) -> Ve
             trace.use_path(node, file, path);
         }
     }
-    trace.files.remove(file);
-    trace.files.into_iter().map(Path::to_owned).collect()
+    let targets: BTreeSet<_> = trace.files.into_iter().filter(|f| *f != file).collect();
+    targets.into_iter().map(Path::to_owned).collect()
 }
 
 // A glob can sit behind another glob, so repeat while a target is new. Real
@@ -68,7 +78,8 @@ fn link_globs(names: &mut Names<'_>) {
             .globs
             .par_iter()
             .map(|glob| {
-                let found = Trace::new(names).resolve(glob.module, glob.file, &glob.declared.path);
+                let path = &glob.declared.path;
+                let found = Trace::new(names).resolve(glob.module, glob.file, path, Kind::Any);
                 modules(&found.unwrap_or_default()).collect()
             })
             .collect();
@@ -94,15 +105,20 @@ impl<'n, 'a> Trace<'n, 'a> {
     fn new(names: &'n Names<'a>) -> Self {
         Self {
             names,
-            files: BTreeSet::new(),
+            files: Vec::new(),
             open: Vec::new(),
         }
     }
 
     fn use_path(&mut self, node: usize, file: &'a Path, path: &'a ScopedPath) {
-        let found = self.resolve(node, file, path).unwrap_or_default();
         // An expression, type or macro path ends in an item, never a module.
-        if path.import != Some(false) {
+        let kind = match (path.import, path.macro_call) {
+            (Some(false), true) => Kind::Macro,
+            (Some(false), false) => Kind::Other,
+            _ => Kind::Any,
+        };
+        let found = self.resolve(node, file, path, kind).unwrap_or_default();
+        if kind == Kind::Any {
             let targets = modules(&found).map(|node| self.names.nodes[node].file);
             self.files.extend(targets);
         }

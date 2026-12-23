@@ -6,3 +6,4 @@ edition.workspace = true
 [dependencies]
 money = { path = "../money" }
 legacy = { path = "../legacy" }
+marks = { path = "../marks" }

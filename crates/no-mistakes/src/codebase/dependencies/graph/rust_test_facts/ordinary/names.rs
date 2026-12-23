@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 pub(super) enum Entry<'a> {
     Module(Visible),
     Item(&'a Path, Visible),
+    Macro(&'a Path, Visible),
     Import(&'a Path, &'a ScopedPath, Visible),
 }
 
@@ -164,12 +165,13 @@ impl<'a> Names<'a> {
             let node = scopes[&decl.scope];
             let entry = match decl.kind {
                 DeclKind::Module => Entry::Module(decl.visible),
-                DeclKind::Item | DeclKind::ExportedMacro => Entry::Item(file, decl.visible),
+                DeclKind::Item => Entry::Item(file, decl.visible),
+                DeclKind::Macro | DeclKind::ExportedMacro => Entry::Macro(file, decl.visible),
             };
             self.nodes[node].add(&decl.name, entry);
             if decl.kind == DeclKind::ExportedMacro {
                 let root = self.targets[self.nodes[node].target].root;
-                self.nodes[root].add(&decl.name, Entry::Item(file, Visible::Everywhere));
+                self.nodes[root].add(&decl.name, Entry::Macro(file, Visible::Everywhere));
             }
         }
         for binding in &parsed.bindings {

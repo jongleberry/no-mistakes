@@ -38,6 +38,9 @@ const PRICES: &str = "shop/src/catalog/prices.rs";
 const STOCK: &str = "shop/src/stock_level.rs";
 const SHADOWED: &str = "shop/src/shadowed.rs";
 const LIMITS: &str = "shop/src/limits.rs";
+const LABELS: &str = "shop/src/labels.rs";
+const WORDING: &str = "shop/src/wording.rs";
+const STAMPS: &str = "shop/src/stamps.rs";
 
 #[test]
 fn re_exports_lead_to_the_declaring_file() {
@@ -88,6 +91,62 @@ fn local_and_private_names_do_not_follow_a_glob() {
 }
 
 #[test]
+fn a_condition_calls_the_function_that_its_variable_is_named_after() {
+    for child in [
+        "if_let",
+        "else_branch",
+        "while_let",
+        "chain",
+        "matched_value",
+        "matches_pattern",
+    ] {
+        let file = format!("shop/src/shadowed/conditions/{child}.rs");
+        assert_uses(&file, &[SHADOWED, LIMITS]);
+    }
+    assert_uses("shop/src/shadowed/conditions/bound.rs", &[SHADOWED]);
+}
+
+#[test]
+fn a_macro_call_leads_only_to_a_macro() {
+    for (child, targets) in [
+        ("standard_macros", &[LABELS][..]),
+        ("local_macro", &[LABELS]),
+        ("macro_call", &[LABELS, STAMPS]),
+        ("qualified", &[LABELS, STAMPS]),
+        ("proc_macro", &[LABELS, "marks/src/lib.rs"]),
+        ("imported_function", &[LABELS, STAMPS, WORDING]),
+    ] {
+        assert_uses(&format!("shop/src/labels/{child}.rs"), targets);
+    }
+}
+
+#[test]
+fn a_function_call_never_leads_to_a_macro() {
+    for (child, targets) in [
+        ("function", &[LABELS, WORDING][..]),
+        ("function_beside_macro", &[LABELS, WORDING]),
+        ("block_macro", &[LABELS, WORDING]),
+        ("imported_macro", &[LABELS, STAMPS, WORDING]),
+    ] {
+        assert_uses(&format!("shop/src/labels/{child}.rs"), targets);
+    }
+}
+
+#[test]
+fn every_glob_that_leads_to_a_name_is_linked() {
+    assert_uses(
+        "shop/src/till/open.rs",
+        &[
+            "shop/src/till.rs",
+            "shop/src/till/card.rs",
+            "shop/src/till/cash.rs",
+            "money/src/lib.rs",
+            "money/src/rounding.rs",
+        ],
+    );
+}
+
+#[test]
 fn included_fragments_share_the_names_of_their_module() {
     let registry = "shop/src/registry.rs";
     assert_uses("shop/src/registry_entries.rs", &[registry, CATALOG, ITEM]);
@@ -99,7 +158,7 @@ fn included_fragments_share_the_names_of_their_module() {
 
 #[test]
 fn unresolved_names_keep_only_the_edges_of_their_written_path() {
-    // `price_of` and `Item` match by name in the reference index, as before.
+    // `price_of` and `Item` match by name in the reference index.
     assert_uses("shop/src/unresolved.rs", &[CATALOG, ITEM, PRICES]);
 }
 
@@ -144,6 +203,11 @@ fn foreign_functions_are_declared_by_their_extern_block() {
 #[test]
 fn a_bare_name_in_a_pattern_keeps_only_the_written_import() {
     assert_uses("shop/src/scoped/patterns.rs", &[LIMITS]);
+}
+
+#[test]
+fn a_bare_variant_keeps_only_the_written_import() {
+    assert_uses("shop/src/tones/paint.rs", &["shop/src/tones.rs"]);
 }
 
 #[test]

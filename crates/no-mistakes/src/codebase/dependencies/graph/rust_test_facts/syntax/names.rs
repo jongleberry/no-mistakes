@@ -1,8 +1,7 @@
-//! What a module declares, which globs it imports and which single names it uses.
+//! What a module declares and which globs it imports.
 //! The ordinary graph resolves names with these. Cargo plans do not read them.
 use super::{Parsed, ScopedPath};
 use syn::ext::IdentExt;
-use syn::visit::{self, Visit};
 use syn::{Item, Visibility};
 
 /// The outermost module that can see a name.
@@ -19,6 +18,7 @@ pub(in super::super) enum Visible {
 pub(in super::super) enum DeclKind {
     Module,
     Item,
+    Macro,
     /// `#[macro_export]` also declares the macro at the crate root.
     ExportedMacro,
 }
@@ -68,11 +68,23 @@ fn declared(item: &Item) -> Option<(&syn::Ident, &Visibility)> {
     })
 }
 
+// Other crates can only call a `#[proc_macro]` function as a macro.
+fn is_proc_macro(item: &Item) -> bool {
+    matches!(item, Item::Fn(i) if i.attrs.iter().any(|a| a.path().is_ident("proc_macro")))
+}
+
+impl DeclKind {
+    pub(in super::super) fn is_macro(self) -> bool {
+        matches!(self, Self::Macro | Self::ExportedMacro)
+    }
+}
+
 impl Parsed {
     pub(super) fn record_declaration(&mut self, item: &Item) {
         if let Some((name, vis)) = declared(item) {
             let kind = match item {
                 Item::Mod(_) => DeclKind::Module,
+                item if is_proc_macro(item) => DeclKind::Macro,
                 _ => DeclKind::Item,
             };
             self.declare(name, visibility(vis), kind);
@@ -91,7 +103,7 @@ impl Parsed {
                 let kind = if exported {
                     DeclKind::ExportedMacro
                 } else {
-                    DeclKind::Item
+                    DeclKind::Macro
                 };
                 self.declare(name, Visible::Up(0), kind);
             }
@@ -106,6 +118,15 @@ impl Parsed {
                     }
                     _ => {}
                 }
+            }
+        }
+    }
+
+    // The `use` follows the macro, which is textually scoped.
+    pub(super) fn show_macro(&mut self, name: &str, visible: Visible) {
+        for decl in &mut self.decls {
+            if decl.kind == DeclKind::Macro && decl.name == name && decl.scope == self.scope {
+                decl.visible = visible;
             }
         }
     }
@@ -128,61 +149,5 @@ impl Parsed {
             Some(index) => self.blocks[index].decls.push(decl),
             None => self.decls.push(decl),
         }
-    }
-
-    /// Keep a name that neither the block nor a generic parameter explains.
-    pub(super) fn record_single(&mut self, name: &syn::Ident) {
-        let name = name.unraw().to_string();
-        if self.generic_types.contains(&name) || matches!(name.as_str(), "self" | "Self") {
-            return;
-        }
-        let key = (self.block, self.scope.clone(), name);
-        if !self.single_keys.contains(&key) {
-            self.singles.push(ScopedPath {
-                block: self.block,
-                scope: self.scope.clone(),
-                segments: vec![key.2.clone()],
-                absolute: false,
-                import: Some(false),
-            });
-            self.single_keys.insert(key);
-        }
-    }
-
-    pub(super) fn is_local(&self, path: &syn::Path) -> bool {
-        path.get_ident()
-            .is_some_and(|name| self.locals.iter().any(|local| name.unraw() == local))
-    }
-
-    /// Variables bound by `visit` end with it.
-    pub(super) fn with_locals(&mut self, visit: impl FnOnce(&mut Self)) {
-        let outer = self.locals.len();
-        visit(self);
-        self.locals.truncate(outer);
-    }
-
-    // The initializer and the iterated value cannot see the new variables.
-    pub(super) fn visit_let(&mut self, local: &syn::Local) {
-        if let Some(init) = &local.init {
-            visit::visit_local_init(self, init);
-        }
-        self.visit_pat(&local.pat);
-    }
-
-    pub(super) fn visit_for(&mut self, l: &syn::ExprForLoop) {
-        self.visit_expr(&l.expr);
-        self.with_locals(|p| {
-            p.visit_pat(&l.pat);
-            p.visit_block(&l.body);
-        });
-    }
-
-    pub(super) fn finish_names(&mut self) {
-        let decls = self.decls.iter().map(|d| (&d.scope, &d.name));
-        let bindings = self.bindings.iter().map(|b| (&b.path.scope, &b.name));
-        let own: crate::fx::FxHashSet<_> = decls.chain(bindings).collect();
-        self.singles
-            .retain(|single| !own.contains(&(&single.scope, &single.segments[0])));
-        self.single_keys = Default::default();
     }
 }

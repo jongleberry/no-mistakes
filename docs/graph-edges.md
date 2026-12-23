@@ -990,15 +990,26 @@ pub use item::Item;
 use crate::catalog::Item;
 ```
 
-An edge needs a name the configured workspace really declares. A local variable,
-a generic parameter or an item in the same block hides an imported name, and a
-glob does not import a private item of an unrelated module:
+Following a name adds an edge only when the configured workspace really declares
+it. A path to an undeclared name keeps the edge to the last module it reaches. A
+local variable, a generic parameter or an item in the same block hides an
+imported name, and a glob does not import a private item of an unrelated module:
 
 ```rust
 use crate::limits::*;
 
 fn run(clamp: fn(u64) -> u64) -> u64 {
     clamp(1) // the parameter, so no edge to the file that declares `clamp`
+}
+```
+
+A macro call leads only to a macro, because a function can have the same name:
+
+```rust
+use crate::text::*; // declares a function named `format`
+
+fn title(id: u64) -> String {
+    format!("order {id}") // the standard macro, so no edge to `text.rs`
 }
 ```
 
@@ -1015,6 +1026,8 @@ These forms need a compiler, so they add no edge of their own:
 - a `macro_rules!` macro used through textual scope instead of a path;
 - a constant matched by its bare name in a pattern, which looks the same as a
   new variable;
+- a variant used by its bare name after `pub use kind::Color::*;`, which leads to
+  the module with the `use` but not to the file that declares the enum;
 - a fragment included inside a function body;
 - an unprefixed `use` path in a 2015 edition crate.
 

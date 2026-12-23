@@ -164,6 +164,7 @@ fn parse_rust_file(
             module,
             imports,
             resolved_imports: Vec::new(),
+            named_imports: Vec::new(),
             path_modules,
             declarations,
             declaration_lines,

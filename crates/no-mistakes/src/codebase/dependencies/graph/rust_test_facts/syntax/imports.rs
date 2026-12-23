@@ -10,6 +10,8 @@ pub(in super::super) struct Binding {
 
 pub(super) enum Alias {
     Name(String),
+    /// `use name;` makes a `macro_rules!` macro of this module an item.
+    Own(String),
     Glob,
     Hidden,
 }
@@ -34,8 +36,12 @@ fn collect(tree: &syn::UseTree, prefix: &mut Vec<String>, paths: &mut Vec<(Vec<S
         }
         syn::UseTree::Name(name) => {
             let path = record(prefix, &name.ident);
-            let binding = path.last().filter(|_| path.len() > 1).cloned();
-            paths.push((path, binding.map_or(Alias::Hidden, Alias::Name)));
+            let bound = name.ident.unraw().to_string();
+            let alias = match path.len() {
+                1 => Alias::Own(bound),
+                _ => path.last().cloned().map_or(Alias::Hidden, Alias::Name),
+            };
+            paths.push((path, alias));
         }
         syn::UseTree::Rename(rename) => {
             let alias = match rename.rename.unraw().to_string() {
@@ -90,6 +96,7 @@ pub(super) fn extern_crate(parsed: &mut super::Parsed, item: &syn::ItemExternCra
         scope: parsed.scope.clone(),
         absolute: library != "self",
         import: None,
+        macro_call: false,
         segments: vec![if library == "self" {
             "crate".to_owned()
         } else {
@@ -114,6 +121,7 @@ pub(super) fn record_use(parsed: &mut super::Parsed, usage: &syn::ItemUse) {
             segments,
             absolute: usage.leading_colon.is_some(),
             import: Some(true),
+            macro_call: false,
         };
         match alias {
             Alias::Name(name) => parsed.add_binding(name, &path, visible),
@@ -121,7 +129,8 @@ pub(super) fn record_use(parsed: &mut super::Parsed, usage: &syn::ItemUse) {
                 path: path.clone(),
                 visible,
             }),
-            Alias::Hidden => {}
+            Alias::Own(name) if parsed.block.is_none() => parsed.show_macro(&name, visible),
+            Alias::Own(_) | Alias::Hidden => {}
         }
         parsed.paths.push(path);
     }

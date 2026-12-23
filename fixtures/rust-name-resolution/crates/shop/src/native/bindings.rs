@@ -4,7 +4,7 @@ pub union Reading {
     pub parts: [u8; 4],
 }
 
-extern "C" {
+unsafe extern "C" {
     pub static drawer_count: u32;
     pub fn open_port(port: u32) -> u32;
 }

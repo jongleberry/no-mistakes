@@ -3,3 +3,4 @@ tests:
     packages:
       - crates/shop
       - crates/money
+      - crates/marks

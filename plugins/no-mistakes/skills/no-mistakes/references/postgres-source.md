@@ -411,7 +411,12 @@ use them, and comments must follow the objects they describe.
 Replay sorts relative directories lexically, regardless of glob order. Within
 a directory, the first number in each filename sets the order when both
 names contain a version number. Ties and unversioned comparisons use filename
-order. For example, put a type in `db/declarations/01_types.sql`, its table in
+order. When a directory mixes both kinds and the two orders conflict, numbered
+files keep their number order, and each file without a number goes where it
+agrees with the filename order of the most numbered files. Number every file to
+control the order.
+
+For example, put a type in `db/declarations/01_types.sql`, its table in
 `db/migrations/2_accounts.sql`, and the table comment in
 `db/migrations/10_comments.sql`. A comment in `db/declarations/99_comments.sql`
 would run before the table exists.

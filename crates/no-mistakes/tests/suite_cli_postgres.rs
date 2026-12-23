@@ -131,6 +131,8 @@ mod cli_postgres_snapshot_domain_cast_cascade;
 mod cli_postgres_snapshot_domain_identity;
 #[path = "cli_postgres_snapshot_explicit_columns/row_wildcards.rs"]
 mod cli_postgres_snapshot_explicit_columns_row_wildcards;
+#[path = "cli_postgres_snapshot_migration_order.rs"]
+mod cli_postgres_snapshot_migration_order;
 
 #[test]
 fn generated_schema_move_check_json_snapshot() {

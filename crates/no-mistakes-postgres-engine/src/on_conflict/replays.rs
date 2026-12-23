@@ -4,7 +4,7 @@ use super::schema_script::changes_schema;
 use crate::catalog::SchemaCatalog;
 use crate::types::SqlSchemaFileFacts;
 use no_mistakes_invocation::RepoPath;
-use no_mistakes_postgres_sql::migration_order::cmp_sql_rel;
+use no_mistakes_postgres_sql::migration_order::{cmp_sql_rel, sort_sql_files};
 use no_mistakes_postgres_sql::schema_state::{SqlSchemaEvent, SqlSchemaEventKind};
 use no_mistakes_postgres_sql::statement_facts::SqlInsertFact;
 use no_mistakes_postgres_sql::SchemaState;
@@ -77,7 +77,7 @@ pub(super) fn replayed(
         .map(|file| (RepoPath::slash_os_display(&file.path), file))
         .filter(|(name, _)| !ordered || cmp_sql_rel(name, &own_name).is_lt())
         .collect();
-    named.sort_by(|left, right| cmp_sql_rel(&left.0, &right.0));
+    sort_sql_files(&mut named, |(name, _)| name.clone());
     let mut whole: Vec<&SqlSchemaFileFacts> = named.into_iter().map(|(_, file)| file).collect();
     let mut cut = None;
     if let Some(own) = schema

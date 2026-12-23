@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "schema-folder": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema/orders.sql",
+          "line": 3,
+          "message": "schema/orders.sql: column:public.orders.total_price: column name matches _price$ and its type numeric is forbidden (store money in minor units using bigint)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "total_price numeric NOT NULL,",
+          "target": "column:public.orders.total_price"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

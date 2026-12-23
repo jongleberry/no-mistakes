@@ -216,7 +216,8 @@ hold runs from the awaited call to the end of the scope for `await using`, to
 an awaited ending method (default `["commit", "rollback"]`), or to `release()`
 or the disposer (`await tx[Symbol.asyncDispose]()` / `tx[Symbol.dispose]()`) for
 a plain `const`/`let`. An ending method on only one branch leaves the hold live
-on the other. Default `[]`.
+on the other. `rollbackOnDispose` and `clientProperty` are accepted so one
+configuration serves the CLI rules, and do not change this rule. Default `[]`.
 
 `transactionHelpers` is an optional array of call names whose callback holds a
 client. The callback's first parameter is that client. Default `[]`, so

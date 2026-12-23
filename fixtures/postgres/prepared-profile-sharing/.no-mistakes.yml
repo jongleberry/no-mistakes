@@ -1,0 +1,22 @@
+version: 2
+effort: max
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: '@db/a'
+      executorNames: [query]
+      sqlInclude: []
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      importSpecifier: '@db/a'
+      executorNames: [query]
+      executorTypeNames: [Reader]
+      sqlInclude: []
+      bannedShapes: [literal-limit]
+  - rule: postgres-explain-write-rollback
+    scope: repository
+    options:
+      importSpecifier: '@db/a'
+      executorNames: [query]

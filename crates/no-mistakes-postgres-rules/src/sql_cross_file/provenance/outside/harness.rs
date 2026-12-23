@@ -109,7 +109,7 @@ pub(super) fn sources_with_parameters(
                 value_flow: ValueFlowFacts {
                     parameters,
                     bindings,
-                    calls: vec![call(outside)],
+                    calls: vec![Arc::new(call(outside))],
                     ..ValueFlowFacts::default()
                 },
                 ..TsFileFacts::default()

@@ -8,8 +8,8 @@ use no_mistakes_ts_facts::extract::{
 use std::path::PathBuf;
 use std::sync::Arc;
 
-fn tag(arguments: Vec<ValueExpression>, callee: ValueExpression) -> ValueCall {
-    ValueCall {
+fn tag(arguments: Vec<ValueExpression>, callee: ValueExpression) -> std::sync::Arc<ValueCall> {
+    std::sync::Arc::new(ValueCall {
         offset: 10,
         end: 90,
         source_callee: "sql".to_string(),
@@ -21,7 +21,7 @@ fn tag(arguments: Vec<ValueExpression>, callee: ValueExpression) -> ValueCall {
         spread_at: None,
         once: false,
         repeated: false,
-    }
+    })
 }
 
 fn import(specifier: &str, kind: ImportedBindingKind, imported: &str) -> ImportedBinding {
@@ -151,9 +151,9 @@ fn bind_spans_and_leading_tag_follow_the_tag_call() {
             Arc::new(ValueExpression::Call(call.offset, call.end)),
             "append".to_string(),
         ),
-        ..tag(vec![], named())
+        ..tag(vec![], named()).as_ref().clone()
     };
-    let calls = vec![call, chained];
+    let calls = vec![call, Arc::new(chained)];
     let path = PathBuf::from("query.ts");
     let ts = TsFileFacts {
         imported_bindings: vec![import(MODULE, ImportedBindingKind::Default, "default")],

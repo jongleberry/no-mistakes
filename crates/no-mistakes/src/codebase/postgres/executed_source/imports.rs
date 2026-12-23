@@ -92,7 +92,7 @@ pub(super) fn project_choices(
                     }
                     target.map(|path| (path, false))
                 },
-                &|path| catalog.get(path).copied().cloned(),
+                &|path| catalog.get(path).map(|module| module.as_ref().clone()),
             );
             if result.is_ok() && !missing.get() {
                 decisions.push((index, *seq));

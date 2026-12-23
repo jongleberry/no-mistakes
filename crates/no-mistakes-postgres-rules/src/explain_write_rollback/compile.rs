@@ -1,8 +1,10 @@
 use super::RULE_ID;
+use crate::held_client::factory_options::compile_transaction_factories;
+use crate::held_client::options::{CompiledTransactionFactory, TransactionFactoryOption};
 use anyhow::{bail, Result};
 use no_mistakes_postgres_engine::{EmbeddedSqlOptions, ExecutorOption, TrustedSqlTag};
 use no_mistakes_rule_kernel::path_filter::GlobMatcher;
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 use serde::Deserialize;
 
 #[derive(Debug, Clone, Deserialize)]
@@ -30,6 +32,7 @@ pub struct Options {
     pub executor_options: Vec<ExecutorOption>,
     pub trusted_sql_tags: Vec<TrustedSqlTag>,
     pub rollback_helpers: Vec<RollbackHelperOption>,
+    pub transaction_factories: Vec<TransactionFactoryOption>,
 }
 
 pub struct CompiledOptions {
@@ -38,6 +41,7 @@ pub struct CompiledOptions {
     pub exclude: Option<GlobMatcher>,
     pub embedded: EmbeddedSqlOptions,
     pub rollback_helpers: Vec<RollbackHelperOption>,
+    pub transaction_factories: FxHashMap<(String, String), CompiledTransactionFactory>,
 }
 
 impl CompiledOptions {
@@ -73,6 +77,11 @@ pub fn validate_options(options: &Options) -> Result<CompiledOptions> {
             .with_executor_options(&options.executor_options)
             .with_trusted_sql_tags(&options.trusted_sql_tags);
     embedded.track_explain_write_rollback = true;
+    embedded.track_explain_factory_handles = !options.transaction_factories.is_empty();
+    embedded.track_explain_factory_disposal = options
+        .transaction_factories
+        .iter()
+        .any(|factory| factory.rollback_on_dispose);
 
     if options.sql_include.is_empty() && !embedded.selects_executors() {
         bail!(
@@ -119,5 +128,9 @@ pub fn validate_options(options: &Options) -> Result<CompiledOptions> {
         exclude,
         embedded,
         rollback_helpers,
+        transaction_factories: compile_transaction_factories(
+            RULE_ID,
+            &options.transaction_factories,
+        )?,
     })
 }

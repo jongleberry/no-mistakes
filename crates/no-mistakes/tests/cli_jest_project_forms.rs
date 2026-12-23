@@ -83,6 +83,9 @@ fn jest_project_entries_select_the_tests_jest_would_run() {
         ("parent-root-dir", None, "packages/a/sum.js"),
         ("parent-root-dir", None, "src/setup.js"),
         ("parent-root-dir", Some("roots.yml"), "packages/a/sum.js"),
+        ("relative-root-dir", None, "packages/a/sum.js"),
+        ("parent-base-root-dir", None, "packages/x/sub/a/sum.js"),
+        ("missing-root-dir", None, "packages/b/sum.js"),
         ("mixed", None, "src/sum.js"),
         ("malformed", None, "packages/ok/sum.js"),
     ]

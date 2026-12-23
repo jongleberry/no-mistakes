@@ -1,0 +1,33 @@
+# One check per glob form: the checks a changed file selects are the forms that match it.
+checks:
+  commands:
+    - name: inherited
+      command: ["echo", "inherited"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: inherited, projectRoot: "apps/web", packageConfig: apps/web/turbo.json }
+    - name: extends-false
+      command: ["echo", "extends-false"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: extends-false, projectRoot: "apps/web", packageConfig: apps/web/turbo.json }
+    - name: negated-dir
+      command: ["echo", "negated-dir"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: negated-dir, projectRoot: "apps/web" }
+    - name: extends-false-token
+      command: ["echo", "extends-false-token"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: extends-false-token, projectRoot: "apps/web", packageConfig: apps/web/turbo.json }
+    - name: blank-excluded
+      command: ["echo", "blank-excluded"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: blank-excluded, projectRoot: "apps/web" }
+    - name: negated-group
+      command: ["echo", "negated-group"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: negated-group, projectRoot: "apps/web" }

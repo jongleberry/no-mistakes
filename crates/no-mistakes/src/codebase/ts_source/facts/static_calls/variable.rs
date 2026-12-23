@@ -29,7 +29,7 @@ impl<'a> Bindings<'_, 'a> {
             return initial.unwrap_or(Origin::Other);
         }
         written.extend(initial);
-        Origin::Either(written)
+        Origin::either(written)
     }
 
     /// What `var` declarations of the same name give it.
@@ -108,42 +108,40 @@ impl<'a> Bindings<'_, 'a> {
         symbol: SymbolId,
         init: &'a Expression<'a>,
     ) -> Origin {
-        match pattern {
-            BindingPattern::BindingIdentifier(_) => self.expression(init),
-            BindingPattern::ObjectPattern(object) => {
-                // `const { other, ...rest } = require("m")` copies the module.
-                if object
-                    .rest
-                    .as_ref()
-                    .is_some_and(|rest| binds(&rest.argument, symbol))
-                {
-                    return self.expression(init);
-                }
-                let property = object
-                    .properties
-                    .iter()
-                    .find(|property| binds(&property.value, symbol));
-                match property {
-                    Some(property) => {
-                        let name = property
-                            .key
-                            .static_name()
-                            .map(|name| name.as_js_str().display().to_string());
-                        self.expression(init).member(name.as_deref())
-                    }
-                    None => Origin::Other,
-                }
-            }
-            _ => Origin::Other,
-        }
+        let path = match pattern {
+            BindingPattern::BindingIdentifier(_) => Some(Vec::new()),
+            pattern => path_to(pattern, symbol),
+        };
+        let Some(path) = path else {
+            return Origin::Other;
+        };
+        path.iter().fold(self.expression(init), |origin, name| {
+            origin.member(name.as_deref())
+        })
     }
 }
 
-/// Whether `pattern` is the plain binding of `symbol`, with or without a default.
-fn binds(pattern: &BindingPattern<'_>, symbol: SymbolId) -> bool {
+/// The property names leading from the destructured value to `symbol`, outermost
+/// first. `None` under an array pattern, whose elements name no module.
+fn path_to(pattern: &BindingPattern<'_>, symbol: SymbolId) -> Option<Vec<Option<String>>> {
     match pattern {
-        BindingPattern::BindingIdentifier(id) => id.symbol_id.get() == Some(symbol),
-        BindingPattern::AssignmentPattern(assignment) => binds(&assignment.left, symbol),
-        _ => false,
+        BindingPattern::BindingIdentifier(id) => {
+            (id.symbol_id.get() == Some(symbol)).then(Vec::new)
+        }
+        BindingPattern::AssignmentPattern(assignment) => path_to(&assignment.left, symbol),
+        BindingPattern::ObjectPattern(object) => {
+            // `const { other, ...rest } = value` copies the value.
+            let rest = object.rest.as_ref();
+            if rest.is_some_and(|rest| path_to(&rest.argument, symbol).is_some()) {
+                return Some(Vec::new());
+            }
+            object.properties.iter().find_map(|property| {
+                let mut path = path_to(&property.value, symbol)?;
+                let name = property.key.static_name();
+                path.insert(0, name.map(|name| name.as_js_str().display().to_string()));
+                Some(path)
+            })
+        }
+        BindingPattern::ArrayPattern(_) => None,
     }
 }

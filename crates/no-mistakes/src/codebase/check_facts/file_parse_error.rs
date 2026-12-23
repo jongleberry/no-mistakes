@@ -56,6 +56,7 @@ pub(crate) fn ts_facts(
         &plan.graph_context,
         path,
         program,
+        None,
     );
     if !(plan.imports
         || plan.graph.imports

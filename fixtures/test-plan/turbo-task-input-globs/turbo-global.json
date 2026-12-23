@@ -1,0 +1,15 @@
+{
+  "globalDependencies": [
+    "shared/env",
+    "!shared/env/nested",
+    "",
+    "!"
+  ],
+  "tasks": {
+    "global": {
+      "inputs": [
+        "src/a.ts"
+      ]
+    }
+  }
+}

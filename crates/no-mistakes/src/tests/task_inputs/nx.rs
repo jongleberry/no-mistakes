@@ -1,7 +1,6 @@
 use super::nx_expand::expand_nx_list;
-use super::patterns::{
-    compile_pattern_list, normalize_project_root, normalize_rel_path, OrderedPattern,
-};
+use super::nx_fileset::{compile_scopes, NxProject};
+use super::patterns::{normalize_project_root, normalize_rel_path, FileSet};
 use super::{unanalyzable_warning, TaskInputView};
 use crate::tests::Warning;
 use no_mistakes_rule_kernel::config::ci_checks::NxTaskInputRef;
@@ -15,7 +14,7 @@ pub(super) fn compile_nx(
     cache: &TaskInputView<'_>,
     spec: &NxTaskInputRef,
     warnings: &mut Vec<Warning>,
-) -> Vec<Vec<OrderedPattern>> {
+) -> Vec<FileSet> {
     let nx_file = normalize_rel_path(spec.config.as_deref().unwrap_or(DEFAULT_NX_CONFIG));
     let nx_json = match cache.load_json_object(&nx_file) {
         Ok(value) => value,
@@ -54,21 +53,25 @@ pub(super) fn compile_nx(
         return Vec::new();
     };
 
+    let project = NxProject {
+        name: project_json
+            .as_deref()
+            .and_then(|doc| doc.get("name"))
+            .and_then(Value::as_str),
+        root: &project_root,
+    };
     let mut expanded = Vec::new();
     let mut visited = BTreeSet::new();
     expand_nx_list(
         &raw_inputs,
         &named_inputs,
-        &project_root,
+        &project,
         owner_file,
         &mut visited,
         &mut expanded,
         warnings,
     );
-    if expanded.is_empty() {
-        return Vec::new();
-    }
-    vec![compile_pattern_list(&expanded, owner_file, warnings)]
+    compile_scopes(expanded, &project_root, owner_file, warnings)
 }
 
 fn resolve_project_root(

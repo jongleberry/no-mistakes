@@ -12,6 +12,8 @@ use std::collections::HashSet;
 #[path = "judge_declared.rs"]
 mod declared_gate;
 
+pub(super) use declared_gate::clears;
+
 pub(super) struct FileInput<'a, 'src> {
     pub(super) prepared: &'a dyn SqlFactContext,
     pub(super) opts: &'a CompiledOptions,
@@ -117,7 +119,7 @@ pub(super) fn file(
     }
 }
 
-fn statement_anchors(
+pub(super) fn statement_anchors(
     opts: &CompiledOptions,
     catalog: &SchemaCatalog,
     files: &[&SqlStatementFileFacts],
@@ -139,7 +141,7 @@ fn statement_anchors(
     anchors
 }
 
-fn judgment(
+pub(super) fn judgment(
     facts: &SqlStatementFileFacts,
     bound: &SqlBoundFact,
     catalog: &SchemaCatalog,
@@ -152,13 +154,13 @@ fn judgment(
     }
 }
 
-fn checked(opts: &CompiledOptions, bound: &SqlBoundFact) -> bool {
+pub(super) fn checked(opts: &CompiledOptions, bound: &SqlBoundFact) -> bool {
     opts.statements.contains(&bound.kind)
         && !(bound.body.is_some()
             && opts.materialized_bodies == super::super::bodies::Policy::Ignore)
 }
 
-fn anchor_line(bound: &SqlBoundFact) -> usize {
+pub(super) fn anchor_line(bound: &SqlBoundFact) -> usize {
     bound
         .statement_start
         .map(|(line, _)| line)

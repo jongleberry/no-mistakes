@@ -1,0 +1,13 @@
+version: 2
+postgresCatalog:
+  sqlInclude: ["migration/**/*.sql"]
+rules:
+  - rule: postgres-explicit-columns
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      sqlInclude: [forms/listed-relation.sql]
+      exclude: ["src/**", "forms/*/**"]
+      maxColumns: 2
+      relations: [jobs]

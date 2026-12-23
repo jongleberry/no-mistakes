@@ -48,6 +48,20 @@ impl<'a> Columns<'a> {
         self
     }
 
+    /// Whether `use_` is unresolved and a migration could declare one of its relations.
+    pub fn needs_table_facts(&self, use_: &SqlTransformedColumnUseFact) -> bool {
+        let application = |use_: &SqlTransformedColumnUseFact| {
+            let named = (!use_.table.is_empty()).then(|| std::slice::from_ref(&use_.table));
+            named
+                .or(use_.candidate_tables.as_deref())
+                .unwrap_or_default()
+                .iter()
+                .any(|table| crate::relations::unknown_user_table(self.catalog, table))
+        };
+        self.resolve(use_).is_err()
+            && (application(use_) || use_.comparison_peer.as_deref().is_some_and(application))
+    }
+
     pub fn resolve<'source>(
         &'source self,
         use_: &'source SqlTransformedColumnUseFact,

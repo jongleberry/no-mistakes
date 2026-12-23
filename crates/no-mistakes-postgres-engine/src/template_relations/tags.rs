@@ -32,6 +32,11 @@ impl<'a> Bindings<'_, 'a> {
         if self.semantic.scoping().symbol_is_mutated(symbol) {
             return None;
         }
+        self.declared(symbol)
+    }
+
+    /// What a variable is declared as.
+    pub(super) fn declared(&self, symbol: SymbolId) -> Option<&'a ast::Expression<'a>> {
         let declaration = self.semantic.scoping().symbol_declaration(symbol);
         let AstKind::VariableDeclarator(declarator) = self.semantic.nodes().kind(declaration)
         else {

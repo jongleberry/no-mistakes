@@ -37,9 +37,9 @@ template.
 
 Each template is read on its own, whether or not the file executes it. A
 statement is read as it is. A fragment such as a join, a `WHERE` condition, an
-`ORDER BY` list or a common table expression is read in the statement it
-belongs to. `.append()` chains on a builder that starts from a trusted template
-are also read joined.
+`ORDER BY` list or a common table expression is read by completing it into a
+statement, without the query that includes it. `.append()` chains on a builder
+that starts from a trusted template are also read joined.
 
 ```json
 {
@@ -76,7 +76,7 @@ exits 0 either way.
 | `unparsed-template` | The template is not SQL the parser reads, for example a lone word. |
 | `unread-statement` | A statement such as `GRANT` or `COMMENT ON` that may name relations this does not collect. |
 | `dynamic-relation` | An interpolation is part of a relation or schema name. |
-| `unread-interpolation` | An interpolation may add a clause, and is not a trusted template of this file. |
+| `unread-interpolation` | An interpolation may add a clause, or is a whole condition (`WHERE ${cond}`), select list (`SELECT ${columns} FROM`) or sort or grouping list (`ORDER BY ${sort}`), and is not a trusted template of this file. A value compared with something (`id = ${id}`, `BETWEEN ${a} AND ${b}`) is not reported. |
 | `unread-append` | `.append()` got a value that cannot be read. |
 
 ## `--relation`
@@ -97,6 +97,11 @@ never filtered. Names are read as SQL reads them, so `Items` matches `items` and
   query that includes it is reported as a relation.
 - `.append()` on a value the file did not build from a trusted template, such as
   a parameter, is not followed.
+- An interpolation in another single-value position, such as one item of a
+  longer select list or a `CASE WHEN` condition, is read as a value.
+- A statement split across `.append()` whose pieces cannot be joined, such as
+  one with `sql.raw(table)` as its table name, reports `unparsed-template`
+  rather than `dynamic-relation`.
 
 Key options: `--sql-tag`, `--relation`, `--root`, `--format` and `--json`.
 `--format human` prints `file:line access relation`; `--format paths` prints the

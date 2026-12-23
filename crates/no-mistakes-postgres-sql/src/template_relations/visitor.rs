@@ -29,7 +29,10 @@ struct Collect {
 pub(super) fn collect(statements: &[Statement]) -> SqlTemplateRelations {
     let mut collect = Collect::default();
     for statement in statements {
-        collect.access = Some(targets::other_relations(statement, access::ast::statement));
+        collect.access = Some(targets::other_relations(
+            targets::explained(statement),
+            access::ast::statement,
+        ));
         let before = collect.out.relations.len();
         let _ = statement.visit_erased(&mut collect);
         collect.out.unread_statement |=
@@ -37,7 +40,7 @@ pub(super) fn collect(statements: &[Statement]) -> SqlTemplateRelations {
     }
     let Collect { mut out, bound, .. } = collect;
     out.qualifiers
-        .retain(|(qualifier, _)| !bound.contains(qualifier));
+        .retain(|(qualifier, ..)| !bound.contains(qualifier));
     out
 }
 
@@ -72,7 +75,7 @@ impl Collect {
             .flatten()
             .any(|part| part.contains("sql_placeholder_"))
         {
-            self.out.dynamic_lines.push(line);
+            self.out.dynamic_names.push((line, column));
             return;
         }
         self.bound.insert(relation_part_key(&last));
@@ -92,14 +95,15 @@ impl Collect {
     fn qualifier<'a>(&mut self, idents: impl Iterator<Item = &'a sqlparser::ast::Ident>) {
         let idents: Vec<_> = idents.collect();
         let Some(first) = idents.first() else { return };
-        let line = first.span.start.line.max(1) as u32;
+        let start = first.span.start;
         let name = idents
             .iter()
             .map(|ident| relation_part_key(&ident_key(ident)))
             .collect::<Vec<_>>()
             .join(".");
         if name != "excluded" && !name.contains("sql_placeholder_") {
-            self.out.qualifiers.push((name, line));
+            let (line, column) = (start.line.max(1) as u32, start.column.max(1) as u32);
+            self.out.qualifiers.push((name, line, column));
         }
     }
 
@@ -115,6 +119,9 @@ impl Visitor for Collect {
         for name in targets::written(statement) {
             self.written.insert(std::ptr::from_ref(name).addr());
         }
+        if let Some(alias) = targets::insert_alias(statement) {
+            self.bound.insert(relation_part_key(&ident_key(alias)));
+        }
         for (name, access) in unmarked::names(statement) {
             self.relation(name, access);
         }
@@ -126,10 +133,8 @@ impl Visitor for Collect {
             self.bound
                 .insert(relation_part_key(&ident_key(&cte.alias.name)));
         }
-        if let sqlparser::ast::SetExpr::Table(table) = query.body.as_ref() {
-            targets::table_body(self, table);
-        }
         self.scope.enter_query(query);
+        targets::table_bodies(self, &query.body);
         ControlFlow::Continue(())
     }
 

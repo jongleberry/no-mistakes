@@ -19,7 +19,7 @@ impl<'a> Bindings<'_, 'a> {
         else {
             return;
         };
-        if member.property.name != "append" || !self.is_fragment(&member.object, 0) {
+        if member.property.name != "append" || !self.is_builder(&member.object) {
             return;
         }
         for argument in &call.arguments {

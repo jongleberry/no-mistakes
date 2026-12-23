@@ -2,8 +2,8 @@
 use super::Collect;
 use crate::access::SqlAccess;
 use sqlparser::ast::{
-    CopySource, Expr, FromTable, Ident, ObjectName, SelectInto, Statement, Table, TableFactor,
-    TableObject,
+    CopySource, Expr, FromTable, Ident, ObjectName, SelectInto, SetExpr, Statement, Table,
+    TableFactor, TableObject,
 };
 
 fn table_name(factor: &TableFactor) -> Option<&ObjectName> {
@@ -65,8 +65,36 @@ pub(super) fn into_names(into: &SelectInto) -> impl Iterator<Item = ObjectName> 
     })
 }
 
-/// The `TABLE name` query body.
-pub(super) fn table_body(collect: &mut Collect, table: &Table) {
+/// `INSERT INTO items AS i` binds `i`.
+pub(super) fn insert_alias(statement: &Statement) -> Option<&Ident> {
+    match statement {
+        Statement::Insert(insert) => insert.table_alias.as_ref().map(|alias| &alias.alias),
+        _ => None,
+    }
+}
+
+/// `EXPLAIN` reads and writes what the statement it explains does.
+pub(super) fn explained(statement: &Statement) -> &Statement {
+    match statement {
+        Statement::Explain { statement, .. } => statement,
+        _ => statement,
+    }
+}
+
+/// `TABLE name` bodies, alone or as operands of a set operation. A nested query
+/// is visited on its own.
+pub(super) fn table_bodies(collect: &mut Collect, body: &SetExpr) {
+    match body {
+        SetExpr::Table(table) => table_body(collect, table),
+        SetExpr::SetOperation { left, right, .. } => {
+            table_bodies(collect, left);
+            table_bodies(collect, right);
+        }
+        _ => {}
+    }
+}
+
+fn table_body(collect: &mut Collect, table: &Table) {
     let Some(name) = &table.table_name else {
         return;
     };

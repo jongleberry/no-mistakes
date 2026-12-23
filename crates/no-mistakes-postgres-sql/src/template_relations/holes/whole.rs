@@ -1,0 +1,85 @@
+//! Interpolations that sit where one value fits but that ordinary code fills
+//! with SQL: a whole condition, select list or sort list.
+use super::words;
+use sqlparser::tokenizer::Token;
+
+/// What can follow a whole condition.
+const AFTER_CONDITION: &[&str] = &[
+    "and",
+    "cross",
+    "except",
+    "fetch",
+    "for",
+    "full",
+    "group",
+    "having",
+    "inner",
+    "intersect",
+    "join",
+    "left",
+    "limit",
+    "natural",
+    "offset",
+    "on",
+    "or",
+    "order",
+    "returning",
+    "right",
+    "union",
+    "where",
+    "window",
+];
+/// What can follow a whole sort or grouping list.
+const AFTER_SORT: &[&str] = &[
+    "asc", "desc", "fetch", "for", "having", "limit", "offset", "order", "window",
+];
+
+/// Whether the interpolation between `before` and `after` is a whole clause.
+pub(super) fn is_clause(before: &str, after: &str) -> bool {
+    let (mut before, inside_quotes) = words(before);
+    if inside_quotes {
+        return false;
+    }
+    while before.last() == Some(&Token::LParen) {
+        before.pop();
+    }
+    let after = words(after).0;
+    let ends = |followers: &[&str]| match after.first() {
+        None | Some(Token::RParen | Token::SemiColon) => true,
+        Some(token) => followers.iter().any(|word| is(token, word)),
+    };
+    let Some((last, rest)) = before.split_last() else {
+        return false;
+    };
+    let previous = |word| rest.last().is_some_and(|token| is(token, word));
+    match keyword(last).as_deref() {
+        Some("where" | "or" | "having") => ends(AFTER_CONDITION),
+        Some("and") => !closes_between(rest) && ends(AFTER_CONDITION),
+        Some("not") => !previous("is") && ends(AFTER_CONDITION),
+        Some("on") => !previous("distinct") && ends(AFTER_CONDITION),
+        Some("by") => ends(AFTER_SORT) || after.first() == Some(&Token::Comma),
+        Some("select" | "distinct") => after.first().is_some_and(|token| is(token, "from")),
+        _ => false,
+    }
+}
+
+fn keyword(token: &Token) -> Option<String> {
+    match token {
+        Token::Word(word) if word.quote_style.is_none() => Some(word.value.to_ascii_lowercase()),
+        _ => None,
+    }
+}
+
+fn is(token: &Token, expected: &str) -> bool {
+    keyword(token).is_some_and(|word| word == expected)
+}
+
+/// Whether an `and` here is the one of `x BETWEEN a AND b`.
+fn closes_between(before: &[Token]) -> bool {
+    before
+        .iter()
+        .rev()
+        .filter_map(keyword)
+        .find(|word| matches!(word.as_str(), "and" | "between" | "or" | "where"))
+        .is_some_and(|word| word == "between")
+}

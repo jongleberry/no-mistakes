@@ -57,9 +57,23 @@ fn chain(builder: &ComposedBuilder) -> Option<Chain> {
             )
         })
         .collect();
+    let qualifiers = found
+        .qualifiers
+        .into_iter()
+        .map(|(qualifier, line, column)| (source_line(builder, line, column), qualifier))
+        .collect();
+    let dynamic_lines = found
+        .dynamic_names
+        .into_iter()
+        .map(|(line, column)| source_line(builder, line, column))
+        .collect();
     Some(Chain {
         sql: builder.sql_text.clone(),
         lines,
         relations,
+        line: builder.line,
+        qualifiers,
+        dynamic_lines,
+        unread_statement: found.unread_statement,
     })
 }

@@ -27,6 +27,11 @@ pub(super) struct Chain {
     pub(super) sql: String,
     pub(super) lines: BTreeSet<u32>,
     pub(super) relations: Vec<(u32, SqlTemplateRelation)>,
+    /// The line the chain starts on.
+    pub(super) line: u32,
+    pub(super) qualifiers: Vec<(u32, String)>,
+    pub(super) dynamic_lines: Vec<u32>,
+    pub(super) unread_statement: bool,
 }
 
 pub(super) fn line(source: &str, offset: usize) -> u32 {
@@ -102,11 +107,15 @@ pub(super) fn read(units: Vec<Unit>, chains: Vec<Chain>, facts: &mut TemplateRel
         for relation in &found.relations {
             let line = unit.line + relation.line - 1;
             // The chain knows what its whole statement does to the name.
-            let in_chain = composed.iter().any(|(other_line, other)| {
-                *other_line == line
-                    && other.name == relation.name
-                    && other.schema == relation.schema
-            });
+            let in_chain =
+                chain
+                    .iter()
+                    .flat_map(|chain| &chain.relations)
+                    .any(|(other_line, other)| {
+                        *other_line == line
+                            && other.name == relation.name
+                            && other.schema == relation.schema
+                    });
             if !in_chain {
                 facts.relations.insert(row(line, relation));
             }
@@ -116,16 +125,35 @@ pub(super) fn read(units: Vec<Unit>, chains: Vec<Chain>, facts: &mut TemplateRel
                 .unresolved
                 .insert((unit.line, Unresolved::UnreadStatement));
         }
-        for line in found.dynamic_lines {
+        for (line, _) in found.dynamic_names {
             facts
                 .unresolved
                 .insert((unit.line + line - 1, Unresolved::DynamicRelation));
         }
-        for (qualifier, line) in found.qualifiers {
+        for (qualifier, line, _) in found.qualifiers {
             facts.qualifiers.insert((unit.line + line - 1, qualifier));
         }
     }
     for (line, relation) in composed {
         facts.relations.insert(row(*line, relation));
+    }
+    // A template read only through its chain has no other rows of these.
+    for chain in chains.iter().filter(|chain| inside(chain.line)) {
+        for &line in chain.dynamic_lines.iter().filter(|line| inside(**line)) {
+            facts.unresolved.insert((line, Unresolved::DynamicRelation));
+        }
+        for (line, qualifier) in chain.qualifiers.iter().filter(|(line, _)| inside(*line)) {
+            facts.qualifiers.insert((*line, qualifier.clone()));
+        }
+        let reported = chain.lines.iter().any(|line| {
+            facts
+                .unresolved
+                .contains(&(*line, Unresolved::UnreadStatement))
+        });
+        if chain.unread_statement && !reported {
+            facts
+                .unresolved
+                .insert((chain.line, Unresolved::UnreadStatement));
+        }
     }
 }

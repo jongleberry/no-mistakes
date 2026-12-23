@@ -42,18 +42,25 @@ pub(super) fn names(statement: &Statement) -> Vec<(&ObjectName, SqlAccess)> {
                 .map(read)
                 .collect()
         }
-        Statement::AlterTable(alter) => alter
-            .operations
-            .iter()
-            .flat_map(|operation| match operation {
-                AlterTableOperation::AddColumn { column_def, .. } => column(column_def).collect(),
-                AlterTableOperation::AddConstraint {
-                    constraint: added, ..
-                } => constraint(added).into_iter().collect::<Vec<_>>(),
-                _ => Vec::new(),
-            })
-            .map(read)
-            .collect(),
+        Statement::AlterTable(alter) => alter.operations.iter().flat_map(altered).collect(),
+        _ => Vec::new(),
+    }
+}
+
+fn altered(operation: &AlterTableOperation) -> Vec<(&ObjectName, SqlAccess)> {
+    let read = |name| (name, SqlAccess::Read);
+    match operation {
+        AlterTableOperation::AddColumn { column_def, .. } => column(column_def).map(read).collect(),
+        AlterTableOperation::AddConstraint {
+            constraint: added, ..
+        } => constraint(added).map(read).into_iter().collect(),
+        AlterTableOperation::Inherit { parent } | AlterTableOperation::NoInherit { parent } => {
+            vec![read(parent)]
+        }
+        AlterTableOperation::AttachPartitionOf { partition, .. }
+        | AlterTableOperation::DetachPartitionOf { partition, .. } => {
+            vec![(partition, SqlAccess::Write)]
+        }
         _ => Vec::new(),
     }
 }

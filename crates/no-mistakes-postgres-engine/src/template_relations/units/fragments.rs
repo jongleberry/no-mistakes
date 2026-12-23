@@ -68,6 +68,22 @@ impl<'a> Bindings<'_, 'a> {
         }
     }
 
+    /// Whether `.append` on `expression` adds to SQL: a fragment, or a binding
+    /// that starts as one, whatever it is reassigned to.
+    pub(super) fn is_builder(&self, expression: &'a ast::Expression<'a>) -> bool {
+        match unwrap_ts_wrappers(expression) {
+            ast::Expression::Identifier(name) => self
+                .symbol(name)
+                .and_then(|symbol| self.declared(symbol))
+                .is_some_and(|init| self.is_fragment(init, 0)),
+            ast::Expression::CallExpression(call) => {
+                matches!(call.callee.without_parentheses(), ast::Expression::StaticMemberExpression(member)
+                    if member.property.name == "append" && self.is_builder(&member.object))
+            }
+            _ => self.is_fragment(expression, 0),
+        }
+    }
+
     /// The literal text of a string, or of a `const` bound to one, and where
     /// it starts.
     pub(super) fn literal(&self, expression: &'a ast::Expression<'a>) -> Option<(String, u32)> {
@@ -83,7 +99,8 @@ impl<'a> Bindings<'_, 'a> {
             }
             ast::Expression::Identifier(name) => {
                 let init = self.initializer(self.symbol(name)?)?;
-                match init {
+                // An alias of a name is not followed, so no cycle can be.
+                match unwrap_ts_wrappers(init) {
                     ast::Expression::Identifier(_) => None,
                     _ => self.literal(init),
                 }

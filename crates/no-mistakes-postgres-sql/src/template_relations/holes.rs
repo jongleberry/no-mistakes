@@ -2,6 +2,8 @@
 use crate::parse::lex_postgres_tokens;
 use sqlparser::tokenizer::Token;
 
+mod whole;
+
 /// One `${…}` of a template.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct TemplateHole {
@@ -15,7 +17,7 @@ pub struct TemplateHole {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RenderedTemplate {
     pub sql: String,
-    /// An unread interpolation stands where it can add clauses.
+    /// An unread interpolation can add clauses or be a whole one.
     pub unread: bool,
 }
 
@@ -68,7 +70,8 @@ const STATEMENT_AFTER: &[&str] = &["delete", "insert", "select", "update", "with
 
 /// Join `quasis` around `holes`; `quasis` has one more item than `holes`. A
 /// hole in a value or name position becomes `sql_placeholder_N`. One where
-/// only more SQL fits is left out, and reported when its text is unread.
+/// only more SQL fits is left out. Either way, unread text that may be a
+/// clause is reported.
 pub fn render_template(quasis: &[String], holes: &[TemplateHole]) -> RenderedTemplate {
     let mut rendered = RenderedTemplate::default();
     for (index, quasi) in quasis.iter().enumerate() {
@@ -77,7 +80,10 @@ pub fn render_template(quasis: &[String], holes: &[TemplateHole]) -> RenderedTem
             continue;
         };
         let after = &quasis[index + 1];
-        if glued(quasi.chars().last(), after.chars().next()) || takes_value(&rendered.sql, after) {
+        let glued = glued(quasi.chars().last(), after.chars().next());
+        if glued || takes_value(&rendered.sql, after) {
+            rendered.unread |=
+                !glued && !hole.known_fragment && whole::is_clause(&rendered.sql, after);
             rendered
                 .sql
                 .push_str(&format!("sql_placeholder_{}", index + 1));

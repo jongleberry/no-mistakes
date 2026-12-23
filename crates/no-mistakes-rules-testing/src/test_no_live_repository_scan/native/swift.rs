@@ -1,6 +1,7 @@
 use super::swift_eval::{eval_expr, first_arg_value};
 use super::{finding, unanalyzable, PathKind};
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::syntax::{has_syntax_error, SWIFT_PARSE_FAILURE};
 use std::collections::HashMap;
 use tree_sitter::{Node, Parser};
 
@@ -23,14 +24,10 @@ pub(super) fn scan(
             )],
         );
     };
-    if tree.root_node().has_error() {
+    if has_syntax_error(tree.root_node()) {
         return (
             Vec::new(),
-            vec![unanalyzable(
-                display,
-                1,
-                "incomplete or invalid Swift syntax tree".into(),
-            )],
+            vec![unanalyzable(display, 1, SWIFT_PARSE_FAILURE.into())],
         );
     }
     if !has_foundation_import(tree.root_node(), source) {

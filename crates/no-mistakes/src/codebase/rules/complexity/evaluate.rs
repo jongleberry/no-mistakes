@@ -174,12 +174,7 @@ fn collect_single_file(
         let functions = sources
             .native_complexity(path, &source, &file, count_optional_chaining)
             .unwrap_or_else(|error| {
-                unanalyzable.push(unanalyzable_source(
-                    root,
-                    path,
-                    RULE_ID,
-                    format!("failed to parse source: {error}"),
-                ));
+                unanalyzable.push(unanalyzable_source(root, path, RULE_ID, error));
                 Vec::new()
             });
         return Ok(FileComplexityInput {

@@ -320,6 +320,17 @@ the shared `unanalyzable` policy (`advise` by default, `report`, or `ignore`);
 make the specifier literal or use `resolve-check` to diagnose resolution.
 See the [rule reference](rules/no-cross-package-relative-imports.md).
 
+## Swift files that cannot be parsed
+
+`no-mistakes could not parse this Swift file` means that a rule could not
+check the whole file. Run the Swift compiler on it first:
+
+- It does not compile: fix the syntax error.
+- It compiles: the parser does not know a form in it. Known forms with the
+  value `()` are an array that starts with it, `[()]`, and a closure that holds
+  only it, `{ () }`. Write `Void()` there. The usual forms, such as
+  `.success(())` and `return ()`, are read.
+
 ## Fact extraction failures
 
 `check` isolates an unwinding panic during a single file's fact extraction.

@@ -1,5 +1,6 @@
 use crate::finding::RuleFinding;
 use crate::paths::relative_slash_path;
+use crate::syntax::{unparsed_file_message, SWIFT_PARSE_FAILURE};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -45,7 +46,13 @@ pub fn unanalyzable_source(
     rule: &str,
     reason: impl std::fmt::Display,
 ) -> RuleFinding {
-    input_failure(root, path, rule, reason, "repair source syntax")
+    let reason = reason.to_string();
+    let mut finding = input_failure(root, path, rule, &reason, "repair source syntax");
+    if reason == SWIFT_PARSE_FAILURE {
+        let message = unparsed_file_message(&reason, "this check can verify the file");
+        finding.message = format!("cannot verify {rule}: {message}");
+    }
+    finding
 }
 
 fn input_failure(

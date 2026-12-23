@@ -120,7 +120,7 @@ pub(super) fn check_prepared(
                     Vec::new()
                 });
                 if let Some(reason) = gap {
-                    let message = format!("{reason}. Repair this file so {RULE_ID} can check it.");
+                    let message = no_mistakes_rule_kernel::syntax::unparsed_file_message(&reason, &format!("{RULE_ID} can check it"));
                     if let Some(session) =
                         session.filter(|session| session.partial_checks_enabled())
                     {

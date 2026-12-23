@@ -148,7 +148,7 @@ pub(in crate::codebase::rules::test_reliability) fn unreadable(
     id: &str,
     message: String,
 ) -> Result<Vec<RuleFinding>> {
-    let message = format!("{message}. Repair this file so {id} can verify its test settings.");
+    let message = no_mistakes_rule_kernel::syntax::unparsed_file_message(&message, &format!("{id} can verify its test settings"));
     if inputs
         .sources
         .read_path(path)

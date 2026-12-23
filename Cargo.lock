@@ -1797,6 +1797,7 @@ version = "0.116.0"
 dependencies = [
  "cpd-core",
  "insta",
+ "no-mistakes-rule-kernel",
  "oxc_allocator",
  "oxc_ast",
  "oxc_ast_visit",
@@ -1965,6 +1966,8 @@ dependencies = [
  "serde_path_to_error",
  "serde_yaml",
  "tempfile",
+ "tree-sitter",
+ "tree-sitter-swift",
 ]
 
 [[package]]

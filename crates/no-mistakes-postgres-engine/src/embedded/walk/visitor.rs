@@ -165,6 +165,11 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
     fn visit_switch_statement(&mut self, statement: &oxc_ast::ast::SwitchStatement<'a>) {
         variants::switch::statement(self, statement);
     }
+    fn visit_with_statement(&mut self, statement: &oxc_ast::ast::WithStatement<'a>) {
+        self.with_depth += 1;
+        walk::walk_with_statement(self, statement);
+        self.with_depth -= 1;
+    }
     fn visit_if_statement(&mut self, statement: &oxc_ast::ast::IfStatement<'a>) {
         variants::control::if_statement(self, statement);
     }

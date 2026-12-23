@@ -80,6 +80,11 @@ functions. A loop the parser cannot analyze leaves a gap alongside the resolved
 locks. Dynamic SQL and unsupported bodies can still leave gaps. Calling a
 routine does not duplicate its locks unless the call itself is a configured helper.
 
+A query built with conditional appends can repeat a test of one unchanged value.
+Where the analyzer can prove that those tests agree, it does not count the
+combinations that cannot run, so such lock-free queries need no baseline entry.
+It does not recognize every such test.
+
 ## Valid example
 
 This configuration scopes the inventory to application and migration SQL,

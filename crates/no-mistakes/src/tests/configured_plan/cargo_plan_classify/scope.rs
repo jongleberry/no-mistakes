@@ -69,10 +69,7 @@ impl CargoTriggerContext<'_> {
             );
             for owner in owners {
                 let dependents = graph.transitive_dependents(owner);
-                if graph.dependency_overrides
-                    || packages.is_empty()
-                    || dependents.iter().any(|dep| packages.contains(dep))
-                {
+                if packages.is_empty() || dependents.iter().any(|dep| packages.contains(dep)) {
                     record_pkg_trigger(triggers, owner.clone(), reason.clone(), dependents);
                 }
             }

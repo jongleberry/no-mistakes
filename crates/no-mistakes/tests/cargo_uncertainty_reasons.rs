@@ -50,3 +50,17 @@ fn a_file_several_packages_compile_counts_for_each() {
         );
     }
 }
+
+// `clean.rs` can be judged and `broken.rs` cannot, so only the packages that
+// compile `broken.rs` are added, and only when a configured package runs them.
+#[test]
+fn a_shared_file_counts_only_when_cargo_cannot_judge_it() {
+    for (key, config) in [("broken", &[][..]), ("unconfigured", &["--config", "only-a.yml"])] {
+        let mut args = vec!["--changed-file", "data/values.txt"];
+        args.extend_from_slice(config);
+        insta::assert_snapshot!(
+            format!("shared-{key}"),
+            selection("shared-kinds", &args)
+        );
+    }
+}

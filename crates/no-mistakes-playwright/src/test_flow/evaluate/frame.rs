@@ -3,7 +3,6 @@ use crate::schema::ImportRef;
 use crate::test_flow::{ContainerFacts, ContainerReferences, Statement, Value};
 use no_mistakes_ts_facts::fx::FxHashMap;
 use std::rc::Rc;
-
 mod member;
 
 impl Effects {
@@ -107,7 +106,7 @@ impl<'a> Frame<'a> {
         Ok(())
     }
 
-    fn references_fixture(&self, references: &ContainerReferences) -> bool {
+    pub(super) fn references_fixture(&self, references: &ContainerReferences) -> bool {
         (references.uses_this && self.object.is_some())
             || references.bindings.iter().any(|id| {
                 self.bindings
@@ -195,6 +194,7 @@ impl<'a> Frame<'a> {
             object: Some(object),
             call_line: line,
             depth: self.depth + 1,
+            helper: self.helper.clone(),
         })
     }
 }

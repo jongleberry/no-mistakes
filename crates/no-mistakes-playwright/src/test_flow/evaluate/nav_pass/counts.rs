@@ -129,6 +129,7 @@ fn same_nav_value<'a>(left: &NavValue<'a>, right: &NavValue<'a>) -> bool {
         (NavValue::Locator(a), NavValue::Locator(b))
         | (NavValue::FrameLocator(a), NavValue::FrameLocator(b)) => a.same_frame(b),
         (NavValue::Object(a), NavValue::Object(b)) => Rc::ptr_eq(a, b),
+        (NavValue::Record(a), NavValue::Record(b)) => Rc::ptr_eq(a, b),
         (NavValue::Text(a), NavValue::Text(b)) => a == b,
         (NavValue::Number(a), NavValue::Number(b)) => a == b,
         _ => false,

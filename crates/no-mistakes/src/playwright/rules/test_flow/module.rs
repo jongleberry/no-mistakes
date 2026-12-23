@@ -7,6 +7,7 @@ use crate::playwright::test_flow::Class;
 use no_mistakes_playwright::schema::ImportRef;
 use std::path::Path;
 
+mod local;
 mod registrar;
 
 pub(super) struct Modules<'a> {

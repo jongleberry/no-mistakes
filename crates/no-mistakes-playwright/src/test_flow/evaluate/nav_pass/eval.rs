@@ -79,7 +79,7 @@ impl<'a> NavPass<'a, '_, '_> {
         consequent: &[Statement],
         alternate: Option<&[Statement]>,
     ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
-        if frame.references_fixture(condition) {
+        if frame.refuses(condition) {
             return Err((
                 frame.call_line.unwrap_or(line),
                 "could not analyze Playwright operations inside a branch condition",
@@ -100,7 +100,7 @@ impl<'a> NavPass<'a, '_, '_> {
         header: &ContainerReferences,
         body: &[Statement],
     ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
-        if frame.references_fixture(header) {
+        if frame.refuses(header) {
             return Err((
                 frame.call_line.unwrap_or(line),
                 "could not analyze Playwright operations inside a loop header",
@@ -121,11 +121,7 @@ impl<'a> NavPass<'a, '_, '_> {
         cases: &[SwitchCase],
         has_default: bool,
     ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
-        if frame.references_fixture(discriminant)
-            || cases
-                .iter()
-                .any(|case| frame.references_fixture(&case.test))
-        {
+        if frame.refuses(discriminant) || cases.iter().any(|case| frame.refuses(&case.test)) {
             return Err((
                 frame.call_line.unwrap_or(line),
                 "could not analyze Playwright operations inside a switch header",

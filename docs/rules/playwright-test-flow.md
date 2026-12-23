@@ -63,6 +63,32 @@ page object and report missing assertions and actions. A substitution such
 as `` { name: `Panel ${page.url()}` } `` makes the flow `incomplete` because
 evaluating the option can run code.
 
+## Helper functions
+
+A suite often navigates through a helper such as `open(page, url)`. When a
+test passes a page, a locator, or a page object to a function that resolves to
+exactly one declaration, the check counts what the function does with it as if
+the test did it: navigations and their targets, waits, and actions. A finding
+points at the line in the test and names the helper that navigated. A helper
+that never navigates does not make a test `incomplete` by being called.
+
+```ts
+// helpers/nav.ts
+export async function open(page, url) {
+  await page.goto(url);
+}
+```
+
+```ts
+// orders.spec.ts
+await open(page, "/orders?sort=date"); // checked like page.goto
+```
+
+The check stays `incomplete`, and names the call, whenever following the helper
+would need a guess: it cannot be resolved, it has more than one candidate, it
+hands the page to a call that cannot be followed, or a path through it cannot
+be established.
+
 Locators combined with `and()` or `or()` must belong to the same page and
 frame. Two locators from the same frame binding can confirm a destination.
 Combining a page locator with a locator inside an iframe cannot.
@@ -77,8 +103,8 @@ Waiting for a known non-popup event does not create a page.
 The `incomplete` report gives the test's file, line, and reason when the
 registrar for a callback with a `page` or `context` fixture cannot be resolved,
 or when the evaluator cannot follow a statement in a Playwright test. This includes ambiguous re-exports, unsupported fixture wrappers or page-object
-constructors, and calls that pass a page to an unknown helper. Analysis is
-also incomplete if a test needs more than 256 page-object method or field
+constructors, and calls that pass a page to a function the check cannot
+follow. Analysis is also incomplete if a test needs more than 256 page-object method or field
 evaluations.
 
 If a selected spec fails to parse, `file` is relative to the check root for

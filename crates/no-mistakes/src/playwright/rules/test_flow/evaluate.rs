@@ -2,7 +2,7 @@ use super::{finding, module::Modules, RULE_ID};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::rules::RuleFinding;
 use crate::codebase::ts_source::SourceStore;
-use crate::playwright::test_flow::Class;
+use crate::playwright::test_flow::{Class, FileFacts};
 use no_mistakes_playwright::schema::ImportRef;
 use std::path::Path;
 mod failures;
@@ -58,6 +58,12 @@ impl<'a> no_mistakes_playwright::test_flow::evaluate::Modules<'a> for Modules<'a
     }
     fn registrar(&self, importer: &Path, import: &'a ImportRef) -> Result<bool, &'static str> {
         self.registrar(importer, import)
+    }
+    fn file_facts(&self, file: &'a Path) -> Option<&'a FileFacts> {
+        self.facts.ts.get(file)?.playwright_test_flow.as_ref()
+    }
+    fn export(&self, importer: &'a Path, import: &ImportRef) -> Option<(&'a Path, &'a str)> {
+        self.local_export(importer, import)
     }
     fn const_strings(
         &self,

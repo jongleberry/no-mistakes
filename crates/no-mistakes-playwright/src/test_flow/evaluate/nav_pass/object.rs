@@ -39,6 +39,10 @@ impl<'a> NavPass<'a, '_, '_> {
                     "could not resolve a member of a container holding a Playwright fixture",
                 );
             }
+            NavValue::Record(record) => (
+                record.get(name).unwrap_or(NavValue::Other),
+                NavCount::Exact(0),
+            ),
             NavValue::UnknownEvent => (NavValue::UnknownEvent, NavCount::Exact(0)),
             NavValue::Page(id) if name == "keyboard" => {
                 (NavValue::Keyboard(id), NavCount::Exact(0))
@@ -122,6 +126,7 @@ impl<'a> NavPass<'a, '_, '_> {
             object: Some(object),
             call_line: Some(line),
             depth: frame.depth + 1,
+            helper: frame.helper.clone(),
         })
     }
 }

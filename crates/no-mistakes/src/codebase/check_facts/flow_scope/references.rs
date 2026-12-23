@@ -1,6 +1,8 @@
 use super::super::CheckFileFacts;
-use crate::playwright::test_flow::{Statement, Value};
+use crate::playwright::test_flow::{FileFacts, Statement, Value};
 use no_mistakes_playwright::schema::ImportRef;
+use oxc_semantic::SymbolId;
+use std::collections::BTreeSet;
 
 #[derive(Clone, Eq, PartialEq, Ord, PartialOrd)]
 pub(super) enum Key {
@@ -26,6 +28,7 @@ fn import(reference: &ImportRef, role: Role, emit: &mut Emit<'_>) {
 
 pub(super) fn visit(facts: &CheckFileFacts, key: Key, mut emit: impl FnMut(&str, Key)) {
     let flow = facts.playwright_test_flow.as_ref();
+    let mut callees = Vec::new();
     let Key::Export(role, name) = key else {
         for test in flow.into_iter().flat_map(|flow| &flow.tests) {
             if test.registrar_factory {
@@ -36,9 +39,10 @@ pub(super) fn visit(facts: &CheckFileFacts, key: Key, mut emit: impl FnMut(&str,
                 import(suite, Role::Registrar, &mut emit);
             }
             if let Some(body) = &test.body {
-                statements(body, &mut emit);
+                statements(body, &mut emit, &mut callees);
             }
         }
+        functions(flow, callees, &mut emit);
         return;
     };
     let Some(binding) = facts
@@ -86,24 +90,32 @@ pub(super) fn visit(facts: &CheckFileFacts, key: Key, mut emit: impl FnMut(&str,
             Role::Class => {
                 if let Some(class) = flow.and_then(|f| f.classes.get(&binding.local)) {
                     for field in class.fields.values() {
-                        value(field, &mut emit);
+                        value(field, &mut emit, &mut callees);
                     }
                     for body in class.methods.values().flatten() {
-                        statements(body, &mut emit);
+                        statements(body, &mut emit, &mut callees);
                     }
+                    functions(flow, callees, &mut emit);
                 }
             }
-            Role::Assertion => {}
+            // A called import is collected with this role, like `expect`.
+            Role::Assertion => {
+                let local = binding.local.as_str();
+                if let Some(Ok(function)) = flow.and_then(|f| f.functions.get(local)) {
+                    statements(&function.body, &mut emit, &mut callees);
+                    functions(flow, callees, &mut emit);
+                }
+            }
         }
     }
 }
 
-fn statements(body: &[Statement], emit: &mut Emit<'_>) {
+fn statements(body: &[Statement], emit: &mut Emit<'_>, callees: &mut Vec<SymbolId>) {
     for statement in body {
         match statement {
-            Statement::Bind(_, _, v) | Statement::Call(_, v) => value(v, emit),
+            Statement::Bind(_, _, v) | Statement::Call(_, v) => value(v, emit, callees),
             Statement::Return(_, v) | Statement::Throw(_, v) => {
-                value(v, emit);
+                value(v, emit, callees);
                 break;
             }
             Statement::ReturnVoid => break,
@@ -112,15 +124,15 @@ fn statements(body: &[Statement], emit: &mut Emit<'_>) {
                 alternate,
                 ..
             } => {
-                statements(consequent, emit);
+                statements(consequent, emit, callees);
                 if let Some(alternate) = alternate {
-                    statements(alternate, emit);
+                    statements(alternate, emit, callees);
                 }
             }
-            Statement::Loop { body, .. } => statements(body, emit),
+            Statement::Loop { body, .. } => statements(body, emit, callees),
             Statement::Switch { cases, .. } => {
                 for case in cases {
-                    statements(&case.body, emit);
+                    statements(&case.body, emit, callees);
                 }
             }
             Statement::Try {
@@ -128,32 +140,52 @@ fn statements(body: &[Statement], emit: &mut Emit<'_>) {
                 handler,
                 finalizer,
             } => {
-                statements(block, emit);
+                statements(block, emit, callees);
                 if let Some(handler) = handler {
-                    statements(handler, emit);
+                    statements(handler, emit, callees);
                 }
                 if let Some(finalizer) = finalizer {
-                    statements(finalizer, emit);
+                    statements(finalizer, emit, callees);
                 }
             }
         }
     }
 }
 
-fn value(v: &Value, emit: &mut Emit<'_>) {
+fn value(v: &Value, emit: &mut Emit<'_>, callees: &mut Vec<SymbolId>) {
     match v {
         Value::Import(reference) => import(reference, Role::Assertion, emit),
-        Value::Member(owner, _) => value(owner, emit),
+        Value::Member(owner, _) => value(owner, emit, callees),
         Value::Call(_, args, _) | Value::New(_, args) => {
             match v {
-                Value::Call(callee, _, _) => value(callee, emit),
+                Value::Call(callee, _, _) => {
+                    if let Value::Binding(symbol) = **callee {
+                        callees.push(symbol);
+                    }
+                    value(callee, emit, callees);
+                }
                 Value::New(Some(reference), _) => import(reference, Role::Class, emit),
                 _ => {}
             }
             for arg in args {
-                value(arg, emit);
+                value(arg, emit, callees);
             }
         }
         _ => {}
+    }
+}
+
+/// Follows the calls of functions declared in the same file, each once.
+fn functions(flow: Option<&FileFacts>, mut callees: Vec<SymbolId>, emit: &mut Emit<'_>) {
+    let Some(flow) = flow else { return };
+    let mut seen = BTreeSet::new();
+    while let Some(symbol) = callees.pop() {
+        let binding = flow.names.get(&symbol).filter(|(_, top_level)| *top_level);
+        let Some((name, _)) = binding.filter(|(name, _)| seen.insert(name.clone())) else {
+            continue;
+        };
+        if let Some(Ok(function)) = flow.functions.get(name) {
+            statements(&function.body, emit, &mut callees);
+        }
     }
 }

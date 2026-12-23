@@ -624,7 +624,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "domain": "rules",
           "file": "e2e/final-review.spec.ts",
           "line": 34,
-          "reason": "a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 37",
+          "reason": "a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 37, in the call to `newCDPSession`",
           "rule": "playwright-test-flow",
           "sourceFile": "e2e/final-review.spec.ts",
           "sourceLine": "test(\"retains a proved navigation after a later analysis failure\", async ({ page }) => { // no-mistakes-disable-line playwright-test-flow -- keep the navigation diagnostic independent of test-level suppression"
@@ -1322,7 +1322,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "domain": "rules",
           "file": "e2e/final-review.spec.ts",
           "line": 34,
-          "reason": "a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 37",
+          "reason": "a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 37, in the call to `newCDPSession`",
           "rule": "playwright-test-flow",
           "sourceFile": "e2e/final-review.spec.ts",
           "sourceLine": "test(\"retains a proved navigation after a later analysis failure\", async ({ page }) => { // no-mistakes-disable-line playwright-test-flow -- keep the navigation diagnostic independent of test-level suppression"
@@ -1527,6 +1527,929 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "helpers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/flow.spec.ts",
+          "message": "test on line 10: could not follow a navigation inside a branch, loop or try at the statement on line 11, in the call to `openEach`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/flow.spec.ts",
+          "message": "test on line 10: could not read the Playwright navigation target at the statement on line 11, in the call to `openEach`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/flow.spec.ts",
+          "message": "test on line 16: could not follow a navigation inside a branch, loop or try at the statement on line 17, in the call to `openInTry`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/flow.spec.ts",
+          "message": "test on line 22: could not follow a navigation inside a branch, loop or try at the statement on line 23, in the call to `openBySwitch`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/flow.spec.ts",
+          "message": "test on line 33: could not follow a navigation inside a branch, loop or try at the statement on line 34, in the call to `openMaybe`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/flow.spec.ts",
+          "message": "test on line 4: could not follow a navigation inside a branch, loop or try at the statement on line 5, in the call to `openOneOf`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/nested.spec.ts",
+          "message": "test on line 8: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 9, in the call to `local`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/page-objects.spec.ts",
+          "message": "test on line 18: could not resolve a supported page-object method at the statement on line 19, in the call to `showOrdersAt`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/passive.spec.ts",
+          "message": "test on line 25: could not establish whether a user action inside the helper runs at the statement on line 28, in the call to `dismissBanner`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/passive.spec.ts",
+          "message": "test on line 31: could not establish whether an assertion inside the helper runs at the statement on line 33, in the call to `waitIfAsked`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 36: could not read the Playwright navigation target at the statement on line 37, in the call to `open`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/targets.spec.ts",
+          "message": "test on line 42: could not read the Playwright navigation target at the statement on line 44, in the call to `open`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 101: could not read the Playwright navigation target at the statement on line 102, in the call to `normalizes`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 105: could not read the Playwright navigation target at the statement on line 106, in the call to `normalizes`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 13: the helper is a generator at the statement on line 14, in the call to `generated`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 17: the helper takes rest parameters at the statement on line 18, in the call to `rest`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 21: the helper has a statement the check cannot follow at the statement on line 22, in the call to `mutable`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 25: the helper has a statement the check cannot follow at the statement on line 26, in the call to `hoisted`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 29: exceeded the helper nesting limit at the statement on line 30, in the call to `recurse`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 33: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 34, in the call to `retry`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 37: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 38, in the call to `wrapped`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 41: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 42, in the call to `open`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 45: the helper destructures a value the check cannot follow at the statement on line 46, in the call to `destructures`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 49: the helper has a parameter default the check cannot follow at the statement on line 50, in the call to `computedDefault`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 53: could not establish which value the helper returns at the statement on line 54, in the call to `pick`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 57: could not analyze Playwright operations inside a branch condition at the statement on line 58, in the call to `branchOnCall`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 61: could not read the Playwright navigation target at the statement on line 62, in the call to `normalizes`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 65: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 66, in the call to `open`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 69: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 70, in the call to `external`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 73: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 74, in the call to `twice`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 77: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 78, in the call to `missing`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 81: the helper must be awaited at the statement on line 82, in the call to `open`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 85: the helper must be awaited at the statement on line 86, in the call to `openArrow`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 89: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 90, in the call to `run`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 93: the helper has a statement the check cannot follow at the statement on line 94, in the call to `unpacks`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 97: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 98, in the call to `replaceable`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 9: the helper reassigns a parameter at the statement on line 10, in the call to `reassigned`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/alias.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `open`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('two navigations', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/alias.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/a?x=1` matches disallowed pattern `/?`. Navigated by helper `open`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await go(page, '/a?x=1');"
+        },
+        {
+          "file": "e2e/anonymous-default.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `default import of ../helpers/anonymous`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('two navigations', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/anonymous-default.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/a?x=1` matches disallowed pattern `/?`. Navigated by helper `default import of ../helpers/anonymous`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await visit(page, '/a?x=1');"
+        },
+        {
+          "file": "e2e/arrow.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `openArrow`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('two navigations', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/arrow.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/a?x=1` matches disallowed pattern `/?`. Navigated by helper `openArrow`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await openArrow(page, '/a?x=1');"
+        },
+        {
+          "file": "e2e/chain.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `open`, `openThrough`, `visit`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('two navigations', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/chain.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/a?x=1` matches disallowed pattern `/?`. Navigated by helper `open`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await openThrough(page, '/a?x=1');"
+        },
+        {
+          "file": "e2e/concise.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `openConcise`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('two navigations', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/concise.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/a?x=1` matches disallowed pattern `/?`. Navigated by helper `openConcise`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await openConcise(page, '/a?x=1');"
+        },
+        {
+          "file": "e2e/declaration.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `open`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('two navigations', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/declaration.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/a?x=1` matches disallowed pattern `/?`. Navigated by helper `open`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await open(page, '/a?x=1');"
+        },
+        {
+          "file": "e2e/default.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `default import of ../helpers/nav`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('two navigations', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/default.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/a?x=1` matches disallowed pattern `/?`. Navigated by helper `default import of ../helpers/nav`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await openDefault(page, '/a?x=1');"
+        },
+        {
+          "file": "e2e/destructured-options.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `openDestructured`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('two navigations', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/destructured-options.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/a?x=1` matches disallowed pattern `/?`. Navigated by helper `openDestructured`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await openDestructured(page, { url: '/a?x=1' });"
+        },
+        {
+          "file": "e2e/findings.spec.ts",
+          "line": 15,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `open`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await open(page, '/a');"
+        },
+        {
+          "file": "e2e/findings.spec.ts",
+          "line": 25,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('navigation without an action', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 10,
+          "message": "This test performs programmatic navigations inside a loop, exceeding maxNavigationsPerTest (1). Navigated by helper `openEach`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('navigation inside a loop', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 17,
+          "message": "Navigation target `/try?x=1` matches disallowed pattern `/?`. Navigated by helper `openInTry`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await openInTry(page);"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 29,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `openInNewPage`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await openInNewPage(page.context(), '/tab?x=1');"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 29,
+          "message": "Navigation target `/tab?x=1` matches disallowed pattern `/?`. Navigated by helper `openInNewPage`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await openInNewPage(page.context(), '/tab?x=1');"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/short?ref=a` matches disallowed pattern `/?`. Navigated by helper `openOneOf`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await openOneOf(page, true);"
+        },
+        {
+          "file": "e2e/issue.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `open`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('t', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/issue.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/a?x=1` matches disallowed pattern `/?`. Navigated by helper `open`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await open(page, '/a?x=1');"
+        },
+        {
+          "file": "e2e/options-object.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `openWith`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('two navigations', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/options-object.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/a?x=1` matches disallowed pattern `/?`. Navigated by helper `openWith`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await openWith({ page, url: '/a?x=1' });"
+        },
+        {
+          "file": "e2e/page-objects.spec.ts",
+          "line": 13,
+          "message": "Navigation target `/orders?mine=1` matches disallowed pattern `/?`. Navigated by helper `open`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await showOrders(new Orders(page));"
+        },
+        {
+          "file": "e2e/page-objects.spec.ts",
+          "line": 7,
+          "message": "Navigation target `/orders?mine=1` matches disallowed pattern `/?`. Navigated by helper `open`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await orders.show();"
+        },
+        {
+          "file": "e2e/reexport.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `reopen`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('two navigations', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/reexport.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/a?x=1` matches disallowed pattern `/?`. Navigated by helper `reopen`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await reopen(page, '/a?x=1');"
+        },
+        {
+          "file": "e2e/same-file-arrow.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `local`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('two navigations', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/same-file-arrow.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/a?x=1` matches disallowed pattern `/?`. Navigated by helper `local`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await local(page, '/a?x=1');"
+        },
+        {
+          "file": "e2e/same-file.spec.ts",
+          "line": 6,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `local`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('two navigations', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/same-file.spec.ts",
+          "line": 7,
+          "message": "Navigation target `/a?x=1` matches disallowed pattern `/?`. Navigated by helper `local`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await local(page, '/a?x=1');"
+        },
+        {
+          "file": "e2e/star.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `openStar`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('two navigations', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/star.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/a?x=1` matches disallowed pattern `/?`. Navigated by helper `openStar`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await openStar(page, '/a?x=1');"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 18,
+          "message": "Navigation target `/items/7?tab=info` matches disallowed pattern `/?`. Navigated by helper `openItem`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await openItem(page, '7');"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 24,
+          "message": "Navigation target `/orders?status=open` matches disallowed pattern `/?`. Navigated by helper `openOrders`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await openOrders(page);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 6,
+          "message": "Navigation target `/fallback?sort=1` matches disallowed pattern `/?`. Navigated by helper `openFallback`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await openFallback(page);"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 101,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('spread options', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 102,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `normalizes`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await normalizes(page, { ...process.env });"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 105,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('method in options', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 106,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `normalizes`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await normalizes(page, { url() { return '/a'; } });"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 61,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('options changed by a call', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 62,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `normalizes`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await normalizes(page, { url: '/a' });"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "helpers_default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/flow.spec.ts",
+          "message": "test on line 10: could not follow a navigation inside a branch, loop or try at the statement on line 11, in the call to `openEach`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/flow.spec.ts",
+          "message": "test on line 16: could not follow a navigation inside a branch, loop or try at the statement on line 17, in the call to `openInTry`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/flow.spec.ts",
+          "message": "test on line 22: could not follow a navigation inside a branch, loop or try at the statement on line 23, in the call to `openBySwitch`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/flow.spec.ts",
+          "message": "test on line 33: could not follow a navigation inside a branch, loop or try at the statement on line 34, in the call to `openMaybe`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/flow.spec.ts",
+          "message": "test on line 4: could not follow a navigation inside a branch, loop or try at the statement on line 5, in the call to `openOneOf`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/nested.spec.ts",
+          "message": "test on line 8: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 9, in the call to `local`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/page-objects.spec.ts",
+          "message": "test on line 18: could not resolve a supported page-object method at the statement on line 19, in the call to `showOrdersAt`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/passive.spec.ts",
+          "message": "test on line 25: could not establish whether a user action inside the helper runs at the statement on line 28, in the call to `dismissBanner`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/passive.spec.ts",
+          "message": "test on line 31: could not establish whether an assertion inside the helper runs at the statement on line 33, in the call to `waitIfAsked`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 13: the helper is a generator at the statement on line 14, in the call to `generated`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 17: the helper takes rest parameters at the statement on line 18, in the call to `rest`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 21: the helper has a statement the check cannot follow at the statement on line 22, in the call to `mutable`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 25: the helper has a statement the check cannot follow at the statement on line 26, in the call to `hoisted`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 29: exceeded the helper nesting limit at the statement on line 30, in the call to `recurse`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 33: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 34, in the call to `retry`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 37: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 38, in the call to `wrapped`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 41: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 42, in the call to `open`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 45: the helper destructures a value the check cannot follow at the statement on line 46, in the call to `destructures`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 49: the helper has a parameter default the check cannot follow at the statement on line 50, in the call to `computedDefault`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 53: could not establish which value the helper returns at the statement on line 54, in the call to `pick`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 57: could not analyze Playwright operations inside a branch condition at the statement on line 58, in the call to `branchOnCall`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 65: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 66, in the call to `open`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 69: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 70, in the call to `external`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 73: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 74, in the call to `twice`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 77: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 78, in the call to `missing`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 81: the helper must be awaited at the statement on line 82, in the call to `open`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 85: the helper must be awaited at the statement on line 86, in the call to `openArrow`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 89: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 90, in the call to `run`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 93: the helper has a statement the check cannot follow at the statement on line 94, in the call to `unpacks`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 97: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 98, in the call to `replaceable`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/unresolved.spec.ts",
+          "message": "test on line 9: the helper reassigns a parameter at the statement on line 10, in the call to `reassigned`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/findings.spec.ts",
+          "line": 15,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `open`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await open(page, '/a');"
+        },
+        {
+          "file": "e2e/findings.spec.ts",
+          "line": 25,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('navigation without an action', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/flow.spec.ts",
+          "line": 29,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `openInNewPage`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await openInNewPage(page.context(), '/tab?x=1');"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 101,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('spread options', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 102,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `normalizes`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await normalizes(page, { ...process.env });"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 105,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('method in options', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 106,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `normalizes`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await normalizes(page, { url() { return '/a'; } });"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 61,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('options changed by a call', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 62,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `normalizes`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await normalizes(page, { url: '/a' });"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "helpers_issue": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/issue.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `open`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('t', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/issue.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/a?x=1` matches disallowed pattern `/?`. Navigated by helper `open`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await open(page, '/a?x=1');"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "helpers_scoped": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/nested.spec.ts",
+          "message": "test on line 8: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 9, in the call to `local`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/page-objects.spec.ts",
+          "message": "test on line 18: could not resolve a supported page-object method at the statement on line 19, in the call to `showOrdersAt`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/passive.spec.ts",
+          "message": "test on line 25: could not establish whether a user action inside the helper runs at the statement on line 28, in the call to `dismissBanner`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/passive.spec.ts",
+          "message": "test on line 31: could not establish whether an assertion inside the helper runs at the statement on line 33, in the call to `waitIfAsked`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "e2e/alias.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `open`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('two navigations', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/anonymous-default.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `default import of ../helpers/anonymous`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('two navigations', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/concise.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `openConcise`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('two navigations', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/destructured-options.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `openDestructured`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('two navigations', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/findings.spec.ts",
+          "line": 15,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `open`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await open(page, '/a');"
+        },
+        {
+          "file": "e2e/findings.spec.ts",
+          "line": 25,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('navigation without an action', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/options-object.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `openWith`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('two navigations', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/same-file-arrow.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `local`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('two navigations', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/same-file.spec.ts",
+          "line": 6,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `local`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('two navigations', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/star.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `openStar`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('two navigations', async ({ page }) => {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
       "suppressed": [],
       "warnings": []
     }
@@ -5355,12 +6278,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/other.spec.ts",
-          "message": "test on line 10: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 12"
+          "message": "test on line 10: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 12, in the call to `expect`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/other.spec.ts",
-          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 7"
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 7, in the call to `expect`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -5380,12 +6303,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/unknown.spec.ts",
-          "message": "test on line 11: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 13"
+          "message": "test on line 11: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 13, in the call to `verify`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/unknown.spec.ts",
-          "message": "test on line 5: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 8"
+          "message": "test on line 5: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 8, in the call to `verify`"
         }
       ],
       "integration": [],

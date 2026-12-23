@@ -22,18 +22,23 @@ pub struct ContainerFacts {
     pub locator_receivers: Vec<SymbolId>,
     pub trial: Trial,
     pub literal_options: bool,
+    /// The properties of an object literal whose values are all plain.
+    pub record: Option<Vec<(std::sync::Arc<str>, super::Value)>>,
 }
 
 #[derive(Default)]
 pub struct ContainerReferences {
     pub bindings: Vec<SymbolId>,
     pub uses_this: bool,
+    /// Calls something other than a locator or a state read.
+    pub calls_other: bool,
 }
 
 impl ContainerReferences {
     pub fn extend(&mut self, other: Self) {
         self.bindings.extend(other.bindings);
         self.uses_this |= other.uses_this;
+        self.calls_other |= other.calls_other;
     }
 }
 
@@ -74,6 +79,7 @@ struct References<'a, 'b, 'ast> {
 
 impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
     fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
+        self.facts.references.calls_other |= !is_read(call);
         let Some(receiver) = self.direct_locator_receiver(call) else {
             oxc_ast_visit::walk::walk_call_expression(self, call);
             return;
@@ -131,6 +137,27 @@ impl<'ast> References<'_, '_, 'ast> {
         };
         self.syntax.symbol(receiver)
     }
+}
+
+const READS: &[&str] = &[
+    "count",
+    "getAttribute",
+    "innerText",
+    "inputValue",
+    "isChecked",
+    "isDisabled",
+    "isEditable",
+    "isEnabled",
+    "isHidden",
+    "isVisible",
+    "textContent",
+    "url",
+];
+
+fn is_read(call: &CallExpression<'_>) -> bool {
+    matches!(call.callee.get_inner_expression(), Expression::StaticMemberExpression(member)
+        if READS.contains(&member.property.name.as_str())
+            || LOCATORS.contains(&member.property.name.as_str()))
 }
 
 fn is_operation(kind: AstKind<'_>) -> bool {

@@ -39,6 +39,7 @@ pub fn collect<'ast>(
         facts: consts::initial_facts(program, semantic),
         smoke_suites: Vec::new(),
     };
+    super::functions::collect(&visitor.syntax, program, &mut visitor.facts);
     if tests {
         visitor.visit_program(program);
     } else {

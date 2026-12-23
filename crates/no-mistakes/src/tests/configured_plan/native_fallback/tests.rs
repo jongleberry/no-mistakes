@@ -131,9 +131,8 @@ fn native_source_detection_handles_backslash_paths() {
 fn native_changes_include_deleted_paths() {
     let root = Path::new("/repo");
     let config = NoMistakesConfig::default();
-    let selected_map = BTreeMap::new();
-    let changed_files = vec![PathBuf::from("/repo/src/App/App.csproj")];
-    let deleted_files = vec![PathBuf::from("/repo/src/Other/Other.csproj")];
+    let changed = PathBuf::from("/repo/src/App/App.csproj");
+    let deleted = PathBuf::from("/repo/src/Other/Other.csproj");
     let triggers = untraced_native_changes(
         NativeFallbackScope {
             framework: TestFramework::Dotnet,
@@ -145,17 +144,11 @@ fn native_changes_include_deleted_paths() {
             allow_full_suite_fallback: false,
             unknown_users: None,
         },
-        [&changed_files, &deleted_files],
-        &selected_map,
+        [&[changed.clone()], &[deleted.clone()]],
+        &BTreeMap::new(),
         &HashSet::new(),
     );
-    assert_eq!(
-        triggers,
-        vec![
-            PathBuf::from("/repo/src/App/App.csproj"),
-            PathBuf::from("/repo/src/Other/Other.csproj"),
-        ]
-    );
+    assert!(triggers.keys().eq([&changed, &deleted]));
 }
 
 #[test]

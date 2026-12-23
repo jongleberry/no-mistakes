@@ -91,13 +91,16 @@ fn a_conftest_with_unknown_users_falls_back_to_its_package() {
         "calls",
         "conditional",
         "decorated",
+        "django",
         "effects",
         "hooks",
         "imported",
         "importedauto",
+        "importedname",
         "lookup",
         "marker",
         "maybe",
+        "namesake",
         "naming",
         "params",
         "plugins",
@@ -111,6 +114,41 @@ fn a_conftest_with_unknown_users_falls_back_to_its_package() {
     let clean = plan("python", &root, "clean/conftest.py");
     assert_eq!(selected_files(&clean), ["clean/test_param.py"]);
     assert_eq!(clean["fallback_triggered"], false);
+}
+
+/// Only the unused `celery_config` asks for `broker_url`, and a plugin can use
+/// both. The reason names the file whose users are not known.
+#[test]
+fn a_fixture_that_no_test_asks_for_may_serve_a_plugin() {
+    let root = layout("unknown");
+    let tests = ["chain/test_param.py", "chain/worker/test_other.py"];
+    assert_falls_back(&root, "chain/worker/conftest.py", &tests);
+    assert_falls_back(&root, "chain/conftest.py", &tests);
+    let plan = plan("python", &root, "django/conftest.py");
+    assert_eq!(
+        plan["fallback_reason"],
+        "python source impact for `django/conftest.py` could not be determined because not every \
+         test that uses `django/conftest.py` is known; falling back to discovered python tests"
+    );
+}
+
+#[test]
+fn a_file_behind_a_conftest_of_another_package_runs_both_packages() {
+    let root = layout("packages");
+    let changed = "libs/core/acme_core/money.py";
+    assert_falls_back(
+        &root,
+        changed,
+        &[
+            "libs/core/tests/test_money.py",
+            "services/api/tests/test_orders.py",
+        ],
+    );
+    let reason = plan("python", &root, changed)["fallback_reason"].to_string();
+    assert!(
+        reason.contains("`services/api/tests/conftest.py`"),
+        "{reason}"
+    );
 }
 
 /// The changed file reaches one test directly. That does not prove the tests

@@ -948,8 +948,10 @@ nested overrides also apply to inherited fixtures. An automatic fixture applies 
 every test below its `conftest.py`, and a mark can name fixtures too.
 
 A `conftest.py` can also reach tests in ways that name no fixture, such as a hook,
-a plugin or a lookup by a computed name. Its users are then not all known. A
-short list would look complete, so the plan also runs the tests of the package.
+a plugin or a lookup by a computed name. A fixture that no test asks for can
+serve a plugin too: pytest-django asks for `django_db_setup` by name. The users of
+such a file are not all known. A short list would look complete, so the plan also
+runs the tests of its package, and of the package of the changed file.
 
 A test folder also holds helpers. A `conftest.py`, factory or other file that is
 proven to hold no tests is planned as source, so changing it selects the tests

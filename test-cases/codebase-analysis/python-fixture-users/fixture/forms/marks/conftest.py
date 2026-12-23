@@ -36,12 +36,7 @@ def opened(name):
     yield name
 
 
-@pytest.fixture
+@pytest.fixture(autouse=False)
 def db() -> Iterator[str]:
     with opened("db") as name:
         yield name
-
-
-@pytest.fixture(autouse=False)
-def seed():
-    return 7

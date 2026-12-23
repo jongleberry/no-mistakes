@@ -721,12 +721,17 @@ traced uses it, the plan falls back to the tests of its package. Name a helper
 that generates tests at run time `test_*.py`, so it is always planned.
 
 The plan also falls back when the changed file is, or is imported by, a
-`conftest.py` whose users are not all known (`fallback_triggered` is `true`).
+`conftest.py` whose users are not all known (`fallback_triggered` is `true`, and
+`fallback_reason` names that file). It then runs the tests of both packages.
 To get a narrower plan, change what hides them:
 
 - in the `conftest.py`: a `pytest_*` hook, `pytest_plugins`, a statement or call
   that runs at import time, a fixture under `if`, or an unknown decorator such as
   `pytest_asyncio.fixture`. Move them to a `conftest.py` of their own folder.
+- a fixture that no test asks for: delete it if it is unused. When a plugin asks
+  for it by name, such as `django_db_setup`, `event_loop`, `celery_config` or
+  `vcr_config`, keep it and move the other fixtures to the `conftest.py` of a
+  folder below.
 - a fixture imported into it: define it there instead.
 - a fixture name that is not a string literal, in `usefixtures`,
   `getfixturevalue`, `name=` or `autouse=`: write the literal.

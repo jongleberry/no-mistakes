@@ -15,6 +15,10 @@ Which tests a changed `conftest.py`, or a file it imports, reaches.
   automatic fixture and its importer stays out.
 - `forms/local`: automatic fixtures of a test module and of a class.
 - `unknown`: one package per form whose users the analysis cannot list, so the
-  package falls back. `clean` is the twin that stays traced.
+  package falls back. `clean` is the twin that stays traced. In `django`,
+  `namesake`, `chain` and `importedname` no test asks for a fixture, which a
+  pytest plugin can use by name.
+- `packages`: `services/api/tests/conftest.py` has a hook and imports
+  `libs/core`, so a change there runs both packages. `services/web` stays out.
 - `any-*`: a form that can name any fixture, so no `conftest.py` is traced.
 - `renamed`: pytest collects other function names as well.

@@ -5,16 +5,20 @@ tests:
       - base
       - broken
       - calls
+      - chain
       - clean
       - conditional
       - decorated
+      - django
       - effects
       - hooks
       - imported
       - importedauto
+      - importedname
       - lookup
       - marker
       - maybe
+      - namesake
       - naming
       - params
       - plugins

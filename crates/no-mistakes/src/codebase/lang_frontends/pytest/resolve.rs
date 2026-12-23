@@ -14,6 +14,15 @@ pub(in crate::codebase::lang_frontends) struct Links {
 type Files = BTreeMap<PathBuf, Fixtures>;
 type Scopes<'a> = Vec<(&'a PathBuf, &'a Fixtures, &'a Scope)>;
 
+/// What the requests of the test files lead to.
+#[derive(Default)]
+struct Requested {
+    /// The definitions that run, by file and fixture name.
+    definitions: BTreeSet<(PathBuf, String)>,
+    /// Names that a scope imports from elsewhere.
+    imported: BTreeSet<String>,
+}
+
 /// Connects each test file to its fixtures, and lists the files whose users
 /// this cannot tell.
 pub(in crate::codebase::lang_frontends) fn link(
@@ -22,30 +31,33 @@ pub(in crate::codebase::lang_frontends) fn link(
     sources: &SourceStore,
     layout: &PythonLayout<'_>,
 ) -> Links {
-    let mut loose = BTreeSet::new();
+    let mut requested = Requested::default();
     let mut providers = BTreeMap::new();
     for (path, local) in files.iter().filter(|(_, file)| file.kind != Kind::Outside) {
         if let Some(file) = facts.files.get(path) {
-            let targets = file_providers(file, local, facts, files, &mut loose);
+            let targets = file_providers(file, local, facts, files, &mut requested);
             providers.insert(path.clone(), targets);
         }
     }
     let any = files.values().any(|file| file.any)
         || !files.is_empty() && layout.uses_fixtures_everywhere();
-    let named = named_fixtures(files, loose);
-    let automatic = automatic_elsewhere(files);
+    let named = named_fixtures(files, requested.imported);
+    let elsewhere = defined_elsewhere(files);
+    // A plugin asks for fixtures by name too, such as `django_db_setup`. So a
+    // fixture that no test here leads to is not known to be unused.
+    let unrequested = |path: &Path, file: &Fixtures, name: &String| {
+        let definition = (path.to_path_buf(), name.clone());
+        !file.module.autouse.contains(name) && !requested.definitions.contains(&definition)
+    };
     let is_unknown = |path: &Path, file: &Fixtures| match file.kind {
         Kind::Conftest => {
+            let mut defined = file.module.definitions.keys();
             any || file.open
-                || file
-                    .module
-                    .definitions
-                    .keys()
-                    .any(|name| named.contains(name))
+                || defined.any(|name| named.contains(name) || unrequested(path, file, name))
                 || file.imported.iter().any(|(local, original)| {
                     named.contains(local)
                         || named.contains(original)
-                        || automatic.contains(original.as_str())
+                        || elsewhere.contains(original.as_str())
                 })
         }
         Kind::Test(_) if is_test_file(path) => false,
@@ -77,7 +89,7 @@ fn file_providers(
     local: &Fixtures,
     facts: &LangFactMap,
     files: &Files,
-    loose: &mut BTreeSet<String>,
+    requested: &mut Requested,
 ) -> BTreeSet<PathBuf> {
     let mut targets = BTreeSet::new();
     let mut scopes = vec![(&test.path, local, &local.module)];
@@ -92,16 +104,16 @@ fn file_providers(
             scopes.push((&file.path, provider, &provider.module));
         }
     }
-    resolve(&scopes, &mut targets, loose);
+    resolve(&scopes, &mut targets, requested);
     for class in &local.classes {
         scopes.insert(0, (&test.path, local, class));
-        resolve(&scopes, &mut targets, loose);
+        resolve(&scopes, &mut targets, requested);
         scopes.remove(0);
     }
     targets
 }
 
-fn resolve(scopes: &Scopes<'_>, targets: &mut BTreeSet<PathBuf>, loose: &mut BTreeSet<String>) {
+fn resolve(scopes: &Scopes<'_>, targets: &mut BTreeSet<PathBuf>, requested: &mut Requested) {
     let (_, local, requesting) = scopes[0];
     let mut pending: Vec<_> = requesting.requests.iter().map(|name| (name, 0)).collect();
     if local.kind == Kind::Test(true) {
@@ -122,10 +134,11 @@ fn resolve(scopes: &Scopes<'_>, targets: &mut BTreeSet<PathBuf>, loose: &mut BTr
         for (index, &(path, file, scope)) in scopes.iter().enumerate().skip(start) {
             let Some(args) = scope.definitions.get(name) else {
                 // An imported fixture: its own file says what it uses.
-                loose.extend(file.imported.get(name).cloned());
+                requested.imported.extend(file.imported.get(name).cloned());
                 continue;
             };
             targets.insert(path.clone());
+            requested.definitions.insert((path.clone(), name.clone()));
             // A fixture requesting its own name extends the next outer definition.
             pending.extend(
                 args.iter()
@@ -167,13 +180,17 @@ fn named_fixtures(files: &Files, loose: BTreeSet<String>) -> BTreeSet<String> {
     named
 }
 
-/// Automatic fixtures that a `conftest.py` can import.
-fn automatic_elsewhere(files: &Files) -> BTreeSet<&str> {
-    let elsewhere = files.values().filter(|file| file.kind != Kind::Conftest);
-    elsewhere
-        .flat_map(|file| &file.module.autouse)
-        .map(String::as_str)
-        .collect()
+/// Fixtures that a `conftest.py` can import. A test file shares only its
+/// automatic ones: its other names are often those of ordinary project code.
+fn defined_elsewhere(files: &Files) -> BTreeSet<&str> {
+    let mut names = BTreeSet::new();
+    for (path, file) in files.iter().filter(|(_, file)| file.kind != Kind::Conftest) {
+        names.extend(file.module.autouse.iter().map(String::as_str));
+        if !is_test_file(path) {
+            names.extend(file.module.definitions.keys().map(String::as_str));
+        }
+    }
+    names
 }
 
 fn is_test_file(path: &Path) -> bool {

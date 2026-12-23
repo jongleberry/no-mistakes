@@ -80,7 +80,7 @@ no-mistakes dependents src/queues.mts#sendEmail --root /path/to/project
 
 - Follows named, renamed and `export *` re-exports through any number of barrels. The barrels and the files that import the symbol from them are all at depth 1. `export *` does not carry `default`, or a name the barrel exports itself
 - A file that takes only another name from the same barrel is left out, unless it depends on the symbol some other way
-- `import * as ns`, `import()`, `require()` and `import("x")` types count for the names the file reads from them, by member access, destructuring or `.then()`. A module that is passed on whole, or read in a way that is not recognized, counts as using every symbol
+- `import()`, `require()` and `import("x")` types count for the names the file reads from them, by member access, destructuring or `.then()`. `import * as ns` narrows only to members read as `ns.name`. A module that is passed on whole (including `const { a } = ns`), or read in a way that is not recognized, counts as using every symbol
 - React `lazy` and `next/dynamic` read `default` from `() => import("x")`. Any other function that receives the import counts as using every symbol
 - `export * as ns` counts as using every symbol, and so does each file that imports `ns`
 - `import "x"`, `void import("x")` and other loads whose module is unused count as using none, and so does a name destructured from `await import()` that the file never uses

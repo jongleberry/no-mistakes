@@ -25,9 +25,9 @@ fn resolve_import_target(
     remapper.remap(&target)
 }
 
-/// Adds the files that load a target module in a way no call or reference
-/// traces, such as `.then()` or a module passed on whole, and may read the
-/// symbol from it.
+/// Adds the files that load a target module and may read the symbol from it in a
+/// way no call or reference traces: `.then()`, a module passed on whole, or
+/// `ns.name` outside any function.
 fn with_module_read_callers(
     mut callers: Vec<CallerEntry>,
     context: &LocalCallerContext<'_>,
@@ -43,25 +43,30 @@ fn with_module_read_callers(
         if known.contains(&relative) || !wanted(file) {
             continue;
         }
-        let reads = graph::untraced_module_reads(facts);
-        let read = reads.iter().find(|read| {
-            resolve_import_target(
-                read.specifier,
+        let reads = graph::symbol_module_reads(facts);
+        let kind = reads.iter().find_map(|read| {
+            // The report lists a file that exports the symbol again as an export.
+            if read.namespace.is_some() && read.names.is_some() && target_symbols.contains_key(file)
+            {
+                return None;
+            }
+            let (target, kind) = graph::resolve_module_read(
+                (read.specifier, read.kind),
                 file,
-                read.kind.into(),
                 resolver,
                 context.workspace,
-                context.remapper,
-            )
-            .and_then(|target| target_symbols.get(&target))
-            .is_some_and(|symbols| symbols.iter().any(|symbol| may_read(read, symbol)))
+                context.visible_files,
+            )?;
+            let symbols = target_symbols.get(&context.remapper.remap(&target)?)?;
+            let used = symbols.iter().any(|symbol| may_read(read, symbol));
+            used.then_some(kind)
         });
-        if let Some(read) = read {
+        if let Some(kind) = kind {
             callers.push(CallerEntry {
                 file: relative,
                 symbol: None,
                 depth: 1,
-                via: vec![graph::reader_edge_kind(read.kind, false).as_str()],
+                via: vec![kind.as_str()],
             });
         }
     }

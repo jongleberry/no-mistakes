@@ -139,9 +139,37 @@ fn module_reads_name_the_exports_each_load_may_use() {
             ("./public", Some(vec!["shown"])),
             ("./returned", None),
             ("./side-effect", Some(vec![])),
+            ("./tags", Some(vec!["Item", "List"])),
+            ("./tags-passed", None),
             ("./type", Some(vec!["Widget"])),
             ("./type-module", None),
             ("./whole", None),
+        ]
+    );
+}
+
+#[test]
+fn import_equals_may_read_every_export_beside_a_narrower_require() {
+    use no_mistakes_ts_facts::extract::ImportKind;
+    let result = analyze_typescript_modules(&TypeScriptModulesOptions {
+        root: Some(
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../../fixtures/typescript-module-facts"),
+        ),
+        files: vec![PathBuf::from("module-reads-import-equals.cts")],
+    })
+    .unwrap();
+    let reads = result.modules[0].facts.module_reads();
+    let reads: Vec<_> = reads
+        .iter()
+        .map(|read| (read.specifier, read.kind, &read.names, read.namespace))
+        .collect();
+    assert_eq!(
+        reads,
+        [
+            ("./prices", ImportKind::Require, &Some(vec!["tax"]), None),
+            ("./prices", ImportKind::Require, &None, Some("prices")),
+            ("./types", ImportKind::Type, &None, Some("types")),
         ]
     );
 }

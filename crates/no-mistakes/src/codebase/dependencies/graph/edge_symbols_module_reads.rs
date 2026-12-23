@@ -1,8 +1,6 @@
-/// Loads whose reads the per-symbol walk cannot trace to a call or reference:
-/// `import()`, `require()`, `import("x")` types and a namespace passed on whole.
-/// A namespace read by member is traced already, and one that is only exported
-/// again is followed as a barrel.
-pub(crate) fn untraced_module_reads(
+/// Whole-module loads that may read an export. A namespace that is only
+/// exported again is left out: it is followed as a barrel.
+pub(crate) fn symbol_module_reads(
     file: &crate::codebase::ts_source::facts::TsFileFacts,
 ) -> Vec<ModuleRead<'_>> {
     let Some(module) = file.module_bindings.as_deref() else {
@@ -12,12 +10,33 @@ pub(crate) fn untraced_module_reads(
     let exported: FxHashSet<String> = exports.map(export_local_name).collect();
     let mut reads = module.module_reads();
     reads.retain(|read| match (&read.names, read.namespace) {
-        (Some(names), None) => !names.is_empty(),
-        (Some(_), Some(_)) => false,
+        (Some(names), _) => !names.is_empty(),
         (None, Some(local)) => !exported.contains(local),
         (None, None) => true,
     });
     reads
+}
+
+/// Loads whose reads the per-symbol walk cannot trace to a call or reference:
+/// `import()`, `require()`, `import("x")` types and a namespace passed on whole.
+/// It traces a namespace read by member already.
+fn untraced_module_reads(
+    file: &crate::codebase::ts_source::facts::TsFileFacts,
+) -> Vec<ModuleRead<'_>> {
+    let mut reads = symbol_module_reads(file);
+    reads.retain(|read| read.names.is_none() || read.namespace.is_none());
+    reads
+}
+
+impl DepGraph {
+    /// Whether the edge only says that a whole-module load may read the symbol.
+    pub(crate) fn is_module_read_edge(&self, from: &NodeId, to: &NodeId, kind: EdgeKind) -> bool {
+        matches!((from, to), (NodeId::File(_), NodeId::Symbol { .. }))
+            && self
+                .selector_import_sites
+                .module_read_edges
+                .contains(&(from.clone(), to.clone(), kind))
+    }
 }
 
 /// Connects the importing file to each symbol such a load may read, unless one

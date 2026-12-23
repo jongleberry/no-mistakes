@@ -1,6 +1,6 @@
 use super::{
-    ModuleBinding, ModuleDiagnostic, ModuleExport, ModuleImport, ModuleImportBinding, ModuleLoad,
-    ModuleMockCall, RequireBinding, TypeScriptModuleFacts,
+    ImportEquals, ModuleBinding, ModuleDiagnostic, ModuleExport, ModuleImport, ModuleImportBinding,
+    ModuleLoad, ModuleMockCall, RequireBinding, TypeScriptModuleFacts,
 };
 use oxc_ast::{
     ast::{
@@ -101,9 +101,12 @@ pub(super) fn collect(semantic: &Semantic<'_>, facts: &mut TypeScriptModuleFacts
                 loads::created_escape(value, node.id(), semantic, &mut node_loaders, facts);
                 exports::commonjs_reference(value, node.id(), semantic, &mut assignments, facts);
             }
+            AstKind::TSImportEqualsDeclaration(value) => {
+                imports::equals(value, facts);
+                unsupported(facts, value.span, UNSUPPORTED_FORM);
+            }
             AstKind::TSExternalModuleDeclaration(_)
             | AstKind::TSNamespaceDeclaration(_)
-            | AstKind::TSImportEqualsDeclaration(_)
             | AstKind::TSExportAssignment(_)
             | AstKind::TSNamespaceExportDeclaration(_)
             | AstKind::WithStatement(_) => {

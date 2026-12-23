@@ -90,6 +90,13 @@ pub struct ModuleLoad {
     pub specifier: String,
     pub span: ModuleSpan,
 }
+/// `import local = require("specifier")`.
+#[derive(Debug, Clone)]
+pub struct ImportEquals {
+    pub specifier: String,
+    pub local: String,
+    pub type_only: bool,
+}
 #[derive(Debug, Clone)]
 pub struct RequireBinding {
     pub local: String,
@@ -139,6 +146,9 @@ pub struct TypeScriptModuleFacts {
     /// the importer rule reads them; public `loads` is unchanged.
     #[serde(skip)]
     pub created_requires: Vec<ModuleLoad>,
+    /// Only `module_reads` uses them; their `unsupported` diagnostic is unchanged.
+    #[serde(skip)]
+    pub import_equals: Vec<ImportEquals>,
     /// Selected properties and receiver calls by literal require offset.
     #[serde(skip)]
     pub require_selectors: crate::fx::FxHashMap<u32, (Vec<String>, Vec<String>)>,

@@ -5,6 +5,8 @@ import { lazy as localLazy } from "./lazy";
 import "./side-effect";
 import * as member from "./member";
 import * as whole from "./whole";
+import * as tags from "./tags";
+import * as passed from "./tags-passed";
 
 export const Expression = load(() => import("./lazy-expression"));
 export const Block = React.lazy(async () => {
@@ -19,6 +21,12 @@ export const Local = localLazy(() => import("./local-wrapper"));
 export const Memo = memo(() => import("./other-react-function"));
 export const Member = whole.registry.lazy(() => import("./member-wrapper"));
 export const read = () => [member.one, whole];
+export const Tags = () => (
+  <tags.List>
+    <tags.Item.Icon />
+  </tags.List>
+);
+export const Passed = () => <passed.List tags={passed} />;
 export const loader = () => import("./returned");
 export type Widget = import("./type").Widget;
 export type Module = typeof import("./type-module");

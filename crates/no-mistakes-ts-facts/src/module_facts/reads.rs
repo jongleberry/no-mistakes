@@ -1,6 +1,6 @@
 use crate::extract::ImportKind;
 
-use super::{ModuleImport, ModuleLoad, TypeScriptModuleFacts};
+use super::{ImportEquals, ModuleImport, ModuleLoad, TypeScriptModuleFacts};
 
 /// A load of a whole module, with the export names read from it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -9,19 +9,21 @@ pub struct ModuleRead<'a> {
     pub kind: ImportKind,
     /// `None` when any export may be read.
     pub names: Option<Vec<&'a str>>,
-    /// Local name of an `import * as local` binding.
+    /// Local name of an `import * as local` or `import local = require()` binding.
     pub namespace: Option<&'a str>,
 }
 
 impl TypeScriptModuleFacts {
     /// Loads that name no export in the import itself: `import()`,
-    /// `require()`, `import * as`, `import("x")` types and side-effect imports.
-    /// Named imports and re-exports are import bindings and exports instead.
+    /// `require()`, `import * as`, `import x = require()`, `import("x")` types
+    /// and side-effect imports. Named imports and re-exports are import bindings
+    /// and exports instead.
     pub fn module_reads(&self) -> Vec<ModuleRead<'_>> {
         let loads = self.loads.iter().chain(&self.created_requires);
         loads
             .map(|load| self.load_read(load))
             .chain(self.imports.iter().flat_map(import_reads))
+            .chain(self.import_equals.iter().map(import_equals_read))
             .collect()
     }
 
@@ -90,6 +92,20 @@ fn import_reads(import: &ModuleImport) -> Vec<ModuleRead<'_>> {
             read(binding.type_only, names, Some(&binding.local))
         })
         .collect()
+}
+
+/// The binding is not followed, so it may read any export.
+fn import_equals_read(import: &ImportEquals) -> ModuleRead<'_> {
+    ModuleRead {
+        specifier: &import.specifier,
+        kind: if import.type_only {
+            ImportKind::Type
+        } else {
+            ImportKind::Require
+        },
+        names: None,
+        namespace: Some(&import.local),
+    }
 }
 
 fn strings(names: &[String]) -> Vec<&str> {

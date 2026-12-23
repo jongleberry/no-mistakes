@@ -26,6 +26,25 @@ test(
 );
 
 test(
+  "compiled flow leaves out may-read edges in a graph shared with symbol dependents",
+  { skip: !compiled },
+  async () => {
+    const api = require("../../index.js");
+    const saved = require(resolve(folder, "flow.json"));
+    const symbols = { type: "dependents", files: ["src/price.ts#price"], includeSymbols: true };
+    const flows = saved.map(({ target }) => {
+      return { type: "flow", id: target, target, direction: "both", depth: 1 };
+    });
+    const { reports } = await api.analyzeProject({ root, reports: [symbols, ...flows] });
+    const flow = reports.filter((report) => report.type === "flow");
+    assert.deepEqual(
+      flow.map(({ id, result }) => [id, result.edges]),
+      saved.map(({ target, edges }) => [target, edges]),
+    );
+  },
+);
+
+test(
   "compiled signature impact and test plans reach the same importers",
   { skip: !compiled },
   async () => {

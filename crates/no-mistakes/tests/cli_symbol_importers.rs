@@ -58,14 +58,13 @@ fn dependents_lists_every_importer_that_may_use_the_symbol() {
     }
 }
 
-/// `export * as ns`, `export type *` and `import x = require()` count as using
-/// every symbol in `dependents`; signature impact reads their members instead.
+/// `export * as ns` and `export type *` count as using every symbol in
+/// `dependents`; signature impact reads their members instead.
 #[test]
 fn signature_impact_reports_the_same_importers() {
     let broader = set(&[
         "src/barrel/use-namespace-other.ts",
         "src/barrel/use-namespace.ts",
-        "src/require/import-equals.cts",
         "src/types/star.ts",
     ]);
     for (symbol, importers) in expected() {
@@ -83,6 +82,39 @@ fn signature_impact_reports_the_same_importers() {
             .cloned()
             .collect();
         assert_eq!(extra, Files::new(), "{symbol}");
+    }
+}
+
+#[test]
+fn a_package_load_has_the_same_label_in_dependents_and_signature_impact() {
+    let importer = "packages/shop/src/then-sale.ts";
+    let via = |rows: &Value, key: &str| {
+        let row = rows.as_array().unwrap().iter();
+        row.clone().find(|row| row[key] == importer).unwrap()["via"].clone()
+    };
+    let file = "packages/pricing/src/discount.ts";
+    let symbol = format!("{file}#discount");
+    let report = query(&["dependents", &symbol]);
+    let mode = ["symbols", file, "--mode", "signature-impact"];
+    let impact = query(&[&mode[..], &["--symbol", "discount"]].concat());
+    let label = serde_json::json!(["workspace"]);
+    assert_eq!(via(&report["files"], "path"), label);
+    // Signature impact also names the `import` step from the package's barrel.
+    let label = serde_json::json!(["import", "workspace"]);
+    assert_eq!(via(&impact["productionCallers"], "file"), label);
+}
+
+/// `flow.json` holds the output from before module-read edges existed. `flow`
+/// shows what calls or references a symbol, not what may read it.
+#[test]
+fn flow_leaves_out_loads_that_only_may_read_a_symbol() {
+    let path = fixture("symbol-importers").join("../flow.json");
+    let saved: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    for report in saved.as_array().unwrap() {
+        let target = report["target"].as_str().unwrap();
+        let mut found = query(&["flow", target, "--direction", "both", "--depth", "1"]);
+        found.as_object_mut().unwrap().remove("root");
+        assert_eq!(&found, report, "{target}");
     }
 }
 

@@ -39,7 +39,7 @@ fn local_caller_entries(
             .filter(|call| legacy_call_matches_local_target(call, &local_names, facts))
             .chain(facts.symbol_references.iter().filter(|call| {
                 let Some(caller) = call.caller.as_deref() else {
-                    return false;
+                    return !target_symbols.contains_key(&file);
                 };
                 !target_symbols.contains_key(&file)
                     || target_function_call_callers.contains(caller)

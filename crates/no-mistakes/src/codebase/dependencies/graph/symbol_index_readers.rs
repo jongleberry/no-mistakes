@@ -15,15 +15,26 @@ enum ModuleUse {
     Reexports(Arc<str>),
 }
 
-pub(crate) fn reader_edge_kind(kind: ImportKind, package: bool) -> EdgeKind {
-    match (kind, package) {
+/// The file a module read loads and the edge kind that reaches it. A package
+/// name that resolves inside the workspace is a workspace import.
+pub(crate) fn resolve_module_read(
+    (specifier, kind): (&str, ImportKind),
+    importer: &Path,
+    resolver: &dyn ImportResolution,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
+) -> Option<(PathBuf, EdgeKind)> {
+    let found = resolver.classify_import(specifier, importer, workspace, visible, kind);
+    let package = !specifier.starts_with('.') && found.workspace_path().is_some();
+    let edge = match (kind, package) {
         (ImportKind::Type, false) => EdgeKind::TypeImport,
         (ImportKind::Type, true) => EdgeKind::WorkspaceTypeImport,
         (_, true) => EdgeKind::WorkspaceImport,
         (ImportKind::Dynamic, false) => EdgeKind::DynamicImport,
         (ImportKind::Static, false) => EdgeKind::Import,
         (ImportKind::Require | ImportKind::RequireResolve, false) => EdgeKind::Require,
-    }
+    };
+    Some((found.preferred_path()?.to_path_buf(), edge))
 }
 
 /// Resolves a specifier to a file and the edge kind that reaches it.
@@ -59,8 +70,7 @@ impl ModuleReaders<'_, '_> {
             let names = names.map(|names| names.iter().map(|n| self.intern.string(n)).collect());
             self.insert(read.specifier, read.kind, ModuleUse::Reads(names));
         }
-        // A form the module facts do not cover (`import x = require("x")`) may
-        // read any export.
+        // A whole-module import the module facts do not cover may read any export.
         for import in symbols.imports.iter().filter(|import| import.imported == "*") {
             let covered = |read: &ModuleRead<'_>| {
                 read.specifier == import.source
@@ -141,7 +151,7 @@ impl SymbolIndex {
         index.into_iter().flat_map(|index| &index.readers)
     }
 
-    /// Every file whose imports of `source` are known by name.
+    /// Every file that imports `source` by name, or loads or re-exports all of it.
     fn known_importers(&self, source: &Path) -> FxHashSet<&Path> {
         let readers = self.module_readers(source);
         self.symbol_importing_files(source)

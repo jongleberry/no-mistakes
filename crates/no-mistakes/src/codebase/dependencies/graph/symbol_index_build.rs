@@ -114,11 +114,10 @@ impl SymbolIndex {
                         intern: &mut intern,
                         file: &importer,
                         resolve: &|source, kind| {
-                            let found =
-                                resolver.classify_import(source, path, workspace, graph_files, kind);
-                            let package = !source.starts_with('.') && found.workspace_path().is_some();
-                            let target = graph_files.visible_path(found.preferred_path()?)?;
-                            Some((target, reader_edge_kind(kind, package)))
+                            let read = (source, kind);
+                            let (target, kind) =
+                                resolve_module_read(read, path, resolver, workspace, graph_files)?;
+                            Some((graph_files.visible_path(&target)?, kind))
                         },
                     };
                     readers.insert_reads(file, symbols);

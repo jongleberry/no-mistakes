@@ -131,6 +131,8 @@ mod cli_postgres_snapshot_domain_cast_cascade;
 mod cli_postgres_snapshot_domain_identity;
 #[path = "cli_postgres_snapshot_explicit_columns/row_wildcards.rs"]
 mod cli_postgres_snapshot_explicit_columns_row_wildcards;
+#[path = "cli_postgres_snapshot_idempotent_insert_unread_ddl.rs"]
+mod cli_postgres_snapshot_idempotent_insert_unread_ddl;
 #[path = "cli_postgres_snapshot_migration_order.rs"]
 mod cli_postgres_snapshot_migration_order;
 

@@ -65,6 +65,7 @@ jobs:
         run: |
           timeout 5 command tar --verbose -xf a
           timeout 5 exec tar --verbose -xf b
+          timeout 5 builtin tar --verbose -xf c
       - name: bash-c-one
         run: |
           timeout 5 bash -c 'tar -xf a.tar'
@@ -95,6 +96,9 @@ jobs:
       - name: function-in-wrapped-shell
         run: |
           timeout 5 bash -c 'f() { tar -xf a; }; f'
+      - name: function-defined-later-in-wrapped-shell
+        run: |
+          timeout 5 bash -c 'tar -xf a; tar() { :; }'
       - name: substitution
         run: |
           n=$(timeout 5 tar -tf a.tar)

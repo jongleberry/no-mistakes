@@ -64,7 +64,12 @@ impl Run<'_, '_> {
         } else if is_shell(&name) {
             inner.shell(index, &name, hits);
         } else {
-            inner.opaque(index, index, "its arguments are not ones this rule reads", hits);
+            inner.opaque(
+                index,
+                index,
+                "its arguments are not ones this rule reads",
+                hits,
+            );
         }
         // A wrapper the wrapper started is judged like any other command.
         if self.under {
@@ -89,12 +94,22 @@ impl Run<'_, '_> {
                 Step::Option(width) => {
                     let split = (next..next + width).any(|at| self.may_split(at));
                     if split {
-                        return self.opaque(index, next, "an option may expand to several words", hits);
+                        return self.opaque(
+                            index,
+                            next,
+                            "an option may expand to several words",
+                            hits,
+                        );
                     }
                     next += width;
                 }
                 Step::Command if self.may_split(next) => {
-                    return self.opaque(index, next, "its duration may expand to other words", hits);
+                    return self.opaque(
+                        index,
+                        next,
+                        "its duration may expand to other words",
+                        hits,
+                    );
                 }
                 Step::Command => return self.at(next + 1, false, false, hits),
                 Step::Unknown => {
@@ -115,11 +130,10 @@ impl Run<'_, '_> {
     /// What `index` starts cannot be found. Report that only when a word after
     /// `from` could be, or could start, a command an entry names.
     pub(super) fn opaque(&self, index: usize, from: usize, why: &str, hits: &mut Vec<Hit>) {
-        let commands = &self.script.context.compiled.commands;
         let hides = (from + 1..self.words.words.len()).any(|at| {
             let name = basename(&self.words.words[at].text);
             self.words.dynamic[at]
-                || commands.iter().any(|policy| policy.command[0] == name)
+                || self.names_an_entry(&name)
                 || launcher(&name).is_some()
                 || is_shell(&name)
         });
@@ -127,6 +141,11 @@ impl Run<'_, '_> {
             let reason = format!("which command it starts is not known, because {why}");
             self.unknown(index, reason, hits);
         }
+    }
+
+    pub(super) fn names_an_entry(&self, name: &str) -> bool {
+        let commands = &self.script.context.compiled.commands;
+        commands.iter().any(|policy| policy.command[0] == name)
     }
 
     /// The command at `index`, or what it starts, cannot be read.

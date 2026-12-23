@@ -58,14 +58,7 @@ fn scan_nested(
         };
         let cmd_word = &command.words[at];
         let cmd_line = cmd_word.line + line_offset;
-        if abstain::command(
-            &name,
-            cmd_word,
-            command.dynamic,
-            cmd_line,
-            compiled,
-            hits,
-        ) {
+        if abstain::command(&name, cmd_word, command.dynamic, cmd_line, compiled, hits) {
             continue;
         }
         if !shell_c::try_scan_shell_c(

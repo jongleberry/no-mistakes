@@ -1,6 +1,6 @@
 use super::launchers::launcher;
-use super::words::Words;
 use super::under::findings;
+use super::words::Words;
 use super::{unparsed, Script};
 use super::{Hit, Node};
 use crate::download_integrity::words::basename;
@@ -127,12 +127,11 @@ impl Run<'_, '_> {
         let Some(word) = self.words.words.get(index) else {
             return;
         };
-        if self.words.dynamic[index] {
-            if self.under {
-                return self.judge(index, hits);
-            }
+        if self.words.dynamic[index] && self.under {
+            return self.judge(index, hits);
+        } else if self.words.dynamic[index] {
             let reason = "the command name is only known at run time";
-            return self.unknown(index, reason.into(), hits);
+            return self.script.report(word, Some(reason.into()), hits);
         }
         // `\name` only stops alias expansion.
         let text = word.text.trim_start_matches('\\');
@@ -140,10 +139,8 @@ impl Run<'_, '_> {
         if shadowed {
             if !self.script.functions.defined_at(text, self.node) {
                 let reason = "the script defines a function of this name, but not certainly before this call";
-                if self.under {
-                    self.judge(index, hits);
-                } else {
-                    self.script.report(word, Some(reason.into()), hits);
+                if !self.under || self.names_an_entry(text) {
+                    self.unknown(index, reason.into(), hits);
                 }
             }
             return;

@@ -232,6 +232,40 @@ other command covers what that command starts, such as `find -exec`.
 The rule reads every `run` step as Bash, whatever its `shell`. Suppress or
 narrow past steps written for PowerShell, Python or another language.
 
+### With `commands`
+
+With both options, each `commands` entry also applies to the command the
+wrapper starts: `timeout 5 tar -xf a` is checked by a `[tar]` entry. Without
+`requireWrapper` it is a `timeout` command only. An entry for the wrapper
+(`[timeout]`) still reads the wrapper's own arguments.
+
+One command gives one finding. When a wrapped command has a finding, the
+findings of the wrapper's entry (and of a launcher around it) for that same
+command are dropped, and reappear once the wrapped command is fixed. The
+finding names the wrapped command and its line.
+
+The command is found through `timeout`/`gtimeout` options and duration, a
+wrapper in a wrapper, the launchers and `-c` scripts above, and, when the
+wrapper is itself `sudo`, `env`, `nohup`, `xargs` or `time`, that launcher's
+options. `valueFlags`, `unlessAnyArgs` and `requireEnv` work as they do without
+a wrapper.
+
+Where the command cannot be found, the rule emits an `unanalyzable` diagnostic:
+
+- A dynamic command name, `eval`, or a `-c` script that cannot be read or
+  parsed.
+- A wrapper other than the ones above, when a later word names a `commands`
+  entry, a shell or a launcher, or is only known at run time. Such a custom
+  wrapper is never assumed to start its first argument.
+- A `timeout` option the rule does not know, or an unquoted expansion as an
+  option value or duration (`timeout $LIMIT tar`), under the same condition.
+  Quote it: `timeout "$LIMIT" tar`.
+- `command`, `exec` or `builtin` directly after the wrapper, when a later word
+  could be checked: they are Bash's own, not programs everywhere.
+
+As without a wrapper, a script file (`bash build.sh`, `. file`), a script on
+standard input, and what `find -exec` starts are not read.
+
 ## Valid example
 
 With the options above, explicit `--method GET` / `-X GET`, `?` inside a flag

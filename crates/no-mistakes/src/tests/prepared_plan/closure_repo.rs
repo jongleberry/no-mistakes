@@ -133,7 +133,7 @@ pub(super) fn build_dep_graph(
                 import_resolution_cache,
                 dotnet_facts,
                 swift_facts: request.prepared_test_projects.swift_facts(),
-                swift_reverse_seeds: swift_seeds.as_deref(),
+                swift_reverse_seeds: swift_seeds.as_ref(),
                 visible_paths: Some(graph_visible_paths),
             })
             .map_err(|error| format!("{error:#}"))?;

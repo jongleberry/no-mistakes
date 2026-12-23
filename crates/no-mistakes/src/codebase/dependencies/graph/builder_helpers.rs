@@ -34,7 +34,7 @@ struct GraphEdgeBuildInputs<'a> {
     config_path: Option<&'a Path>,
     dotnet_facts: Option<&'a crate::codebase::dotnet::DotnetFactMap>,
     swift_facts: Option<&'a crate::codebase::swift::SwiftFactMap>,
-    swift_reverse_seeds: Option<&'a [PathBuf]>,
+    swift_reverse_seeds: Option<&'a SwiftReverseSeeds>,
     import_resolution_cache: Option<&'a crate::codebase::ts_resolver::ImportResolutionCache>,
     visible_paths: Option<&'a crate::codebase::ts_source::VisiblePathSnapshot>,
     workflow_documents: Option<crate::codebase::ci_workflows::PreparedWorkflowDocuments<'a>>,

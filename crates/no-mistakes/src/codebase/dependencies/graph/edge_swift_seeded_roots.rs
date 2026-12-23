@@ -1,92 +1,27 @@
 fn build_swift_allowed_roots_map<'a>(
     facts: &'a crate::codebase::swift::SwiftFactMap,
     owning_packages: &FxHashMap<&'a Path, Vec<usize>>,
-    member_targets: &FxHashMap<&'a Path, Vec<(usize, &'a str)>>,
 ) -> (Vec<Vec<PathBuf>>, FxHashMap<&'a Path, usize>) {
+    // Every file's roots come straight from the full builder's
+    // `swift_allowed_roots` (edge_swift_collect_imports.rs); this map only
+    // interns identical root sets so the reverse index shares memory.
     let mut root_sets: Vec<Vec<PathBuf>> = Vec::new();
-    let mut target_root_idx: FxHashMap<(usize, &'a str), usize> = fx_map();
-    let mut pkg_fallback_idx: Vec<usize> = Vec::with_capacity(facts.packages.len());
-    for (pkg_idx, package) in facts.packages.iter().enumerate() {
-        let mut fallback = vec![package.package_root.clone()];
-        fallback.extend(package.targets.values().flat_map(|t| t.roots.iter().cloned()));
-        fallback.sort();
-        fallback.dedup();
-        pkg_fallback_idx.push(root_sets.len());
-        root_sets.push(fallback);
-        for target in package.targets.values() {
-            let idx = root_sets.len();
-            root_sets.push(swift_dependency_roots(facts, package, target));
-            target_root_idx.insert((pkg_idx, target.name.as_str()), idx);
-        }
-    }
+    let mut interned: FxHashMap<Vec<PathBuf>, usize> = fx_map();
     let mut file_allowed_roots: FxHashMap<&'a Path, usize> = fx_map();
     for file in facts.files.values() {
-        let Some(owners) = owning_packages.get(file.path.as_path()) else {
+        if !owning_packages.contains_key(file.path.as_path()) {
             continue;
-        };
-        let members = member_targets.get(file.path.as_path()).map(Vec::as_slice).unwrap_or(&[]);
-        let matched = matched_root_indices_for_file(
-            facts,
-            file,
-            owners,
-            members,
-            &target_root_idx,
-            &pkg_fallback_idx,
-        );
-        if matched.len() == 1 {
-            file_allowed_roots.insert(file.path.as_path(), matched[0]);
-        } else if !matched.is_empty() {
-            let mut merged: Vec<PathBuf> = matched
-                .iter()
-                .flat_map(|&idx| root_sets[idx].iter().cloned())
-                .collect();
-            merged.sort();
-            merged.dedup();
-            let idx = root_sets.len();
-            root_sets.push(merged);
-            file_allowed_roots.insert(file.path.as_path(), idx);
         }
+        let mut roots = swift_allowed_roots(facts, file);
+        roots.sort();
+        roots.dedup();
+        let idx = *interned.entry(roots.clone()).or_insert_with(|| {
+            root_sets.push(roots.clone());
+            root_sets.len() - 1
+        });
+        file_allowed_roots.insert(file.path.as_path(), idx);
     }
     (root_sets, file_allowed_roots)
-}
-
-fn matched_root_indices_for_file<'a>(
-    facts: &'a crate::codebase::swift::SwiftFactMap,
-    file: &crate::codebase::swift::SwiftFileFacts,
-    owners: &[usize],
-    members: &[(usize, &'a str)],
-    target_root_idx: &FxHashMap<(usize, &'a str), usize>,
-    pkg_fallback_idx: &[usize],
-) -> Vec<usize> {
-    let mut matched = Vec::new();
-    for &pkg_idx in owners {
-        let mut hit = false;
-        for &(m_pkg, m_target) in members {
-            if m_pkg == pkg_idx {
-                if let Some(&idx) = target_root_idx.get(&(pkg_idx, m_target)) {
-                    matched.push(idx);
-                    hit = true;
-                }
-            }
-        }
-        let pkg = &facts.packages[pkg_idx];
-        let empty_member_match = file
-            .target
-            .as_deref()
-            .and_then(|name| pkg.targets.get(name))
-            .filter(|target| target.members.is_empty())
-            .and_then(|target| target_root_idx.get(&(pkg_idx, target.name.as_str())).copied());
-        if let Some(idx) = empty_member_match {
-            if !matched.contains(&idx) {
-                matched.push(idx);
-            }
-            hit = true;
-        }
-        if !hit {
-            matched.push(pkg_fallback_idx[pkg_idx]);
-        }
-    }
-    matched
 }
 
 type SwiftNamedFileMaps<'a> = (

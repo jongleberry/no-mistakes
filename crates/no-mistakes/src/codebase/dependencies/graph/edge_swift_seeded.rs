@@ -10,6 +10,31 @@ fn collect_swift_seeded_edges<'a>(
     facts: &'a crate::codebase::swift::SwiftFactMap,
     all_files: &'a [PathBuf],
     config_options: &GraphConfigOptions,
+    seeds: &SwiftReverseSeeds,
+    edges: &mut Vec<Edge>,
+    interner: &PathInterner,
+) {
+    if seeds.inputs.is_empty() && seeds.expansion.is_empty() {
+        return;
+    }
+    let index = SwiftReverseIndex::build(root, facts, all_files, config_options);
+    // Input seeds keep one traversal per seed: the plan reports one reason per
+    // input, so every input needs its own complete reverse tree and a shared
+    // traversal would drop the paths of every input but the closest one.
+    // Expansion seeds (manifests, lockfiles, HTTP clients) are never planner
+    // starts and only need to stay reachable, so they share a single
+    // multi-source traversal: their cost no longer grows with the number of
+    // Swift files making HTTP calls. Neither group shares state with the
+    // other: an edge an input path needs must not be skipped because an
+    // expansion seed reached its source first.
+    for seed in &seeds.inputs {
+        expand_swift_seeds(&index, std::slice::from_ref(seed), edges, interner);
+    }
+    expand_swift_seeds(&index, &seeds.expansion, edges, interner);
+}
+
+fn expand_swift_seeds<'a>(
+    index: &SwiftReverseIndex<'a>,
     seeds: &'a [PathBuf],
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
@@ -17,23 +42,11 @@ fn collect_swift_seeded_edges<'a>(
     if seeds.is_empty() {
         return;
     }
-    let index = SwiftReverseIndex::build(root, facts, all_files, config_options);
     let mut unique_seeds: Vec<&'a Path> = seeds.iter().map(PathBuf::as_path).collect();
     unique_seeds.sort_by_cached_key(|path| {
         no_mistakes_invocation::RepoPath::slash_portable_cow(path).into_owned()
     });
     unique_seeds.dedup();
-    for seed in unique_seeds {
-        expand_swift_seed(&index, seed, edges, interner);
-    }
-}
-
-fn expand_swift_seed<'a>(
-    index: &SwiftReverseIndex<'a>,
-    seed: &'a Path,
-    edges: &mut Vec<Edge>,
-    interner: &PathInterner,
-) {
     let mut state = SwiftSeededState {
         visited: fx_set(),
         remaining_in_target: index.target_members.iter().map(Vec::len).collect(),
@@ -41,8 +54,11 @@ fn expand_swift_seed<'a>(
         exhausted_import_targets: fx_set(),
     };
     let mut queue: VecDeque<&'a Path> = VecDeque::new();
-    mark_swift_visited(index, seed, &mut state);
-    queue.push_back(seed);
+    for &seed in &unique_seeds {
+        if mark_swift_visited(index, seed, &mut state) {
+            queue.push_back(seed);
+        }
+    }
     let mut candidates: Vec<(&'a Path, EdgeKind)> = Vec::new();
     while let Some(curr) = queue.pop_front() {
         candidates.clear();

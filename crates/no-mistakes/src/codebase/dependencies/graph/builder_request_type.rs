@@ -17,6 +17,6 @@ pub(crate) struct PreparedGraphBuild<'a> {
         Option<&'a crate::codebase::ts_resolver::ImportResolutionCache>,
     pub(crate) dotnet_facts: Option<&'a crate::codebase::dotnet::DotnetFactMap>,
     pub(crate) swift_facts: Option<&'a crate::codebase::swift::SwiftFactMap>,
-    pub(crate) swift_reverse_seeds: Option<&'a [PathBuf]>,
+    pub(crate) swift_reverse_seeds: Option<&'a SwiftReverseSeeds>,
     pub(crate) visible_paths: Option<&'a crate::codebase::ts_source::VisiblePathSnapshot>,
 }

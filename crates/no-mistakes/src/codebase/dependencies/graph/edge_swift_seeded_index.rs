@@ -23,11 +23,11 @@ impl<'a> SwiftReverseIndex<'a> {
         all_files: &'a [PathBuf],
         config_options: &GraphConfigOptions,
     ) -> Self {
-        let (swiftpm_owner, owning_packages, member_targets) = build_swift_ownership_maps(facts);
+        let (swiftpm_owner, owning_packages) = build_swift_ownership_maps(facts);
         let (allowed_root_sets, file_allowed_roots) =
-            build_swift_allowed_roots_map(facts, &owning_packages, &member_targets);
+            build_swift_allowed_roots_map(facts, &owning_packages);
         let (target_members, file_targets, reverse_target_deps) =
-            build_swift_target_dep_maps(facts, &swiftpm_owner);
+            build_swift_target_dep_maps(facts);
         let reverse_manifest_edges =
             build_swift_manifest_reverse_map(facts, all_files, &swiftpm_owner);
         let (importers_by_target_name, target_names_by_file) = build_swift_import_maps(facts);
@@ -67,39 +67,18 @@ impl<'a> SwiftReverseIndex<'a> {
     }
 
     fn target_visible(&self, from: &Path, to: &Path) -> bool {
-        let Some(source) = self.facts.files.get(from) else {
-            return true;
-        };
-        let Some(target_file) = self.facts.files.get(to) else {
-            return true;
-        };
-        let Some(target_name) = target_file.target.as_deref() else {
-            return true;
-        };
-        let Some(target_pkg_idx) = self.owning_package(to) else {
-            return true;
-        };
-        let target_pkg = &self.facts.packages[target_pkg_idx];
-        let source_pkg = self.owning_package(from).map(|idx| &self.facts.packages[idx]);
-        let source_target = source_pkg.and_then(|pkg| pkg.targets.get(source.target.as_ref()?));
-        if source_target.is_none()
-            || source_pkg.is_some_and(|pkg| pkg.identity_path() != target_pkg.identity_path())
-        {
-            return !target_pkg
-                .targets
-                .get(target_name)
-                .is_some_and(|meta| meta.is_test);
+        // Share the full builder's visibility decision (`swift_target_visible`
+        // in edge_swift_collect_imports.rs) so the two sides cannot drift.
+        match self.facts.files.get(from) {
+            Some(source) => swift_target_visible(self.facts, source, to),
+            None => true,
         }
-        source.target.as_deref() == Some(target_name)
-            || source_target
-                .is_some_and(|meta| meta.dependencies.iter().any(|dep| dep == target_name))
     }
 }
 
 type SwiftOwnershipMaps<'a> = (
     FxHashMap<&'a Path, usize>,
     FxHashMap<&'a Path, Vec<usize>>,
-    FxHashMap<&'a Path, Vec<(usize, &'a str)>>,
 );
 
 fn build_swift_ownership_maps<'a>(
@@ -107,14 +86,9 @@ fn build_swift_ownership_maps<'a>(
 ) -> SwiftOwnershipMaps<'a> {
     let mut swiftpm_owner: FxHashMap<&'a Path, usize> = fx_map();
     let mut owning_packages: FxHashMap<&'a Path, Vec<usize>> = fx_map();
-    let mut member_targets: FxHashMap<&'a Path, Vec<(usize, &'a str)>> = fx_map();
     for (pkg_idx, package) in facts.packages.iter().enumerate() {
         for target in package.targets.values() {
             for member in &target.members {
-                member_targets
-                    .entry(member.as_path())
-                    .or_default()
-                    .push((pkg_idx, target.name.as_str()));
                 if package.xcode.is_some() {
                     let owners = owning_packages.entry(member.as_path()).or_default();
                     if !owners.contains(&pkg_idx) {
@@ -137,5 +111,5 @@ fn build_swift_ownership_maps<'a>(
             owning_packages.entry(path.as_path()).or_default().push(pkg_idx);
         }
     }
-    (swiftpm_owner, owning_packages, member_targets)
+    (swiftpm_owner, owning_packages)
 }

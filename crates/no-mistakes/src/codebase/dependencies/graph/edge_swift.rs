@@ -8,6 +8,11 @@ struct SwiftRouteDefInputs<'a> {
     session: &'a crate::codebase::analysis_session::AnalysisSession,
 }
 
+pub(crate) struct SwiftReverseSeeds {
+    pub(crate) inputs: Vec<PathBuf>,
+    pub(crate) expansion: Vec<PathBuf>,
+}
+
 struct SwiftEdgeInputs<'a> {
     root: &'a Path,
     tsconfig: &'a TsConfig,
@@ -18,7 +23,7 @@ struct SwiftEdgeInputs<'a> {
     prepared_facts: Option<&'a crate::codebase::swift::SwiftFactMap>,
     sources: Option<&'a crate::codebase::ts_source::SourceStore>,
     session: &'a crate::codebase::analysis_session::AnalysisSession,
-    reverse_seeds: Option<&'a [PathBuf]>,
+    reverse_seeds: Option<&'a SwiftReverseSeeds>,
 }
 
 fn collect_swift_edges_with_facts(

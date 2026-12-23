@@ -6,34 +6,20 @@ type SwiftTargetDepMaps<'a> = (
 
 fn build_swift_target_dep_maps<'a>(
     facts: &'a crate::codebase::swift::SwiftFactMap,
-    swiftpm_owner: &FxHashMap<&'a Path, usize>,
 ) -> SwiftTargetDepMaps<'a> {
     let mut target_id_by_key: FxHashMap<(&'a Path, &'a str), usize> = fx_map();
     let mut target_members: Vec<Vec<&'a Path>> = Vec::new();
     let mut file_targets: FxHashMap<&'a Path, Vec<usize>> = fx_map();
-    let mut empty_member_targets_by_pkg: FxHashMap<(usize, &'a str), Vec<&'a Path>> = fx_map();
-    for file in facts.files.values() {
-        if let (Some(target_name), Some(&pkg_idx)) =
-            (file.target.as_deref(), swiftpm_owner.get(file.path.as_path()))
-        {
-            empty_member_targets_by_pkg
-                .entry((pkg_idx, target_name))
-                .or_default()
-                .push(file.path.as_path());
-        }
-    }
-    for (pkg_idx, package) in facts.packages.iter().enumerate() {
+    for package in &facts.packages {
         for target in package.targets.values() {
             let tid = target_members.len();
             target_id_by_key.insert((package.identity_path(), target.name.as_str()), tid);
-            let members = collect_target_member_paths(
-                facts,
-                package,
-                target,
-                pkg_idx,
-                swiftpm_owner,
-                &empty_member_targets_by_pkg,
-            );
+            // Membership comes straight from the full builder's
+            // `swift_target_members` (edge_swift_collect_packages.rs).
+            let members: Vec<&'a Path> = swift_target_members(facts, package, target)
+                .into_iter()
+                .map(PathBuf::as_path)
+                .collect();
             for &member in &members {
                 file_targets.entry(member).or_default().push(tid);
             }
@@ -43,42 +29,6 @@ fn build_swift_target_dep_maps<'a>(
     let reverse_target_deps =
         build_swift_reverse_target_deps(facts, &target_members, &target_id_by_key);
     (target_members, file_targets, reverse_target_deps)
-}
-
-fn collect_target_member_paths<'a>(
-    facts: &'a crate::codebase::swift::SwiftFactMap,
-    package: &'a crate::codebase::swift::SwiftPackageFacts,
-    target: &'a crate::codebase::swift::SwiftTargetFacts,
-    pkg_idx: usize,
-    swiftpm_owner: &FxHashMap<&'a Path, usize>,
-    empty_member_targets_by_pkg: &FxHashMap<(usize, &'a str), Vec<&'a Path>>,
-) -> Vec<&'a Path> {
-    if package.xcode.is_some() {
-        return target
-            .members
-            .iter()
-            .filter(|path| facts.files.contains_key(*path))
-            .map(PathBuf::as_path)
-            .collect::<std::collections::BTreeSet<_>>()
-            .into_iter()
-            .collect();
-    }
-    if target.members.is_empty() {
-        return empty_member_targets_by_pkg
-            .get(&(pkg_idx, target.name.as_str()))
-            .cloned()
-            .unwrap_or_default();
-    }
-    target
-        .members
-        .iter()
-        .filter(|path| {
-            facts.files.contains_key(*path) && swiftpm_owner.get(path.as_path()) == Some(&pkg_idx)
-        })
-        .map(PathBuf::as_path)
-        .collect::<std::collections::BTreeSet<_>>()
-        .into_iter()
-        .collect()
 }
 
 fn build_swift_reverse_target_deps<'a>(

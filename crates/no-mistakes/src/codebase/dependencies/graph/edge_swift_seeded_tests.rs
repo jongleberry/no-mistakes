@@ -171,7 +171,7 @@ fn seeded_swift_edges_match_full_bfs_and_cut_fanout_on_multi_target_graph() {
             &facts,
             &all_files,
             &options,
-            std::slice::from_ref(seed),
+            &SwiftReverseSeeds { inputs: vec![seed.clone()], expansion: Vec::new() },
             &mut seeded,
             &interner,
         );
@@ -191,9 +191,20 @@ fn seeded_swift_edges_match_full_bfs_and_cut_fanout_on_multi_target_graph() {
     }
 
     let mut empty = Vec::new();
-    collect_swift_seeded_edges(&root, &facts, &all_files, &options, &[], &mut empty, &interner);
+    collect_swift_seeded_edges(
+        &root,
+        &facts,
+        &all_files,
+        &options,
+        &SwiftReverseSeeds { inputs: Vec::new(), expansion: Vec::new() },
+        &mut empty,
+        &interner,
+    );
     assert!(empty.is_empty());
 }
 
 #[path = "edge_swift_seeded_roots_tests.rs"]
 mod xcode;
+
+#[path = "edge_swift_seeded_fixture_parity_tests.rs"]
+mod fixture_parity;

@@ -1,5 +1,5 @@
+use super::parse_path::{clean_ident, extract_path_segments};
 use super::parse_scope::whole_value_pattern_ident;
-use super::parse_use::{clean_ident, extract_path_segments};
 use super::types::{RustLocalBinding, RustLocalKind, RustTypeRef};
 use tree_sitter::Node;
 

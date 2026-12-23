@@ -40,6 +40,7 @@ pub(super) fn note_await(flow: &mut Flow<'_>, unconditional: bool, waited: &Expr
         &flow.scopes,
         &flow.helpers,
         &chain,
+        false,
     ) else {
         return;
     };

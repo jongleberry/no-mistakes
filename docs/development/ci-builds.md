@@ -123,11 +123,14 @@ The current validation graph is organized as follows:
   ([#8608](https://github.com/jongleberry/no-mistakes/issues/8608)) narrowed the
   suite, while the wait put `linux-runtime` and the planner on the critical path.
   Apply a plan to shards again only when its measured saving exceeds that wait.
-  Split archives use the Nextest case times of at least two seconds
-  from merge-queue run 51206265979
-  in the [timing fixture](../../.github/scripts/fixtures/rust-coverage-timings.json).
-  The one set of weights also balances pull-request coverage shards: instrumented
-  cases are slower, but the slow ones stay slow relative to each other.
+  Split archives use the Nextest case times of at least two seconds in the
+  [timing fixture](../../.github/scripts/fixtures/rust-coverage-timings.json):
+  the slower of the two attempts of pull-request run 51212860732. The one set of
+  weights also balances merge-queue shards: instrumented cases are slower, but
+  the slow ones stay slow relative to each other. A case's time also depends on
+  what runs beside it: `call_site_assembly_check_json_snapshot` took about 80
+  seconds beside light cases and over 200 beside heavy ones, so one sample can
+  badly understate a weight.
   Combined archives keep hash partitioning. Their first shard checks timing keys
   against the Nextest inventory for the selected packages or the whole workspace.
   A stale key fails the run so a renamed test cannot silently lose its weight.
@@ -143,7 +146,8 @@ The current validation graph is organized as follows:
   `gh run view <run-id> --job <shard-job-id> --log` for all shards and
   record every passing case of at least two seconds per group in milliseconds,
   keyed by Nextest binary ID and test name, and set `sourceRun` to the run. Use
-  the shards of one merge-queue run or `workflow_dispatch`. The report checks
+  all shards of one run, and each case's slower time when the run has more than
+  one attempt. The report checks
   each shard against its own archive, combines the two binary inventories, and
   exports patch LCOV from both groups. Documentation tests run independently with their own ordinary Cargo
   cache, so they cannot rebuild an uninstrumented library on the coverage

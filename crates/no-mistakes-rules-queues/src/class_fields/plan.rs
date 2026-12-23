@@ -6,7 +6,7 @@
 use super::{ClassFields, Field};
 use crate::extract_helpers::{export_name, is_queue_package};
 use no_mistakes_rule_kernel::config::queues::QueueFactoryRoles;
-use no_mistakes_ts_analysis::ts_queues::object_bindings::{ObjectBinding, ObjectBindings};
+use no_mistakes_ts_analysis::ts_queues::object_bindings::ObjectBindings;
 use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, ImportDeclarationSpecifier, Program, Statement};

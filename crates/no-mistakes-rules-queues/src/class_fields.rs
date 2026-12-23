@@ -2,8 +2,8 @@
 //!
 //! Collected during the queue index pass, so that no extra program walk is
 //! needed. `plan` then decides which of these fields hold a queue.
-use no_mistakes_ts_facts::ast::static_property_key_name;
 use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
+use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
 use oxc_ast::ast::{Expression, PropertyKey, TSType};
 use oxc_ast::ast_kind::AstKind;
 use oxc_span::GetSpan;

@@ -5,7 +5,7 @@ use crate::extract::FileFacts;
 use crate::extract_model::{JobIdQueue, ProducerBinding};
 use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
 use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 pub(crate) fn drop_unresolved_field_imports<R: ImportResolverFacade>(
     facts: &mut HashMap<PathBuf, FileFacts>,

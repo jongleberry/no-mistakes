@@ -58,6 +58,7 @@ test("nested DO constraints remain typed through procedural declaration paths", 
   const source = readFileSync(join(packageRoot, "postgres-source-types.d.ts"), "utf8");
   const procedural = readFileSync(join(packageRoot, "postgres-procedural-types.d.ts"), "utf8");
   assert.match(source, /kind: "doBlock"; block: PostgresSqlProceduralBlock/);
+  assert.match(source, /kind: "createProcedure"; procedure: PostgresSqlFunction/);
   assert.match(source, /kind: "conditional";\s+branches: PostgresSqlConditionalBranch\[\]/);
   assert.match(procedural, /statements: PostgresSqlStatement\[\];/);
   assert.match(

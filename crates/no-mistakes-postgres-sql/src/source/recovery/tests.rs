@@ -53,6 +53,7 @@ fn every_statement_after_a_failed_one_is_a_fact_or_a_diagnostic() {
         "splice-markers",
         "psql-lines",
         "copy",
+        "copy-atomic-procedure",
         "begin-atomic",
         "dollar-body",
         "do-blocks",

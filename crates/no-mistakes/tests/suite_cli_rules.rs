@@ -194,6 +194,8 @@ mod cli_gha_snapshot_cache_key_policy;
 mod cli_gha_snapshot_cache_setup_policy;
 #[path = "cli_gha_snapshot_checkout_credentials.rs"]
 mod cli_gha_snapshot_checkout_credentials;
+#[path = "cli_gha_snapshot_command_forms.rs"]
+mod cli_gha_snapshot_command_forms;
 #[path = "cli_gha_snapshot_composite_step_schema.rs"]
 mod cli_gha_snapshot_composite_step_schema;
 #[path = "cli_gha_snapshot_consistent_action_pins.rs"]

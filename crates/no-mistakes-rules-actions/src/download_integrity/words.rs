@@ -10,6 +10,9 @@ pub struct Word {
     /// The first simple reference outside quotes, as (byte offset, byte length).
     pub bare_expansion: Option<(usize, usize)>,
     pub parameter_expansions: Vec<(usize, usize)>,
+    /// Part of a function definition's header, `name()` or `function name`:
+    /// it declares a name and runs nothing.
+    pub header: bool,
 }
 
 pub struct Command {
@@ -22,6 +25,8 @@ pub struct Command {
 }
 
 mod expansion;
+mod heredoc_body;
+pub use heredoc_body::next_substitution;
 mod scan;
 mod shell_syntax;
 
@@ -35,13 +40,17 @@ pub struct Parse {
     pub unterminated_heredoc: bool,
     pub unterminated_quote: bool,
     pub unterminated_substitution: bool,
-    /// Nested bodies as `(line, char_start, body)` in the parent script.
+    /// Nested bodies as `(line, char_start, body)` in the parent script. For a
+    /// here-document substitution, `char_start` is the `<<` operator's offset.
     pub substitutions: Vec<(usize, usize, String)>,
     pub(super) skip_lines: Vec<usize>,
     // Character offsets in the unmodified shell source.
     pub heredoc_ranges: Vec<Range<usize>>,
     pub heredoc_bodies: Vec<HeredocBody>,
     pub arithmetic_ranges: Vec<Range<usize>>,
+    /// Line of a substitution in an unquoted here-document that never closes,
+    /// so its commands are not in `substitutions`.
+    pub unread_heredoc_substitution: Option<usize>,
 }
 
 pub fn parse(script: &str) -> Parse {

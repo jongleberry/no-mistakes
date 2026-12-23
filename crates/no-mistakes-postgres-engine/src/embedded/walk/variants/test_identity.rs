@@ -1,0 +1,83 @@
+//! Which tests in one function must agree. A binding that is never written
+//! after it is bound keeps its truth and its `null`/`undefined` comparisons,
+//! so every such test of it shares one decision. A property read or a call
+//! can change between tests and keeps one decision per test site.
+
+use super::super::stable_binds::Writes;
+use super::super::ScopeVisitor;
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::{BinaryExpression, BinaryOperator, Expression, FormalParameters};
+
+const DECLARATION: u64 = 1 << 32;
+// Comparisons are separate from truth: `""` is falsy but not `undefined`.
+const IS_UNDEFINED: u64 = 1 << 57;
+const IS_NULL: u64 = 1 << 58;
+const IS_NULLISH: u64 = 1 << 59;
+
+impl ScopeVisitor<'_> {
+    pub(in crate::embedded::walk) fn record_stable_tests(
+        &mut self,
+        params: &FormalParameters<'_>,
+        writes: &Writes,
+    ) {
+        // `eval` and `arguments` can write a parameter without naming it.
+        if writes.opaque {
+            return;
+        }
+        let patterns = params.items.iter().map(|param| &param.pattern);
+        let rest = params.rest.iter().map(|rest| &rest.rest.argument);
+        for pattern in patterns.chain(rest) {
+            super::super::resolve::for_each_bound_identifier(pattern, &mut |id| {
+                if !writes.names.contains(id.name.as_str()) {
+                    self.stable_tests.insert(id.span.start);
+                }
+            });
+        }
+    }
+
+    /// The declaration behind `name` when it is a `const` or a stable parameter.
+    fn stable_declaration(&self, name: &str) -> Option<(u32, bool)> {
+        if self.with_depth > 0 {
+            return None;
+        }
+        let binding = self.binding(name)?;
+        let declaration = binding.value_identity?.get() - 1;
+        let parameter = self.stable_tests.contains(&declaration);
+        (parameter || binding.condition_key.is_some()).then_some((declaration, parameter))
+    }
+
+    /// The truth key of a parameter; `const` bindings carry their own.
+    pub(super) fn parameter_test_key(&self, name: &str) -> Option<u64> {
+        let (declaration, parameter) = self.stable_declaration(name)?;
+        parameter.then_some(DECLARATION | u64::from(declaration))
+    }
+
+    /// The key and arm of `binding === undefined` and its spellings.
+    pub(super) fn comparison_test_key(&self, test: &BinaryExpression<'_>) -> Option<(u64, u32)> {
+        let (strict, arm) = match test.operator {
+            BinaryOperator::StrictEquality => (true, 0),
+            BinaryOperator::StrictInequality => (true, 1),
+            BinaryOperator::Equality => (false, 0),
+            BinaryOperator::Inequality => (false, 1),
+            _ => return None,
+        };
+        let sides = [(&test.left, &test.right), (&test.right, &test.left)];
+        sides.into_iter().find_map(|(tested, against)| {
+            let Expression::Identifier(tested) = unwrap_ts_wrappers(tested) else {
+                return None;
+            };
+            let kind = match unwrap_ts_wrappers(against) {
+                Expression::NullLiteral(_) => IS_NULL,
+                Expression::Identifier(id)
+                    if id.name == "undefined" && self.binding("undefined").is_none() =>
+                {
+                    IS_UNDEFINED
+                }
+                _ => return None,
+            };
+            let kind = if strict { kind } else { IS_NULLISH };
+            let (declaration, _) = self.stable_declaration(tested.name.as_str())?;
+            Some((kind | u64::from(declaration), arm))
+        })
+    }
+}

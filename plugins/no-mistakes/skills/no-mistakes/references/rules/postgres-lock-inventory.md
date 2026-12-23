@@ -136,6 +136,18 @@ functions. A loop the parser cannot analyze leaves a gap alongside the resolved
 locks. Dynamic SQL and unsupported bodies can still leave gaps. Calling a
 routine does not duplicate its locks unless the call itself is a configured helper.
 
+A query built with conditional appends is complete when the analyzer finds at
+most 16 alternatives; past that the site reports "executor SQL alternatives are
+incomplete". Recognized tests that must agree count once: `p`, `!p`, `p ? a : b` and
+`p && x` for a `const` or a parameter that the function never writes, and
+`=== undefined`, `=== null` or `== null` comparisons of it with their negations.
+A lock that needs one of these to both pass and fail cannot run and is not
+listed. Each other test counts on its own, so the alternatives can outnumber the
+statements that can run. That covers any test inside `with`, a property (`o.p`), a
+call, a `let`, a destructured `const`, a written parameter, `eval` or `arguments` in the function, and
+truth next to a comparison (`p` and `p !== undefined` differ for `""`). To
+connect tests of a property, assign it to a `const` first and test that.
+
 ## Options and defaults
 
 `baselineFile` selects the JSON Lines baseline and defaults to

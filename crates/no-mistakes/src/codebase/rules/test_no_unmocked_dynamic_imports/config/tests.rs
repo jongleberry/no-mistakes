@@ -1,8 +1,15 @@
 use super::{discovery::config_files, Result};
-use super::{test_filter, NoMistakesConfig, Path, PathBuf};
+use super::{NoMistakesConfig, Path, PathBuf, TestFilter};
 use crate::config::v2::schema::{Project, RuleDef};
 
 mod rule_targets;
+
+/// The rule's own filter from raw configs, without prepared runner projects.
+pub(super) fn test_filter(root: &Path, config: &NoMistakesConfig) -> Result<TestFilter> {
+    let targets = super::rule_targets::prepare(root, config, None)?;
+    let files = config_files(root, config);
+    super::filter::rule_filter(root, &files, None, &targets, Vec::new())
+}
 
 fn apply_rule_to_projects(config: &mut NoMistakesConfig, projects: &[&str]) {
     config.rules.push(RuleDef {

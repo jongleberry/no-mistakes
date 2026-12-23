@@ -56,25 +56,19 @@ pub(super) fn prepare_inner(
         &visible_files,
     )?);
     setup_data.extend(targets.playwright_setup_data()?);
-    let targeted = !targets.includes.is_empty() || !targets.executions.is_empty();
-    let mut test_filter =
-        super::filter::test_filter_with_targets(root, &config_files, Some(sources), &targets)?;
     let adds_candidates = |data: &&ConfigSetupData| {
         data.workspace
             || data.explicit_project
             || data.runner == super::discovery::Runner::Vitest
             || data.runner == super::discovery::Runner::Playwright
     };
-    if !targeted && setup_data.iter().any(|data| adds_candidates(&data)) {
-        let mut filters = vec![test_filter];
-        filters.extend(
-            setup_data
-                .iter()
-                .filter(adds_candidates)
-                .map(|data| data.filter.clone()),
-        );
-        test_filter = TestFilter::union(filters, &targets.excludes)?;
-    }
+    let candidates = setup_data
+        .iter()
+        .filter(adds_candidates)
+        .map(|data| data.filter.clone())
+        .collect();
+    let test_filter =
+        super::filter::rule_filter(root, &config_files, Some(sources), &targets, candidates)?;
     Ok(PreparedConfig {
         test_filter,
         setup_data,

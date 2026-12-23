@@ -72,6 +72,18 @@ pub struct SqlUnanalyzableStatement {
     pub restricted_routine_schemas: Option<(Option<String>, BTreeSet<String>)>,
     #[doc(hidden)]
     pub preserves_table_presence: bool,
+    #[doc(hidden)]
+    pub column_scope: SqlUnreadColumnScope,
+}
+
+/// The tables whose columns a statement without an AST can change.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum SqlUnreadColumnScope {
+    #[default]
+    AnyTable,
+    /// Schema and name of a table; its descendants inherit the change.
+    Table(Option<String>, String),
+    NoTable,
 }
 
 impl SqlUnanalyzableStatement {

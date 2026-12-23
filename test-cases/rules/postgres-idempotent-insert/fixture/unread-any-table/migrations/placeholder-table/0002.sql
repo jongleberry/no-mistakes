@@ -1,0 +1,1 @@
+ALTER TABLE :target ALTER COLUMN note SET EXPRESSION AS (upper(note));

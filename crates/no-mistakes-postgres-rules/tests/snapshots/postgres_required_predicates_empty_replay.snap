@@ -55,6 +55,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "delete": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "form-delete.yml",
+          "line": 5,
+          "message": "form-delete.yml:5: partition keys were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "- rule: postgres-required-predicates"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "exempt-table": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-required-predicates: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
   "no-create": {
     "exitCode": 1,
     "report": {
@@ -306,6 +348,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "unmatched.yml",
           "line": 5,
           "message": "unmatched.yml:5: partition keys were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "- rule: postgres-required-predicates"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unreadable": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-required-predicates: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "update": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "form-update.yml",
+          "line": 5,
+          "message": "form-update.yml:5: partition keys were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
           "rule": "postgres-required-predicates",
           "sourceLine": "- rule: postgres-required-predicates"
         }

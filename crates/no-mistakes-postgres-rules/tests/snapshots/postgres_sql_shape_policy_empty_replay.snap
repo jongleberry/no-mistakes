@@ -14,10 +14,47 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
-  "created": {
+  "count-boolean": {
     "exitCode": 1,
     "report": {
       "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "form-count-boolean.yml",
+          "line": 5,
+          "message": "form-count-boolean.yml:5: table-dependent shapes were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "- rule: postgres-sql-shape-policy"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "created": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "forms/fragment/app.ts",
+          "line": 4,
+          "message": "forms/fragment/app.ts:4: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether jobs has descendants in the schema catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return sql`SELECT id FROM jobs WHERE email IS NULL OR email = ${1}`;",
+          "target": "vacuous-not-null-or"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -51,10 +88,74 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "disjoint-or": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "form-disjoint-or.yml",
+          "line": 5,
+          "message": "form-disjoint-or.yml:5: table-dependent shapes were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "- rule: postgres-sql-shape-policy"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "fragment": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "form-fragment.yml",
+          "line": 5,
+          "message": "form-fragment.yml:5: table-dependent shapes were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "- rule: postgres-sql-shape-policy"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "no-create": {
     "exitCode": 1,
     "report": {
       "advisories": [
+        {
+          "file": "forms/fragment/app.ts",
+          "line": 4,
+          "message": "forms/fragment/app.ts:4: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not resolve relation jobs in the schema catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return sql`SELECT id FROM jobs WHERE email IS NULL OR email = ${1}`;",
+          "target": "vacuous-not-null-or"
+        },
         {
           "file": "queries/judged.sql",
           "line": 1,
@@ -111,31 +212,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "no-statement": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
-      "warnings": [
-        "Skipped postgres-sql-shape-policy: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
-      ]
+      "rules": [
+        {
+          "file": "no-statement.yml",
+          "line": 5,
+          "message": "no-statement.yml:5: table-dependent shapes were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "- rule: postgres-sql-shape-policy"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
     }
   },
   "option-exclude": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
-      "warnings": [
-        "Skipped postgres-sql-shape-policy: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
-      ]
+      "rules": [
+        {
+          "file": "option-exclude.yml",
+          "line": 5,
+          "message": "option-exclude.yml:5: table-dependent shapes were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "- rule: postgres-sql-shape-policy"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
     }
   },
   "option-include": {
@@ -156,6 +285,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "exitCode": 1,
     "report": {
       "advisories": [
+        {
+          "file": "forms/fragment/app.ts",
+          "line": 4,
+          "message": "forms/fragment/app.ts:4: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not resolve relation jobs in the schema catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return sql`SELECT id FROM jobs WHERE email IS NULL OR email = ${1}`;",
+          "target": "vacuous-not-null-or"
+        },
         {
           "file": "queries/judged.sql",
           "line": 1,
@@ -242,6 +379,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "saved-catalog": {
     "exitCode": 0,
     "report": {
+      "advisories": [
+        {
+          "file": "forms/fragment/app.ts",
+          "line": 4,
+          "message": "forms/fragment/app.ts:4: postgres-sql-shape-policy application #0 has unresolved SQL for vacuous-not-null-or: Could not verify whether jobs has descendants in the schema catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return sql`SELECT id FROM jobs WHERE email IS NULL OR email = ${1}`;",
+          "target": "vacuous-not-null-or"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": [
+        "PostgreSQL sqlInclude matched no migration files: [\"migration/**/*.sql\"]; the supplement could not be compared with migration evidence"
+      ]
+    }
+  },
+  "selected-table": {
+    "exitCode": 0,
+    "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
@@ -249,11 +417,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "PostgreSQL sqlInclude matched no migration files: [\"migration/**/*.sql\"]; the supplement could not be compared with migration evidence"
+        "Skipped postgres-sql-shape-policy: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
       ]
     }
   },
-  "selected-table": {
+  "table-free-shape": {
     "exitCode": 0,
     "report": {
       "advisories": [],
@@ -336,6 +504,76 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "unmatched.yml",
           "line": 5,
           "message": "unmatched.yml:5: table-dependent shapes were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "- rule: postgres-sql-shape-policy"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unreadable": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-sql-shape-policy: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "upsert-overwrite": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "form-upsert-overwrite.yml",
+          "line": 5,
+          "message": "form-upsert-overwrite.yml:5: table-dependent shapes were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "- rule: postgres-sql-shape-policy"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "vacuous-or": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "form-vacuous-or.yml",
+          "line": 5,
+          "message": "form-vacuous-or.yml:5: table-dependent shapes were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "- rule: postgres-sql-shape-policy"
         }

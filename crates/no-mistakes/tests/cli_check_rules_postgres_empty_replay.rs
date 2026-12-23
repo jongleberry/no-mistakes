@@ -21,8 +21,8 @@ const CASES: [&str; 15] = [
 
 /// `forms` are the `form-*` configs: one statement form or SQL origin each.
 fn assert_rule(rule: &str, forms: &[&str]) {
-    let root = rules_path(rule, "fixture", "replay-empty");
-    let suppressed = rules_path(rule, "fixture", "replay-empty-suppressed");
+    let root = rules_path(rule, "empty-replay", "fixture");
+    let suppressed = rules_path(rule, "empty-replay", "suppressed");
     let mut cases: Vec<_> = CASES
         .iter()
         .map(|case| (*case, root.clone(), root.join(format!("{case}.yml"))))
@@ -49,6 +49,10 @@ fn postgres_bounded_statements_empty_replay_check_json_snapshot() {
             "quiet-relations",
             "update",
             "unreadable",
+            "allowed-table",
+            "allowed-other-table",
+            "bounded-view",
+            "unbounded-view",
         ],
     );
 }

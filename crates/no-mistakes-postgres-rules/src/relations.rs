@@ -15,3 +15,16 @@ pub(crate) fn unknown_user_table(catalog: &SchemaCatalog, name: &str) -> bool {
         && catalog.view_relation(name).is_none()
         && catalog.builtin_relation(name).is_none()
 }
+
+/// Whether a configured relation name and a queried one mean the same table when no
+/// catalog describes it: a missing schema stands for `default_schema`.
+pub fn names_relation(configured: &str, queried: &str, default_schema: &str) -> bool {
+    let qualified = |name: &str| {
+        let mut parts = decoded_parts(name);
+        if parts.len() == 1 {
+            parts.insert(0, default_schema.to_string());
+        }
+        parts
+    };
+    qualified(configured) == qualified(queried)
+}

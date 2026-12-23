@@ -24,6 +24,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "forms/low-literal/app.ts",
+          "line": 3,
+          "message": "forms/low-literal/app.ts:3: WHERE applies cast to UUID column public.jobs.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "export const read = () => query(\"SELECT id FROM jobs WHERE id::text = $1\");",
+          "target": "public.jobs.id"
+        },
+        {
           "file": "queries/judged.sql",
           "line": 1,
           "message": "queries/judged.sql:1: WHERE applies cast to UUID column public.jobs.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
@@ -51,6 +59,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "low-bare": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-no-transformed-uuid-predicates: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
+  "low-literal": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "form-low-literal.yml",
+          "line": 6,
+          "message": "form-low-literal.yml:6: UUID column types were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "- rule: postgres-no-transformed-uuid-predicates"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "no-create": {
     "exitCode": 1,
     "report": {
@@ -60,6 +110,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "forms/low-literal/app.ts",
+          "line": 3,
+          "message": "forms/low-literal/app.ts:3: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "export const read = () => query(\"SELECT id FROM jobs WHERE id::text = $1\");",
+          "target": "unanalyzable"
+        },
         {
           "file": "no-create.yml",
           "line": 5,
@@ -110,31 +168,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "no-statement": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
-      "warnings": [
-        "Skipped postgres-no-transformed-uuid-predicates: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
-      ]
+      "rules": [
+        {
+          "file": "no-statement.yml",
+          "line": 5,
+          "message": "no-statement.yml:5: UUID column types were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "- rule: postgres-no-transformed-uuid-predicates"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
+      "warnings": []
     }
   },
   "option-exclude": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
-      "warnings": [
-        "Skipped postgres-no-transformed-uuid-predicates: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
-      ]
+      "rules": [
+        {
+          "file": "option-exclude.yml",
+          "line": 5,
+          "message": "option-exclude.yml:5: UUID column types were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "- rule: postgres-no-transformed-uuid-predicates"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
+      "warnings": []
     }
   },
   "option-include": {
@@ -174,6 +260,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "forms/low-literal/app.ts",
+          "line": 3,
+          "message": "forms/low-literal/app.ts:3: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "export const read = () => query(\"SELECT id FROM jobs WHERE id::text = $1\");",
+          "target": "unanalyzable"
+        },
         {
           "file": "other-schema.yml",
           "line": 6,
@@ -260,6 +354,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "forms/low-literal/app.ts",
+          "line": 3,
+          "message": "forms/low-literal/app.ts:3: WHERE applies cast to UUID column jobs.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "export const read = () => query(\"SELECT id FROM jobs WHERE id::text = $1\");",
+          "target": "jobs.id"
+        },
         {
           "file": "queries/judged.sql",
           "line": 1,
@@ -386,6 +488,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": []
+    }
+  },
+  "unreadable": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-no-transformed-uuid-predicates: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
     }
   },
   "with-options": {

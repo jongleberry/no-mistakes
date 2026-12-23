@@ -1,6 +1,5 @@
 struct SwiftReverseIndex<'a> {
     facts: &'a crate::codebase::swift::SwiftFactMap,
-    owning_packages: FxHashMap<&'a Path, Vec<usize>>,
     allowed_root_sets: Vec<Vec<PathBuf>>,
     file_allowed_roots: FxHashMap<&'a Path, usize>,
     target_members: Vec<Vec<&'a Path>>,
@@ -35,7 +34,6 @@ impl<'a> SwiftReverseIndex<'a> {
         let route_callers_by_file = build_swift_route_reverse_map(root, facts, config_options);
         Self {
             facts,
-            owning_packages,
             allowed_root_sets,
             file_allowed_roots,
             target_members,

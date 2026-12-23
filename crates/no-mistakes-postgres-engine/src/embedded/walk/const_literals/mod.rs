@@ -1,12 +1,12 @@
 use super::{BindingState, ScopeVisitor};
+use crate::embedded::source_positions::Expansions;
 use crate::embedded::{tags, unpublished_sql_text, EmbeddedSqlKind};
 use no_mistakes_ts_facts::syntax_helpers::{static_property_key_name, unwrap_ts_wrappers};
-use oxc_ast::ast::{
-    CallExpression, Expression, IdentifierReference, ObjectPropertyKind, TemplateLiteral,
-};
+use oxc_ast::ast::{CallExpression, Expression, IdentifierReference, ObjectPropertyKind};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 mod apply;
+mod splice;
 mod stable_members;
 type Members = HashMap<String, String>;
 pub(super) struct Splice {
@@ -23,6 +23,8 @@ pub(super) struct LiteralObjects {
     pub(in crate::embedded::walk) fragment_consts: Vec<HashSet<String>>,
     poisoned: HashSet<String>,
     literals: RefCell<Vec<Splice>>,
+    /// What `spliced_template` put in each hole, to map the lines of its text.
+    pub(in crate::embedded::walk) expansions: RefCell<Expansions>,
     pub(super) read_spans: Vec<u32>,
     pub(super) member_uses: Vec<oxc_span::Span>,
 }
@@ -108,50 +110,7 @@ impl ScopeVisitor<'_> {
             self.literal_objects.poison_id(&self.scopes, ident.name.as_str());
         }
     }
-    pub(super) fn spliced_template(&self, template: &TemplateLiteral<'_>, depth: u8) -> Option<String> {
-        if depth == 0 { return None; }
-        let mut out = String::new();
-        for (index, quasi) in template.quasis.iter().enumerate() {
-            out.push_str(&tags::quasi_text(quasi, false));
-            if let Some(expr) = template.expressions.get(index) {
-                out.push_str(&self.spliced_piece(expr, depth, index as u32 + 1)?);
-            }
-        }
-        Some(out)
-    }
-    fn spliced_piece(&self, expr: &Expression<'_>, depth: u8, placeholder: u32) -> Option<String> {
-        match unwrap_ts_wrappers(expr) {
-            Expression::StringLiteral(literal) => Some(no_mistakes_ts_facts::ast::js_literal(literal).into_owned()),
-            Expression::TemplateLiteral(template) if template.expressions.is_empty() => unpublished_sql_text(expr),
-            Expression::TemplateLiteral(template) => self.spliced_template(template, depth - 1),
-            Expression::Identifier(ident) => super::imported::constants::identifier_piece(self, ident),
-            Expression::StaticMemberExpression(member) => {
-                super::frozen_alias::splice_member(self, member, placeholder, crate::embedded::helpers::SiteKind::PlainClause)
-            },
-            Expression::CallExpression(call) => super::imported::clause::piece(self, call),
-            _ => None,
-        }
-    }
-    pub(super) fn spliced_member(&self, member: &oxc_ast::ast::StaticMemberExpression<'_>, placeholder: u32) -> Option<String> {
-        let Expression::Identifier(ident) = unwrap_ts_wrappers(&member.object) else { return None };
-        let name = ident.name.to_string();
-        let literal = {
-            let objects = &self.literal_objects;
-            if objects.poisoned.contains(&name) { return None; }
-            objects.object(&self.scopes, &name)?.get(member.property.name.as_str()).cloned()
-        }?;
-        let mut literals = self.literal_objects.literals.borrow_mut();
-        let id = literals.len();
-        literals.push(Splice { name, literal, placeholder });
-        Some(format!("\u{0}{id}\u{0}"))
-    }
     pub(super) fn poison_closed_roots(&mut self, roots:Vec<String>) { self.literal_objects.poisoned.extend(roots); }
-    pub(super) fn closed_splice(&self, name:String, literal:String) -> Option<String> {
-        let mut literals=self.literal_objects.literals.borrow_mut();
-        let id=literals.len();
-        literals.push(Splice {name,literal,placeholder:1});
-        Some(format!("\u{0}{id}\u{0}"))
-    }
     pub(super) fn classified_const_template(&self, expr: &Expression<'_>, is_const: bool) -> (Option<String>, EmbeddedSqlKind) {
         if is_const {
             if let Some(text) = super::resolve::compose::static_fragment(expr, self) {
@@ -190,7 +149,7 @@ impl ScopeVisitor<'_> {
         for pending in &mut self.pending_calls { apply::apply_call(&self.literal_objects, &mut pending.call); }
         for fragment in &mut self.fragments {
             let mut unused_positions = Vec::new();
-            let _ = apply::apply_optional(&self.literal_objects, &mut fragment.sql_text, &mut unused_positions, &mut fragment.recovered_placeholder_positions);
+            let _ = apply::apply_optional(&self.literal_objects, &mut fragment.sql_text, &mut unused_positions, &mut fragment.recovered_placeholder_positions, 1);
         }
         for group in &mut self.fragment_variants {
             for variant in group { apply::apply_variant(&self.literal_objects, variant); }

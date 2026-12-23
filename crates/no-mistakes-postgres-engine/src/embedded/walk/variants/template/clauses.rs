@@ -135,6 +135,7 @@ fn at_reference(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>, mut values: V
         value.line = line;
         value.origins = vec![start; value.sql.len()];
         value.positions = positions.clone();
+        source_positions::pin_unmapped(&mut value.positions, &value.sql, line);
     }
     values
 }
@@ -145,7 +146,7 @@ fn text(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>, sql: String, line: u3
     value.origins = source_positions::origins::expression(expr, visitor.source, &sql);
     value.positions = source_positions::for_expression(expr, visitor.source, expr.span().start as usize, line);
     if value.origins.len() != sql.len() { return None; }
-    value.sql = sql;
+    source_positions::pin_unmapped(&mut value.positions, &sql, line); value.sql = sql;
     Some(vec![value])
 }
 

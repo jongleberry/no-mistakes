@@ -1,5 +1,6 @@
 //! A callback that only pastes its item into fixed text.
 use super::super::{piece, resolve::plain_value, unwrap_ts_wrappers, Expression, Recovered};
+use crate::embedded::source_positions::pin_unmapped;
 use crate::embedded::walk::closed_values::domains::subsets::Local;
 use crate::embedded::walk::ScopeVisitor;
 use no_mistakes_ts_facts::ast::js_literal;
@@ -125,6 +126,7 @@ impl Paster {
             fragment.sql = value.to_owned();
             fragment.origins = vec![start; value.len()];
             fragment.positions = Vec::new();
+            pin_unmapped(&mut fragment.positions, value, fragment.line);
             fragment
         };
         let mut text = if values.is_empty() {

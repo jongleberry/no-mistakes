@@ -47,7 +47,7 @@ fn append_expr(
             true
         }
         Expression::TemplateLiteral(template) if template.expressions.is_empty() => {
-            super::template_positions(template, source, line, out, false);
+            super::template_positions(template, source, line, out, false, None);
             true
         }
         Expression::TemplateLiteral(_) => false,
@@ -62,6 +62,7 @@ fn append_expr(
                 line,
                 out,
                 tags::is_string_raw_tag_spelling(&tagged.tag),
+                None,
             );
             true
         }

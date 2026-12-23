@@ -461,3 +461,6 @@ fn conditional_export_trust_check_json_snapshot() {
     assert!(files("control").contains(&"kit/standard.mts"), "{reports}");
     assert!(!files("control").contains(&"kit/bun.mts"), "{reports}");
 }
+
+#[path = "cli_postgres_snapshot_expanded_line_positions.rs"]
+mod cli_postgres_snapshot_expanded_line_positions;

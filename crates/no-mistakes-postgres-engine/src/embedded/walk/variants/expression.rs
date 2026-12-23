@@ -154,12 +154,13 @@ fn literal(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>, line: u32) -> Opti
         || {
             (
                 line,
-                source_positions::for_rendered_expression(
+                source_positions::for_spliced_expression(
                     expr,
                     visitor.source,
                     expr.span().start as usize,
                     line,
                     Some(&sql),
+                    &visitor.literal_objects.expansions.borrow(),
                 ),
                 source_positions::origins::expression(expr, visitor.source, &sql),
                 Default::default(),

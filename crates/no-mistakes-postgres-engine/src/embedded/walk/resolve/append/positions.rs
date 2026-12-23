@@ -7,6 +7,7 @@ pub(in crate::embedded::walk) fn fragment(
     call: &CallExpression<'_>,
     visitor: &ScopeVisitor<'_>,
     offset: placeholders::Counts,
+    sql: &str,
 ) -> (u32, Vec<EmbeddedSqlSourcePosition>) {
     // apply_append has already verified that its first argument is static.
     let expression = call.arguments[0].as_expression().unwrap();
@@ -32,6 +33,7 @@ pub(in crate::embedded::walk) fn fragment(
         call.span.start as usize,
         line,
         offset.all as usize,
+        Some((&*visitor.literal_objects.expansions.borrow(), sql)),
     );
     (line, positions)
 }

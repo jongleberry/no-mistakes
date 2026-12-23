@@ -1,4 +1,4 @@
-use super::{for_expression, EmbeddedSqlSourcePosition};
+use super::{for_expression_with_offset, EmbeddedSqlSourcePosition, Expansions};
 use crate::embedded::{placeholders, unpublished_sql_text};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
@@ -10,7 +10,20 @@ pub(in crate::embedded) fn for_rendered_expression(
     line: u32,
     sql: Option<&str>,
 ) -> Vec<EmbeddedSqlSourcePosition> {
-    let mut positions = for_expression(expr, source, start, line);
+    for_spliced_expression(expr, source, start, line, sql, &Expansions::default())
+}
+
+/// `for_rendered_expression` for SQL whose holes `expansions` replaced.
+pub(in crate::embedded) fn for_spliced_expression(
+    expr: &Expression<'_>,
+    source: &str,
+    start: usize,
+    line: u32,
+    sql: Option<&str>,
+    expansions: &Expansions,
+) -> Vec<EmbeddedSqlSourcePosition> {
+    let spliced = sql.map(|sql| (expansions, sql));
+    let mut positions = for_expression_with_offset(expr, source, start, line, 0, spliced);
     let Some(sql) = sql.filter(|_| {
         matches!(
             unwrap_ts_wrappers(expr),

@@ -50,7 +50,7 @@ pub(crate) fn apply_append_to(
         .and_then(|binding| binding.sql)
         .map(|sql| count_placeholders(&sql))
         .unwrap_or_default();
-    let (fragment_line, fragment_positions) = positions::fragment(call, visitor, offset);
+    let (fragment_line, fragment_positions) = positions::fragment(call, visitor, offset, &arg);
     for scope in visitor.scopes.iter_mut().rev() {
         if let Some(binding) = scope.get_mut(name) {
             match (&binding.sql, binding.kind) {

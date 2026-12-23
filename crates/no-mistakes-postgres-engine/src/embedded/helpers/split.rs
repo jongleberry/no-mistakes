@@ -2,10 +2,11 @@
 //! physical source-line map of every piece exact.
 
 use crate::embedded::placeholders::publish_placeholders;
+use crate::embedded::source_positions::pinned;
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 use crate::embedded::EmbeddedSqlSourcePosition;
 use std::ops::Range;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// SQL line and column of byte `offset` once generated markers are published.
 pub fn coordinate(sql: &str, offset: usize) -> (u32, u32) {
@@ -134,6 +135,20 @@ fn piece(recovered: &RecoveredSql, range: &Range<usize>) -> RecoveredSql {
         sql,
         line,
         positions,
+    }
+}
+
+/// Where an imported string is reported. Its own lines belong to `origin`, so
+/// unless the true file and line are asked for, all of it reads from `line`,
+/// which inserts it.
+pub fn imported(sql: RecoveredSql, origin: &Path, line: u32, exact: bool) -> RecoveredSql {
+    if exact {
+        return with_origin_entry(sql).with_source_file(origin);
+    }
+    RecoveredSql {
+        positions: pinned(&sql.sql, line, None),
+        line,
+        ..sql
     }
 }
 

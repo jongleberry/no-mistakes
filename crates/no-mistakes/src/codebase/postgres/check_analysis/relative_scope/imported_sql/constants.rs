@@ -3,7 +3,7 @@
 use super::program::{Filled, Shared};
 use crate::codebase::dependencies::extract::ImportedBindingKind;
 use crate::codebase::postgres::embedded::helpers::{
-    split::with_origin_entry, ImportedRecordEscape, ImportedSite,
+    split::imported, ImportedRecordEscape, ImportedSite,
 };
 use crate::codebase::postgres::embedded::walk::resolve::functions::provenance::RecoveredSql;
 use crate::codebase::postgres::EmbeddedSqlOptions;
@@ -154,7 +154,7 @@ pub(super) fn const_record<R: FnMut(&str, &Path) -> Option<PathBuf>>(
         positions: Vec::new(),
         invocations: Default::default(),
     };
-    let sql = with_origin_entry(sql).with_source_file(&origin);
+    let sql = imported(sql, &origin, site.line, options.exact_constant_origins);
     Some(Filled {
         texts: vec![sql],
         contributes_sql: true,
@@ -186,12 +186,6 @@ pub(super) fn recovered<R: FnMut(&str, &Path) -> Option<PathBuf>>(
     if constant.fragment {
         return None;
     }
-    let sql = constant.sql.clone();
-    // Preserve legacy named-import locations for profiles without exact origin demand.
-    let sql = if site.member.is_some() || options.exact_constant_origins {
-        with_origin_entry(sql)
-    } else {
-        sql
-    };
-    Some(sql.with_source_file(&origin))
+    let exact = options.exact_constant_origins;
+    Some(imported(constant.sql.clone(), &origin, site.line, exact))
 }

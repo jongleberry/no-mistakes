@@ -1,0 +1,52 @@
+//! A finding stays on the line that inserts a constant's text, however many
+//! lines the text has. Each file holds one way of inserting it.
+
+use super::check_json_snapshot;
+use std::path::PathBuf;
+
+#[test]
+fn postgres_expanded_line_positions_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/expanded-line-positions");
+    let reports = check_json_snapshot::assert_saved_fixture_report(
+        "postgres_expanded_line_positions",
+        &[("cases", root.clone(), root.join("no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let mut found: Vec<_> = reports["cases"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| {
+            let file = finding["file"].as_str().unwrap();
+            (file, finding["line"].as_u64().unwrap())
+        })
+        .collect();
+    found.sort_unstable();
+    assert_eq!(
+        found,
+        [
+            ("src/after-hole.mts", 12),
+            ("src/changed-constant.mts", 12),
+            // The append, then the call whose SQL is not fully known.
+            ("src/conditional-append.mts", 20),
+            ("src/conditional-append.mts", 21),
+            ("src/conditional-hole.mts", 10),
+            // The constant's own declaration.
+            ("src/constants.mts", 5),
+            ("src/imported-tail.mts", 11),
+            ("src/join-separator.mts", 9),
+            ("src/literal-hole.mts", 5),
+            ("src/local-hole.mts", 10),
+            ("src/namespace-tail.mts", 6),
+            ("src/nested-constant.mts", 12),
+            ("src/object-member.mts", 9),
+            ("src/object-member.mts", 14),
+            ("src/two-holes.mts", 14),
+            ("src/unchanged.mts", 7),
+            ("src/unchanged.mts", 11),
+            ("src/unchanged.mts", 19),
+        ]
+    );
+}

@@ -367,6 +367,10 @@ Use `no-mistakes-disable-next-line postgres-no-offset` or
 at the executor call); use the file directive only for an intentionally
 offset-based reporting query.
 
+An `OFFSET` in a constant's text is reported on the line of the `${…}` hole that
+inserts it, so put the directive there. Text written after the hole keeps its own
+line.
+
 SQL recovered from an imported helper is reported in the helper's module at the
 helper's line. A directive in the helper's file suppresses it, and so does a
 directive in the calling file (file-level, on the executor call, or on the

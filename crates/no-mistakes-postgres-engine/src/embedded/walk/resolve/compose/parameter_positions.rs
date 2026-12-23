@@ -49,6 +49,7 @@ pub(in crate::embedded::walk::resolve) fn parameter_source_positions(
                     call,
                     visitor,
                     count_placeholders(&base),
+                    &text,
                 );
                 super::super::append::positions::append(
                     &mut positions,

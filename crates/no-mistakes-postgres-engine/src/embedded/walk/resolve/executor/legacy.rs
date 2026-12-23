@@ -99,12 +99,13 @@ pub(super) fn legacy_executor_call(
                         super::super::compose::parameter_source_positions(argument, visitor)
                     })
                     .unwrap_or_else(|| {
-                        super::super::super::super::source_positions::for_rendered_expression(
+                        super::super::super::super::source_positions::for_spliced_expression(
                             argument,
                             visitor.source,
                             call.span.start as usize,
                             line,
                             sql.as_deref(),
+                            &visitor.literal_objects.expansions.borrow(),
                         )
                     });
             if let Some(positions) = sql

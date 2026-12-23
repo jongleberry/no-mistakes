@@ -1,15 +1,20 @@
 use super::{placeholders, tags};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Expression, TemplateLiteral};
+use oxc_ast::ast::Expression;
 use oxc_span::GetSpan;
 use std::path::PathBuf;
 
 mod binds;
 mod compose;
-pub(in crate::embedded) use binds::for_rendered_expression;
+pub(in crate::embedded) use binds::{for_rendered_expression, for_spliced_expression};
 pub(in crate::embedded) mod origins;
 mod variants;
 pub(in crate::embedded) use variants::piece;
+mod pinned;
+pub(in crate::embedded) use pinned::{pin_unmapped, pinned, replace};
+mod template;
+use template::template_positions;
+pub(in crate::embedded) use template::Expansions;
 mod defaults;
 mod escapes;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
@@ -31,7 +36,7 @@ pub(super) fn for_expression(
     start: usize,
     line: u32,
 ) -> Vec<EmbeddedSqlSourcePosition> {
-    for_expression_with_offset(expr, source, start, line, 0)
+    for_expression_with_offset(expr, source, start, line, 0, None)
 }
 
 pub(super) fn for_expression_with_offset(
@@ -40,6 +45,7 @@ pub(super) fn for_expression_with_offset(
     start: usize,
     line: u32,
     placeholder_offset: usize,
+    spliced: Option<(&Expansions, &str)>,
 ) -> Vec<EmbeddedSqlSourcePosition> {
     let expr = unwrap_ts_wrappers(expr);
     let mut out = Positions {
@@ -59,7 +65,9 @@ pub(super) fn for_expression_with_offset(
             );
         }
         Expression::TemplateLiteral(template) => {
-            template_positions(template, source, line, &mut out, false);
+            let holes =
+                spliced.and_then(|(expansions, sql)| template::used_by(template, expansions, sql));
+            template_positions(template, source, line, &mut out, false, holes);
         }
         Expression::TaggedTemplateExpression(tagged) => {
             let line = line
@@ -70,6 +78,7 @@ pub(super) fn for_expression_with_offset(
                 line,
                 &mut out,
                 tags::is_string_raw_tag_spelling(&tagged.tag),
+                None,
             );
         }
         _ => {
@@ -77,34 +86,6 @@ pub(super) fn for_expression_with_offset(
         }
     }
     out.positions
-}
-
-fn template_positions(
-    template: &TemplateLiteral<'_>,
-    source: &str,
-    mut line: u32,
-    out: &mut Positions,
-    raw_mode: bool,
-) {
-    let mut end = template.span.start as usize;
-    for (index, quasi) in template.quasis.iter().enumerate() {
-        let start = quasi.span.start as usize;
-        if index > 0 {
-            let expression_start = template.expressions[index - 1].span().start as usize;
-            out.placeholder(index, line + newlines(&source[end..expression_start]));
-        }
-        line += newlines(&source[end..start]);
-        let raw = &source[start..quasi.span.end as usize];
-        let decoded = super::tags::quasi_text(quasi, raw_mode);
-        out.append(
-            raw,
-            &decoded,
-            line,
-            raw_mode || quasi.value.cooked.is_none(),
-        );
-        line += newlines(raw);
-        end = quasi.span.end as usize;
-    }
 }
 
 fn newlines(text: &str) -> u32 {

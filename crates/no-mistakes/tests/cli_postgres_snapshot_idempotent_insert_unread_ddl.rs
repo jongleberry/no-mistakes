@@ -9,6 +9,8 @@ fn postgres_idempotent_insert_unread_ddl_check_json_snapshot() {
         ("columns_kept_exclude", "unread-ddl", "unread-ddl-exclude"),
         ("columns_kept_project", "unread-ddl", "unread-ddl-project"),
         ("own_table", "unread-own-table", "unread-ddl"),
+        ("copies", "unread-ddl-copies", "unread-ddl"),
+        ("trigger", "unread-ddl-trigger", "unread-ddl-trigger"),
         any_table("split_partition", "unread-any-table-split-partition"),
         any_table("unknown_table", "unread-any-table-unknown-table"),
         any_table("all_in_tablespace", "unread-any-table-all-in-tablespace"),
@@ -33,4 +35,24 @@ fn any_table(
     config: &'static str,
 ) -> (&'static str, &'static str, &'static str) {
     (label, "unread-any-table", config)
+}
+
+/// Other catalog rules keep judging after a statement that changes nothing they read.
+#[test]
+fn postgres_column_naming_unread_ddl_check_json_snapshot() {
+    let cases = [
+        "columns-kept",
+        "sequence-renamed",
+        "sequence-renamed-catalog",
+        "sequence-moved",
+        "sequence-owned",
+        "sequence-unknown-action",
+        "type-moved",
+    ]
+    .map(|config| {
+        let rule = "postgres-column-naming";
+        let path = rules_path(rule, "configs", &format!("unread-{config}.yml"));
+        (config, rules_path(rule, "fixture", "unread-ddl"), path)
+    });
+    assert_saved_fixture("postgres_column_naming_unread_ddl", &cases);
 }

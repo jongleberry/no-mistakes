@@ -234,4 +234,10 @@ from unknown categories where they could be used as proof. For example, an
 opaque constraint drop cannot leave a stale unique index available as evidence
 that a query returns at most one row.
 
+A statement that only sets how a column is stored or sampled (`SET STATISTICS`,
+`SET STORAGE`, `SET COMPRESSION`, column options) or a sequence's counter, type
+or logging leaves every fact as it was, because replay records none of that.
+`ALTER SEQUENCE ... RENAME` and `SET SCHEMA` do not: a column default spells the
+sequence's name, so the recorded default would contradict a saved catalog.
+
 [PostgreSQL fact sources](../postgres-facts.md)

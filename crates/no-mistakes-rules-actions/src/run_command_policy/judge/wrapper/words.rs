@@ -13,6 +13,12 @@ pub(super) struct Words {
     pub(super) dynamic: Vec<bool>,
     /// What Bash passes on, when the grammar shows the whole word is literal.
     values: Vec<Option<String>>,
+    /// The leading assignments and then every word, lexed as the command
+    /// policies read them.
+    pub(super) lexed: Vec<Word>,
+    /// How many of `lexed` are leading assignments.
+    pub(super) prefix: usize,
+    pub(super) command_dynamic: bool,
 }
 
 impl Words {
@@ -21,8 +27,17 @@ impl Words {
             words: Vec::new(),
             dynamic: Vec::new(),
             values: Vec::new(),
+            lexed: Vec::new(),
+            prefix: 0,
+            command_dynamic: false,
         };
         let mut cursor = node.walk();
+        for child in node.named_children(&mut cursor) {
+            if child.kind() == "variable_assignment" {
+                out.lex(child, source, line_offset);
+                out.prefix += 1;
+            }
+        }
         let mut parts: Vec<Node<'_>> = node.child_by_field_name("name").into_iter().collect();
         parts.extend(node.children_by_field_name("argument", &mut cursor));
         parts.extend(redirected(node));
@@ -37,6 +52,16 @@ impl Words {
     }
 
     fn push(&mut self, node: Node<'_>, source: &str, line_offset: usize) {
+        let (mut word, dynamic) = self.lex(node, source, line_offset);
+        if dynamic {
+            word.text = source[node.byte_range()].to_string();
+        }
+        self.words.push(word);
+        self.dynamic.push(dynamic);
+        self.values.push(value::of(node, source));
+    }
+
+    fn lex(&mut self, node: Node<'_>, source: &str, line_offset: usize) -> (Word, bool) {
         let text = &source[node.byte_range()];
         let mut parsed = words::parse_with_quoted_variadics(text);
         let command = parsed.commands.drain(..).next();
@@ -54,13 +79,10 @@ impl Words {
         // `<(...)` is a path Bash only makes at run time.
         let dynamic = node.kind() == "process_substitution"
             || matcher::is_dynamic_word(&word, dynamic_command);
-        if dynamic {
-            word.text = text.to_string();
-        }
         word.line = node.start_position().row + 1 + line_offset;
-        self.words.push(word);
-        self.dynamic.push(dynamic);
-        self.values.push(value::of(node, source));
+        self.command_dynamic |= dynamic_command;
+        self.lexed.push(word.clone());
+        (word, dynamic)
     }
 
     pub(super) fn text(&self, index: usize) -> Option<&str> {

@@ -65,7 +65,7 @@ fn except_entries_match_across_a_redirect() {
     let compiled = compile_yaml(
         "requireWrapper: { command: timeout, except: [[sudo], [git, status], [cat], [bash]] }",
     );
-    let wrapper = compiled.require_wrapper.expect("requireWrapper");
+    let wrapper = compiled.require_wrapper.as_ref().expect("requireWrapper");
     for (script, expected) in [
         ("sudo >f x", 1),
         ("sudo >f", 0),
@@ -78,7 +78,7 @@ fn except_entries_match_across_a_redirect() {
         ("xargs bash -c 'if'", 2),
     ] {
         let mut hits = Vec::new();
-        scan(script, &wrapper, &mut hits);
+        scan(script, &compiled, wrapper, &Default::default(), &mut hits);
         assert_eq!(hits.len(), expected, "{script}: {hits:?}");
     }
 }
@@ -86,7 +86,7 @@ fn except_entries_match_across_a_redirect() {
 #[test]
 fn an_unparsed_script_leaves_its_shell_reported_and_a_lookup_is_quiet() {
     let compiled = compile_yaml("requireWrapper: { command: timeout }");
-    let wrapper = compiled.require_wrapper.expect("requireWrapper");
+    let wrapper = compiled.require_wrapper.as_ref().expect("requireWrapper");
     for (script, expected) in [
         ("bash -c 'if'", &["bash"][..]),
         ("timeout 5 a | xargs bash -c 'if'", &["bash"]),
@@ -96,7 +96,7 @@ fn an_unparsed_script_leaves_its_shell_reported_and_a_lookup_is_quiet() {
         ("command -p curl", &["curl"]),
     ] {
         let mut hits = Vec::new();
-        scan(script, &wrapper, &mut hits);
+        scan(script, &compiled, wrapper, &Default::default(), &mut hits);
         let reported: Vec<_> = hits
             .iter()
             .filter_map(|hit| match &hit.kind {

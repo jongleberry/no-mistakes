@@ -170,6 +170,16 @@ module specifiers or type positions. Filter with `--pattern` (whole value) or
 no-mistakes string-literals src/menu.tsx --pattern 'nav\..+' --format json
 ```
 
+## `sql-relations <file> [file...] --sql-tag MODULE#NAME`
+
+The relations named by the trusted SQL templates of the files, including
+fragments no executor runs. Check `unresolved` before treating a relation as
+absent. See [sql-relations](docs/cli/sql-relations.md).
+
+```bash
+no-mistakes sql-relations src/builders.ts --sql-tag '@example/db#sql' --format json
+```
+
 ## `static-call-properties <file> [file...]`
 
 The static value of named properties of the object passed to named constructors

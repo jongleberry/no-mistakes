@@ -1,0 +1,31 @@
+name: ci
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: read-by-both-passes
+        run: sudo tar -xf a.tar
+      - name: option-only-the-wrapper-pass-reads
+        run: sudo -g wheel tar -xf b.tar
+      - name: met
+        run: sudo -u root tar --verbose -xf c.tar
+      - name: unwrapped-and-wrapped-on-one-line
+        run: tar -tf d.tar; sudo tar -tf d.tar
+      - name: shell-read-by-both-passes
+        run: sudo bash -c 'tar -xf e.tar'
+      - name: nested-shell-read-by-both-passes
+        run: sudo bash -c "bash -c 'tar -xf f.tar'"
+      - name: in-a-trap-action
+        run: trap 'sudo tar -xf g.tar' EXIT
+      - name: in-a-dash-script
+        run: |
+          sudo dash -c 'sudo tar -xf h.tar'
+          dash -c 'sudo tar -xf i.tar'
+      - name: in-a-shell-with-o-options
+        run: bash -euo pipefail -c 'sudo tar -xf j.tar'
+      - name: met-where-only-the-wrapper-pass-reads
+        run: |
+          trap 'sudo tar --verbose -xf g.tar' EXIT
+          sudo dash -c 'sudo tar --verbose -xf h.tar'
+          sudo bash -euo pipefail -c 'sudo tar --verbose -xf j.tar'

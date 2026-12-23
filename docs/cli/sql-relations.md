@@ -1,0 +1,13 @@
+# `no-mistakes sql-relations`
+
+Code often builds SQL in one place and runs it in another: a helper returns a
+join, a condition or a whole statement, and the file that writes it never calls
+an executor. A rule about which code may name which table has to read those
+templates too. This query returns the relations named by every trusted SQL
+template in the given files, so a tool can decide which of them are allowed.
+
+A tag is trusted only as configured, because a local function named `sql` says
+nothing about SQL. Whatever cannot be read is reported with its file and line:
+a caller can ignore an extra row but cannot notice a missing one.
+
+[Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/sql-relations.md)

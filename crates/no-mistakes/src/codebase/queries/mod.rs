@@ -18,6 +18,7 @@ pub mod exports_of;
 pub mod importers;
 pub mod lang_refs;
 pub mod resolve_check;
+pub mod sql_relations;
 pub mod static_call_properties;
 pub mod string_literals;
 
@@ -34,5 +35,6 @@ pub use dead_exports::DeadExportsArgs;
 pub use exports_of::ExportsOfArgs;
 pub use importers::ImportersArgs;
 pub use resolve_check::ResolveCheckArgs;
+pub use sql_relations::SqlRelationsArgs;
 pub use static_call_properties::StaticCallPropertiesArgs;
 pub use string_literals::StringLiteralsArgs;

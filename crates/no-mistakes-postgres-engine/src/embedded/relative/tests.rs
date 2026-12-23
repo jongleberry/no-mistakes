@@ -74,6 +74,7 @@ fn facts(calls: Vec<EmbeddedSqlCall>, pending: PendingRelativeScope) -> Embedded
         record_unproven_spans: true,
         ratchet_unproven: None,
         explain_write_rollback: Vec::new(),
+        composed_builders: Vec::new(),
     }
 }
 

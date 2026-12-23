@@ -1,5 +1,6 @@
 use super::{unanalyzable, Hit, HitKind};
-use crate::download_integrity::words::{is_assignment, Word};
+use crate::download_integrity::words::{command_at, is_assignment, Command, Word};
+use crate::run_command_policy::matcher::is_dynamic_word;
 use crate::run_command_policy::options::{CompiledOptions, CompiledPolicy};
 use std::collections::BTreeSet;
 
@@ -148,12 +149,23 @@ fn push_unknown(
     ));
 }
 
-pub(super) fn shell_env_may_change(
-    name: &str,
-    words: &[Word],
-    at: usize,
-    compiled: &CompiledOptions,
-) -> bool {
+/// The first of `commands` after which the shell's environment may differ.
+/// Only `requireEnv` reads it, so nothing is looked at without one.
+pub(super) fn first_change(commands: &[Command], compiled: &CompiledOptions) -> Option<usize> {
+    let policies = &compiled.commands;
+    if policies.iter().all(|policy| policy.require_env.is_empty()) {
+        return None;
+    }
+    commands.iter().position(|command| {
+        command_at(&command.words).is_some_and(|(name, at)| {
+            // A name that cannot be read is not judged.
+            !is_dynamic_word(&command.words[at], command.dynamic)
+                && shell_env_may_change(&name, &command.words, at, compiled)
+        })
+    })
+}
+
+fn shell_env_may_change(name: &str, words: &[Word], at: usize, compiled: &CompiledOptions) -> bool {
     let args: Vec<&str> = words
         .iter()
         .skip(at + 1)

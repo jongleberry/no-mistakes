@@ -139,7 +139,7 @@ and `--skip group:<name>` selectors (see [`check`](../docs/cli/check.md#selectin
 | [`github-actions-max-inline-script-lines`](github-actions-max-inline-script-lines.md) | Keep workflow and composite-action scripts small enough to lint and test separately. |
 | [`github-actions-step-timeouts`](github-actions-step-timeouts.md)                 | Require bounded timeouts on executable workflow steps.                      |
 | [`github-actions-pinned-hash`](github-actions-pinned-hash.md)                 | Pin remote action refs to commit SHAs with version comments and optionally pin images to SHA-256 digests. |
-| [`github-actions-run-command-policy`](github-actions-run-command-policy.md)   | Enforce configured required and forbidden arguments on commands in `run` scripts. |
+| [`github-actions-run-command-policy`](github-actions-run-command-policy.md)   | Enforce required and forbidden arguments on commands in `run` scripts, and optionally `requireWrapper`. |
 | [`github-actions-workflow-script-paths`](github-actions-workflow-script-paths.md) | Require repository scripts invoked by path-filtered workflows to fall inside their `paths` filters. |
 | [`github-actions-script-expressions`](github-actions-script-expressions.md)   | Reject untrusted `${{ }}` expressions inside `run` and `actions/github-script` scripts. |
 | [`github-actions-secret-allowlist`](github-actions-secret-allowlist.md)         | Restrict `${{ secrets.* }}` references per workflow and `workflow#job`.        |

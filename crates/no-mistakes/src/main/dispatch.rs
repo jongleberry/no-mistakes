@@ -58,6 +58,9 @@ fn run_codebase_command(command: Command) -> Result<CommandDispatch> {
         Command::StringLiterals(args) => Ok(CommandDispatch::Handled(
             queries::string_literals::run(args)?,
         )),
+        Command::SqlRelations(args) => {
+            Ok(CommandDispatch::Handled(queries::sql_relations::run(args)?))
+        }
         Command::ResolveCheck(args) => {
             Ok(CommandDispatch::Handled(queries::resolve_check::run(args)?))
         }

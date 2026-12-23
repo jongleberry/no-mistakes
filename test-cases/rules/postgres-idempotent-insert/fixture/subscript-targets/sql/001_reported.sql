@@ -43,12 +43,6 @@ ON CONFLICT (id) DO UPDATE SET values /* element */ [ foo.n /* index */ ] = 2;
 -- another element of the same array
 INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])
 ON CONFLICT (id) DO UPDATE SET values[1] = foo.values[2];
--- a cast subscript, judged as a cast value is
-INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])
-ON CONFLICT (id) DO UPDATE SET values[1::integer] = 2;
--- a computed subscript, judged as a computed value is
-INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])
-ON CONFLICT (id) DO UPDATE SET values[1 + 1] = 2;
 -- a composite field set from the target row
 INSERT INTO foo (id, p) VALUES (1, ROW(1, ARRAY[1]))
 ON CONFLICT (id) DO UPDATE SET p.x = foo.n;

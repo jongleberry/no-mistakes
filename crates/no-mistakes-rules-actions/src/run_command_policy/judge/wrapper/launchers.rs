@@ -98,6 +98,23 @@ pub(super) fn launcher(name: &str) -> Option<Launcher> {
     })
 }
 
+/// GNU `timeout`, whose command follows its options and a duration. Only the
+/// configured wrapper is read this way.
+pub(super) fn timeout(name: &str) -> Option<Launcher> {
+    matches!(name, "timeout" | "gtimeout").then_some(Launcher {
+        flags: &[
+            "-f",
+            "-p",
+            "-v",
+            "--foreground",
+            "--preserve-status",
+            "--verbose",
+        ],
+        values: &["-k", "-s", "--kill-after", "--signal"],
+        assignments: false,
+    })
+}
+
 pub(super) enum Step {
     /// An option of the launcher that is this many words long.
     Option(usize),

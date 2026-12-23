@@ -243,6 +243,7 @@ There are a few trade-offs with this approach:
 | What does this module export/import? | `no-mistakes symbols <file> --include both --format json` |
 | Which packages do source files import directly? | `no-mistakes import-usages --root . --filter 'src/**' --format json` |
 | What string values do these files contain? | `no-mistakes string-literals src/menu.tsx --format json` |
+| Which tables does this SQL code name? | `no-mistakes sql-relations src/builders.ts --sql-tag '@example/db#sql'` |
 | Which values do these calls declare? | `no-mistakes static-call-properties src/settings.ts --callee Setting --property key` |
 | Which tests should run? | `no-mistakes tests plan <playwright\|vitest> --changed-file <file> --format json` |
 | Why was a test selected? | `no-mistakes tests why <test> --plan plan.json` |

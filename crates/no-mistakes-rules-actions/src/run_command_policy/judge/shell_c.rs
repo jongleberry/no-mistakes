@@ -1,5 +1,5 @@
 use super::{env::EnvState, scan_nested_body, unanalyzable, Hit};
-use crate::download_integrity::words::{Command, Word};
+use crate::download_integrity::words::Word;
 use crate::run_command_policy::{matcher, options::CompiledOptions};
 
 #[expect(
@@ -8,7 +8,8 @@ use crate::run_command_policy::{matcher, options::CompiledOptions};
 )]
 pub(super) fn try_scan_shell_c(
     name: &str,
-    command: &Command,
+    words: &[Word],
+    dynamic: bool,
     at: usize,
     line_offset: usize,
     depth: usize,
@@ -16,14 +17,11 @@ pub(super) fn try_scan_shell_c(
     env: &EnvState,
     hits: &mut Vec<Hit>,
 ) -> bool {
-    if !matches!(name, "bash" | "sh" | "zsh") {
-        return false;
-    }
-    let Some(operand) = shell_c_operand(&command.words, at + 1) else {
+    let Some(operand) = script_operand(name, words, at) else {
         return false;
     };
     let op_line = operand.line + line_offset;
-    if matcher::is_dynamic_word(operand, command.dynamic) {
+    if matcher::is_dynamic_word(operand, dynamic) {
         let detail = format!(
             "passes a dynamic script to `{name} -c`, which cannot be statically checked against configured command policies. Inline the literal command or run it directly."
         );
@@ -35,11 +33,19 @@ pub(super) fn try_scan_shell_c(
             "a literal shell script",
             depth,
             compiled,
-            &env.with_assignments(&command.words, at),
+            &env.with_assignments(words, at),
             hits,
         );
     }
     true
+}
+
+/// The `-c` script the command pass reads for the shell at `words[at]`.
+pub(super) fn script_operand<'a>(name: &str, words: &'a [Word], at: usize) -> Option<&'a Word> {
+    if !matches!(name, "bash" | "sh" | "zsh") {
+        return None;
+    }
+    shell_c_operand(words, at + 1)
 }
 
 fn shell_c_operand(words: &[Word], mut index: usize) -> Option<&Word> {

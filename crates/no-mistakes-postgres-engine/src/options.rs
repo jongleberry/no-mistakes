@@ -70,6 +70,10 @@ pub struct EmbeddedSqlOptions {
     pub track_share_lock_writes: bool,
     #[serde(skip)]
     pub track_runtime_loop_appends: bool,
+    /// Keep every builder an `.append` chain composed, executed or not.
+    #[doc(hidden)]
+    #[serde(skip)]
+    pub track_composed_builders: bool,
     #[serde(skip)]
     pub track_lookup_key_bindings: bool,
     #[serde(skip)]

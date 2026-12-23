@@ -13,6 +13,14 @@ pub(super) fn run<'a>(
     if !rules::rule_enabled(config, rules::POSTGRES_EXPLAIN_WRITE_ROLLBACK) {
         return Ok((Cow::Borrowed(config), AnalysisDiagnostics::default()));
     }
+    let mut remaining = config.clone();
+    super::super::handled::mark(&mut remaining, |id| {
+        id == rules::POSTGRES_EXPLAIN_WRITE_ROLLBACK
+    });
+    // With transaction factories the codebase rules run it, beside the graph.
+    if rules::postgres_explain_write_rollback::graph_plan(config).is_some() {
+        return Ok((Cow::Owned(remaining), AnalysisDiagnostics::default()));
+    }
     let diagnostics =
         no_mistakes::perf_trace::filesystem_rule(rules::POSTGRES_EXPLAIN_WRITE_ROLLBACK, || {
             rules::postgres_explain_write_rollback::diagnostics_with_files_sources_and_facts(
@@ -24,9 +32,5 @@ pub(super) fn run<'a>(
                 defer_suppression,
             )
         })?;
-    let mut remaining = config.clone();
-    super::super::handled::mark(&mut remaining, |id| {
-        id == rules::POSTGRES_EXPLAIN_WRITE_ROLLBACK
-    });
     Ok((Cow::Owned(remaining), diagnostics))
 }

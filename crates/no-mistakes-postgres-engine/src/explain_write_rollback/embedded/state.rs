@@ -115,6 +115,21 @@ impl ExitStates {
         }
     }
 
+    pub(super) fn for_each_state(&mut self, mut apply: impl FnMut(&mut FlowState)) {
+        for state in [
+            &mut self.normal,
+            &mut self.return_exit,
+            &mut self.throw_exit,
+        ]
+        .into_iter()
+        .flatten()
+        .chain(self.break_exits.values_mut())
+        .chain(self.continue_exits.values_mut())
+        {
+            apply(state);
+        }
+    }
+
     pub(super) fn add_labeled(
         map: &mut FxHashMap<Option<String>, FlowState>,
         label: Option<String>,

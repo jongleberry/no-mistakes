@@ -11,7 +11,13 @@ mod flow;
 mod flow_blocks;
 mod flow_control;
 mod flow_decls;
+mod handle_apply;
+mod handle_flow;
+mod handle_syntax;
+mod handle_uses;
+mod handles;
 mod helpers;
+mod program;
 pub mod sql;
 mod state;
 
@@ -19,6 +25,7 @@ use crate::embedded::EmbeddedSqlFileFacts;
 use crate::fx::FxHashMap;
 use oxc_ast::ast::Program;
 
+pub use handle_flow::FactoryHandleRollback;
 pub use sql::{analyze_sql, starts_with_explain, EmbeddedSqlExplainOutcome};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,6 +73,9 @@ pub struct EmbeddedExplainRollback {
     pub enclosing_helpers: Vec<EnclosingRollbackHelper>,
     /// Leading SQL prefix when `call.sql_text` is `None` (e.g. `"EXPLAIN " + dynSql`).
     pub dynamic_prefix: Option<String>,
+    /// Status under the assumption that the executor is a transaction factory's
+    /// handle. The rule uses it only when the factory is configured.
+    pub factory_handle: Option<FactoryHandleRollback>,
 }
 
 pub fn collect(
@@ -79,5 +89,7 @@ pub fn collect(
     if call_map.is_empty() {
         return Vec::new();
     }
-    flow::analyze_program(program, &call_map)
+    let mut results = flow::analyze_program(program, &call_map);
+    handle_flow::attach(program, &call_map, &mut results);
+    results
 }

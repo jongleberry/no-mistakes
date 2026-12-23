@@ -42,15 +42,24 @@ pub struct TransactionFactoryOption {
     pub pool_argument: Option<usize>,
     #[serde(default)]
     pub end_methods: Option<Vec<String>>,
+    /// Disposing the handle rolls its transaction back.
+    #[serde(default)]
+    pub rollback_on_dispose: bool,
+    /// The handle's property that holds the client the transaction runs on.
+    #[serde(default)]
+    pub client_property: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CompiledTransactionFactory {
     pub pool_argument: Option<usize>,
     pub end_methods: Vec<String>,
+    pub rollback_on_dispose: bool,
+    pub client_property: Option<String>,
 }
 
-pub(super) fn compile_transaction_factories(
+pub(crate) fn compile_transaction_factories(
+    rule_id: &str,
     entries: &[TransactionFactoryOption],
 ) -> Result<FxHashMap<(String, String), CompiledTransactionFactory>> {
     let mut map = FxHashMap::default();
@@ -58,24 +67,30 @@ pub(super) fn compile_transaction_factories(
         let module = entry.module.trim();
         let export = entry.export.trim();
         if module.is_empty() || export.is_empty() {
-            bail!("{RULE_ID}: options.transactionFactories needs a non-empty module and export");
+            bail!("{rule_id}: options.transactionFactories needs a non-empty module and export");
         }
-        let end_methods = normalize_end_methods(entry.end_methods.as_deref())?;
+        let end_methods = normalize_end_methods(rule_id, entry.end_methods.as_deref())?;
+        let client_property = entry.client_property.as_deref().map(str::trim);
+        if client_property == Some("") {
+            bail!("{rule_id}: options.transactionFactories clientProperty must be non-empty");
+        }
         let key = (normalize_module_key(module).to_owned(), export.to_owned());
         let compiled = CompiledTransactionFactory {
             pool_argument: entry.pool_argument,
             end_methods,
+            rollback_on_dispose: entry.rollback_on_dispose,
+            client_property: client_property.map(str::to_owned),
         };
         if map.insert(key, compiled).is_some() {
             bail!(
-                "{RULE_ID}: options.transactionFactories lists `{module}#{export}` more than once"
+                "{rule_id}: options.transactionFactories lists `{module}#{export}` more than once"
             );
         }
     }
     Ok(map)
 }
 
-pub fn normalize_end_methods(methods: Option<&[String]>) -> Result<Vec<String>> {
+pub fn normalize_end_methods(rule_id: &str, methods: Option<&[String]>) -> Result<Vec<String>> {
     let mut out: Vec<String> = match methods {
         Some(list) => {
             let mut parsed = Vec::with_capacity(list.len());
@@ -83,7 +98,7 @@ pub fn normalize_end_methods(methods: Option<&[String]>) -> Result<Vec<String>> 
                 let trimmed = item.trim();
                 if trimmed.is_empty() {
                     bail!(
-                        "{RULE_ID}: options.transactionFactories endMethods entries must be non-empty"
+                        "{rule_id}: options.transactionFactories endMethods entries must be non-empty"
                     );
                 }
                 parsed.push(trimmed.to_owned());

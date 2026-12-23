@@ -60,3 +60,30 @@ fn prepared_explain_write_rollback_embedded_check_matches_standalone() {
     assert_eq!(advisories.len(), 3);
     assert_eq!(aggregate["reports"][0]["result"], standalone);
 }
+
+#[test]
+fn prepared_explain_write_rollback_factory_check_matches_standalone() {
+    let root = repo_fixture(&[
+        "test-cases",
+        "rules",
+        "postgres-explain-write-rollback",
+        "fixture",
+        "factory",
+    ]);
+    let standalone = parse_json(
+        crate::check_json_impl(crate::options::test_json_arg(json!({
+            "root": root, "config": "query.yml"
+        })))
+        .unwrap(),
+    );
+    let aggregate = parse_json(
+        analyze_project_json_impl(crate::options::test_json_arg(json!({
+            "root": root, "config": "query.yml", "reports": [{ "type": "check" }]
+        })))
+        .unwrap(),
+    );
+    let findings = standalone["rules"].as_array().unwrap();
+    assert!(!findings.is_empty());
+    assert!(findings.iter().all(|f| f["file"] == "src/query/reported.ts"));
+    assert_eq!(aggregate["reports"][0]["result"], standalone);
+}

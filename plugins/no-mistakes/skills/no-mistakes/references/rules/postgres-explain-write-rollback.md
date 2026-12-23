@@ -28,6 +28,22 @@ The rule is disabled until configured. Provide at least one scope:
   imports and namespace member calls `ns.helper(...)`). Shadowed names and
   imports from other modules do not match.
 
+- `transactionFactories`: optional list of `{ module, export,
+  rollbackOnDispose?, clientProperty?, poolArgument?, endMethods? }` entries,
+  the same shape, validation and module resolution as in
+  [`postgres-held-client-imported-calls`](postgres-held-client-imported-calls.md),
+  so a shared YAML anchor serves both rules. The handle must also be an
+  executor: name the factory in `executorFactoryNames`, or cover its `.query()`
+  calls with `executorNames`.
+  - `rollbackOnDispose` (default `false`): leaving the scope of a `using` /
+    `await using` handle, or calling `handle[Symbol.asyncDispose]()` /
+    `handle[Symbol.dispose]()`, rolls back.
+  - `clientProperty`: the handle property holding its underlying client, such
+    as `client`. SQL through `handle.client.query(...)` or a `const` alias of
+    it then counts as SQL on the handle.
+  - `poolArgument` and `endMethods` are accepted and not used: only
+    `rollback()` rolls back here, and only `commit()` commits.
+
 `options.unanalyzable` (`report`, `advise`, or `ignore`; default `advise`)
 controls standalone scripts that cannot be parsed completely, `EXPLAIN` plans
 whose execution options cannot be statically evaluated, `RELEASE SAVEPOINT` or
@@ -48,6 +64,11 @@ rules:
         - module: "@acme/db/testing"
           export: withRolledBackTransaction
           callbackArgument: 0
+      transactionFactories:
+        - module: src/db.ts
+          export: beginTransaction
+          rollbackOnDispose: true
+          clientProperty: client
       unanalyzable: advise
 ```
 
@@ -99,6 +120,32 @@ EXPLAIN ANALYZE UPDATE sample_jobs SET status = 'ready' WHERE id = 42;
 // benchmarks/probe.ts
 await write("EXPLAIN ANALYZE DELETE FROM sample_jobs");
 ```
+
+## Transaction factory handles
+
+With a configured factory, a binding declared as
+`const`, `let`, `using` or `await using name = await factory(...)` is a handle
+already in a transaction. A write on it passes when every path, including a
+`throw` after it, ends in `rollback()`, `ROLLBACK` / `ABORT` SQL, or a
+configured disposal. A `const` handle with no `finally` is therefore reported
+when the write can throw.
+
+These keep the finding:
+
+- The handle or its client is passed on, returned, stored, spread, exported,
+  reassigned or captured by another function.
+- Any method other than `query`, `rollback`, `commit` or disposal is used,
+  including custom `endMethods` and `release()`.
+- SQL on the handle cannot be read or parsed.
+- The handle is bound any other way: `var`, assignment after declaration, a
+  `.catch(...)` or `?.()` factory call, a ternary or `??` initializer,
+  destructuring, or a parameter.
+- SQL runs through a property other than `clientProperty`.
+- The call can resolve to something other than the factory, or two entries
+  naming the same function disagree.
+
+Factory resolution needs the project graph, so it applies to `check` and not to
+library entrypoints that run filesystem rules alone.
 
 ## Fix
 

@@ -1,0 +1,6 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": { "@acme/db": ["src/db.ts"] }
+  }
+}

@@ -2,6 +2,7 @@
 use super::compile::RollbackHelperOption;
 use super::embedded_helpers::{rollback_decision, RollbackDecision};
 use super::RULE_ID;
+use crate::held_client::options::CompiledTransactionFactory;
 use no_mistakes_postgres_engine::explain_write_rollback::embedded::{
     analyze_sql, starts_with_explain, EmbeddedSqlExplainOutcome,
 };
@@ -65,6 +66,7 @@ pub fn evaluate_embedded(
     file: &str,
     embedded: &EmbeddedSqlFileFacts,
     rollback_helpers: &[RollbackHelperOption],
+    factory_at: &dyn Fn(u32) -> Option<CompiledTransactionFactory>,
     findings: &mut Vec<RuleFinding>,
     unanalyzable: &mut Vec<RuleFinding>,
 ) {
@@ -74,7 +76,10 @@ pub fn evaluate_embedded(
             .binary_search_by_key(&span, |item| item.call_span)
             .ok()
             .map(|idx| &embedded.explain_write_rollback[idx]);
-        let decision = rollback_decision(file, ctx, rollback_helpers);
+        let factory = ctx
+            .and_then(|ctx| ctx.factory_handle.as_ref())
+            .and_then(|handle| factory_at(handle.factory_offset));
+        let decision = rollback_decision(file, ctx, rollback_helpers, factory.as_ref());
         let line = call.line.max(1) as usize;
 
         if !call.variants.is_empty() {

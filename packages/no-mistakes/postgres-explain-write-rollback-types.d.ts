@@ -1,3 +1,4 @@
+import type { PostgresHeldClientImportedCallsTransactionFactory } from "./postgres-held-client-imported-calls-types";
 import type { Unanalyzable } from "./traversal-types";
 
 /** Helper whose inline callback runs inside a transaction that always rolls back. */
@@ -38,6 +39,8 @@ export interface PostgresExplainWriteRollbackOptions {
   trustedSqlTags?: { module: string; name: string }[];
   /** Imported helpers whose inline callback always rolls back its transaction. */
   rollbackHelpers?: PostgresExplainWriteRollbackHelper[];
+  /** Factories returning a transaction handle that can prove a rollback. */
+  transactionFactories?: PostgresHeldClientImportedCallsTransactionFactory[];
   /** Policy for unparseable scripts, unknown savepoints, dynamic read-only settings, or unreadable EXPLAIN SQL (default: "advise"). */
   unanalyzable?: Unanalyzable;
 }

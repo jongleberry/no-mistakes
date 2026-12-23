@@ -46,6 +46,7 @@ no-mistakes-ts-facts.workspace = true
 oxc_allocator = "0.163.0"
 oxc_ast = "0.163.0"
 oxc_ast_visit = "0.163.0"
+oxc_semantic = "0.163.0"
 oxc_span = "0.163.0"
 oxc_syntax = { version = "0.163.0", features = ["to_js_string"] }
 proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }

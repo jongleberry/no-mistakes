@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 mod native_sites;
 mod options;
-mod project;
+pub(super) mod project;
 mod project_bound;
 #[cfg(test)]
 mod project_bound_tests;

@@ -1,0 +1,7 @@
+rules:
+  - rule: postgres-explain-write-rollback
+    scope: repository
+    options:
+      importSpecifier: "@acme/db"
+      executorFactoryNames: [beginTransaction, beginHeld, beginUnlisted]
+      include: [src/issue/**]

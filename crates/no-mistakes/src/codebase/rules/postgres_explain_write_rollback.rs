@@ -1,71 +1,27 @@
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
-use crate::codebase::dependencies::extract::is_indexable;
+use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
+use super::postgres_held_client::project::project_graph;
 pub(crate) use no_mistakes_postgres_rules::explain_write_rollback::{
     validate_options, CompiledOptions, Options,
 };
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::{
-    collections::BTreeSet,
     path::{Path, PathBuf},
     sync::Arc,
 };
 
 pub use no_mistakes_postgres_rules::explain_write_rollback::RULE_ID;
 
-fn selected_sql_for_rule(
-    root: &Path,
-    config: &NoMistakesConfig,
-    rule: &RuleDef,
-    compiled: &CompiledOptions,
-    files: &[PathBuf],
-    sources: &SourceStore,
-) -> Result<Vec<PathBuf>> {
-    if compiled.sql_include.is_none() {
-        return Ok(Vec::new());
-    }
-    super::selected_rule_files_matching_with_sources(root, config, rule, files, sources, |path| {
-        path.extension().is_some_and(|ext| ext == "sql")
-            && compiled.matches_sql(&relative_slash_path(root, path))
-    })
-}
-
-fn selected_embedded_for_rule(
-    root: &Path,
-    config: &NoMistakesConfig,
-    rule: &RuleDef,
-    compiled: &CompiledOptions,
-    files: &[PathBuf],
-    sources: &SourceStore,
-) -> Result<Vec<PathBuf>> {
-    if !compiled.embedded.selects_executors() {
-        return Ok(Vec::new());
-    }
-    super::selected_rule_files_matching_with_sources(root, config, rule, files, sources, |path| {
-        is_indexable(path) && compiled.matches_embedded_path(&relative_slash_path(root, path))
-    })
-}
-
-#[doc(hidden)]
-pub fn required_files(
-    root: &Path,
-    config: &NoMistakesConfig,
-    files: &[PathBuf],
-    sources: &SourceStore,
-) -> Result<Arc<BTreeSet<PathBuf>>> {
-    let mut selected = BTreeSet::new();
-    for rule in config.rule_applications(RULE_ID) {
-        let options: Options = rule.try_rule_options()?;
-        let compiled = validate_options(&options)?;
-        selected.extend(selected_sql_for_rule(
-            root, config, rule, &compiled, files, sources,
-        )?);
-    }
-    Ok(Arc::new(selected))
-}
+mod factories;
+mod selection;
+pub(in crate::codebase::rules) use factories::diagnostics_with_graph;
+pub use factories::graph_plan;
+pub use selection::required_files;
+use selection::{selected_embedded_for_rule, selected_sql_for_rule};
 
 fn resolve_unanalyzable(config: &NoMistakesConfig, rule: &RuleDef) -> Result<Unanalyzable> {
     let explicit = rule.options.get("unanalyzable").is_some()
@@ -106,6 +62,18 @@ pub fn diagnostics_with_files_sources_and_facts(
     facts: Option<&CheckFactMap>,
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
+    diagnostics(root, config, files, sources, facts, None, defer_suppression)
+}
+
+fn diagnostics(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &Arc<SourceStore>,
+    facts: Option<&CheckFactMap>,
+    graph: Option<&DepGraph>,
+    defer_suppression: bool,
+) -> Result<AnalysisDiagnostics> {
     let local_facts = match facts {
         Some(_) => None,
         None => {
@@ -135,6 +103,7 @@ pub fn diagnostics_with_files_sources_and_facts(
         }
     };
     let facts = facts.or(local_facts.as_ref()).expect("prepared facts");
+    let projected = graph.map(|graph| project_graph(root, graph, facts));
     let mut diagnostics = AnalysisDiagnostics::default();
     for rule in config.rule_applications(RULE_ID) {
         let policy = resolve_unanalyzable(config, rule)?;
@@ -152,6 +121,7 @@ pub fn diagnostics_with_files_sources_and_facts(
                 &mut unanalyzable,
             );
         }
+        let factory_at = factories::lookup(projected.as_ref(), &compiled.transaction_factories);
         for path in selected_embedded_for_rule(root, config, rule, &compiled, files, sources)? {
             let file = relative_slash_path(root, &path);
             let embedded = facts.embedded_sql(&path, &compiled.embedded)?;
@@ -159,6 +129,7 @@ pub fn diagnostics_with_files_sources_and_facts(
                 &file,
                 embedded,
                 &compiled.rollback_helpers,
+                &|offset| factory_at(&path, offset),
                 &mut findings,
                 &mut unanalyzable,
             );

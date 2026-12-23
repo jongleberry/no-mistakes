@@ -119,6 +119,8 @@ fn factory_holds_resolve_pools_and_identify_client_calls() {
         export: e.to_owned(),
         pool_argument,
         end_methods: ends.map(|v| v.iter().map(|s| (*s).to_owned()).collect()),
+        rollback_on_dispose: false,
+        client_property: None,
     };
     let opts = compile_options(&Options {
         transaction_factories: vec![

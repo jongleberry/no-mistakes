@@ -1,11 +1,12 @@
 //! Statement-level control-flow and transaction rollback analyzer for JS/TS.
 use super::expr::eval_expr;
-use super::helpers::collect_imports;
+use super::handle_flow::HandleMode;
+pub(super) use super::program::{analyze_program, analyzer};
 pub(super) use super::state::{ExitStates, FlowState};
 use super::{EmbeddedExplainRollback, EnclosingRollbackHelper, RollbackStatus};
 use crate::embedded::EmbeddedSqlCall;
 use crate::fx::FxHashMap;
-use oxc_ast::ast::{BindingPattern, Program, Statement};
+use oxc_ast::ast::{BindingPattern, Statement};
 
 #[derive(Clone)]
 pub(super) enum ImportTarget {
@@ -37,6 +38,8 @@ pub(super) struct Analyzer<'a> {
     pub(super) results: FxHashMap<(u32, u32), EmbeddedExplainRollback>,
     pub(super) active_helper: Option<ActiveHelper>,
     pub(super) recorded_in_fn: FxHashMap<(u32, u32), RecordedCall>,
+    /// Set for the passes that treat awaited call results as transaction handles.
+    pub(super) handles: Option<HandleMode<'a>>,
 }
 
 impl<'a> Analyzer<'a> {
@@ -130,6 +133,9 @@ impl<'a> Analyzer<'a> {
                     callback_status: post_status,
                 });
             }
+            if let Some(mode) = self.handles.as_mut() {
+                mode.record(span, rec.exec, rec.in_transaction, post_status);
+            }
             self.results.insert(
                 span,
                 EmbeddedExplainRollback {
@@ -138,6 +144,7 @@ impl<'a> Analyzer<'a> {
                     post_status,
                     enclosing_helpers,
                     dynamic_prefix: rec.dynamic_prefix,
+                    factory_handle: None,
                 },
             );
         }
@@ -155,6 +162,7 @@ impl<'a> Analyzer<'a> {
             };
             exits = exits.join(self.eval_statement(stmt, cur));
         }
+        self.dispose_handles(stmts, &mut exits);
         exits
     }
 
@@ -171,27 +179,10 @@ impl<'a> Analyzer<'a> {
                 }
             }
             self.bind_pattern(&declarator.id);
+            if let Some(cur) = exits.normal.as_mut() {
+                self.bind_handle(declarator, cur);
+            }
         }
         exits
     }
-}
-
-pub(super) fn analyze_program(
-    program: &Program<'_>,
-    call_map: &FxHashMap<(u32, u32), &EmbeddedSqlCall>,
-) -> Vec<EmbeddedExplainRollback> {
-    let (imports, top_scope, next_id) = collect_imports(program);
-    let mut analyzer = Analyzer {
-        call_map,
-        imports,
-        scopes: vec![top_scope],
-        next_id,
-        results: FxHashMap::default(),
-        active_helper: None,
-        recorded_in_fn: FxHashMap::default(),
-    };
-    analyzer.analyze_body(&program.body, None);
-    let mut out: Vec<_> = analyzer.results.into_values().collect();
-    out.sort_by_key(|item| item.call_span);
-    out
 }

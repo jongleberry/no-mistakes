@@ -161,6 +161,7 @@ pub(crate) fn prepared_tsconfig_catalog(
 
 fn any_codebase_rule_enabled(config: &crate::config::v2::NoMistakesConfig) -> bool {
     super::cross_module::configured(config)
+        || super::postgres_explain_write_rollback::graph_plan(config).is_some()
         || rule_enabled(config, super::coverage_producer_assertion_owner::RULE_ID)
         || config.rule_configured(super::queue_no_enqueue_in_transaction::RULE_ID)
         || rule_enabled(config, TEST_NO_UNMOCKED_DYNAMIC_IMPORTS)

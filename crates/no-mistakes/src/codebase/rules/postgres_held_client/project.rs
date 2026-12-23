@@ -16,18 +16,18 @@ use no_mistakes_postgres_rules::held_client::model::{
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
-pub(super) struct ProjectedGraph {
-    pub(super) project: ProjectProjection,
+pub(in crate::codebase::rules) struct ProjectedGraph {
+    pub(in crate::codebase::rules) project: ProjectProjection,
     path_to_id: FxHashMap<PathBuf, FileId>,
 }
 
 impl ProjectedGraph {
-    pub(super) fn file_id(&self, path: &Path) -> Option<FileId> {
+    pub(in crate::codebase::rules) fn file_id(&self, path: &Path) -> Option<FileId> {
         self.path_to_id.get(path).copied()
     }
 }
 
-pub(super) fn project_graph(root: &Path, graph: &DepGraph, facts: &CheckFactMap) -> ProjectedGraph {
+pub(in crate::codebase::rules) fn project_graph(root: &Path, graph: &DepGraph, facts: &CheckFactMap) -> ProjectedGraph {
     let mut paths: Vec<PathBuf> = facts
         .graph_file_universe()
         .iter()

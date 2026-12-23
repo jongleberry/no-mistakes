@@ -17,6 +17,8 @@ const transactionFactoriesSchema = {
       module: { type: "string", minLength: 1 },
       export: { type: "string", minLength: 1 },
       endMethods: { type: "array", items: { type: "string", minLength: 1 } },
+      rollbackOnDispose: { type: "boolean" },
+      clientProperty: { type: "string", minLength: 1 },
       poolArgument: { type: "integer", minimum: 0 },
     },
   },

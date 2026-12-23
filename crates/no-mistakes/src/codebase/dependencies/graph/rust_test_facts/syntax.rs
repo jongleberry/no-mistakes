@@ -1,17 +1,23 @@
 mod generics;
 mod inline_modules;
 mod libtest;
+mod locals;
 use std::path::PathBuf;
 use syn::ext::IdentExt;
 use syn::visit::{self, Visit};
 mod imports;
 mod includes_fixtures;
 pub(super) mod macros;
+mod model;
 mod module_attributes;
+mod names;
 mod paths;
+mod singles;
 pub(super) use imports::Binding;
 pub(super) use includes_fixtures::IncludeDecl;
+pub(super) use model::{Block, Inline, Module, ScopedPath};
 use module_attributes::{cfg_test, module_path};
+pub(super) use names::{Decl, DeclKind, GlobUse, Visible};
 
 #[derive(Default)]
 pub(super) struct Parsed {
@@ -46,38 +52,11 @@ pub(super) struct Parsed {
     pub(super) blocks: Vec<Block>,
     test_module_depth: usize,
     generic_types: Vec<String>,
-}
-
-pub(super) struct Block {
-    pub(super) parent: Option<usize>,
-    pub(super) bindings: Vec<Binding>,
-    pub(super) type_names: Vec<(Vec<String>, String)>,
-}
-
-#[derive(Clone)]
-pub(super) struct ScopedPath {
-    pub(super) block: Option<usize>,
-    pub(super) scope: Vec<String>,
-    pub(super) segments: Vec<String>,
-    pub(super) absolute: bool,
-    pub(super) import: Option<bool>,
-}
-
-#[derive(Clone)]
-pub(super) struct Module {
-    pub(super) scope: Vec<String>,
-    pub(super) name: String,
-    pub(super) directory: PathBuf,
-    pub(super) source_relative: bool,
-    pub(super) path: Option<PathBuf>,
-    pub(super) test_only: bool,
-}
-
-pub(super) struct Inline {
-    pub(super) parent: Vec<String>,
-    pub(super) name: String,
-    pub(super) line: usize,
-    pub(super) paths: Vec<ScopedPath>,
+    pub(super) decls: Vec<Decl>,
+    pub(super) globs: Vec<GlobUse>,
+    pub(super) singles: Vec<ScopedPath>,
+    single_names: singles::SingleNames,
+    locals: Vec<String>,
 }
 
 pub(super) fn project(syntax: &syn::File) -> Parsed {
@@ -89,27 +68,16 @@ pub(super) fn project(syntax: &syn::File) -> Parsed {
     parsed.visit_file(syntax);
     libtest::record_names(&mut parsed, syntax);
     macros::check_shadowing(&mut parsed);
+    parsed.finish_names();
     parsed
 }
 
 impl<'ast> Visit<'ast> for Parsed {
     fn visit_item(&mut self, item: &'ast syn::Item) {
+        self.record_declaration(item);
         let enclosing = std::mem::take(&mut self.generic_types);
+        let locals = std::mem::take(&mut self.locals);
         self.add_generic_types(generics::item_generics(item));
-        let name = match item {
-            syn::Item::Struct(i) => Some(&i.ident),
-            syn::Item::Enum(i) => Some(&i.ident),
-            syn::Item::Union(i) => Some(&i.ident),
-            syn::Item::Trait(i) => Some(&i.ident),
-            syn::Item::Type(i) => Some(&i.ident),
-            _ => None,
-        };
-        if let Some(name) = name {
-            let types = self
-                .block
-                .map_or(&mut self.types, |i| &mut self.blocks[i].type_names);
-            types.push((self.scope.clone(), name.unraw().to_string()));
-        }
         if let syn::Item::Impl(item) = item {
             if let Some((path, _)) = &item.trait_ {
                 self.record_path(path, None);
@@ -117,6 +85,7 @@ impl<'ast> Visit<'ast> for Parsed {
         }
         visit::visit_item(self, item);
         self.generic_types = enclosing;
+        self.locals = locals;
     }
     fn visit_impl_item(&mut self, i: &'ast syn::ImplItem) {
         self.visit_associated_generics(generics::impl_generics(i), |p| {
@@ -166,7 +135,7 @@ impl<'ast> Visit<'ast> for Parsed {
             self.macro_defs.push(name.unraw().to_string());
         }
         includes_fixtures::record_item_macro(self, item);
-        self.record_path(&item.mac.path, None);
+        self.record_macro_call(&item.mac.path);
     }
     fn visit_expr_method_call(&mut self, c: &'ast syn::ExprMethodCall) {
         if !includes_fixtures::record_method_chain(self, c) {
@@ -182,11 +151,13 @@ impl<'ast> Visit<'ast> for Parsed {
     }
     fn visit_macro(&mut self, i: &'ast syn::Macro) {
         includes_fixtures::record_expr_macro(self, i);
-        self.record_path(&i.path, None);
+        self.record_macro_call(&i.path);
         macros::visit(self, i);
     }
     fn visit_expr_path(&mut self, e: &'ast syn::ExprPath) {
-        self.record_path(&e.path, e.qself.as_ref());
+        if !self.is_local(&e.path) {
+            self.record_path(&e.path, e.qself.as_ref());
+        }
         visit::visit_expr_path(self, e);
     }
     fn visit_trait_bound(&mut self, b: &'ast syn::TraitBound) {
@@ -196,5 +167,30 @@ impl<'ast> Visit<'ast> for Parsed {
     fn visit_type_path(&mut self, t: &'ast syn::TypePath) {
         self.record_path(&t.path, t.qself.as_ref());
         visit::visit_type_path(self, t);
+    }
+    fn visit_pat_ident(&mut self, p: &'ast syn::PatIdent) {
+        self.locals.push(p.ident.unraw().to_string());
+        visit::visit_pat_ident(self, p);
+    }
+    fn visit_local(&mut self, local: &'ast syn::Local) {
+        self.visit_let(local);
+    }
+    fn visit_expr_for_loop(&mut self, l: &'ast syn::ExprForLoop) {
+        self.visit_for(l);
+    }
+    fn visit_arm(&mut self, a: &'ast syn::Arm) {
+        self.with_locals(|p| visit::visit_arm(p, a));
+    }
+    fn visit_expr_closure(&mut self, c: &'ast syn::ExprClosure) {
+        self.with_locals(|p| visit::visit_expr_closure(p, c));
+    }
+    fn visit_expr_if(&mut self, i: &'ast syn::ExprIf) {
+        self.visit_if(i);
+    }
+    fn visit_expr_let(&mut self, l: &'ast syn::ExprLet) {
+        self.visit_condition(l);
+    }
+    fn visit_expr_while(&mut self, w: &'ast syn::ExprWhile) {
+        self.with_locals(|p| visit::visit_expr_while(p, w));
     }
 }

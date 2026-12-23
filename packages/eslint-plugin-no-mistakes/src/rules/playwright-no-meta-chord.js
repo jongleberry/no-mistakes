@@ -1,6 +1,6 @@
 "use strict";
 
-const { locatorParameter } = require("./test-parameter-types");
+const { locatorParameter, typedPage } = require("./test-parameter-types");
 const { registrationModules, registrationSchema } = require("./playwright-registration");
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
@@ -41,9 +41,10 @@ function keyArgument(call, context, fixtures, modules) {
     if (node.type === "Identifier") {
       const variable = variableFor(node, context);
       if (locatorParameter(variable, context, modules)) return "locator";
+      if (typedPage(variable, context, modules)) return "page";
       if (kinds.has(variable)) return kinds.get(variable);
       const alias = resolveAlias(node, context, new Set());
-      if (alias && unwrapExpression(alias.init)?.type !== "AwaitExpression") {
+      if (alias && (unwrapExpression(alias.init)?.type !== "AwaitExpression" || opens(alias))) {
         // Break cycles and avoid expanding shared conditional branches repeatedly.
         kinds.set(variable, undefined);
         const kind = aliasKind(alias);
@@ -57,9 +58,32 @@ function keyArgument(call, context, fixtures, modules) {
     if (receiver?.device === "keyboard") return "keyboard";
     return derivedKind(node);
   }
+  // What `await x.newContext()` or `await x.newPage()` opens on a known browser or context.
+  function openedKind(node, seen = new Set()) {
+    const call = unwrapExpression(node.argument);
+    if (call?.type !== "CallExpression" || call.optional) return undefined;
+    const callee = unwrapExpression(call.callee);
+    if (callee?.type !== "MemberExpression" || callee.optional) return undefined;
+    const method = navigationMemberName(callee, context);
+    const owner = ownerKind(callee.object, seen);
+    if (method === "newContext" && owner === "browser") return "context";
+    if (method === "newPage" && (owner === "browser" || owner === "context")) return "page";
+  }
+  function ownerKind(expression, seen) {
+    const node = unwrapExpression(expression);
+    if (node?.type === "AwaitExpression") return openedKind(node, seen);
+    const kind = valueOf(node, context, bindings)?.kind;
+    if (kind || node?.type !== "Identifier") return kind;
+    const alias = resolveAlias(node, context, seen);
+    return alias?.kind === "init" ? ownerKind(alias.init, seen) : undefined;
+  }
+  function opens(alias) {
+    return alias.kind === "init" && openedKind(unwrapExpression(alias.init)) === "page";
+  }
   // A conditional of two traced pages is not a value, so derive keyboards
   // and locators from it here. Only proven locators support further chaining.
   function derivedKind(node) {
+    if (node.type === "AwaitExpression") return openedKind(node) === "page" ? "page" : undefined;
     if (node.type === "MemberExpression" && !node.optional) {
       return navigationMemberName(node, context) === "keyboard" &&
         receiverKind(node.object) === "page"

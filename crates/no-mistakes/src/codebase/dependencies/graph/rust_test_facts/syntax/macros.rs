@@ -66,10 +66,12 @@ fn visit_arguments(visitor: &mut Parsed, invocation: &syn::Macro) -> bool {
             return false;
         };
         visit::visit_expr(visitor, &arguments.value);
-        visit::visit_pat(visitor, &arguments.pattern);
-        if let Some(guard) = &arguments.guard {
-            visit::visit_expr(visitor, guard);
-        }
+        visitor.with_locals(|visitor| {
+            visit::visit_pat(visitor, &arguments.pattern);
+            if let Some(guard) = &arguments.guard {
+                visit::visit_expr(visitor, guard);
+            }
+        });
         return true;
     }
     const EXPRESSIONS: &[&str] = &[

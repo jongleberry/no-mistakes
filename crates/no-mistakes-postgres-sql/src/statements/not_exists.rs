@@ -1,4 +1,3 @@
-use crate::idents::unwrap_expr;
 use sqlparser::ast::{BinaryOperator, Expr, Query, SetExpr, UnaryOperator};
 
 pub(super) fn query_is_guarded(query: &Query) -> bool {
@@ -10,7 +9,7 @@ fn set_expr_is_guarded(expr: &SetExpr) -> bool {
         SetExpr::Select(select) => select
             .selection
             .as_ref()
-            .is_some_and(has_conjunctive_not_exists),
+            .is_some_and(|selection| has_conjunctive_not_exists(selection, false)),
         SetExpr::Query(query) => query_is_guarded(query),
         SetExpr::SetOperation { left, right, .. } => {
             set_expr_is_guarded(left) && set_expr_is_guarded(right)
@@ -19,22 +18,30 @@ fn set_expr_is_guarded(expr: &SetExpr) -> bool {
     }
 }
 
-pub(super) fn has_conjunctive_not_exists(expr: &Expr) -> bool {
+/// Whether `expr` being true (false, when `negated`) requires a `NOT EXISTS` to
+/// hold. A NULL is neither, so `NOT` only swaps which of the two is asked.
+pub(super) fn has_conjunctive_not_exists(expr: &Expr, negated: bool) -> bool {
     match expr {
-        Expr::Nested(inner) => has_conjunctive_not_exists(inner),
+        Expr::Nested(inner) => has_conjunctive_not_exists(inner, negated),
         Expr::UnaryOp {
             op: UnaryOperator::Not,
             expr,
-        } => matches!(
-            unwrap_expr(expr.as_ref()),
-            Expr::Exists { negated: false, .. }
-        ),
-        Expr::Exists { negated: true, .. } => true,
-        Expr::BinaryOp {
-            left,
-            op: BinaryOperator::And,
-            right,
-        } => has_conjunctive_not_exists(left) || has_conjunctive_not_exists(right),
+        } => has_conjunctive_not_exists(expr, !negated),
+        Expr::Exists {
+            negated: not_exists,
+            ..
+        } => *not_exists != negated,
+        // A true AND, like a false OR, settles both of its sides.
+        Expr::BinaryOp { left, op, right }
+            if *op
+                == if negated {
+                    BinaryOperator::Or
+                } else {
+                    BinaryOperator::And
+                } =>
+        {
+            has_conjunctive_not_exists(left, negated) || has_conjunctive_not_exists(right, negated)
+        }
         _ => false,
     }
 }

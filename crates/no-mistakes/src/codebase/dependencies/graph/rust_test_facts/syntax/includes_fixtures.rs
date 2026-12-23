@@ -118,6 +118,7 @@ fn record_include(parsed: &mut Parsed, mac: &Macro) {
             scope: parsed.scope.clone(),
             path: std::path::PathBuf::from(rel),
             manifest_relative,
+            in_block: parsed.block.is_some(),
         });
     } else {
         parsed.opaque_include(mac);

@@ -23,6 +23,8 @@ module.exports = rule(
     messages: {
       fixedStringCatchReport:
         "This catch block calls '{{reporter}}' with only fixed strings and never uses the caught error. Pass, log, inspect, or rethrow the error instead.",
+      fixedStringReporterArguments:
+        "'{{reporter}}' gets only fixed strings in this catch block. Pass the caught error or its message to this call.",
       customMessage: "{{message}}",
     },
   },
@@ -32,6 +34,7 @@ module.exports = rule(
     const reporters = compileReporters(options.reporters);
     if (reporters.length === 0) return {};
     const suppressed = ruleSuppression(context, "no-fixed-string-catch-report");
+    const strict = options.checkReporterArguments === true;
     const fallback = typeof options.message === "string" ? options.message : "";
     const aliases = createAliasIndex(context);
     const reported = new WeakMap();
@@ -52,7 +55,7 @@ module.exports = rule(
       }
       context.report({
         node: callNode,
-        messageId: "fixedStringCatchReport",
+        messageId: strict ? "fixedStringReporterArguments" : "fixedStringCatchReport",
         data: { reporter: reporter.display },
       });
     }
@@ -62,7 +65,7 @@ module.exports = rule(
         aliases.record(node);
       },
       CatchClause(catchClause) {
-        if (catchUsesError(catchClause, context.sourceCode)) return;
+        if (!strict && catchUsesError(catchClause, context.sourceCode)) return;
         for (const callNode of collectCatchCalls(catchClause, context.sourceCode)) {
           const hit = resolveReportedCall(callNode, reporters, context, aliases);
           if (!hit || !hasOnlyFixedStringArgs(hit.args, context.sourceCode)) continue;

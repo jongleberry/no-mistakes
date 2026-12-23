@@ -1,0 +1,35 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": {
+    "correctness": "off"
+  },
+  "rules": {
+    "no-mistakes/restricted-api-usage": [
+      "error",
+      {
+        "includeTypeImports": true,
+        "reportComputedSpecifiers": true,
+        "targets": [
+          {
+            "source": "left-pad",
+            "importedNamePattern": ".*"
+          },
+          {
+            "sourcePattern": "/^(acorn(-.*)?|@pgsql\\/.*)$/",
+            "importedNamePattern": ".*",
+            "allImportDeclarations": true
+          },
+          {
+            "propertyNamePattern": "^LIMITER_",
+            "includeTypeMembers": true
+          }
+        ]
+      }
+    ]
+  }
+}

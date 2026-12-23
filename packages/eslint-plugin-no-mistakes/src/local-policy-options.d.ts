@@ -53,8 +53,17 @@ export interface ReactNoUsePromiseResolveOptions {
   unanalyzable?: "finding" | "ignore";
 }
 
-export interface RestrictedApiTarget {
-  source?: string;
+export type RestrictedApiTarget = RestrictedApiTargetFields &
+  (
+    | { source?: string; sourcePattern?: never }
+    | {
+        source?: never;
+        /** Glob or `/regex/` for the module specifier as written, in place of `source`. */
+        sourcePattern: string;
+      }
+  );
+
+export interface RestrictedApiTargetFields {
   importedNamePattern?: string;
   callNamePattern?: string;
   discardedResultOnly?: boolean;
@@ -65,15 +74,19 @@ export interface RestrictedApiTarget {
   constructNamePattern?: string;
   constructArgumentCount?: number;
   message?: string;
-  /** Report every static import and `export ... from` declaration from `source`. */
+  /** Also match `propertyNamePattern` against interface and type literal members. */
+  includeTypeMembers?: boolean;
+  /** Report every static import and `export ... from` declaration of the target's module. */
   allImportDeclarations?: boolean;
-  /** Also match subpaths of `source`, such as `pkg/sub` for `pkg`. */
+  /** Also match subpaths of the target's module, such as `pkg/sub` for `pkg`. */
   includeSubpaths?: boolean;
 }
 
 export interface RestrictedApiUsageOptions {
   includeTypeImports?: boolean;
-  targets: RestrictedApiTarget[];
+  /** Report `import()` and `require()` whose specifier this file does not fully spell. */
+  reportComputedSpecifiers?: boolean;
+  targets?: RestrictedApiTarget[];
 }
 
 export interface NextjsNoManualScriptTagsOptions {
@@ -92,6 +105,8 @@ export interface ServerRequireNullableFetchWrapperOptions {
   nullableReturnTypeNames?: string[];
   inferNullableFromTopLevelEntityPath?: boolean;
   topLevelEntityPathPatterns?: string[];
+  /** Globs or `/regex/` for the getter's first argument; template expressions read as `{}`. */
+  getterPathPatterns?: string[];
   unanalyzable?: "finding" | "ignore";
 }
 
@@ -160,6 +175,7 @@ export type CatchReporterSelector =
 export interface NoFixedStringCatchReportOptions {
   reporters?: CatchReporterSelector[];
   message?: string;
+  checkReporterArguments?: boolean;
   checkedPathPatterns?: string[];
   allowedPathPatterns?: string[];
 }

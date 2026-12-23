@@ -140,7 +140,9 @@ non-convergent `now()` / `gen_random_uuid()` rewrites.
 ## What it catches/requires
 
 Executed inserts must include `ON CONFLICT` or a top-level conjunctive
-`WHERE NOT EXISTS`. `NOT EXISTS` is a sequential-replay heuristic: under
+`WHERE NOT EXISTS`. Whether `NOT EXISTS` is conjunctive follows its effective
+polarity through `NOT`, parentheses, `AND`, and `OR`, so `NOT (true OR EXISTS
+(...))` is a guard and `NOT (false AND EXISTS (...))` is not. `NOT EXISTS` is a sequential-replay heuristic: under
 `READ COMMITTED`, concurrent statements can both pass the guard, so prefer
 `ON CONFLICT` with a unique arbiter when writers can overlap. `DO UPDATE` SET
 lists must be convergent; volatile functions may only follow a self-reference
@@ -160,6 +162,17 @@ datetime literals (`'now'`, `N'now'`, `U&'now'`), `DEFAULT`, `OVERRIDING USER VA
 omitted columns, `SELECT *`, SELECT column references, and sources without a
 column list still fail. Disjunctive `WHERE` and constant `SET` plus a matching
 `WHERE` still fail.
+
+A `SET` target that writes part of a column (a subscript, a slice, or a field of
+a composite) must also choose the same part on every replay. Each subscript and
+slice bound is judged as a value is, except that nothing read from the target
+row is stable: `values[values[1]] = 2` changes another element each time, while
+`values[1] = 2` and `values[EXCLUDED.position] = 2` do not. Assigning part of a
+column from the column itself is not a self-assignment.
+
+Declaring a function or procedure with a `BEGIN ATOMIC` body runs nothing, so
+its `INSERT`s are not replayed inserts, just as with a quoted body. A `LOCK
+TABLE` statement inside a `DO` block inserts nothing.
 
 Expression conflict targets also protect every column that the expression
 references. For example, `ON CONFLICT (lower(email)) DO UPDATE SET email = 'b'`
@@ -210,6 +223,11 @@ ON CONFLICT (id) DO UPDATE SET seen = now();
 
 Use `DO NOTHING`, `WHERE NOT EXISTS`, `SET col = EXCLUDED.col`, or
 `COALESCE(table.col, now())` so replay is an identity.
+
+For `col subscript ...` findings, address the element with a literal or an
+`EXCLUDED` column (`SET col[EXCLUDED.position] = EXCLUDED.value`) or assign the
+whole column. A `(a, col[1]) = (...)` list is judged column by column; a list
+without a subscript is judged as one value, so write `a = x, b = y` instead.
 
 ## Analysis
 

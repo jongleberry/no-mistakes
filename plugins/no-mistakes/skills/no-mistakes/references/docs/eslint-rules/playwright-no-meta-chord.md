@@ -33,8 +33,17 @@ conditional must use the same key position. A keyboard and a locator agree,
 while a page takes a selector first. A stable `const p = flag ? page : other`
 counts when both branches are traced pages, so `p.keyboard.press` and
 `p.locator(...).press` are checked. Mixed or unknown branches are skipped.
-It skips standalone keys, computed strings and receivers it cannot trace to
-a Playwright fixture or a parameter typed with a named Locator import from a registration package (aliases included). Platform-specific suites can keep native shortcuts.
+It skips standalone keys, computed strings and receivers it cannot trace to a Playwright fixture, a parameter typed with a named Locator import from a registration package (aliases included), or one of the pages below. Platform-specific suites can keep native shortcuts.
+
+Pages that are not fixtures count too:
+
+- A parameter or variable annotated with a named `Page` import from a
+  registration package (aliases included). A variable may be filled in later,
+  as with `let page: Page` set from a hook. As with `Locator`, a reassigned
+  parameter is skipped. Unions, arrays, destructured or defaulted parameters,
+  namespace-qualified types and local types called `Page` do not count.
+- An awaited `newPage()` on a browser or context the rule knows: a fixture, or
+  the awaited `newContext()` of a known browser.
 
 ## Related rules
 

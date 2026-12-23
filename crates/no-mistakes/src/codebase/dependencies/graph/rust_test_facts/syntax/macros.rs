@@ -1,3 +1,4 @@
+pub(in super::super) mod conditions;
 use super::Parsed;
 use syn::parse::{Parse, ParseStream, Parser};
 use syn::{visit, Expr, Pat, Token};
@@ -6,14 +7,15 @@ pub(super) fn visit(visitor: &mut Parsed, invocation: &syn::Macro) {
     // Only complete parses prove that every argument was visited. A path
     // reference to the macro itself says nothing about its expansion.
     if !visit_arguments(visitor, invocation) {
-        visitor.unjudgeable_test_macro = true;
+        visitor.opaque_macro(invocation);
     } else if let Some(name) = invocation.path.get_ident() {
         // A glob can shadow only an unqualified call in its lexical scope.
         if visitor.glob == super::imports::Glob::Unknown {
-            visitor.unjudgeable_test_macro = true;
-            visitor.unresolved_fixture_read = true;
+            visitor.opaque_macro(invocation);
+            visitor.unresolved_read(invocation);
         }
-        visitor.macro_names.insert(name.to_string());
+        let line = name.span().start().line;
+        visitor.macro_names.entry(name.to_string()).or_insert(line);
     }
 }
 
@@ -151,12 +153,15 @@ pub(super) fn check_shadowing(parsed: &mut Parsed) {
         .bindings
         .iter()
         .chain(parsed.blocks.iter().flat_map(|b| &b.bindings));
-    if bindings
+    let shadowed = bindings
         .map(|b| &b.name)
         .chain(&parsed.macro_defs)
-        .any(|name| parsed.macro_names.contains(name))
-    {
+        .filter_map(|name| parsed.macro_names.get(name).copied())
+        .min();
+    if let Some(line) = shadowed {
         parsed.unjudgeable_test_macro = true;
         parsed.unresolved_fixture_read = true;
+        let kind = conditions::Kind::UnjudgeableMacro;
+        parsed.why.note(kind, Some(line));
     }
 }

@@ -1,0 +1,15 @@
+---
+source: crates/no-mistakes/tests/cargo_uncertainty_reasons.rs
+expression: "selection(\"reader-scope\",\n&[\"--changed-file\", \"app/tests/a.rs\", \"--config\", \"dependent.yml\"],)"
+---
+{
+  "files": [
+    "app/tests/a.rs",
+    "app/tests/b.rs",
+    "client/tests/a.rs"
+  ],
+  "reasons": [
+    "`tool/src/lib.rs` has an unresolved fixture read at line 1",
+    "no configured Cargo package owns it, so the configured Cargo suite is selected"
+  ]
+}

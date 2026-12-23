@@ -150,7 +150,7 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
   ],
   "warnings": [],
   "fallback_triggered": true,
-  "fallback_reason": "`tests/render.rs` contains unjudgeable Cargo syntax",
+  "fallback_reason": "`tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 3",
   "execution_targets": [
     {
       "runner": "cargo",

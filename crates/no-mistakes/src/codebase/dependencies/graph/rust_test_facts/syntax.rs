@@ -7,7 +7,7 @@ use syn::ext::IdentExt;
 use syn::visit::{self, Visit};
 mod imports;
 mod includes_fixtures;
-mod macros;
+pub(super) mod macros;
 mod model;
 mod module_attributes;
 mod names;
@@ -28,6 +28,7 @@ pub(super) struct Parsed {
     pub(super) has_test_functions: bool,
     pub(super) has_macro_def: bool,
     pub(super) has_macro_export: bool,
+    pub(super) why: macros::conditions::Why,
     pub(super) unresolved_fixture_read: bool,
     pub(super) unjudgeable_include: bool,
     pub(super) unjudgeable_test_macro: bool,
@@ -40,7 +41,7 @@ pub(super) struct Parsed {
     pub(super) inline_modules: Vec<(Vec<String>, String)>,
     pub(super) types: Vec<(Vec<String>, String)>,
     pub(super) bindings: Vec<Binding>,
-    pub(super) macro_names: crate::fx::FxHashSet<String>,
+    pub(super) macro_names: crate::fx::FxHashMap<String, usize>,
     pub(super) macro_defs: Vec<String>,
     item_include: bool,
     scope: Vec<String>,

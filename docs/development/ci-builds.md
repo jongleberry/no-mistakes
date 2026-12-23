@@ -2018,8 +2018,8 @@ producer optimizes `syn` 3 and `proc-macro2` in the dev profile using
 [`ci-analysis-cli.toml`](../../.github/ci-analysis-cli.toml). Rust syntax
 collection for test correspondence and the live-repository scan uses those
 parsers. The CLI's workspace cache key includes the profile file so warm builds
-can reuse the optimized dependencies. AST analysis and Rust test planning
-consume the same CLI from this producer.
+can reuse the optimized dependencies. AST analysis consumes the CLI from this
+producer.
 The main branch quality job builds its own checkout CLI with the same profile
 so its repository check gets the same parser optimizations.
 The API consumer’s explicit CLI/addon names share the existing 110-second deadline across

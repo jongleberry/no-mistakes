@@ -1,0 +1,38 @@
+name: bad
+on: [pull_request, merge_group]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - name: parentheses
+        run: |
+          run_it() { echo ready; }
+          if [ "$GITHUB_EVENT_NAME" != "merge_group" ]; then
+            git diff "$BASE_SHA" HEAD
+          fi
+      - name: spaced-parentheses
+        run: |
+          run_it () { echo ready; }
+          if [ "$GITHUB_EVENT_NAME" != "merge_group" ]; then
+            git diff "$BASE_SHA" HEAD
+          fi
+      - name: keyword
+        run: |
+          function run_it { echo ready; }
+          if [ "$GITHUB_EVENT_NAME" != "merge_group" ]; then
+            git diff "$BASE_SHA" HEAD
+          fi
+      - name: keyword-parentheses
+        run: |
+          function run_it() { echo ready; }
+          if [ "$GITHUB_EVENT_NAME" != "merge_group" ]; then
+            git diff "$BASE_SHA" HEAD
+          fi
+      - name: subshell-body
+        run: |
+          run_it() (echo ready)
+          if [ "$GITHUB_EVENT_NAME" != "merge_group" ]; then
+            git diff "$BASE_SHA" HEAD
+          fi

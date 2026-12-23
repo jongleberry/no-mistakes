@@ -1,4 +1,4 @@
-use super::{env::EnvState, scan_nested_body, unanalyzable, Hit};
+use super::{env::EnvState, scan_nested_body, shell_options, unanalyzable, Hit};
 use crate::download_integrity::words::Word;
 use crate::run_command_policy::{matcher, options::CompiledOptions};
 
@@ -17,9 +17,10 @@ pub(super) fn try_scan_shell_c(
     env: &EnvState,
     hits: &mut Vec<Hit>,
 ) -> bool {
-    let Some(operand) = script_operand(name, words, at) else {
+    let Some(script) = shell_script(name, words, at) else {
         return false;
     };
+    let operand = script.operand;
     let op_line = operand.line + line_offset;
     if matcher::is_dynamic_word(operand, dynamic) {
         let detail = format!(
@@ -37,32 +38,33 @@ pub(super) fn try_scan_shell_c(
             hits,
         );
     }
-    true
+    !script.judge_shell
 }
 
 /// The `-c` script the command pass reads for the shell at `words[at]`.
 pub(super) fn script_operand<'a>(name: &str, words: &'a [Word], at: usize) -> Option<&'a Word> {
+    shell_script(name, words, at).map(|script| script.operand)
+}
+
+struct ShellScript<'a> {
+    operand: &'a Word,
+    /// The shell's own entry also judges its options.
+    judge_shell: bool,
+}
+
+/// The shell runs the first word after its options, when one of them holds `c`.
+fn shell_script<'a>(name: &str, words: &'a [Word], at: usize) -> Option<ShellScript<'a>> {
     if !matches!(name, "bash" | "sh" | "zsh") {
         return None;
     }
-    shell_c_operand(words, at + 1)
-}
-
-fn shell_c_operand(words: &[Word], mut index: usize) -> Option<&Word> {
-    while let Some(word) = words.get(index) {
-        let text = word.text.as_str();
-        if text == "-c" || text == "--command" {
-            return words.get(index + 1);
-        }
-        if let Some(cluster) = text.strip_prefix('-').filter(|body| !body.starts_with('-')) {
-            if let Some((_, after)) = cluster.split_once('c') {
-                return after.is_empty().then(|| words.get(index + 1)).flatten();
-            }
-        }
-        if !text.starts_with('-') {
-            return None;
-        }
-        index += 1 + usize::from(matches!(text, "-o" | "-O" | "--rcfile"));
-    }
-    None
+    let read = shell_options::read(name, at + 1, |index| {
+        words.get(index).map(|word| (word.text.as_str(), false))
+    });
+    let operand = words
+        .get(read.operand)
+        .filter(|_| read.command && !read.runs_nothing)?;
+    Some(ShellScript {
+        operand,
+        judge_shell: read.judge_shell,
+    })
 }

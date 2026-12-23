@@ -96,12 +96,14 @@ impl Run<'_, '_> {
 
     /// The command pass judged one command here: the one that starts the
     /// wrapper, or the wrapper itself. The finding under the wrapper replaces
-    /// whatever it found, so one command gives one finding.
+    /// what it found, so one command gives one finding. Its diagnostics stay.
     pub(super) fn replace(&self) {
         let read = self.script.context.read;
         if let Some((name, at)) = self.read_at(0).filter(|_| read) {
             let mut hits = Vec::new();
-            if !self.reads_script(&name, at - self.words.prefix) {
+            // `at` indexes `lexed`, and is inside the assignments for one the
+            // lexer does not know, such as `FOO+=x`.
+            if script_operand(&name, &self.words.lexed, at).is_none() {
                 self.judge_word(&name, at, &mut hits);
             }
             hits.retain(|hit| !is_diagnostic(hit));

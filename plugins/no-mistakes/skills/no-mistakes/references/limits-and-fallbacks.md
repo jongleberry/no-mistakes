@@ -99,7 +99,8 @@ treat an empty Rust `dependents` answer as complete, search for the method name
 with `rg`. The full list is in [Rust names](docs/graph-edges.md#rust-names).
 
 A shared name does not link a Rust or Go file to a package it cannot use: Rust
-needs the package in its Cargo dependency closure, Go needs an import. Two
+needs the package in its Cargo dependency closure, unless that closure cannot
+be proven, and Go needs an import. Two
 connected Rust crates can still be linked by a name that only repeats, such as
 a method. If an expected edge is missing, check that each Rust crate under
 `tests.rust.packages` has its `Cargo.toml` and lists the dependency. See

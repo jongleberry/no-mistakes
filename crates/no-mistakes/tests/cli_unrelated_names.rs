@@ -1,4 +1,5 @@
-//! A shared name alone must not link two Rust crates or two Go packages.
+//! A shared name alone must not link two Go packages, or two Rust crates that are
+//! proven not to depend on each other.
 use crate::common::{fixture, run, stdout};
 use std::path::Path;
 

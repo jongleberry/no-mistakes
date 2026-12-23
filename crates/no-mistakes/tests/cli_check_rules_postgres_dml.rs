@@ -408,3 +408,51 @@ fn postgres_idempotent_insert_empty_replay_check_json_snapshot() {
     cases.push(("suppressed-check-generated", suppressed, generated));
     super::check_json_snapshot::assert_saved_fixture("postgres_idempotent_insert_empty_replay", &cases);
 }
+
+const EMPTY_REPLAY_CASES: &str = "unmatched no-create other-schema temporary-table typescript-only project created \
+    selected-table no-setting saved-catalog no-statement check-off project-limit option-include option-exclude";
+
+/// `forms` are the `form-*` configs: one statement form or SQL origin each.
+fn assert_empty_replay(rule: &str, forms: &'static str) {
+    let root = super::check_json_snapshot::rules_path(rule, "empty-replay", "fixture");
+    let suppressed = super::check_json_snapshot::rules_path(rule, "empty-replay", "suppressed");
+    let mut cases: Vec<_> = EMPTY_REPLAY_CASES
+        .split_whitespace()
+        .map(|case| (case, root.clone(), root.join(format!("{case}.yml"))))
+        .collect();
+    cases.extend(forms.split_whitespace().map(|form| {
+        let config = root.join(format!("form-{form}.yml"));
+        (form, root.clone(), config)
+    }));
+    for case in ["with-options", "without-options"] {
+        let config = suppressed.join(format!("{case}.yml"));
+        cases.push((case, suppressed.clone(), config));
+    }
+    let name = format!("{}_empty_replay", rule.replace('-', "_"));
+    super::check_json_snapshot::assert_saved_fixture(&name, &cases);
+}
+
+#[test]
+fn postgres_bounded_statements_empty_replay_check_json_snapshot() {
+    assert_empty_replay("postgres-bounded-statements", "declared-bound delete quiet-relations update unreadable allowed-table allowed-other-table bounded-view unbounded-view");
+}
+
+#[test]
+fn postgres_explicit_columns_empty_replay_check_json_snapshot() {
+    assert_empty_replay("postgres-explicit-columns", "allowed-whole-row listed-relation qualified-star returning unreadable");
+}
+
+#[test]
+fn postgres_no_transformed_uuid_predicates_empty_replay_check_json_snapshot() {
+    assert_empty_replay("postgres-no-transformed-uuid-predicates", "low-bare low-literal unreadable");
+}
+
+#[test]
+fn postgres_required_predicates_empty_replay_check_json_snapshot() {
+    assert_empty_replay("postgres-required-predicates", "delete exempt-table update unreadable");
+}
+
+#[test]
+fn postgres_sql_shape_policy_empty_replay_check_json_snapshot() {
+    assert_empty_replay("postgres-sql-shape-policy", "count-boolean disjoint-or fragment table-free-shape upsert-overwrite vacuous-or unreadable");
+}

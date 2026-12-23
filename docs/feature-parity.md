@@ -947,7 +947,8 @@ Python package. Fixture dependencies resolve from the test's directory, so
 nested overrides also apply to inherited fixtures. Dynamic fixture lookup,
 plugin registration and automatically applied fixtures are outside this analysis.
 Python PostgreSQL checks recognize configured `psycopg` (`execute`) and
-`psycopg2` cursor (`execute` and `executemany`) executors.
+`psycopg2` cursor (`execute` and `executemany`) executors, including literal
+queries that pass bind arguments.
 
 Django settings, middleware, and model graphs are out of scope for the first
 cut unless they are needed to resolve a static import or route.

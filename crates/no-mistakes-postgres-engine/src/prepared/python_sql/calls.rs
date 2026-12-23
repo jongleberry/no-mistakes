@@ -1,9 +1,9 @@
 use super::super::literal_sql::LiteralSql;
 use super::names::{resolve, Binding, Scope};
-use super::{Driver, PythonSqlCall};
+use super::{markers, Driver, PythonSqlCall};
 use crate::{EmbeddedSqlCall, EmbeddedSqlKind};
 use no_mistakes_ts_analysis::text::line_number;
-use ruff_python_ast::{Expr, ExprCall, Keyword};
+use ruff_python_ast::{Expr, ExprCall};
 use ruff_text_size::Ranged;
 
 pub(super) fn executed_call(source: &str, call: &ExprCall, names: &Scope) -> Option<PythonSqlCall> {
@@ -18,9 +18,13 @@ pub(super) fn executed_call(source: &str, call: &ExprCall, names: &Scope) -> Opt
         (Binding::Cursor(Driver::Psycopg2), "execute" | "executemany") => Driver::Psycopg2,
         _ => return None,
     };
-    let literal = query_argument(call, callee)
-        .and_then(|query| literal(source, query))
-        .filter(|sql| callee != "executemany" || !sql.text.contains('%'));
+    let literal = query_argument(call, callee, driver).and_then(|(query, binds)| {
+        let mut sql = literal(source, query)?;
+        if binds {
+            markers::translate(&mut sql, driver)?;
+        }
+        Some(sql)
+    });
     let range = call.range();
     let (sql_text, sql_source_positions, kind) = match literal {
         Some(sql) => (Some(sql.text), sql.positions, EmbeddedSqlKind::Inline),
@@ -40,37 +44,41 @@ pub(super) fn executed_call(source: &str, call: &ExprCall, names: &Scope) -> Opt
     })
 }
 
-fn query_argument<'a>(call: &'a ExprCall, callee: &str) -> Option<&'a Expr> {
-    match (
-        callee,
-        call.arguments.args.as_slice(),
-        call.arguments.keywords.as_slice(),
-    ) {
-        ("execute", [sql], []) => Some(sql),
-        ("execute", [], [keyword]) if keyword_is(keyword, "query") => Some(&keyword.value),
-        ("executemany", [sql, vars_list], []) if !matches!(vars_list, Expr::Starred(_)) => {
-            Some(sql)
-        }
-        ("executemany", [sql], [keyword]) if keyword_is(keyword, "vars_list") => Some(sql),
-        ("executemany", [], [first, second])
-            if keyword_is(first, "query") && keyword_is(second, "vars_list") =>
-        {
-            Some(&first.value)
-        }
-        ("executemany", [], [first, second])
-            if keyword_is(first, "vars_list") && keyword_is(second, "query") =>
-        {
-            Some(&second.value)
-        }
-        _ => None,
+/// The SQL argument, and whether the driver is given bind arguments with it.
+/// `None` for a call shape that does not say which argument is which.
+fn query_argument<'a>(
+    call: &'a ExprCall,
+    callee: &str,
+    driver: Driver,
+) -> Option<(&'a Expr, bool)> {
+    let many = callee == "executemany";
+    let binds_name = match driver {
+        _ if many => "vars_list",
+        Driver::Psycopg => "params",
+        Driver::Psycopg2 => "vars",
+    };
+    let positional = &call.arguments.args;
+    if positional.len() > 2 || positional.iter().any(Expr::is_starred_expr) {
+        return None;
     }
-}
-
-fn keyword_is(keyword: &Keyword, expected: &str) -> bool {
-    keyword
-        .arg
-        .as_ref()
-        .is_some_and(|name| name.as_str() == expected)
+    let mut query = positional.first();
+    let mut binds = positional.get(1);
+    for keyword in &call.arguments.keywords {
+        // `**kwargs` has no name.
+        match keyword.arg.as_ref()?.as_str() {
+            "query" if query.is_none() => query = Some(&keyword.value),
+            name if name == binds_name && binds.is_none() => binds = Some(&keyword.value),
+            "prepare" | "binary" if driver == Driver::Psycopg => {}
+            _ => return None,
+        }
+    }
+    let binds = match binds {
+        // `executemany` cannot be called without them.
+        None if many => return None,
+        _ if many => true,
+        binds => binds.is_some_and(|binds| !binds.is_none_literal_expr()),
+    };
+    Some((query?, binds))
 }
 
 fn literal(source: &str, query: &Expr) -> Option<LiteralSql> {

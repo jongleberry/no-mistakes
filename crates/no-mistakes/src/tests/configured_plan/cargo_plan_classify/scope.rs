@@ -45,13 +45,53 @@ impl CargoTriggerContext<'_> {
         why.unwrap_or_else(|| "contains unjudgeable Cargo syntax".to_string())
     }
 
-    /// The package and whole-suite reasons for a file Cargo cannot judge.
-    pub(super) fn unjudgeable(&self, path: &Path, rel: &str) -> (String, String, bool) {
-        let reason = format!("`{rel}` {}", self.why(path));
-        let unowned = format!(
-            "{reason}; no configured Cargo package owns it, so the configured Cargo suite is selected"
+    /// What Cargo cannot judge about a file.
+    pub(super) fn unjudgeable(&self, path: &Path, rel: &str) -> String {
+        format!("`{rel}` {}", self.why(path))
+    }
+
+    pub(super) fn untraced_fixture(&self, rel: &str) -> bool {
+        rel.split('/')
+            .any(|segment| matches!(segment, "test-cases" | "fixtures"))
+            && !self.traced.contains(rel)
+    }
+
+    /// Bounds an uncertain file of an unlisted crate by the crates that depend
+    /// on it, since only those can run its code. Returns the reason when they
+    /// do not bound it, so the whole suite is selected.
+    pub(super) fn unlisted_trigger(
+        &self,
+        path: &Path,
+        rel: &str,
+        triggers: &mut BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
+    ) -> Option<String> {
+        const SUITE: &str = "so the configured Cargo suite is selected";
+        let graph = &self.facts.workspace_deps;
+        let reason = self.unjudgeable(path, rel);
+        let owner = self.facts.owner(path);
+        let Some((dir, package)) = owner.and_then(|dir| graph.packages.get_key_value(dir)) else {
+            return Some(format!("{reason}; {SUITE}"));
+        };
+        let reason = format!(
+            "{reason}; crate `{}`, which is not in `tests.rust.packages`, owns it",
+            package.name
         );
-        (reason, unowned, false)
+        // An override can add a dependent that the graph has no edge for.
+        let unbounded = if graph.dependency_overrides {
+            Some("a dependency override can hide its dependents")
+        } else {
+            self.untraced_fixture(rel)
+                .then_some("a test of any crate can read a fixture")
+        };
+        if let Some(unbounded) = unbounded {
+            return Some(format!("{reason}, and {unbounded}, {SUITE}"));
+        }
+        let dependents = graph.transitive_dependents(dir);
+        let listed = &self.view.configured_packages;
+        if dependents.iter().any(|dep| listed.contains(dep)) {
+            record_pkg_trigger(triggers, dir.clone(), reason, dependents);
+        }
+        None
     }
 
     /// An uncertain file that several packages compile counts for each of them.

@@ -32,11 +32,31 @@ fn a_widened_plan_names_the_condition_and_line() {
     }
 }
 
+// `tool` is not listed. `client` depends on it and `app` does not, so only
+// `client` is added, and nothing when no listed package depends on it.
 #[test]
-fn an_unowned_reader_names_its_line_and_why_the_suite_is_selected() {
+fn an_unlisted_crates_reader_counts_for_its_listed_dependents() {
+    for (key, changed, config) in [
+        ("uncertain", "app/tests/a.rs", "dependent.yml"),
+        ("changed", "tool/src/lib.rs", "dependent.yml"),
+        ("no-dependent", "tool/src/lib.rs", ".no-mistakes.yml"),
+    ] {
+        insta::assert_snapshot!(
+            format!("unlisted-{key}"),
+            selection(
+                "reader-scope",
+                &["--changed-file", changed, "--config", config]
+            )
+        );
+    }
+}
+
+// A test of any package can read a fixture, so dependents do not bound it.
+#[test]
+fn an_unlisted_crates_fixture_keeps_the_whole_suite() {
     insta::assert_snapshot!(selection(
-        "reader-scope",
-        &["--changed-file", "app/tests/a.rs", "--config", "dependent.yml"],
+        "unlisted-fixture-reader",
+        &["--changed-file", "tool/fixtures/read.rs"],
     ));
 }
 

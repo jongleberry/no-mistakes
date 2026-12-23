@@ -45,6 +45,19 @@ impl CargoTriggerContext<'_> {
         why.unwrap_or_else(|| "contains unjudgeable Cargo syntax".to_string())
     }
 
+    /// The package and whole-suite reasons for a Rust file with no proven test.
+    pub(super) fn untraced(&self, path: &Path, rel: &str) -> (String, String) {
+        let global = format!("`{rel}` did not trace to a configured Cargo package");
+        let reason = if self.binary.contains(rel) {
+            "is used by a binary, and no integration test of its package was traced"
+        } else if !self.facts.source_with_tests(path) {
+            "did not trace to any specific Cargo test"
+        } else {
+            "did not trace to a Cargo test outside its own inline tests"
+        };
+        (format!("`{rel}` {reason}"), global)
+    }
+
     /// The package and whole-suite reasons for a file Cargo cannot judge.
     pub(super) fn unjudgeable(&self, path: &Path, rel: &str) -> (String, String, bool) {
         let reason = format!("`{rel}` {}", self.why(path));

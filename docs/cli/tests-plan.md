@@ -123,6 +123,12 @@ modules, merging module filters per target command and failing closed to
 unfiltered crate or workspace runs whenever static soundness breaks (macros,
 build scripts, manifests, unparseable files, or unmatched fixtures).
 
+A source file's own inline tests say nothing about the tests of its users, so
+they never justify narrowing alone. Integration tests that run a binary name no
+source file, so a file the binary uses needs a traced integration test. A
+re-export decides which item a name means, so changing it affects the tests that
+use that name.
+
 An unchanged file that Cargo cannot judge statically still widens a plan, because
 a file read is not limited by Cargo dependencies. The plan names that file, the
 condition and, where one place is at fault, the line, so the cause of a wide

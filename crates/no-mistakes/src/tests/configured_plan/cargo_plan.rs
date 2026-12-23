@@ -47,7 +47,14 @@ pub(super) fn cargo_fallback_selection(
         dependencies,
     } = inputs;
     let facts = graph.rust_test_facts();
-    let traced = collect_traced_changed_files(root, view, selected_map, dependencies, facts, graph);
+    let traced = collect_traced_changed_files(
+        root,
+        view,
+        selected_map,
+        dependencies,
+        (facts, graph),
+        changed_files.iter().chain(deleted_files),
+    );
     let mut global = Vec::new();
     let mut pkg_triggers: BTreeMap<PathBuf, (String, Vec<PathBuf>)> = BTreeMap::new();
 
@@ -59,7 +66,8 @@ pub(super) fn cargo_fallback_selection(
         root,
         facts,
         view,
-        traced: &traced,
+        traced: &traced.files,
+        binary: &traced.binary,
     };
     // Every opaque reader is independent of exact traces in other tests.
     let changes = changed_files.iter().chain(deleted_files);

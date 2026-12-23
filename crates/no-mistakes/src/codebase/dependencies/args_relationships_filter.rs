@@ -144,6 +144,7 @@ fn standard_relationship_edges() -> std::collections::HashSet<EdgeKind> {
         EdgeKind::GoImplements,
         EdgeKind::RustUse,
         EdgeKind::RustMod,
+        EdgeKind::RustReexport,
         EdgeKind::RustPackage,
         EdgeKind::RubyRequire,
         EdgeKind::RubyReference,

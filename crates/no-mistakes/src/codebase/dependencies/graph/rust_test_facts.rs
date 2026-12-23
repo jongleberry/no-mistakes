@@ -15,6 +15,7 @@ mod ordinary_workspace;
 mod owners;
 mod resolution;
 mod syntax;
+mod test_files;
 pub(crate) use ordinary::{ordinary_links, resolve_names, target_files};
 pub(crate) use ordinary::{ExternalPaths, RustProjection};
 pub(crate) use ordinary_workspace::{ordinary_workspace, OrdinaryWorkspace};
@@ -34,6 +35,7 @@ pub struct RustTestFacts {
     explicit_tests: PathSet,
     test_only_modules: PathSet,
     test_helpers: PathSet,
+    files_with_tests: PathSet,
     inline: FxHashMap<PathBuf, Vec<InlineTest>>,
     pub failed: PathSet,
     pub failed_manifests: PathSet,
@@ -69,12 +71,6 @@ impl RustTestFacts {
     }
     pub(crate) fn explicit_test_helper(&self, path: &Path) -> bool {
         self.test_helpers.contains(path)
-    }
-    pub(crate) fn inline(&self, path: &Path) -> &[InlineTest] {
-        self.inline.get(path).map_or(&[], Vec::as_slice)
-    }
-    pub(crate) fn include_parents(&self, path: &Path) -> &[PathBuf] {
-        self.include_parents.get(path).map_or(&[], Vec::as_slice)
     }
 }
 
@@ -136,6 +132,9 @@ pub(super) fn collect(
         crate_names: &crate_names,
         dep_aliases: &dep_aliases,
         plan_mode,
+        through: Default::default(),
+        targets: Default::default(),
+        searched: Default::default(),
     };
     for (file, _, parsed) in &parsed {
         let Some(parsed) = parsed else {
@@ -144,6 +143,10 @@ pub(super) fn collect(
         };
         if modules.test_module(file, parsed) {
             facts.test_only_modules.insert((*file).clone());
+        }
+        let has_tests = parsed.has_test_functions || !parsed.inline.is_empty();
+        if has_tests && parsed.has_product_code {
+            facts.files_with_tests.insert((*file).clone());
         }
         if !parsed.inline.is_empty() {
             facts.inline.insert(
@@ -168,14 +171,9 @@ pub(super) fn collect(
             .iter()
             .chain(parsed.inline.iter().flat_map(|t| &t.paths))
         {
-            if let Some(target) = resolver.resolve(path, file) {
-                if file.as_path() != target.file {
-                    edges.push((
-                        NodeId::file_in(interner, file),
-                        NodeId::file_in(interner, target.file),
-                        EdgeKind::RustUse,
-                    ));
-                }
+            for (used, kind) in resolver.uses(path, file) {
+                let user = NodeId::file_in(interner, file);
+                edges.push((user, NodeId::file_in(interner, used), kind));
             }
         }
     }

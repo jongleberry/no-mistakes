@@ -5,15 +5,22 @@ use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
 use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
 use std::collections::{BTreeMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
+mod proof;
 
-pub(super) fn collect_traced_changed_files(
+pub(super) struct Traced {
+    pub(super) files: HashSet<String>,
+    /// Changed files that a binary uses while no integration test was traced.
+    pub(super) binary: HashSet<String>,
+}
+
+pub(super) fn collect_traced_changed_files<'a>(
     root: &Path,
     view: &CargoPlanView,
     selected_map: &mut BTreeMap<PathBuf, SelectedTest>,
     dependencies: Vec<SelectedTest>,
-    facts: &RustTestFacts,
-    graph: &DepGraph,
-) -> HashSet<String> {
+    (facts, graph): (&RustTestFacts, &DepGraph),
+    changed: impl Iterator<Item = &'a PathBuf>,
+) -> Traced {
     let mut traced = HashSet::new();
     let possible = &facts.computed_fixture_readers;
     let resolve = |file: &String| crate::config::resolve(root, Path::new(file));
@@ -54,7 +61,7 @@ pub(super) fn collect_traced_changed_files(
                 {
                     continue;
                 }
-            } else {
+            } else if proves(facts, &path, &resolve(&reason.changed_file)) {
                 traced.insert(reason.changed_file.clone());
             }
             if let Some(test) = selected_map.get_mut(&path) {
@@ -66,8 +73,13 @@ pub(super) fn collect_traced_changed_files(
     }
     traced.extend(view.disabled_changes.iter().cloned());
     let tests = &view.candidate_test_set;
-    traced.extend(tests.iter().map(|p| relative_path(root, p)));
-    for (test_path, test) in selected_map {
+    traced.extend(
+        tests
+            .iter()
+            .filter(|p| !facts.source_with_tests(p))
+            .map(|p| relative_path(root, p)),
+    );
+    for (test_path, test) in selected_map.iter() {
         for reason in &test.reasons {
             if let Some(readers) = possible.get(&resolve(&reason.changed_file)) {
                 let reader = reason.path.get(1).map(resolve);
@@ -85,10 +97,40 @@ pub(super) fn collect_traced_changed_files(
                     continue;
                 }
             }
-            traced.insert(reason.changed_file.clone());
+            if proves(facts, test_path, &resolve(&reason.changed_file)) {
+                traced.insert(reason.changed_file.clone());
+            }
         }
     }
-    traced
+    let mut binary = HashSet::new();
+    for file in changed {
+        let rel = relative_path(root, file);
+        if file.extension().is_none_or(|ext| ext != "rs")
+            || facts.is_test_file(file)
+            || view.disabled_changes.contains(&rel)
+            || !traced.contains(&rel)
+        {
+            continue;
+        }
+        let reached: Vec<_> = selected_map
+            .iter()
+            .filter(|(_, test)| test.reasons.iter().any(|r| r.changed_file == rel))
+            .map(|(path, _)| path.clone())
+            .collect();
+        if proof::run_through_binary(facts, graph, file, &reached) {
+            traced.remove(&rel);
+            binary.insert(rel);
+        }
+    }
+    Traced {
+        files: traced,
+        binary,
+    }
+}
+
+/// A source file's inline tests say nothing about the tests of its users.
+fn proves(facts: &RustTestFacts, test: &Path, changed: &Path) -> bool {
+    test != changed || !facts.source_with_tests(changed)
 }
 
 fn confirmed_reachability(
@@ -119,7 +161,7 @@ fn confirmed_reachability(
             continue;
         };
         for (neighbor, kind) in neighbors {
-            if !dependency_selection_edge_admissible(*kind) {
+            if !dependency_selection_edge_admissible(*kind, depth == 0) {
                 continue;
             }
             if *kind == EdgeKind::Resource

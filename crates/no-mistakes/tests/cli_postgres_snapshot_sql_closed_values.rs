@@ -1,6 +1,7 @@
 //! SQL built from closed sets of constants: tuple indexes, imported records,
 //! helper arguments, filtered imported rows, filtered list joins, unused
-//! re-exports and joins inside query helpers. Each proven form sits beside
+//! re-exports, joins inside query helpers and arguments past the variant
+//! limit. Each proven form sits beside
 //! twins that must stay unproven.
 
 use super::check_json_snapshot;
@@ -18,6 +19,18 @@ fn postgres_sql_closed_values_check_json_snapshot() {
             ("demos", root.clone(), root.join("demos.yml")),
             // The rows a truthiness filter keeps, named by table.
             ("truthy", root.clone(), root.join("truthy.yml")),
+            // Helper arguments at and past the variant limit.
+            (
+                "capped",
+                root.clone(),
+                root.join("issue-8663/predicates.yml"),
+            ),
+            // Literal arms beside arguments past the variant limit.
+            (
+                "literal-arms",
+                root.clone(),
+                root.join("issue-8663/assertions.yml"),
+            ),
         ],
         &[],
         &["--include-sql-verdicts"],
@@ -110,6 +123,25 @@ fn postgres_sql_closed_values_check_json_snapshot() {
         ("issue-8616/open-join.mts", (0, 1)),
         ("issue-8616/unused-queries.mts", (1, 0)),
         ("issue-8616/written-queries.mts", (0, 1)),
+        ("issue-8663/at-limit.mts", (1, 0)),
+        ("issue-8663/branches-interpolated.mts", (0, 1)),
+        ("issue-8663/branches-unused.mts", (1, 0)),
+        ("issue-8663/interpolated.mts", (0, 1)),
+        ("issue-8663/literal-arms-over-interpolated.mts", (0, 1)),
+        ("issue-8663/literal-arms-over.mts", (1, 0)),
+        ("issue-8663/literal-arms.mts", (0, 1)),
+        ("issue-8663/narrow-kept.mts", (2, 0)),
+        ("issue-8663/same-binding.mts", (1, 0)),
+        ("issue-8663/ternary-interpolated.mts", (0, 1)),
+        ("issue-8663/ternary-table.mts", (1, 0)),
+        ("issue-8663/ternary-unused.mts", (1, 0)),
+        ("issue-8663/together-interpolated.mts", (0, 1)),
+        ("issue-8663/together-unused.mts", (1, 0)),
+        ("issue-8663/typed-table-interpolated.mts", (0, 1)),
+        ("issue-8663/typed-table.mts", (1, 0)),
+        ("issue-8663/unrecognized.mts", (0, 3)),
+        ("issue-8663/unused.mts", (1, 0)),
+        ("issue-8663/wide-dropped.mts", (0, 1)),
     ] {
         assert_eq!(count(file), expected, "{file}");
     }

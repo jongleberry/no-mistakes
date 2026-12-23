@@ -93,8 +93,6 @@ fn project(
 }
 
 impl ScopeVisitor<'_> {
-    // The use scan is skipped when the module has no local list, no filtered
-    // root and no imported name.
     pub(in crate::embedded::walk) fn record_find_guards(&mut self, statements: &[Statement<'_>]) {
         let domains = &mut self.literal_objects.closed.domains;
         for pair in statements.windows(2) {

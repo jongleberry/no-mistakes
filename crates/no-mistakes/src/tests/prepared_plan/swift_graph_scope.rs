@@ -104,14 +104,9 @@ pub(super) fn swift_only_seeds(
         // narrowed plan drops nothing main would have selected. A file
         // recovery gutted entirely, or one that could not be read at all,
         // cannot prove it serves no routes.
-        let uncertain = extracted
-            .files
-            .values()
-            .any(|file| {
-                may_serve(&file.path)
-                    && (!file.routes.is_empty() || dotnet_file_facts_gutted(file))
-            })
-            || extracted.unread_files.iter().any(|path| may_serve(path));
+        let uncertain = extracted.files.values().any(|file| {
+            may_serve(&file.path) && (!file.routes.is_empty() || dotnet_file_facts_gutted(file))
+        }) || extracted.unread_files.iter().any(|path| may_serve(path));
         if uncertain {
             return (None, dotnet_extracted);
         }
@@ -171,8 +166,9 @@ fn extract_dotnet_route_scan(
     {
         return None;
     }
-    let session =
-        no_mistakes::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
+    let session = no_mistakes::codebase::analysis_session::AnalysisSession::new(
+        crate::diagnostics::current(),
+    );
     let sources = request.visible_paths.source_store_for(&request.root);
     Some(session.dotnet_facts_with_options(
         &request.root,

@@ -111,7 +111,8 @@ pub(super) fn build_dep_graph(
     import_resolution_cache: Option<&ImportResolutionCache>,
 ) -> Result<DepGraph, String> {
     crate::perf_trace::trace("tests_plan.graph_build", || {
-        let (swift_seeds, scan_facts) = super::swift_graph_scope::swift_only_seeds(request, graph_files);
+        let (swift_seeds, scan_facts) =
+            super::swift_graph_scope::swift_only_seeds(request, graph_files);
         let no_dotnet = DotnetFactMap::default();
         let mut plan = request.graph_plan;
         let mut dotnet_facts = request.prepared_test_projects.dotnet_facts();

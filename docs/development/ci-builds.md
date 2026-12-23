@@ -82,9 +82,11 @@ The current validation graph is organized as follows:
 - Superseded pull-request runs stop the validation gates and the Rust
   coverage merge when GitHub cancels the workflow. Active runs still evaluate
   dependency results and reject failures.
-- The Linux runtime job shares the CLI profile and Cargo target directory
-  across both builds and uploads separate binaries for the AST check and
-  Linux real-addon tests. Ordinary JavaScript tests run in two parallel Vitest
+- The Linux runtime job builds the CLI and N-API addon in one Cargo invocation
+  and uploads separate binaries for the AST check and Linux real-addon tests.
+  Built separately, the two differ only in the main crate's `default` feature
+  name, which still makes Cargo compile that crate twice. The `default` feature
+  holds only `mermaid-validation`, which both builds already enable. Ordinary JavaScript tests run in two parallel Vitest
   shards. On pull requests only, each shard uploads its LCOV report for
   changed-line coverage, and the final Rust coverage job concatenates those
   shard reports. Merge-queue, dispatch, and non-main push runs run the shards
@@ -109,18 +111,19 @@ The current validation graph is organized as follows:
   digest before extraction. A first attempt lasting 120 seconds or below 512 KiB/s for 15 seconds triggers
   one fresh attempt within the shared 285-second budget. This uses the same
   downloader as the merge queue and keeps the two builds independent.
+  The integration shards start as soon as integration compilation finishes
+  instead of waiting for the library build. Every shard runs its archive's full
+  test suite.
   When `rust-coverage-core` is `true` on
-  `pull_request` or `merge_group`, the `rust-test-plan` job runs
+  `pull_request` or `merge_group`, the advisory `rust-test-plan` job runs
   [`.github/scripts/rust-cargo-test-plan.mts`](../../.github/scripts/rust-cargo-test-plan.mts)
   using the Linux CLI artifact from `linux-runtime` (`no-mistakes tests plan cargo`)
-  to narrow `no-mistakes` `--lib` and `--test`/`--bin` targets while preserving
-  all tests for sibling workspace crates (`!package(=no-mistakes) | ...`). Any
-  missing diff range, planner fallback, `cargo-target-unresolved` warning under
-  `crates/no-mistakes/`, or oversized filterset fails closed to the full
-  unfiltered suite; pushes to `main` and `.github/workflows/rust-backstop.yml`
-  never invoke the planner and always run full Rust test scope. The integration
-  shards start as soon as integration compilation and `rust-test-plan` finish
-  instead of waiting for the library build. Split archives use the slowest observed Nextest case times
+  and logs which `no-mistakes` targets it would select. No job waits for it.
+  Shards used to wait and apply its filter, but none of 76 sampled runs
+  ([#8608](https://github.com/jongleberry/no-mistakes/issues/8608)) narrowed the
+  suite, while the wait put `linux-runtime` and the planner on the critical path.
+  Apply a plan to shards again only when its measured saving exceeds that wait.
+  Split archives use the slowest observed Nextest case times
   from run 49032447624 ([#6650](https://github.com/jongleberry/no-mistakes/pull/6650))
   in the [timing fixture](../../.github/scripts/fixtures/rust-coverage-timings.json).
   Combined archives keep hash partitioning. Their first shard checks timing keys
@@ -1630,8 +1633,7 @@ after a transient network or service failure, within the shared 285-second
 deadline for transfer, verification, and extraction. Each attempt logs its
 bytes and elapsed time. An exhausted transfer or a digest mismatch fails the
 shard. Each runner lists
-the archived test inventory, applies any `CARGO_TEST_PLAN_FILTER` emitted by
-`rust-test-plan`, and runs a weighted `cargo nextest` partition (`ci` profile) using
+the archived test inventory and runs a weighted `cargo nextest` partition (`ci` profile) using
 [`rust-coverage-timings.json`](../../.github/scripts/fixtures/rust-coverage-timings.json)
 without recompiling. The `ci` profile names a slow test every minute and stops
 it after three minutes. Cargo rejects `--test '*'` when no

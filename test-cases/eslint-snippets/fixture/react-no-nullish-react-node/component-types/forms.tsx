@@ -71,5 +71,3 @@ export const Alias: Component<Props> = ({ children }) => children ?? "x"; // rep
 export const Body = ({ children }: CardBody) => children ?? "x"; // report
 export const Shell = ({ children }: CardShell) => children ?? "x"; // report
 export const Copy = ({ icon }: CardCopy) => icon ?? "x"; // report
-
-export const Unfilled = ({ icon }: Readonly<Slots>) => icon ?? "x"; // unanalyzable

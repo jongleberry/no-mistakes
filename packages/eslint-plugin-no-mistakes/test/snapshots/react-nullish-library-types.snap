@@ -334,17 +334,6 @@
         "messageId": "nullish",
         "ruleId": "no-mistakes/react-no-nullish-react-node",
         "severity": 2
-      },
-      {
-        "column": 56,
-        "endColumn": 67,
-        "endLine": 75,
-        "file": "forms.tsx",
-        "line": 75,
-        "message": "Could not resolve whether this value is a ReactNode. Use a static ReactNode import.",
-        "messageId": "unanalyzable",
-        "ruleId": "no-mistakes/react-no-nullish-react-node",
-        "severity": 2
       }
     ],
     "expected": {
@@ -370,8 +359,7 @@
         "70 report",
         "71 report",
         "72 report",
-        "73 report",
-        "75 unanalyzable"
+        "73 report"
       ],
       "oxlint": [
         "18 report",
@@ -395,8 +383,7 @@
         "70 report",
         "71 report",
         "72 report",
-        "73 report",
-        "75 unanalyzable"
+        "73 report"
       ]
     },
     "file": "forms.tsx",
@@ -423,8 +410,7 @@
         "70 report",
         "71 report",
         "72 report",
-        "73 report",
-        "75 unanalyzable"
+        "73 report"
       ],
       "oxlint": [
         "18 report",
@@ -448,8 +434,7 @@
         "70 report",
         "71 report",
         "72 report",
-        "73 report",
-        "75 unanalyzable"
+        "73 report"
       ]
     }
   },
@@ -463,6 +448,83 @@
     "reported": {
       "eslint": [],
       "oxlint": []
+    }
+  },
+  {
+    "eslint": [
+      {
+        "column": 28,
+        "endColumn": 39,
+        "endLine": 38,
+        "file": "generic-props.tsx",
+        "line": 38,
+        "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
+        "messageId": "nullish",
+        "ruleId": "no-mistakes/react-no-nullish-react-node",
+        "severity": 2
+      },
+      {
+        "column": 14,
+        "endColumn": 25,
+        "endLine": 41,
+        "file": "generic-props.tsx",
+        "line": 41,
+        "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
+        "messageId": "nullish",
+        "ruleId": "no-mistakes/react-no-nullish-react-node",
+        "severity": 2
+      },
+      {
+        "column": 53,
+        "endColumn": 65,
+        "endLine": 45,
+        "file": "generic-props.tsx",
+        "line": 45,
+        "message": "Could not resolve whether this value is a ReactNode. Use a static ReactNode import.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/react-no-nullish-react-node",
+        "severity": 2
+      },
+      {
+        "column": 51,
+        "endColumn": 77,
+        "endLine": 46,
+        "file": "generic-props.tsx",
+        "line": 46,
+        "message": "Could not resolve whether this value is a ReactNode. Use a static ReactNode import.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/react-no-nullish-react-node",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "38 report",
+        "41 report",
+        "45 unanalyzable",
+        "46 unanalyzable"
+      ],
+      "oxlint": [
+        "38 report",
+        "41 report",
+        "45 unanalyzable",
+        "46 unanalyzable"
+      ]
+    },
+    "file": "generic-props.tsx",
+    "reported": {
+      "eslint": [
+        "38 report",
+        "41 report",
+        "45 unanalyzable",
+        "46 unanalyzable"
+      ],
+      "oxlint": [
+        "38 report",
+        "41 report",
+        "45 unanalyzable",
+        "46 unanalyzable"
+      ]
     }
   }
 ]

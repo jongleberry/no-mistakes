@@ -1145,13 +1145,53 @@
           "messageId": "nullish",
           "ruleId": "no-mistakes/react-no-nullish-react-node",
           "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/generic-props.tsx",
+      "findings": [
+        {
+          "column": 28,
+          "endColumn": 39,
+          "endLine": 38,
+          "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/generic-props.tsx",
+          "line": 38,
+          "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
+          "messageId": "nullish",
+          "ruleId": "no-mistakes/react-no-nullish-react-node",
+          "severity": 2
         },
         {
-          "column": 56,
-          "endColumn": 67,
-          "endLine": 75,
-          "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
-          "line": 75,
+          "column": 14,
+          "endColumn": 25,
+          "endLine": 41,
+          "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/generic-props.tsx",
+          "line": 41,
+          "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
+          "messageId": "nullish",
+          "ruleId": "no-mistakes/react-no-nullish-react-node",
+          "severity": 2
+        },
+        {
+          "column": 53,
+          "endColumn": 65,
+          "endLine": 45,
+          "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/generic-props.tsx",
+          "line": 45,
+          "message": "Could not resolve whether this value is a ReactNode. Use a static ReactNode import.",
+          "messageId": "unanalyzable",
+          "ruleId": "no-mistakes/react-no-nullish-react-node",
+          "severity": 2
+        },
+        {
+          "column": 51,
+          "endColumn": 77,
+          "endLine": 46,
+          "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/generic-props.tsx",
+          "line": 46,
           "message": "Could not resolve whether this value is a ReactNode. Use a static ReactNode import.",
           "messageId": "unanalyzable",
           "ruleId": "no-mistakes/react-no-nullish-react-node",

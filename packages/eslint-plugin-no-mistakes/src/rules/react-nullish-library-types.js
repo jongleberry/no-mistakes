@@ -63,7 +63,7 @@ function libraryProps(node, facts, classify) {
 // Props of a type that no declaration in an enclosing scope names.
 function externalProps(node, name, facts, classify) {
   return (
-    libraryProps(node, facts, classify) ?? {
+    (facts.libraryTypes && libraryProps(node, facts, classify)) || {
       props: (name && facts.objectProps.get(name)) || null,
       unresolved: (name && facts.unresolvedObjectProps?.get(name)) || null,
     }
@@ -92,7 +92,8 @@ function contextualPropsType(param, facts) {
 }
 
 function parameterType(param, target, facts) {
-  return typeAnnotation(param) || typeAnnotation(target) || contextualPropsType(param, facts);
+  const written = typeAnnotation(param) || typeAnnotation(target);
+  return written || (facts.libraryTypes ? contextualPropsType(param, facts) : null);
 }
 
 module.exports = { externalProps, parameterType };

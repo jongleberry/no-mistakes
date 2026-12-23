@@ -55,7 +55,10 @@ from `FC<Props>` or `FunctionComponent<Props>` on the variable, or from
 `forwardRef<Ref, Props>` or `memo<Props>` around it. `Readonly`, `Partial`, and
 `Required` keep the props of their argument, and `PropsWithChildren` adds
 `children`. These names count only when they come from `react` or are the
-TypeScript built-ins. Other wrappers, such as `Omit` and `Pick`, stay silent.
+TypeScript built-ins. Other wrappers, such as `Omit` and `Pick`, stay silent. So
+does a prop that arrives through one of these forms with a type the rule cannot
+resolve, such as `title?: Maybe<string>` in `FC<Props>`: it is reported only when
+it is proven to be a ReactNode.
 
 `props["children"]`, ``props[`children`]``, and `const node = children` are the same ReactNode value when the binding is declared in this file. A computed property declaration can use a local const initialized to a string literal. A computed identifier access does not use the identifier's spelling as the property name. An empty string key is that property. A numeric literal key such as `[0]` is the property `"0"`. An asserted `0 as const` is that same key.
 

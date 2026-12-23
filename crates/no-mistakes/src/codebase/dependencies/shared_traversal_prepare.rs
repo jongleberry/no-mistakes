@@ -8,6 +8,11 @@ pub struct SnapshotTraversalPreparation {
     pub framework_plan: crate::codebase::testing_analysis::plan::FrameworkPreparationPlan,
 }
 
+struct TraversalGraphOptions {
+    needs_reverse_graph: bool,
+    covering_ownership: bool,
+}
+
 struct TraversalPreparationContext {
     config: Option<std::sync::Arc<crate::config::v2::NoMistakesConfig>>,
     dataset: std::sync::Arc<crate::codebase::analysis_dataset::AnalysisDataset>,
@@ -35,8 +40,10 @@ impl SharedTraversalContext {
             build_plan,
             session,
             framework_plan,
-            false,
-            false,
+            TraversalGraphOptions {
+                needs_reverse_graph: false,
+                covering_ownership: false,
+            },
         )
     }
 
@@ -57,8 +64,10 @@ impl SharedTraversalContext {
             build_plan,
             session,
             framework_plan,
-            matches!(direction, Direction::Dependents),
-            true,
+            TraversalGraphOptions {
+                needs_reverse_graph: matches!(direction, Direction::Dependents),
+                covering_ownership: true,
+            },
         )
     }
 
@@ -69,10 +78,13 @@ impl SharedTraversalContext {
         build_plan: graph::GraphBuildPlan,
         session: std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
         framework_plan: crate::codebase::testing_analysis::plan::FrameworkPreparationPlan,
-        needs_reverse_graph: bool,
-        covering_ownership: bool,
+        graph_options: TraversalGraphOptions,
     ) -> Result<Self> {
         let dataset = session.dataset(&root);
+        let TraversalGraphOptions {
+            needs_reverse_graph,
+            covering_ownership,
+        } = graph_options;
         Self::prepare_with_dataset_session_and_framework_plan(
             root,
             tsconfig_path,

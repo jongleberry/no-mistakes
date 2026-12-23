@@ -65,18 +65,25 @@ impl SharedTraversalContext {
         &mut self,
         facts: &crate::codebase::check_facts::CheckFactMap,
     ) -> Result<()> {
+        self.graph = Some(self.graph_with_check_facts(self.build_plan, facts)?);
+        Ok(())
+    }
+
+    /// Build the graph of one plan from check facts, or reuse it when the
+    /// request already built that plan.
+    pub fn graph_with_check_facts(
+        &mut self,
+        plan: graph::GraphBuildPlan,
+        facts: &crate::codebase::check_facts::CheckFactMap,
+    ) -> Result<std::sync::Arc<graph::DepGraph>> {
         let vitest_setup_projects = self.prepared_vitest_setup_projects();
-        let key = EffectiveGraphPlanKey::new(
-            self.build_plan,
-            &self.graph_files,
-            self.analysis_generation,
-        );
+        let key = EffectiveGraphPlanKey::new(plan, &self.graph_files, self.analysis_generation);
         let graph = self.graph_cache.get_or_build(key, || {
             build_canonical_graph(CanonicalGraphBuild {
                 root: &self.root,
                 tsconfig: &self.tsconfig,
                 tsconfig_catalog: &self.tsconfig_catalog,
-                plan: self.build_plan,
+                plan,
                 graph_files: &self.graph_files,
                 config_path: self.config_path.as_deref(),
                 prepared_graph: &self.prepared_graph,
@@ -95,9 +102,8 @@ impl SharedTraversalContext {
                 session: self.session.clone(),
             })
         })?;
-        self.graph = Some(graph);
         self.graph_builds = self.graph_cache.build_count();
-        Ok(())
+        Ok(graph)
     }
 
     fn prepared_vitest_setup_projects(&self) -> Vec<graph::VitestSetupProject> {

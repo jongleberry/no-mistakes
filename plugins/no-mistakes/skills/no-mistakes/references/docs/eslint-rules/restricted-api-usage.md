@@ -13,6 +13,21 @@ that bind or use nothing, and can cover the source's subpaths. Re-exports count
 because the rule already treats a re-export from a restricted source as a use of
 it.
 
+## Opt-in coverage
+
+Each of these closes a way around a ban, and each is off by default because it
+judges code a narrower ban accepts.
+
+- **A family of packages.** An exact `source` lets a new package of a banned
+  family pass. `sourcePattern` bans the family: `/^acorn(-|$)/` reports
+  `import "acorn-walk"` and leaves `import "acorns"` alone.
+- **Computed specifiers.** `await import(name)` can load any banned package.
+  `reportComputedSpecifiers` reports it. `await import("./locales/en")` and a
+  `const` string stay quiet, and are checked against the targets.
+- **Type members.** Bindings and environment variables are often declared only
+  in a type. `includeTypeMembers` reports `type Env = { LIMITER_SEARCH?: string }`
+  under a `^LIMITER_` property pattern, and leaves `[name: string]: string` alone.
+
 ## Disallowed
 
 ```ts
@@ -70,6 +85,18 @@ client.send(new ListEntriesCommand({ cursor }));
   `typeof ns`, `export type { ns }`) are also checked against `targets`; non-literal
   indexed type accesses `(typeof ns)[Key]` stay quiet rather than emitting
   `unanalyzable`.
+- `reportComputedSpecifiers`: optional boolean, default `false`, rule-level and
+  independent of `targets`. Reports `computedSpecifier` on each `import()` and
+  global `require()` whose specifier this file does not fully spell. A string, a
+  template, a `+` concatenation and a `const` built from them are spelled, and
+  are checked against `targets` like a literal. A `let`, `var`, parameter,
+  import, member read, call, conditional, `||`/`??` choice, tagged template or
+  `...spread` is not spelled. A `require` bound in the file is not the loader, so
+  it is never reported. That includes `const require = createRequire(...)`.
+  `require.call()`, `module.require()` and an alias such as `const load = require`
+  are not recognized, with or without a literal specifier.
+  Fix: write the specifier where it is loaded, for example one `import()` per
+  known module.
 - `targets`: restrictions; omitted means no restrictions. An empty array is invalid.
 - `source`: exact module specifier for imports, re-exports, and dynamic loads.
   Exact bare-importable Node.js built-ins and built-in subpaths match with or
@@ -78,7 +105,14 @@ client.send(new ListEntriesCommand({ cursor }));
   and subpaths (`process/browser`, `punycode/`) and `node:`-only built-ins (`test`
   vs `node:test`, `test/reporters` vs `node:test/reporters`, `sqlite` vs
   `node:sqlite`) stay distinct.
-- `allImportDeclarations`: optional boolean, default `false`. Requires `source`.
+- `sourcePattern`: in place of `source` (a target sets at most one). A glob (`*`
+  stays within one path segment, `**` crosses them) or a `/regex/`, tested
+  against the specifier as written, so `node:` is not added or removed. It works
+  wherever `source` does and needs `importedNamePattern`. A pattern that does not
+  compile fails the rule when it loads. `@pgsql/*` covers every package of the
+  scope; `/^acorn(-|$)/` covers `acorn` and `acorn-*`.
+- `allImportDeclarations`: optional boolean, default `false`. Requires `source`
+  or `sourcePattern`.
   Reports each static declaration that names the source, once, on the
   declaration: side-effect (`import "pkg"`), empty (`import {} from "pkg"`),
   namespace (used or not), default and named imports,
@@ -89,9 +123,10 @@ client.send(new ListEntriesCommand({ cursor }));
   the same declaration are not reported separately. Later uses of an imported
   binding, `require()` and `import()` report as they do without this option. The
   target still needs `importedNamePattern`; use `".*"` to restrict every name.
-- `includeSubpaths`: optional boolean, default `false`. Requires `source`. The
-  target also matches `source/...` for every check: `"pkg"` covers
-  `"pkg/resource"` and not `"pkg-other"`.
+- `includeSubpaths`: optional boolean, default `false`. Requires `source` or
+  `sourcePattern`. The target also matches `name/...` for every check, for the
+  `source` or for each name the pattern matches: `"pkg"` covers `"pkg/resource"`
+  and not `"pkg-other"`.
 - `importedNamePattern`: JavaScript regular expression for the original exported
   name, including `default`. `source` is optional. With `source`, only imports
   from that module match. Without it, a named value import from any module
@@ -194,6 +229,12 @@ client.send(new ListEntriesCommand({ cursor }));
   class method or field definition (`{ blockingWait: true }`, `class Widget { blockingWait = 1 }`).
   Computed keys are unproven and do not report; destructuring patterns are not
   definitions.
+- `includeTypeMembers`: optional boolean, default `false`. Requires
+  `propertyNamePattern`. The target also matches the members of interfaces and
+  type literals: optional, `readonly`, method, accessor, quoted, numeric and
+  nested members, and a computed key only when it is a literal (`["name"]`).
+  Index signatures, mapped types, call and construct signatures have no name.
+  `includeTypeImports` is not needed.
 - `destructureNamePattern`: optional regular expression for an object
   destructuring key. Shorthand, renamed, nested, and defaulted keys match in
   declarations, parameters, `for...of`, and assignment

@@ -1,0 +1,13 @@
+{
+  "name": "tagged",
+  "targets": {
+    "caret": {
+      "inputs": [
+        "^production"
+      ]
+    }
+  },
+  "implicitDependencies": [
+    "tag:scope:shared"
+  ]
+}

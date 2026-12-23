@@ -1,0 +1,13 @@
+{
+  "name": "broken-dependency",
+  "implicitDependencies": [
+    "bad"
+  ],
+  "targets": {
+    "caret": {
+      "inputs": [
+        "^default"
+      ]
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "pruned",
+  "dependencies": {
+    "@acme/ui": "workspace:*"
+  }
+}

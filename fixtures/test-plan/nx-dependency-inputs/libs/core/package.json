@@ -1,0 +1,12 @@
+{
+  "name": "@acme/core",
+  "devDependencies": {
+    "@acme/ui": "workspace:*",
+    "@acme/core": "workspace:*"
+  },
+  "nx": {
+    "tags": [
+      "scope:shared"
+    ]
+  }
+}

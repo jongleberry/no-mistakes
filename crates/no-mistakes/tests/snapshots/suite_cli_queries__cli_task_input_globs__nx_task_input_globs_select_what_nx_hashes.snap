@@ -1,12 +1,13 @@
 ---
 source: crates/no-mistakes/tests/cli_task_input_globs.rs
-expression: "selections(\"nx-task-input-globs\")"
+expression: "selections(\"nx-task-input-globs\", FILES)"
 ---
 apps/web/README.md
   bare-token
   builtin-default
   named-not-list
   negated-only
+  negated-only-padded
   undefined-named
   unnamed-excluded-only
   unprefixed
@@ -16,6 +17,7 @@ apps/web/package.json
   json-object
   named-not-list
   negated-only
+  negated-only-padded
   undefined-named
   unnamed-excluded-only
   unprefixed
@@ -25,6 +27,7 @@ apps/web/docs/guide.md
   cross-project-object
   named-not-list
   negated-only
+  negated-only-padded
   undefined-named
   unnamed-excluded-only
   unprefixed
@@ -53,6 +56,7 @@ apps/web/src/a.ts
   negated
   negated-dir
   negated-first
+  negated-only-padded
   negated-trailing-slash
   number-entry
   padded
@@ -81,6 +85,7 @@ apps/web/src/a.spec.ts
   invalid
   named-not-list
   negated-dir
+  negated-only-padded
   negated-trailing-slash
   padded-exclusion
   posix-class
@@ -108,6 +113,7 @@ apps/web/src/.hidden.ts
   negated
   negated-dir
   negated-first
+  negated-only-padded
   negated-trailing-slash
   padded-exclusion
   posix-class
@@ -135,6 +141,7 @@ apps/web/src/one/b.ts
   named-not-list
   negated
   negated-first
+  negated-only-padded
   negated-star
   padded-exclusion
   posix-class
@@ -161,6 +168,7 @@ apps/web/src/one/two/c.ts
   named-not-list
   negated
   negated-first
+  negated-only-padded
   negated-star
   padded-exclusion
   posix-class
@@ -188,6 +196,7 @@ apps/web/src/(one)/d.ts
   negated
   negated-dir
   negated-first
+  negated-only-padded
   negated-star
   negated-trailing-slash
   padded-exclusion
@@ -254,9 +263,8 @@ warnings
   expected array for `namedInputs.broken` in `apps/web/project.json`
   ignoring blank task input pattern `!`
   ignoring blank task input pattern ``
+  ignoring the exclusion with surrounding whitespace `!{projectRoot}/**/*.md `
   ignoring the exclusion with surrounding whitespace `!{projectRoot}/src/a.ts `
   ignoring the whitespace around task input pattern ` {projectRoot}/src/a.ts `
   unsupported Nx input entry `42` in `apps/web/project.json`
-  unsupported Nx input object (fileset, dependencies) in `apps/web/project.json`
   unsupported Nx input object (runtime) in `apps/web/project.json`
-  unsupported cross-project Nx input `^default` in `apps/web/project.json`

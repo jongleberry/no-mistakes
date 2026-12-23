@@ -1,0 +1,6 @@
+{
+  "name": "registry-only",
+  "dependencies": {
+    "react": "^18.0.0"
+  }
+}

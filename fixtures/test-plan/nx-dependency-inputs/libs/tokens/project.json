@@ -1,0 +1,11 @@
+{
+  "name": "tokens",
+  "implicitDependencies": [
+    "@acme/core"
+  ],
+  "namedInputs": {
+    "production": [
+      "{projectRoot}/src/**"
+    ]
+  }
+}

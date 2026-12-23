@@ -1,3 +1,4 @@
+use super::resolve_globs::{build_glob_use_index, GlobUseIndex};
 use super::resolve_helpers::{lookup_local, ParentModMap};
 use super::types::{
     RustCallKind, RustFileInvocations, RustInvocation, RustLocalBinding, RustLocalKind,
@@ -21,6 +22,7 @@ pub(super) struct RustCallIndex<'a> {
     pub parent_mod_files: ParentModMap,
     pub locals_by_file: FxHashMap<&'a Path, ScopedBindingIndex<'a, RustLocalBinding>>,
     pub uses_by_file: FxHashMap<&'a Path, ScopedBindingIndex<'a, RustUseBinding>>,
+    pub glob_uses_by_file: FxHashMap<&'a Path, GlobUseIndex<'a>>,
 }
 
 pub(super) type TargetPair = (ResolvedCallTarget, Option<(PathBuf, String)>);
@@ -35,6 +37,7 @@ impl<'a> RustCallIndex<'a> {
     ) -> Self {
         let mut locals_by_file = fx_map();
         let mut uses_by_file = fx_map();
+        let mut glob_uses_by_file = fx_map();
         for (path, parsed) in files {
             locals_by_file.insert(
                 path.as_path(),
@@ -46,6 +49,7 @@ impl<'a> RustCallIndex<'a> {
                     (!u.is_glob).then_some((u.block_id, u.alias.as_str()))
                 }),
             );
+            glob_uses_by_file.insert(path.as_path(), build_glob_use_index(parsed));
         }
         Self {
             files,
@@ -55,8 +59,10 @@ impl<'a> RustCallIndex<'a> {
             parent_mod_files,
             locals_by_file,
             uses_by_file,
+            glob_uses_by_file,
         }
     }
+
     pub(super) fn resolve_all(
         &self,
         traversal: CallTraversal,
@@ -105,6 +111,25 @@ impl<'a> RustCallIndex<'a> {
     ) -> TargetPair {
         match &inv.kind {
             RustCallKind::Path { segments, absolute } => {
+                if !*absolute && segments.first().map(String::as_str) == Some("Self") {
+                    if !inv.impl_type_is_concrete {
+                        return (ResolvedCallTarget::Unknown, None);
+                    }
+                    let Some(impl_type) = inv.impl_type.as_deref() else {
+                        return (ResolvedCallTarget::Unknown, None);
+                    };
+                    let mut self_segments: Vec<String> =
+                        impl_type.split("::").map(str::to_string).collect();
+                    self_segments.extend_from_slice(&segments[1..]);
+                    return self.resolve_path(
+                        file,
+                        &inv.mod_path,
+                        inv.block_id,
+                        &self_segments,
+                        false,
+                        16,
+                    );
+                }
                 if !*absolute && segments.len() == 1 {
                     if let Some(local) = self.locals_by_file.get(file).and_then(|idx| {
                         lookup_local(parsed, idx, inv.block_id, &segments[0], inv.start_byte)
@@ -155,42 +180,20 @@ impl<'a> RustCallIndex<'a> {
                 } else {
                     return (ResolvedCallTarget::Unknown, None);
                 };
-                self.resolve_method_on_type_ref(file, &inv.mod_path, lookup_block, type_ref, method)
+                let concrete_impl_type = inv
+                    .impl_type_is_concrete
+                    .then_some(inv.impl_type.as_deref())
+                    .flatten();
+                self.resolve_method_on_type_ref(
+                    file,
+                    &inv.mod_path,
+                    lookup_block,
+                    type_ref,
+                    method,
+                    concrete_impl_type,
+                )
             }
             RustCallKind::Unknown => (ResolvedCallTarget::Unknown, None),
-        }
-    }
-
-    pub(super) fn make_repo_target(
-        &self,
-        origin: &Path,
-        target_file: &Path,
-        scope: &str,
-    ) -> TargetPair {
-        let pair = (target_file.to_path_buf(), scope.to_string());
-        if origin == target_file {
-            (
-                ResolvedCallTarget::RepositoryFunction {
-                    file: target_file.to_path_buf(),
-                    scope: scope.to_string(),
-                },
-                Some(pair),
-            )
-        } else {
-            let specifier = self
-                .file_crate
-                .get(target_file)
-                .map(|(n, _)| n.clone())
-                .unwrap_or_else(|| "crate".to_string());
-            (
-                ResolvedCallTarget::ModuleExport {
-                    specifier,
-                    export_path: scope.to_string(),
-                    repository_target: Some(pair.clone()),
-                    callable_id: None,
-                },
-                Some(pair),
-            )
         }
     }
 }

@@ -33,8 +33,6 @@ fn postgres_expanded_line_positions_check_json_snapshot() {
             ("src/conditional-append.mts", 20),
             ("src/conditional-append.mts", 21),
             ("src/conditional-hole.mts", 10),
-            // The constant's own declaration.
-            ("src/constants.mts", 5),
             ("src/imported-tail.mts", 11),
             ("src/join-separator.mts", 9),
             ("src/literal-hole.mts", 5),

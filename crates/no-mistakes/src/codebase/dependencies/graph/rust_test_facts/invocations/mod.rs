@@ -27,6 +27,7 @@ mod resolve_paths;
 mod resolve_state;
 mod resolve_target;
 mod resolve_targets;
+mod resolve_visibility;
 mod types;
 
 pub(crate) struct RustInvocationOutput {

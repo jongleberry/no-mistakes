@@ -32,6 +32,29 @@ fn rust_repository_globs_resolve_unique_unshadowed_matches() {
         &glob_api,
         "helper"
     ));
+    // The same-named function in `glob_private` is private to its module, so
+    // the glob does not import it and `helper` stays a unique match.
+    assert!(!has_call_edge(
+        &graph,
+        &file,
+        "calls_unique_glob",
+        &rel(&root, "crates/app/src/glob_private.rs"),
+        "helper"
+    ));
+    assert!(has_call_edge(
+        &graph,
+        &file,
+        "calls_inner_block_decided_glob",
+        &glob_api,
+        "helper"
+    ));
+    assert!(has_call_edge(
+        &graph,
+        &file,
+        "calls_crate_visible_glob",
+        &glob_api,
+        "crate_visible_helper"
+    ));
     assert!(has_call_edge(
         &graph,
         &file,
@@ -70,9 +93,9 @@ fn rust_repository_globs_resolve_unique_unshadowed_matches() {
     assert!(has_call_edge(
         &graph,
         &file,
-        "calls_dotted_self_glob",
-        &file,
-        "inline_glob::inline_dotted_helper"
+        "calls_self_as_glob",
+        &rel(&root, "crates/app/src/glob_alias_api.rs"),
+        "alias_only_helper"
     ));
     assert!(has_call_edge(
         &graph,
@@ -109,6 +132,13 @@ fn rust_repository_globs_resolve_unique_unshadowed_matches() {
     assert!(has_call_edge(
         &graph,
         &file,
+        "calls_config_glob",
+        &rel(&root, "crates/app/src/resolution_paths/config.rs"),
+        "config_helper"
+    ));
+    assert!(has_call_edge(
+        &graph,
+        &file,
         "calls_bare_list_alias",
         &rel(&root, "crates/app/src/resolution_paths/config.rs"),
         "config"
@@ -133,5 +163,29 @@ fn rust_repository_globs_resolve_unique_unshadowed_matches() {
         "glob_after_return",
         &glob_api,
         "helper"
+    ));
+    // `pub(super)` in a crate-root child module is visible across the crate.
+    assert!(has_call_edge(
+        &graph,
+        &file,
+        "calls_super_visible_glob",
+        &glob_api,
+        "super_visible_helper"
+    ));
+    assert!(has_call_edge(
+        &graph,
+        &file,
+        "calls_unrestricted_twin_glob",
+        &rel(&root, "crates/app/src/resolution_paths/restricted_target.rs"),
+        "unrestricted_twin"
+    ));
+    // A single decided match settles the level even though the same-level
+    // external glob cannot be decided.
+    assert!(has_call_edge(
+        &graph,
+        &file,
+        "calls_same_level_mixed_glob",
+        &safe_api,
+        "run"
     ));
 }

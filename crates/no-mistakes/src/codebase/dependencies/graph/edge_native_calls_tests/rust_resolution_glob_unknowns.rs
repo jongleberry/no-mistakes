@@ -22,6 +22,13 @@ fn rust_repository_globs_leave_ambiguous_missing_and_shadowed_matches_unknown() 
         .find(|s| s.source_callee == "<SelfClient as QualifiedMake>::qualified_make")
         .expect("qualified path call site");
     assert_eq!(qualified.target, ResolvedCallTarget::Unknown);
+    assert!(!has_call_edge(
+        &graph,
+        &file,
+        "calls_qualified_path",
+        &glob_api,
+        "qualified_make"
+    ));
 
     let ambiguous = sites_in_caller(&graph, &file, "calls_ambiguous_glob")
         .into_iter()
@@ -80,4 +87,53 @@ fn rust_repository_globs_leave_ambiguous_missing_and_shadowed_matches_unknown() 
         .find(|s| s.source_callee == "from_str")
         .expect("external glob call site");
     assert_eq!(external.target, ResolvedCallTarget::Unknown);
+
+    let private_reexport = sites_in_caller(&graph, &file, "calls_private_named_reexport")
+        .into_iter()
+        .find(|s| s.source_callee == "privately_reexported_helper")
+        .expect("private named re-export call site");
+    assert_eq!(private_reexport.target, ResolvedCallTarget::Unknown);
+    assert!(!has_call_edge(
+        &graph,
+        &file,
+        "calls_private_named_reexport",
+        &glob_api,
+        "helper"
+    ));
+
+    let inner_block = sites_in_caller(&graph, &file, "calls_inner_block_external_glob")
+        .into_iter()
+        .find(|s| s.source_callee == "helper")
+        .expect("inner block glob call site");
+    assert_eq!(inner_block.target, ResolvedCallTarget::Unknown);
+    assert!(!has_call_edge(
+        &graph,
+        &file,
+        "calls_inner_block_external_glob",
+        &glob_api,
+        "helper"
+    ));
+
+    // `pub(self)` reads as private, so the item never leaves its module.
+    let self_visible = sites_in_caller(&graph, &file, "calls_self_visible_glob")
+        .into_iter()
+        .find(|s| s.source_callee == "self_visible_helper")
+        .expect("self-visible call site");
+    assert_eq!(self_visible.target, ResolvedCallTarget::Unknown);
+
+    // A private associated function is not a candidate even though the glob
+    // imports its type.
+    let hidden_method = sites_in_caller(&graph, &file, "calls_private_glob_method")
+        .into_iter()
+        .find(|s| s.source_callee == "GlobClient::hidden_method")
+        .expect("hidden method call site");
+    assert_eq!(hidden_method.target, ResolvedCallTarget::Unknown);
+
+    // `pub(in path)` restricted visibility is not evaluated, so the candidate
+    // stays `Unknown` instead of resolving or counting as hidden.
+    let restricted = sites_in_caller(&graph, &file, "calls_path_restricted_glob")
+        .into_iter()
+        .find(|s| s.source_callee == "path_restricted_helper")
+        .expect("path-restricted call site");
+    assert_eq!(restricted.target, ResolvedCallTarget::Unknown);
 }

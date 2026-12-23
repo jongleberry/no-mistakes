@@ -1,5 +1,6 @@
 use super::resolve::{RustCallIndex, TargetPair};
 use super::resolve_state::ResolveState;
+use super::resolve_visibility::{GlobGate, ModuleLookup, ModuleLookupInput};
 use super::types::{ResolveScope, RustFileInvocations, RustUseBinding};
 use crate::codebase::dependencies::graph::ResolvedCallTarget;
 use crate::fx::{fx_map, FxHashMap};
@@ -35,24 +36,49 @@ impl RustCallIndex<'_> {
         let Some(globs) = self.glob_uses_by_file.get(scope.file) else {
             return (ResolvedCallTarget::Unknown, None);
         };
-        let mut visible = Vec::new();
+        // Resolve one block level at a time, innermost first: in Rust an
+        // inner glob shadows outer ones, so once a level cannot be decided
+        // the call is `Unknown` no matter what an outer glob exports.
         let mut block = Some(scope.block_id);
         while let Some(id) = block {
-            if let Some(bucket) = globs.get(&id) {
-                visible.extend(
+            let level: Vec<&RustUseBinding> = globs
+                .get(&id)
+                .map(|bucket| {
                     bucket
                         .iter()
                         .copied()
-                        .filter(|binding| binding.mod_path == scope.mod_path),
-                );
+                        .filter(|binding| binding.mod_path == scope.mod_path)
+                        .collect()
+                })
+                .unwrap_or_default();
+            if !level.is_empty() {
+                match self.resolve_glob_level(scope, &level, segments, depth, state) {
+                    GlobLevelOutcome::Settled(pair) => return pair,
+                    GlobLevelOutcome::Undecided => {
+                        return (ResolvedCallTarget::Unknown, None);
+                    }
+                    GlobLevelOutcome::Empty => {}
+                }
             }
             block = parsed.block_parents.get(id).copied().flatten();
         }
+        (ResolvedCallTarget::Unknown, None)
+    }
 
+    fn resolve_glob_level(
+        &self,
+        scope: ResolveScope<'_>,
+        level: &[&RustUseBinding],
+        segments: &[String],
+        depth: usize,
+        state: &mut ResolveState,
+    ) -> GlobLevelOutcome {
         let mut matches: Vec<(PathBuf, String)> = Vec::new();
         let mut selected: Option<TargetPair> = None;
-        for binding in visible {
+        let mut undecided = false;
+        for binding in level {
             if !state.enter_use(binding) {
+                undecided = true;
                 continue;
             }
             let binding_scope = ResolveScope {
@@ -67,29 +93,63 @@ impl RustCallIndex<'_> {
                 depth - 1,
                 state,
             );
-            if let Some((target_file, target_mod)) = target_module {
-                let candidate = self.resolve_in_module(
-                    scope.file,
-                    &target_file,
-                    &target_mod,
-                    segments,
-                    depth - 1,
-                    state,
-                );
-                if let Some(repo) = candidate.1.clone() {
-                    if !matches.contains(&repo) {
-                        matches.push(repo);
-                        if selected.is_none() {
-                            selected = Some(candidate);
+            match target_module {
+                None => undecided = true,
+                Some((target_file, target_mod)) => {
+                    let gate = GlobGate::UseSite {
+                        file: scope.file,
+                        mod_path: &binding.mod_path,
+                    };
+                    match self.lookup_in_module(
+                        ModuleLookupInput {
+                            origin: scope.file,
+                            file: &target_file,
+                            mod_path: &target_mod,
+                            gate,
+                        },
+                        segments,
+                        depth - 1,
+                        state,
+                    ) {
+                        ModuleLookup::Found(candidate) => {
+                            if let Some(repo) = candidate.1.clone() {
+                                if !matches.contains(&repo) {
+                                    matches.push(repo);
+                                    if selected.is_none() {
+                                        selected = Some(candidate);
+                                    }
+                                }
+                            } else {
+                                // A decided non-repository target (for example
+                                // a named re-export of an external item) still
+                                // shadows other candidates, but proves no edge.
+                                undecided = true;
+                            }
                         }
+                        ModuleLookup::Undecided => undecided = true,
+                        ModuleLookup::Empty => {}
                     }
                 }
             }
             state.exit_use(binding);
         }
+        // A single match at this level settles the name even when another
+        // same-level glob cannot be decided; the undecided glob only blocks
+        // resolution when nothing at this level provides the name.
         if matches.len() == 1 {
-            return selected.unwrap_or((ResolvedCallTarget::Unknown, None));
+            return GlobLevelOutcome::Settled(
+                selected.unwrap_or((ResolvedCallTarget::Unknown, None)),
+            );
         }
-        (ResolvedCallTarget::Unknown, None)
+        if !matches.is_empty() || undecided {
+            return GlobLevelOutcome::Undecided;
+        }
+        GlobLevelOutcome::Empty
     }
+}
+
+pub(super) enum GlobLevelOutcome {
+    Settled(TargetPair),
+    Undecided,
+    Empty,
 }

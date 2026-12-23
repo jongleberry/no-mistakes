@@ -34,11 +34,24 @@ impl RustCallIndex<'_> {
                 absolute,
                 call_offset,
             } => {
+                let substituted;
+                let mut callee_segments = segments.clone();
+                if !*absolute && callee_segments.first().map(String::as_str) == Some("Self") {
+                    let Some(ty) = impl_type else {
+                        return (ResolvedCallTarget::Unknown, None);
+                    };
+                    substituted = ty
+                        .split("::")
+                        .map(str::to_string)
+                        .chain(callee_segments[1..].iter().cloned())
+                        .collect::<Vec<_>>();
+                    callee_segments = substituted;
+                }
                 let Some((decl_file, scope)) = self.resolve_call_return_callee(
                     file,
                     mod_path,
                     block_id,
-                    segments,
+                    &callee_segments,
                     *absolute,
                     *call_offset,
                 ) else {

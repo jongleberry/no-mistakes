@@ -50,6 +50,20 @@ fn rust_self_paths_self_imports_and_self_as_aliases_resolve() {
     assert!(has_call_edge(
         &graph,
         &file,
+        "SelfClient::make_with_unannotated_receiver",
+        &file,
+        "SelfClient::ping"
+    ));
+    assert!(has_call_edge(
+        &graph,
+        &file,
+        "SelfClient::make_with_chained_receiver",
+        &file,
+        "SelfClient::ping"
+    ));
+    assert!(has_call_edge(
+        &graph,
+        &file,
         "SelfClient::make_in_closure",
         &file,
         "SelfClient::new"
@@ -97,6 +111,11 @@ fn rust_self_paths_self_imports_and_self_as_aliases_resolve() {
         .find(|s| s.source_callee == "Self::trait_new")
         .expect("trait Self::trait_new call site");
     assert_eq!(trait_self_site.target, ResolvedCallTarget::Unknown);
+    let trait_boot_site = sites_in_caller(&graph, &file, "TraitSelfMake::trait_make")
+        .into_iter()
+        .find(|s| s.source_callee == "Self::trait_boot")
+        .expect("trait Self::trait_boot call site");
+    assert_eq!(trait_boot_site.target, ResolvedCallTarget::Unknown);
 
     assert!(has_call_edge(
         &graph,
@@ -111,6 +130,25 @@ fn rust_self_paths_self_imports_and_self_as_aliases_resolve() {
         "calls_config_path",
         &config,
         "config"
+    ));
+
+    let hyper_site = sites_in_caller(&graph, &file, "calls_external_self_import")
+        .into_iter()
+        .find(|s| s.source_callee == "hyper::get")
+        .expect("hyper::get call site");
+    assert!(matches!(
+        &hyper_site.target,
+        ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: None, .. }
+            if specifier == "hyper" && export_path == "get"
+    ));
+    let hyper_value_site = sites_in_caller(&graph, &file, "calls_external_self_import_value")
+        .into_iter()
+        .find(|s| s.source_callee == "hyper")
+        .expect("hyper value call site");
+    assert!(matches!(
+        &hyper_value_site.target,
+        ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: None, .. }
+            if specifier == "hyper" && export_path == "hyper"
     ));
 
     let serde_site = sites_in_caller(&graph, &file, "parses_with_self_import")

@@ -1,5 +1,5 @@
 use super::resolve::RustCallIndex;
-use super::resolve_helpers::lookup_use;
+use super::resolve_helpers::{decide_use_head, lookup_use, UseHeadDecision};
 use super::resolve_state::ResolveState;
 use super::types::ResolveScope;
 use std::path::{Path, PathBuf};
@@ -38,23 +38,34 @@ impl RustCallIndex<'_> {
                 if let Some(binding) =
                     lookup_use(parsed, uses_idx, scope.mod_path, scope.block_id, head)
                 {
-                    if state.enter_use(binding) {
-                        let mut expanded = binding.segments.clone();
-                        expanded.extend_from_slice(rest);
-                        let next_scope = ResolveScope {
-                            file: scope.file,
-                            mod_path: &binding.mod_path,
-                            block_id: binding.block_id,
-                        };
-                        let result = self.resolve_module_path(
-                            next_scope,
-                            &expanded,
-                            binding.absolute,
-                            depth - 1,
-                            state,
-                        );
-                        state.exit_use(binding);
-                        return result;
+                    // Module resolution shares the item resolver's precedence
+                    // rules through `decide_use_head`; a local module always
+                    // shadows a self-referential binding (`mod config;
+                    // use config::config;`), so `rest` counts as non-empty.
+                    let has_local_module = self.has_child_module(scope.file, scope.mod_path, head);
+                    match decide_use_head(binding, head, true, has_local_module) {
+                        UseHeadDecision::Collision => return None,
+                        UseHeadDecision::PreferLocal => {}
+                        UseHeadDecision::Expand => {
+                            if state.enter_use(binding) {
+                                let mut expanded = binding.segments.clone();
+                                expanded.extend_from_slice(rest);
+                                let next_scope = ResolveScope {
+                                    file: scope.file,
+                                    mod_path: &binding.mod_path,
+                                    block_id: binding.block_id,
+                                };
+                                let result = self.resolve_module_path(
+                                    next_scope,
+                                    &expanded,
+                                    binding.absolute,
+                                    depth - 1,
+                                    state,
+                                );
+                                state.exit_use(binding);
+                                return result;
+                            }
+                        }
                     }
                 }
             }

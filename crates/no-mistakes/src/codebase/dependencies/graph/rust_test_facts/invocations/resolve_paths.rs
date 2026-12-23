@@ -1,5 +1,7 @@
 use super::resolve::{RustCallIndex, TargetPair};
-use super::resolve_helpers::{is_external_crate_head, lookup_use};
+use super::resolve_helpers::{
+    decide_use_head, is_external_crate_head, lookup_use, UseHeadDecision,
+};
 use super::resolve_state::ResolveState;
 use super::types::ResolveScope;
 use crate::codebase::dependencies::graph::ResolvedCallTarget;
@@ -44,30 +46,40 @@ impl RustCallIndex<'_> {
                 if let Some(binding) =
                     lookup_use(parsed, uses_idx, scope.mod_path, scope.block_id, head)
                 {
-                    let self_referential = binding.segments.first() == Some(head);
                     let has_local_item =
                         self.has_local_item(scope.file, parsed, scope.mod_path, head);
-                    let prefer_local_item = has_local_item && self_referential && !rest.is_empty();
-                    if binding.block_id == 0 && has_local_item && !self_referential {
-                        return (ResolvedCallTarget::Unknown, None);
-                    }
-                    if !prefer_local_item && state.enter_use(binding) {
-                        let mut expanded = binding.segments.clone();
-                        expanded.extend_from_slice(rest);
-                        let next_scope = ResolveScope {
-                            file: scope.file,
-                            mod_path: &binding.mod_path,
-                            block_id: 0,
-                        };
-                        let result = self.resolve_path_inner(
-                            next_scope,
-                            &expanded,
-                            binding.absolute,
-                            depth - 1,
-                            state,
-                        );
-                        state.exit_use(binding);
-                        return result;
+                    match decide_use_head(binding, head, !rest.is_empty(), has_local_item) {
+                        UseHeadDecision::Collision => {
+                            return (ResolvedCallTarget::Unknown, None);
+                        }
+                        UseHeadDecision::PreferLocal => {}
+                        UseHeadDecision::Expand => {
+                            // `use x::x` of an external crate: expanding the
+                            // head again would invent an `x::x::item` path.
+                            // Unless the imported name is proven to be a
+                            // module, leave the head to the crate branches.
+                            let self_referential = binding.segments.first() == Some(head);
+                            let ambiguous_self_import =
+                                self_referential && binding.segments.len() > 1 && !rest.is_empty();
+                            if !ambiguous_self_import && state.enter_use(binding) {
+                                let mut expanded = binding.segments.clone();
+                                expanded.extend_from_slice(rest);
+                                let next_scope = ResolveScope {
+                                    file: scope.file,
+                                    mod_path: &binding.mod_path,
+                                    block_id: 0,
+                                };
+                                let result = self.resolve_path_inner(
+                                    next_scope,
+                                    &expanded,
+                                    binding.absolute,
+                                    depth - 1,
+                                    state,
+                                );
+                                state.exit_use(binding);
+                                return result;
+                            }
+                        }
                     }
                 }
             }

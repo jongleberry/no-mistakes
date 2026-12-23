@@ -1,6 +1,6 @@
 use super::parse::WalkCtx;
 use super::parse_bindings::extract_type_path;
-use super::parse_path::clean_ident;
+use super::parse_path::{clean_ident, parse_visibility_modifier};
 use crate::fx::FxHashMap;
 use tree_sitter::Node;
 
@@ -20,7 +20,11 @@ impl WalkCtx<'_> {
             .filter(|s| !s.is_empty())
         {
             self.record_container_scope(node.id(), &name);
-            self.out.types.push((self.mod_path.clone(), name));
+            self.out.types.push((
+                self.mod_path.clone(),
+                name,
+                parse_visibility_modifier(node, self.source),
+            ));
         }
         self.walk_children(node);
     }
@@ -32,7 +36,11 @@ impl WalkCtx<'_> {
             .filter(|s| !s.is_empty());
         if let Some(ref ty) = name {
             self.record_container_scope(node.id(), ty);
-            self.out.types.push((self.mod_path.clone(), ty.clone()));
+            self.out.types.push((
+                self.mod_path.clone(),
+                ty.clone(),
+                parse_visibility_modifier(node, self.source),
+            ));
         }
         let (prev_ty, prev_inherent) = (
             std::mem::replace(&mut self.impl_type, name),

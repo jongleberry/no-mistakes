@@ -1,6 +1,6 @@
 use super::parse::WalkCtx;
 use super::parse_bindings::{extract_type_path, record_fn_parameters};
-use super::parse_path::clean_ident;
+use super::parse_path::{clean_ident, parse_visibility_modifier};
 use super::types::{RustCallableDecl, RustLocalBinding, RustLocalKind};
 use tree_sitter::Node;
 
@@ -39,6 +39,7 @@ impl WalkCtx<'_> {
             block_id: self.block_id,
             start_byte: node.start_byte(),
             is_local_fn,
+            visibility: parse_visibility_modifier(node, self.source),
         });
         let (prev_caller, prev_block, prev_impl_type_is_concrete) = (
             self.caller_scope.replace(scope),

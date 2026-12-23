@@ -1,5 +1,19 @@
 use crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum RustVisibility {
+    /// `pub` without a restriction.
+    Public,
+    /// `pub(crate)`.
+    Crate,
+    /// `pub(super)`.
+    Super,
+    /// `pub(in ...)` or another restricted form the resolver cannot decide.
+    Restricted,
+    /// No modifier or `pub(self)`.
+    Private,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct RustCallableDecl {
     pub mod_path: Vec<String>,
@@ -10,6 +24,7 @@ pub(crate) struct RustCallableDecl {
     pub block_id: usize,
     pub start_byte: usize,
     pub is_local_fn: bool,
+    pub visibility: RustVisibility,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -20,6 +35,7 @@ pub(crate) struct RustUseBinding {
     pub segments: Vec<String>,
     pub absolute: bool,
     pub is_glob: bool,
+    pub visibility: RustVisibility,
 }
 
 #[derive(Clone, Copy)]
@@ -98,7 +114,7 @@ pub(crate) struct RustExternalMod {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct RustFileInvocations {
     pub decls: Vec<RustCallableDecl>,
-    pub types: Vec<(Vec<String>, String)>,
+    pub types: Vec<(Vec<String>, String, RustVisibility)>,
     pub external_mods: Vec<RustExternalMod>,
     pub inline_mods: Vec<(Vec<String>, String)>,
     pub uses: Vec<RustUseBinding>,

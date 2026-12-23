@@ -1,6 +1,7 @@
 use super::resolve::{RustCallIndex, TargetPair};
 use super::resolve_helpers::{lookup_use, match_decl, RustDeclLookup};
 use super::resolve_state::ResolveState;
+use super::resolve_visibility::{GlobGate, ModuleLookup, ModuleLookupInput, RustVisibilityCheck};
 use super::types::ResolveScope;
 use crate::codebase::dependencies::graph::ResolvedCallTarget;
 use std::path::{Path, PathBuf};
@@ -55,7 +56,10 @@ impl RustCallIndex<'_> {
             .inline_mods
             .iter()
             .any(|(m, n)| m == mod_path && n == head)
-            || parsed.types.iter().any(|(m, n)| m == mod_path && n == head)
+            || parsed
+                .types
+                .iter()
+                .any(|(m, n, _)| m == mod_path && n == head)
             || parsed.decls.iter().any(|d| {
                 !d.is_local_fn && d.mod_path == mod_path && d.owner_type.is_none() && d.name == head
             })
@@ -70,9 +74,33 @@ impl RustCallIndex<'_> {
         depth: usize,
         state: &mut ResolveState,
     ) -> TargetPair {
-        if depth == 0 || segments.is_empty() {
-            return (ResolvedCallTarget::Unknown, None);
+        match self.lookup_in_module(
+            ModuleLookupInput {
+                origin,
+                file,
+                mod_path,
+                gate: GlobGate::Ungated,
+            },
+            segments,
+            depth,
+            state,
+        ) {
+            ModuleLookup::Found(pair) => pair,
+            _ => (ResolvedCallTarget::Unknown, None),
         }
+    }
+
+    pub(super) fn lookup_in_module(
+        &self,
+        input: ModuleLookupInput<'_>,
+        segments: &[String],
+        depth: usize,
+        state: &mut ResolveState,
+    ) -> ModuleLookup {
+        if depth == 0 || segments.is_empty() {
+            return ModuleLookup::Undecided;
+        }
+        let (origin, file, mod_path, gate) = (input.origin, input.file, input.mod_path, input.gate);
         let (mut cur_file, mut cur_mod) = (file.to_path_buf(), mod_path.to_vec());
         for (idx, seg) in segments.iter().enumerate() {
             if let Some(child_file) =
@@ -83,7 +111,7 @@ impl RustCallIndex<'_> {
                 continue;
             }
             let Some(parsed) = self.files.get(&cur_file) else {
-                return (ResolvedCallTarget::Unknown, None);
+                return ModuleLookup::Undecided;
             };
             if parsed
                 .inline_mods
@@ -93,11 +121,20 @@ impl RustCallIndex<'_> {
                 cur_mod.push(seg.clone());
                 continue;
             }
+            let mut undecided = false;
             match match_decl(parsed, &cur_mod, &segments[idx..]) {
                 RustDeclLookup::Found(decl) => {
-                    return self.make_repo_target(origin, &cur_file, &decl.canonical_scope);
+                    match self.decl_gate_check(gate, parsed, &cur_file, &cur_mod, decl) {
+                        RustVisibilityCheck::Visible => {
+                            let pair =
+                                self.make_repo_target(origin, &cur_file, &decl.canonical_scope);
+                            return ModuleLookup::Found(pair);
+                        }
+                        RustVisibilityCheck::Hidden => {}
+                        RustVisibilityCheck::Undecided => undecided = true,
+                    }
                 }
-                RustDeclLookup::Ambiguous => return (ResolvedCallTarget::Unknown, None),
+                RustDeclLookup::Ambiguous => return ModuleLookup::Undecided,
                 RustDeclLookup::NotFound => {}
             }
             if let Some(binding) = self
@@ -105,27 +142,44 @@ impl RustCallIndex<'_> {
                 .get(cur_file.as_path())
                 .and_then(|idx| lookup_use(parsed, idx, &cur_mod, 0, seg))
             {
-                if state.enter_use(binding) {
-                    let mut expanded = binding.segments.clone();
-                    expanded.extend_from_slice(&segments[idx + 1..]);
-                    let next_scope = ResolveScope {
-                        file: &cur_file,
-                        mod_path: &binding.mod_path,
-                        block_id: 0,
-                    };
-                    let result = self.resolve_path_inner(
-                        next_scope,
-                        &expanded,
-                        binding.absolute,
-                        depth - 1,
-                        state,
-                    );
-                    state.exit_use(binding);
-                    return result;
+                match self.use_gate_check(gate, &cur_file, &cur_mod, binding) {
+                    RustVisibilityCheck::Visible => {
+                        if state.enter_use(binding) {
+                            let mut expanded = binding.segments.clone();
+                            expanded.extend_from_slice(&segments[idx + 1..]);
+                            let next_scope = ResolveScope {
+                                file: &cur_file,
+                                mod_path: &binding.mod_path,
+                                block_id: 0,
+                            };
+                            let result = self.resolve_path_inner(
+                                next_scope,
+                                &expanded,
+                                binding.absolute,
+                                depth - 1,
+                                state,
+                            );
+                            state.exit_use(binding);
+                            return match result.1 {
+                                Some(_) => ModuleLookup::Found(result),
+                                None if matches!(result.0, ResolvedCallTarget::Unknown) => {
+                                    ModuleLookup::Undecided
+                                }
+                                None => ModuleLookup::Found(result),
+                            };
+                        }
+                        undecided = true;
+                    }
+                    RustVisibilityCheck::Hidden => {}
+                    RustVisibilityCheck::Undecided => undecided = true,
                 }
             }
-            return (ResolvedCallTarget::Unknown, None);
+            return if undecided {
+                ModuleLookup::Undecided
+            } else {
+                ModuleLookup::Empty
+            };
         }
-        (ResolvedCallTarget::Unknown, None)
+        ModuleLookup::Undecided
     }
 }

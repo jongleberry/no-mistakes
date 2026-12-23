@@ -146,3 +146,34 @@ pub(super) fn build_mod_links(
     }
     (children, parents)
 }
+
+/// Shared head-of-path decision for a `use` binding, used by both the item
+/// resolver (`resolve_path_inner`) and the module resolver
+/// (`resolve_module_path`) so precedence rules live in one place.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum UseHeadDecision {
+    /// Expand the head through the binding's segments.
+    Expand,
+    /// A local module or item of the same name takes precedence over a
+    /// self-referential binding (`mod config; use config::config;`).
+    PreferLocal,
+    /// A top-level binding and a local item collide without a namespace rule
+    /// to separate them.
+    Collision,
+}
+
+pub(super) fn decide_use_head(
+    binding: &RustUseBinding,
+    head: &str,
+    rest_non_empty: bool,
+    has_local: bool,
+) -> UseHeadDecision {
+    let self_referential = binding.segments.first().map(String::as_str) == Some(head);
+    if has_local && self_referential && rest_non_empty {
+        return UseHeadDecision::PreferLocal;
+    }
+    if binding.block_id == 0 && has_local && !self_referential {
+        return UseHeadDecision::Collision;
+    }
+    UseHeadDecision::Expand
+}

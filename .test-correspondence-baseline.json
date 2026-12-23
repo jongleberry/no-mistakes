@@ -88,7 +88,6 @@
     {"file":"crates/no-mistakes-napi/src/analyze_project/tests/constructor_policy.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-napi/src/analyze_project/tests/derived_resolve_batching.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-napi/src/analyze_project/tests/derived_resolve_check.rs","check":"test-location","target":null},
-    {"file":"crates/no-mistakes-napi/src/analyze_project/tests/derived_resolve_check_tsconfig.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-napi/src/analyze_project/tests/fact_panic.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-napi/src/analyze_project/tests/graph_partial.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes-napi/src/analyze_project/tests/import_only_provenance.rs","check":"test-location","target":null},

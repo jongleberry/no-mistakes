@@ -100,7 +100,6 @@ impl TemplateBinds {
                 sql_column,
                 source_line: self.lines.partition_point(|line| *line < quasi.span.start) as u32 + 1,
                 source_path: None,
-                inserted_line: None,
             });
             for character in cooked.chars() {
                 if character == '\n' {

@@ -3,7 +3,7 @@
 use super::program::{Filled, Shared};
 use crate::codebase::dependencies::extract::ImportedBindingKind;
 use crate::codebase::postgres::embedded::helpers::{
-    inserted::imported, ImportedRecordEscape, ImportedSite,
+    inserted::imported, split::with_origin_entry, ImportedRecordEscape, ImportedSite,
 };
 use crate::codebase::postgres::embedded::walk::resolve::functions::provenance::RecoveredSql;
 use crate::codebase::postgres::EmbeddedSqlOptions;
@@ -154,7 +154,7 @@ pub(super) fn const_record<R: FnMut(&str, &Path) -> Option<PathBuf>>(
         positions: Vec::new(),
         invocations: Default::default(),
     };
-    let sql = imported(sql, &origin, site.line, true);
+    let sql = with_origin_entry(sql).with_source_file(&origin);
     Some(Filled {
         texts: vec![sql],
         contributes_sql: true,
@@ -186,8 +186,11 @@ pub(super) fn recovered<R: FnMut(&str, &Path) -> Option<PathBuf>>(
     if constant.fragment {
         return None;
     }
-    // A named import is located in its module only when a rule asks for exact
-    // origins. A namespace member always is.
-    let located = site.member.is_some() || options.exact_constant_origins;
-    Some(imported(constant.sql.clone(), &origin, site.line, located))
+    let sql = constant.sql.clone();
+    // Preserve legacy named-import locations for profiles without exact origin demand.
+    Some(if site.member.is_some() || options.exact_constant_origins {
+        with_origin_entry(sql).with_source_file(&origin)
+    } else {
+        imported(sql, &origin, site.line)
+    })
 }

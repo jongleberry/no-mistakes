@@ -82,7 +82,6 @@ impl LocalFunctions {
                     sql_column: 1,
                     source_line: origin,
                     source_path: None,
-                    inserted_line: None,
                 },
             );
         }

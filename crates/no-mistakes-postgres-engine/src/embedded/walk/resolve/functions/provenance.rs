@@ -55,7 +55,6 @@ impl RecoveredSql {
                 sql_column: 1,
                 source_line: line,
                 source_path: None,
-                inserted_line: None,
             },
         );
         Self {

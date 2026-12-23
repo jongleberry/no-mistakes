@@ -69,13 +69,14 @@ fn split_and_compose_keep_every_physical_line() {
     let mut joined = caller(sql, 10);
     // The second SQL line was authored far from the first.
     joined.positions = [(1, 10), (2, 50)]
-        .map(|(sql_line, source_line)| crate::EmbeddedSqlSourcePosition {
-            sql_line,
-            sql_column: 1,
-            source_line,
-            source_path: None,
-            inserted_line: None,
-        })
+        .map(
+            |(sql_line, source_line)| crate::EmbeddedSqlSourcePosition {
+                sql_line,
+                sql_column: 1,
+                source_line,
+                source_path: None,
+            },
+        )
         .to_vec();
     let markers = sentinel::find_all(&joined.sql);
     let ranges = markers

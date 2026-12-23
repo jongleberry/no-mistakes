@@ -28,8 +28,6 @@ pub struct EmbeddedSqlSourcePosition {
     pub source_line: u32,
     /// Present when SQL originated in a different module from its executor.
     pub source_path: Option<PathBuf>,
-    /// The executor file's line that inserts an imported constant's text.
-    pub inserted_line: Option<u32>,
 }
 
 pub(super) fn for_expression(
@@ -114,7 +112,6 @@ impl Positions {
                 sql_column: self.column,
                 source_line,
                 source_path: None,
-                inserted_line: None,
             });
         }
     }

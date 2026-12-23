@@ -49,7 +49,6 @@ fn source_columns_use_owned_foreign_text_and_propagate_missing_sources() {
             source_line: 1,
             source_offset: Some(offset),
             source_path: Some(foreign),
-            inserted_line: None,
         },
     );
     record.variant_locations = Some(locations);

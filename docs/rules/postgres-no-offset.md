@@ -8,10 +8,11 @@ less stable as rows are inserted or deleted between requests.
 ## What it catches/requires
 
 `TABLE posts OFFSET 10` is an executed query with an OFFSET clause and is
-reported at the OFFSET keyword, just like a SELECT query. Text that a constant
-puts into a template has no line of its own there, so it is reported at the hole
-that inserts it: the finding points at the statement, and the lines after the
-hole stay where they are written.
+reported at the OFFSET keyword, just like a SELECT query. Text that a local
+constant or a named import puts into a template has no line of its own there, so
+it is reported at the hole that inserts it: the finding points at the statement,
+and the lines after the hole stay where they are written. A member of a namespace
+import and SQL from an imported helper are reported where they are written.
 
 Executed, statically recoverable PostgreSQL SQL must not contain `OFFSET`.
 `.sql` files are checked only when `sqlInclude` matches them. Interpolated

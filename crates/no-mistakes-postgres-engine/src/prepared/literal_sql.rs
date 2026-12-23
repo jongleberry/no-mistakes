@@ -51,7 +51,6 @@ impl LiteralSql {
                 sql_column: self.column,
                 source_line: source_line + if exact_lines { index as u32 } else { 0 },
                 source_path: None,
-                inserted_line: None,
             });
             if segment.ends_with('\n') {
                 self.line += 1;

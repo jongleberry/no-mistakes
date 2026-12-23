@@ -33,11 +33,12 @@ fn postgres_expanded_line_positions_check_json_snapshot() {
             ("src/conditional-append.mts", 20),
             ("src/conditional-append.mts", 21),
             ("src/conditional-hole.mts", 10),
+            // `namespace-tail.mts` reads this member of the namespace import.
+            ("src/constants.mts", 5),
             ("src/imported-tail.mts", 11),
             ("src/join-separator.mts", 9),
             ("src/literal-hole.mts", 5),
             ("src/local-hole.mts", 10),
-            ("src/namespace-tail.mts", 6),
             ("src/nested-constant.mts", 12),
             ("src/object-member.mts", 9),
             ("src/object-member.mts", 14),

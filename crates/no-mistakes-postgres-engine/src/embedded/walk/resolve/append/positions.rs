@@ -92,7 +92,6 @@ pub(in crate::embedded) fn append(
             sql_column: column,
             source_line: fragment_origin,
             source_path: fragment_path,
-            inserted_line: fragment_positions.first().and_then(|p| p.inserted_line),
         });
     }
     positions.extend(
@@ -108,7 +107,6 @@ pub(in crate::embedded) fn append(
                     },
                 source_line: position.source_line,
                 source_path: position.source_path.clone(),
-                inserted_line: position.inserted_line,
             }),
     );
 }

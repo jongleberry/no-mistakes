@@ -20,8 +20,6 @@ pub(crate) struct VariantFindingDedup<'a> {
     root: Option<PathBuf>,
     /// Reads the executor's file to honor directives written at the call site.
     sources: Option<&'a SourceStore>,
-    /// Reports imported constant text on the line that inserts it.
-    at_insertion: bool,
 }
 
 impl<'a> VariantFindingDedup<'a> {
@@ -31,12 +29,6 @@ impl<'a> VariantFindingDedup<'a> {
             sources: Some(sources),
             ..Self::default()
         }
-    }
-
-    /// For a rule about the executed statement, which the executor file builds.
-    pub(crate) fn at_insertion_site(mut self) -> Self {
-        self.at_insertion = true;
-        self
     }
 
     pub(crate) fn push(
@@ -64,9 +56,6 @@ impl<'a> VariantFindingDedup<'a> {
                 finding.message.push_str(&format!(" ({member})"));
             }
             if let Some(position) = locations.position(site) {
-                let inserted = position.inserted_line.filter(|_| self.at_insertion);
-                let reported = attribution::reported_at(position, inserted);
-                let position = reported.as_ref();
                 if self.foreign_file(facts, position).is_some() {
                     if let Some((file, line)) =
                         self.caller_suppression(facts, locations, &finding.rule)
@@ -108,7 +97,7 @@ impl<'a> VariantFindingDedup<'a> {
                 // hiding another execution of the same SQL token.
                 if locations.identifier_member.is_none()
                     && !disabled_call
-                    && !self.keep_once(&finding, position.source_offset, inserted.is_some())
+                    && !self.keep_at(&finding, position.source_offset)
                 {
                     return;
                 }
@@ -121,18 +110,7 @@ impl<'a> VariantFindingDedup<'a> {
     }
 
     pub(crate) fn keep_at(&mut self, finding: &RuleFinding, offset: Option<usize>) -> bool {
-        self.keep_once(finding, offset, false)
-    }
-
-    fn keep_once(&mut self, finding: &RuleFinding, offset: Option<usize>, inserted: bool) -> bool {
-        offset.is_none_or(|offset| {
-            let mut identity = identity(finding, offset);
-            // Foreign offsets repeat wherever the same text is inserted.
-            if inserted {
-                identity.2 = format!("{}@{}", identity.2, finding.line);
-            }
-            self.seen.insert(identity)
-        })
+        offset.is_none_or(|offset| self.seen.insert(identity(finding, offset)))
     }
 }
 

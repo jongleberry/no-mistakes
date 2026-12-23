@@ -2,10 +2,8 @@
 //! caller-side directives still suppress it.
 
 use super::VariantFindingDedup;
-use crate::codebase::postgres::statements::SqlFactPosition;
 use crate::codebase::postgres::SqlStatementFileFacts;
 use crate::codebase::rules::RuleFinding;
-use std::borrow::Cow;
 
 impl VariantFindingDedup<'_> {
     pub(crate) fn push_attributed(
@@ -82,20 +80,6 @@ impl VariantFindingDedup<'_> {
             path,
         ))
     }
-}
-
-/// `position` as the executor file's own line when `inserted` names one.
-pub(super) fn reported_at(
-    position: &SqlFactPosition,
-    inserted: Option<u32>,
-) -> Cow<'_, SqlFactPosition> {
-    inserted.map_or(Cow::Borrowed(position), |line| {
-        Cow::Owned(SqlFactPosition {
-            source_line: line as usize,
-            source_path: None,
-            ..position.clone()
-        })
-    })
 }
 
 pub(super) fn move_line(finding: &mut RuleFinding, file: Option<String>, line: usize) {

@@ -7,8 +7,8 @@ use super::scanner::{
 pub(super) use constants::expand_constants;
 use parser::target_calls;
 pub(super) use read::{
-    parse_local_package_bindings, parse_local_package_paths, parse_manifest_products,
-    parse_manifest_targets,
+    has_unread_products, parse_local_package_bindings, parse_local_package_paths,
+    parse_manifest_products, parse_manifest_targets,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

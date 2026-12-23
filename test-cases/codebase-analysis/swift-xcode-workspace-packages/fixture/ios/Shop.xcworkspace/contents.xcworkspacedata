@@ -5,4 +5,5 @@
    <FileRef location = "group:Packages/Catalog"></FileRef>
    <FileRef location = "group:Packages/Checkout"></FileRef>
    <FileRef location = "group:Packages/TestKit"></FileRef>
+   <FileRef location = "group:Packages/Printing"></FileRef>
 </Workspace>

@@ -38,8 +38,10 @@ fn only_certain_and_complete_values_are_expanded() {
         r#".target(name: "FeatureProfile", dependencies: ["Core"])"#,
         r#".testTarget(name: "FeatureProfileTests", dependencies: [.target(name: "FeatureProfile")])"#,
         r#".target(name: "Reports", "#,
+        r#".target(name: "Wishlist", "#,
         // Kept: a `var`, a name with two values, a part of a longer expression,
-        // a parameter that hides the constant, and a path.
+        // a parameter or local name that hides the constant, a path, and a text
+        // that is too long for a name.
         ".target(name: search, ",
         ".target(name: storage, ",
         ".target(name: login.uppercased(), ",
@@ -47,6 +49,8 @@ fn only_certain_and_complete_values_are_expanded() {
         ".target(name: Names.cart, ",
         ".target(name: login, dependencies: [\"Core\"])\n}",
         "path: login)",
+        ".append(.target(name: login))",
+        ".target(name: wider, ",
     ] {
         assert!(expanded.contains(text), "{text} not in {expanded}");
     }

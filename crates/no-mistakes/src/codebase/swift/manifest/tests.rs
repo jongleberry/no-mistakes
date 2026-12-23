@@ -366,3 +366,24 @@ fn manifest_parser_covers_macro_plugin_and_non_array_dependencies() {
     assert!(targets.iter().any(|target| target.name == "Tool"));
     assert!(targets.iter().all(|target| target.name != "SkipMe"));
 }
+
+#[test]
+fn product_lists_that_are_not_literal_are_unread() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/swift-manifest-product-lists/fixture");
+    for (case, unread) in [
+        ("literal", false),
+        ("empty", false),
+        ("absent", false),
+        ("function-call", true),
+        ("helper-item", true),
+        ("variable-name", true),
+        ("appended", true),
+        ("variable-list", true),
+    ] {
+        let path = root.join(case).join("Package.swift");
+        let source = std::fs::read_to_string(path).expect("read manifest");
+        let read = parse_manifest_products(&source).len();
+        assert_eq!(has_unread_products(&source, read), unread, "{case}");
+    }
+}

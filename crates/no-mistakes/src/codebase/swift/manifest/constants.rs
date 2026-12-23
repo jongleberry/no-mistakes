@@ -3,6 +3,10 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use tree_sitter::Node;
 
+/// Names are folder names, which file systems limit to 255 bytes. The limit also
+/// stops constants that repeat each other from growing without end.
+const MAX_TEXT_BYTES: usize = 255;
+
 /// Value of each top-level name, or `None` when it is not one fixed string.
 type Constants = HashMap<String, Option<String>>;
 
@@ -37,21 +41,31 @@ fn read_constant(statement: Node<'_>, source: &str, constants: &mut Constants) {
     if statement.kind() != "property_declaration" {
         return;
     }
-    let Some(name) = statement.child_by_field_name("name") else {
-        return;
-    };
-    let is_let = source[statement.start_byte()..name.start_byte()]
-        .split_whitespace()
-        .any(|word| word == "let");
-    let value = statement
-        .child_by_field_name("value")
-        .filter(|_| is_let)
-        .and_then(|value| static_text(value, source, constants));
-    // `#if` branches can declare one name twice; neither value is certain then.
-    constants
-        .entry(source[name.byte_range()].to_string())
-        .and_modify(|known| *known = None)
-        .or_insert(value);
+    // One declaration can hold several: `let login = "Login", cart = "Cart"`.
+    let mut bindings: Vec<(Node<'_>, Option<Node<'_>>)> = Vec::new();
+    let mut cursor = statement.walk();
+    for (index, child) in (0..).zip(statement.children(&mut cursor)) {
+        match (statement.field_name_for_child(index), bindings.last_mut()) {
+            (Some("name"), _) => bindings.push((child, None)),
+            (Some("value"), Some(binding)) => binding.1 = Some(child),
+            _ => {}
+        }
+    }
+    let is_let = bindings.first().is_some_and(|(name, _)| {
+        source[statement.start_byte()..name.start_byte()]
+            .split_whitespace()
+            .any(|word| word == "let")
+    });
+    for (name, value) in bindings {
+        let value = value
+            .filter(|_| is_let)
+            .and_then(|value| static_text(value, source, constants));
+        // `#if` branches can declare one name twice; neither value is certain then.
+        constants
+            .entry(source[name.byte_range()].to_string())
+            .and_modify(|known| *known = None)
+            .or_insert(value);
+    }
 }
 
 fn collect_edits(
@@ -60,11 +74,8 @@ fn collect_edits(
     constants: &Constants,
     edits: &mut Vec<(std::ops::Range<usize>, String)>,
 ) {
-    // Parameters and local names can hide a constant inside these.
-    if matches!(
-        node.kind(),
-        "function_declaration" | "lambda_literal" | "class_declaration"
-    ) {
+    // Parameters and local names can hide a constant inside a block or a type.
+    if matches!(node.kind(), "statements" | "class_declaration") {
         return;
     }
     // Only a complete value: in `login.lowercased()` the name is just a part.
@@ -103,17 +114,29 @@ fn static_text(node: Node<'_>, source: &str, constants: &Constants) -> Option<St
         }
         "line_string_literal" => {
             let mut cursor = node.walk();
-            node.named_children(&mut cursor)
-                .map(|part| static_text(part, source, constants))
-                .collect()
+            join_texts(
+                node.named_children(&mut cursor)
+                    .map(|part| static_text(part, source, constants)),
+            )
         }
         "additive_expression" => {
             let side = |field| static_text(node.child_by_field_name(field)?, source, constants);
             let plus = node.child_by_field_name("op")?.kind() == "+";
-            plus.then_some(side("lhs")? + &side("rhs")?)
+            plus.then(|| join_texts(["lhs", "rhs"].into_iter().map(side)))?
         }
         _ => None,
     }
+}
+
+fn join_texts(parts: impl Iterator<Item = Option<String>>) -> Option<String> {
+    let mut text = String::new();
+    for part in parts {
+        text.push_str(&part?);
+        if text.len() > MAX_TEXT_BYTES {
+            return None;
+        }
+    }
+    Some(text)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

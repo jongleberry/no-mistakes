@@ -29,6 +29,7 @@ fn workspace_packages_reach_the_app_that_links_them() {
     let checkout = "ios/Packages/Checkout/Tests/CheckoutTests/CartTests.swift";
     let money = "ios/Packages/Money/Tests/MoneyTests/PriceTests.swift";
     let kit = "ios/Packages/TestKit/Tests/TestKitTests/SampleTests.swift";
+    let printer = "ios/Packages/Printing/Tests/KioskPrinterTests/PrinterTests.swift";
     for (changed, expected) in [
         // Product `CatalogKit` of target `Catalog`.
         ("Catalog/Sources/Catalog/Product.swift", vec![catalog, SHOP]),
@@ -41,6 +42,8 @@ fn workspace_packages_reach_the_app_that_links_them() {
         ),
         // Linked by the test target only.
         ("TestKit/Sources/TestKit/Sample.swift", vec![kit, SHOP]),
+        // `Kiosk` links a product with the name of a target that is not a product.
+        ("Printing/Sources/KioskPrinter/Printer.swift", vec![printer]),
     ] {
         let plan = plan(WORKSPACE, None, &format!("ios/Packages/{changed}"));
         assert_eq!(selected(&plan), expected, "{changed}");
@@ -131,10 +134,14 @@ fn local_packages_are_identified_by_their_folder() {
 fn uncertain_products_are_reported_and_other_remote_packages_stay_external() {
     let app = |name: &str| format!("ios/{name}/{name}Tests/{name}ScreenTests.swift");
     for (changed, apps) in [
-        ("Packages/Theme/Sources/Theme/Palette.swift", vec!["Shop"]),
+        // `Broken` references `Theme` itself, but `ThemeOld` offers it too.
+        (
+            "Packages/Theme/Sources/Theme/Palette.swift",
+            vec!["Broken", "Shop"],
+        ),
         (
             "Legacy/ThemeOld/Sources/ThemeOld/OldPalette.swift",
-            vec!["Shop"],
+            vec!["Broken", "Shop"],
         ),
         // `Fork` links the remote package that the local one replaces.
         (
@@ -173,7 +180,8 @@ fn uncertain_products_are_reported_and_other_remote_packages_stay_external() {
     assert_eq!(
         warnings,
         [
-            start("Broken") + "Target `Broken` links package product `NetworkingKit` from package reference `PKG_GONE`, which the project does not define",
+            start("Broken") + "Package product `Theme` of target `Broken` is offered by more than one local package, so all of them are linked. Rename one of the products",
+            start("Broken") + "Target `Broken` links package product `NetworkingKit` from package reference `PKG_GONE`, which is missing or incomplete in the project",
             start("Shop") + "Package product `Icons` of target `Shop` is not in a local package that could be read. Write the product names and targets of each `Package.swift` as literals",
             start("Shop") + "Package product `Theme` of target `Shop` is offered by more than one local package, so all of them are linked. Rename one of the products",
         ]

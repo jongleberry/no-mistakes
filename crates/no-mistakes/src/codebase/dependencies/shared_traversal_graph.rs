@@ -51,7 +51,6 @@ impl SharedTraversalContext {
                 &self.fact_context,
                 &sources,
             );
-        let has_collected = !collected.is_empty();
         self.facts
             .get_or_insert_with(|| {
                 crate::codebase::ts_source::facts::TsFactMap::from_iter_with_plan(
@@ -60,9 +59,6 @@ impl SharedTraversalContext {
                 )
             })
             .extend(collected);
-        if has_collected {
-            self.facts_revision = self.facts_revision.wrapping_add(1);
-        }
     }
 
     pub fn prepare_canonical_graph_with_check_facts(

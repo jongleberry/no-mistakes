@@ -67,6 +67,7 @@ impl TsConfigCatalog {
             fallback_by_dir: indexes.fallback_by_dir,
             unrestricted_ownership: indexes.unrestricted_ownership,
             broken_dirs: Vec::new(),
+            skipped: Vec::new(),
             forced: true,
             covering_ownership: false,
             build_diagnostics: BTreeSet::new(),

@@ -57,6 +57,44 @@ fn analyze_project_splits_covering_dependencies_from_legacy_flow_resolution() {
     );
 }
 
+fn batch_results(root: &std::path::Path, reports: &[Value]) -> Vec<Value> {
+    let output = analyze_project_json_impl(crate::options::test_json_arg(
+        json!({ "root": root, "reports": reports }).to_string(),
+    ))
+    .unwrap();
+    let value: Value = serde_json::from_str(&output).unwrap();
+    value["reports"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|report| report["result"].clone())
+        .collect()
+}
+
+#[test]
+fn mixed_batch_keeps_each_catalogs_ambient_module_classes() {
+    // The root config includes `types/runtime.d.ts` and `feature/tsconfig.json`
+    // does not. Both resolve imports identically, so only ownership decides
+    // whether `fixture:runtime` proves the feature class extends Error.
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/tsconfig/nested-discovery/ambient-ownership",
+    );
+    let reports = [
+        json!({"type": "check"}),
+        json!({"type": "dependencies", "files": ["feature/errors.ts"], "relationships": ["call"]}),
+        json!({"type": "dependencies", "files": ["feature/errors.ts"], "relationships": ["all"]}),
+        json!({"type": "dependents", "files": ["types/runtime.d.ts"], "relationships": ["all"]}),
+        json!({"type": "flow", "target": "feature/errors.ts", "direction": "deps", "depth": 2, "relationships": ["call"]}),
+    ];
+    let mixed = batch_results(&root, &reports);
+    for (report, batched) in reports.iter().zip(&mixed) {
+        let standalone = batch_results(&root, std::slice::from_ref(report));
+        assert_eq!(batched, &standalone[0], "{report}");
+    }
+    assert_eq!(mixed[0]["rules"][0]["file"], "feature/errors.ts", "{}", mixed[0]);
+}
+
 #[test]
 fn covering_scope_split_does_not_add_a_second_fact_parse() {
     let fixture = no_mistakes::test_support::materialize_saved_fixture(&nested_discovery_fixture());

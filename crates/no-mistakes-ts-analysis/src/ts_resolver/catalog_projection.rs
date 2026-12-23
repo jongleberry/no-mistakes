@@ -21,6 +21,21 @@ impl TsConfigCatalog {
         })
     }
 
+    /// Compare which config owns every file. Ambient `declare module` classes
+    /// belong to a project, not to a resolver: two configs can resolve imports
+    /// identically and still see different declarations through `include`,
+    /// `files`, `types` or `typeRoots`.
+    pub fn ownership_equivalent(&self, other: &Self, files: &[PathBuf]) -> bool {
+        let owner = |catalog: &Self, file: &Path| {
+            catalog
+                .selection(file)
+                .map(|index| catalog.configs[index].path.clone())
+        };
+        files
+            .iter()
+            .all(|file| owner(self, file) == owner(other, file))
+    }
+
     fn resolution_projection_at(
         &self,
         selection: Option<usize>,

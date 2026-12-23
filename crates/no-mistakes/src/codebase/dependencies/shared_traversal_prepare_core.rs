@@ -144,7 +144,6 @@ impl SharedTraversalContext {
             live_lazy_facts: dashmap::DashMap::new(),
             provenance_by_canonical: std::sync::OnceLock::new(),
             analysis_generation: 0,
-            facts_revision: 0,
             graph_builds: 0,
             symbol_index_builds: 0,
         })

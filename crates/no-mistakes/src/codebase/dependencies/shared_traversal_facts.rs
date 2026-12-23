@@ -1,6 +1,5 @@
 impl SharedTraversalContext {
     pub fn use_check_facts(&mut self, shared: &crate::codebase::check_facts::CheckFactMap) {
-        self.facts_revision = self.facts_revision.wrapping_add(1);
         self.facts = Some(
             crate::codebase::ts_source::facts::TsFactMap::from_shared_iter_with_plan(
                 shared
@@ -49,7 +48,6 @@ impl SharedTraversalContext {
                     }),
                 self.fact_plan,
             );
-        let has_collected = !collected.is_empty();
         self.facts
             .get_or_insert_with(|| {
                 crate::codebase::ts_source::facts::TsFactMap::from_iter_with_plan(
@@ -58,9 +56,6 @@ impl SharedTraversalContext {
                 )
             })
             .extend(collected);
-        if has_collected {
-            self.facts_revision = self.facts_revision.wrapping_add(1);
-        }
         self.invalidate_analysis_caches();
     }
 
@@ -79,7 +74,6 @@ impl SharedTraversalContext {
                 )
             })
             .extend(collected);
-        self.facts_revision = self.facts_revision.wrapping_add(1);
         // Keep the traversal we just published. Graph/symbol caches must still
         // rebuild against the merged facts.
         self.graph = None;

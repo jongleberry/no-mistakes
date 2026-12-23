@@ -101,6 +101,18 @@ fn uncovered_files_in_solution_projects_pick_a_deterministic_fallback() {
             "src/root.ts",
             "tsconfig.json",
         ),
+        (
+            "solution-base-url-in-primary",
+            "web/src/a.test.ts",
+            "web/src/a.ts",
+            "web/tsconfig.json",
+        ),
+        (
+            "solution-base-url-shared-siblings",
+            "web/src/a.test.ts",
+            "web/src/a.ts",
+            "web/tsconfig.app.json",
+        ),
     ];
 
     for (fixture, importer, target, config) in cases {

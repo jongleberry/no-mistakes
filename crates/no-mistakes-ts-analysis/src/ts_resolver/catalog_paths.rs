@@ -133,4 +133,31 @@ impl CatalogBuilder<'_> {
             })
             .collect()
     }
+
+    // Direct candidate roots seed ownership; with `covering_ownership`, so do
+    // primary configs in the visible inventory. Sibling `tsconfig.*.json` files
+    // are auxiliary until a project reference selects them. Explicit callers use
+    // the forced catalog to deliberately select a non-primary config.
+    #[doc(hidden)]
+    pub fn candidates(&self) -> Vec<PathBuf> {
+        let mut paths = self.rooted_candidates();
+        if self.covering_ownership {
+            paths.extend(visible_project_config_paths(self.visible.iter()));
+        }
+        paths.into_iter().collect()
+    }
+
+    fn is_visible(&self, path: &Path) -> bool {
+        if self.visible.contains(path) {
+            return true;
+        }
+        // Only a path that is its own real path can be the target of a visible
+        // symlink. Most misses do not exist, so they never canonicalize the inventory.
+        real_path(path).is_some_and(|real| real == path) && self.visible_real().contains(path)
+    }
+
+    fn visible_real(&self) -> &BTreeSet<PathBuf> {
+        self.visible_real
+            .get_or_init(|| visible_real_paths(self.visible_paths, real_path))
+    }
 }

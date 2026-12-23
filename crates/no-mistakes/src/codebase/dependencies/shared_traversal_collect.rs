@@ -116,6 +116,7 @@ pub fn collect_and_filter_entries_prepared(
                 shared,
             );
             let entries = entries?;
+            record_skipped_configs(shared, direction, &entrypoints, &entries);
             let tsconfig_provenance = entrypoints
                 .iter()
                 .filter_map(|entrypoint| entrypoint.node.as_file())

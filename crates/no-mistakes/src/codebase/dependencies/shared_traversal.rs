@@ -33,7 +33,6 @@ pub struct SharedTraversalContext {
         dashmap::DashMap<PathBuf, std::sync::Arc<crate::codebase::ts_source::facts::TsFileFacts>>,
     provenance_by_canonical: std::sync::OnceLock<HashMap<PathBuf, PathBuf>>,
     analysis_generation: u64,
-    facts_revision: u64,
     pub graph_builds: usize,
     pub symbol_index_builds: usize,
 }
@@ -77,7 +76,10 @@ impl SharedTraversalContext {
     }
 
     /// Share canonical graph construction only after the sibling projections
-    /// are proven to resolve every indexable importer identically.
+    /// are proven to resolve every indexable importer identically. A graph with
+    /// `extends` edges also reads the ambient modules of each file's owning
+    /// config, so two scopes that both build one must agree on ownership too.
+    /// Other plans never read ambient modules and keep sharing one graph.
     pub fn share_graph_cache_if_equivalent(&mut self, other: &Self) {
         if self.root == other.root
             && self
@@ -87,6 +89,10 @@ impl SharedTraversalContext {
                 &other.tsconfig_catalog,
                 self.graph_files.indexable(),
             )
+            && (!(self.build_plan.extends && other.build_plan.extends)
+                || self
+                    .tsconfig_catalog
+                    .ownership_equivalent(&other.tsconfig_catalog, self.graph_files.indexable()))
         {
             self.graph_files.share_universe_identity_from(&other.graph_files);
             self.graph_cache = std::sync::Arc::clone(&other.graph_cache);

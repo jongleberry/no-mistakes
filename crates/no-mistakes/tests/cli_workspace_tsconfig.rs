@@ -98,6 +98,15 @@ pub(super) fn vitest_plan_for_change(root: &Path, changed_file: &str) -> Value {
     run_json(&mut command)
 }
 
+pub(super) fn check(root: &Path) -> Value {
+    let mut command = cli_command();
+    command
+        .args(["check", "--root"])
+        .arg(root)
+        .args(["--format", "json"]);
+    run_json(&mut command)
+}
+
 pub(super) fn flow_dependencies(root: &Path, file: &str) -> Value {
     let mut command = cli_command();
     command.args(["flow", file, "--root"]).arg(root).args([

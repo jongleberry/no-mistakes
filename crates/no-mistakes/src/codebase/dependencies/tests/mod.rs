@@ -5,6 +5,7 @@ include!("execution.rs");
 include!("execution_mixed_relationships.rs");
 mod framework_ownership;
 mod workspace_tsconfig;
+mod workspace_tsconfig_graph_sharing;
 mod workspace_tsconfig_shared_diagnostics;
 
 mod symbol_projection_boundaries;

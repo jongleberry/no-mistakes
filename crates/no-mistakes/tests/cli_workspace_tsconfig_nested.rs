@@ -1,6 +1,6 @@
 use super::cli_workspace_tsconfig::{
-    dependencies, dependents, flow_dependencies, modules, nested_discovery_fixture_root, paths,
-    vitest_plan_for_change,
+    check, dependencies, dependents, flow_dependencies, modules, nested_discovery_fixture_root,
+    paths, vitest_plan_for_change,
 };
 
 #[test]
@@ -306,4 +306,60 @@ fn explicit_tsconfig_still_forces_one_resolver_for_nested_discovery() {
             }),
         "{report:#?}"
     );
+}
+
+#[test]
+fn a_skipped_nested_config_is_reported_when_its_folder_is_followed() {
+    for (fixture, kind) in [
+        ("invalid-nested", "invalid-config"),
+        ("invalid-nested-extends", "invalid-extends"),
+    ] {
+        let root = nested_discovery_fixture_root(fixture);
+        let kinds = |report: &serde_json::Value| -> Vec<(String, String)> {
+            report["diagnostics"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|row| {
+                    let text = |key: &str| row[key].as_str().unwrap().to_owned();
+                    (text("kind"), text("config"))
+                })
+                .collect()
+        };
+        let expected = [(kind.to_owned(), "feature/tsconfig.json".to_owned())];
+
+        let followed = dependencies(&root, "feature/importer.ts", None);
+        assert_eq!(kinds(&followed), expected, "{fixture}: {followed:#?}");
+        // An importer that lost its aliases is absent from the answer, so the
+        // report names the config behind it.
+        let missed = dependents(&root, "src/root.ts");
+        assert_eq!(kinds(&missed), expected, "{fixture}: {missed:#?}");
+        let unrelated = dependencies(&root, "src/root.ts", None);
+        assert!(kinds(&unrelated).is_empty(), "{fixture}: {unrelated:#?}");
+
+        let plan = vitest_plan_for_change(&root, "src/root.ts");
+        let warnings = plan["warnings"].as_array().unwrap();
+        assert!(
+            warnings
+                .iter()
+                .any(|warning| warning["file"] == "feature/tsconfig.json"),
+            "{fixture}: {plan:#?}"
+        );
+    }
+    let root = nested_discovery_fixture_root("invalid-nested-extends");
+    let transitive = dependencies(&root, "src/entry.ts", None);
+    assert_eq!(transitive["diagnostics"][0]["kind"], "invalid-extends");
+}
+
+#[test]
+fn check_keeps_an_uncovered_solution_file_unowned() {
+    // The solution config, its app config and its node config share one folder
+    // and none covers the test. `check` must not start resolving `@/a` through
+    // one of them, which would report the forbidden dependency.
+    let root = nested_discovery_fixture_root("solution-root-legacy");
+    let report = check(&root);
+    assert_eq!(report["rules"], serde_json::json!([]), "{report:#?}");
+
+    let traversal = dependencies(&root, "src/a.test.ts", None);
+    assert_eq!(paths(&traversal), ["src/a.ts"], "{traversal:#?}");
 }

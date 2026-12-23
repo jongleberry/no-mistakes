@@ -51,6 +51,7 @@ pub struct TsConfigCatalog {
     fallback_by_dir: crate::fx::FxHashMap<PathBuf, Vec<usize>>,
     unrestricted_ownership: Vec<usize>,
     broken_dirs: Vec<PathBuf>,
+    skipped: Vec<SkippedConfig>,
     empty: TsConfig,
     forced: bool,
     covering_ownership: bool,

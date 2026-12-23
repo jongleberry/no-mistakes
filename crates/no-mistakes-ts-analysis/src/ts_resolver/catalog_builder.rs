@@ -15,6 +15,7 @@ pub struct CatalogBuilder<'a> {
     loading: HashSet<PathBuf>,
     diagnostics: BTreeSet<TsConfigDiagnostic>,
     broken_dirs: BTreeSet<PathBuf>,
+    skipped: BTreeMap<PathBuf, SkippedConfig>,
     covering_ownership: bool,
 }
 
@@ -81,6 +82,7 @@ impl<'a> CatalogBuilder<'a> {
             loading: HashSet::new(),
             diagnostics: BTreeSet::new(),
             broken_dirs: BTreeSet::new(),
+            skipped: BTreeMap::new(),
             covering_ownership: false,
         }
     }
@@ -104,7 +106,15 @@ impl<'a> CatalogBuilder<'a> {
             .chain(self.rooted_candidates().iter())
             .cloned()
             .collect::<Vec<_>>();
-        let seeded_configs = pending.iter().cloned().collect::<BTreeSet<_>>();
+        let visible_roots = self
+            .candidate_roots
+            .iter()
+            .filter_map(|root| project_config_candidate(root, |path| self.is_visible(path)));
+        let seeded_configs = pending
+            .iter()
+            .cloned()
+            .chain(visible_roots)
+            .collect::<BTreeSet<_>>();
         let mut seen = BTreeSet::new();
         let mut referenced_configs = BTreeSet::new();
         let mut configs = Vec::new();
@@ -114,8 +124,12 @@ impl<'a> CatalogBuilder<'a> {
             let identity = match real_path(&path) {
                 Some(path) => path,
                 None => {
-                    if !scan_only {
-                        self.invalid_config(&path, "config file does not exist or cannot be canonicalized".to_string());
+                    let error = "config file does not exist or cannot be canonicalized".to_string();
+                    if scan_only {
+                        let reported = self.diagnostics.clone();
+                        self.skip_config(&path, error, reported);
+                    } else {
+                        self.invalid_config(&path, error);
                     }
                     continue;
                 }
@@ -134,10 +148,11 @@ impl<'a> CatalogBuilder<'a> {
             let effective = match self.load_effective(&path) {
                 Ok(effective) => effective,
                 Err(error) => {
-                    if scan_only {
-                        self.diagnostics = diagnostics_before.unwrap_or_default();
+                    if let Some(reported) = diagnostics_before {
+                        self.skip_config(&path, error, reported);
                     } else {
                         seen.insert(key);
+                        self.skipped.remove(&path);
                         self.invalid_config(&path, error);
                         self.broken_dirs
                             .insert(real_path(&dir).unwrap_or(dir));
@@ -173,6 +188,7 @@ impl<'a> CatalogBuilder<'a> {
             fallback_by_dir: indexes.fallback_by_dir,
             unrestricted_ownership: indexes.unrestricted_ownership,
             broken_dirs: self.broken_dirs.into_iter().collect(),
+            skipped: self.skipped.into_values().collect(),
             empty: empty_config(&self.root),
             forced: false,
             covering_ownership: self.covering_ownership,
@@ -180,32 +196,5 @@ impl<'a> CatalogBuilder<'a> {
             diagnostics: Mutex::new(BTreeSet::new()),
             runtime_diagnostics_gate: Mutex::new(()),
         }
-    }
-
-    // Direct candidate roots seed ownership; with `covering_ownership`, so do
-    // primary configs in the visible inventory. Sibling `tsconfig.*.json` files
-    // are auxiliary until a project reference selects them. Explicit callers use
-    // the forced catalog to deliberately select a non-primary config.
-    #[doc(hidden)]
-    pub fn candidates(&self) -> Vec<PathBuf> {
-        let mut paths = self.rooted_candidates();
-        if self.covering_ownership {
-            paths.extend(visible_project_config_paths(self.visible.iter()));
-        }
-        paths.into_iter().collect()
-    }
-
-    fn is_visible(&self, path: &Path) -> bool {
-        if self.visible.contains(path) {
-            return true;
-        }
-        // Only a path that is its own real path can be the target of a visible
-        // symlink. Most misses do not exist, so they never canonicalize the inventory.
-        real_path(path).is_some_and(|real| real == path) && self.visible_real().contains(path)
-    }
-
-    fn visible_real(&self) -> &BTreeSet<PathBuf> {
-        self.visible_real
-            .get_or_init(|| visible_real_paths(self.visible_paths, real_path))
     }
 }

@@ -115,8 +115,11 @@ a less-specific key.
 
 JSON and YAML reports include stable `diagnostics` plus `tsconfig_provenance`
 for requested entry files. Invalid rooted or referenced configs warn and block
-ownership across that boundary; an invalid config that no root or reference
-selects does not participate. An invalid explicit `--tsconfig` remains an
+ownership across that boundary. An invalid nested config that no root or
+reference selects owns no files, so its folder keeps an ancestor's aliases. The
+report still names it, as `invalid-config` or `invalid-extends`, when the query
+reads a file in that folder: a reached file for `dependencies`, any importer
+for `dependents` and `tests plan`. An invalid explicit `--tsconfig` remains an
 error.
 
 `FILE#SYMBOL` is meaningful for `--relationship call`, where it selects the

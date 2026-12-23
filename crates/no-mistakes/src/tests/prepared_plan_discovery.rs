@@ -45,6 +45,11 @@ impl PreparedTestPlanRequest {
     }
 
     pub(crate) fn tsconfig_warnings(&self) -> Vec<Warning> {
+        if let Some(Ok(prepared)) = self.graph.get() {
+            let files = prepared.graph_files.indexable();
+            self.tsconfig_catalog
+                .record_skipped_configs(files.iter().map(PathBuf::as_path));
+        }
         self.tsconfig_catalog
             .diagnostics()
             .into_iter()

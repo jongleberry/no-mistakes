@@ -8,6 +8,10 @@ const LEADING: &[&str] = &[
 pub(super) fn command_at(words: &[Word]) -> Option<(String, usize)> {
     let mut index = 0;
     while index < words.len() {
+        if words[index].header {
+            index += 1;
+            continue;
+        }
         if words[index].text.is_empty() {
             return None;
         }

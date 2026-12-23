@@ -1,6 +1,7 @@
 //! PostgreSQL 17 ALTER forms observed in the regression SQL corpus.
 use super::Cursor;
 use sqlparser::tokenizer::Token;
+pub(super) mod storage;
 
 pub(super) fn parse(c: &mut Cursor<'_>) -> bool {
     c.word("ALTER")

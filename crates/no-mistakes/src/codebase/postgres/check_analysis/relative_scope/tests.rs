@@ -159,6 +159,7 @@ fn files_without_relative_candidates_are_left_untouched() {
                         record_unproven_spans: true,
                         ratchet_unproven: None,
                         explain_write_rollback: Vec::new(),
+                        composed_builders: Vec::new(),
                     },
                 )],
                 ..Default::default()
@@ -371,6 +372,7 @@ fn embedded_facts(path: &Path, spans: Vec<(u32, u32)>) -> EmbeddedSqlFileFacts {
         record_unproven_spans: true,
         ratchet_unproven: None,
         explain_write_rollback: Vec::new(),
+        composed_builders: Vec::new(),
     }
 }
 

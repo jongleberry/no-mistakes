@@ -1,10 +1,11 @@
 //! An unquoted here-document runs the command substitutions in its body, and
 //! the grammar does not parse all of them.
 
-use super::{scan_at, unparsed, Hit, Node, Script, MAX_NESTED_DEPTH};
+use super::{scan_at, unparsed, Context, Hit, Node, Script, MAX_NESTED_DEPTH};
 use crate::download_integrity::words::expansion_char_end;
 
-pub(super) fn scan(script: &Script<'_>, body: Node<'_>, source: &str, hits: &mut Vec<Hit>) {
+pub(super) fn scan(script: &Script<'_>, body: Node<'_>, hits: &mut Vec<Hit>) {
+    let source = script.text;
     let quoted = body.parent().is_some_and(|redirect| {
         let mut cursor = redirect.walk();
         let found = redirect.named_children(&mut cursor).any(|child| {
@@ -51,7 +52,12 @@ pub(super) fn scan(script: &Script<'_>, body: Node<'_>, source: &str, hits: &mut
         let inherited = script.functions.available_at(body);
         scan_at(
             &inner,
-            script.wrapper,
+            Context {
+                env: script.env_before(body.start_byte()),
+                // The command pass skips here-document bodies.
+                read: false,
+                ..script.context.clone()
+            },
             inherited,
             line,
             script.depth + 1,

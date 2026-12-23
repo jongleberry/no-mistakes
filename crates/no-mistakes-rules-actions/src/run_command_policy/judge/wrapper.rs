@@ -7,10 +7,11 @@
 //! Bash grammar and lexes only the words of each command.
 
 use super::operands::descend;
-use super::{unanalyzable, Hit, HitKind, MAX_NESTED_DEPTH};
+use super::{unanalyzable, EnvState, Hit, HitKind, MAX_NESTED_DEPTH};
 use crate::download_integrity::words::Word;
-use crate::run_command_policy::options::CompiledWrapper;
+use crate::run_command_policy::options::{CompiledOptions, CompiledWrapper};
 use functions::Functions;
+use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeSet;
 use tree_sitter::Node;
 
@@ -19,17 +20,36 @@ mod functions;
 mod heredoc;
 mod launchers;
 mod parse;
+mod policies;
 mod resolve;
 mod shells;
 mod starts;
 #[cfg(test)]
 mod tests;
+mod under;
 mod words;
+
+/// What one text is checked against, and how it is reached.
+#[derive(Clone)]
+struct Context<'a> {
+    compiled: &'a CompiledOptions,
+    wrapper: &'a CompiledWrapper,
+    /// Findings of the command pass that a finding under the wrapper replaces.
+    replaced: &'a RefCell<Vec<Hit>>,
+    env: EnvState,
+    /// The wrapper started the shell that reads this text.
+    under: bool,
+    /// The command pass's routine reads this text, so it judges its commands.
+    read: bool,
+}
 
 /// One text to check: the step's own, or one it runs: a literal `bash -c`
 /// script, a `trap` action or a here-document substitution.
 struct Script<'a> {
-    wrapper: &'a CompiledWrapper,
+    context: Context<'a>,
+    text: &'a str,
+    /// Where the environment may first change, found once when needed.
+    first_change: OnceCell<Option<usize>>,
     functions: Functions,
     line_offset: usize,
     depth: usize,
@@ -43,22 +63,46 @@ impl Script<'_> {
             line: word.line,
             kind: HitKind::Unwrapped {
                 command: word.text.clone(),
-                wrapper: self.wrapper.command.clone(),
+                wrapper: self.context.wrapper.command.clone(),
                 reason,
             },
         });
     }
 }
 
-pub(super) fn scan(script: &str, wrapper: &CompiledWrapper, hits: &mut Vec<Hit>) {
-    scan_at(script, wrapper, BTreeSet::new(), 0, 0, hits);
+/// Appends the wrapper findings to `hits`, which holds the command findings.
+/// With `commands`, each entry also applies under the wrapper.
+pub(super) fn scan(
+    script: &str,
+    compiled: &CompiledOptions,
+    wrapper: &CompiledWrapper,
+    env: &EnvState,
+    hits: &mut Vec<Hit>,
+) {
+    let replaced = RefCell::new(Vec::new());
+    let context = Context {
+        compiled,
+        wrapper,
+        replaced: &replaced,
+        env: env.clone(),
+        under: false,
+        read: true,
+    };
+    let mut found = Vec::new();
+    scan_at(script, context, BTreeSet::new(), 0, 0, &mut found);
+    hits.append(&mut found);
+    for hit in replaced.into_inner() {
+        if let Some(at) = hits.iter().position(|item| *item == hit) {
+            hits.remove(at);
+        }
+    }
 }
 
 /// `inherited` names the functions this text can already call, which is only
 /// non-empty when the same shell runs it.
 fn scan_at(
     text: &str,
-    wrapper: &CompiledWrapper,
+    context: Context<'_>,
     inherited: BTreeSet<String>,
     line_offset: usize,
     depth: usize,
@@ -69,7 +113,9 @@ fn scan_at(
         return;
     };
     let script = Script {
-        wrapper,
+        context,
+        text: &text,
+        first_change: OnceCell::new(),
         functions: Functions::collect(tree.root_node(), &text, inherited),
         line_offset,
         depth,
@@ -83,18 +129,17 @@ fn scan_at(
         }
         // A command the parser had to repair is a guess, not a finding.
         if node.kind() == "command" && !node.has_error() {
-            resolve::command(&script, node, &text, hits);
+            resolve::command(&script, node, hits);
         }
         if node.kind() == "heredoc_body" {
-            heredoc::scan(&script, node, &text, hits);
+            heredoc::scan(&script, node, hits);
         } else {
             descend(node, &mut pending);
         }
     }
+    let unparsed_line = unparsed_line.or(script.has_error.then_some(line_offset + 1));
     if let Some(line) = unparsed_line {
         hits.push(unparsed(line));
-    } else if script.has_error {
-        hits.push(unparsed(line_offset + 1));
     }
 }
 

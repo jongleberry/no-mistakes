@@ -61,7 +61,9 @@ pub use unproven::{
 };
 pub mod scoped_bindings;
 pub mod site_identity;
+mod source_lines;
 mod source_positions;
+pub(crate) use source_lines::decoded_lines;
 pub use source_positions::EmbeddedSqlSourcePosition;
 mod tags;
 #[doc(hidden)]

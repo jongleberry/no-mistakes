@@ -1,15 +1,19 @@
 //! Builtins that run text of their own.
 
 use super::resolve::Run;
-use super::{scan_at, Hit, MAX_NESTED_DEPTH};
+use super::{scan_at, Context, Hit, MAX_NESTED_DEPTH};
+use crate::run_command_policy::judge::scan_nested;
 
 impl Run<'_, '_> {
     /// Builtins are quiet, except the ones that run text this pass must read.
     pub(super) fn builtin(&self, index: usize, name: &str, hits: &mut Vec<Hit>) {
         let args = (index + 1)..self.words.words.len();
         match name {
-            "eval" => self.excusable(index, "`eval` runs text that cannot be checked", hits),
-            "source" | "." => self.excusable(
+            // Wrapped, these are judged with every other command of the shell.
+            "eval" if !self.under => {
+                self.excusable(index, "`eval` runs text that cannot be checked", hits);
+            }
+            "source" | "." if !self.under => self.excusable(
                 index,
                 "the commands in the sourced file are not checked",
                 hits,
@@ -28,7 +32,7 @@ impl Run<'_, '_> {
         }
     }
 
-    /// `trap 'action' SIGNAL` runs the action later, outside any wrapper.
+    /// `trap 'action' SIGNAL` runs later, wrapped only if its shell is.
     fn trap(&self, index: usize, hits: &mut Vec<Hit>) {
         let mut action = index + 1;
         while matches!(self.words.text(action), Some("--")) {
@@ -48,13 +52,33 @@ impl Run<'_, '_> {
             self.excusable(index, "its action cannot be read", hits);
             return;
         };
+        let env = self.script.env_before(self.script.text.len());
+        let line = self.words.words[action].line - 1;
+        let depth = self.script.depth + 1;
+        // The command pass does not read an action, so it reads this one here.
+        if self.under {
+            scan_nested(
+                script,
+                self.script.context.compiled,
+                line,
+                depth,
+                &env,
+                hits,
+            );
+        }
         // The action runs later, so a function defined further down is there.
         scan_at(
             script,
-            self.script.wrapper,
+            Context {
+                under: self.under,
+                // The command pass reads no action; wrapped, it is read above.
+                read: self.under,
+                env,
+                ..self.script.context.clone()
+            },
             self.script.functions.always(),
-            self.words.words[action].line - 1,
-            self.script.depth + 1,
+            line,
+            depth,
             hits,
         );
     }

@@ -32,6 +32,7 @@ include!("context/scope_cached_reports.rs");
 include!("context/command_reports.rs");
 include!("context/api.rs");
 include!("context/api_reports.rs");
+include!("context/sql_relations.rs");
 include!("context/string_literals.rs");
 include!("context/static_call_properties.rs");
 include!("context/scope_helpers.rs");
@@ -64,6 +65,9 @@ mod mixed_catalog_batch_tests;
 
 use super::report_adapter::{json_raw_report, json_raw_text};
 
+#[cfg(test)]
+#[path = "context/sql_relations_tests.rs"]
+mod sql_relations_tests;
 #[cfg(test)]
 #[path = "context/static_call_properties_tests.rs"]
 mod static_call_properties_tests;

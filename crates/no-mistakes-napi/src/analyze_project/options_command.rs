@@ -23,7 +23,7 @@ fn command_merge_flags(report_type: &str) -> CommandMergeFlags {
             }
         }
         // Nothing is resolved, so the query takes no tsconfig.
-        "stringLiterals" | "staticCallProperties" => CommandMergeFlags {
+        "stringLiterals" | "sqlRelations" | "staticCallProperties" => CommandMergeFlags {
             root: true,
             tsconfig: false,
             config: false,

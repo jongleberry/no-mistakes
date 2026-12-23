@@ -3,6 +3,7 @@ import type { CiTopologyOptions } from "./workflow-topology-types";
 import type { CiEnvOptions, CiImpactOptions, ImpactedChecksOptions } from "./ci-types";
 import type { FetchesOptions, FlowOptions } from "./flow-types";
 import type { ImportUsagesOptions } from "./import-usage-types";
+import type { SqlRelationsOptions } from "./sql-relation-types";
 import type { StaticCallPropertiesOptions } from "./static-call-property-types";
 import type { StringLiteralsOptions } from "./string-literal-types";
 import type { JobsPoolWarning } from "./invocation-types";
@@ -94,6 +95,7 @@ export type AnalyzeProjectReportRequest =
     } & BatchedTraverseOptions)
   | ({ type: "symbols"; id?: string } & (SymbolsListOptions | SymbolsSignatureImpactOptions))
   | ({ type: "importUsages"; id?: string } & Omit<ImportUsagesOptions, "root">)
+  | ({ type: "sqlRelations"; id?: string } & Omit<SqlRelationsOptions, "root">)
   | ({ type: "stringLiterals"; id?: string } & Omit<StringLiteralsOptions, "root">)
   | ({ type: "staticCallProperties"; id?: string } & Omit<StaticCallPropertiesOptions, "root">)
   | ({ type: "flow"; id?: string } & BatchedFlowOptions)

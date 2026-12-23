@@ -743,7 +743,10 @@ for sparse checkout coverage and suppression.
 Enable [`github-actions-run-command-policy`](../../rules/github-actions-run-command-policy.md)
 with `options.commands` to require arguments or argument pairs and forbid
 argument patterns on configured commands inside workflow and composite-action
-`run` scripts and opt-in `shellFiles` standalone shell scripts. Unparsable
+`run` scripts and opt-in `shellFiles` standalone shell scripts.
+`options.requireWrapper` requires a wrapper such as `timeout` around every
+external command, and makes each `commands` entry apply to the command under
+it. Unparsable
 commands (`eval`, dynamic command names, dynamic required flag values, or
 unterminated shell syntax) abstain with an advisory diagnostic by default.
 

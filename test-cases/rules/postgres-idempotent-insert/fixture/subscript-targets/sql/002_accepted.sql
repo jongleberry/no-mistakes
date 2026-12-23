@@ -34,3 +34,9 @@ ON CONFLICT (id) DO UPDATE SET values[0x1] = 2;
 -- a parenthesized literal
 INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])
 ON CONFLICT (id) DO UPDATE SET values[(1)] = 2;
+-- an integer cast of a constant
+INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])
+ON CONFLICT (id) DO UPDATE SET values[1::integer] = 2;
+-- arithmetic on constants
+INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])
+ON CONFLICT (id) DO UPDATE SET values[1 + 1] = 2;

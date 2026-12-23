@@ -113,6 +113,29 @@ fn github_actions_run_command_policy_require_wrapper_json_matches_snapshot() {
 }
 
 #[test]
+fn github_actions_run_command_policy_wrapper_commands_json_matches_snapshot() {
+    let fixture = |name: &str| rules_path(RULE, "fixture", name);
+    let own = |name: &str| (fixture(name), fixture(name).join(".no-mistakes.yml"));
+    let config = |name: &str| rules_path(RULE, "configs", &format!("wrapper-commands-{name}.yml"));
+    let (cases, cases_config) = own("wrapper-commands");
+    let (custom, custom_config) = own("wrapper-commands-custom");
+    let (sudo, sudo_config) = own("wrapper-commands-sudo");
+    let scope = fixture("wrapper-commands-scope");
+    assert_saved_fixture(
+        "github_actions_run_command_policy_wrapper_commands",
+        &[
+            ("cases", cases, cases_config),
+            ("custom-wrapper", custom, custom_config),
+            ("launcher-wrapper", sudo, sudo_config),
+            ("include", scope.clone(), config("include")),
+            ("shell-files", scope.clone(), config("shell-files")),
+            ("exclude", scope.clone(), config("exclude")),
+            ("project", scope, config("project")),
+        ],
+    );
+}
+
+#[test]
 fn github_actions_run_command_policy_invalid_options_fail_early_with_exit_2() {
     let root = rules_path(RULE, "fixture", "shell-scripts");
     let config = rules_path(RULE, "configs", "invalid-shell-glob.yml");

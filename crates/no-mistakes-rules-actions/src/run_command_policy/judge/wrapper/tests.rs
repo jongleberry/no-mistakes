@@ -1,4 +1,4 @@
-use super::super::{Hit, HitKind};
+use super::super::{EnvState, Hit, HitKind};
 use super::scan;
 use crate::run_command_policy::options::tests::compile_yaml;
 
@@ -7,10 +7,10 @@ pub(super) fn check(table: &[(&str, &[&str])]) {
     let compiled = compile_yaml(
         "requireWrapper: { command: timeout, except: [[bash], [sh], [zsh], [dash], [ksh]] }",
     );
-    let wrapper = compiled.require_wrapper.expect("requireWrapper");
+    let wrapper = compiled.require_wrapper.as_ref().expect("requireWrapper");
     for (script, expected) in table {
         let mut hits: Vec<Hit> = Vec::new();
-        scan(script, &wrapper, &mut hits);
+        scan(script, &compiled, wrapper, &EnvState::default(), &mut hits);
         let reported: Vec<_> = hits
             .iter()
             .map(|hit| match &hit.kind {

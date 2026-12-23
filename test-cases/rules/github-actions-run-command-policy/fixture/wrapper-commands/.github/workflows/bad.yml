@@ -1,0 +1,206 @@
+name: bad
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: plain
+        run: |
+          timeout 5 tar -xf a.tar
+      - name: assignment-before
+        run: |
+          FOO=1 timeout 5 tar -xf a.tar
+      - name: env-before
+        run: |
+          env FOO=1 timeout 5 tar -xf a.tar
+      - name: wrapper-flags
+        run: |
+          timeout --foreground -v 5 tar -xf a.tar
+      - name: wrapper-values
+        run: |
+          timeout -k 10 -s KILL 5 tar -xf a.tar
+      - name: wrapper-long-values
+        run: |
+          timeout --signal=KILL --kill-after 10 5m tar -xf a.tar
+      - name: wrapper-attached-values
+        run: |
+          timeout -k10 -- 5 tar -xf a.tar
+      - name: wrapper-quoted-duration
+        run: |
+          timeout "$LIMIT" tar -xf a.tar
+      - name: wrapper-by-path
+        run: |
+          /usr/bin/timeout 5 /bin/tar -xf a.tar
+      - name: wrapper-in-wrapper
+        run: |
+          timeout 10 timeout 5 tar -xf a.tar
+      - name: sudo-before
+        run: |
+          sudo timeout 5 tar -xf a.tar
+      - name: nohup-before
+        run: |
+          nohup timeout 5 tar -xf a.tar
+      - name: time-command-exec-before
+        run: |
+          time timeout 5 tar -xf a
+          command timeout 5 tar -xf b
+          exec timeout 5 tar -xf c
+      - name: xargs-before
+        run: |
+          ls | xargs timeout 5 tar -xf
+      - name: sudo-after
+        run: |
+          timeout 5 sudo -u root tar -xf a.tar
+      - name: env-after
+        run: |
+          timeout 5 env -i A=1 tar -xf a.tar
+      - name: xargs-after
+        run: |
+          ls | timeout 5 xargs -n 1 tar -xf
+      - name: nohup-command-exec-time-after
+        run: |
+          timeout 5 nohup tar -xf a
+          timeout 5 time -p tar -xf b
+      - name: builtin-launchers-after
+        run: |
+          timeout 5 command tar -xf a
+          timeout 5 exec tar -xf b
+          timeout 5 builtin tar --verbose -xf c
+      - name: bash-c-one
+        run: |
+          timeout 5 bash -c 'tar -xf a.tar'
+      - name: bash-c-several
+        run: |
+          timeout 5 bash -euo pipefail -c '
+            cd dist
+            tar -xf a.tar
+            curl https://example.com
+          '
+      - name: sh-dash-c
+        run: |
+          timeout 5 sh -c "tar -xf a.tar"
+          timeout 5 dash -c 'tar -xf b.tar'
+      - name: bash-c-in-bash-c
+        run: |
+          timeout 5 bash -c "bash -c 'tar -xf a.tar'"
+      - name: wrapper-inside-bash-c
+        run: |
+          bash -c 'timeout 5 tar -xf a.tar'
+      - name: pipeline
+        run: |
+          timeout 5 tar -xf a.tar | timeout 5 curl -T - https://example.com
+      - name: function-body
+        run: |
+          unpack() { timeout 5 tar -xf a.tar; }
+          unpack
+      - name: function-in-wrapped-shell
+        run: |
+          timeout 5 bash -c 'f() { tar -xf a; }; f'
+      - name: function-defined-later-in-wrapped-shell
+        run: |
+          timeout 5 bash -c 'tar -xf a; tar() { :; }'
+      - name: substitution
+        run: |
+          n=$(timeout 5 tar -tf a.tar)
+      - name: substitution-in-wrapped-shell
+        run: |
+          timeout 5 bash -c 'echo "$(tar -tf a.tar)"'
+      - name: heredoc-substitution
+        run: |
+          cat <<END
+          $(timeout 5 tar -tf a.tar)
+          END
+      - name: trap-action
+        run: |
+          trap 'timeout 5 tar -cf logs.tar logs' EXIT
+      - name: redirects
+        run: |
+          timeout 5 tar >out.log -xf a.tar 2>&1
+      - name: one-line-twice
+        run: |
+          timeout 5 tar -tf a; timeout 5 tar -tf a
+      - name: unless-any-args
+        run: |
+          timeout 5 curl https://example.com
+      - name: value-flags
+        run: |
+          timeout 5 gh -R o/r api repos/o/r
+      - name: wrapper-entry-only
+        run: |
+          timeout --preserve-status 5 make build
+      - name: wrapper-and-wrapped-entries
+        run: |
+          timeout --preserve-status 5 tar -xf a.tar
+      - name: wrapper-entry-with-wrapped-met
+        run: |
+          timeout --preserve-status 5 tar --verbose -xf a.tar
+      - name: wrapper-and-wrapped-same-argument
+        run: |
+          timeout 5 rm --no-preserve-root -rf x
+      - name: require-env
+        run: |
+          timeout 5 deploy
+      - name: require-env-launcher
+        run: |
+          timeout 5 nohup deploy
+      - name: require-env-bash-c
+        run: |
+          timeout 5 bash -c 'deploy'
+      - name: require-env-reset
+        run: |
+          export REGION=eu
+          env -i timeout 5 deploy
+      - name: require-env-after-export
+        run: |
+          export REGION=eu
+          timeout 5 deploy
+      - name: dynamic-name
+        run: |
+          timeout 5 "$TOOL" -xf a.tar
+      - name: dynamic-script
+        run: |
+          timeout 5 bash -c "$SCRIPT"
+      - name: eval
+        run: |
+          timeout 5 bash -c 'eval "$SCRIPT"'
+      - name: forwarded-arguments
+        run: |
+          run() { timeout 5 "$@"; }
+          run tar -xf a.tar
+      - name: unquoted-duration
+        run: |
+          timeout $LIMIT tar --verbose -xf a.tar
+      - name: expression-duration
+        run: |
+          timeout ${{ inputs.minutes }}m tar --verbose -xf a.tar
+      - name: unknown-wrapper-option
+        run: |
+          timeout --bogus 5 tar --verbose -xf a.tar
+      - name: unknown-launcher-option
+        run: |
+          timeout 5 sudo --bogus tar --verbose -xf a.tar
+      - name: broken-script
+        run: |
+          timeout 5 bash -c 'tar --verbose "'
+      - name: builtin-in-wrapped-shell
+        run: |
+          timeout 5 bash -c 'echo --no-verify'
+          timeout 5 bash -c 'kill -9 1'
+      - name: trap-entry
+        run: |
+          timeout 5 bash -c 'trap - INT'
+      - name: dash-ksh-entry
+        run: |
+          timeout 5 dash -c 'make build'
+          timeout 5 ksh -c 'make build'
+      - name: unreadable-trap-action
+        run: |
+          timeout 5 bash -c 'trap "tar -xf $F" EXIT'
+      - name: require-env-step-env
+        env:
+          REGION: eu
+        run: |
+          sudo timeout 5 deploy
+      - name: same-finding-on-the-line-of-a-trap-action
+        run: |
+          trap 'timeout --preserve-status 5 tar -xf a.tar' EXIT; timeout --preserve-status 5 ls

@@ -2,29 +2,34 @@
 //!
 //! sqlparser's assignment target holds only names, so compatibility parsing drops
 //! the brackets. They are read back from the tokens the statement was parsed from.
-use super::super::{from_expr_at, PlaceholderPositions};
-use crate::statement_facts::SqlValueForm;
+use super::super::PlaceholderPositions;
+use crate::statement_facts::SqlSubscriptRead;
 use sqlparser::ast::{Ident, ObjectNamePart};
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
-/// `None` when the target is a whole column. Otherwise the form of every
-/// subscript and slice bound, with [`SqlValueForm::Other`] for any part of the
+mod names;
+mod reads;
+pub(in crate::statements) use names::TargetNames;
+
+/// `None` when the target is a whole column. Otherwise what every subscript and
+/// slice bound reads, with [`SqlSubscriptRead::Unproven`] for any part of the
 /// target that cannot be read.
 pub(super) fn target_part(
     name: Option<&ObjectNamePart>,
     tokens: &[TokenWithSpan],
     positions: PlaceholderPositions<'_>,
-) -> Option<Vec<SqlValueForm>> {
-    let unreadable = Some(vec![SqlValueForm::Other]);
+    names: &TargetNames,
+) -> Option<Vec<SqlSubscriptRead>> {
+    let unreadable = Some(vec![SqlSubscriptRead::Unproven { text: None }]);
     let Some(ObjectNamePart::Identifier(base)) = name else {
         return unreadable;
     };
     let Some(mut at) = after_name(tokens, base) else {
         return unreadable;
     };
-    let mut part: Option<Vec<SqlValueForm>> = None;
+    let mut part: Option<Vec<SqlSubscriptRead>> = None;
     loop {
         at = significant(tokens, at);
         match tokens.get(at).map(|token| &token.token) {
@@ -34,12 +39,12 @@ pub(super) fn target_part(
                 let Some((close, bounds)) = subscript(tokens, at) else {
                     return unreadable;
                 };
-                part.get_or_insert_default().extend(
-                    bounds
-                        .into_iter()
-                        .filter(|bound| significant(bound, 0) < bound.len())
-                        .map(|bound| bound_form(bound, positions)),
-                );
+                let found = part.get_or_insert_default();
+                for bound in bounds {
+                    if significant(bound, 0) < bound.len() {
+                        bound_reads(bound, positions, names, found);
+                    }
+                }
                 at = close + 1;
                 continue;
             }
@@ -91,11 +96,20 @@ fn subscript(tokens: &[TokenWithSpan], open: usize) -> Option<(usize, Vec<&[Toke
     None
 }
 
-fn bound_form(tokens: &[TokenWithSpan], positions: PlaceholderPositions<'_>) -> SqlValueForm {
+fn bound_reads(
+    tokens: &[TokenWithSpan],
+    positions: PlaceholderPositions<'_>,
+    names: &TargetNames,
+    found: &mut Vec<SqlSubscriptRead>,
+) {
     let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens.to_vec());
     match parser.parse_expr() {
-        Ok(expr) if parser.peek_token().token == Token::EOF => from_expr_at(&expr, positions),
-        _ => SqlValueForm::Other,
+        Ok(expr) if parser.peek_token().token == Token::EOF => {
+            reads::of(&expr, positions, names, found);
+        }
+        _ => found.push(SqlSubscriptRead::Unproven {
+            text: Some(tokens.iter().map(|at| at.token.to_string()).collect()),
+        }),
     }
 }
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

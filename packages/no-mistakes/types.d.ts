@@ -6,6 +6,7 @@ export * from "./traversal-types";
 export * from "./analyze-project-types";
 export * from "./flow-types";
 export * from "./import-usage-types";
+export * from "./sql-relation-types";
 export * from "./static-call-property-types";
 export * from "./string-literal-types";
 export * from "./test-types";

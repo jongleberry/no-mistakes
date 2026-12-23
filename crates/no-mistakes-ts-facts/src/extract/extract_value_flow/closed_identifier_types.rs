@@ -120,3 +120,14 @@ pub struct GuardCall {
     pub subject: Option<ValueExpression>,
     pub collection_scope: Option<usize>,
 }
+
+/// A membership test that holds in one branch, noted until the program is visited.
+#[derive(Debug)]
+pub struct BranchGuard {
+    pub call: u32,
+    pub collection: String,
+    pub method: SetMethod,
+    pub context: Option<CallableId>,
+    pub from: u32,
+    pub until: u32,
+}

@@ -440,6 +440,21 @@ supported generated identifier shape, or an explicit trusted helper contract:
   this proof; an unchecked array-element annotation alone also remains unbounded.
   An inner `const` that shadows
   the guarded name stays unbounded.
+- A value read inside the branch that a membership test selects, with the same
+  tests (`has`, `includes`, or a strict `some`) and the same collections as
+  above. The branch is an `if` or `else` block or statement, or an arm of a
+  ternary:
+  `ALLOWED_LIST.includes(value) ? value : 'name'`,
+  `if (ALLOWED.has(value)) { ... }`,
+  `!ALLOWED.has(value) ? 'name' : value`, or the `else` of
+  `if (!ALLOWED.has(value))`. A test that must be true can be joined to other
+  conditions with `&&`. A negated test can be joined with `||`, and proves the
+  `else` block or the second ternary arm. A positive test joined with `||`, a
+  negated test joined with `&&`, and `!(...)` around a joined test prove
+  nothing. The proof covers only that branch: a later query, the other branch,
+  a query inside a callback created in the branch, and a value assigned again
+  before the query stay unbounded. So does a value that another function
+  assigns anywhere in the file.
 - A completed call, before interpolation, to a helper listed in
   `identifierValidators`. `name` and the zero-based validated `argument` are
   required. The proof covers the validated argument at later uses and the

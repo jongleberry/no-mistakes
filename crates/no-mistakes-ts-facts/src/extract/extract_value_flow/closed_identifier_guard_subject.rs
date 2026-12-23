@@ -2,6 +2,7 @@ use super::{
     reference, Expression, FiniteIdentifierGuard, GuardCall, GuardKind, GuardSubject,
     ImportCollector, ValueExpression,
 };
+use crate::extract::CallableId;
 
 impl ImportCollector {
     pub fn record_finite_guard_call(
@@ -32,15 +33,17 @@ impl ImportCollector {
         );
     }
 
+    /// `call` is the start of the checking call and `context` its function.
     pub(super) fn push_call_guard(
         &mut self,
-        call: &oxc_ast::ast::CallExpression<'_>,
+        call: u32,
         argument: usize,
+        context: Option<CallableId>,
         from: u32,
         until: u32,
         kind: GuardKind,
     ) {
-        let Some(captured) = self.finite_guard_calls.get(&call.span.start) else {
+        let Some(captured) = self.finite_guard_calls.get(&call) else {
             return;
         };
         let value = if matches!(kind, GuardKind::ClosedSet { .. }) {
@@ -64,8 +67,7 @@ impl ImportCollector {
                 write.scope == scope
                     && write.name == name
                     && reference::write_overlaps(&write.members, &members)
-                    && (write.context != self.current_function_id()
-                        || write.at >= call.span.start && write.at < from)
+                    && (write.context != context || write.at >= call && write.at < from)
             })
         {
             return;
@@ -74,7 +76,7 @@ impl ImportCollector {
         self.value_flow
             .finite_identifier_guards
             .push(FiniteIdentifierGuard {
-                context: self.current_function_id(),
+                context,
                 name,
                 members,
                 from,

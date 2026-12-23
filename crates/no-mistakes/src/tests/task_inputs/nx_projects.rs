@@ -2,7 +2,7 @@
 //! names and merges them.
 
 use super::nx_manifest::{add_package_deps, add_package_tags};
-use super::patterns::{normalize_project_root, normalize_rel_path};
+use super::patterns::normalize_project_root;
 use super::TaskInputView;
 use no_mistakes_rule_kernel::workspace_glob::WorkspaceGlobSet;
 use serde_json::{Map, Value};
@@ -71,8 +71,10 @@ pub(super) fn discover(view: &TaskInputView<'_>) -> Vec<NxNode> {
     roots
         .into_iter()
         .map(|dir| {
-            let file =
-                |name: &str| normalize_rel_path(&Path::new(dir).join(name).to_string_lossy());
+            let file = |name: &str| match dir.as_str() {
+                "" => name.to_string(),
+                dir => format!("{dir}/{name}"),
+            };
             read(
                 view,
                 dir,

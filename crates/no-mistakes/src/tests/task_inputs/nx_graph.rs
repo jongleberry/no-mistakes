@@ -4,7 +4,6 @@
 use super::nx_project_patterns::matching;
 use super::nx_projects::NxNode;
 use std::collections::BTreeSet;
-use std::path::Path;
 
 /// What a walk could not follow.
 #[derive(Debug, Default)]
@@ -85,8 +84,11 @@ fn package_targets(nodes: &[NxNode], node: &NxNode, name: &str, spec: &str) -> V
         .strip_prefix("file:")
         .or_else(|| spec.strip_prefix("link:"))
         .map(|path| {
-            let joined = Path::new(&node.root).join(path);
-            no_mistakes_invocation::RepoPath::normalize_posix_relative(&joined.to_string_lossy())
+            let joined = match node.root.as_str() {
+                "" => path.to_string(),
+                root => format!("{root}/{path}"),
+            };
+            no_mistakes_invocation::RepoPath::normalize_posix_relative(&joined)
         });
     let wanted = alias.unwrap_or(name);
     (0..nodes.len())

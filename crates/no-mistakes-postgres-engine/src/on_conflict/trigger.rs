@@ -81,6 +81,7 @@ pub(super) fn judge_with_triggers<'a>(
             insert_path,
             catalog.schema,
             sc,
+            catalog.replays,
         ) {
             Ok(cols) => (cols, None),
             Err(col) => (Vec::new(), Some(col)),
@@ -90,6 +91,7 @@ pub(super) fn judge_with_triggers<'a>(
             conflict,
             insert_path,
             catalog.schema,
+            catalog.replays,
         ) {
             Ok(cols) => (cols, None),
             Err(col) => (Vec::new(), Some(col)),

@@ -5,6 +5,7 @@ mod catalog_inline;
 mod catalog_schema;
 mod catalog_triggers;
 mod constraint;
+mod replays;
 mod temp_shadow;
 pub use catalog_triggers::catalog_triggers;
 mod convergence;
@@ -16,6 +17,7 @@ mod trigger;
 mod trigger_writes;
 mod verdicts;
 mod where_noop;
+pub use replays::ConstraintReplays;
 pub use verdicts::judge_subcheck;
 
 #[cfg(test)]
@@ -52,6 +54,8 @@ pub struct Catalog<'a> {
     pub check_triggers: bool,
     pub check_generated: bool,
     pub trigger_writes: &'a [(String, Vec<String>)],
+    /// Shares constraint-lookup replays between inserts; `None` replays each time.
+    pub replays: Option<&'a ConstraintReplays>,
 }
 
 pub fn judge_file(file: &SqlStatementFileFacts, catalog: &Catalog<'_>) -> Vec<(usize, String)> {
@@ -157,8 +161,15 @@ fn judge_insert(
     }
     if catalog.check_generated {
         let message = match catalog.schema_catalog {
-            Some(sc) => generated_catalog::judge(insert, conflict, path, catalog.schema, sc),
-            None => generated::judge(insert, conflict, path, catalog.schema),
+            Some(sc) => generated_catalog::judge(
+                insert,
+                conflict,
+                path,
+                catalog.schema,
+                sc,
+                catalog.replays,
+            ),
+            None => generated::judge(insert, conflict, path, catalog.schema, catalog.replays),
         };
         if message.is_some() {
             return message;

@@ -1,5 +1,8 @@
-use super::catalog_schema::{resolve_target, ResolvedGeneratedColumn, TargetSchema};
-use super::form_is_self;
+use super::catalog_schema::{
+    column_matches, resolve_target, ResolvedGeneratedColumn, TargetSchema,
+};
+use super::constraint::unproven_constraint;
+use super::{form_is_self, ConstraintReplays};
 use crate::catalog::SchemaCatalog;
 use crate::types::SqlSchemaFileFacts;
 use no_mistakes_postgres_sql::statement_facts::{
@@ -13,6 +16,7 @@ pub(super) fn judge(
     insert_path: &Path,
     schema: &[SqlSchemaFileFacts],
     catalog: &SchemaCatalog,
+    replays: Option<&ConstraintReplays>,
 ) -> Option<String> {
     if matches!(conflict.arbiter, SqlConflictArbiter::Unknown) {
         return None;
@@ -41,8 +45,14 @@ pub(super) fn judge(
             columns.as_slice()
         }
         SqlConflictArbiter::Constraint(name) => {
-            constraint_cols =
-                super::constraint::columns(name, insert, insert_path, schema, Some(catalog));
+            constraint_cols = super::constraint::columns(
+                name,
+                insert,
+                insert_path,
+                schema,
+                Some(catalog),
+                replays,
+            );
             match &constraint_cols {
                 Some(columns) => columns.as_slice(),
                 None => {
@@ -101,6 +111,7 @@ pub(super) fn arbiter_source_columns(
     insert_path: &Path,
     schema: &[SqlSchemaFileFacts],
     catalog: &SchemaCatalog,
+    replays: Option<&ConstraintReplays>,
 ) -> Result<Vec<String>, String> {
     if matches!(conflict.arbiter, SqlConflictArbiter::Unknown) {
         return Ok(Vec::new());
@@ -120,8 +131,14 @@ pub(super) fn arbiter_source_columns(
             columns.as_slice()
         }
         SqlConflictArbiter::Constraint(name) => {
-            constraint_cols =
-                super::constraint::columns(name, insert, insert_path, schema, Some(catalog));
+            constraint_cols = super::constraint::columns(
+                name,
+                insert,
+                insert_path,
+                schema,
+                Some(catalog),
+                replays,
+            );
             match &constraint_cols {
                 Some(columns) => columns.as_slice(),
                 None if generated_columns.is_empty() && columns_complete => return Ok(Vec::new()),
@@ -161,10 +178,6 @@ pub(super) fn arbiter_source_columns(
     Ok(sources)
 }
 
-pub(super) fn unproven_constraint(name: &str) -> String {
-    format!("cannot prove source columns of generated arbiter behind constraint {name}")
-}
-
 fn first_unproven_arbiter<'a>(
     arbiter_cols: &'a [String],
     generated: &[ResolvedGeneratedColumn],
@@ -181,12 +194,4 @@ fn first_unproven_arbiter<'a>(
                     .any(|(name, exact)| column_matches(candidate, name, *exact))
         })
         .map(String::as_str)
-}
-
-fn column_matches(left: &str, right: &str, exact_case: bool) -> bool {
-    if exact_case {
-        left == right
-    } else {
-        left.eq_ignore_ascii_case(right)
-    }
 }

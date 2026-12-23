@@ -89,6 +89,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "insert"
         },
         {
+          "file": "sql/later-do.sql",
+          "line": 3,
+          "message": "sql/later-do.sql:3: cannot prove source columns of generated arbiter behind constraint cut_key",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO cut (a) VALUES (1)",
+          "target": "insert"
+        },
+        {
           "file": "sql/later.sql",
           "line": 1,
           "message": "sql/later.sql:1: cannot prove source columns of generated arbiter behind constraint afterwards_key",

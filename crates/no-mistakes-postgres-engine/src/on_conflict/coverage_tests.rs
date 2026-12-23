@@ -15,6 +15,7 @@ fn catalog(schema: &[SqlSchemaFileFacts]) -> Catalog<'_> {
         check_triggers: true,
         check_generated: true,
         trigger_writes: &[],
+        replays: None,
     }
 }
 
@@ -77,6 +78,7 @@ fn generated_sources_empty_for_constraint_without_generated_columns() {
         file.inserts[0].on_conflict.as_ref().unwrap(),
         std::path::Path::new("insert.sql"),
         &[],
+        None,
     );
     assert_eq!(sources, Ok(Vec::new()));
 }

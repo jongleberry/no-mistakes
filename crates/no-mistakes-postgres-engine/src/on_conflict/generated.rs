@@ -1,4 +1,4 @@
-use super::form_is_self;
+use super::{form_is_self, ConstraintReplays};
 use crate::types::SqlSchemaFileFacts;
 use no_mistakes_postgres_sql::statement_facts::{
     SqlConflictArbiter, SqlInsertFact, SqlOnConflictFact,
@@ -10,6 +10,7 @@ pub(super) fn judge(
     conflict: &SqlOnConflictFact,
     insert_path: &Path,
     schema: &[SqlSchemaFileFacts],
+    replays: Option<&ConstraintReplays>,
 ) -> Option<String> {
     if matches!(conflict.arbiter, SqlConflictArbiter::Unknown) {
         return None;
@@ -35,14 +36,14 @@ pub(super) fn judge(
             if !table.columns.iter().any(|column| column.is_generated) {
                 return None;
             }
-            match super::constraint::columns(name, insert, insert_path, schema, None) {
+            match super::constraint::columns(name, insert, insert_path, schema, None, replays) {
                 Some(columns) => columns,
                 None => {
                     return conflict
                         .assignments
                         .iter()
                         .any(|assignment| !form_is_self(&assignment.form, &assignment.column))
-                        .then(|| super::generated_catalog::unproven_constraint(name))
+                        .then(|| super::constraint::unproven_constraint(name))
                 }
             }
         }
@@ -81,6 +82,7 @@ pub(super) fn arbiter_source_columns(
     conflict: &SqlOnConflictFact,
     insert_path: &Path,
     schema: &[SqlSchemaFileFacts],
+    replays: Option<&ConstraintReplays>,
 ) -> Result<Vec<String>, String> {
     let generated = schema
         .iter()
@@ -94,7 +96,7 @@ pub(super) fn arbiter_source_columns(
             (columns.clone(), Vec::new())
         }
         SqlConflictArbiter::Constraint(name) => {
-            match super::constraint::columns(name, insert, insert_path, schema, None) {
+            match super::constraint::columns(name, insert, insert_path, schema, None, replays) {
                 Some(columns) => (columns.clone(), columns),
                 None if generated.is_empty() => return Ok(Vec::new()),
                 None => return Err(format!("behind constraint {name}")),

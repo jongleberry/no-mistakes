@@ -187,3 +187,11 @@ fn contains_subquery(expr: &Expr) -> bool {
 #[cfg(test)]
 #[path = "catalog_schema_tests.rs"]
 mod tests;
+
+pub(super) fn column_matches(left: &str, right: &str, exact_case: bool) -> bool {
+    if exact_case {
+        left == right
+    } else {
+        left.eq_ignore_ascii_case(right)
+    }
+}

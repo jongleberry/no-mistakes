@@ -1,6 +1,8 @@
 //! Replay safety over the statements and trigger history of one rule application.
 use no_mistakes_postgres_engine::{
-    on_conflict::{catalog_triggers, judge_file_with_prepared_triggers, InstalledTriggers},
+    on_conflict::{
+        catalog_triggers, judge_file_with_prepared_triggers, ConstraintReplays, InstalledTriggers,
+    },
     statements::SqlFactSite,
     EmbeddedSqlFileFacts, IdempotentCatalog, SchemaCatalog, SqlSchemaFileFacts,
     SqlStatementFileFacts, SqlTriggerFact,
@@ -44,6 +46,7 @@ pub struct Evaluation<'a> {
     catalog: IdempotentCatalog<'a>,
     installed: Option<InstalledTriggers<'a>>,
     fail_unanalyzable: bool,
+    replays: ConstraintReplays,
 }
 
 impl<'a> Evaluation<'a> {
@@ -74,6 +77,7 @@ impl<'a> Evaluation<'a> {
             check_triggers: policy.check_triggers,
             check_generated: policy.check_generated,
             trigger_writes: &policy.trigger_writes,
+            replays: None,
         };
         let installed = catalog
             .check_triggers
@@ -83,6 +87,7 @@ impl<'a> Evaluation<'a> {
             catalog,
             installed,
             fail_unanalyzable,
+            replays: ConstraintReplays::default(),
         }
     }
     /// Embedded verdicts see the final installation state, unlike statements in migrations.
@@ -105,6 +110,7 @@ impl<'a> Evaluation<'a> {
     pub fn verdict_catalog<'b>(&'b self, triggers: &'b [SqlTriggerFact]) -> IdempotentCatalog<'b> {
         IdempotentCatalog {
             triggers,
+            replays: Some(&self.replays),
             ..self.catalog
         }
     }
@@ -146,12 +152,10 @@ impl<'a> Evaluation<'a> {
                     .cloned()
                     .collect::<Vec<_>>()
             });
-        let catalog = history
-            .as_deref()
-            .map_or(self.catalog, |triggers| IdempotentCatalog {
-                schema_catalog: None,
-                ..self.verdict_catalog(triggers)
-            });
+        let mut catalog = self.verdict_catalog(history.as_deref().unwrap_or(self.catalog.triggers));
+        if history.is_some() {
+            catalog.schema_catalog = None;
+        }
         let positioned = history
             .as_deref()
             .filter(|_| catalog.check_triggers)

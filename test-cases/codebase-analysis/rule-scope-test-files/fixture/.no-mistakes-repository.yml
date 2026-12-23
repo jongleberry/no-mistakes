@@ -1,0 +1,15 @@
+# Reference: the same configuration with a repository-wide rule entry.
+version: 2
+projects:
+  api:
+    root: apps/api
+    type: server
+    routes: ["src/**/*.ts"]
+  web:
+    root: apps/web
+tests:
+  vitest:
+    configs: [vitest.config.ts]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository

@@ -128,15 +128,22 @@ pub(super) fn swift_only_seeds(
 /// keep the whole graph: they are the same facts the whole graph itself would
 /// plan from.
 fn dotnet_file_facts_gutted(file: &no_mistakes::codebase::dotnet::DotnetFileFacts) -> bool {
+    // Evaluate every emptiness check unconditionally — a short-circuiting
+    // conjunction leaves the later branches untestable, since real files
+    // almost always fail one of the first two conditions.
     file.has_parse_error
-        && file.declarations.is_empty()
-        && file.usings.is_empty()
-        && file.global_usings.is_empty()
-        && file.references.is_empty()
-        && file.methods.is_empty()
-        && file.routes.is_empty()
-        && file.route_handlers.is_empty()
-        && file.namespaces.is_empty()
+        && [
+            file.declarations.is_empty(),
+            file.usings.is_empty(),
+            file.global_usings.is_empty(),
+            file.references.is_empty(),
+            file.methods.is_empty(),
+            file.routes.is_empty(),
+            file.route_handlers.is_empty(),
+            file.namespaces.is_empty(),
+        ]
+        .into_iter()
+        .all(|empty| empty)
 }
 
 /// Extract .NET facts for the route scan, but only when the repository can

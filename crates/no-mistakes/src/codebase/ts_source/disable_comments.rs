@@ -70,7 +70,7 @@ use directive_inventory::text_directives;
 #[path = "disable_comments/host/mod.rs"]
 mod host;
 pub(crate) use host::{
-    host_directives, host_role, javascript_directives, matching as matching_host_directive,
+    comment_directives, host_directives, host_role, javascript_directives, matching as matching_host_directive,
     HostDirective, HostRole, Misplacement,
 };
 

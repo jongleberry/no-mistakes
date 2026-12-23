@@ -181,6 +181,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/lib.rs",
+          "line": 3,
+          "message": "directive for `complexity` in a block comment cannot suppress findings here; use a line comment instead; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "/* no-mistakes-disable-file complexity: a block comment does not work in Rust */",
+          "target": "complexity"
+        },
+        {
+          "file": "src/lib.rs",
           "line": 4,
           "message": "directive for `complexity` shares its line with code, so it cannot apply to the next line; put it on its own line above the finding, or use `no-mistakes-disable-line`; remove or correct the comment so suppressions cannot hide stale rule intent",
           "rule": "invalid-disable-directive",

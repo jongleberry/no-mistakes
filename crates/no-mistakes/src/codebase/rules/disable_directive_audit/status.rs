@@ -74,17 +74,6 @@ impl RuleStatus {
         }
     }
 
-    pub(super) fn effective(status: DirectiveStatus) -> Self {
-        Self {
-            effective: Some(status),
-            report_placement: false,
-        }
-    }
-
-    pub(super) fn effective_status(self) -> Option<DirectiveStatus> {
-        self.effective
-    }
-
     pub(super) fn is_silent(self) -> bool {
         self.effective.is_none() && !self.report_placement
     }

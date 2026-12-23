@@ -1,4 +1,5 @@
-use super::{matching_disable_directive, named_rule, DisableDirective, DISABLE_LINE};
+use super::{matching_disable_directive, named_rule, DisableDirective};
+use super::{DISABLE_LINE, DISABLE_NEXT_LINE};
 
 const COMMENT_STARTS: [&str; 5] = ["//", "#", "--", "/*", "<!--"];
 
@@ -14,9 +15,23 @@ pub fn written_disable_directive(
 ) -> Option<DisableDirective> {
     matching_disable_directive(source, line, rule).or_else(|| {
         let line = line?;
-        let text = source.lines().nth(line.checked_sub(1)? as usize)?;
-        names_rule(text, rule).then_some(DisableDirective::Line { line })
+        let text = |line: u32| source.lines().nth(line.checked_sub(1)? as usize);
+        let above = line.checked_sub(1)?;
+        if text(above).is_some_and(|text| block_names_rule(text, rule)) {
+            return Some(DisableDirective::NextLine { line: above });
+        }
+        names_rule(text(line)?, rule).then_some(DisableDirective::Line { line })
     })
+}
+
+/// A one-line `/* ... */` or `{/* ... */}` that starts its line.
+fn block_names_rule(text: &str, rule: &str) -> bool {
+    let text = text.trim_start_matches('\u{FEFF}').trim_start();
+    let text = text.strip_prefix('{').unwrap_or(text).trim_start();
+    text.strip_prefix("/*")
+        .and_then(|text| text.split_once("*/"))
+        .and_then(|(body, _)| body.trim().strip_prefix(DISABLE_NEXT_LINE))
+        .is_some_and(|part| named_rule(part.trim_start()) == rule)
 }
 
 fn names_rule(text: &str, rule: &str) -> bool {

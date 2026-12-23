@@ -52,6 +52,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "markdown-link-display-text"
         },
         {
+          "file": "docs/links.md",
+          "line": 3,
+          "message": "directive for `markdown-link-display-text` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "<!-- no-mistakes-disable-next-line markdown-link-display-text-->",
+          "target": "markdown-link-display-text"
+        },
+        {
           "file": "jobs/page.py",
           "line": 7,
           "message": "directive for `postgres-no-offset` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",

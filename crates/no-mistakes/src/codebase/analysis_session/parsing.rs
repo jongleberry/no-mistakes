@@ -25,7 +25,7 @@ impl AnalysisSession {
                 },
                 |program, text| {
                     if parse_started.get() {
-                        self.retain_javascript_directives(&path, source, program);
+                        self.retain_javascript_directives(&path, source, Some(program));
                     }
                     analyze(program, text)
                 },
@@ -69,7 +69,8 @@ impl AnalysisSession {
                 },
                 |program, text, parse_error, panicked| {
                     self.record_parse_error_if(parse_started.get(), parse_error.is_some());
-                    if parse_started.get() && !panicked {
+                    if parse_started.get() {
+                        let program = (!panicked).then_some(program);
                         self.retain_javascript_directives(&path, source, program);
                     }
                     analyze(program, text, parse_error, panicked)
@@ -128,7 +129,7 @@ impl AnalysisSession {
             |program, text, parse_error| {
                 self.record_parse_error_if(parse_started.get(), parse_error.is_some());
                 if parse_started.get() {
-                    self.retain_javascript_directives(&path, source, program);
+                    self.retain_javascript_directives(&path, source, Some(program));
                 }
                 analyze(program, text, parse_error)
             },

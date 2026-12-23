@@ -20,6 +20,7 @@ pub(super) struct HostSlots {
 fn raw_rule(text: &str) -> Option<&str> {
     let line = text.lines().next()?;
     let line = line.split("*/").next().unwrap_or(line);
+    let line = line.split("-->").next().unwrap_or(line);
     let (_, rest) = line.split_once(' ')?;
     let rule = named_rule(rest.trim());
     (!rule.is_empty()).then_some(rule)
@@ -51,6 +52,16 @@ impl SourceDisableComments {
                 session.javascript_directives(&self.path, &self.source)
             })
             .as_ref()
+    }
+
+    pub(super) fn adopt_host_directives(
+        &self,
+        source: &Arc<str>,
+        found: &Option<Arc<[HostDirective]>>,
+    ) {
+        if Arc::ptr_eq(source, &self.source) || *source == self.source {
+            self.host.directives.get_or_init(|| found.clone());
+        }
     }
 
     /// Whether some directive could name `rule`. Saves a parse when none can.

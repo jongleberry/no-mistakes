@@ -150,8 +150,13 @@ next-line form. MDX suppression is also read line by line.
 Markdown and MDX code fences, indented code, and inline code are examples rather
 than live comments. Only HTML comments outside those code regions participate
 in their audit. Rust strings and raw strings likewise do not create audit
-directives. Ordinary Rust block comments (`/* ... */`) are ignored, including
-their contents; genuine supported line comments still do.
+directives.
+
+In Rust, only [`duplication`](../../rules/duplication.md) reads ordinary block
+comments (`/* ... */`). A one-line block comment that names any other rule
+suppresses nothing and is reported as `invalid-disable-directive`; write it as a
+`//` comment. A longer block is documentation and is not reported, except that an
+unknown rule ID in it is reported as a likely typo.
 
 Rust documentation comments (`///`, `//!`, `/** ... */`, and `/*! ... */`)
 are documentation, not suppression comments. A directive written in one is
@@ -180,15 +185,15 @@ fn example() {}
 fn legacy_example() {}
 ```
 
-For block documentation comments, the same distinction applies. A directive
-outside a fenced example is invalid, but an ordinary block comment containing
-the same text is ignored:
+Block documentation comments follow the same rule: a directive outside a fenced
+example is invalid. An ordinary one-line block comment is invalid too, unless it
+names `duplication`:
 
 ```rust
 /** no-mistakes-disable-next-line some-rule: ineffective documentation directive */
 fn documented_api() {}
 
-/* no-mistakes-disable-next-line some-rule: ordinary comment, ignored */
+/* no-mistakes-disable-next-line some-rule: ineffective, use a plain // comment */
 fn ordinary_comment() {}
 ```
 

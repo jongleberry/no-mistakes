@@ -35,3 +35,38 @@ fn another_rule_or_plain_text_is_not_a_directive() {
     assert_eq!(written_disable_directive(QUOTE, Some(9), "example"), None);
     assert_eq!(written_disable_directive(QUOTE, None, "example"), None);
 }
+
+#[test]
+fn a_one_line_block_comment_covers_the_statement_below() {
+    for above in [
+        "/* no-mistakes-disable-next-line example: reviewed */",
+        "  {/* no-mistakes-disable-next-line example */}",
+        "\u{FEFF}/*no-mistakes-disable-next-line example*/",
+    ] {
+        let source = format!("{above}\nquery(\n");
+        assert_eq!(
+            written_disable_directive(&source, Some(2), "example"),
+            Some(DisableDirective::NextLine { line: 1 }),
+            "{above}"
+        );
+        assert_eq!(written_disable_directive(&source, Some(3), "example"), None);
+    }
+}
+
+#[test]
+fn a_block_comment_that_cannot_cover_the_next_line_is_not_a_directive() {
+    for above in [
+        "/* no-mistakes-disable-next-line example-two: reviewed */",
+        "/* no-mistakes-disable-line example: reviewed */",
+        "/* no-mistakes-disable-next-line example: left open",
+        "/* see no-mistakes-disable-next-line example */",
+        "run(); /* no-mistakes-disable-next-line example */",
+    ] {
+        let source = format!("{above}\nquery(\n");
+        assert_eq!(
+            written_disable_directive(&source, Some(2), "example"),
+            None,
+            "{above}"
+        );
+    }
+}

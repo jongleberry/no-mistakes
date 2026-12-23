@@ -18,7 +18,6 @@ pub struct DisableCommentIndex<S> {
     source: S,
     observer: Option<Arc<InvocationObserver>>,
     header: OnceLock<HashMap<Box<str>, FileDirective>>,
-    lexical_next: bool,
     lines: [OnceLock<RwLock<LineDirectives>>; 3],
 }
 
@@ -32,14 +31,8 @@ impl<S: AsRef<str>> DisableCommentIndex<S> {
             source,
             observer,
             header: OnceLock::new(),
-            lexical_next: false,
             lines: Default::default(),
         }
-    }
-
-    pub(crate) fn with_lexical_next_line(mut self) -> Self {
-        self.lexical_next = true;
-        self
     }
 
     pub(crate) fn matching(
@@ -90,7 +83,7 @@ impl<S: AsRef<str>> DisableCommentIndex<S> {
         let line = line.filter(|&line| line != 0)?;
         let lock = self.lines[mode.slot()].get_or_init(|| {
             record(observer, "suppression.line_index_builds", 1);
-            RwLock::new(LineDirectives::new(source, mode, self.lexical_next))
+            RwLock::new(LineDirectives::new(source, mode))
         });
         {
             let lines = lock.read().expect("disable comment index lock poisoned");

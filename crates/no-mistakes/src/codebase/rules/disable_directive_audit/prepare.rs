@@ -134,6 +134,7 @@ impl PreparedDisableDirectives {
         sources: &SourceStore,
         session: &AnalysisSession,
     ) -> Result<()> {
+        sources.adopt_javascript_directives(session);
         let duplicate_bodies = std::mem::take(&mut self.deferred_duplicate_bodies);
         self.complete_pending(duplicate_bodies, |item| item.complete(sources, session))?;
         let javascript = std::mem::take(&mut self.deferred_javascript);

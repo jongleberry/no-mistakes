@@ -13,7 +13,7 @@ mod sql;
 mod tokens;
 mod tree;
 mod yaml;
-pub(crate) use javascript::directives as javascript_directives;
+pub(crate) use javascript::{comment_directives, directives as javascript_directives};
 use judge::judge;
 
 /// Why a directive in a real comment cannot suppress anything.

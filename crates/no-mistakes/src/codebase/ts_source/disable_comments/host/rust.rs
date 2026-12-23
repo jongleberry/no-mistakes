@@ -37,8 +37,10 @@ pub(super) fn directives(source: &str) -> Vec<HostDirective> {
             }
             TokenKind::BlockComment { terminated, .. } => {
                 let body = &text[2..text.len() - if terminated { 2 } else { 0 }];
+                let long = body.contains('\n');
                 for (index, part) in body.lines().enumerate() {
-                    found.extend(block_directive(part, index, line, header, leading));
+                    let item = block_directive(part, index, line, header, leading);
+                    found.extend(item.and_then(|item| judge_block(item, long)));
                 }
             }
             _ => {
@@ -74,10 +76,16 @@ fn block_directive(
         }
         text
     };
-    let item = parse(body, line + index as u32, header, leading || index > 0)?;
-    // Only duplication consumes block directives. Keep unknown names for typo diagnostics.
-    (item.misplaced.is_none() && (*item.rule == *RULE_ID || !known_rule(&item.rule)))
-        .then_some(item)
+    parse(body, line + index as u32, header, leading || index > 0)
+}
+
+/// Only duplication reads block comments. In a longer block, a directive that cannot
+/// work is documentation. Unknown names stay, so a typo gets its own diagnostic.
+fn judge_block(mut item: HostDirective, long: bool) -> Option<HostDirective> {
+    if *item.rule != *RULE_ID && known_rule(&item.rule) {
+        item.misplaced = Some(Misplacement::BlockComment);
+    }
+    (item.misplaced.is_none() || !long).then_some(item)
 }
 
 fn parse(body: &str, line: u32, header: bool, leading: bool) -> Option<HostDirective> {

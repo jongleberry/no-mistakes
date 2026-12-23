@@ -38,3 +38,16 @@ fn files_without_a_usable_grammar_keep_the_line_scanner() {
 fn a_directive_on_the_call_line_covers_a_multi_line_query() {
     assert_case("multi-line-query");
 }
+
+/// `test-no-duplicate-bodies` numbers lines by JavaScript's own line breaks, but it
+/// reads and reports the same comments as every other rule.
+#[test]
+fn duplicate_body_comments_work_and_are_reported_like_the_others() {
+    assert_case("duplicate-bodies");
+}
+
+/// Rust block comments suppress `duplication` only.
+#[test]
+fn a_rust_block_comment_for_another_rule_is_reported() {
+    assert_case("rust-blocks");
+}

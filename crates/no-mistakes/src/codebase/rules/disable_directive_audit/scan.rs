@@ -90,21 +90,19 @@ pub(super) fn scan_scopes(
             let file = relative_slash_path(root, path);
             let audits_duplicates = audits_duplicate_body(scope);
             let defer_duplicate_body = duplicate_body_paths.contains(path) && audits_duplicates;
-            let duplicate_body = (defer_duplicate_body
-                && !scope.selector_skipped.contains(rule)
-                && !scope.skipped.contains(rule)
-                && comments.has_javascript_directive())
-            .then(|| DeferredDuplicateBodyAudit {
-                path: path.clone(),
-                file: file.clone(),
-                enabled: scope.enabled.contains(rule),
-            });
-            // Duplicate-body directives have their own projection of the same comments.
-            let own_projection = audits_duplicates && comments.has_javascript_directive();
+            // This rule numbers its lines by JavaScript's own line breaks.
+            let own_lines = audits_duplicates && comments.has_javascript_directive();
+            let own_status = RuleStatus::new(rule, scope, exclusions, audit_hygiene);
+            let duplicate_body = (defer_duplicate_body && own_lines && !own_status.is_silent())
+                .then(|| DeferredDuplicateBodyAudit {
+                    path: path.clone(),
+                    file: file.clone(),
+                    status: own_status,
+                });
             let statuses: BTreeMap<_, _> = comments
                 .possible_rules()
                 .into_iter()
-                .filter(|name| !(own_projection && *name == rule))
+                .filter(|name| !(own_lines && *name == rule))
                 .map(|name| {
                     let status = RuleStatus::new(name, scope, exclusions, audit_hygiene);
                     (name.to_owned(), status)
@@ -112,12 +110,9 @@ pub(super) fn scan_scopes(
                 .filter(|(_, status)| !status.is_silent())
                 .collect();
             let mut found = Vec::new();
-            if own_projection && !defer_duplicate_body {
-                let status = RuleStatus::new(rule, scope, exclusions, audit_hygiene);
-                let projected = sources.duplicate_body_directive_source(path, session);
-                found.extend(projected.into_iter().flat_map(|source| {
-                    prepared_duplicate_bodies(&source, &file, status).collect::<Vec<_>>()
-                }));
+            if own_lines && !defer_duplicate_body {
+                let own = sources.duplicate_body_directives(path, session);
+                found.extend(prepared_duplicate_bodies(own.as_deref(), &file, own_status));
             }
             let mut javascript = None;
             if !statuses.is_empty() {

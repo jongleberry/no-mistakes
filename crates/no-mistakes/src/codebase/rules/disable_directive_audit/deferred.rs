@@ -1,14 +1,14 @@
-use super::status::{DirectiveStatus, PreparedComment, RuleStatus};
+use super::status::{PreparedComment, RuleStatus};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::rules::test_no_duplicate_bodies::RULE_ID;
-use crate::codebase::ts_source::{disable_directives, project_directive, SourceStore};
+use crate::codebase::ts_source::{HostDirective, SourceStore};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 pub(super) struct DeferredDuplicateBodyAudit {
     pub(super) path: PathBuf,
     pub(super) file: String,
-    pub(super) enabled: bool,
+    pub(super) status: RuleStatus,
 }
 
 impl DeferredDuplicateBodyAudit {
@@ -17,38 +17,22 @@ impl DeferredDuplicateBodyAudit {
         sources: &SourceStore,
         session: &AnalysisSession,
     ) -> Vec<PreparedComment> {
-        let status = if self.enabled {
-            DirectiveStatus::Enabled
-        } else {
-            DirectiveStatus::Disabled
-        };
-        sources
-            .duplicate_body_directive_source(&self.path, Some(session))
-            .into_iter()
-            .flat_map(|source| {
-                prepared_duplicate_bodies(&source, &self.file, RuleStatus::effective(status))
-                    .collect::<Vec<_>>()
-            })
-            .collect()
+        let found = sources.duplicate_body_directives(&self.path, Some(session));
+        prepared_duplicate_bodies(found.as_deref(), &self.file, self.status)
     }
 }
 
-pub(super) fn prepared_duplicate_bodies<'a>(
-    projected: &'a str,
-    file: &'a str,
+pub(super) fn prepared_duplicate_bodies(
+    found: Option<&[HostDirective]>,
+    file: &str,
     status: RuleStatus,
-) -> impl Iterator<Item = PreparedComment> + 'a {
-    disable_directives(projected, true)
+) -> Vec<PreparedComment> {
+    found
         .into_iter()
-        .filter(|named| named.rule == RULE_ID)
-        .filter_map(move |named| {
-            Some(PreparedComment {
-                file: file.to_owned(),
-                rule: named.rule,
-                directive: project_directive(named.directive),
-                status: status.effective_status()?,
-            })
-        })
+        .flatten()
+        .filter(|item| *item.rule == *RULE_ID)
+        .filter_map(|item| status.prepare(file, item))
+        .collect()
 }
 
 /// A file whose comments come from the shared parse, which runs after the audit is

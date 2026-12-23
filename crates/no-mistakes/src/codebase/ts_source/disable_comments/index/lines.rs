@@ -23,19 +23,17 @@ pub(super) struct LineDirectives {
     pub(super) inline: FxHashMap<u32, Box<str>>,
     scan_inline: bool,
     scan_next: bool,
-    lexical_next: bool,
     state: LineCommentScanState,
     offset: usize,
     scanned_line: u32,
 }
 
 impl LineDirectives {
-    pub(super) fn new(source: &str, mode: LineMode, lexical_next: bool) -> Self {
+    pub(super) fn new(source: &str, mode: LineMode) -> Self {
         let (scan_inline, scan_next) = directives::line_markers(source);
         Self {
             scan_inline: scan_inline && mode != LineMode::LeadingOnly,
             scan_next,
-            lexical_next: scan_next && lexical_next,
             state: LineCommentScanState {
                 track_quotes: mode != LineMode::Inline { track_quotes: false },
                 ..Default::default()
@@ -66,29 +64,24 @@ impl LineDirectives {
             let text = raw
                 .strip_suffix('\n')
                 .map_or(raw, |text| text.strip_suffix('\r').unwrap_or(text));
-            let comment = (self.scan_inline || self.lexical_next)
+            let comment = self
+                .scan_inline
                 .then(|| crate::codebase::ts_source::line_comment_start(text, &mut self.state))
                 .flatten();
             if let Some(part) = comment
-                .filter(|_| self.scan_inline)
                 .and_then(|(start, kind)| directives::comment_rule_part(text, start, kind))
             {
                 insert_named_rule(&mut self.inline, self.scanned_line, part);
             }
             if self.scan_next {
-                let next = if self.lexical_next {
-                    comment.and_then(|(start, _)| directives::leading_next_line_rule_part(text, start))
-                } else {
-                    next_line_rule_part(text)
-                };
-                if let Some(part) = next {
+                if let Some(part) = next_line_rule_part(text) {
                     insert_named_rule(&mut self.next, self.scanned_line, part);
                 }
             }
         }
         let visits = u64::from(self.scanned_line - start_line);
         record(observer, "suppression.line_visits", visits);
-        if self.scan_inline || self.lexical_next {
+        if self.scan_inline {
             record(observer, "suppression.lexer_line_visits", visits);
         }
     }

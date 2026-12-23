@@ -151,6 +151,11 @@ fn rust_block_placement_distinguishes_leading_comments_and_retains_unknown_rules
             ("duplication", DisableDirective::File { line: 6 }, false),
             ("duplicaton", DisableDirective::File { line: 8 }, false),
             (
+                "rust-no-inline-tests",
+                DisableDirective::File { line: 9 },
+                true
+            ),
+            (
                 "duplication",
                 DisableDirective::NextLine { line: 10 },
                 false

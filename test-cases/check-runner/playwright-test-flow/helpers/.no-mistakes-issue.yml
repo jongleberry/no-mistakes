@@ -1,0 +1,10 @@
+tests:
+  playwright:
+    configs: playwright.config.ts
+rules:
+  - rule: playwright-test-flow
+    tests: { playwright: [chromium] }
+    include: ['e2e/issue.spec.ts']
+    options:
+      maxNavigationsPerTest: 1
+      disallowedNavigationTargetPatterns: ['\?']

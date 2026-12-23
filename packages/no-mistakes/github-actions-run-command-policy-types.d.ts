@@ -34,9 +34,18 @@ export interface GithubActionsRunCommandPolicy {
   message?: string;
 }
 
+export interface GithubActionsRunCommandRequireWrapper {
+  /** Command every external command must run under, such as "timeout". */
+  command: string;
+  /** Commands allowed to run without it, in the same token form as `commands[].command`. */
+  except?: string[][];
+}
+
 export interface GithubActionsRunCommandPolicyOptions {
-  /** Command policies to enforce. Defaults to [] (opt-in, reports nothing). */
+  /** Command policies to enforce. Defaults to []; nothing is reported unless this or `requireWrapper` is set. */
   commands?: GithubActionsRunCommandPolicy[];
+  /** Require every external command to run under a wrapper. Defaults to off. */
+  requireWrapper?: GithubActionsRunCommandRequireWrapper;
   /** Optional repo-relative globs narrowing checked workflow and composite-action files. */
   include?: string[];
   /** Optional repo-relative globs selecting standalone shell scripts to check. */

@@ -749,8 +749,10 @@ and [scanner continuation grammar](https://github.com/postgres/postgres/blob/REL
 
 Malformed routine defaults, multiple comment targets, missing index targets,
 and malformed SQL such as `CREATE TABLE invoices (amount_minor_units BIGINT,,);`
-remain diagnostics without successful facts. Recovery preserves the next
-independent statement even when a missing value consumes its semicolon.
+remain diagnostics without successful facts. Recovery reads the next
+statement even when the error consumed the failed statement's semicolon. The
+remaining `END`, `ELSE`, or branch head of a failed `IF`, `CASE`, or routine
+`BEGIN` block belongs to that failure and is not diagnosed again.
 
 ## Statement wrappers and execution context
 

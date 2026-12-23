@@ -1,4 +1,5 @@
 use super::catalog_schema::{parse_generated_sources, ResolvedGeneratedColumn, TargetSchema};
+use super::schema_script::{is_temporary_create, migration_order};
 use crate::catalog::SchemaCatalog;
 use crate::types::{SqlColumnMetadata, SqlSchemaFileFacts, SqlTableSchemaEvent};
 use no_mistakes_postgres_sql::idents::{parse_relation_identity, relation_suffix_key};
@@ -11,6 +12,7 @@ pub(super) fn resolve_inline_table(
     insert_path: &Path,
     schema: &[SqlSchemaFileFacts],
     catalog: &SchemaCatalog,
+    shadowed: bool,
 ) -> Option<TargetSchema> {
     let target_key = parse_relation_identity(effective)?;
     let declared_schema = catalog.declared_schema();
@@ -18,19 +20,29 @@ pub(super) fn resolve_inline_table(
         insert_path.extension().and_then(|ext| ext.to_str()),
         Some("js" | "ts" | "mjs" | "mts" | "cjs" | "cts" | "tsx" | "jsx" | "rs")
     );
+    // Path order is migration order. A replayed migration is judged without the
+    // replay, so an insert that sees one is a query and may follow any file.
+    let ordered = !embedded && !catalog.from_migrations();
     let mut collected: Vec<&SqlSchemaFileFacts> = schema
         .iter()
         .filter(|file| file.table_events_collected)
+        // A temporary table hides every other file's table of that name.
+        .filter(|file| !shadowed || file.path.as_path() == insert_path)
         .collect();
-    collected.sort_by(|left, right| left.path.cmp(&right.path));
+    collected.sort_by(|left, right| migration_order(&left.path, &right.path));
     let mut found: Option<(bool, Vec<SqlColumnMetadata>)> = None;
     for file in collected {
-        if !embedded && file.path.as_path() > insert_path {
+        let own = file.path.as_path() == insert_path;
+        if ordered && migration_order(&file.path, insert_path).is_gt() {
             continue;
         }
-        let limit = (!embedded && file.path.as_path() == insert_path)
-            .then_some((insert.line, insert.column));
+        let limit = (!embedded && own).then_some((insert.line, insert.column));
         for event in events_before(file, limit) {
+            // Read in any order, another file's temporary table must not replace a
+            // declaration. The fallback below still finds it, as `main` does.
+            if !own && catalog.from_migrations() && is_temporary_create(event) {
+                continue;
+            }
             apply_event(event, &target_key, declared_schema, &mut found);
         }
     }
@@ -44,7 +56,7 @@ pub(super) fn resolve_inline_table(
     }
     let legacy = schema
         .iter()
-        .filter(|file| !file.table_events_collected)
+        .filter(|file| catalog.from_migrations() || !file.table_events_collected)
         .flat_map(|file| &file.tables)
         .find(|table| table.table_name.eq_ignore_ascii_case(&insert.table))?;
     Some(TargetSchema::Resolved {

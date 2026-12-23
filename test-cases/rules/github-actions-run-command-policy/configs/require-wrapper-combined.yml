@@ -1,0 +1,11 @@
+rules:
+  - rule: github-actions-run-command-policy
+    scope: repository
+    options:
+      include: [.github/actions/probe/action.yml]
+      commands:
+        - command: [tar]
+          forbidArgPatterns: [{ pattern: '.' }]
+      requireWrapper:
+        command: timeout
+        except: [[echo], [du]]

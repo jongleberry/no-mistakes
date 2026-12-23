@@ -28,7 +28,7 @@ test("returns a stored navigation promise from a page object", async ({ page }) 
 });
 
 function useUnknownPageHelper(page: Page) {
-  return page.title();
+  return page.context().newCDPSession(page);
 }
 
 test("retains a proved navigation after a later analysis failure", async ({ page }) => { // no-mistakes-disable-line playwright-test-flow -- keep the navigation diagnostic independent of test-level suppression

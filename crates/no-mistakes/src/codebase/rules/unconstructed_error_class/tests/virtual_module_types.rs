@@ -10,7 +10,8 @@ fn tsconfig_visible_virtual_modules_prove_declared_bases_only() {
         .join("virtual-module-types/fixture");
     // A private copy keeps parser counts from colliding with the parity test.
     let saved = crate::test_support::materialize_saved_fixture(&source);
-    let root = crate::codebase::ts_resolver::normalize_path(saved.path());
+    // Canonical, because the macOS temporary directory is a symlink.
+    let root = crate::codebase::ts_resolver::normalize_path(&saved.path().canonicalize().unwrap());
     // An `extends` path without a json suffix must load inherited `types`. The included
     // declaration is also a `types` entry and must not be parsed again.
     let observer = crate::diagnostics::InvocationObserver::new(true);

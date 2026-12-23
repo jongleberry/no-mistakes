@@ -167,6 +167,15 @@ objects stay quiet. Local re-exports and cross-file factories can still hide
 SDK bindings; the rule reports recognizable sends it cannot trace, including
 Rust builder chains with an unknown receiver.
 
+A shared Rust client usually lives in a static. The declared type of a
+same-file `LazyLock<Client>`, `OnceLock<Client>`, `OnceCell<Client>` or
+`&'static Client` static, or the return type of a same-file accessor function,
+already says that the value is an `aws_sdk_dynamodb` client, so those calls are
+judged like any other. A cell counts only where the code takes the client out
+of it. A type that is merely named `Client`, a local that hides the static, a
+macro-generated static and every other way of reaching the value stay
+unresolved.
+
 A dynamic table, item, key, index or query condition can prevent a configured
 tenant, TTL or schema check. The rule identifies the missing evidence so that
 an unchecked request is distinguishable from one that passed. A known table

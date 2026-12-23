@@ -1,0 +1,6 @@
+rules:
+  - rule: dynamodb-access-safety
+    scope: repository
+    options:
+      include: ["repro-8614/**", "src/once.rs"]
+      exclude: ["src/once.rs"]

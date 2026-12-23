@@ -7,10 +7,12 @@ mod builder_scalar;
 mod builder_setters;
 mod control_flow;
 mod flow;
+mod items;
 mod receivers;
 mod retry_paths;
 mod scope;
 mod scope_merge;
+mod static_receivers;
 mod visit;
 mod visit_calls;
 mod visit_control;
@@ -44,6 +46,7 @@ struct RustCollector<'a> {
     var_struct_scopes: Vec<FxHashMap<String, Option<String>>>,
     local_builder_scopes: Vec<BuilderScope>,
     block_use_scopes: Vec<ImportScope>,
+    block_item_scopes: Vec<items::ItemScope>,
     direct_return_call_line: Option<usize>,
     in_return_position: bool,
     operations: Vec<DynamoOperationFact>,
@@ -76,6 +79,7 @@ impl<'a> RustCollector<'a> {
             var_struct_scopes: vec![FxHashMap::default()],
             local_builder_scopes: vec![BuilderScope::default()],
             block_use_scopes: Vec::new(),
+            block_item_scopes: Vec::new(),
             direct_return_call_line: None,
             in_return_position: false,
             operations: Vec::new(),

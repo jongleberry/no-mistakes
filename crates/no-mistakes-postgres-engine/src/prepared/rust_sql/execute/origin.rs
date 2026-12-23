@@ -32,7 +32,7 @@ pub(super) struct Built<'a> {
 pub(super) fn built(expr: &Expr) -> Option<Built<'_>> {
     match expr {
         Expr::Paren(inner) => built(&inner.expr),
-        Expr::MethodCall(call) if call.method == "build" && call.args.is_empty() => {
+        Expr::MethodCall(call) if super::builder::finishes(call) => {
             let range = call.span().byte_range();
             Some(Built {
                 root: Root::Builder {

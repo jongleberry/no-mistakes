@@ -153,14 +153,14 @@ jobs:
     steps: *backstop-build-steps
 
   rust-tests:
-    name: Rust tests (lib, full workspace, ${{ matrix.shard }}/3)
+    name: Rust tests (lib, full workspace, ${{ matrix.shard }}/4)
     needs: rust-tests-build
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - name: Checkout
         timeout-minutes: 5
@@ -191,7 +191,7 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target/merge-queue/target
           MERGE_QUEUE_GROUP: lib
-        run: node .github/scripts/rust-merge-queue-shards.mts shard target/merge-queue-bundle ${{ matrix.shard }} 3
+        run: node .github/scripts/rust-merge-queue-shards.mts shard target/merge-queue-bundle ${{ matrix.shard }} 4
       - name: Diagnose Rust disk usage after failure
         if: ${{ failure() }}
         timeout-minutes: 2

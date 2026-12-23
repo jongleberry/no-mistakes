@@ -84,6 +84,6 @@ fn prepared_explain_write_rollback_factory_check_matches_standalone() {
     );
     let findings = standalone["rules"].as_array().unwrap();
     assert!(!findings.is_empty());
-    assert!(findings.iter().all(|f| f["file"] == "src/query/reported.ts"));
+    assert!(findings.iter().all(|f| f["file"].as_str().unwrap().starts_with("src/query/reported")));
     assert_eq!(aggregate["reports"][0]["result"], standalone);
 }

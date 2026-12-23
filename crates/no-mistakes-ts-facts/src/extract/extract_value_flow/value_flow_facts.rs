@@ -165,6 +165,7 @@ pub struct ValueFlowFacts {
     pub possible_receiver_mutations: Option<std::sync::Arc<ValueReceiverMutations>>,
     pub replacements: Option<std::sync::Arc<replacements::ValueReplacementFacts>>,
     pub bindings: Vec<ValueBinding>,
+    pub identifier_locals: Vec<ValueBinding>,
     /// Static CommonJS locals projected only into the canonical call index.
     pub commonjs_imported_bindings: Vec<ImportedBinding>,
     /// Iterable provenance for const loop bindings, never ordinary runtime values.

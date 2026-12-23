@@ -28,6 +28,8 @@ mod callback_alternatives;
 mod contextual_callbacks;
 #[path = "for_of_value_binding.rs"]
 mod for_of_value_binding;
+#[path = "identifier_locals.rs"]
+mod identifier_locals;
 #[path = "literal_arguments.rs"]
 mod literal_arguments;
 impl ImportCollector {

@@ -26,6 +26,7 @@ impl ImportCollector {
         );
         for declarator in &declaration.declarations {
             self.record_value_binding(declarator, immutable);
+            self.note_identifier_local(declaration.kind, declarator);
         }
     }
     pub(super) fn parameter_type_reference(

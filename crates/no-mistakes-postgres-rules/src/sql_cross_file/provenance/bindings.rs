@@ -4,6 +4,7 @@ use no_mistakes_ts_facts::extract::{IdentifierAssignment, ValueBinding, ValueFlo
 mod assignments;
 mod closed_types;
 mod flow;
+mod identifier_locals;
 mod parameters;
 mod rows;
 pub use closed_types::literal_array;

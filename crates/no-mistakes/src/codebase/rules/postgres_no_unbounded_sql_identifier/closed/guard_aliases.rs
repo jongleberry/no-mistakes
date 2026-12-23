@@ -110,7 +110,8 @@ impl Proof<'_, '_> {
             return true;
         }
         let key = (binding.scope, binding.name.clone(), binding.declared_at);
-        if !members.is_empty() || !binding.immutable || !seen.insert(key.clone()) {
+        let keeps = self.bindings.keeps_value(&self.call.file, binding);
+        if !members.is_empty() || !keeps || !seen.insert(key.clone()) {
             return false;
         }
         let origin = self
@@ -137,16 +138,11 @@ impl Proof<'_, '_> {
                 context,
             } => self.reference((name, scope.unwrap_or(0), *offset, &[]), *context, seen),
             ValueExpression::Derived(parts) => {
-                !parts.is_empty()
-                    && parts.iter().enumerate().all(|(index, part)| {
-                        self.expression(
-                            part,
-                            origin
-                                .and_then(|origin| origin.parts.get(index))
-                                .and_then(Option::as_ref),
-                            seen,
-                        )
-                    })
+                !parts.is_empty() && self.every(parts.iter(), origin, seen)
+            }
+            // `a ?? b` and `a || b` are bounded when both sides are.
+            ValueExpression::Nullish(left, right) => {
+                self.every([left.as_ref(), right.as_ref()].into_iter(), origin, seen)
             }
             ValueExpression::Member(_, _) => {
                 let mut inner = value;
@@ -178,6 +174,20 @@ impl Proof<'_, '_> {
             }
             _ => false,
         }
+    }
+
+    fn every<'v>(
+        &self,
+        parts: impl Iterator<Item = &'v ValueExpression>,
+        origin: Option<&TextOrigin>,
+        seen: &mut FxHashSet<(usize, String, u32)>,
+    ) -> bool {
+        parts.enumerate().all(|(index, part)| {
+            let origin = origin
+                .and_then(|origin| origin.parts.get(index))
+                .and_then(Option::as_ref);
+            self.expression(part, origin, seen)
+        })
     }
 }
 

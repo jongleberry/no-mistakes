@@ -75,6 +75,12 @@ their source provenance. This includes `const e = process.env; e.SCHEMA` and
 chooses between two literal schemas stays finite; reading env only in that
 condition is not an unbounded value branch.
 
+At medium, high, and max effort this also holds for a member of a function
+parameter at any depth (`const column = options.sort`, `req.query.sort`), for
+`??` and `||` fallbacks, and for a `let` that no statement writes again, which is
+read like a `const`. Check the local or the member before the copy
+(`if (!ALLOWED.includes(options.sort)) throw`) to prove it.
+
 Destructured query rows and `for (const row of result.rows)` are checked when
 their source resolves to a configured SQL executor. This includes array
 destructuring such as `const [first] = result.rows` followed by `const { schema
@@ -290,6 +296,11 @@ calls or declarations, object/function assignments, and dynamic writes such as
 `first.schema = process.env.SCHEMA` retain the row's unbounded finding where its
 query-source proof applies. In particular, writing one member does not validate
 the others.
+
+A local stays unknown when its value is `a && b`, when `||` sits inside another
+expression (`` `${a || b}` `` or `flag ? a || b : c`), when it is declared with
+`var`, or when it is array-destructured. So does a `let` object with an assigned
+member (`let copy = options; copy.page = 1; copy.sort`).
 
 Unresolved imports, invalidated aliases, and cyclic alias chains remain unknown
 unless another existing source proof applies. Unknown is not a validation

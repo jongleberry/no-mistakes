@@ -49,7 +49,8 @@ fn bind_alias(bindings: &Bindings<'_>, file: &Path, scope: usize, name: &str, at
     let mut seen = FxHashSet::default();
     let (mut scope, mut name, mut at) = (scope, name, at);
     while let Some(binding) = bindings.value(file, scope, name, at) {
-        if !binding.immutable || !seen.insert((scope, name, binding.declared_at)) {
+        if !bindings.keeps_value(file, binding) || !seen.insert((scope, name, binding.declared_at))
+        {
             return false;
         }
         let ValueExpression::Named {

@@ -8,6 +8,7 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
     collector.finish_foreign_receiver_writes();
     collector.finish_bounded_value_flow();
     collector.finish_bounded_per_item_calls();
+    collector.finish_identifier_locals();
     collector.callback_arguments.sort_unstable();
     collector.uncalled_closures.sort_unstable();
     collector.uncalled_closures.dedup();

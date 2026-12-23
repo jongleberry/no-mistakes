@@ -136,51 +136,9 @@ impl Bindings<'_> {
         seen.bindings.remove(&key);
         found
     }
-
-    fn member_unbounded(
-        &self,
-        file: &Path,
-        inner: &ValueExpression,
-        key: &str,
-        seen: &mut Seen,
-    ) -> bool {
-        match inner {
-            ValueExpression::Object(fields, _) => fields
-                .get(key)
-                .is_some_and(|field| self.expr_unbounded(file, field, seen)),
-            ValueExpression::Awaited(next) => self.member_unbounded(file, next, key, seen),
-            ValueExpression::Named {
-                name,
-                scope,
-                offset,
-                ..
-            } => {
-                let Some(binding) = self.value(file, scope.unwrap_or(0), name, *offset) else {
-                    return false;
-                };
-                let id = (binding.scope, binding.name.clone(), binding.declared_at);
-                if !seen.bindings.insert(id.clone()) {
-                    return false;
-                }
-                let found = self.member_unbounded(file, &binding.value, key, seen);
-                seen.bindings.remove(&id);
-                found
-            }
-            ValueExpression::Call(start, end) => {
-                self.returned_field_unbounded(file, *start, *end, key, seen)
-            }
-            ValueExpression::Either(left, right)
-            | ValueExpression::ShortCircuit(_, left, right)
-            | ValueExpression::Nullish(left, right)
-            | ValueExpression::Default(left, right) => {
-                self.member_unbounded(file, left, key, seen)
-                    || self.member_unbounded(file, right, key, seen)
-            }
-            _ => false,
-        }
-    }
 }
 
+mod members;
 mod returns;
 
 #[cfg(test)]

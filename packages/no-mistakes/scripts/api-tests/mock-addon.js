@@ -23,6 +23,8 @@ function createMockAddon(collectionGap) {
     symbolsJson: async (json) => JSON.stringify({ command: "symbols", options: JSON.parse(json) }),
     stringLiteralsJson: async (json) =>
       JSON.stringify({ command: "stringLiterals", options: JSON.parse(json) }),
+    staticCallPropertiesJson: async (json) =>
+      JSON.stringify({ command: "staticCallProperties", options: JSON.parse(json) }),
     importUsagesJson: async (json) =>
       JSON.stringify({ command: "importUsages", options: JSON.parse(json) }),
     importersJson: async (json) => queryResult("importers", json),

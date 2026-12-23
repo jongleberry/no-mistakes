@@ -13,7 +13,7 @@ test("string literal declarations cover the call and the analyzeProject report",
 
 test("the reason union holds exactly the reasons the query emits", () => {
   const source = readFileSync(
-    join(packageRoot, "../../crates/no-mistakes/src/codebase/queries/string_literals/prepared.rs"),
+    join(packageRoot, "../../crates/no-mistakes/src/codebase/queries/file_facts.rs"),
     "utf8",
   );
   const pushes = source.match(/incomplete\.push\(/g);

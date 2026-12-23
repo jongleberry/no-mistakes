@@ -1,16 +1,14 @@
 //! `string-literals`: the static string values in the given TS/JS files.
 
 use super::diagnostics::QueryDiagnostics;
-use super::render::{render, resolve_format, to_json, Report};
+use super::render::{to_json, Report};
 use crate::cli::Format;
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::codebase::ts_source::facts::{
     collect_ts_facts_with_session_and_context, TsFactContext, TsFactPlan,
 };
 use anyhow::Result;
-use is_terminal::IsTerminal;
 use serde::Serialize;
-use std::collections::BTreeSet;
 use std::io::{self, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -71,11 +69,7 @@ impl Report for StringLiteralsReport {
     }
 
     fn write_paths(&self, w: &mut dyn Write) -> io::Result<()> {
-        let unique: BTreeSet<&String> = self.literals.iter().map(|row| &row.file).collect();
-        for path in unique {
-            writeln!(w, "{path}")?;
-        }
-        Ok(())
+        super::file_facts::write_paths(w, self.literals.iter().map(|row| &row.file))
     }
 }
 
@@ -99,10 +93,7 @@ fn compute(args: &StringLiteralsArgs) -> Result<StringLiteralsReport> {
 }
 
 pub fn run(args: StringLiteralsArgs) -> Result<ExitCode> {
-    let report = compute(&args)?;
-    let format = resolve_format(args.json, args.format, io::stdout().is_terminal());
-    render(&report, format, &mut io::stdout().lock())?;
-    Ok(ExitCode::SUCCESS)
+    super::file_facts::print(&compute(&args)?, args.json, args.format)
 }
 
 pub fn run_json(args: StringLiteralsArgs) -> Result<String> {

@@ -8,7 +8,8 @@ pub(crate) struct LangFileFacts {
     pub module: Option<String>,
     pub imports: Vec<String>,
     pub resolved_imports: Vec<PathBuf>,
-    /// Files that only following a used name to its declaration finds.
+    /// Files found by following a used name to its declaration, without those
+    /// in `resolved_imports`. Written module paths can lead to some of them too.
     pub named_imports: Vec<PathBuf>,
     pub path_modules: Vec<String>,
     pub declarations: Vec<String>,

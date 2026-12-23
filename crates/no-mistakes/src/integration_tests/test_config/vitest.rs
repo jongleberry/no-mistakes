@@ -39,6 +39,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
             }
             return Ok(options
                 .into_iter()
+                .flat_map(with_missed_tests)
                 .map(|options| to_project(config_dir, root, options, resolver))
                 .collect());
         }
@@ -55,27 +56,40 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
         return Ok(Vec::new());
     }
     let mut root_options = config.options;
-    let mut projects = Vec::new();
-    if config.projects.is_empty() {
+    let options = if config.projects.is_empty() {
         if config.explicit_projects && !complete {
             // Keep the config target without borrowing its restrictive root filters.
             root_options = Options::default();
         } else if complete {
             super::super::runner_config::record_plain_config(path, program);
         }
-        projects.push(to_project(config_dir, root, root_options, resolver));
-        return Ok(projects);
-    }
+        vec![root_options]
+    } else {
+        let merged = config.projects.into_iter().map(|project| {
+            if project.standalone_config {
+                project
+            } else {
+                merge_options(&root_options, project)
+            }
+        });
+        merged.collect()
+    };
+    Ok(options
+        .into_iter()
+        .flat_map(with_missed_tests)
+        .map(|options| to_project(config_dir, root, options, resolver))
+        .collect())
+}
 
-    for project_options in config.projects {
-        let options = if project_options.standalone_config {
-            project_options
-        } else {
-            merge_options(&root_options, project_options)
-        };
-        projects.push(to_project(config_dir, root, options, resolver));
-    }
-    Ok(projects)
+/// A config with unread patterns, and the same config for the tests they can match.
+fn with_missed_tests(options: Options) -> impl Iterator<Item = Options> {
+    let unfiltered = options.misses_tests().then(|| options.unfiltered());
+    // Only unread spreads leave an empty list, and an empty list proves no test.
+    let read = options
+        .include
+        .as_ref()
+        .is_none_or(|include| !include.is_empty());
+    read.then_some(options).into_iter().chain(unfiltered)
 }
 
 pub(crate) fn is_vitest_project_array_path(path: &Path) -> bool {

@@ -35,6 +35,43 @@ pub(in crate::integration_tests::test_config) struct Options {
     pub(in crate::integration_tests::test_config) hidden_fields: bool,
     /// An unread spread can replace such a field that was read before it.
     pub(in crate::integration_tests::test_config) replaced_fields: bool,
+    /// `include` spreads a list that was not read, so it can match more tests.
+    pub(in crate::integration_tests::test_config) unread_include: bool,
+    /// `root` is not proven, so the patterns can belong to another folder.
+    pub(in crate::integration_tests::test_config) unread_root: bool,
+}
+
+impl Options {
+    /// Whether tests can belong to this config although its patterns miss them.
+    pub(in crate::integration_tests::test_config) fn misses_tests(&self) -> bool {
+        self.unread_include || self.unread_root
+    }
+
+    /// Whether a project of this config takes over a field that was not read.
+    pub(in crate::integration_tests::test_config) fn passes_unread_to(
+        &self,
+        project: &Self,
+    ) -> bool {
+        !project.standalone_config
+            && ((self.unread_include && project.include.is_none())
+                || (self.unread_root && project.root.is_none()))
+    }
+
+    /// The same config with the runner's default `include`. It keeps the tests that
+    /// unread patterns can match, and it has no setup files, which are not proven
+    /// to run for those tests.
+    pub(in crate::integration_tests::test_config) fn unfiltered(&self) -> Self {
+        Self {
+            name: self.name.clone(),
+            root: self.root.clone(),
+            exclude: self.exclude.clone(),
+            concurrent: self.concurrent,
+            standalone_config: self.standalone_config,
+            standalone_config_path: self.standalone_config_path.clone(),
+            config_base: self.config_base.clone(),
+            ..Self::default()
+        }
+    }
 }
 
 #[derive(Clone, PartialEq, Eq)]

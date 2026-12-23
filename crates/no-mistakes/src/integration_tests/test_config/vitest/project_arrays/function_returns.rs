@@ -11,10 +11,16 @@ pub(super) fn unresolved_entry() -> Options {
     }
 }
 
+/// Whether this project can own tests that were not read.
+pub(super) fn is_incomplete(project: &Options) -> bool {
+    project.unresolved_entry
+        || project.incomplete_projects
+        || project.hidden_fields
+        || project.misses_tests()
+}
+
 pub(super) fn finish_project_options(mut options: Vec<Options>) -> (Vec<Options>, bool) {
-    let complete = !options.iter().any(|option| {
-        option.unresolved_entry || option.incomplete_projects || option.hidden_fields
-    });
+    let complete = !options.iter().any(is_incomplete);
     options.retain(|option| !option.unresolved_entry);
     (options, complete)
 }

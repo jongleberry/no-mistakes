@@ -335,13 +335,20 @@ projects" with the config and line, and `check` lists the config under
   `projects`, `setupFiles`, `globalSetup`, `name` or `root` reads `mode` or
   another parameter;
 - a spread or computed key that is not read and can set one of those fields;
+- an `include` list that spreads an unread list. `...configDefaults.include` from
+  `vitest/config` and spreads of local or imported static lists are read;
+- a `root` other than a literal, `__dirname`, or a path below the config's own
+  folder built with `path.resolve`, `path.join` or
+  `fileURLToPath(new URL('./client', import.meta.url))`. `process.cwd()` is not read;
 - a config or array that a later statement may change, such as
   `config.test.include.push(...)` or `tune(config)`. Writes to fields that do
   not select tests, such as `config.test.reporters`, and `console` calls are fine.
 
-The parts that were read still apply. A parameter in another field, such as
-`define` or `test.env`, changes nothing. An `exclude` list entry that is not read
-only keeps the selection broader.
+The parts that were read still apply. When `include` or `root` is not read, the
+config also keeps every test that Vitest's default `include` matches, so a plan
+can be too broad but does not lose those tests. A parameter in another field, such
+as `define` or `test.env`, changes nothing. An `exclude` list entry that is not
+read only keeps the selection broader.
 
 For `tests plan`, a fallback caused by an unresolved runner declaration prints
 its location, expression, and a static rewrite on stderr and in

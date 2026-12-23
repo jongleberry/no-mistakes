@@ -14,6 +14,7 @@ use crate::integration_tests::test_config::shared_project_arrays::object_calls::
 use crate::integration_tests::test_config::shared_project_arrays::static_initializer::source::spread_has_getter;
 mod concurrent;
 mod config_extends;
+pub(super) mod config_root;
 mod dynamic_triggers;
 mod exports;
 use crate::integration_tests::test_config::shared_project_arrays::object_members::{

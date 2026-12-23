@@ -144,6 +144,7 @@ fn apply_accessor(
 fn clear_replaced_test_fields(options: &mut Options) {
     options.name = None;
     options.include = None;
+    options.unread_include = false;
     options.exclude = None;
     options.setup_files = None;
     options.global_setup = None;

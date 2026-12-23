@@ -39,10 +39,12 @@ impl Config {
             || entries
                 .iter()
                 .any(|entry| entry.extends == Some(Extends::True));
+        let own_patterns = !projects.explicit || entries.is_empty();
         let incomplete = options.incomplete_projects
             || (options.hidden_fields && own_fields)
+            || (options.misses_tests() && own_patterns)
             || entries.iter().any(|entry| {
-                entry.unresolved_entry || entry.incomplete_projects || entry.hidden_fields
+                function_returns::is_incomplete(entry) || options.passes_unread_to(entry)
             });
         Self {
             options,
@@ -70,8 +72,12 @@ impl Config {
         base.deadlines.overlay(next.deadlines);
         base.concurrent = next.concurrent.or(base.concurrent);
         base.name = next.name.or(base.name.take());
-        base.root = next.root.or(base.root.take());
+        if next.root.is_some() || next.unread_root {
+            base.root = next.root;
+            base.unread_root = next.unread_root;
+        }
         base.include = joined(base.include.take(), next.include);
+        base.unread_include |= next.unread_include;
         base.exclude = joined(base.exclude.take(), next.exclude);
         base.setup_files = joined(base.setup_files.take(), next.setup_files);
         base.global_setup = joined(base.global_setup.take(), next.global_setup);

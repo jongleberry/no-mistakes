@@ -1,4 +1,5 @@
 use super::super::calls;
+use super::objects::config_root::node_function;
 use super::Ctx;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{
@@ -107,7 +108,10 @@ impl<'a> Visit<'a> for Effects<'a, '_, '_> {
         if calls::role(&call.callee, None, self.0.ctx).is_some() {
             return walk::walk_arguments(self, &call.arguments);
         }
-        if fields::is_console(&call.callee, self.0.ctx) {
+        // Node's `path` and `url` functions only read their arguments.
+        if fields::is_console(&call.callee, self.0.ctx)
+            || node_function(&call.callee, self.0.ctx).is_some()
+        {
             return walk::walk_arguments(self, &call.arguments);
         }
         // A call cannot change the imported binding that it runs.

@@ -46,7 +46,8 @@ it('has two matching projects', () => {});
 
 A config that is only partly read, such as `mergeConfig` with a base from
 another package, makes the check `incomplete` instead of letting the rule pass on
-projects it does not know.
+projects it does not know. When the unread part is `include` or `root`, a test that
+Vitest's default patterns match counts as mapped, because the config may own it.
 
 ## Limitations
 

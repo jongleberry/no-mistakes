@@ -1,0 +1,37 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_vitest_config_forms.rs
+expression: text
+---
+## callback-local
+client/src/price.ts: fallback=false
+  --config vitest.callback-local.config.ts client/src/price.test.ts
+## commonjs
+client/src/price.ts: fallback=false
+  --config vitest.commonjs.config.cjs client/src/price.test.ts
+## dirname
+client/src/price.ts: fallback=false
+  --config vitest.dirname.config.ts client/src/price.test.ts
+## file-url
+client/src/price.ts: fallback=false
+  --config vitest.file-url.config.ts client/src/price.test.ts
+## join
+client/src/price.ts: fallback=false
+  --config vitest.join.config.ts client/src/price.test.ts
+## merge-unread
+client/src/price.ts: fallback=true
+  --config vitest.merge-unread.config.ts client/src/price.test.ts
+  test-config-fallback vitest.merge-unread.config.ts:5
+## meta-dirname
+client/src/price.ts: fallback=false
+  --config vitest.meta-dirname.config.ts client/src/price.test.ts
+## projects
+client/src/price.ts: fallback=true
+  --config vitest.projects.config.ts --project client client/src/price.test.ts
+  test-config-fallback vitest.projects.config.ts:6
+## resolve
+client/src/price.ts: fallback=false
+  --config vitest.resolve.config.ts client/src/price.test.ts
+## unread
+client/src/price.ts: fallback=true
+  --config vitest.unread.config.ts client/src/price.test.ts
+  test-config-fallback vitest.unread.config.ts:6

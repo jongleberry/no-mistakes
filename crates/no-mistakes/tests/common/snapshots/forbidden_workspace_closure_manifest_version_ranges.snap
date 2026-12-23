@@ -102,6 +102,33 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "@acme/secret"
         },
         {
+          "file": "packages/domain/package.json",
+          "import": "@acme/tilde-greater -> @acme/domain -> @acme/secret",
+          "line": 1,
+          "message": "@acme/tilde-greater reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/tilde-greater -> @acme/domain -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "{\"name\": \"@acme/domain\", \"version\": \"1.2.3\", \"dependencies\": {\"@acme/secret\": \"1.0.0\"}}",
+          "target": "@acme/secret"
+        },
+        {
+          "file": "packages/domain/package.json",
+          "import": "@acme/v-caret -> @acme/domain -> @acme/secret",
+          "line": 1,
+          "message": "@acme/v-caret reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/v-caret -> @acme/domain -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "{\"name\": \"@acme/domain\", \"version\": \"1.2.3\", \"dependencies\": {\"@acme/secret\": \"1.0.0\"}}",
+          "target": "@acme/secret"
+        },
+        {
+          "file": "packages/domain/package.json",
+          "import": "@acme/v-equals -> @acme/domain -> @acme/secret",
+          "line": 1,
+          "message": "@acme/v-equals reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/v-equals -> @acme/domain -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "{\"name\": \"@acme/domain\", \"version\": \"1.2.3\", \"dependencies\": {\"@acme/secret\": \"1.0.0\"}}",
+          "target": "@acme/secret"
+        },
+        {
           "file": "packages/preview/package.json",
           "import": "@acme/prerelease -> @acme/preview -> @acme/secret",
           "line": 1,

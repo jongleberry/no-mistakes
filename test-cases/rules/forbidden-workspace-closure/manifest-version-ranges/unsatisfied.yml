@@ -4,6 +4,7 @@ rules:
     options:
       packages:
         - "@acme/next-major"
+        - "@acme/v-next"
         - "@acme/old-minor"
         - "@acme/below"
         - "@acme/tag"

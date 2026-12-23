@@ -13,7 +13,7 @@ impl Scan<'_> {
         let Some(quote) = self.quoting else {
             return false;
         };
-        if quote == '"' && self.expansion(ch) {
+        if self.double_quote_escape(ch) || quote == '"' && self.expansion(ch) {
             return true;
         }
         if quote == ANSI_C && ch == '\\' && self.index + 1 < self.chars.len() {
@@ -85,6 +85,9 @@ impl Scan<'_> {
             self.word_quoted_expansion = self.word_quoted_expansion.or(reference);
         }
         if ch == '`' {
+            if self.whole_backticks() {
+                return true;
+            }
             self.current.dynamic = true;
             if let Some((start, start_line)) = self.backtick_start.take() {
                 let body: String = self.chars[start..self.index].iter().collect();
@@ -126,6 +129,8 @@ impl Scan<'_> {
         } else if open == '(' && self.chars.get(body_start) != Some(&'(') {
             let body: String = self.chars[body_start..next - 1].iter().collect();
             self.substitutions.push((body_line, body_start, body));
+        } else {
+            self.record_inner(body_start, next, body_line);
         }
         self.index = next;
         true

@@ -1,0 +1,13 @@
+on: push
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      # PowerShell escapes with a backtick, so this is not a command substitution.
+      - run: |
+          Write-Host "a`tb"
+          curl -o tool.zip https://example.invalid/tool.zip
+          Write-Host "c`n"
+          sha256sum -c tool.sha256
+      - shell: pwsh
+        run: Write-Host 'run: curl https://example.invalid/text'

@@ -37,6 +37,40 @@ of these is true:
   `SHA512SUMS.txt`)
 - a reasoned `# integrity-check: skip reason=<slug>` matches the selected annotation scope
 
+### Nested commands
+
+Downloads inside `$(...)`, backticks, `<(...)`, `>(...)`, and the literal `-c`
+script of `bash`, `sh`, or `zsh` (also behind `sudo`, `env`, or `xargs`) are
+judged like any other, on their own line:
+
+```sh
+bash <(curl -fsSL https://example.invalid/install.sh)    # reported
+sh -c "$(curl -fsSL https://example.invalid/install.sh)" # reported
+sudo bash -c 'curl -fsSL https://example.invalid/a | sh' # reported
+echo 'run: curl https://example.invalid/a'               # silent: text
+```
+
+A checksum command in a nested command counts as a check of the step, and
+`strictSequencing` follows the order the shell runs them: a command's
+substitutions before the command itself. A skip comment inside a nested command
+covers only that command in line scope, and the whole step in step scope.
+
+A `-c` script inherits the step `env` but none of the script's unexported
+assignments. A `-c` script that the outer shell expands first, such as
+`bash -c "$SCRIPT"` or `bash -c "curl $URL"` with an unresolved `URL`, is not
+known: only its substitutions are read. Put the script in single quotes, or
+call the downloader directly, so it can be checked. A script passed to another
+program, such as `docker run` or `ssh`, is not read, and neither is one fed to
+a shell on standard input.
+
+A step written for another shell (a `shell` such as `pwsh`, or a Windows runner
+with no `shell`) uses the backtick as an escape, so it is not read with Bourne
+escapes or `<(...)`.
+
+Four levels of nesting are read. A deeper one is reported as
+[unanalyzable](#unanalyzable-inputs) at either effort; move the download to a
+command directly in the script.
+
 `<slug>` starts with a letter or digit and then uses letters, digits, `_`, or
 `-`. The comment may be a shell comment in the `run` body, a trailing YAML
 comment on a `run` line, or a YAML comment on the line immediately above the
@@ -316,7 +350,8 @@ rules:
 
 When a selected workflow or composite action has invalid YAML, the rule
 reports the parser location. A selected workflow or action that cannot be read
-is reported at line 1.
+is reported at line 1. Commands nested more than four levels deep are reported
+on their own line.
 The effective `unanalyzable` policy controls these diagnostics. Use `report`
 (the default) for a finding, `advise` for an advisory, or `ignore` to omit it.
 Restore read access or fix the YAML syntax so the rule can verify the file. Valid sibling files are

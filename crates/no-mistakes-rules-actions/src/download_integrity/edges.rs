@@ -1,6 +1,6 @@
 use super::compile_hosts;
 use super::test_adapters::{
-    check_source, commands, download_hits, expand_uppercase, step_verifies,
+    check_source, commands, download_hits, download_hits_foreign, expand_uppercase, step_verifies,
 };
 use super::url::{configured_host, http_url};
 use super::verify::takes_url_slot;
@@ -122,6 +122,16 @@ fn check(source: &str) -> Vec<RuleFinding> {
             .collect::<Vec<_>>(),
         &[],
     )
+}
+
+#[test]
+fn powershell_escapes_are_not_bourne_substitutions() {
+    // Bash would read the two backticks as one substitution and quote the `curl`.
+    let script = "Write-Host \"a`tb\"\ncurl https://example.invalid/a.zip\nWrite-Host \"c`n\"\n";
+    let hits = download_hits_foreign(script);
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].line, 2);
+    assert!(download_hits(script, &[]).is_empty());
 }
 
 #[test]

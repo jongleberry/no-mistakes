@@ -5,6 +5,9 @@ pub(super) struct Body<'a> {
     pub(super) step: usize,
     pub(super) script: &'a str,
     pub(super) env: Option<&'a Mapping>,
+    /// The step is written for another shell, such as PowerShell, so it is not
+    /// read with Bourne nesting and escapes.
+    pub(super) foreign: bool,
     pub(super) target: String,
 }
 
@@ -25,8 +28,16 @@ pub(super) fn bodies(action: bool, value: &Value) -> Vec<Body<'_>> {
         };
         let shell = default_shell(mapping_get(job, "defaults"))
             .or_else(|| default_shell(value.get("defaults")));
-        let assume_bourne = !mapping_get(job, "runs-on").is_some_and(unknown_or_windows_runner);
-        push_runs(&scalar_name(id), steps, shell, assume_bourne, &mut out);
+        let runs_on = mapping_get(job, "runs-on");
+        let assume_bourne = !runs_on.is_some_and(unknown_or_windows_runner);
+        let windows = runs_on.is_some_and(windows_runner);
+        push_runs(
+            &scalar_name(id),
+            steps,
+            shell,
+            (assume_bourne, windows),
+            &mut out,
+        );
     }
     out
 }
@@ -48,7 +59,7 @@ fn composite_bodies(value: &Value) -> Vec<Body<'_>> {
         return Vec::new();
     };
     let mut out = Vec::new();
-    push_runs("", steps, None, true, &mut out);
+    push_runs("", steps, None, (true, false), &mut out);
     out
 }
 
@@ -56,7 +67,8 @@ fn push_runs<'a>(
     job: &str,
     steps: &'a [Value],
     default_shell: Option<&str>,
-    assume_bourne: bool,
+    // Without a `shell`: whether to read `env` as Bourne, and a Windows runner.
+    (assume_bourne, windows): (bool, bool),
     out: &mut Vec<Body<'a>>,
 ) {
     for (index, step) in steps.iter().enumerate() {
@@ -81,6 +93,9 @@ fn push_runs<'a>(
             env: mapping_get(step, "env")
                 .and_then(Value::as_mapping)
                 .filter(|_| shell.map_or(assume_bourne, is_bourne_shell)),
+            foreign: shell.map_or(windows, |shell| {
+                !shell.contains("${{") && !is_bourne_shell(shell)
+            }),
             target,
         });
     }
@@ -111,6 +126,18 @@ fn is_bourne_shell(template: &str) -> bool {
         program.rsplit('/').next().unwrap_or(program),
         "bash" | "sh" | "dash" | "ash" | "zsh" | "ksh"
     )
+}
+
+/// A label that names Windows outright.
+fn windows_runner(labels: &Value) -> bool {
+    if let Some(label) = labels.as_str() {
+        let label = label.to_ascii_lowercase();
+        return label == "windows" || label.starts_with("windows-");
+    }
+    if let Some(labels) = labels.as_sequence() {
+        return labels.iter().any(windows_runner);
+    }
+    labels.get("labels").is_some_and(windows_runner)
 }
 
 fn unknown_or_windows_runner(labels: &Value) -> bool {

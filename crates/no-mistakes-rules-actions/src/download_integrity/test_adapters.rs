@@ -3,6 +3,7 @@ use super::judge::{scan_script, Hit};
 use super::runs::{check_workflow, Policy};
 use super::verify::command_verifies;
 use super::{gha_kind, words, SkipAnnotationScope};
+use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 pub(super) fn expand_uppercase(script: &str) -> String {
@@ -15,7 +16,21 @@ pub(super) fn expand_uppercase(script: &str) -> String {
 pub(super) fn download_hits(script: &str, helpers: &[String]) -> Vec<Hit> {
     scan_script(
         script,
+        false,
         helpers,
+        false,
+        false,
+        None,
+        Some(SkipAnnotationScope::Step),
+    )
+}
+
+/// Hits for a step written for another shell, such as PowerShell.
+pub(super) fn download_hits_foreign(script: &str) -> Vec<Hit> {
+    scan_script(
+        script,
+        true,
+        &[],
         false,
         false,
         None,
@@ -26,6 +41,7 @@ pub(super) fn download_hits(script: &str, helpers: &[String]) -> Vec<Hit> {
 pub(super) fn download_hits_low(script: &str, helpers: &[String]) -> Vec<Hit> {
     scan_script(
         script,
+        false,
         helpers,
         true,
         false,
@@ -55,6 +71,7 @@ pub(super) fn check_source(
             hosts,
             helpers,
             low: None,
+            unanalyzable: Unanalyzable::Report,
             strict: false,
             skip_scope: SkipAnnotationScope::Step,
         },

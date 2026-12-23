@@ -19,6 +19,8 @@ pub struct Policy<'a> {
     pub hosts: &'a [String],
     pub helpers: &'a [String],
     pub low: Option<Unanalyzable>,
+    /// Applies at both efforts to commands nested past the depth limit.
+    pub unanalyzable: Unanalyzable,
     pub strict: bool,
     pub skip_scope: SkipAnnotationScope,
 }
@@ -29,9 +31,11 @@ impl Policy<'_> {
         script: &str,
         env: Option<&Mapping>,
         skip_scope: Option<SkipAnnotationScope>,
+        foreign: bool,
     ) -> Vec<Hit> {
         let hits = judge::scan_script(
             script,
+            foreign,
             self.helpers,
             self.low.is_some(),
             self.strict,
@@ -42,7 +46,12 @@ impl Policy<'_> {
     }
 
     fn record(&self, diagnostics: &mut AnalysisDiagnostics, hit: &Hit, finding: RuleFinding) {
-        if let Some(policy) = self.low.filter(|_| hit.unanalyzable) {
+        let policy = if hit.too_deep {
+            Some(self.unanalyzable)
+        } else {
+            self.low.filter(|_| hit.unanalyzable)
+        };
+        if let Some(policy) = policy {
             diagnostics.unanalyzable(policy, finding);
         } else {
             diagnostics.findings.push(finding);
@@ -74,7 +83,7 @@ pub fn check_workflow(
             *scope == SkipAnnotationScope::Step
                 || line_scope_attributable(&lines, place, body.script)
         });
-        for hit in policy.hits(body.script, body.env, skip_scope) {
+        for hit in policy.hits(body.script, body.env, skip_scope, body.foreign) {
             if skip_scope == Some(SkipAnnotationScope::Line)
                 && yaml_line_skipped(&lines, place, workflow_line(place, hit.line))
             {
@@ -93,6 +102,7 @@ pub fn check_shell(rel: &str, source: &str, policy: &Policy<'_>) -> AnalysisDiag
         source.trim_start_matches('\u{feff}'),
         None,
         Some(policy.skip_scope),
+        false,
     ) {
         let finding = script_finding(rel, &hit, policy.strict);
         policy.record(&mut diagnostics, &hit, finding);

@@ -58,11 +58,16 @@ pub fn parse(script: &str) -> Parse {
 }
 
 pub fn parse_ordered(script: &str, strict: bool, collect_skips: bool) -> Parse {
-    scan::run(script, strict, collect_skips, false)
+    scan::run(script, strict, collect_skips, false, false)
+}
+
+/// `parse_ordered` for a rule that also reads nested commands.
+pub(super) fn parse_nested(script: &str, strict: bool, collect_skips: bool) -> Parse {
+    scan::run(script, strict, collect_skips, false, true)
 }
 
 pub fn parse_with_quoted_variadics(script: &str) -> Parse {
-    scan::run(script, false, false, true)
+    scan::run(script, false, false, true, false)
 }
 
 pub fn expansion_char_end(chars: &[char], start: usize) -> usize {

@@ -65,6 +65,8 @@ impl Bindings {
         &self,
         word: &words::Word,
         operand: &str,
+        // The word's line in the script these bindings were collected from.
+        line: usize,
     ) -> Option<String> {
         let offset = word.text.len() - operand.len();
         let (_, len) = [word.quoted_expansion, word.bare_expansion]
@@ -73,7 +75,7 @@ impl Bindings {
             .find(|(start, _)| *start == offset)?;
         let (reference, suffix) = operand.split_at_checked(len)?;
         let name = super::reference_name(reference.strip_prefix('$')?);
-        let binding = self.before(name, word.line)?;
+        let binding = self.before(name, line)?;
         binding
             .partial_url
             .then(|| format!("{}{suffix}", binding.value))

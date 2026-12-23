@@ -6,6 +6,7 @@ mod body;
 mod comment;
 mod header;
 mod heredoc;
+mod nested;
 mod redirection;
 #[cfg(test)]
 mod tests;
@@ -15,6 +16,8 @@ struct Scan<'a> {
     chars: &'a [char],
     strict: bool,
     quoted_variadics: bool,
+    /// See `scan/nested.rs`.
+    nested: bool,
     index: usize,
     line: usize,
     word: String,
@@ -53,12 +56,14 @@ pub(super) fn run(
     strict: bool,
     collect_skips: bool,
     quoted_variadics: bool,
+    nested: bool,
 ) -> Parse {
     let chars: Vec<char> = script.chars().collect();
     let mut scan = Scan {
         chars: &chars,
         strict,
         quoted_variadics,
+        nested,
         index: 0,
         line: 1,
         word: String::new(),

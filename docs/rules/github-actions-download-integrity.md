@@ -37,6 +37,23 @@ of these is true:
   `SHA512SUMS.txt`)
 - a reasoned `# integrity-check: skip reason=<slug>` matches the selected annotation scope
 
+The shell also runs commands written inside other commands, which is how a
+remote install script is usually run, so those downloads are judged the same
+way: `$(...)`, backticks, `<(...)`, `>(...)`, and the literal `-c` script of
+`bash`, `sh`, or `zsh`. A checksum command in any of them counts as a check of
+the step. A `-c` script that the outer shell expands first, such as
+`bash -c "$SCRIPT"`, is not known, so only its substitutions are read. Quoted
+text that only mentions a download and quoted here-document bodies are not
+commands. A script passed to another program, such as `docker run`, is not
+read.
+
+```sh
+bash <(curl -fsSL https://example.invalid/install.sh)    # reported
+sh -c "$(curl -fsSL https://example.invalid/install.sh)" # reported
+sudo bash -c 'curl -fsSL https://example.invalid/a | sh' # reported
+echo 'run: curl https://example.invalid/a'               # silent: text
+```
+
 `<slug>` starts with a letter or digit and then uses letters, digits, `_`, or
 `-`. The comment may be a shell comment in the `run` body, a trailing YAML
 comment on a `run` line, or a YAML comment on the line immediately above the

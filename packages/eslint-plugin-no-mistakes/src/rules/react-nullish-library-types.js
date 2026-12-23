@@ -3,7 +3,7 @@
 const { resolveVariable } = require("./async-target-bindings");
 const { importFact } = require("./import-resolution");
 const { enclosingTypeParameter, nearestDeclarations } = require("./react-nullish-declarations");
-const { typeArgumentsOf } = require("./react-nullish-substitutions");
+const { isOpen, typeArgumentsOf } = require("./react-nullish-substitutions");
 const { rootShadowsImport, typeAnnotation } = require("../react-node-type-query");
 
 const COMPONENT_TYPES = new Set(["FC", "FunctionComponent"]);
@@ -47,14 +47,19 @@ function isGlobalType(node, facts) {
 
 const NO_PROPS = { props: new Set(), unresolved: new Set(), declared: new Set() };
 
-// A type with a part this file cannot read may declare its own `children`.
 function withChildren(own) {
-  if (!own?.declared || own.open || own.declared.has("children")) return own;
+  if (isOpen(own) || own.declared?.has("children")) return own;
   return {
-    props: new Set([...own.props, "children"]),
+    props: new Set([...(own.props ?? []), "children"]),
     unresolved: own.unresolved,
-    declared: new Set([...own.declared, "children"]),
+    declared: new Set([...(own.declared ?? []), "children"]),
   };
+}
+
+function isPlainImport(node, facts) {
+  const named = typeArgumentsOf(node).length === 0 ? reference(node) : null;
+  const variable = named ? resolveVariable(named.root, facts.context) : null;
+  return variable?.defs[0]?.type === "ImportBinding";
 }
 
 // Props of `Readonly<T>`, `Partial<T>`, `Required<T>` and React's `PropsWithChildren<T>`.
@@ -68,12 +73,13 @@ function libraryProps(node, facts, classify) {
 
 // Props of a type that no declaration in an enclosing scope names.
 function externalProps(node, name, facts, classify) {
-  return (
-    (facts.libraryTypes && libraryProps(node, facts, classify)) || {
-      props: (name && facts.objectProps.get(name)) || null,
-      unresolved: (name && facts.unresolvedObjectProps?.get(name)) || null,
-    }
-  );
+  const known = facts.libraryTypes && libraryProps(node, facts, classify);
+  if (known) return known;
+  return {
+    props: (name && facts.objectProps.get(name)) || null,
+    unresolved: (name && facts.unresolvedObjectProps?.get(name)) || null,
+    open: !isPlainImport(node, facts),
+  };
 }
 
 // The props type that the declaration around a component gives its unannotated first parameter.

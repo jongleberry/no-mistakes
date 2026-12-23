@@ -42,14 +42,19 @@ function noteStatus(status, key, incoming) {
   status.set(key, previous && previous !== incoming ? "unresolved" : incoming);
 }
 
-// `open` marks a type with a part this file cannot read.
+// A type with a part the rule cannot read, such as `Omit<T, K>`, may declare any prop. A plain
+// imported type says `open: false`: it rarely types `children` or a local prop another way.
+function isOpen(classified) {
+  return classified?.open ?? !classified?.declared;
+}
+
 function intersectedProps(types, classify) {
   const status = new Map();
   let sawObject = false;
   let open = false;
   for (const part of types ?? []) {
     const classified = classify(part);
-    if (!classified?.declared || classified.open) open = true;
+    if (isOpen(classified)) open = true;
     if (!classified?.props && !classified?.unresolved) continue;
     sawObject = true;
     const keys =
@@ -78,6 +83,7 @@ module.exports = {
   UNSUBSTITUTED,
   appliedStatus,
   intersectedProps,
+  isOpen,
   typeArgumentsOf,
   withAliasSubstitutions,
 };

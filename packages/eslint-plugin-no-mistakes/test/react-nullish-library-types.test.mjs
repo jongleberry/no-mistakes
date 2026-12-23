@@ -12,6 +12,7 @@ it("reads props typed through React and TypeScript wrapper types", async () => {
       "generic-props.tsx",
       "unread-types.tsx",
       "global-react.tsx",
+      "outside-components.tsx",
     ],
   });
   for (const { expected, reported } of cases) expect(reported).toEqual(expected);

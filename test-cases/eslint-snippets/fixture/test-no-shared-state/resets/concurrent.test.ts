@@ -1,0 +1,78 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { Cart, isFast } from "./support";
+
+let cart: Cart;
+let count = 0;
+let list: number[] = [];
+
+beforeEach(() => {
+  cart = new Cart();
+  count = 0;
+  list = [];
+});
+
+const together = it.concurrent;
+
+function addsNamed() {
+  cart.owner = "Ada"; // report
+}
+
+it.concurrent("changes the cart next to other tests", async () => {
+  cart.owner = "Ada"; // report
+  count++; // report
+  await expect(cart.save()).resolves.toBe(true);
+});
+it.concurrent.each([1, 2])("adds %i", async (id) => {
+  cart.add({ id }); // report
+});
+it.concurrent("runs a named callback", addsNamed);
+it["concurrent"]("reads a string key", () => {
+  cart.owner = "Ada"; // report
+});
+together("uses an alias", () => {
+  cart.owner = "Ada"; // report
+});
+it("takes an option", { concurrent: true }, () => {
+  cart.owner = "Ada"; // report
+});
+it("takes an option from elsewhere", { concurrent: isFast }, () => {
+  cart.owner = "Ada"; // report
+});
+
+describe.concurrent("a concurrent suite", () => {
+  it("inherits the mode", () => {
+    cart.owner = "Ada"; // report
+  });
+  it.sequential("leaves the mode", () => {
+    cart.owner = "Ada";
+  });
+  describe.sequential("a sequential suite", () => {
+    it("inherits the inner mode", () => {
+      cart.owner = "Ada";
+    });
+  });
+});
+
+describe("a suite with an option", { concurrent: true }, () => {
+  it("inherits the option", () => {
+    cart.owner = "Ada"; // report
+  });
+  it("leaves the mode", { concurrent: false }, () => {
+    cart.owner = "Ada";
+  });
+  it("leaves the mode by the other option", { sequential: true }, () => {
+    cart.owner = "Ada";
+  });
+});
+
+it("runs alone", { retry: 2 }, () => {
+  cart.owner = "Ada";
+  count++;
+  expect(count).toBe(1);
+});
+
+// An array that the hook assigns again was a cleanup before and still is.
+it.concurrent("changes a list", () => {
+  list.push(1);
+  expect(list).toHaveLength(1);
+});

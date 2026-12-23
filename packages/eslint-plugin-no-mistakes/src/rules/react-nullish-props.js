@@ -3,10 +3,11 @@
 const { unwrapSequence } = require("./async-ast");
 const { enclosingTypeParameter, nearestDeclarations } = require("./react-nullish-declarations");
 const { externalProps } = require("./react-nullish-library-types");
+const { literalProps } = require("./react-nullish-literal-props");
 const {
   UNSUBSTITUTED,
-  appliedStatus,
   intersectedProps,
+  isOpen,
   withAliasSubstitutions,
 } = require("./react-nullish-substitutions");
 const {
@@ -14,7 +15,6 @@ const {
   computedKey,
   keyName,
   reactTypeStatus,
-  typeAnnotation,
   typeName,
 } = require("../react-node-types");
 
@@ -47,13 +47,14 @@ function mergeInterfaceBody(declarations, facts, seen, type, substitutions) {
       seen,
       applied,
     );
+    if (own.open) open = true;
     for (const key of own.declared) {
       const incoming = own.props.has(key) ? "yes" : own.unresolved.has(key) ? "unresolved" : "no";
       noteStatus(status, key, incoming);
     }
     for (const heritage of declaration.extends || []) {
       const inherited = inheritedFacts(heritage, facts, seen, applied);
-      if (!inherited?.declared || inherited.open) open = true;
+      if (isOpen(inherited)) open = true;
       for (const key of inherited?.declared || []) inheritedDeclared.add(key);
       for (const key of inherited?.props || []) inheritedProps.add(key);
       for (const key of inherited?.unresolved || []) inheritedUnresolved.add(key);
@@ -107,28 +108,9 @@ function classifiedProps(type, facts, seen = new Set(), substitutions = null) {
     const merged = intersectedProps(type.types, (part) =>
       classifiedProps(part, facts, seen, substitutions),
     );
-    // The part this file cannot read may narrow the same prop.
     return facts.libraryTypes && merged.open ? { props: null, unresolved: null } : merged;
   }
-  if (type?.type === "TSTypeLiteral") {
-    const props = new Set();
-    const unresolved = new Set();
-    const declared = new Set();
-    for (const member of type.members) {
-      const getter = member.type === "TSMethodSignature" && member.kind === "get";
-      if (member.type !== "TSPropertySignature" && !getter) continue;
-      const name = member.computed ? computedKey(member.key, facts.context) : keyName(member.key);
-      if (name == null) continue;
-      declared.add(name);
-      const annotation = getter
-        ? typeAnnotation({ typeAnnotation: member.returnType })
-        : typeAnnotation(member);
-      const status = appliedStatus(annotation, facts, substitutions);
-      if (status === "yes") props.add(name);
-      else if (status === "unresolved") unresolved.add(name);
-    }
-    return { props, unresolved, declared };
-  }
+  if (type?.type === "TSTypeLiteral") return literalProps(type, facts, substitutions);
   const name = typeName(type);
   const local = name && !name.includes(".") ? nearestDeclarations(type, name) : null;
   const parameter = name && !name.includes(".") ? enclosingTypeParameter(type, name, local) : null;

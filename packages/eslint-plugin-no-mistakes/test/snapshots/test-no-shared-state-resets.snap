@@ -849,6 +849,173 @@
     "eslint": [
       {
         "column": 3,
+        "endColumn": 21,
+        "endLine": 17,
+        "file": "concurrent.test.ts",
+        "line": 17,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 21,
+        "endLine": 21,
+        "file": "concurrent.test.ts",
+        "line": 21,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 10,
+        "endLine": 22,
+        "file": "concurrent.test.ts",
+        "line": 22,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 19,
+        "endLine": 26,
+        "file": "concurrent.test.ts",
+        "line": 26,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 21,
+        "endLine": 30,
+        "file": "concurrent.test.ts",
+        "line": 30,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 21,
+        "endLine": 33,
+        "file": "concurrent.test.ts",
+        "line": 33,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 21,
+        "endLine": 36,
+        "file": "concurrent.test.ts",
+        "line": 36,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 21,
+        "endLine": 39,
+        "file": "concurrent.test.ts",
+        "line": 39,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 5,
+        "endColumn": 23,
+        "endLine": 44,
+        "file": "concurrent.test.ts",
+        "line": 44,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 5,
+        "endColumn": 23,
+        "endLine": 58,
+        "file": "concurrent.test.ts",
+        "line": 58,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "17 report",
+        "21 report",
+        "22 report",
+        "26 report",
+        "30 report",
+        "33 report",
+        "36 report",
+        "39 report",
+        "44 report",
+        "58 report"
+      ],
+      "oxlint": [
+        "17 report",
+        "21 report",
+        "22 report",
+        "26 report",
+        "30 report",
+        "33 report",
+        "36 report",
+        "39 report",
+        "44 report",
+        "58 report"
+      ]
+    },
+    "file": "concurrent.test.ts",
+    "reported": {
+      "eslint": [
+        "17 report",
+        "21 report",
+        "22 report",
+        "26 report",
+        "30 report",
+        "33 report",
+        "36 report",
+        "39 report",
+        "44 report",
+        "58 report"
+      ],
+      "oxlint": [
+        "17 report",
+        "21 report",
+        "22 report",
+        "26 report",
+        "30 report",
+        "33 report",
+        "36 report",
+        "39 report",
+        "44 report",
+        "58 report"
+      ]
+    }
+  },
+  {
+    "eslint": [
+      {
+        "column": 3,
         "endColumn": 29,
         "endLine": 44,
         "file": "value-forms.test.ts",

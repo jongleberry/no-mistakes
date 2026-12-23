@@ -58,8 +58,16 @@ from `FC<Props>` or `FunctionComponent<Props>` on the variable, or from
 TypeScript built-ins. Other wrappers, such as `Omit` and `Pick`, stay silent. So
 does a prop that arrives through one of these forms with a type the rule cannot
 resolve, such as `title?: Maybe<string>` in `FC<Props>`: it is reported only when
-it is proven to be a ReactNode. A type from another file may declare the same
-prop, so `children` in `PropsWithChildren<ImportedProps>` stays silent too.
+it is proven to be a ReactNode. `Readonly`, `Partial`, `Required`, and
+`PropsWithChildren` are read everywhere a type is: on any function parameter or
+annotated variable, in an `as` assertion, and in an interface that extends one.
+
+`PropsWithChildren<Props>` adds `children` when `Props` is read and declares no
+`children` of its own; a method counts as a declaration. It stays silent when the
+rule cannot read `Props`, such as `Omit<ButtonProps, "size">`, a union, or a type
+with an index signature. A plain imported type is the exception: `children` in
+`PropsWithChildren<ImportedProps>` is reported, which is wrong when that type
+declares another `children`, such as `children?: string`.
 
 `props["children"]`, ``props[`children`]``, and `const node = children` are the same ReactNode value when the binding is declared in this file. A computed property declaration can use a local const initialized to a string literal. A computed identifier access does not use the identifier's spelling as the property name. An empty string key is that property. A numeric literal key such as `[0]` is the property `"0"`. An asserted `0 as const` is that same key.
 

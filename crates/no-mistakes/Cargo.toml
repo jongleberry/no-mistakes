@@ -79,6 +79,8 @@ ctor = { version = "1.0.6", default-features = false }
 dashmap = "6.2.1"
 directories = "6"
 globset = "0.4"
+# Turbo parses its input globs with `wax`; reading them with it keeps both in step.
+wax = { version = "0.6", default-features = false }
 granit-parser = "=3.1.0"
 git2 = "0.21"
 hcl-rs = "0.20"

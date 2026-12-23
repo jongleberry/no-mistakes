@@ -4,6 +4,7 @@
 
 use oxc_ast::ast::{Argument, Expression, Program};
 use oxc_ast::AstKind;
+use oxc_semantic::SemanticBuilderReturn;
 use oxc_span::GetSpan;
 
 mod bindings;
@@ -11,8 +12,12 @@ mod callee;
 mod object;
 mod origin;
 mod require;
+mod trace;
 mod values;
 mod variable;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;
 
 /// One call or `new` expression.
 #[derive(Debug, Clone)]
@@ -79,21 +84,33 @@ pub(crate) fn for_plan(
     context: &super::TsFactContext,
     path: &std::path::Path,
     program: &Program<'_>,
+    semantic: Option<&SemanticBuilderReturn<'_>>,
 ) -> Option<std::sync::Arc<Vec<StaticCallFact>>> {
     (plan.static_calls && context.static_call_files.contains(path))
-        .then(|| std::sync::Arc::new(collect(program)))
+        .then(|| std::sync::Arc::new(collect(program, semantic)))
 }
 
-fn collect(program: &Program<'_>) -> Vec<StaticCallFact> {
+fn collect(
+    program: &Program<'_>,
+    handed: Option<&SemanticBuilderReturn<'_>>,
+) -> Vec<StaticCallFact> {
     // A declaration file has no runtime calls.
     if program.source_type.is_typescript_definition() {
         return Vec::new();
     }
-    // The walk and the binding lookups both need the node table.
-    let built = oxc_semantic::SemanticBuilder::new()
-        .with_build_nodes(true)
-        .build(program);
-    let semantic = &built.semantic;
+    // The walk and the binding lookups both need the node table, so one built
+    // without it is of no use.
+    let built;
+    let semantic = match handed.filter(|handed| !handed.semantic.nodes().is_empty()) {
+        Some(handed) => &handed.semantic,
+        None => {
+            no_mistakes_ts_facts::hooks::record_work("ts_facts.static_call_semantic_builds", 1);
+            built = oxc_semantic::SemanticBuilder::new()
+                .with_build_nodes(true)
+                .build(program);
+            &built.semantic
+        }
+    };
     let source = program.source_text;
     let mut collector = Collector {
         bindings: bindings::Bindings::new(semantic, program),

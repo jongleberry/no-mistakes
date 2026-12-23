@@ -1,0 +1,328 @@
+# One check per glob form: the checks a changed file selects are the forms that match it.
+checks:
+  commands:
+    - name: star
+      command: ["echo", "star"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: star, projectRoot: "apps/web" }
+    - name: globstar
+      command: ["echo", "globstar"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: globstar, projectRoot: "apps/web" }
+    - name: globstar-prefix
+      command: ["echo", "globstar-prefix"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: globstar-prefix, projectRoot: "apps/web" }
+    - name: globstar-joined
+      command: ["echo", "globstar-joined"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: globstar-joined, projectRoot: "apps/web" }
+    - name: negated
+      command: ["echo", "negated"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: negated, projectRoot: "apps/web" }
+    - name: negated-first
+      command: ["echo", "negated-first"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: negated-first, projectRoot: "apps/web" }
+    - name: negated-star
+      command: ["echo", "negated-star"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: negated-star, projectRoot: "apps/web" }
+    - name: negated-dir
+      command: ["echo", "negated-dir"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: negated-dir, projectRoot: "apps/web" }
+    - name: negated-only
+      command: ["echo", "negated-only"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: negated-only, projectRoot: "apps/web" }
+    - name: braces
+      command: ["echo", "braces"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: braces, projectRoot: "apps/web" }
+    - name: class
+      command: ["echo", "class"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: class, projectRoot: "apps/web" }
+    - name: question
+      command: ["echo", "question"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: question, projectRoot: "apps/web" }
+    - name: dotfile
+      command: ["echo", "dotfile"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: dotfile, projectRoot: "apps/web" }
+    - name: trailing-slash
+      command: ["echo", "trailing-slash"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: trailing-slash, projectRoot: "apps/web" }
+    - name: negated-trailing-slash
+      command: ["echo", "negated-trailing-slash"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: negated-trailing-slash, projectRoot: "apps/web" }
+    - name: negated-package-json
+      command: ["echo", "negated-package-json"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: negated-package-json, projectRoot: "apps/web" }
+    - name: bare-dir
+      command: ["echo", "bare-dir"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: bare-dir, projectRoot: "apps/web" }
+    - name: root-token
+      command: ["echo", "root-token"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: root-token, projectRoot: "apps/web" }
+    - name: default
+      command: ["echo", "default"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: default, projectRoot: "apps/web" }
+    - name: empty
+      command: ["echo", "empty"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: empty, projectRoot: "apps/web" }
+    - name: inherited
+      command: ["echo", "inherited"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: inherited, projectRoot: "apps/web", packageConfig: apps/web/turbo.json }
+    - name: global
+      command: ["echo", "global"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: global, projectRoot: "apps/web", config: turbo-global.json }
+    - name: brace-empty
+      command: ["echo", "brace-empty"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: brace-empty, projectRoot: "apps/web" }
+    - name: dot-segments
+      command: ["echo", "dot-segments"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: dot-segments, projectRoot: "apps/web" }
+    - name: default-negated
+      command: ["echo", "default-negated"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: default-negated, projectRoot: "apps/web" }
+    - name: extends-no-parent
+      command: ["echo", "extends-no-parent"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: extends-no-parent, projectRoot: "apps/web" }
+    - name: blank
+      command: ["echo", "blank"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: blank, projectRoot: "apps/web" }
+    - name: root-token-bare
+      command: ["echo", "root-token-bare"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: root-token-bare, projectRoot: "apps/web" }
+    - name: invalid
+      command: ["echo", "invalid"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: invalid, projectRoot: "apps/web" }
+    - name: bracket-root
+      command: ["echo", "bracket-root"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: globstar-prefix, projectRoot: "apps/[id]" }
+    - name: paren-file
+      command: ["echo", "paren-file"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: paren-file, projectRoot: "apps/web" }
+    - name: paren-dir
+      command: ["echo", "paren-dir"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: paren-dir, projectRoot: "apps/web" }
+    - name: paren-glob
+      command: ["echo", "paren-glob"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: paren-glob, projectRoot: "apps/web" }
+    - name: paren-excluded
+      command: ["echo", "paren-excluded"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: paren-excluded, projectRoot: "apps/web" }
+    - name: default-excluded-dir
+      command: ["echo", "default-excluded-dir"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: default-excluded-dir, projectRoot: "apps/web" }
+    - name: default-excluded-slash
+      command: ["echo", "default-excluded-slash"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: default-excluded-slash, projectRoot: "apps/web" }
+    - name: default-excluded-star
+      command: ["echo", "default-excluded-star"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: default-excluded-star, projectRoot: "apps/web" }
+    - name: default-excluded-joined
+      command: ["echo", "default-excluded-joined"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: default-excluded-joined, projectRoot: "apps/web" }
+    - name: default-excluded-root-dir
+      command: ["echo", "default-excluded-root-dir"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: default-excluded-root-dir, projectRoot: "apps/web" }
+    - name: negated-group
+      command: ["echo", "negated-group"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: negated-group, projectRoot: "apps/web" }
+    - name: group
+      command: ["echo", "group"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: group, projectRoot: "apps/web" }
+    - name: star-group
+      command: ["echo", "star-group"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: star-group, projectRoot: "apps/web" }
+    - name: range
+      command: ["echo", "range"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: range, projectRoot: "apps/web" }
+    - name: posix-class
+      command: ["echo", "posix-class"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: posix-class, projectRoot: "apps/web" }
+    - name: comma
+      command: ["echo", "comma"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: comma, projectRoot: "apps/web" }
+    - name: dollar
+      command: ["echo", "dollar"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: dollar, projectRoot: "apps/web" }
+    - name: blank-only
+      command: ["echo", "blank-only"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: blank-only, projectRoot: "apps/web" }
+    - name: bang-only
+      command: ["echo", "bang-only"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: bang-only, projectRoot: "apps/web" }
+    - name: padded-exclusion
+      command: ["echo", "padded-exclusion"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: padded-exclusion, projectRoot: "apps/web" }
+    - name: unknown-token
+      command: ["echo", "unknown-token"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: unknown-token, projectRoot: "apps/web" }
+    - name: unknown-token-excluded
+      command: ["echo", "unknown-token-excluded"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: unknown-token-excluded, projectRoot: "apps/web" }
+    - name: absolute
+      command: ["echo", "absolute"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: absolute, projectRoot: "apps/web" }
+    - name: structured
+      command: ["echo", "structured"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: structured, projectRoot: "apps/web" }
+    - name: wax-syntax
+      command: ["echo", "wax-syntax"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: wax-syntax, projectRoot: "apps/web" }
+    - name: extends-false
+      command: ["echo", "extends-false"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: extends-false, projectRoot: "apps/web", packageConfig: apps/web/turbo.json }
+    - name: extends-false-token
+      command: ["echo", "extends-false-token"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: extends-false-token, projectRoot: "apps/web", packageConfig: apps/web/turbo.json }
+    - name: extends-false-only
+      command: ["echo", "extends-false-only"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: extends-false-only, projectRoot: "apps/web", packageConfig: apps/web/turbo.json }
+    - name: shared-inherited
+      command: ["echo", "shared-inherited"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: shared-inherited, projectRoot: "apps/web", packageConfig: apps/web/turbo-shared.json }
+    - name: shared-own
+      command: ["echo", "shared-own"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: shared-own, projectRoot: "apps/web", packageConfig: apps/web/turbo-shared.json }
+    - name: repetition-count
+      command: ["echo", "repetition-count"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: repetition-count, projectRoot: "apps/web" }
+    - name: at-group
+      command: ["echo", "at-group"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: at-group, projectRoot: "apps/web" }
+    - name: padded
+      command: ["echo", "padded"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: padded, projectRoot: "apps/web" }
+    - name: blank-excluded
+      command: ["echo", "blank-excluded"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: blank-excluded, projectRoot: "apps/web" }
+    - name: not-list
+      command: ["echo", "not-list"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: not-list, projectRoot: "apps/web" }
+    - name: paren-excluded-file
+      command: ["echo", "paren-excluded-file"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: paren-excluded-file, projectRoot: "apps/web" }

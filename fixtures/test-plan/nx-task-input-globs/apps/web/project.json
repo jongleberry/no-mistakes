@@ -1,0 +1,311 @@
+{
+  "name": "web",
+  "targets": {
+    "star": {
+      "inputs": [
+        "{projectRoot}/src/*.ts"
+      ]
+    },
+    "globstar": {
+      "inputs": [
+        "{projectRoot}/src/**"
+      ]
+    },
+    "globstar-prefix": {
+      "inputs": [
+        "{projectRoot}/**/*.ts"
+      ]
+    },
+    "negated": {
+      "inputs": [
+        "{projectRoot}/src/**",
+        "!{projectRoot}/src/**/*.spec.ts"
+      ]
+    },
+    "negated-first": {
+      "inputs": [
+        "!{projectRoot}/src/**/*.spec.ts",
+        "{projectRoot}/src/**"
+      ]
+    },
+    "negated-star": {
+      "inputs": [
+        "{projectRoot}/src/**",
+        "!{projectRoot}/src/*"
+      ]
+    },
+    "negated-dir": {
+      "inputs": [
+        "{projectRoot}/src/**",
+        "!{projectRoot}/src/one"
+      ]
+    },
+    "negated-only": {
+      "inputs": [
+        "!{projectRoot}/src/**"
+      ]
+    },
+    "braces": {
+      "inputs": [
+        "{projectRoot}/src/{a,one/b}.ts"
+      ]
+    },
+    "class": {
+      "inputs": [
+        "{projectRoot}/src/[ab].ts"
+      ]
+    },
+    "question": {
+      "inputs": [
+        "{projectRoot}/src/?.ts"
+      ]
+    },
+    "dotfile": {
+      "inputs": [
+        "{projectRoot}/src/.*"
+      ]
+    },
+    "trailing-slash": {
+      "inputs": [
+        "{projectRoot}/src/one/"
+      ]
+    },
+    "negated-trailing-slash": {
+      "inputs": [
+        "{projectRoot}/src/**",
+        "!{projectRoot}/src/one/"
+      ]
+    },
+    "bare-dir": {
+      "inputs": [
+        "{projectRoot}/src/one"
+      ]
+    },
+    "extglob": {
+      "inputs": [
+        "{projectRoot}/src/*.+(ts|tsx)"
+      ]
+    },
+    "extglob-negated": {
+      "inputs": [
+        "{projectRoot}/src/**/*",
+        "!{projectRoot}/**/?(*.)+(spec|test).[jt]s?(x)?(.snap)"
+      ]
+    },
+    "group": {
+      "inputs": [
+        "{projectRoot}/src/(one)/**"
+      ]
+    },
+    "workspace": {
+      "inputs": [
+        "{workspaceRoot}/shared/env/**"
+      ]
+    },
+    "workspace-scope": {
+      "inputs": [
+        "{projectRoot}/src/**",
+        "{workspaceRoot}/shared/env/**",
+        "!{workspaceRoot}/apps/web/src/**"
+      ]
+    },
+    "workspace-negated-only": {
+      "inputs": [
+        "!{workspaceRoot}/apps/**"
+      ]
+    },
+    "project-name": {
+      "inputs": [
+        "{workspaceRoot}/shared/{projectName}/**"
+      ]
+    },
+    "unreadable": {
+      "inputs": [
+        "{projectRoot}/src/!(a).ts",
+        "{projectRoot}/docs/{1..3}.md"
+      ]
+    },
+    "unreadable-negated": {
+      "inputs": [
+        "{projectRoot}/src/**",
+        "!{projectRoot}/src/!(a).ts"
+      ]
+    },
+    "brace-empty": {
+      "inputs": [
+        "{projectRoot}/src/a{,.spec}.ts"
+      ]
+    },
+    "at-group": {
+      "inputs": [
+        "{projectRoot}/src/@(a|b).ts"
+      ]
+    },
+    "star-group": {
+      "inputs": [
+        "{projectRoot}/src/*(a).ts"
+      ]
+    },
+    "posix-class": {
+      "inputs": [
+        "{projectRoot}/src/[[:alpha:]].ts"
+      ]
+    },
+    "invalid": {
+      "inputs": [
+        "{projectRoot}/src/[a.ts"
+      ]
+    },
+    "unprefixed": {
+      "inputs": [
+        "src/*.ts"
+      ]
+    },
+    "bare-token": {
+      "inputs": [
+        "{projectRoot}"
+      ]
+    },
+    "unprefixed-negated": {
+      "inputs": [
+        "{projectRoot}/src/**",
+        "!src/a.ts"
+      ]
+    },
+    "undefined-named": {
+      "inputs": [
+        "production"
+      ]
+    },
+    "builtin-default": {
+      "inputs": [
+        "default"
+      ]
+    },
+    "blank": {
+      "inputs": [
+        "",
+        "{projectRoot}/src/a.ts"
+      ]
+    },
+    "bang-only": {
+      "inputs": [
+        "{projectRoot}/src/a.ts",
+        "!"
+      ]
+    },
+    "blank-only": {
+      "inputs": [
+        ""
+      ]
+    },
+    "padded-exclusion": {
+      "inputs": [
+        "{projectRoot}/src/**",
+        "!{projectRoot}/src/a.ts "
+      ]
+    },
+    "dot-segment": {
+      "inputs": [
+        "{projectRoot}/../web/src/a.ts"
+      ]
+    },
+    "dot-segment-negated": {
+      "inputs": [
+        "{projectRoot}/src/**",
+        "!{projectRoot}/src/../src/a.ts"
+      ]
+    },
+    "at-group-dir": {
+      "inputs": [
+        "{projectRoot}/src/@(one)"
+      ]
+    },
+    "plus-group-dir": {
+      "inputs": [
+        "{projectRoot}/src/+(one)"
+      ]
+    },
+    "at-group-dir-negated": {
+      "inputs": [
+        "{projectRoot}/src/**",
+        "!{projectRoot}/src/@(one)"
+      ]
+    },
+    "escaped-dir": {
+      "inputs": [
+        "{projectRoot}/src/\\(one\\)"
+      ]
+    },
+    "fileset-object": {
+      "inputs": [
+        {
+          "fileset": "{projectRoot}/src/a.ts",
+          "includeIgnored": true
+        }
+      ]
+    },
+    "input-object": {
+      "inputs": [
+        {
+          "input": "sources"
+        }
+      ]
+    },
+    "json-object": {
+      "inputs": [
+        {
+          "json": "{projectRoot}/package.json",
+          "fields": [
+            "version"
+          ]
+        }
+      ]
+    },
+    "runtime-object": {
+      "inputs": [
+        {
+          "runtime": "node -v"
+        },
+        "{projectRoot}/src/a.ts"
+      ]
+    },
+    "padded": {
+      "inputs": [
+        " {projectRoot}/src/a.ts "
+      ]
+    },
+    "cross-project": {
+      "inputs": [
+        "^default",
+        "{projectRoot}/src/a.ts"
+      ]
+    },
+    "cross-project-object": {
+      "inputs": [
+        {
+          "fileset": "{projectRoot}/src/a.ts",
+          "dependencies": true
+        },
+        "{projectRoot}/docs/**"
+      ]
+    },
+    "number-entry": {
+      "inputs": [
+        42,
+        "{projectRoot}/src/a.ts"
+      ]
+    },
+    "named-not-list": {
+      "inputs": [
+        "broken"
+      ]
+    }
+  },
+  "namedInputs": {
+    "sources": [
+      "{projectRoot}/src/a.ts"
+    ],
+    "broken": "{projectRoot}/src/a.ts"
+  }
+}

@@ -1,0 +1,417 @@
+---
+source: crates/no-mistakes/tests/cli_task_input_globs.rs
+expression: "selections(\"turbo-task-input-globs\")"
+---
+apps/web/README.md
+  absolute
+  blank-excluded
+  blank-only
+  default
+  default-excluded-dir
+  default-excluded-joined
+  default-excluded-root-dir
+  default-excluded-slash
+  default-excluded-star
+  empty
+  extends-false
+  extends-false-only
+  extends-false-token
+  extends-no-parent
+  negated-package-json
+  root-token-bare
+  shared-inherited
+  structured
+  unknown-token
+apps/web/package.json
+  absolute
+  at-group
+  bang-only
+  bare-dir
+  blank
+  blank-excluded
+  blank-only
+  brace-empty
+  braces
+  class
+  comma
+  default
+  default-excluded-dir
+  default-excluded-joined
+  default-excluded-root-dir
+  default-excluded-slash
+  default-excluded-star
+  default-negated
+  dollar
+  dot-segments
+  dotfile
+  empty
+  extends-false
+  extends-false-only
+  extends-false-token
+  extends-no-parent
+  global
+  globstar
+  globstar-joined
+  globstar-prefix
+  group
+  inherited
+  invalid
+  negated
+  negated-dir
+  negated-first
+  negated-group
+  negated-only
+  negated-package-json
+  negated-star
+  negated-trailing-slash
+  not-list
+  padded
+  padded-exclusion
+  paren-dir
+  paren-excluded
+  paren-excluded-file
+  paren-file
+  paren-glob
+  posix-class
+  question
+  range
+  repetition-count
+  root-token
+  root-token-bare
+  shared-inherited
+  shared-own
+  star
+  star-group
+  structured
+  trailing-slash
+  unknown-token
+  unknown-token-excluded
+  wax-syntax
+apps/web/docs/guide.md
+  absolute
+  blank-excluded
+  blank-only
+  default-excluded-dir
+  default-excluded-joined
+  default-excluded-root-dir
+  default-excluded-slash
+  default-excluded-star
+  empty
+  extends-false
+  extends-false-only
+  extends-false-token
+  extends-no-parent
+  negated-package-json
+  root-token-bare
+  shared-inherited
+  structured
+  unknown-token
+apps/web/src/a.ts
+  absolute
+  at-group
+  bang-only
+  blank
+  blank-excluded
+  blank-only
+  brace-empty
+  braces
+  class
+  default
+  default-excluded-dir
+  default-excluded-joined
+  default-excluded-root-dir
+  default-excluded-slash
+  default-negated
+  dollar
+  dot-segments
+  empty
+  extends-false
+  extends-false-only
+  extends-false-token
+  extends-no-parent
+  global
+  globstar
+  globstar-joined
+  globstar-prefix
+  group
+  invalid
+  negated
+  negated-dir
+  negated-first
+  negated-group
+  negated-package-json
+  negated-trailing-slash
+  padded
+  padded-exclusion
+  paren-excluded
+  paren-excluded-file
+  paren-glob
+  posix-class
+  question
+  repetition-count
+  root-token-bare
+  shared-inherited
+  shared-own
+  star
+  star-group
+  structured
+  unknown-token
+  unknown-token-excluded
+apps/web/src/a.spec.ts
+  absolute
+  at-group
+  blank-excluded
+  blank-only
+  brace-empty
+  default
+  default-excluded-dir
+  default-excluded-joined
+  default-excluded-root-dir
+  default-excluded-slash
+  dollar
+  empty
+  extends-false
+  extends-false-only
+  extends-false-token
+  extends-no-parent
+  globstar
+  globstar-joined
+  globstar-prefix
+  group
+  invalid
+  negated-dir
+  negated-group
+  negated-package-json
+  negated-trailing-slash
+  padded-exclusion
+  paren-excluded
+  paren-excluded-file
+  paren-glob
+  posix-class
+  repetition-count
+  root-token-bare
+  shared-inherited
+  star
+  star-group
+  structured
+  unknown-token
+  wax-syntax
+apps/web/src/.hidden.ts
+  absolute
+  at-group
+  blank-excluded
+  blank-only
+  brace-empty
+  default
+  default-excluded-dir
+  default-excluded-joined
+  default-excluded-root-dir
+  default-excluded-slash
+  dotfile
+  empty
+  extends-false
+  extends-false-only
+  extends-false-token
+  extends-no-parent
+  globstar
+  globstar-joined
+  globstar-prefix
+  group
+  invalid
+  negated
+  negated-dir
+  negated-first
+  negated-group
+  negated-package-json
+  negated-trailing-slash
+  padded-exclusion
+  paren-excluded
+  paren-excluded-file
+  paren-glob
+  posix-class
+  repetition-count
+  root-token-bare
+  shared-inherited
+  star
+  star-group
+  structured
+  unknown-token
+apps/web/src/one/b.ts
+  absolute
+  at-group
+  bare-dir
+  blank-only
+  brace-empty
+  braces
+  default
+  default-excluded-dir
+  default-excluded-joined
+  default-excluded-root-dir
+  default-excluded-slash
+  default-excluded-star
+  empty
+  extends-false
+  extends-false-only
+  extends-false-token
+  extends-no-parent
+  globstar
+  globstar-joined
+  globstar-prefix
+  group
+  invalid
+  negated
+  negated-first
+  negated-package-json
+  padded-exclusion
+  paren-excluded
+  paren-excluded-file
+  paren-glob
+  posix-class
+  repetition-count
+  root-token-bare
+  shared-inherited
+  star-group
+  structured
+  trailing-slash
+  unknown-token
+apps/web/src/one/two/c.ts
+  absolute
+  at-group
+  bare-dir
+  blank-only
+  brace-empty
+  default
+  default-excluded-dir
+  default-excluded-joined
+  default-excluded-root-dir
+  default-excluded-slash
+  default-excluded-star
+  empty
+  extends-false
+  extends-false-only
+  extends-false-token
+  extends-no-parent
+  globstar
+  globstar-joined
+  globstar-prefix
+  group
+  invalid
+  negated
+  negated-first
+  negated-package-json
+  padded-exclusion
+  paren-excluded
+  paren-excluded-file
+  paren-glob
+  posix-class
+  repetition-count
+  root-token-bare
+  shared-inherited
+  star-group
+  structured
+  trailing-slash
+  unknown-token
+apps/web/src/(one)/d.ts
+  absolute
+  at-group
+  blank-excluded
+  blank-only
+  brace-empty
+  default
+  default-excluded-dir
+  default-excluded-joined
+  default-excluded-root-dir
+  default-excluded-slash
+  default-excluded-star
+  empty
+  extends-false
+  extends-false-only
+  extends-false-token
+  extends-no-parent
+  globstar
+  globstar-joined
+  globstar-prefix
+  group
+  invalid
+  negated
+  negated-dir
+  negated-first
+  negated-package-json
+  negated-trailing-slash
+  padded-exclusion
+  paren-dir
+  paren-excluded
+  paren-excluded-file
+  paren-file
+  paren-glob
+  posix-class
+  repetition-count
+  root-token-bare
+  shared-inherited
+  star-group
+  structured
+  unknown-token
+apps/[id]/page.ts
+  absolute
+  bracket-root
+  root-token-bare
+  shared-inherited
+  structured
+  unknown-token
+shared/env/root.env
+  absolute
+  dot-segments
+  global
+  root-token
+  root-token-bare
+  shared-inherited
+  structured
+  unknown-token
+shared/env/nested/deep.env
+  absolute
+  root-token
+  root-token-bare
+  shared-inherited
+  structured
+  unknown-token
+shared/web/conf.json
+  absolute
+  default-excluded-root-dir
+  inherited
+  root-token-bare
+  shared-inherited
+  structured
+  unknown-token
+warnings
+  Turbo documents `package.json` and `turbo.json` as inputs no exclusion removes; still selecting them
+  `"extends": false` removes task `extends-false-only` from `apps/web/turbo.json`; selecting the package's files
+  `$TURBO_EXTENDS$` in `apps/web/turbo.json` has no parent task inputs to extend; selecting the package's files
+  `$TURBO_EXTENDS$` in `turbo.json` has no parent task inputs to extend; selecting the package's files
+  `apps/web/turbo-shared.json` extends other package configurations, which are not read; selecting every file for task `shared-inherited`
+  an empty task input in `turbo.json` names every package file; selecting them
+  cannot evaluate task input glob `src/!(a).ts`: Turbo's glob parser (`wax`) rejects it; ignoring the exclusion
+  cannot evaluate task input glob `src/!(a).ts`: Turbo's glob parser (`wax`) rejects it; selecting everything under `apps/web/src`
+  cannot evaluate task input glob `src/(one)/**`: Turbo's glob parser (`wax`) rejects it; ignoring the exclusion
+  cannot evaluate task input glob `src/(one)/*.ts`: Turbo's glob parser (`wax`) rejects it; selecting everything under `apps/web/src`
+  cannot evaluate task input glob `src/(one)/d.ts`: Turbo's glob parser (`wax`) rejects it; ignoring the exclusion
+  cannot evaluate task input glob `src/(one)/d.ts`: Turbo's glob parser (`wax`) rejects it; reading it as a path
+  cannot evaluate task input glob `src/(one)`: Turbo's glob parser (`wax`) rejects it; reading it as a path
+  cannot evaluate task input glob `src/*(a).ts`: Turbo's glob parser (`wax`) rejects it; selecting everything under `apps/web/src`
+  cannot evaluate task input glob `src/**.ts`: Turbo's glob parser (`wax`) rejects it; ignoring the exclusion
+  cannot evaluate task input glob `src/<a:1,>.ts`: Turbo's glob parser (`wax`) rejects it; selecting everything under `apps/web/src`
+  cannot evaluate task input glob `src/@(a).ts`: Turbo's glob parser (`wax`) rejects it; selecting everything under `apps/web/src`
+  cannot evaluate task input glob `src/[[:alpha:]].ts`: Turbo's glob parser (`wax`) rejects it; selecting everything under `apps/web/src`
+  cannot evaluate task input glob `src/[a.ts`: Turbo's glob parser (`wax`) rejects it; selecting everything under `apps/web/src`
+  cannot evaluate task input glob `src/a,b.ts`: Turbo's glob parser (`wax`) rejects it; reading it as a path
+  cannot evaluate task input glob `src/a{,.spec}.ts`: Turbo's glob parser (`wax`) rejects it; selecting everything under `apps/web/src`
+  expected array for `tasks.not-list.inputs` in `turbo.json`
+  ignoring blank task input pattern `  `
+  ignoring blank task input pattern `!`
+  ignoring blank task input pattern ``
+  ignoring the exclusion with surrounding whitespace `! src/a.ts`
+  ignoring the whitespace around task input pattern ` src/a.ts `
+  unsupported Turbo input `!$TURBO_DEFAULT$` in `turbo.json`; ignoring the exclusion
+  unsupported Turbo input `!$TURBO_NOPE$/a.ts` in `turbo.json`; ignoring the exclusion
+  unsupported Turbo input `$TURBO_NOPE$/a.ts` in `turbo.json`; selecting every file
+  unsupported Turbo input `/src/a.ts` in `turbo.json`; selecting every file
+  unsupported non-string entry in `tasks.structured.inputs` of `turbo.json`; selecting every file

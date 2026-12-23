@@ -35,16 +35,27 @@ pub(super) fn render(
     site: &ResolvedCallSite,
     target: String,
 ) -> RuleFinding {
-    let message = application.message.as_deref().unwrap_or("forbidden call");
+    let (message, fix) = match application.message.as_deref() {
+        Some(message) => (message, ""),
+        None => ("forbidden call", next_step(&target)),
+    };
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
         file: relative_slash_path(root, &site.file),
         line: site.line as usize,
-        message: format!("{message} ({application_label}): {target}"),
+        message: format!("{message} ({application_label}): {target}{fix}"),
         import: Some(site.source_callee.clone()),
         target: Some(target),
+    }
+}
+/// The rule cannot name the replacement; only a configured `message` can.
+fn next_step(target: &str) -> &'static str {
+    if target.starts_with("unknown") {
+        "; call a statically imported function with literal arguments so the rule can check it"
+    } else {
+        "; use the project's replacement for it, or exclude this file in the rule if the call belongs here"
     }
 }
 fn target_label(

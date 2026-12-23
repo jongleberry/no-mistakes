@@ -1,5 +1,6 @@
 use super::{Path, Options, PathBuf, Result, RuleFinding, RULE_ID};
 use crate::codebase::ts_source::relative_slash_path;
+use std::collections::BTreeMap;
 use std::process::Command;
 
 pub(crate) fn run_shellcheck(
@@ -31,9 +32,9 @@ pub(crate) fn handle_shellcheck_result(
         Ok(output) if output.status.success() => Ok(Vec::new()),
         Ok(output) => {
             let stdout = String::from_utf8_lossy(&output.stdout);
-            let mut findings: Vec<RuleFinding> = parse_affected_files(&stdout, shell_files)
+            let mut findings: Vec<RuleFinding> = parse_issues(&stdout, shell_files)
                 .iter()
-                .map(|path| make_finding(root, path))
+                .map(|(path, issues)| issues_finding(root, path, issues))
                 .collect();
             // Exit 1 with GCC findings is ShellCheck's normal issues-found result.
             // Other failures do not establish that unreported scripts were checked.
@@ -56,16 +57,26 @@ pub(crate) fn handle_shellcheck_result(
     }
 }
 
-fn make_finding(root: &Path, path: &Path) -> RuleFinding {
+/// One finding for each file, on line 1, so that a suppression covers the whole script.
+fn issues_finding(root: &Path, path: &Path, issues: &[String]) -> RuleFinding {
+    let noun = if issues.len() == 1 { "issue" } else { "issues" };
+    let details = format!(
+        "shellcheck found {} {noun}: {}",
+        issues.len(),
+        issues.join("; ")
+    );
+    make_finding(root, path, &details)
+}
+
+fn make_finding(root: &Path, path: &Path, details: &str) -> RuleFinding {
     let rel = relative_slash_path(root, path);
-    let msg = format!("{rel}: shellcheck found issues (run shellcheck manually for details)");
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
         rule: RULE_ID.to_string(),
+        message: format!("{rel}: {details}"),
         file: rel,
         line: 1,
-        message: msg,
         import: None,
         target: None,
     }
@@ -73,25 +84,38 @@ fn make_finding(root: &Path, path: &Path) -> RuleFinding {
 
 static GCC_RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
 
-pub(crate) fn parse_affected_files(stdout: &str, shell_files: &[PathBuf]) -> Vec<PathBuf> {
+/// The problems of each script, as `line 3 SC2034 (warning) unused appears unused.`
+pub(crate) fn parse_issues(
+    stdout: &str,
+    shell_files: &[PathBuf],
+) -> BTreeMap<PathBuf, Vec<String>> {
     let re = GCC_RE.get_or_init(|| {
-        regex::Regex::new(r"^(.+):\d+:\d+: [a-z]+: ").expect("failed to compile GCC_RE regex")
+        regex::Regex::new(r"^(.+):(\d+):\d+: ([a-z]+): (.*?)(?: \[(SC\d+)\])?$")
+            .expect("failed to compile GCC_RE regex")
     });
     let shell_set: std::collections::HashSet<&PathBuf> = shell_files.iter().collect();
-    let mut v: Vec<PathBuf> = stdout
-        .lines()
-        .filter_map(|l| re.captures(l)?.get(1).map(|m| PathBuf::from(m.as_str())))
-        .filter(|p| shell_set.contains(p))
-        .collect();
-    v.sort();
-    v.dedup();
-    v
+    let mut issues = BTreeMap::<PathBuf, Vec<String>>::new();
+    for captures in stdout.lines().filter_map(|line| re.captures(line)) {
+        let path = PathBuf::from(&captures[1]);
+        if !shell_set.contains(&path) {
+            continue;
+        }
+        let code = captures
+            .get(5)
+            .map_or_else(String::new, |code| format!(" {}", code.as_str()));
+        issues.entry(path).or_default().push(format!(
+            "line {}{code} ({}) {}",
+            &captures[2],
+            &captures[3],
+            captures[4].trim()
+        ));
+    }
+    issues
 }
 
 fn incomplete(root: &Path, paths: &[PathBuf], reason: &str) -> Vec<RuleFinding> {
     paths.iter().map(|path| {
-        let mut finding = make_finding(root, path);
-        finding.message = format!("{}: shellcheck analysis is incomplete: {reason}. This check requires ShellCheck to validate selected shell scripts.", finding.file);
+        let mut finding = make_finding(root, path, &format!("shellcheck analysis is incomplete: {reason}. This check requires ShellCheck to validate selected shell scripts."));
         finding.target = Some("unanalyzable".into());
         finding
     }).collect()

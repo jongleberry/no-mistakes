@@ -317,7 +317,7 @@ jobs:
 
 ## Fix
 
-Job and relationship findings use the affected job key in its workflow; edge findings use the destination job. Workflow findings use the workflow document. If a configured job or workflow is absent, its workflow path remains the diagnostic location, with line 1 as the fallback. Line and next-line suppressions belong at that reported key.
+Job and relationship findings use the affected job key in its workflow; edge findings use the destination job. Workflow findings use the workflow document. If a configured job or workflow is absent, its workflow path remains the diagnostic location, with line 1 as the fallback. A stale `jobInventory` or allow entry is reported at the entry in the config file. Line and next-line suppressions belong at that reported key.
 
 For a forbidden activity type, remove that type from `on.<event>.types` and
 retain the intended allowed types. Findings point to the `types` key; place

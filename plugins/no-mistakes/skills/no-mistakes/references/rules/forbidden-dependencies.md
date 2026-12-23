@@ -205,7 +205,8 @@ Suppression caveat: suppress only with a `no-mistakes` directive and a concrete
 justification, and prefer narrowing `forbiddenModules` or configured roots when
 the boundary is intentionally allowed. Review suppressions during boundary
 changes.
-Findings attach to the selected origin at line 1. For example, place
+Findings attach to the selected origin at line 1. When an import statement in
+the origin leads to the target, the message names its line. For example, place
 `// no-mistakes-disable-file forbidden-dependencies -- temporary boundary migration`
 in that origin file. A directive in the forbidden target does not suppress a
 finding attached to a production origin.

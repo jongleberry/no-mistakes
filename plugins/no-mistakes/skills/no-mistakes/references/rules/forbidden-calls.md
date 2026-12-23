@@ -382,7 +382,7 @@ Before open-receiver tracking, only the computed bracket call and ECMAScript
       "line": 3,
       "import": "<unknown>",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "run() { return this.#helper() }"
     },
     {
@@ -391,7 +391,7 @@ Before open-receiver tracking, only the computed bracket call and ECMAScript
       "line": 25,
       "import": "<unknown>",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "run() { return this['helper']() }"
     },
     {
@@ -400,7 +400,7 @@ Before open-receiver tracking, only the computed bracket call and ECMAScript
       "line": 30,
       "import": "<unknown>",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "run() { return this.#helper() }"
     }
   ]
@@ -421,7 +421,7 @@ With open-receiver tracking, the `protected helper()` call inside
       "line": 3,
       "import": "<unknown>",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "run() { return this.#helper() }"
     },
     {
@@ -430,7 +430,7 @@ With open-receiver tracking, the `protected helper()` call inside
       "line": 25,
       "import": "<unknown>",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "run() { return this['helper']() }"
     },
     {
@@ -439,7 +439,7 @@ With open-receiver tracking, the `protected helper()` call inside
       "line": 30,
       "import": "<unknown>",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "run() { return this.#helper() }"
     },
     {
@@ -448,7 +448,7 @@ With open-receiver tracking, the `protected helper()` call inside
       "line": 35,
       "import": "this.helper",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "run() { return this.helper() }"
     },
     {
@@ -457,7 +457,7 @@ With open-receiver tracking, the `protected helper()` call inside
       "line": 8,
       "import": "this.helper",
       "target": "unknown call",
-      "message": "forbidden call (application #1): unknown call",
+      "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
       "sourceLine": "private invoke() { return this.helper() }"
     }
   ]

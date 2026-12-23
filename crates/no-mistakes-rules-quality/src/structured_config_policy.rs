@@ -14,6 +14,7 @@ mod validate;
 mod value_assertions;
 mod when;
 pub use scan::scan;
+#[cfg(test)]
 use value_assertions::assert_value;
 
 pub const RULE_ID: &str = "structured-config-policy";

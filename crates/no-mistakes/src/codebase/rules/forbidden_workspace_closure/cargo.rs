@@ -147,6 +147,7 @@ fn audit(
     input: &scan::ScanInput<'_>,
     out: &mut Vec<RuleFinding>,
 ) {
+    let mut stale = Vec::new();
     for (name, member) in &ws.members {
         if !input.source_filter.is_match(&member.path) {
             continue;
@@ -179,11 +180,14 @@ fn audit(
                 ));
             }
             if policy.check_stale {
-                for dep in allowed.difference(&actual) {
-                    report(format!(
-                        "Remove stale {kind} permission for {name} -> {dep}."
-                    ));
-                }
+                stale.extend(allowed.difference(&actual).map(|dep| {
+                    let line = input
+                        .anchor
+                        .nested_value_line(&["cargo", "allow", name, kind], dep);
+                    let message =
+                        format!("remove stale {kind} permission for {name} -> {dep}");
+                    scan::config_finding(input.anchor, line, &message)
+                }));
             }
         }
     }
@@ -191,9 +195,10 @@ fn audit(
         for name in policy.allow.keys().filter(|n| !ws.members.contains_key(*n)) {
             out.push(scan::config_finding(
                 input.anchor,
-                input.anchor.option_line("cargo"),
+                input.anchor.nested_key_line(&["cargo", "allow", name]),
                 &format!("remove stale Cargo permissions for {name}"),
             ));
         }
     }
+    out.append(&mut stale);
 }

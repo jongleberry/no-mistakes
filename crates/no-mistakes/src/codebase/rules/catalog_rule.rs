@@ -44,8 +44,12 @@ pub(super) fn locate_catalog_rule_findings(
 ) -> Result<Vec<RuleFinding>> {
     if catalog.from_migrations() && uses_migration_objects(&rule.rule) {
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
-        findings
-            .retain(|finding| finding.file == path || filter.is_match(Path::new(&finding.file)));
+        let config_file = super::config_diagnostic::config_file(root, config, rule);
+        findings.retain(|finding| {
+            finding.file == path
+                || finding.file == config_file
+                || filter.is_match(Path::new(&finding.file))
+        });
     }
     locate_shape_findings(root, config, rule, catalog, path, findings)
 }
@@ -60,6 +64,16 @@ pub(super) fn locate_shape_findings(
 ) -> Result<Vec<RuleFinding>> {
     if catalog.migration_anchor().is_some() {
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
+        let config_file = super::config_diagnostic::config_file(root, config, rule);
+        // An entry is out of scope when the migration that defines its object is.
+        findings.retain(|finding| {
+            finding.file != config_file
+                || finding
+                    .target
+                    .as_deref()
+                    .and_then(|object| catalog.migration_object_location(object))
+                    .is_none_or(|origin| filter.is_match(Path::new(&origin.file)))
+        });
         catalog.locate_shape_findings(&mut findings, path, |file| filter.is_match(Path::new(file)));
     }
     Ok(findings)

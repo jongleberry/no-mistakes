@@ -1,0 +1,40 @@
+//! Findings name the line to change and the change that clears them.
+
+use super::check_json_snapshot::assert_saved_fixture;
+use std::path::PathBuf;
+
+fn fixture(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/finding-advice")
+        .join(name)
+}
+
+#[test]
+fn stale_entries_point_at_the_entry_check_json_snapshot() {
+    let root = fixture("stale-entries");
+    assert_saved_fixture(
+        "finding_advice_stale_entries",
+        &[
+            ("stale", root.clone(), root.join(".no-mistakes.yml")),
+            ("clean", root.clone(), root.join("clean.yml")),
+        ],
+    );
+}
+
+#[test]
+fn manifest_findings_point_at_the_key_check_json_snapshot() {
+    let root = fixture("manifest-lines");
+    assert_saved_fixture(
+        "finding_advice_manifest_lines",
+        &[("lines", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
+fn findings_say_what_to_change_check_json_snapshot() {
+    let root = fixture("next-step");
+    assert_saved_fixture(
+        "finding_advice_next_step",
+        &[("advice", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

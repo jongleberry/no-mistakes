@@ -76,6 +76,7 @@ fn run_application(
     rule: &RuleDef,
 ) -> Result<AnalysisDiagnostics> {
     let mut options = validate_options(rule.try_rule_options()?)?;
+    options.limits.config = super::config_diagnostic::config_entries(root, config, sources, rule);
     let filter = RulePathFilter::new(root, config, rule)?;
     let mut paths = eligible_paths(files, &filter);
     let selection = Selection::prepare(root, &options.scope, &paths, session)?;

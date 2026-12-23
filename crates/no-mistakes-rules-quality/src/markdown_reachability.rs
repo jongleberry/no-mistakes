@@ -13,8 +13,9 @@ mod graph;
 mod scope_state;
 mod state;
 
-use baseline::{read_baseline, BaselineEntry};
-use finding::{finding, stale};
+use crate::markdown_baseline::Baseline;
+use baseline::BaselineEntry;
+use finding::finding;
 use scope_state::{scoped_states, ScopeOptions};
 use state::{expected_state, RuleState};
 
@@ -84,7 +85,12 @@ pub fn evaluate(
         scope.targets,
         scope_options,
     )?;
-    let baseline = read_baseline(root, policy.baseline_file.as_deref(), scope.all_files)?;
+    let baseline = Baseline::read(
+        RULE_ID,
+        root,
+        policy.baseline_file.as_deref(),
+        scope.all_files,
+    )?;
     collect_findings(
         &mut findings,
         root,
@@ -102,22 +108,27 @@ fn collect_findings(
     root: &Path,
     states: RuleStates,
     target_names: &BTreeSet<String>,
-    baseline: &BTreeMap<String, BaselineEntry>,
+    baseline: &Baseline<BaselineEntry>,
     scope_roots: &[PathBuf],
     max_depth: usize,
 ) -> Result<()> {
     for (baseline_key, state) in states {
         let expected = expected_state(state.depth, state.allowed);
-        match (expected, baseline.get(&baseline_key)) {
-            (None, Some(_)) => findings.push(stale(
+        match (expected, baseline.rows.get(&baseline_key)) {
+            (None, Some(_)) => findings.push(baseline.stale(
+                &baseline_key,
                 &state.finding_file,
-                "is reachable; remove its baseline entry",
+                "the file is reachable; remove the entry",
             )),
             (None, None) => {}
             (Some(expected), Some(actual)) if actual == &expected => {}
-            (Some(expected), Some(_)) => findings.push(stale(
+            (Some(expected), Some(_)) => findings.push(baseline.stale(
+                &baseline_key,
                 &state.finding_file,
-                &format!("baseline does not match current {}", expected.state),
+                &format!(
+                    "the entry does not match the current state, {}; link the file from an index and remove the entry, or correct it",
+                    expected.describe()
+                ),
             )),
             (Some(expected), None) => findings.push(finding(
                 &state.finding_file,
@@ -127,13 +138,14 @@ fn collect_findings(
             )),
         }
     }
-    for file in baseline.keys() {
+    for file in baseline.rows.keys() {
         if !target_names.contains(file) {
             let finding_file =
                 super::markdown_scope::baseline_finding_key(root, scope_roots, file, RULE_ID)?;
-            findings.push(stale(
+            findings.push(baseline.stale(
+                file,
                 &finding_file,
-                "references a deleted or excluded Markdown file",
+                "the file is deleted or excluded; remove the entry",
             ));
         }
     }

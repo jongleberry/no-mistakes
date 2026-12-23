@@ -1,7 +1,7 @@
 use super::RULE_ID;
 use crate::codebase::rules::path_filter::RulePathFilter;
 use crate::codebase::ts_resolver::normalize_path;
-use crate::config::v2::{NoMistakesConfig, Unanalyzable};
+use crate::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
 use no_mistakes_rules_quality::complexity::{CompiledComplexityOptions, ComplexityRuleOptions};
 use std::collections::BTreeSet;
@@ -35,6 +35,7 @@ pub(in crate::codebase::rules) fn is_supported_source(path: &Path) -> bool {
 }
 
 pub(super) struct Application<'a> {
+    pub(super) rule: &'a RuleDef,
     pub(super) options: CompiledComplexityOptions,
     pub(super) filter: RulePathFilter,
     pub(super) target_files: Vec<PathBuf>,
@@ -71,6 +72,7 @@ pub(super) fn applications<'a>(
             .cloned()
             .collect();
         applications.push(Application {
+            rule,
             options,
             filter,
             target_files,

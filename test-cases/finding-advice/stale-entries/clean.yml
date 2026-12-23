@@ -1,0 +1,45 @@
+version: 2
+postgresCatalog:
+  schema: public
+  sqlInclude: ['db/migrations/*.sql']
+rules:
+  - rule: postgres-array-columns
+    scope: repository
+  - rule: postgres-fk-index
+    scope: repository
+    options:
+      sqlInclude: ["db/migrations/*.sql"]
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      sqlInclude: ["db/migrations/*.sql"]
+  - rule: github-actions-step-timeouts
+    scope: repository
+    options:
+      maxMinutes: 10
+  - rule: github-actions-job-timeouts
+    scope: repository
+    options:
+      maxMinutes: 3
+      allow:
+        - job: '.github/workflows/ci.yml#build'
+          maxMinutes: 20
+  - rule: workflow-topology-policy
+    scope: repository
+    options:
+      jobInventory: { '.github/workflows/ci.yml': [build] }
+  - rule: complexity
+    scope: repository
+    include: ["src/**"]
+    options:
+      max: 1
+      exceptions:
+        - { file: src/branch.ts, symbol: pick, max: 2, reason: legacy }
+  - rule: require-storybook-stories
+    projects: [web]
+    options:
+      stories: ["stories/**/*.stories.tsx"]
+      includeAllReactNamedExports: true
+      allowComponents: { 'components/Card.tsx#Card': 'no visual states' }
+projects:
+  web: { type: nextjs, root: web }

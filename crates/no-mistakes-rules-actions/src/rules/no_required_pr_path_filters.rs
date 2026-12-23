@@ -88,7 +88,10 @@ pub fn diagnostics_with_files_and_sources(
 fn check_file(host: &impl ActionsRuleHost, rel: &str, path: &Path) -> Vec<RuleFinding> {
     let value = match host.parse_yaml_path(path) {
         Ok(value) => value,
-        Err(error) => return vec![unanalyzable(rel, 1, format!("({error})"))],
+        Err(error) => {
+            let fix = "Repair the workflow YAML and run the check again";
+            return vec![unanalyzable(rel, 1, format!("({error})"), fix)];
+        }
     };
     let doc = host
         .read_path(path)

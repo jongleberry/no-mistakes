@@ -1,11 +1,12 @@
 use crate::codebase::rules::no_mistakes_config::paths::{self, Kind};
+use crate::config::source_locations::ConfigPath;
 use crate::config::v2::NoMistakesConfig;
 use no_mistakes_rules_quality::config_path_references::presets::{Extracted, PathMatch};
 use no_mistakes_rules_quality::config_path_references::BaseDir;
 use std::path::Path;
 
 pub(super) fn reports_reference(
-    origin: Option<&crate::config::source_locations::ConfigPath>,
+    origin: Option<&ConfigPath>,
     config: &NoMistakesConfig,
     source: &Path,
 ) -> bool {
@@ -21,12 +22,25 @@ pub(super) fn reports_reference(
     declared_here || root_config
 }
 
+/// Where `source` holds the value. A split config records the file of each value; one
+/// from another file has no line in `source`. A single file needs no mapping.
+fn local_path(origin: ConfigPath, config: &NoMistakesConfig, source: &Path) -> ConfigPath {
+    match config.config_provenance.origin(&origin) {
+        None => origin,
+        Some((path, local)) if path == source => local,
+        Some(_) => ConfigPath::default(),
+    }
+}
+
 pub(crate) fn extract(config: &NoMistakesConfig, source: &Path) -> Vec<Extracted> {
-    paths::references(config)
+    if !reports_reference(None, config, source) {
+        return Vec::new();
+    }
+    paths::located_references(config)
         .into_iter()
-        .filter(|reference| reports_reference(reference.origin.as_ref(), config, source))
         .map(|reference| Extracted {
-            field: reference.field,
+            at: local_path(reference.origin.unwrap_or_default(), config, source),
+            label: Some(reference.field),
             value: reference.value,
             matching: match reference.kind {
                 Kind::Glob => PathMatch::PathOrGlob,

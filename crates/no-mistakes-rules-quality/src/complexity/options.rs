@@ -1,5 +1,8 @@
 use anyhow::{ensure, Result};
-use no_mistakes_rule_kernel::baseline::{relative_baseline_path, validate_entry, BaselineEntry};
+use no_mistakes_rule_kernel::baseline::{
+    relative_baseline_path, validate_entry, BaselineEntry, BaselineSource, IndexedBaselineEntry,
+};
+use no_mistakes_rule_kernel::config_entries::ConfigEntries;
 use no_mistakes_rule_kernel::path_filter::GlobMatcher;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -46,6 +49,12 @@ pub struct ComplexityRuleOptions {
     pub count_optional_chaining: bool,
 }
 
+pub(crate) struct StaleEntry {
+    pub(crate) kind: &'static str,
+    pub(crate) file: String,
+    pub(crate) line: usize,
+}
+
 pub struct CompiledFolderThreshold {
     matcher: GlobMatcher,
     max: Option<u32>,
@@ -59,9 +68,33 @@ pub struct CompiledComplexityOptions {
     pub baseline_file: Option<String>,
     pub exceptions: Vec<BaselineEntry>,
     pub count_optional_chaining: bool,
+    pub config: ConfigEntries,
 }
 
 impl CompiledComplexityOptions {
+    /// Where to remove a stale entry, and what to call it.
+    pub(crate) fn stale_entry(
+        &self,
+        indexed: &IndexedBaselineEntry,
+        baseline_file: Option<&str>,
+    ) -> StaleEntry {
+        let entry = &indexed.entry;
+        let index = self.exceptions.iter().position(|exception| {
+            (&exception.file, &exception.symbol) == (&entry.file, &entry.symbol)
+        });
+        let (kind, (file, line)) = match (indexed.source, index) {
+            (BaselineSource::Inline, Some(index)) => (
+                "exceptions",
+                self.config.location("exceptions", index.into()),
+            ),
+            _ => {
+                let file = baseline_file.unwrap_or(&entry.file);
+                ("baseline", (file.to_string(), 1))
+            }
+        };
+        StaleEntry { kind, file, line }
+    }
+
     pub fn compile(options: ComplexityRuleOptions) -> Result<Self> {
         Self::compile_for(options, RULE_ID, DEFAULT_MAX_COMPLEXITY)
     }
@@ -135,6 +168,7 @@ impl CompiledComplexityOptions {
             baseline_file: options.baseline_file,
             exceptions: options.exceptions,
             count_optional_chaining: options.count_optional_chaining,
+            config: ConfigEntries::default(),
         })
     }
 

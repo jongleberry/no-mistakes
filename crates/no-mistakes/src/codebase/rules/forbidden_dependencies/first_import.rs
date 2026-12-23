@@ -1,0 +1,92 @@
+use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::dependencies::graph::{DepGraph, NodeId};
+use crate::codebase::dependencies::EdgeKind;
+use crate::fx::{fx_map, FxHashMap, FxHashSet};
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+
+/// Finds the import in an origin that leads to a forbidden target. The finding stays on
+/// line 1, where existing suppressions are, so the message names the line to change.
+pub(super) struct FirstImport<'a> {
+    graph: &'a DepGraph,
+    facts: Option<&'a CheckFactMap>,
+    allowed: Option<&'a HashSet<EdgeKind>>,
+    reaching: FxHashMap<NodeId, FxHashSet<PathBuf>>,
+}
+
+impl<'a> FirstImport<'a> {
+    pub(super) fn new(
+        graph: &'a DepGraph,
+        facts: Option<&'a CheckFactMap>,
+        allowed: Option<&'a HashSet<EdgeKind>>,
+    ) -> Self {
+        Self {
+            graph,
+            facts,
+            allowed,
+            reaching: fx_map(),
+        }
+    }
+
+    /// `, from the import on line N`, or nothing when no import statement leads there,
+    /// for example because the path starts with a route or a queue.
+    pub(super) fn describe(&mut self, origin: &Path, target: &NodeId) -> String {
+        let specifier = match target {
+            NodeId::Module(specifier) => Some(specifier.as_ref()),
+            _ => None,
+        };
+        self.phrase(origin, target, specifier)
+    }
+
+    /// The same for a target that is not in the graph: `importer` names it directly.
+    pub(super) fn describe_specifier(
+        &mut self,
+        origin: &Path,
+        importer: &Path,
+        specifier: &str,
+    ) -> String {
+        let specifier = (origin == importer).then_some(specifier);
+        self.phrase(origin, &NodeId::file(importer), specifier)
+    }
+
+    fn phrase(&mut self, origin: &Path, target: &NodeId, specifier: Option<&str>) -> String {
+        self.line(origin, target, specifier)
+            .map_or_else(String::new, |line| {
+                format!(", from the import on line {line}")
+            })
+    }
+
+    fn line(&mut self, origin: &Path, target: &NodeId, specifier: Option<&str>) -> Option<u32> {
+        let imports = &self.facts?.ts.get(origin)?.imports;
+        let (graph, allowed) = (self.graph, self.allowed);
+        let reaching = self.reaching.entry(target.clone()).or_insert_with(|| {
+            graph
+                .dependents_of(std::slice::from_ref(target), None, allowed)
+                .iter()
+                .map(|entry| &entry.node)
+                .chain([target])
+                .filter_map(|node| node.as_file().map(Path::to_path_buf))
+                .collect()
+        });
+        imports
+            .iter()
+            .filter(|import| {
+                if specifier.is_some_and(|name| names_module(&import.specifier, name)) {
+                    return graph.follows_import(origin, &import.specifier, import.kind, allowed);
+                }
+                graph
+                    .resolved_import_file_for_kind(origin, &import.specifier, import.kind)
+                    .is_some_and(|file| file != origin && reaching.contains(file))
+                    && graph.follows_import(origin, &import.specifier, import.kind, allowed)
+            })
+            .map(|import| import.line)
+            .min()
+    }
+}
+
+/// `lodash/fp` is an import of the module `lodash`.
+fn names_module(specifier: &str, module: &str) -> bool {
+    specifier
+        .strip_prefix(module)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}

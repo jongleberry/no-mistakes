@@ -3,7 +3,7 @@ use super::finding::{finding, prefix_message};
 use super::{CompiledCrapOptions, CrapScope, LineCoverage, UnknownCoverage, RULE_ID};
 use crate::complexity::FileComplexityInput;
 use no_mistakes_metrics::FunctionComplexity;
-use no_mistakes_rule_kernel::baseline::{BaselineIndex, BaselineSource};
+use no_mistakes_rule_kernel::baseline::BaselineIndex;
 use no_mistakes_rule_kernel::file_diagnostics::{sorted, AnalysisDiagnostics, Unanalyzable};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, BTreeSet};
@@ -94,23 +94,16 @@ fn append_missing(
         {
             continue;
         }
-        let file = match indexed.source {
-            BaselineSource::File => request
-                .options
-                .limits
-                .baseline_file
-                .as_ref()
-                .unwrap_or(&entry.file),
-            BaselineSource::Inline => &entry.file,
-        };
+        let limits = &request.options.limits;
+        let stale = limits.stale_entry(indexed, limits.baseline_file.as_deref());
         let message = format!(
-            "stale baseline entry for `{}` in `{}`: function no longer exists; remove the entry",
-            entry.symbol, entry.file,
+            "stale {} entry for `{}` in `{}`: function no longer exists; remove the entry",
+            stale.kind, entry.symbol, entry.file,
         );
         output.findings.push(RuleFinding {
             rule: RULE_ID.to_owned(),
-            file: file.clone(),
-            line: 1,
+            file: stale.file,
+            line: stale.line,
             message: prefix_message(request.message, message),
             import: None,
             target: Some("stale-baseline".to_owned()),
@@ -176,20 +169,18 @@ fn append_stale(
     score: f64,
     output: &mut AnalysisDiagnostics,
 ) {
+    let Some(saved) = request.baseline.get(&function.file, &function.name) else {
+        return;
+    };
     let threshold = request.options.limits.threshold_for(&function.file);
+    let limits = &request.options.limits;
+    let stale = limits.stale_entry(saved, limits.baseline_file.as_deref());
     let message = format!(
-        "stale baseline entry for `{}` in `{}`: CRAP score {score:.2} is within threshold {threshold}; remove the entry",
-        function.name, function.file,
+        "stale {} entry for `{}` in `{}`: CRAP score {score:.2} is within threshold {threshold}; remove the entry",
+        stale.kind, function.name, function.file,
     );
     let mut result = finding(function, prefix_message(request.message, message));
     result.target = Some("stale-baseline".to_owned());
-    let saved = request.baseline.get(&function.file, &function.name);
-    if let (Some(BaselineSource::File), Some(file)) = (
-        saved.map(|indexed| indexed.source),
-        &request.options.limits.baseline_file,
-    ) {
-        result.file.clone_from(file);
-        result.line = 1;
-    }
+    (result.file, result.line) = (stale.file, stale.line);
     output.findings.push(result);
 }

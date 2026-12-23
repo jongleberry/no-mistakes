@@ -650,7 +650,7 @@ not a PostgreSQL validity verdict.
 Following recall over precision, inputs this rule cannot prove are never treated as clean; they follow `options.unanalyzable`.
 
 - Inputs this rule cannot prove: executor calls whose SQL has no complete recovered alternative or exceeds the 16-alternative cap (for example `query(buildSql(filters))` with an unrecoverable helper), and SQL, embedded or in a `sqlInclude` file, that fails to parse. They follow `options.unanalyzable`:
-  - `report` (default): fails as a finding, e.g. `executed SQL is not statically recoverable for statement policy`.
+  - `report` (default): fails as a finding, e.g. `executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore`.
   - `advise`: a non-failing advisory `{file}:{line}: postgres-sql-statement-policy has unresolved SQL for {checks}: {reasons}` (for example `opaque-sql-tail` or `invalid-sql`), not a copy of the report sentence. Schema-file diagnostics keep one message at either severity.
   - `ignore`: omitted.
 

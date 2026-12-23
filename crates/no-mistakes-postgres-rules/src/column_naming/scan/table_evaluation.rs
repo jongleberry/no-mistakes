@@ -84,8 +84,8 @@ pub fn finish_evaluation(
             catalog.can_audit_column_allowances()
                 && catalog.first_unknown_shape_column_type().is_none(),
         )
-        .apply_objects(path, findings);
-    findings.extend(stale_exempt(catalog, compiled, path));
+        .apply_objects(findings);
+    findings.extend(stale_exempt(catalog, compiled));
     sort_findings(&mut findings);
     Evaluation {
         findings,

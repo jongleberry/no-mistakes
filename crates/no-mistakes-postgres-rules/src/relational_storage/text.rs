@@ -24,10 +24,6 @@ pub(super) fn policy_text(policy: &Policy, custom: Option<&str>) -> String {
     }
 }
 
-pub(super) fn stale_message(path: &str, list: &str, label: &str) -> String {
-    format!("{path}: stale {RULE_ID} {list} entry: {label}")
-}
-
 pub(super) fn mismatch_text(object: &str, detail: Option<&str>) -> String {
     match detail {
         Some(detail) => format!("alias entry {object}: {detail}"),

@@ -139,7 +139,7 @@ fn append_unrecoverable_embedded(
             findings.push(evaluator::sql_finding(
                 &rel,
                 call.line.max(1) as usize,
-                &context.sql_unanalyzable_message(
+                &context.unrecoverable_sql_message(
                     "executed SQL is not statically recoverable for required predicates",
                 ),
                 Some("unanalyzable"),

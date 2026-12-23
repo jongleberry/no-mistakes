@@ -9,7 +9,7 @@ Use this check when a frontend tree must keep `fetch` out of components so data 
 A component is a violation when its own fetch facts are non-empty or a child aggregate has a fetch. The finding names the component and, when the extractor recorded one, the first fetch shape:
 
 ```text
-app/components/Fetcher.tsx#Fetcher: assert-no-fetch GET /api/users
+app/components/Fetcher.tsx#Fetcher: assert-no-fetch GET /api/users at app/components/Fetcher.tsx:4; components here must not fetch while they render, so load the data in a route or loader and pass it as props
 ```
 
 A `rules` entry for this id does not turn the check on. `react check` and aggregate `check` read `reactTraits.assertNoFetch`, or the CLI and Node `assertNoFetch` flag. The default is off.

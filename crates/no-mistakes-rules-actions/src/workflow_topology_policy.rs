@@ -68,6 +68,8 @@ pub struct LocatedFinding {
     pub finding: RuleFinding,
     pub path: no_mistakes_rule_kernel::validate_options::ConfigPath,
     pub fallback_path: Option<no_mistakes_rule_kernel::validate_options::ConfigPath>,
+    /// The option and key of the policy entry that the finding is about.
+    pub config_entry: Option<(&'static str, String)>,
 }
 
 pub(super) fn finding(owner: FindingOwner<'_>, message: String) -> LocatedFinding {
@@ -97,7 +99,15 @@ pub(super) fn finding(owner: FindingOwner<'_>, message: String) -> LocatedFindin
             },
         ),
         fallback_path: None,
+        config_entry: None,
     }
+}
+
+/// A finding on a policy entry: the text to change is in the config, not in the workflow.
+pub(super) fn entry_finding(option: &'static str, key: &str, message: String) -> LocatedFinding {
+    let mut located = workflow_finding(key, message);
+    located.config_entry = Some((option, key.to_string()));
+    located
 }
 
 pub(super) fn workflow_finding(owner: &str, message: String) -> LocatedFinding {

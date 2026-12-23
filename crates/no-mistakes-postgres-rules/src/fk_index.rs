@@ -1,4 +1,5 @@
 use no_mistakes_postgres_sql::{SqlCreateIndexMetadata, SqlForeignKeyMetadata, SqlSchemaFileFacts};
+use no_mistakes_rule_kernel::config_entries::ConfigEntries;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::paths::relative_slash_path;
 use no_mistakes_rule_kernel::source_access::{read_failure, RuleSources};
@@ -14,16 +15,19 @@ pub const DEFAULT_ALLOW_DIRECTIVE: &str = "fk-index-allow";
 #[derive(Clone, Debug)]
 pub struct Options {
     pub allow_directive: String,
-    pub allowed_columns: BTreeSet<String>,
-    pub allowed_tables: BTreeSet<String>,
+    /// Each entry with its index in the option list.
+    pub allowed_columns: BTreeMap<String, usize>,
+    pub allowed_tables: BTreeMap<String, usize>,
+    pub config: ConfigEntries,
 }
 
 impl Default for Options {
     fn default() -> Self {
         Self {
             allow_directive: DEFAULT_ALLOW_DIRECTIVE.to_string(),
-            allowed_columns: BTreeSet::new(),
-            allowed_tables: BTreeSet::new(),
+            allowed_columns: BTreeMap::new(),
+            allowed_tables: BTreeMap::new(),
+            config: ConfigEntries::default(),
         }
     }
 }
@@ -79,7 +83,7 @@ pub fn scan_fk(
     let Some(column) = fk.column_names.first() else {
         return Vec::new();
     };
-    if opts.allowed_tables.contains(&fk.table_name) {
+    if opts.allowed_tables.contains_key(&fk.table_name) {
         used_tables.insert(fk.table_name.clone());
         return Vec::new();
     }
@@ -94,7 +98,7 @@ pub fn scan_fk(
         return Vec::new();
     }
     let key = format!("{}.{}", fk.table_name, column);
-    if opts.allowed_columns.contains(&key) {
+    if opts.allowed_columns.contains_key(&key) {
         used_columns.insert(key);
         return Vec::new();
     }
@@ -162,31 +166,17 @@ fn stale_allowlist(
     used_columns: &BTreeSet<String>,
     used_tables: &BTreeSet<String>,
 ) -> Vec<RuleFinding> {
-    let mut findings = Vec::new();
-    for column in &opts.allowed_columns {
-        if used_columns.contains(column) {
-            continue;
-        }
-        findings.push(stale("allowedColumns", column));
-    }
-    for table in &opts.allowed_tables {
-        if used_tables.contains(table) {
-            continue;
-        }
-        findings.push(stale("allowedTables", table));
-    }
-    findings
-}
-
-fn stale(kind: &str, entry: &str) -> RuleFinding {
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.to_string(),
-        file: entry.to_string(),
-        line: 1,
-        message: format!("stale postgres-fk-index {kind} entry: {entry}"),
-        import: None,
-        target: Some(entry.to_string()),
-    }
+    let lists = [
+        ("allowedColumns", &opts.allowed_columns, used_columns),
+        ("allowedTables", &opts.allowed_tables, used_tables),
+    ];
+    lists
+        .into_iter()
+        .flat_map(|(option, entries, used)| {
+            entries
+                .iter()
+                .filter(|(entry, _)| !used.contains(*entry))
+                .map(move |(entry, index)| opts.config.stale(RULE_ID, option, *index, entry))
+        })
+        .collect()
 }

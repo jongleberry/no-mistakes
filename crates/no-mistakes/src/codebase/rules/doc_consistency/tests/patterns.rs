@@ -48,7 +48,7 @@ fn expected_raw() -> Vec<(&'static str, usize, &'static str)> {
         (
             "docs/living.md",
             1,
-            "docs/living.md: contains banned substring \"legacy API\"",
+            "docs/living.md: contains banned substring \"legacy API\" on line 13",
         ),
         ("docs/living.md", 3, PIN),
         ("docs/living.md", 5, PIN),
@@ -302,7 +302,7 @@ fn empty_patterns_do_not_report_regex_matches() {
         vec![(
             "docs/living.md".to_string(),
             1,
-            "docs/living.md: contains banned substring \"legacy API\"".to_string(),
+            "docs/living.md: contains banned substring \"legacy API\" on line 13".to_string(),
         )]
     );
 }

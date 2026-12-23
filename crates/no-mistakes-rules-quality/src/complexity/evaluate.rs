@@ -1,7 +1,7 @@
 use super::options::{CompiledComplexityOptions, RULE_ID};
 use super::total::check_total;
 use no_mistakes_metrics::FunctionComplexity;
-use no_mistakes_rule_kernel::baseline::{BaselineIndex, BaselineSource};
+use no_mistakes_rule_kernel::baseline::BaselineIndex;
 use no_mistakes_rule_kernel::file_diagnostics::{sorted, AnalysisDiagnostics, Unanalyzable};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{BTreeMap, BTreeSet};
@@ -103,23 +103,18 @@ fn append_stale_baseline_findings(
             continue;
         }
         let threshold = request.options.threshold_for(&entry.file);
-        let (finding_file, finding_line) = match indexed.source {
-            BaselineSource::File => (request.baseline_file.unwrap_or(&entry.file), 1usize),
-            BaselineSource::Inline => {
-                let line = observed
-                    .get(&(entry.file.as_str(), entry.symbol.as_str()))
-                    .map(|(_, line)| *line as usize)
-                    .unwrap_or(1);
-                (entry.file.as_str(), line)
-            }
+        let stale = request.options.stale_entry(indexed, request.baseline_file);
+        let (kind, removal) = match stale.kind {
+            "baseline" => ("baseline", "it from the complexity baseline"),
+            kind => (kind, "the entry"),
         };
         let detail = match observed.get(&(entry.file.as_str(), entry.symbol.as_str())) {
             None => Some(format!(
-                "stale baseline entry for `{}` in `{}`: function no longer exists; remove it from the complexity baseline",
+                "stale {kind} entry for `{}` in `{}`: function no longer exists; remove {removal}",
                 entry.symbol, entry.file
             )),
             Some((complexity, _)) if *complexity <= threshold => Some(format!(
-                "stale baseline entry for `{}` in `{}`: cyclomatic complexity {} is already within threshold {}; remove it from the complexity baseline",
+                "stale {kind} entry for `{}` in `{}`: cyclomatic complexity {} is already within threshold {}; remove {removal}",
                 entry.symbol, entry.file, complexity, threshold
             )),
             Some(_) => None,
@@ -131,8 +126,8 @@ fn append_stale_baseline_findings(
             };
             diagnostics.findings.push(RuleFinding {
                 rule: RULE_ID.to_string(),
-                file: finding_file.to_string(),
-                line: finding_line,
+                file: stale.file,
+                line: stale.line,
                 message,
                 import: None,
                 target: Some("stale-baseline".to_string()),

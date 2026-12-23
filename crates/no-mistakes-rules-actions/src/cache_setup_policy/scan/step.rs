@@ -131,7 +131,8 @@ fn key(
     location: &StepLocation<'_>,
 ) -> Option<RuleFinding> {
     let field = &["with", "key"];
-    if let Some(text) = value.and_then(Value::as_str).map(str::trim) {
+    let text = value.and_then(Value::as_str).map(str::trim);
+    if let Some(text) = text {
         if pattern.is_match(text) {
             return None;
         }
@@ -148,7 +149,10 @@ fn key(
     Some(location.finding(
         field,
         "cache-key-shape",
-        &format!("cache path `{path}` needs a key matching its configured keyPattern"),
+        &format!(
+            "cache path `{path}` needs a key matching its configured keyPattern `{pattern}`, found {}",
+            text.map_or_else(|| "no text key".to_owned(), |text| format!("`{text}`"))
+        ),
     ))
 }
 

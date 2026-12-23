@@ -28,9 +28,17 @@ pub(crate) struct Ref {
     pub(crate) value: String,
 }
 
+#[cfg(test)]
 pub(crate) fn references(config: &NoMistakesConfig) -> Vec<Ref> {
     let mut refs = Vec::new();
     collect::collect(config, &mut refs, false);
+    refs
+}
+
+/// Every reference with its path in the merged config.
+pub(crate) fn located_references(config: &NoMistakesConfig) -> Vec<Ref> {
+    let mut refs = Vec::new();
+    collect::collect(config, &mut refs, true);
     refs
 }
 

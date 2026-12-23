@@ -62,7 +62,7 @@ fn scan(
     if prepared.wants_sql_verdicts() {
         record_verdicts(root, opts, &inputs.embedded, catalog, prepared)?;
     }
-    let unanalyzable_message = prepared.sql_unanalyzable_message(
+    let unanalyzable_message = prepared.unrecoverable_sql_message(
         "executed SQL is not statically recoverable for explicit columns",
     );
     findings.extend(evaluate_unanalyzable_calls(

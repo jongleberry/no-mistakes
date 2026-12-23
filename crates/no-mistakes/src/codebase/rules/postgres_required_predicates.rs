@@ -39,7 +39,12 @@ pub(crate) fn check_with_files_sources_and_facts(
     super::run_included_postgres_rule(
         super::PreparedRuleContext::new(root, config, all_files, sources, facts),
         RULE_ID,
-        |rule| compile_options(&rule.try_rule_options()?),
+        |rule| {
+            let mut compiled = compile_options(&rule.try_rule_options()?)?;
+            let entries = super::config_diagnostic::config_entries(root, config, sources, rule);
+            compiled.policy = compiled.policy.with_config_entries(entries);
+            Ok(compiled)
+        },
         |compiled, rel| compiled.includes(rel),
         |root, compiled, files, sources, facts| {
             scan::scan(root, compiled, files, sources, Some(facts))

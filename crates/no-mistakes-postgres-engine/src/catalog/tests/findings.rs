@@ -117,12 +117,12 @@ fn allow_list_suppresses_matches_and_reports_stale_entries() {
         [
             "db/schema.json: table:events: checked",
             "db/schema.json: table:events: checked",
-            "db/schema.json: stale schema-catalog-test-rule allow entry: column:accounts.id",
+            "stale schema-catalog-test-rule allow entry: column:accounts.id; nothing needs it, so remove the entry",
         ]
     );
     assert_eq!(findings[2].target.as_deref(), Some("column:accounts.id"));
     assert_eq!(findings[2].line, 1);
-    assert_eq!(findings[2].file, "db/schema.json");
+    assert_eq!(findings[2].file, ".no-mistakes.yml");
 }
 
 #[test]

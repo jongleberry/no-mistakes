@@ -84,6 +84,14 @@ impl Application<'_> {
         expected
     }
 
+    pub(super) fn missing_test(&self, file: &Path) -> String {
+        let (problem, fix) = (messages::SOURCE_LOCATION, messages::SOURCE_LOCATION_FIX);
+        match self.package(file).and_then(|package| self.layout.suggested_test(file, package)) {
+            Some(test) => format!("{problem}{fix}, for example {}", relative_slash_path(self.root, &test)),
+            None => format!("{problem}{fix}, or exclude the file"),
+        }
+    }
+
     pub(super) fn check_subject(
         &self,
         file: &Path,

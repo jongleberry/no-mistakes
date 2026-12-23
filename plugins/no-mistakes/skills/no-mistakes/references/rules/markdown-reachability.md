@@ -92,7 +92,8 @@ to their effective project root.
 For a staged rollout, `baselineFile` may name a tracked JSON object mapping a
 path to `{ "state": "depth", "depth": N }` or
 `{ "state": "unreachable" }`. Entries must exactly match current violations;
-resolved, changed, malformed, and deleted entries fail as stale.
+resolved, changed, and deleted entries fail as stale. A stale finding is on the
+entry in the baseline file.
 
 ## Fix
 
@@ -103,7 +104,7 @@ Prefer removing baseline entries as documents are repaired.
 
 ## Suppression
 
-The rule reports file-level findings at line 1. Use `no-mistakes-disable-line`
+Except for stale baseline entries, the rule reports file-level findings at line 1. Use `no-mistakes-disable-line`
 on that line or a file directive to suppress them. A `no-mistakes-disable-next-line`
 directive on line 1 targets line 2. Prefer fixing the map so future
 discoverability regressions stay visible.

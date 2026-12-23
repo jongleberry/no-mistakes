@@ -11,8 +11,12 @@ use crate::config::v2::NoMistakesConfig;
 use std::path::Path;
 use std::sync::Arc;
 
+mod entries;
+pub(crate) use entries::{config_entries, config_file, loaded_config_file};
+
 const FALLBACK_FILE: &str = ".no-mistakes.yml";
 
+#[derive(Clone)]
 pub(crate) struct ConfigAnchor {
     file: String,
     locations: Option<Arc<ConfigLocations>>,

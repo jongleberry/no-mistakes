@@ -1,5 +1,6 @@
 use super::{finding, Policy};
 use no_mistakes_postgres_engine::prepared::fragments::PreparedSqlFragment;
+use no_mistakes_postgres_engine::rule_options::unrecoverable_sql;
 use no_mistakes_postgres_engine::EmbeddedSqlFileFacts;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
@@ -19,7 +20,7 @@ pub fn record<A>(
             push(finding(
                 rel,
                 call.line.max(1) as usize,
-                "executed SQL is not statically recoverable for shape policy",
+                &unrecoverable_sql("executed SQL is not statically recoverable for shape policy"),
                 opts.shapes.unanalyzable_target(),
             ));
         }
@@ -30,12 +31,17 @@ pub fn record<A>(
             && file.fragment_variants.get(index).is_none_or(Vec::is_empty)
             && opts.fail_standalone_unanalyzable
         {
-            push(finding(
-                rel,
-                fragment.line.max(1) as usize,
-                "builder SQL is not statically recoverable for shape policy",
-                opts.shapes.unanalyzable_target(),
-            ));
+            push(builder(rel, fragment, opts));
         }
     }
+}
+
+/// A builder fragment whose SQL text is unknown.
+pub fn builder<A>(rel: &str, fragment: &PreparedSqlFragment, opts: &Policy<A>) -> RuleFinding {
+    finding(
+        rel,
+        fragment.line.max(1) as usize,
+        &unrecoverable_sql("builder SQL is not statically recoverable for shape policy"),
+        opts.shapes.unanalyzable_target(),
+    )
 }

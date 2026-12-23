@@ -1,7 +1,8 @@
-use anyhow::{Context, Result};
+use crate::markdown_baseline::Baseline;
+use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 pub const RULE_ID: &str = "markdown-structure-budget";
@@ -38,7 +39,8 @@ pub fn evaluate(
     let max_chars = opts.max_chars.unwrap_or(DEFAULT_MAX_CHARS);
     let max_tables = opts.max_tables.unwrap_or(DEFAULT_MAX_TABLES);
     let max_mermaid = opts.max_mermaid.unwrap_or(DEFAULT_MAX_MERMAID);
-    let baseline = read_baseline(root, opts.baseline_file.as_deref(), files)?;
+    let baseline =
+        Baseline::<BaselineEntry>::read(RULE_ID, root, opts.baseline_file.as_deref(), files)?;
     let mut seen = BTreeSet::new();
     for path in targets {
         let Some(_scope_root) = super::markdown_scope::scope_root_for_path(scope_roots, path)
@@ -61,65 +63,33 @@ pub fn evaluate(
             );
         }
         let violates = oversized && (tables > max_tables || mermaid > max_mermaid);
-        match (violates, baseline.get(&baseline_key)) {
-            (false, Some(_)) => findings.push(stale(&file, "is no longer a structure-budget violation")),
+        match (violates, baseline.rows.get(&baseline_key)) {
+            (false, Some(_)) => findings.push(baseline.stale(
+                &baseline_key,
+                &file,
+                "the file is within the structure budget; remove the entry",
+            )),
             (false, None) => {},
             (true, Some(entry)) if *entry == current => {},
-            (true, Some(_)) => findings.push(stale(&file, "visual counts no longer match the baseline")),
+            (true, Some(_)) => findings.push(baseline.stale(
+                &baseline_key,
+                &file,
+                &format!("the file now has {tables} tables and {mermaid} Mermaid blocks; reduce them and remove the entry, or correct its counts"),
+            )),
             (true, None) => findings.push(RuleFinding { causes: Vec::new(),
     rule: RULE_ID.to_string(), file, line: 1, message: format!("oversized Markdown has {tables} tables (max {max_tables}) and {mermaid} Mermaid blocks (max {max_mermaid})"), import: None, target: None, uncovered_lines: Vec::new() }),
         }
     }
-    for file in baseline.keys() {
+    for file in baseline.rows.keys() {
         if !seen.contains(file) {
             let finding_file =
                 super::markdown_scope::baseline_finding_key(root, scope_roots, file, RULE_ID)?;
-            findings.push(stale(
+            findings.push(baseline.stale(
+                file,
                 &finding_file,
-                "references a deleted or excluded Markdown file",
+                "the file is deleted or excluded; remove the entry",
             ));
         }
     }
     Ok(findings)
-}
-
-fn read_baseline(
-    root: &Path,
-    path: Option<&Path>,
-    tracked_files: &[PathBuf],
-) -> Result<BTreeMap<String, BaselineEntry>> {
-    let Some(path) = path else {
-        return Ok(BTreeMap::new());
-    };
-    let baseline_path = no_mistakes_ts_facts::path_norm::normalize_path(
-        &no_mistakes_rule_kernel::paths::resolve(root, path),
-    );
-    let mut baseline_is_tracked = false;
-    for file in tracked_files {
-        if no_mistakes_ts_facts::path_norm::normalize_path(file) == baseline_path {
-            baseline_is_tracked = true;
-            break;
-        }
-    }
-    if !baseline_is_tracked {
-        anyhow::bail!(
-            "{RULE_ID} options.baselineFile must reference a tracked repository file: {}",
-            path.display()
-        )
-    }
-    let content = std::fs::read_to_string(&baseline_path)
-        .context(format!("read {RULE_ID} baseline {}", path.display()))?;
-    serde_json::from_str(&content).context("parse markdown-structure-budget baseline JSON")
-}
-fn stale(file: &str, message: &str) -> RuleFinding {
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.to_string(),
-        file: file.to_string(),
-        line: 1,
-        message: format!("stale baseline entry: {message}"),
-        import: None,
-        target: None,
-    }
 }

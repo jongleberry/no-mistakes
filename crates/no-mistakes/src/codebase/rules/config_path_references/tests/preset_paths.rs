@@ -14,7 +14,7 @@ fn no_mistakes_preset_reports_unmatched_dockerfile_globs() {
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert_eq!(
         findings[0].message,
-        ".no-mistakes.yml: config path `missing/**/Dockerfile` from `rules[1].options.dockerfileGlobs[0]` does not exist"
+        ".no-mistakes.yml: config path `missing/**/Dockerfile` from `rules[1].options.dockerfileGlobs[0]` does not exist; correct the path, or remove the entry if the file is gone for good"
     );
 }
 

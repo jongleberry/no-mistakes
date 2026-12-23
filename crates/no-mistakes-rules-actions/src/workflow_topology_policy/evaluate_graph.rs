@@ -1,7 +1,7 @@
 use super::evaluate::Index;
 use super::merge_availability::MergeAvailability;
 use super::LocatedFinding;
-use super::{job_finding, workflow_finding as finding, Options};
+use super::{entry_finding, job_finding, workflow_finding as finding, Options};
 use no_mistakes_workflow_topology::workflow_topology::model::WorkflowTopology;
 
 mod unlocked;
@@ -144,7 +144,11 @@ fn callers(
     }
     for path in opts.exact_caller_jobs.keys() {
         if !callable.contains(&path.as_str()) && availability.callable_known(path) {
-            findings.push(finding(path, format!("caller allowlist stale: {path}")));
+            findings.push(entry_finding(
+                "exactCallerJobs",
+                path,
+                format!("caller allowlist stale: {path}; it is not a reusable workflow, so remove its exactCallerJobs entry"),
+            ));
         }
     }
     for (path, expected) in &opts.exact_caller_jobs {

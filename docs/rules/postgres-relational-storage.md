@@ -158,10 +158,10 @@ regular expression `pattern` entries matched against `<table>.<column>`. An
 exception or `encodedIdNamePatterns` entry that matches nothing is reported as
 stale:
 
-`{catalog}: stale postgres-relational-storage <list> entry: <object-or-pattern>`
+`{config}: stale postgres-relational-storage <list> entry: <object-or-pattern>; nothing needs it, so remove the entry`
 
-The stale finding is on line 1 and its `target` is the object or pattern. A
-custom `message` does not replace it.
+The stale finding is on the line of the entry in the config file, and its
+`target` is the object or pattern. A custom `message` does not replace it.
 
 ## Counterexample
 

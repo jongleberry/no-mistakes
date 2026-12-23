@@ -122,10 +122,14 @@ fn print_violations_outputs_violations() {
         file: "app/components/Fetcher.tsx".to_string(),
         rule: "assert-no-fetch".to_string(),
         detail: Some("GET /api/users".to_string()),
+        fetch: Some(ReactSuppressionTarget {
+            file: "app/components/use-users.ts".to_string(),
+            line: 4,
+        }),
     }];
     assert_eq!(
         render_violations(&violations),
-        "app/components/Fetcher.tsx#Fetcher: assert-no-fetch GET /api/users\n"
+        format!("app/components/Fetcher.tsx#Fetcher: assert-no-fetch GET /api/users at app/components/use-users.ts:4; {NO_FETCH_FIX}\n")
     );
     print_violations(&violations);
 }
@@ -137,10 +141,11 @@ fn print_violations_no_detail() {
         file: "app/components/Fetcher.tsx".to_string(),
         rule: "assert-no-fetch".to_string(),
         detail: None,
+        fetch: None,
     }];
     assert_eq!(
         render_violations(&violations),
-        "app/components/Fetcher.tsx#Fetcher: assert-no-fetch\n"
+        format!("app/components/Fetcher.tsx#Fetcher: assert-no-fetch; {NO_FETCH_FIX}\n")
     );
     print_violations(&violations);
 }
@@ -152,6 +157,7 @@ fn violation_json_shape_remains_public_four_fields() {
         file: "app/components/Fetcher.tsx".to_string(),
         rule: "assert-no-fetch".to_string(),
         detail: None,
+        fetch: None,
     };
 
     assert_eq!(
@@ -240,6 +246,7 @@ app/Widget.tsx#Widget
         file: "app/Widget.tsx".into(),
         rule: "assert-no-fetch".into(),
         detail: None,
+        fetch: None,
     };
     assert_eq!(
         render_violations_md(std::slice::from_ref(&violation)),

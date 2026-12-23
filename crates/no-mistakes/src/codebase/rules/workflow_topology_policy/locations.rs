@@ -1,5 +1,6 @@
 use crate::codebase::ts_source::SourceStore;
 use crate::config::source_locations::ConfigLocations;
+use no_mistakes_rule_kernel::config_entries::{ConfigEntries, Entry};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -14,12 +15,17 @@ impl Locations {
         &mut self,
         root: &Path,
         sources: &SourceStore,
+        entries: &ConfigEntries,
         findings: Vec<no_mistakes_rules_actions::workflow_topology_policy::LocatedFinding>,
     ) -> Vec<RuleFinding> {
         findings
             .into_iter()
             .map(|located| {
                 let mut finding = located.finding;
+                if let Some((option, key)) = located.config_entry {
+                    (finding.file, finding.line) = entries.location(option, Entry::Key(&key));
+                    return finding;
+                }
                 let file = &finding.file;
                 let document = self.by_file.entry(file.to_owned()).or_insert_with(|| {
                     let path = crate::config::resolve(root, Path::new(file));

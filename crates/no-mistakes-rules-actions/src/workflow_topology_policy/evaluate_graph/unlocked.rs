@@ -1,4 +1,12 @@
 use super::{finding, LocatedFinding, MergeAvailability, Options, WorkflowTopology};
+use crate::workflow_topology_policy::entry_finding;
+
+const OPTION: &str = "unlockedWorkflowReasons";
+
+fn stale(path: &str, why: &str) -> LocatedFinding {
+    let message = format!("unlocked reason stale: {path}; {why}, so remove its {OPTION} entry");
+    entry_finding(OPTION, path, message)
+}
 
 pub(super) fn unlocked(
     topology: &WorkflowTopology,
@@ -38,15 +46,19 @@ pub(super) fn unlocked(
             ));
         }
         if !has_unlocked_job && lock_coverage_known && reason.is_some() {
-            findings.push(finding(
+            findings.push(stale(
                 &workflow.path,
-                format!("unlocked reason stale: {}", workflow.path),
+                "every job is covered by a concurrency group",
             ));
         }
         if reason.is_some_and(|value| value.trim().is_empty()) {
-            findings.push(finding(
+            findings.push(entry_finding(
+                OPTION,
                 &workflow.path,
-                format!("unlocked reason empty: {}", workflow.path),
+                format!(
+                    "unlocked reason empty: {}; write why the workflow needs no lock",
+                    workflow.path
+                ),
             ));
         }
     }
@@ -56,7 +68,7 @@ pub(super) fn unlocked(
             .iter()
             .any(|workflow| workflow.path == *path)
         {
-            findings.push(finding(path, format!("unlocked reason stale: {path}")));
+            findings.push(stale(path, "no such workflow"));
         }
     }
     findings

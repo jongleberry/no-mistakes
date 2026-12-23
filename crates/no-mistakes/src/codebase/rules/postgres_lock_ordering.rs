@@ -50,10 +50,19 @@ pub(super) fn ordering_input(
     rule: &str,
     directive: &str,
 ) -> Result<(std::sync::Arc<str>, Vec<bool>), Box<RuleFinding>> {
-    use no_mistakes_rule_kernel::source_access::{read_language_source, unanalyzable_source};
+    use no_mistakes_rule_kernel::source_access::{
+        input_failure, read_language_source, unanalyzable_source,
+    };
     let gap = |reason| Box::new(unanalyzable_source(root, &file.path, rule, reason));
-    let source = read_language_source(sources, &file.path)
-        .ok_or_else(|| gap("executor source unavailable"))?;
+    let source = read_language_source(sources, &file.path).ok_or_else(|| {
+        Box::new(input_failure(
+            root,
+            &file.path,
+            rule,
+            "executor source unavailable",
+            "restore read access",
+        ))
+    })?;
     let syntax = prepared
         .ts
         .get(&file.path)

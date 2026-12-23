@@ -4,6 +4,7 @@ pub mod allow_shrink;
 pub mod baseline;
 pub mod check_ratchet;
 pub mod config;
+pub mod config_entries;
 pub mod diagnostics;
 pub mod disable_comments;
 pub mod file_diagnostics;

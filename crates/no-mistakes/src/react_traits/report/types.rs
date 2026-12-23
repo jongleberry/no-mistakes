@@ -50,6 +50,9 @@ pub struct Violation {
     pub file: String,
     pub rule: String,
     pub detail: Option<String>,
+    /// The first fetch, for the text report. The JSON shape does not have it.
+    #[serde(skip)]
+    pub fetch: Option<ReactSuppressionTarget>,
 }
 
 #[derive(Debug, Clone)]

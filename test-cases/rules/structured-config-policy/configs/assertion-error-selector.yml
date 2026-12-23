@@ -1,0 +1,114 @@
+version: 2
+rules:
+  - rule: structured-config-policy
+    name: boolean
+    scope: repository
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            - {kind: boolean}
+  - rule: structured-config-policy
+    name: record-of-boolean
+    scope: repository
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            - {kind: record-of-boolean}
+  - rule: structured-config-policy
+    name: positive-number
+    scope: repository
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            - {kind: positive-number}
+  - rule: structured-config-policy
+    name: string-array
+    scope: repository
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            - {kind: string-array}
+  - rule: structured-config-policy
+    name: string-prefix
+    scope: repository
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            - {kind: string-prefix}
+  - rule: structured-config-policy
+    name: string-glob
+    scope: repository
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            - {kind: string-glob}
+  - rule: structured-config-policy
+    name: not-single-file
+    scope: repository
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            - {kind: not-single-file}
+  - rule: structured-config-policy
+    name: equals
+    scope: repository
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            - {kind: equals}
+  - rule: structured-config-policy
+    name: equals-file
+    scope: repository
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            - {kind: equals-file}
+  - rule: structured-config-policy
+    name: object-shape
+    scope: repository
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            - {kind: object-shape}
+  - rule: structured-config-policy
+    name: empty-key
+    scope: repository
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            - {key: "", kind: boolean}
+  - rule: structured-config-policy
+    name: null-key-path
+    scope: repository
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            - {keyPath: null, kind: boolean}
+  - rule: structured-config-policy
+    name: from-key-only
+    scope: repository
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            - {kind: equals-file, file: source.yml, fromKey: enabled}
+  - rule: structured-config-policy
+    name: from-key-path-only
+    scope: repository
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            - {kind: equals-file, file: source.yml, fromKeyPath: [enabled]}

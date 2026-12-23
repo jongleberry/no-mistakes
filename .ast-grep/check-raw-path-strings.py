@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Gate the ast-grep rules that have a shrink-only `<path> <count>` baseline.
 
+It checks more than raw path strings: older branches and hooks call this name.
+
 ast-grep scan runs with these rules turned off so their known violations do not
 fail raw scans. For each rule in `GUARDS` this script enforces:
 - current violation counts per file equal the rule's baseline
@@ -179,7 +181,7 @@ def check(guard: Guard, base: str | None) -> None:
         details = "\n".join(added_or_higher + stale_or_lower)
         fail(
             f"{guard.baseline} disagrees with the current scan. For a `+` entry, {guard.fix}. "
-            "For a `-` entry, run `python3 .ast-grep/check-count-baselines.py "
+            "For a `-` entry, run `python3 .ast-grep/check-raw-path-strings.py "
             f"--update-baseline`:\n{details}"
         )
 

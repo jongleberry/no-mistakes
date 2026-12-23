@@ -64,7 +64,7 @@ test("AST analysis gates violation counts with BASE_SHA shrink check when availa
     step.run,
   ].join("\n");
 
-  const baselineCheck = ".ast-grep/check-count-baselines.py";
+  const baselineCheck = ".ast-grep/check-raw-path-strings.py";
   for (const [envBase, expected] of [
     ["", baselineCheck],
     ["0".repeat(40), baselineCheck],
@@ -80,7 +80,7 @@ test("AST analysis gates violation counts with BASE_SHA shrink check when availa
 });
 
 test("count baseline checker rejects a broken scan with no rows and stderr", () => {
-  const script = path.join(import.meta.dirname, "../../.ast-grep/check-count-baselines.py");
+  const script = path.join(import.meta.dirname, "../../.ast-grep/check-raw-path-strings.py");
   const harness = `
 import contextlib
 import importlib.util
@@ -88,7 +88,7 @@ import io
 import subprocess
 import sys
 
-spec = importlib.util.spec_from_file_location("check_count_baselines", sys.argv[1])
+spec = importlib.util.spec_from_file_location("check_raw_path_strings", sys.argv[1])
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 

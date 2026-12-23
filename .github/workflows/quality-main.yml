@@ -330,5 +330,5 @@ jobs:
         timeout-minutes: 5
         run: |
           python3 .ast-grep/check-inline-fixture-writes.py --require-empty-baseline
-          python3 .ast-grep/check-count-baselines.py
+          python3 .ast-grep/check-raw-path-strings.py
           node .github/scripts/test-correspondence-baseline.mts

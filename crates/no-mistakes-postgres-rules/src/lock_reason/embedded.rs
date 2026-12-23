@@ -15,16 +15,27 @@ pub(super) struct EmbeddedCtx<'a, 'source> {
     pub(super) out: &'a mut FileOutcome,
 }
 
+/// What was read from one TypeScript file.
+pub struct FileFacts<'a> {
+    pub embedded: &'a EmbeddedSqlFileFacts,
+    pub statements: &'a [SqlStatementFileFacts],
+    /// Spans of the calls whose helper is judged where its SQL is written.
+    pub followed: Option<&'a FxHashSet<(u32, u32)>>,
+}
+
 pub fn collect(
     options: &Policy,
     rel: &str,
-    embedded: &EmbeddedSqlFileFacts,
-    mut statements: &[SqlStatementFileFacts],
+    facts: FileFacts<'_>,
     ts_comments: &mut TsComments<'_>,
     out: &mut FileOutcome,
-    followed: Option<&FxHashSet<(u32, u32)>>,
     mut record_gap: impl FnMut((u32, u32), &EmbeddedSqlCall),
 ) {
+    let FileFacts {
+        embedded,
+        mut statements,
+        followed,
+    } = facts;
     push_undeclared_executors(
         rel,
         &embedded.undeclared_executor_types,

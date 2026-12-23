@@ -3110,8 +3110,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "sql/001_reported.sql",
+          "line": 11,
+          "message": "sql/001_reported.sql:11: a subscript calls the volatile random, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, a) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 14,
+          "message": "sql/001_reported.sql:14: a subscript calls the volatile random, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, a) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 17,
+          "message": "sql/001_reported.sql:17: a subscript calls the volatile random, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, a) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
           "line": 2,
           "message": "sql/001_reported.sql:2: a subscript calls the volatile random, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, a) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 20,
+          "message": "sql/001_reported.sql:20: a subscript calls the volatile random, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, a) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 23,
+          "message": "sql/001_reported.sql:23: a subscript calls the volatile random, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO t (id, a) VALUES (1, ARRAY[1, 0])",
           "target": "insert"
@@ -3155,8 +3195,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "sql/001_reported.sql",
+          "line": 11,
+          "message": "sql/001_reported.sql:11: a subscript calls the volatile random, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, a) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 14,
+          "message": "sql/001_reported.sql:14: a subscript calls the volatile random, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, a) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 17,
+          "message": "sql/001_reported.sql:17: a subscript calls the volatile random, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, a) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
           "line": 2,
           "message": "sql/001_reported.sql:2: a subscript calls the volatile random, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, a) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 20,
+          "message": "sql/001_reported.sql:20: a subscript calls the volatile random, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, a) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 23,
+          "message": "sql/001_reported.sql:23: a subscript calls the volatile random, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO t (id, a) VALUES (1, ARRAY[1, 0])",
           "target": "insert"
@@ -3200,8 +3280,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "sql/001_reported.sql",
+          "line": 11,
+          "message": "sql/001_reported.sql:11: a subscript calls the volatile random, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, a) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 14,
+          "message": "sql/001_reported.sql:14: a subscript calls the volatile random, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, a) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 17,
+          "message": "sql/001_reported.sql:17: a subscript calls the volatile random, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, a) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
           "line": 2,
           "message": "sql/001_reported.sql:2: a subscript calls the volatile random, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, a) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 20,
+          "message": "sql/001_reported.sql:20: a subscript calls the volatile random, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, a) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 23,
+          "message": "sql/001_reported.sql:23: a subscript calls the volatile random, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO t (id, a) VALUES (1, ARRAY[1, 0])",
           "target": "insert"

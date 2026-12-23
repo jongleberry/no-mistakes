@@ -314,8 +314,8 @@ For `col subscript ...` findings, address the element with a constant, an
 column the update leaves alone, or assign the whole column. The finding names
 what can change. Stable subscripts may combine those with `+ - * / %`, casts to
 integer types, `COALESCE`, `GREATEST` and `LEAST`; any other expression is
-reported. A volatile call in a subscript is reported when `checkConvergence` or
-`checkVolatility` is on. Qualify a conflict column with the alias or table name
+reported. A volatile call in a subscript, outside a subquery, is reported when
+`checkConvergence` or `checkVolatility` is on. Qualify a conflict column with the alias or table name
 (`values[foo.id]`). In SQL text that sets `#variable_conflict use_variable`, no
 name is proven, because a variable may win over it.
 

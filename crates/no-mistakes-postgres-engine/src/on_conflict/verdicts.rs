@@ -131,12 +131,7 @@ fn judge_insert(
             true,
             false,
         ),
-        "volatility" => convergence::judge(
-            conflict,
-            &stable_columns::of(insert, conflict, insert_path, catalog),
-            false,
-            true,
-        ),
+        "volatility" => convergence::judge(conflict, &[], false, true),
         "generated-arbiter" => {
             if !known_table(insert, insert_path, catalog, false) {
                 return SqlBranchJudgment::abstain("unknown-schema-table");

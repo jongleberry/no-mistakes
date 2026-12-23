@@ -51,7 +51,13 @@ pub(super) fn from_insert_prepared(
         .iter()
         .map(super::value::column_name)
         .collect();
-    let names = super::value::conflict_assignment::TargetNames::of(insert, sources.variables_win());
+    // Only a `DO UPDATE` reads these names, so only it pays for the file search.
+    let variables_win = matches!(
+        &insert.on,
+        Some(OnInsert::OnConflict(conflict))
+            if matches!(conflict.action, OnConflictAction::DoUpdate(_))
+    ) && sources.variables_win();
+    let names = super::value::conflict_assignment::TargetNames::of(insert, variables_win);
     let assignments = insert_assignments(
         sources,
         insert,

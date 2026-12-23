@@ -1,9 +1,14 @@
 //! What one subscript expression reads that may differ on a replay. A form that
 //! is not listed here is unproven.
-use super::super::super::{from_expr_at, function_arg_exprs, PlaceholderPositions};
+use super::super::super::{
+    from_expr_at, function_arg_exprs, is_volatile_name, PlaceholderPositions,
+};
 use super::TargetNames;
+use crate::idents::{ident_key, visit_child_exprs};
 use crate::statement_facts::{SqlSubscriptRead, SqlValueForm};
-use sqlparser::ast::{AccessExpr, BinaryOperator, DataType, Expr, Subscript, UnaryOperator};
+use sqlparser::ast::{
+    AccessExpr, BinaryOperator, DataType, Expr, ObjectNamePart, Subscript, UnaryOperator,
+};
 
 pub(super) fn of(
     expr: &Expr,
@@ -74,12 +79,47 @@ fn leaf(
         }
         _ => {}
     }
-    found.push(match form {
+    let read = match form {
         SqlValueForm::Literal | SqlValueForm::Null => return,
         SqlValueForm::Volatile { name } => SqlSubscriptRead::Volatile { name },
         SqlValueForm::Placeholder => SqlSubscriptRead::Bind,
-        _ => unproven(expr),
-    });
+        _ => {
+            // The volatility check reads calls, so find the ones inside first.
+            volatile_within(expr, positions, found);
+            unproven(expr)
+        }
+    };
+    found.push(read);
+}
+
+/// Every volatile call in a form this reader cannot prove, outside subqueries.
+fn volatile_within(
+    expr: &Expr,
+    positions: PlaceholderPositions<'_>,
+    found: &mut Vec<SqlSubscriptRead>,
+) {
+    let name = match from_expr_at(expr, positions) {
+        SqlValueForm::Volatile { name } => Some(name),
+        _ => catalog_volatile(expr),
+    };
+    match name {
+        Some(name) => found.push(SqlSubscriptRead::Volatile { name }),
+        None => visit_child_exprs(expr, &mut |child| volatile_within(child, positions, found)),
+    }
+}
+
+/// `pg_catalog.random()` is the built-in under its qualified name.
+fn catalog_volatile(expr: &Expr) -> Option<String> {
+    let Expr::Function(function) = expr else {
+        return None;
+    };
+    let [ObjectNamePart::Identifier(schema), ObjectNamePart::Identifier(name)] =
+        function.name.0.as_slice()
+    else {
+        return None;
+    };
+    let name = ident_key(name);
+    (ident_key(schema) == "pg_catalog" && is_volatile_name(&name)).then_some(name)
 }
 
 /// `EXCLUDED.a[1]`, `t.a[1]` and `a[1]`: an element is as stable as the column it

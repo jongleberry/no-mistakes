@@ -24,7 +24,8 @@ pub(super) enum Val {
     Num(u64),
     Null,
     Undef,
-    /// A scalar the call site passed whose value is not known (never SQL).
+    /// A scalar the call site passed whose value is not known. Under
+    /// `Machine::strict` it may be SQL.
     Unknown,
     /// A name the helper does not bind: it could be anything, so it can be
     /// tested but never bound, spliced or appended.

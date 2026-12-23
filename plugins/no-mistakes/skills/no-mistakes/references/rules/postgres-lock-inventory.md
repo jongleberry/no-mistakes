@@ -163,18 +163,25 @@ await query(
 );
 ```
 
-The call resolves when every fragment is a literal template, or a `const` built
-from them in the same function. It stays "executor SQL could not be resolved" when:
+The call resolves when every fragment is a literal template. A `const` built from
+them in the same function also works in an array or object, or when the call is
+made inside a helper. It stays "executor SQL could not be resolved" when:
 
+- a `const` fragment is passed on its own at the executor's own call: write the
+  template there, or pass it in an object;
 - a fragment is a parameter, a call result, or a `const` that is changed under a
   condition, used in a loop, or declared in an outer function or the module:
   write the template at the call;
 - the object is a variable or has a spread at the executor's own call: list the properties;
 - the helper takes a rest element, a nested or array pattern, or a computed key:
   destructure one level, or take plain parameters;
-- the helper appends to the fragment it was given, or returns it: append the
-  fragment to a new `sql` template instead;
-- the helper is called through a namespace or a variable: import it by name.
+- the helper appends to or returns a fragment given in an array or object, or one
+  of several fragments: append the fragment to a new `sql` template instead (a
+  helper may still append to and return the only `SQLStatement` passed on its own);
+- the helper is called through a namespace or a variable: import it by name;
+- the query needs such a helper, and a `trustedSqlTags` tag other than
+  `sql-template-strings` interpolates a value that is not known, which may be a
+  fragment: keep the baseline entry.
 
 ## Options and defaults
 

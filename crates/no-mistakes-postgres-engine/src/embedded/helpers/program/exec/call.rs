@@ -76,8 +76,9 @@ fn lent(values: &[Val], path: &Path) -> Option<Vec<SiteArg>> {
 }
 
 impl Machine<'_> {
-    /// Calls helper `name`. As a statement, a callee with no program that is
-    /// handed no builder is ignored: it cannot have changed any SQL.
+    /// Calls helper `name`. As a statement, a callee that is handed no builder
+    /// is ignored when it has no program, or has one that destructures a
+    /// parameter and cannot run: it cannot have changed any SQL.
     pub(super) fn call(
         &mut self,
         name: &str,
@@ -100,12 +101,12 @@ impl Machine<'_> {
                 .iter()
                 .map(|value| site_arg(value, &path))
                 .collect::<Option<Vec<_>>>()?;
-            let mut callee = self.callees.call(name, &site);
+            let mut callee = self.callees.call(name, &site, self.strict);
             // A helper that reads a builder's text cannot run on one it was
             // handed to append to.
             if !matches!(callee, Callee::Done(_)) && site.contains(&SiteArg::Builder) {
                 if let Some(site) = lent(&values, &path) {
-                    if let Callee::Done(outcomes) = self.callees.call(name, &site) {
+                    if let Callee::Done(outcomes) = self.callees.call(name, &site, self.strict) {
                         callee = Callee::Done(outcomes);
                     }
                 }

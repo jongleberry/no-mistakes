@@ -3,7 +3,7 @@
 //! A call site's arguments are known only to its own module; a helper may in
 //! turn call helpers imported into *its* module. Each nested call resolves
 //! through that module's own import bindings, bounded by [`MAX_CALL_DEPTH`]
-//! and a cycle check, and memoized per `(root, module, helper, arguments)`.
+//! and a cycle check, and memoized per `(root, module, helper, arguments, strict)`.
 
 use super::locate::{Located, Locator};
 use super::CheckFileFacts;
@@ -29,8 +29,8 @@ pub(super) struct Filled {
     pub(super) replaces_base: bool,
 }
 
-/// Profile index, executor module, helper module, helper, arguments.
-type Key = (usize, PathBuf, PathBuf, String, Vec<SiteArg>);
+/// Profile index, executor module, helper module, helper, arguments, strict.
+type Key = (usize, PathBuf, PathBuf, String, Vec<SiteArg>, bool);
 
 /// State shared by every frame of one site's execution.
 pub(super) struct Shared<'a, R> {
@@ -39,6 +39,10 @@ pub(super) struct Shared<'a, R> {
     cache: FxHashMap<Key, (Option<Vec<Outcome>>, FailedSqlSources)>,
     pub(super) failures: FailedSqlSources,
     pub(super) record_poison: super::constants::RecordPoison,
+    /// Whether helpers run strictly (see [`run_helper_program`]).
+    ///
+    /// [`run_helper_program`]: crate::codebase::postgres::run_helper_program
+    pub(super) strict: bool,
 }
 
 impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
@@ -49,6 +53,7 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
             cache: FxHashMap::default(),
             failures: FailedSqlSources::default(),
             record_poison: Default::default(),
+            strict: true,
         }
     }
 
@@ -163,8 +168,9 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
                 replaces_base: false,
             });
         }
+        let strict = self.strict;
         let mut frame = Frame::new(self, profile, options, from);
-        let outcomes = match frame.call(&site.local, &site.args) {
+        let outcomes = match frame.call(&site.local, &site.args, strict) {
             Callee::Done(outcomes) => outcomes,
             Callee::Unresolved | Callee::Failed => return None,
         };

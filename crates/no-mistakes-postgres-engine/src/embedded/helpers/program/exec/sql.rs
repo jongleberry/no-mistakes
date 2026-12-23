@@ -116,7 +116,12 @@ impl Machine<'_> {
                 parts.push(match value {
                     Val::Sql(_) if !parameterizes_all => self.fragment(value, &path, *mark)?,
                     Val::Free if !parameterizes_all => return None,
-                    Val::Unknown if !parameterizes_all && self.strict => return None,
+                    // An array or object may hold a fragment for the tag to splice.
+                    Val::Unknown | Val::Arr(_) | Val::Obj(_)
+                        if !parameterizes_all && self.strict =>
+                    {
+                        return None
+                    }
                     _ => self.bind(*mark, parameterizes_all),
                 });
             }

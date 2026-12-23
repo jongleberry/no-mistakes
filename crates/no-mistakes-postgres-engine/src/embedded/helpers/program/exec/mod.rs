@@ -50,16 +50,19 @@ pub struct Outcome {
 
 /// Result of asking for a helper by name.
 pub enum Callee {
-    /// No program of that name: it may still be an ignorable non-SQL function.
+    /// No program of that name, or one that destructures a parameter and could
+    /// not be run: it may still be an ignorable non-SQL function.
     Unresolved,
-    /// A program exists but could not be run for these arguments.
+    /// A program that destructures nothing could not be run for these
+    /// arguments, or the call is recursive or too deep to follow.
     Failed,
     Done(Vec<Outcome>),
 }
 
 /// Looks helpers up in the module being executed (and beyond, for imports).
 pub trait Callees {
-    fn call(&mut self, name: &str, args: &[SiteArg]) -> Callee;
+    /// `strict` is the caller's (see [`run`]).
+    fn call(&mut self, name: &str, args: &[SiteArg], strict: bool) -> Callee;
 }
 
 pub(super) struct Machine<'a> {
@@ -67,26 +70,34 @@ pub(super) struct Machine<'a> {
     pub(super) callees: &'a mut dyn Callees,
     pub(super) params: Vec<String>,
     pub(super) joins: &'a crate::fx::FxHashMap<(u32, u32), String>,
-    /// The helper destructures a parameter or was given a fragment, so a value
-    /// that is not known may be SQL whatever its declaration says.
+    /// A value that is not known may be SQL whatever its declaration says.
     pub(super) strict: bool,
 }
 
 /// Every alternative outcome of `program` called with `args`, or `None`.
 /// `stamp` is the module recorded as the origin of the program's own text
 /// (`None` when it is the executor's own module).
+///
+/// A `strict` run fails instead of reading an unknown value as a scalar, and so
+/// does every helper it calls. Destructured parameters and fragment arguments
+/// need one: a run that is not strict fails on them, so that a call which holds
+/// them never rests on a value some other helper only assumed to be a scalar.
 pub fn run<'a>(
     program: &'a Program,
     args: &[SiteArg],
     stamp: Option<&FsPath>,
     callees: &'a mut dyn Callees,
+    strict: bool,
 ) -> Option<Vec<Outcome>> {
+    if !strict && (program.destructures() || args.iter().any(SiteArg::holds_fragment)) {
+        return None;
+    }
     let mut machine = Machine {
         stamp,
         callees,
         params: bind::names(program),
         joins: &program.joins,
-        strict: program.destructures() || args.iter().any(SiteArg::holds_fragment),
+        strict,
     };
     let (path, builders) = machine.bind_arguments(program, args)?;
     let paths = machine.block(&program.body, vec![path])?;
@@ -95,7 +106,7 @@ pub fn run<'a>(
         let scalar = !matches!(path.returned, None | Some(Val::Undef));
         let outcome = machine.outcome(path, &builders)?;
         // `Void` reads as `undefined`, which would decide a test on a scalar.
-        if machine.strict && scalar && outcome.ret == Ret::Void {
+        if strict && scalar && outcome.ret == Ret::Void {
             return None;
         }
         if !outcomes.contains(&outcome) {

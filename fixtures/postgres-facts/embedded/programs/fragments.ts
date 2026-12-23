@@ -56,3 +56,20 @@ export function spreadFirst(options) {
 export function spreadLast(options) {
   return whole({ tail: sql` LIMIT 1`, ...options });
 }
+function isOpen(status: string) {
+  const open = "open";
+  return status === open;
+}
+export function forwardsScalar({ status }: { status: string }) {
+  const statement = sql`SELECT 1`;
+  if (isOpen(status)) statement.append(sql` FOR UPDATE`);
+  return statement;
+}
+export function assumesScalar(status: string) {
+  const statement = sql`SELECT 1`;
+  if (isOpen(status)) statement.append(sql` FOR UPDATE`);
+  return statement;
+}
+export function assumesAndLends(status: string) {
+  return sql`${assumesScalar(status)}`.append(whole({ id: status, tail: sql` LIMIT 1` }));
+}

@@ -1,7 +1,7 @@
 //! Fragments a caller lends, and parameters that destructure them.
 
 use super::names;
-use crate::embedded::helpers::program::tests::{exec, fails, lit, load, object, one};
+use crate::embedded::helpers::program::tests::{exec, exec_as, fails, lit, load, object, one};
 use crate::embedded::helpers::{FragmentArg, SiteArg};
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 
@@ -100,4 +100,19 @@ fn a_fragment_beside_unknown_properties_is_known_when_written_last() {
 fn a_scalar_result_is_not_read_as_undefined() {
     let p = load("fragments.ts");
     fails(&p, "scalar", &[object(&[("status", SiteArg::Scalar)])]);
+}
+
+/// `isOpen` takes a plain parameter, so only its caller knows that the run is
+/// strict.
+#[test]
+fn a_helper_runs_as_strictly_as_its_caller() {
+    let p = load("fragments.ts");
+    let status = object(&[("status", SiteArg::Scalar)]);
+    fails(&p, "forwardsScalar", &[status]);
+    let unknown = [SiteArg::Scalar];
+    assert_eq!(exec_as(&p, "assumesScalar", &unknown, true), None);
+    let assumed = exec_as(&p, "assumesScalar", &unknown, false);
+    assert_eq!(assumed, Some(vec!["sql:SELECT 1".to_string()]));
+    // One helper assumes a scalar, and the other needs a strict run.
+    fails(&p, "assumesAndLends", &unknown);
 }

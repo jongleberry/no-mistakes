@@ -141,6 +141,7 @@ impl crate::embedded::helpers::program::exec::Callees for SameFile<'_> {
         &mut self,
         name: &str,
         args: &[crate::embedded::helpers::SiteArg],
+        strict: bool,
     ) -> crate::embedded::helpers::program::exec::Callee {
         use crate::embedded::helpers::program::exec::{run, Callee, MAX_CALL_DEPTH};
         if self.depth >= MAX_CALL_DEPTH {
@@ -150,7 +151,7 @@ impl crate::embedded::helpers::program::exec::Callees for SameFile<'_> {
             return Callee::Unresolved;
         };
         self.depth += 1;
-        let outcomes = run(&program, args, None, self);
+        let outcomes = run(&program, args, None, self, strict);
         self.depth -= 1;
         outcomes.map_or_else(|| program.failure(), Callee::Done)
     }

@@ -14,7 +14,21 @@ export function appended({ filter }: { filter: SQLStatement }) {
   return sql`SELECT id FROM members WHERE `.append(filter);
 }
 
-interface Options {
+export function positional(filter: SQLStatement) {
+  const statement = sql`SELECT id FROM members`;
+  return sql`${statement} WHERE ${filter}`;
+}
+
+export function listed(filters: SQLStatement[]) {
+  const statement = sql`SELECT id FROM members`;
+  return sql`${statement} WHERE ${filters}`;
+}
+
+export function open({ filter }: { filter: SQLStatement }) {
+  return sql``.append(filter);
+}
+
+export interface Options {
   ownerId: string;
   filter: SQLStatement;
 }
@@ -29,4 +43,15 @@ function whole(args: Options) {
 }
 export function spread(options: Options) {
   return whole({ ...options, filter: sql`active FOR UPDATE` });
+}
+
+// The result is a boolean, which must not read as `undefined`.
+export function isActive(status: string) {
+  const active = "active";
+  return status === active;
+}
+export function gated({ status }: { status: string }) {
+  const statement = sql`SELECT id FROM members`;
+  if (isActive(status)) statement.append(sql` FOR UPDATE`);
+  return statement;
 }

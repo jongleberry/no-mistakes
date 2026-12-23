@@ -38,7 +38,7 @@ impl<'s, 'a, 'o, R> Frame<'s, 'a, 'o, R> {
 }
 
 impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> {
-    fn call(&mut self, name: &str, args: &[SiteArg]) -> Callee {
+    fn call(&mut self, name: &str, args: &[SiteArg], strict: bool) -> Callee {
         if self.depth >= MAX_CALL_DEPTH {
             return Callee::Failed;
         }
@@ -58,6 +58,7 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
             origin.clone(),
             local.clone(),
             args.to_vec(),
+            strict,
         );
         let program = helper_program(self.shared, self.options, &origin, &local);
         if let Some((outcomes, failures)) = self.shared.cache.get(&key) {
@@ -84,7 +85,7 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
             stack,
         };
         let stamp = (origin != self.root).then_some(origin.as_path());
-        let outcomes = run_helper_program(&program, args, stamp, &mut child);
+        let outcomes = run_helper_program(&program, args, stamp, &mut child, strict);
         self.shared
             .cache
             .insert(key, (outcomes.clone(), self.shared.failures.clone()));

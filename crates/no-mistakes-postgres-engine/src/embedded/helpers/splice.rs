@@ -1,3 +1,4 @@
+mod assumed;
 mod fill;
 mod replaced;
 use super::unpublish::{unpublish, unpublish_origins};
@@ -6,6 +7,7 @@ use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 use crate::embedded::walk::resolve::rewrite_origins;
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlVariant};
 use crate::fx::FxHashMap;
+pub use assumed::assumes_a_value;
 use fill::fill_all;
 pub use replaced::Replaced;
 

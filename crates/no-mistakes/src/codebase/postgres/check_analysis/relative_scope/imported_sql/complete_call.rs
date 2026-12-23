@@ -2,13 +2,40 @@
 
 use super::program::Shared;
 use crate::codebase::postgres::{
-    splice_imported_sql_grouped, EmbeddedSqlCall, EmbeddedSqlOptions, PendingImportedSql,
-    MAX_EMBEDDED_SQL_VARIANTS, MAX_FROZEN_OBJECT_SQL_VARIANTS,
+    assumes_a_value, splice_imported_sql_grouped, EmbeddedSqlCall, EmbeddedSqlOptions,
+    PendingImportedSql, MAX_EMBEDDED_SQL_VARIANTS, MAX_FROZEN_OBJECT_SQL_VARIANTS,
 };
 use crate::fx::FxHashMap;
 use std::path::{Path, PathBuf};
 
+/// Completes the call without assuming anything about a value that is not known.
+///
+/// When that fails, such values are read as scalars, but then no helper may
+/// destructure a parameter or be given a fragment. A call that needs both stays
+/// unresolved: one part of it would hide what the other could not read.
 pub(super) fn complete_call(
+    shared: &mut Shared<'_, impl FnMut(&str, &Path) -> Option<PathBuf>>,
+    path: &Path,
+    profile: usize,
+    options: &EmbeddedSqlOptions,
+    pending: &PendingImportedSql,
+) -> Option<(EmbeddedSqlCall, Vec<u32>)> {
+    shared.strict = true;
+    let proven = fill_holes(shared, path, profile, options, pending)
+        .filter(|(call, _)| !assumes_a_value(call));
+    if proven.is_some() {
+        return proven;
+    }
+    let failures = std::mem::take(&mut shared.failures);
+    shared.strict = false;
+    let call = fill_holes(shared, path, profile, options, pending);
+    if call.is_none() {
+        shared.failures.extend(failures);
+    }
+    call
+}
+
+fn fill_holes(
     shared: &mut Shared<'_, impl FnMut(&str, &Path) -> Option<PathBuf>>,
     path: &Path,
     profile: usize,

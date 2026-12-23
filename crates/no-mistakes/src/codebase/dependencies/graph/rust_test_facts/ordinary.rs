@@ -154,6 +154,11 @@ impl ExternalPaths {
         self.projection
     }
 
+    /// Whether the file's paths come from its syntax tree.
+    pub(crate) fn is_parsed(&self) -> bool {
+        self.projection.is_some()
+    }
+
     fn parsed(&self) -> Option<&syntax::Parsed> {
         self.projection.as_ref().map(|projection| &projection.0)
     }
@@ -163,4 +168,4 @@ mod names;
 mod resolve;
 mod targets;
 pub(crate) use resolve::resolve_names;
-pub(crate) use targets::target_files;
+pub(crate) use targets::{borrowed_files, target_files};

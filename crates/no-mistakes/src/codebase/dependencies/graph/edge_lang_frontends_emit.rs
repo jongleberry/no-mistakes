@@ -21,7 +21,7 @@ fn emit_lang_edges(
         }
     }
     let mut references = ReferenceEmitter {
-        targets: ReferenceTargets::new(facts, interner),
+        targets: ReferenceTargets::new(facts, interner, ref_kind),
         visible: vec![usize::MAX; facts.files.len()],
         emitted: vec![usize::MAX; facts.files.len()],
         kind: ref_kind,

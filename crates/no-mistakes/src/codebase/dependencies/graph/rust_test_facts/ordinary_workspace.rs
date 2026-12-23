@@ -1,5 +1,7 @@
 #[path = "ordinary_workspace_load.rs"]
 mod load;
+#[path = "ordinary_reach.rs"]
+mod reach;
 use super::manifests::workspace_deps::parse::{detect_build_script, is_excluded};
 use super::manifests::workspace_deps_resolve::{workspace_patterns, WorkspaceResolution};
 use super::manifests::Package;
@@ -24,6 +26,8 @@ pub(crate) struct OrdinaryPackage {
     pub(crate) dep_aliases: FxHashMap<String, PathBuf>,
     pub(crate) build_dep_aliases: FxHashMap<String, PathBuf>,
     pub(crate) dep_packages: Vec<PathBuf>,
+    /// The dependency closure, or `None` when it cannot be proven.
+    pub(crate) reachable: Option<PathSet>,
 }
 
 impl OrdinaryWorkspace {
@@ -116,6 +120,13 @@ pub(crate) fn ordinary_workspace(
         }
     }
     let res = WorkspaceResolution::build(&raw);
+    // A Cargo config override can redirect any dependency of any package.
+    let redirected = super::cargo_config::overrides(root, raw.keys(), sources);
+    let reach = reach::Reach {
+        raw: &raw,
+        resolution: &res,
+        failed_manifests: &failed_manifests,
+    };
     let mut packages = fx_map();
     for (dir, pkg) in &crates {
         let Some(raw_val) = raw.get(dir) else {
@@ -152,6 +163,7 @@ pub(crate) fn ordinary_workspace(
                 dep_aliases,
                 build_dep_aliases,
                 dep_packages,
+                reachable: reach.from(dir).filter(|_| !redirected),
             },
         );
     }

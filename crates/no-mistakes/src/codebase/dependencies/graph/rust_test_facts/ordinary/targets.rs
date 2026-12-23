@@ -68,3 +68,45 @@ pub(crate) fn target_files(
     }
     (builds, ordinary)
 }
+
+/// Files that another package compiles through `#[path]` or `include!`, and the
+/// modules below them. Their folder does not say which dependencies they see.
+pub(crate) fn borrowed_files(
+    workspace: &OrdinaryWorkspace,
+    files: &[(std::path::PathBuf, ExternalPaths)],
+) -> crate::fx::PathSet {
+    use crate::fx::{FxHashMap, PathSet};
+    let inventory: PathSet = files.iter().map(|(path, _)| path.clone()).collect();
+    let declarations: FxHashMap<_, _> = files
+        .iter()
+        .map(|(path, links)| (path.as_path(), links))
+        .collect();
+    let children = |file: &std::path::Path, directory_owned: bool| {
+        let Some(links) = declarations.get(file) else {
+            return Vec::new();
+        };
+        let includes = links.includes.iter().map(|target| (target.clone(), true));
+        let modules = links
+            .parsed()
+            .into_iter()
+            .flat_map(|parsed| &parsed.modules);
+        let modules = modules.filter_map(|module| {
+            let child = modules::declared_file(file, module, &inventory, directory_owned)?;
+            Some((child.to_owned(), module.path.is_some()))
+        });
+        includes.chain(modules).collect()
+    };
+    let mut pending = Vec::new();
+    for (file, _) in files {
+        let mut found: Vec<_> = children(file, false);
+        found.retain(|(child, _)| workspace.owner_dir(child) != workspace.owner_dir(file));
+        pending.extend(found);
+    }
+    let mut borrowed = PathSet::default();
+    while let Some((file, directory_owned)) = pending.pop() {
+        if borrowed.insert(file.clone()) {
+            pending.extend(children(&file, directory_owned));
+        }
+    }
+    borrowed
+}

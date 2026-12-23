@@ -15,7 +15,7 @@ mod ordinary_workspace;
 mod owners;
 mod resolution;
 mod syntax;
-pub(crate) use ordinary::{ordinary_links, resolve_names, target_files};
+pub(crate) use ordinary::{borrowed_files, ordinary_links, resolve_names, target_files};
 pub(crate) use ordinary::{ExternalPaths, RustProjection};
 pub(crate) use ordinary_workspace::{ordinary_workspace, OrdinaryWorkspace};
 mod target_roots;

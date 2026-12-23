@@ -6,6 +6,7 @@ mod fragment_ast;
 mod fragment_parse;
 mod fragments;
 mod options;
+mod replay;
 mod resolve;
 #[cfg(test)]
 mod tests;
@@ -21,6 +22,7 @@ pub use fragments::{
     FragmentEvaluation,
 };
 pub use options::{compile_options, CompiledOptions, RuleOptions};
+pub use replay::needs_table_facts;
 pub use verdict::judge;
 
 pub const RULE_ID: &str = "postgres-explicit-columns";

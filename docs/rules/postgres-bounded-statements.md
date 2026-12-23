@@ -40,6 +40,10 @@ correlated read prevents the cap from bounding the lookup. For scalar queries
 with set operations, the rule credits a correlated predicate in the arm that
 contains it.
 
+When migrations are configured but prove no table, and no selected file declares
+one, the rule reports once that row bounds were not checked. A wrong folder name
+would otherwise give a run that looks clean and checked nothing against a table.
+
 ## Valid example
 
 For these examples, a SQL-only configuration reads `db/queries.sql`. Both examples use

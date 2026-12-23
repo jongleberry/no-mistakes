@@ -1,6 +1,6 @@
 ---
 source: crates/no-mistakes/tests/cli_task_input_globs.rs
-expression: "selections(\"turbo-task-input-globs\")"
+expression: "selections(\"turbo-task-input-globs\", FILES)"
 ---
 apps/web/README.md
   absolute
@@ -17,6 +17,7 @@ apps/web/README.md
   extends-false-only
   extends-false-token
   extends-no-parent
+  extends-string
   negated-package-json
   root-token-bare
   shared-inherited
@@ -49,6 +50,7 @@ apps/web/package.json
   extends-false-only
   extends-false-token
   extends-no-parent
+  extends-string
   global
   globstar
   globstar-joined
@@ -101,6 +103,7 @@ apps/web/docs/guide.md
   extends-false-only
   extends-false-token
   extends-no-parent
+  extends-string
   negated-package-json
   root-token-bare
   shared-inherited
@@ -129,6 +132,7 @@ apps/web/src/a.ts
   extends-false-only
   extends-false-token
   extends-no-parent
+  extends-string
   global
   globstar
   globstar-joined
@@ -174,6 +178,7 @@ apps/web/src/a.spec.ts
   extends-false-only
   extends-false-token
   extends-no-parent
+  extends-string
   globstar
   globstar-joined
   globstar-prefix
@@ -213,6 +218,7 @@ apps/web/src/.hidden.ts
   extends-false-only
   extends-false-token
   extends-no-parent
+  extends-string
   globstar
   globstar-joined
   globstar-prefix
@@ -254,6 +260,7 @@ apps/web/src/one/b.ts
   extends-false-only
   extends-false-token
   extends-no-parent
+  extends-string
   globstar
   globstar-joined
   globstar-prefix
@@ -291,6 +298,7 @@ apps/web/src/one/two/c.ts
   extends-false-only
   extends-false-token
   extends-no-parent
+  extends-string
   globstar
   globstar-joined
   globstar-prefix
@@ -328,6 +336,7 @@ apps/web/src/(one)/d.ts
   extends-false-only
   extends-false-token
   extends-no-parent
+  extends-string
   globstar
   globstar-joined
   globstar-prefix
@@ -354,6 +363,7 @@ apps/web/src/(one)/d.ts
 apps/[id]/page.ts
   absolute
   bracket-root
+  extends-string
   root-token-bare
   shared-inherited
   structured
@@ -361,6 +371,7 @@ apps/[id]/page.ts
 shared/env/root.env
   absolute
   dot-segments
+  extends-string
   global
   root-token
   root-token-bare
@@ -369,6 +380,7 @@ shared/env/root.env
   unknown-token
 shared/env/nested/deep.env
   absolute
+  extends-string
   root-token
   root-token-bare
   shared-inherited
@@ -377,6 +389,7 @@ shared/env/nested/deep.env
 shared/web/conf.json
   absolute
   default-excluded-root-dir
+  extends-string
   inherited
   root-token-bare
   shared-inherited
@@ -387,6 +400,7 @@ warnings
   `"extends": false` removes task `extends-false-only` from `apps/web/turbo.json`; selecting the package's files
   `$TURBO_EXTENDS$` in `apps/web/turbo.json` has no parent task inputs to extend; selecting the package's files
   `$TURBO_EXTENDS$` in `turbo.json` has no parent task inputs to extend; selecting the package's files
+  `apps/web/turbo-extends-string.json` extends other package configurations, which are not read; selecting every file for task `extends-false`
   `apps/web/turbo-shared.json` extends other package configurations, which are not read; selecting every file for task `shared-inherited`
   an empty task input in `turbo.json` names every package file; selecting them
   cannot evaluate task input glob `src/!(a).ts`: Turbo's glob parser (`wax`) rejects it; ignoring the exclusion

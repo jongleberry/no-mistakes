@@ -1,0 +1,6 @@
+{
+  "name": "aliased",
+  "dependencies": {
+    "ui-alias": "workspace:@acme/ui@*"
+  }
+}

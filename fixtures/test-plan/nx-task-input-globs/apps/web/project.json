@@ -40,6 +40,16 @@
         "!{projectRoot}/src/one"
       ]
     },
+    "negated-only-padded": {
+      "inputs": [
+        "!{projectRoot}/**/*.md "
+      ]
+    },
+    "negated-bare": {
+      "inputs": [
+        "!"
+      ]
+    },
     "negated-only": {
       "inputs": [
         "!{projectRoot}/src/**"

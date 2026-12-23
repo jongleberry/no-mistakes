@@ -1,0 +1,278 @@
+# One check per form: the checks a changed file selects are the forms that match it.
+checks:
+  commands:
+    - name: caret-default
+      command: ["echo", "caret-default"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: caret-default }
+    - name: caret-production
+      command: ["echo", "caret-production"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: caret-production }
+    - name: input-dependencies
+      command: ["echo", "input-dependencies"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: input-dependencies }
+    - name: caret-fileset
+      command: ["echo", "caret-fileset"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: caret-fileset }
+    - name: caret-workspace-fileset
+      command: ["echo", "caret-workspace-fileset"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: caret-workspace-fileset }
+    - name: fileset-dependencies
+      command: ["echo", "fileset-dependencies"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: fileset-dependencies }
+    - name: fileset-dependencies-negated
+      command: ["echo", "fileset-dependencies-negated"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: fileset-dependencies-negated }
+    - name: projects-name
+      command: ["echo", "projects-name"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: projects-name }
+    - name: projects-list
+      command: ["echo", "projects-list"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: projects-list }
+    - name: projects-tag
+      command: ["echo", "projects-tag"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: projects-tag }
+    - name: projects-tag-label
+      command: ["echo", "projects-tag-label"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: projects-tag-label }
+    - name: projects-directory
+      command: ["echo", "projects-directory"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: projects-directory }
+    - name: projects-unlabeled-directory
+      command: ["echo", "projects-unlabeled-directory"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: projects-unlabeled-directory }
+    - name: projects-glob
+      command: ["echo", "projects-glob"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: projects-glob }
+    - name: projects-exclude
+      command: ["echo", "projects-exclude"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: projects-exclude }
+    - name: projects-exclude-only
+      command: ["echo", "projects-exclude-only"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: projects-exclude-only }
+    - name: projects-exclude-unreadable
+      command: ["echo", "projects-exclude-unreadable"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: projects-exclude-unreadable }
+    - name: projects-self
+      command: ["echo", "projects-self"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: projects-self }
+    - name: projects-dependencies
+      command: ["echo", "projects-dependencies"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: projects-dependencies }
+    - name: projects-of-dependencies
+      command: ["echo", "projects-of-dependencies"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: projects-of-dependencies }
+    - name: projects-unknown
+      command: ["echo", "projects-unknown"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: projects-unknown }
+    - name: projects-unknown-tag
+      command: ["echo", "projects-unknown-tag"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: projects-unknown-tag }
+    - name: projects-empty
+      command: ["echo", "projects-empty"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: projects-empty }
+    - name: projects-number
+      command: ["echo", "projects-number"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: projects-number }
+    - name: projects-mixed-list
+      command: ["echo", "projects-mixed-list"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: projects-mixed-list }
+    - name: projects-unreadable
+      command: ["echo", "projects-unreadable"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: projects-unreadable }
+    - name: projects-undefined-input
+      command: ["echo", "projects-undefined-input"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: projects-undefined-input }
+    - name: projects-fileset
+      command: ["echo", "projects-fileset"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: projects-fileset }
+    - name: dependencies-false
+      command: ["echo", "dependencies-false"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: dependencies-false }
+    - name: dependencies-not-bool
+      command: ["echo", "dependencies-not-bool"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: dependencies-not-bool }
+    - name: dependencies-alone
+      command: ["echo", "dependencies-alone"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: dependencies-alone }
+    - name: input-not-string
+      command: ["echo", "input-not-string"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: input-not-string }
+    - name: env-dependencies
+      command: ["echo", "env-dependencies"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: env-dependencies }
+    - name: json-dependencies
+      command: ["echo", "json-dependencies"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: json-dependencies }
+    - name: caret-undefined
+      command: ["echo", "caret-undefined"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: caret-undefined }
+    - name: caret-negated-string
+      command: ["echo", "caret-negated-string"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: caret-negated-string }
+    - name: caret-inside-named
+      command: ["echo", "caret-inside-named"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: caret-inside-named }
+    - name: projects-inside-named
+      command: ["echo", "projects-inside-named"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: projects-inside-named }
+    - name: no-inputs
+      command: ["echo", "no-inputs"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: no-inputs }
+    - name: app-isolated
+      command: ["echo", "app-isolated"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/isolated/project.json, target: caret }
+    - name: app-pruned
+      command: ["echo", "app-pruned"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/pruned/project.json, target: caret }
+    - name: app-pruned-unreadable
+      command: ["echo", "app-pruned-unreadable"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/pruned-unreadable/project.json, target: caret }
+    - name: app-partial-name
+      command: ["echo", "app-partial-name"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/partial-name/project.json, target: caret }
+    - name: app-tagged
+      command: ["echo", "app-tagged"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/tagged/project.json, target: caret }
+    - name: app-aliased
+      command: ["echo", "app-aliased"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/aliased/project.json, target: caret }
+    - name: app-path-linked
+      command: ["echo", "app-path-linked"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/path-linked/project.json, target: caret }
+    - name: app-registry-only
+      command: ["echo", "app-registry-only"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/registry-only/project.json, target: caret }
+    - name: app-missing-implicit
+      command: ["echo", "app-missing-implicit"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/missing-implicit/project.json, target: caret }
+    - name: app-missing-workspace
+      command: ["echo", "app-missing-workspace"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/missing-workspace/project.json, target: caret }
+    - name: app-bad-implicit
+      command: ["echo", "app-bad-implicit"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/bad-implicit/project.json, target: caret }
+    - name: defaults-with-root
+      command: ["echo", "defaults-with-root"]
+      fileArgs: none
+      taskInputs:
+        - nx: { target: from-defaults, projectRoot: apps/web }
+    - name: defaults-without-project
+      command: ["echo", "defaults-without-project"]
+      fileArgs: none
+      taskInputs:
+        - nx: { target: from-defaults }
+    - name: defaults-unknown-root
+      command: ["echo", "defaults-unknown-root"]
+      fileArgs: none
+      taskInputs:
+        - nx: { target: from-defaults, projectRoot: apps/nowhere }
+    - name: source-analysis
+      command: ["echo", "source-analysis"]
+      fileArgs: none
+      taskInputs:
+        - nx: { config: configs/nx-source-analysis.json, project: apps/web/project.json, target: caret-production }
+    - name: caret-env
+      command: ["echo", "caret-env"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: caret-env }

@@ -326,3 +326,8 @@ checks:
       fileArgs: none
       taskInputs:
         - turbo: { task: paren-excluded-file, projectRoot: "apps/web" }
+    - name: extends-string
+      command: ["echo", "extends-string"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: extends-false, projectRoot: "apps/web", packageConfig: apps/web/turbo-extends-string.json }

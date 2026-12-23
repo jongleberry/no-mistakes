@@ -1,0 +1,326 @@
+{
+  "name": "web",
+  "implicitDependencies": [
+    "tokens"
+  ],
+  "namedInputs": {
+    "only-web": [
+      "{projectRoot}/src/**"
+    ],
+    "wrapped": [
+      "^default"
+    ],
+    "wrapped-projects": [
+      {
+        "input": "default",
+        "projects": "tokens"
+      }
+    ]
+  },
+  "targets": {
+    "caret-default": {
+      "inputs": [
+        "^default"
+      ]
+    },
+    "caret-production": {
+      "inputs": [
+        "^production"
+      ]
+    },
+    "input-dependencies": {
+      "inputs": [
+        {
+          "input": "production",
+          "dependencies": true
+        }
+      ]
+    },
+    "caret-fileset": {
+      "inputs": [
+        "^{projectRoot}/docs/**"
+      ]
+    },
+    "caret-workspace-fileset": {
+      "inputs": [
+        "^{workspaceRoot}/shared/**"
+      ]
+    },
+    "fileset-dependencies": {
+      "inputs": [
+        {
+          "fileset": "{projectRoot}/src/**",
+          "dependencies": true
+        }
+      ]
+    },
+    "fileset-dependencies-negated": {
+      "inputs": [
+        {
+          "fileset": "!{projectRoot}/**/*.ts",
+          "dependencies": true
+        }
+      ]
+    },
+    "projects-name": {
+      "inputs": [
+        {
+          "input": "production",
+          "projects": "tokens"
+        }
+      ]
+    },
+    "projects-list": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": [
+            "tokens",
+            "@acme/core"
+          ]
+        }
+      ]
+    },
+    "projects-tag": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": "tag:scope:shared"
+        }
+      ]
+    },
+    "projects-tag-label": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": "name:tokens"
+        }
+      ]
+    },
+    "projects-directory": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": "directory:libs/t*"
+        }
+      ]
+    },
+    "projects-unlabeled-directory": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": "libs/tokens"
+        }
+      ]
+    },
+    "projects-glob": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": "@acme/*"
+        }
+      ]
+    },
+    "projects-exclude": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": [
+            "*",
+            "!@acme/*",
+            "!web"
+          ]
+        }
+      ]
+    },
+    "projects-exclude-only": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": [
+            "!tokens"
+          ]
+        }
+      ]
+    },
+    "projects-exclude-unreadable": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": [
+            "tokens",
+            "!@acme/!(ui)"
+          ]
+        }
+      ]
+    },
+    "projects-self": {
+      "inputs": [
+        {
+          "input": "production",
+          "projects": "self"
+        }
+      ]
+    },
+    "projects-dependencies": {
+      "inputs": [
+        {
+          "input": "production",
+          "projects": "dependencies"
+        }
+      ]
+    },
+    "projects-of-dependencies": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": "tokens",
+          "dependencies": true
+        }
+      ]
+    },
+    "projects-unknown": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": "ghost"
+        }
+      ]
+    },
+    "projects-unknown-tag": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": "tag:ghost"
+        }
+      ]
+    },
+    "projects-empty": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": []
+        }
+      ]
+    },
+    "projects-number": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": 42
+        }
+      ]
+    },
+    "projects-mixed-list": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": [
+            "tokens",
+            42
+          ]
+        }
+      ]
+    },
+    "projects-unreadable": {
+      "inputs": [
+        {
+          "input": "default",
+          "projects": "@acme/!(ui)"
+        }
+      ]
+    },
+    "projects-undefined-input": {
+      "inputs": [
+        {
+          "input": "only-web",
+          "projects": "tokens"
+        }
+      ]
+    },
+    "projects-fileset": {
+      "inputs": [
+        {
+          "fileset": "{projectRoot}/src/**",
+          "projects": "tokens"
+        }
+      ]
+    },
+    "dependencies-false": {
+      "inputs": [
+        {
+          "input": "production",
+          "dependencies": false
+        }
+      ]
+    },
+    "dependencies-not-bool": {
+      "inputs": [
+        {
+          "input": "default",
+          "dependencies": "yes"
+        }
+      ]
+    },
+    "dependencies-alone": {
+      "inputs": [
+        {
+          "dependencies": true
+        }
+      ]
+    },
+    "input-not-string": {
+      "inputs": [
+        {
+          "input": 42,
+          "dependencies": true
+        }
+      ]
+    },
+    "env-dependencies": {
+      "inputs": [
+        {
+          "env": "CI",
+          "dependencies": true
+        },
+        "{projectRoot}/src/**"
+      ]
+    },
+    "json-dependencies": {
+      "inputs": [
+        {
+          "json": "{projectRoot}/package.json",
+          "dependencies": true
+        }
+      ]
+    },
+    "caret-undefined": {
+      "inputs": [
+        "^only-web"
+      ]
+    },
+    "caret-negated-string": {
+      "inputs": [
+        "^!{projectRoot}/**/*.md"
+      ]
+    },
+    "caret-inside-named": {
+      "inputs": [
+        "wrapped"
+      ]
+    },
+    "projects-inside-named": {
+      "inputs": [
+        "wrapped-projects"
+      ]
+    },
+    "no-inputs": {
+      "command": "echo"
+    },
+    "caret-env": {
+      "inputs": [
+        "^with-env"
+      ]
+    }
+  }
+}

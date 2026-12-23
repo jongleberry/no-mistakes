@@ -1,0 +1,33 @@
+name: clean
+on:
+  pull_request:
+    paths: ["src/**", "scripts/present.sh"]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: parentheses
+        run: |
+          run_it() { ./scripts/present.sh; }
+      - name: spaced-parentheses
+        run: |
+          run_it () { ./scripts/present.sh; }
+      - name: keyword
+        run: |
+          function run_it { ./scripts/present.sh; }
+      - name: keyword-parentheses
+        run: |
+          function run_it() { ./scripts/present.sh; }
+      - name: subshell-body
+        run: |
+          run_it() (./scripts/present.sh)
+      - name: here-document
+        run: |
+          cat <<'EOF'
+          $(./scripts/missing.sh)
+          EOF
+      - name: here-document-tabs
+        run: |
+          cat <<-'EOF'
+          	$(./scripts/missing.sh)
+          	EOF

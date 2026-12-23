@@ -119,6 +119,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": ".github/workflows/bad.yml",
+          "line": 214,
+          "message": ".github/workflows/bad.yml:214: job `build` step 62 invokes `eval`, which cannot be statically checked against configured command policies. Replace `eval` with a direct command invocation.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "$(eval \"tar -xf a.tar\")",
+          "target": "unanalyzable"
+        },
+        {
           "file": ".github/workflows/clean.yml",
           "line": 151,
           "message": ".github/workflows/clean.yml:151: job `build` step 44 runs `deploy` where required env `REGION` cannot be proven because a wrapper may reset the inherited environment before the command runs. Set the variable explicitly on the step or command.",
@@ -350,11 +358,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/bad.yml",
+          "line": 209,
+          "message": ".github/workflows/bad.yml:209: job `build` step 61 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "FOO+=x timeout 5 tar -xf a.tar",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
           "line": 21,
           "message": ".github/workflows/bad.yml:21: job `build` step 5 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "timeout -k 10 -s KILL 5 tar -xf a.tar",
           "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 213,
+          "message": ".github/workflows/bad.yml:213: job `build` step 62 passes forbidden argument `-9` to `kill` (matched `/^-9$/`). Rewrite the `kill` invocation without that argument pattern.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "$(kill -9 1)",
+          "target": "kill"
         },
         {
           "file": ".github/workflows/bad.yml",
@@ -626,6 +650,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/bad.yml:94: job `build` step 26 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "unpack() { timeout 5 tar -xf a.tar; }",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 98,
+          "message": ".github/workflows/bad.yml:98: job `build` step 27 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 bash -c 'f() { tar -xf a; }; f'",
           "target": "tar"
         },
         {

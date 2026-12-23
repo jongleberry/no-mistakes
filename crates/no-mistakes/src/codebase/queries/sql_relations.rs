@@ -4,6 +4,7 @@
 use super::render::{render, resolve_format, to_json, Report};
 use crate::cli::Format;
 use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::dependencies::graph::TsFactLookup;
 use anyhow::Result;
 use is_terminal::IsTerminal;
 use serde::Serialize;
@@ -107,7 +108,7 @@ fn compute(args: &SqlRelationsArgs) -> Result<SqlRelationsReport> {
     let cwd = std::env::current_dir()?;
     let prepared = PreparedSqlRelations::new(args, &cwd)?;
     let session = AnalysisSession::new(crate::diagnostics::current());
-    prepared.report(&session)
+    prepared.report(&session, None)
 }
 
 pub fn run(args: SqlRelationsArgs) -> Result<ExitCode> {
@@ -121,10 +122,12 @@ pub fn run_json(args: SqlRelationsArgs) -> Result<String> {
     to_json(&compute(&args)?)
 }
 
-/// The `analyzeProject` form, over the sources the request already holds.
-pub fn json_with_session(
+/// The `analyzeProject` form, over the facts and sources the request already
+/// holds.
+pub fn json_with_facts(
     prepared: &PreparedSqlRelations,
     session: &AnalysisSession,
+    facts: &dyn TsFactLookup,
 ) -> Result<String> {
-    to_json(&prepared.report(session)?)
+    to_json(&prepared.report(session, Some(facts))?)
 }

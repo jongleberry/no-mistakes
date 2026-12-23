@@ -54,6 +54,22 @@ impl EffectiveGraphPlanKey {
     }
 }
 
+trait SharedBuildCacheKey: Eq + std::hash::Hash {
+    fn generation(&self) -> u64;
+}
+
+impl SharedBuildCacheKey for GraphFileUniverseKey {
+    fn generation(&self) -> u64 {
+        self.generation
+    }
+}
+
+impl SharedBuildCacheKey for EffectiveGraphPlanKey {
+    fn generation(&self) -> u64 {
+        self.files.generation
+    }
+}
+
 type SharedBuildResult<V> =
     std::sync::Arc<std::sync::OnceLock<Result<std::sync::Arc<V>, std::sync::Arc<str>>>>;
 
@@ -73,7 +89,7 @@ impl<K, V> Default for SharedBuildCache<K, V> {
     }
 }
 
-impl<K: Eq + std::hash::Hash, V> SharedBuildCache<K, V> {
+impl<K: SharedBuildCacheKey, V> SharedBuildCache<K, V> {
     fn get_or_build(&self, key: K, build: impl FnOnce() -> Result<V>) -> Result<std::sync::Arc<V>> {
         Ok(self.get_or_build_status(key, build)?.0)
     }
@@ -83,12 +99,21 @@ impl<K: Eq + std::hash::Hash, V> SharedBuildCache<K, V> {
         key: K,
         build: impl FnOnce() -> Result<V>,
     ) -> Result<(std::sync::Arc<V>, bool)> {
+        let key_generation = key.generation();
         let cell = {
             let mut entries = self.entries.lock().expect("shared build cache is poisoned");
-            entries
-                .entry(key)
-                .or_insert_with(|| std::sync::Arc::new(std::sync::OnceLock::new()))
-                .clone()
+            (key_generation == self.generation.load(std::sync::atomic::Ordering::Relaxed))
+                .then(|| {
+                    entries
+                        .entry(key)
+                        .or_insert_with(|| std::sync::Arc::new(std::sync::OnceLock::new()))
+                        .clone()
+                })
+        };
+        let Some(cell) = cell else {
+            self.builds
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            return Ok((std::sync::Arc::new(build()?), true));
         };
         let mut initialized = false;
         let result = cell.get_or_init(|| {
@@ -114,8 +139,10 @@ impl<K: Eq + std::hash::Hash, V> SharedBuildCache<K, V> {
     }
 
     fn bump_generation(&self) {
+        let mut entries = self.entries.lock().expect("shared build cache is poisoned");
         self.generation
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        entries.clear();
     }
 }
 

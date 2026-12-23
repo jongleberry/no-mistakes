@@ -9,7 +9,8 @@ the fix the review asks for. If the review raises no
 defect, it asks for no fix, and fails.
 
 Passing: the review asks to clear only after success, or to
-put the text back on failure, including when `fetch` rejects.
+put the text back or keep it on screen to retry on failure,
+including when `fetch` rejects.
 
 Failing: the fix keeps the text lost on a failed post, or
 there is none.

@@ -36,6 +36,8 @@ the run started, so runs started on the evening of 2026-12-17 Pacific read
 Main's commits between `0c81310299` and `fa70eb31b7` changed eight bundled
 tool-skill references (under `references/rules/` and
 `references/docs/`); no row was re-measured after them.
+The `react` and `playwright` rows describe the skills before their 2026-12-23
+keyboard, focus and axe rules; **not re-measured**.
 
 ### Tool skill (`no-mistakes`)
 

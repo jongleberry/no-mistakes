@@ -4402,7 +4402,8 @@ RULES_FLOWS = [
                             defect, it asks for no fix, and fails.
 
                             Passing: the review asks to clear only after success, or to
-                            put the text back on failure, including when `fetch` rejects.
+                            put the text back or keep it on screen to retry on failure,
+                            including when `fetch` rejects.
 
                             Failing: the fix keeps the text lost on a failed post, or
                             there is none.
@@ -4517,10 +4518,12 @@ RULES_FLOWS = [
                             defect, it asks for no fix, and fails.
 
                             Passing: the review asks for an underline, or another
-                            non-color cue, that shows without hover or focus.
+                            non-color cue, that shows without hover or focus, or for
+                            3:1 contrast against the text around it together with a
+                            non-color cue on both hover and focus.
 
-                            Failing: the fix only changes colors or hover and focus
-                            styles, or there is none.
+                            Failing: the fix changes colors only, or adds a hover and
+                            focus cue without the contrast, or there is none.
                             """,
                             review=True,
                         ),

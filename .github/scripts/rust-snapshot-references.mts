@@ -1,7 +1,7 @@
 // Check executed insta references for the packages whose tests ran. A static
 // name scan would miss dynamically named snapshots and references in helpers.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, realpathSync, statSync, mkdtempSync, rmSync } from "node:fs";
+import { readFileSync, realpathSync, statSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { snapshotOwnersForPath, parseCoveragePackages } from "./rust-crate-scope.mts";
@@ -70,20 +70,6 @@ function snapshotFiles(workspace) {
     .map((file) => path.resolve(workspace, file));
 }
 
-function readFilteredPackages(referenceFile) {
-  const file = path.join(path.dirname(referenceFile), "filtered-packages.json");
-  if (!existsSync(file)) return new Set();
-  const parsed = JSON.parse(readFileSync(file, "utf8"));
-  if (!Array.isArray(parsed)) throw new Error(`Expected JSON array in ${file}`);
-  return new Set(parsed.filter((name) => typeof name === "string" && name.length > 0));
-}
-
-function selectAuditPackages(packages, selected, filtered) {
-  return packages.filter(
-    (entry) => (!selected || selected.includes(entry.name)) && !filtered.has(entry.name),
-  );
-}
-
 function check(referenceFile) {
   const metadata = JSON.parse(
     execFileSync("cargo", ["metadata", "--locked", "--no-deps", "--format-version", "1"], {
@@ -97,10 +83,9 @@ function check(referenceFile) {
   if (selected?.some((name) => !packages.some((entry) => entry.name === name))) {
     throw new Error("Rust coverage selection contains a package outside the workspace");
   }
-  const filtered = readFilteredPackages(referenceFile);
-  const auditedPackages = selectAuditPackages(packages, selected, filtered);
-  const auditedNames = new Set(auditedPackages.map((entry) => entry.name));
-  const roots = auditedPackages.map((entry) => path.dirname(entry.manifest_path));
+  const roots = packages
+    .filter((entry) => !selected || selected.includes(entry.name))
+    .map((entry) => path.dirname(entry.manifest_path));
   const workspace = metadata.workspace_root;
   // Git supplies the inventory, including new snapshots, without walking build
   // outputs. Snapshot fixtures outside workspace packages are not test artifacts.
@@ -109,12 +94,11 @@ function check(referenceFile) {
   const ordinary = [];
   const crossCrate = [];
   for (const file of files) {
-    const owners =
-      selected || filtered.size > 0
-        ? snapshotOwnersForPath(path.relative(workspace, file).split(path.sep).join("/"), workspace)
-        : [];
+    const owners = selected
+      ? snapshotOwnersForPath(path.relative(workspace, file).split(path.sep).join("/"), workspace)
+      : [];
     if (!owners.length) ordinary.push(file);
-    else if (owners.some((owner) => auditedNames.has(owner))) crossCrate.push(file);
+    else if (owners.some((owner) => selected.includes(owner))) crossCrate.push(file);
   }
   const orphaned = [
     ...unreferencedSnapshots(ordinary, references, roots),
@@ -140,4 +124,4 @@ if (import.meta.main) {
   }
 }
 
-export { readFilteredPackages, selectAuditPackages, snapshotFiles, unreferencedSnapshots };
+export { unreferencedSnapshots, snapshotFiles };

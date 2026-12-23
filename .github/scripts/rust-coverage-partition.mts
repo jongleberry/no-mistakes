@@ -6,16 +6,10 @@ import timings from "./fixtures/rust-coverage-timings.json" with { type: "json" 
 const compare = (a, b) => (a === b ? 0 : a < b ? -1 : 1);
 const escape = (value) => value.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
 
-function isActiveTestCase(test, filtered = false) {
-  if (test.ignored) return false;
-  const status = test["filter-match"]?.status;
-  return filtered ? status === "matches" : status !== "mismatch";
-}
-
-function shards(inventory, count, weights, fallback, filtered = false) {
+function shards(inventory, count, weights, fallback) {
   const cases = Object.entries(inventory["rust-suites"]).flatMap(([binary, suite]) =>
     Object.entries(suite.testcases)
-      .filter(([, test]) => isActiveTestCase(test, filtered))
+      .filter(([, test]) => !test.ignored)
       .map(([name]) => {
         const id = binary + " " + name;
         return { binary, name, id, cost: weights[id] ?? fallback };
@@ -67,22 +61,23 @@ function checkTimingKeys(inventory, weights, packages) {
 }
 
 function listedRunArgs(archive, build, index, count, env, bucket, run = spawnSync) {
-  const planFilter = build.group ? env.CARGO_TEST_PLAN_FILTER?.trim() || "" : "";
-  const listArgs = [
-    "nextest",
-    "list",
-    "--archive-file",
-    archive,
-    "--extract-to",
-    dirname(build.target),
-    "--workspace-remap",
-    build.workspace,
-    "--ignore-default-filter",
-    "--message-format",
-    "json",
-  ];
-  if (planFilter) listArgs.push("--filterset", planFilter);
-  const result = run("cargo", listArgs, { env, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
+  const result = run(
+    "cargo",
+    [
+      "nextest",
+      "list",
+      "--archive-file",
+      archive,
+      "--extract-to",
+      dirname(build.target),
+      "--workspace-remap",
+      build.workspace,
+      "--ignore-default-filter",
+      "--message-format",
+      "json",
+    ],
+    { env, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
+  );
   if (result.error) throw result.error;
   if (result.status !== 0)
     throw new Error("Could not list archived coverage tests: " + result.stderr);
@@ -103,20 +98,9 @@ function listedRunArgs(archive, build, index, count, env, bucket, run = spawnSyn
     return [...metadata, "--partition", bucket];
   }
   const weights = timings[build.group];
-  const filtered = Boolean(planFilter);
-  if (!filtered) checkTimingKeys(inventory, weights, build.packages);
+  checkTimingKeys(inventory, weights, build.packages);
   const fallback = build.group === "lib" ? 40 : 250;
-  let shardCount = +count;
-  if (filtered) {
-    const activeCount = Object.values(inventory["rust-suites"]).reduce(
-      (sum, suite) =>
-        sum + Object.values(suite.testcases).filter((test) => isActiveTestCase(test, true)).length,
-      0,
-    );
-    if (activeCount === 0 || +index > activeCount) return null;
-    shardCount = Math.min(activeCount, +count);
-  }
-  const plan = shards(inventory, shardCount, weights, fallback, filtered);
+  const plan = shards(inventory, +count, weights, fallback);
   const shard = plan[+index - 1];
   console.log(
     "Coverage shard estimated " + shard.cost + " ms across " + shard.cases.length + " tests",
@@ -129,4 +113,4 @@ function listedRunArgs(archive, build, index, count, env, bucket, run = spawnSyn
   return ["--profile", "coverage", ...metadata, ...filterArgs(shard.cases)];
 }
 
-export { isActiveTestCase, shards, filterArgs, checkTimingKeys, listedRunArgs };
+export { shards, filterArgs, checkTimingKeys, listedRunArgs };

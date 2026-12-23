@@ -13,12 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import {
-  readFilteredPackages,
-  selectAuditPackages,
-  snapshotFiles,
-  unreferencedSnapshots,
-} from "./rust-snapshot-references.mts";
+import { unreferencedSnapshots, snapshotFiles } from "./rust-snapshot-references.mts";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const fixture = path.join(root, "test-cases/rust-validation/fixture/bin");
@@ -431,43 +426,3 @@ test("pre-push enforces the same documentation spelling scope as CI", () => {
   assert.match(workflow, /pnpm run lint:spell/);
   assert.match(hook, /wait "\$pid_cspell" \|\| fail=1/);
 });
-
-test("filtered-packages.json skips snapshot auditing for filtered packages while keeping selected crates audited", () => {
-  const pkgs = [{ name: "no-mistakes" }, { name: "no-mistakes-postgres-engine" }];
-  assert.deepEqual(
-    selectAuditPackages(pkgs, null, new Set(["no-mistakes"])).map((p) => p.name),
-    ["no-mistakes-postgres-engine"],
-  );
-  assert.deepEqual(
-    selectAuditPackages(pkgs, ["no-mistakes", "no-mistakes-postgres-engine"], new Set(["no-mistakes"])).map(
-      (p) => p.name,
-    ),
-    ["no-mistakes-postgres-engine"],
-  );
-
-  const dir = mkdtempSync(path.join(tmpdir(), "rust-snapshot-filtered-"));
-  try {
-    const refs = path.join(dir, "references.txt");
-    writeFileSync(refs, "");
-    assert.deepEqual([...readFilteredPackages(refs)], []);
-    writeFileSync(path.join(dir, "filtered-packages.json"), JSON.stringify(["no-mistakes"]));
-    assert.deepEqual([...readFilteredPackages(refs)], ["no-mistakes"]);
-
-    const workspace = path.join(dir, "workspace");
-    copySnapshotFixture(workspace);
-    const wsRefs = path.join(workspace, "empty-references.txt");
-    writeFileSync(wsRefs, "");
-    writeFileSync(path.join(workspace, "filtered-packages.json"), JSON.stringify(["snapshot-reference-fixture"]));
-    const res = spawnSync(
-      process.execPath,
-      [path.join(import.meta.dirname, "rust-snapshot-references.mts"), wsRefs],
-      { cwd: workspace, encoding: "utf8", env: { ...process.env, COVERAGE_PACKAGES: "null" } },
-    );
-    assert.equal(res.status, 1);
-    assert.doesNotMatch(res.stderr, /member\/snapshots\/orphan\.snap/);
-    assert.match(res.stderr, /crates\/no-mistakes\/tests\/common\/snapshots\/postgres_/);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-

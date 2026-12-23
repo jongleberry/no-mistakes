@@ -97,7 +97,7 @@ jobs:
     name: Build no-mistakes
     needs: setup
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     env:
       CARGO_PROFILE_CONSUMER_CHECK_INHERITS: release
       CARGO_PROFILE_CONSUMER_CHECK_LTO: thin
@@ -181,7 +181,7 @@ jobs:
       # Optimized (thin LTO) so a large consumer's check finishes inside its step
       # timeout; see docs/development/release.md.
       - name: Build CLI
-        timeout-minutes: 20
+        timeout-minutes: 35
         run: cargo build --locked --profile consumer-check -p no-mistakes --bin no-mistakes
       - name: Record verified consumer-check compiler inputs
         id: consumer-check-cache-capture

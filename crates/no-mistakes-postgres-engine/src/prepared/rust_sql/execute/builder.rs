@@ -3,6 +3,7 @@ use super::scope::{self, Handle};
 use super::text;
 use crate::prepared::rust_sql::{bindings::Bindings, resolve};
 use std::collections::BTreeMap;
+use syn::ext::IdentExt;
 use syn::{Expr, Path};
 
 #[derive(Clone, PartialEq, Eq)]
@@ -155,6 +156,16 @@ pub(super) fn receiver(
         push_onto(&mut builder, scopes, &actions, bindings, locals);
     }
     Some(builder)
+}
+
+/// The `QueryBuilder` methods that turn the composed text into a query:
+/// `build` and its typed row and scalar forms, with or without a turbofish.
+pub(super) fn finishes(call: &syn::ExprMethodCall) -> bool {
+    call.args.is_empty()
+        && matches!(
+            call.method.unraw().to_string().as_str(),
+            "build" | "build_query_as" | "build_query_scalar"
+        )
 }
 
 fn push_method(call: &syn::ExprMethodCall) -> bool {

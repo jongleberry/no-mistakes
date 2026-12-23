@@ -65,8 +65,28 @@ fn unrecognized_builder_chains_record_no_execution() {
         "(&mut builder).push(table).build().execute(db).await?;",
         "builder.push(table).separated(\", \").build().execute(db).await?;",
         "self.builder.push(table).build().execute(db).await?;",
-        "builder.push(table).build_query_as::<Row>().fetch_all(db).await?;",
     ] {
         assert!(rendered(&format!("{NAMED} {body}")).is_empty(), "{body}");
+    }
+}
+
+#[test]
+fn typed_finishers_record_like_build() {
+    for finisher in [
+        "build_query_as",
+        "build_query_as::<Row>",
+        "build_query_scalar",
+        "build_query_scalar::<i64>",
+    ] {
+        for body in [
+            format!("builder.push(table).{finisher}().fetch_one(db).await?;"),
+            format!("builder.push(table); let query = builder.{finisher}(); query.fetch_all(db).await?;"),
+        ] {
+            assert_eq!(
+                rendered(&format!("{NAMED} {body}")),
+                ["SELECT id FROM sql_placeholder_1"],
+                "{body}"
+            );
+        }
     }
 }

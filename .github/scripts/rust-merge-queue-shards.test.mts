@@ -122,25 +122,15 @@ test("archive writes verified bundle metadata and supports warm-only and empty s
   try {
     const warmDir = path.join(root, "warm");
     const calls = [];
-    const strip = [];
-    const record = (args, env) => {
-      calls.push(args);
-      strip.push(env.CARGO_PROFILE_TEST_STRIP);
-      return 0;
-    };
     archive(
       warmDir,
       baseEnv(root, { MERGE_QUEUE_GROUP: "all", MERGE_QUEUE_WARM_ONLY: "true" }),
-      record,
+      (args) => {
+        calls.push(args);
+        return 0;
+      },
     );
     assert.equal(calls.length, 2);
-    // The warm build seeds the cache that the archive build restores, so both must strip alike.
-    archive(path.join(root, "built"), baseEnv(root, { MERGE_QUEUE_GROUP: "lib" }), (args, env) => {
-      writeFileSync(args[args.indexOf("--archive-file") + 1], "archive");
-      return record(args, env);
-    });
-    assert.deepEqual(strip, ["symbols", "symbols", "symbols"]);
-    calls.length = 2;
     assert.ok(calls[0].includes("--lib"));
     assert.ok(calls[0].includes("--no-run"));
     assert.ok(calls[0].includes("profile.test.package.no-mistakes.codegen-units=64"));

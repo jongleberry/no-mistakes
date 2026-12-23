@@ -121,10 +121,10 @@ test(
     const sql = fixture("create-index-only.sql");
     const facts = await cjs.parsePostgresSql({ sql });
     assert.deepEqual(await esm.parsePostgresSql({ sql }), facts);
-    assert.equal(facts.diagnostics.length, 4);
+    assert.equal(facts.diagnostics.length, 5);
     assert.deepEqual(
       facts.statements.map(({ ordinal }) => ordinal),
-      [0, 1, 3, 4, 5, 7, 8, 9, 12],
+      [0, 1, 3, 4, 5, 7, 8, 9, 13],
     );
     assert.deepEqual(
       facts.statements.map(({ kind }) => kind),

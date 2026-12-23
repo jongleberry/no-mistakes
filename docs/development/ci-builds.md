@@ -960,6 +960,11 @@ its first run. Release panic backtraces therefore show addresses instead of
 function names; reproduce them with a local build that sets
 `CARGO_PROFILE_RELEASE_STRIP=none`.
 
+The integration shard jobs start `dotnet` once before their tests. The first
+start on a fresh runner happened inside whichever test reached it first, and
+several started together, so it counted against the CLI's 30-second command
+limit. The step prints how long its first and second starts took.
+
 For local debugging, set `CARGO_PROFILE_DEV_DEBUG=2` or
 `CARGO_PROFILE_TEST_DEBUG=2` when invoking Cargo to restore debugger symbols.
 

@@ -1,10 +1,6 @@
 #[path = "main/changes.rs"]
 mod changes_cmd;
 mod check;
-mod check_discovery;
-mod check_parallel;
-mod check_runner;
-mod check_tasks;
 #[path = "main/common_graph_args.rs"]
 mod common_graph_args;
 mod config_cmd;
@@ -37,6 +33,7 @@ mod test_support;
 
 use anyhow::Result;
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
+use no_mistakes::check_runner;
 use no_mistakes::cli::JobsArg;
 use no_mistakes::codebase::dependencies::{self, Direction, TraverseArgs};
 use no_mistakes::codebase::import_usages::{self, ImportUsagesArgs};

@@ -5,7 +5,7 @@ import { closeSync, mkdirSync, openSync, readFileSync, readSync, writeFileSync }
 import { basename, dirname, join, resolve } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import timings from "./fixtures/rust-coverage-timings.json" with { type: "json" };
-import { filterArgs, isActiveTestCase, shards } from "./rust-coverage-partition.mts";
+import { filterArgs, shards } from "./rust-coverage-partition.mts";
 import { parseCoveragePackages } from "./rust-crate-scope.mts";
 import { hasTestTargets, packageArgs } from "./rust-package-args.mts";
 
@@ -189,13 +189,11 @@ function verify(directory, env = process.env) {
   return build;
 }
 
-function weightedPartition(inventory, index, total, group, filtered = false) {
+function weightedPartition(inventory, index, total, group) {
   partitionBounds(index, total);
   const activeCount = Object.values(inventory["rust-suites"] || {}).reduce(
     (sum, suite) =>
-      sum +
-      Object.values(suite.testcases || {}).filter((test) => isActiveTestCase(test, filtered))
-        .length,
+      sum + Object.values(suite.testcases || {}).filter((test) => !test.ignored).length,
     0,
   );
   if (activeCount === 0 || +index > activeCount) {
@@ -204,7 +202,7 @@ function weightedPartition(inventory, index, total, group, filtered = false) {
   const bucketCount = Math.min(activeCount, +total);
   const weights = timings[group] || {};
   const fallback = group === "lib" ? 40 : 250;
-  return shards(inventory, bucketCount, weights, fallback, filtered)[+index - 1];
+  return shards(inventory, bucketCount, weights, fallback)[+index - 1];
 }
 
 // Linux queue runners extract the archive and launch libtest children under cargo.
@@ -316,10 +314,6 @@ async function shard(
   }
   mkdirSync(dirname(build.target), { recursive: true });
   const archiveFile = join(directory, archiveName);
-  const planFilter =
-    build.group === "lib" || build.group === "integration"
-      ? env.CARGO_TEST_PLAN_FILTER?.trim() || ""
-      : "";
   const listArgs = [
     "nextest",
     "list",
@@ -334,13 +328,12 @@ async function shard(
     "--message-format",
     "json",
   ];
-  if (planFilter) listArgs.push("--filterset", planFilter);
   const label = `Merge-queue ${build.group} shard ${index}/${total}`;
   console.error(`${label}: starting cargo nextest list (archive extraction and discovery)`);
   const listed = await runStdout(listArgs, env);
   console.error(`${label}: cargo nextest list finished, partitioning tests`);
   const inventory = JSON.parse(listed);
-  const plan = weightedPartition(inventory, +index, +total, build.group, Boolean(planFilter));
+  const plan = weightedPartition(inventory, +index, +total, build.group);
   if (plan.cases.length === 0) {
     console.log("Merge-queue shard has no assigned tests; nothing to run.");
     return 0;

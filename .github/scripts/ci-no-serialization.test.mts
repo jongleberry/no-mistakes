@@ -156,31 +156,6 @@ test("the merge-queue Rust matrix runs every partition before the required gate"
   ]) {
     assert.ok(ci.jobs["tests-gate"].needs.includes(jobId), jobId);
   }
-  const planJob = ci.jobs["rust-test-plan"];
-  assert.deepEqual(planJob.needs, ["changes", "linux-runtime"]);
-  assert.match(
-    planJob.if,
-    /!\(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\)/,
-  );
-  assert.match(
-    planJob.steps.at(-1).run,
-    /\$EVENT_NAME" != pull_request && "\$EVENT_NAME" != merge_group/,
-  );
-  // The plan is advisory: no job waits for it, so no required check does.
-  for (const [jobId, job] of Object.entries(ci.jobs)) {
-    assert.ok(![job.needs].flat().includes("rust-test-plan"), jobId);
-  }
-  // Shards run the full suite.
-  for (const jobId of [
-    "rust-coverage-shards",
-    "rust-coverage-shards-integration",
-    "rust-tests-merge-group",
-    "rust-tests-merge-group-integration",
-  ]) {
-    for (const { env } of ci.jobs[jobId].steps) {
-      assert.equal(env?.CARGO_TEST_PLAN_FILTER, undefined, jobId);
-    }
-  }
 });
 
 const js = readWorkflow(path.join(import.meta.dirname, "../workflows/javascript-main.yml")).jobs;

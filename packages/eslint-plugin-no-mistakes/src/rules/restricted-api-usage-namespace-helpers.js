@@ -5,22 +5,18 @@ const { memberPropertyName, resolveVariable } = require("./async-target-bindings
 const { literalString } = require("./logical-call");
 const { resultDiscarded } = require("./restricted-api-usage-discard");
 const { isReference, isTypePosition, isWriteTarget } = require("./restricted-api-usage-positions");
-const {
-  importEqualsBinding,
-  requireCallSource,
-  targetMatchesSource,
-} = require("./restricted-api-usage-sources");
+const { importEqualsBinding, requireCallSource } = require("./restricted-api-usage-sources");
 
 function namespaceBinding(
   expression,
   context,
   bindings,
-  { includeTypeImports = false, allowTypeOnly = false } = {},
+  { includeTypeImports = false, allowTypeOnly = false, foldConstants = false } = {},
   seen = new Set(),
 ) {
   const object = unwrapSequence(expression);
   if (!object) return null;
-  const required = requireCallSource(object, context);
+  const required = requireCallSource(object, context, foldConstants);
   if (required) return { source: required, name: null, typeOnly: false };
   if (object.type !== "Identifier") return null;
   const variable = resolveVariable(object, context);
@@ -43,7 +39,7 @@ function namespaceBinding(
       def.node.init,
       context,
       bindings,
-      { includeTypeImports, allowTypeOnly },
+      { includeTypeImports, allowTypeOnly, foldConstants },
       seen,
     );
   }
@@ -54,7 +50,7 @@ function matches(target, binding, name) {
   return (
     binding &&
     name !== null &&
-    (target.source === undefined || targetMatchesSource(target, binding.source)) &&
+    (!target.matchesSource || target.matchesSource(binding.source)) &&
     target.imported?.test(name)
   );
 }

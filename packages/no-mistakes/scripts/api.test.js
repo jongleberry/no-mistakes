@@ -10,6 +10,7 @@ require("./api-tests/invocation-errors");
 require("./api-tests/declarations-core");
 require("./api-tests/declarations-finite-set");
 require("./api-tests/declarations-lockfile");
+require("./api-tests/declarations-string-literals");
 require("./api-tests/declarations-unbounded");
 require("./api-tests/declarations-export-invariants");
 require("./api-tests/declarations-mutable");
@@ -192,10 +193,14 @@ test("forbidden dependency selectors and origin exceptions have public option ty
 
   const pluginSrc = join(packageRoot, "..", "eslint-plugin-no-mistakes", "src");
   const localPolicy = readFileSync(join(pluginSrc, "local-policy-options.d.ts"), "utf8");
-  assert.match(localPolicy, /export interface RestrictedApiTarget \{/);
+  assert.match(localPolicy, /export type RestrictedApiTarget = RestrictedApiTargetFields &/);
+  assert.match(localPolicy, /sourcePattern: string;/);
+  assert.match(localPolicy, /includeTypeMembers\?: boolean;/);
+  assert.match(localPolicy, /reportComputedSpecifiers\?: boolean;/);
+  assert.match(localPolicy, /getterPathPatterns\?: string\[\];/);
   assert.match(
     localPolicy,
-    /export interface RestrictedApiUsageOptions \{[\s\S]*?includeTypeImports\?: boolean;[\s\S]*?targets: RestrictedApiTarget\[\];/,
+    /export interface RestrictedApiUsageOptions \{[\s\S]*?includeTypeImports\?: boolean;[\s\S]*?targets\?: RestrictedApiTarget\[\];/,
   );
   assert.match(localPolicy, /allImportDeclarations\?: boolean;/);
   assert.match(localPolicy, /includeSubpaths\?: boolean;/);
@@ -889,6 +894,11 @@ test("relational storage options export named type and column exception contract
   assert.match(declarations, /checkJson\?: boolean;/);
   assert.match(declarations, /checkSharedPrimaryKeys\?: boolean;/);
   assert.match(declarations, /sharedPrimaryKeys\?: PostgresRelationalStorageExceptionEntry\[\];/);
+  assert.match(declarations, /checkCompositePrimaryKeys\?: boolean;/);
+  assert.match(
+    declarations,
+    /compositePrimaryKeys\?: PostgresRelationalStorageExceptionEntry\[\];/,
+  );
   assert.match(declarations, /type: string;/);
   assert.match(declarations, /object: string;/);
   assert.match(declarations, /pattern: string;/);

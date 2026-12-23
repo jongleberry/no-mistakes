@@ -23,6 +23,8 @@ pub struct TsFactPlan {
     #[doc(hidden)]
     pub query_chunk_proofs: bool,
     pub call_sites: bool,
+    /// Static string values, for the `stringLiterals` query.
+    pub string_literals: bool,
     pub resources: bool,
     pub symbols: bool,
     pub module_initialization: bool,
@@ -62,6 +64,7 @@ impl TsFactPlan {
         self.per_item_calls |= other.per_item_calls;
         self.query_chunk_proofs |= other.query_chunk_proofs;
         self.call_sites |= other.call_sites;
+        self.string_literals |= other.string_literals;
         self.resources |= other.resources;
         self.symbols |= other.symbols;
         self.module_initialization |= other.module_initialization;

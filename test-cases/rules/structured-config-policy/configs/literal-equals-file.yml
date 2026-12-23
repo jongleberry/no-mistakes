@@ -1,0 +1,19 @@
+version: 2
+rules:
+  - rule: structured-config-policy
+    scope: repository
+    options:
+      policies:
+        - files: ["equals-file/*.json"]
+          valueAssertions:
+            - keyPath: [v, "a.b"]
+              kind: equals-file
+              file: equals-file/source/both.yml
+            - keyPath: [v, "a.b"]
+              kind: equals-file
+              file: equals-file/source/both.yml
+              fromKey: path.a.b
+            - key: path.a.b
+              kind: equals-file
+              file: equals-file/source/both.yml
+              fromKeyPath: [v, "a.b"]

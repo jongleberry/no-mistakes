@@ -33,16 +33,16 @@ pub(crate) fn target_files(
         }
         let reached = if build { &mut builds } else { &mut ordinary };
         reached.insert(file.to_owned());
-        let Some(links) = declarations
+        let Some((links, parsed)) = declarations
             .get(file)
-            .filter(|links| links.modules.is_some())
+            .and_then(|links| Some((links, links.parsed()?)))
         else {
             if build {
                 unread.insert(file.to_owned());
             }
             continue;
         };
-        if links.unknown_include {
+        if parsed.unjudgeable_include {
             unread.insert(file.to_owned());
         }
         for target in &links.includes {
@@ -50,7 +50,7 @@ pub(crate) fn target_files(
                 // Rust resolves a fragment’s child modules beside the included file.
                 if declarations
                     .get(target.as_path())
-                    .is_some_and(|child| child.modules.is_some())
+                    .is_some_and(|child| child.parsed().is_some())
                 {
                     pending.push((target.as_path(), true, build));
                 } else {
@@ -58,7 +58,7 @@ pub(crate) fn target_files(
                 }
             }
         }
-        for module in links.modules.iter().flatten() {
+        for module in &parsed.modules {
             if let Some(child) = modules::declared_file(file, module, &inventory, directory_owned) {
                 if workspace.owner_dir(child) == workspace.owner_dir(file) {
                     pending.push((child, module.path.is_some(), build));

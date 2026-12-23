@@ -1,0 +1,25 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": {
+    "correctness": "off"
+  },
+  "rules": {
+    "no-mistakes/restricted-api-usage": [
+      "error",
+      {
+        "reportComputedSpecifiers": true,
+        "targets": [
+          {
+            "source": "left-pad",
+            "importedNamePattern": ".*"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "file": "crates/shop/tests/amount.rs",
+      "check": "foreign-subject",
+      "target": "crates/money/src/lib.rs"
+    },
+    {
+      "file": "crates/shop/tests/rounding.rs",
+      "check": "foreign-subject",
+      "target": "crates/money/src/lib.rs"
+    },
+    {
+      "file": "crates/shop/tests/shared.rs",
+      "check": "foreign-subject",
+      "target": "crates/money/src/lib.rs"
+    }
+  ]
+}

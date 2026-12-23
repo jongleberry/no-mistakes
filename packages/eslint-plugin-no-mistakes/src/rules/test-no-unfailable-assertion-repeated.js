@@ -40,7 +40,7 @@ function repeatedPrimitive(left, right, context, isPrimitive) {
   );
 }
 
-// Two `await p` on one plain name read one settled value, whatever it is.
+// Two `await p` on one plain name are reported whatever `p` is. A lazy thenable runs on each await.
 function repeatedAwait(left, right, context) {
   left = unwrapExpression(left);
   right = unwrapExpression(right);

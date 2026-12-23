@@ -1,0 +1,21 @@
+version: 2
+rules:
+  - rule: structured-config-policy
+    scope: repository
+    options:
+      policies:
+        - files: ["key-path/*"]
+          valueAssertions:
+            - keyPath: [exports, "./a"]
+              kind: equals
+              value: ./a.js
+            - keyPath: [deps, "lodash.get"]
+              kind: string-prefix
+              prefix: "^"
+            - keyPath: [items, "[]"]
+              kind: boolean
+            - keyPath: [list, "0"]
+              kind: boolean
+            - keyPath: [optional, "a.b"]
+              kind: boolean
+              match: any

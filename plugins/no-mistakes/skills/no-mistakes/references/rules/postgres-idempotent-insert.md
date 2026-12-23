@@ -82,8 +82,8 @@ a complete `no-mistakes postgres catalog` snapshot (`coverage: "complete"`,
 never produces a clean result. When `schemaCatalogPath` is inherited from
 `projects.<name>.postgres.schemaCatalogPath` and is not a valid complete
 catalog (for example an ordering-only catalog configured for ordering rules),
-this rule falls back to its no-catalog behavior instead of failing. Without a
-complete catalog, behavior is unchanged.
+this rule runs without catalog facts instead of failing, and replays no
+migrations.
 When both the complete catalog and selected SQL describe a table, the complete
 catalog wins for table and generated-column facts (because historical `CREATE
 TABLE` migrations selected by `sqlInclude` do not reflect later `ALTER TABLE`
@@ -220,6 +220,16 @@ A file that the replay itself includes is checked without the replayed facts,
 from the statements of the selected files. Keep query files out of
 `postgresCatalog.sqlInclude`, or they are treated as migrations.
 
+- `generated arbiters were not checked: replaying the migrations ... proves no
+  table`: the rule has `DO UPDATE` upserts, but the replay and the selected files
+  declare no table, so none of them had the generated-arbiter check. It is one
+  finding for the whole rule, on the rule's config entry. Check that
+  `postgresCatalog.sqlInclude` (or the project's `postgres.sqlInclude`) matches
+  the migrations that create the tables, that those `CREATE TABLE` statements
+  are unconditional, and that `postgresCatalog.schema` names their schema.
+  Otherwise set `schemaCatalogPath`. Suppress it with a
+  `# no-mistakes-disable-next-line postgres-idempotent-insert: reason` comment
+  above the rule entry, or set `checkGenerated: false`.
 - `target table t is missing from schema facts`: add the migration that creates
   `t` to `postgresCatalog.sqlInclude`, or set `postgresCatalog.schema` when the
   table is not in `public`.

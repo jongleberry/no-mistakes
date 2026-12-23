@@ -15,7 +15,8 @@ pub(super) enum PreparedBlock<'a> {
         block: PostgresSqlProceduralBlock,
         prepared: PreparedPostgresTokens,
         body: Body<'a>,
-        retain_walker: bool,
+        /// Set for walker syntax, with the nested blocks read in place.
+        retain_walker: Option<Box<[super::procedural_classify::Block]>>,
     },
 }
 
@@ -90,7 +91,9 @@ pub(super) fn prepare_block<'a>(
         push_empty_conditions(&mut block, &walked.empty_headers);
         return Ok(PreparedBlock::Done(block));
     }
-    if walked.walker_only && !occurrences_include_sql(&block.occurrences) {
+    // A nested block's statements are read in place of the block.
+    let statements = super::procedural_classify::unwrap(&block.occurrences, &walked.blocks);
+    if walked.walker_only && !occurrences_include_sql(&statements) {
         super::procedural_walk::finish_unparsed(&mut block, &body_span);
         push_empty_conditions(&mut block, &walked.empty_headers);
         return Ok(PreparedBlock::Done(block));
@@ -125,9 +128,15 @@ pub(super) fn prepare_block<'a>(
         .enumerate()
         .filter_map(|(index, token)| (index > first && index < last).then_some(token))
         .collect();
-    if walked.walker_only {
+    if walked.walker_only || !walked.blocks.is_empty() {
         // Occurrence spans are original-source offsets. These tokens are still body-local.
-        super::procedural_omit::omit_non_sql(&mut prepared.tokens, &body, &block.occurrences);
+        let omitted = walked.walker_only.then_some(&*statements);
+        super::procedural_omit::omit_non_sql(
+            &mut prepared.tokens,
+            &body,
+            omitted.unwrap_or_default(),
+            &walked.blocks,
+        );
     }
     // sqlparser does not accept PostgreSQL's selective SET NULL/DEFAULT list.
     // Keep the original occurrence inventory and source spans, while applying
@@ -140,7 +149,7 @@ pub(super) fn prepare_block<'a>(
         block,
         prepared,
         body,
-        retain_walker: walked.walker_only,
+        retain_walker: walked.walker_only.then(|| walked.blocks.into()),
     })
 }
 

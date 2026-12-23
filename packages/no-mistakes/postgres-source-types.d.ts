@@ -174,6 +174,7 @@ export type PostgresSqlStatementKind =
   | { kind: "createView"; view: PostgresSqlView }
   | { kind: "createTrigger"; trigger: PostgresSqlTrigger }
   | { kind: "createFunction"; function: PostgresSqlFunction }
+  | { kind: "createProcedure"; procedure: PostgresSqlFunction }
   | { kind: "drop"; drop: PostgresSqlDrop }
   | { kind: "literalExecute"; execute: PostgresSqlLiteralExecute }
   | { kind: "doBlock"; block: PostgresSqlProceduralBlock }

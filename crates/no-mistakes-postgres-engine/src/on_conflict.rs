@@ -13,6 +13,7 @@ mod convergence;
 mod generated;
 mod generated_catalog;
 mod installed;
+pub use generated::unchecked_without_tables;
 pub use installed::InstalledTriggers;
 mod trigger;
 mod trigger_writes;

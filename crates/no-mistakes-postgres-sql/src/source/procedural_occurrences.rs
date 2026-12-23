@@ -94,7 +94,10 @@ fn collect(
                 collect(&wrapper.statements, utilities, diagnostics);
                 diagnostics.extend(wrapper.diagnostics.iter().cloned());
             }
-            PostgresSqlStatementKind::CreateFunction { function } => {
+            PostgresSqlStatementKind::CreateFunction { function }
+            | PostgresSqlStatementKind::CreateProcedure {
+                procedure: function,
+            } => {
                 collect(&function.wrapper.statements, utilities, diagnostics);
                 diagnostics.extend(function.wrapper.diagnostics.iter().cloned());
             }

@@ -1,10 +1,7 @@
 use super::{
     ddl,
     locations::Locations,
-    types::{
-        PostgresSqlDiagnostic, PostgresSqlFacts, PostgresSqlSource, PostgresSqlStatement,
-        PostgresSqlStatementKind,
-    },
+    types::{PostgresSqlDiagnostic, PostgresSqlFacts, PostgresSqlSource, PostgresSqlStatement},
 };
 use crate::parse::PreparedPostgresTokens;
 use sqlparser::{ast::Statement, tokenizer::Token};
@@ -25,6 +22,7 @@ pub(super) fn collect_program(
     super::adjacent_strings::prepare(&mut prepared.tokens);
     let create_index_only = super::index_only::prepare(&mut prepared.tokens);
     super::wrappers::prepare(&mut prepared.tokens);
+    let procedures = super::procedure_head::prepare(&mut prepared.tokens);
     ddl::prepare_trigger_arguments(&mut prepared.tokens);
     let fetch_expressions = crate::parse::fetch_expression::prepare(&mut prepared.tokens);
     // Conditional AST parsing owns its nested statements. Keep that grammar
@@ -51,6 +49,7 @@ pub(super) fn collect_program(
         comments,
     )
     .with_executes(executes)
+    .with_procedures(procedures)
     .with_cte_predicates(&conflicts.cte_predicates);
     let mut ordinal = 0;
     let mut residue = super::recovery::Residue::default();
@@ -84,13 +83,9 @@ pub(super) fn collect_program(
                     prepared.recursive_views.restore(&mut statement);
                     crate::parse::fetch_expression::restore(&mut statement, &fetch_expressions);
                     if let Statement::CreateFunction(value) = &statement {
-                        return Ok(PostgresSqlStatementKind::CreateFunction {
-                            function: super::wrappers::function(
-                                value,
-                                &mut parser,
-                                &wrapper_context,
-                            ),
-                        });
+                        let function =
+                            super::wrappers::function(value, &mut parser, &wrapper_context);
+                        return wrapper_context.routine(start, value, function);
                     }
                     if let Statement::Insert(value) = &statement {
                         return Ok(super::insert::source_projection::project_insert(

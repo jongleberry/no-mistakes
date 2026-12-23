@@ -1,6 +1,8 @@
 use super::{
-    atomic, diagnostic, keyword, Context, Keyword, Parser, PostgresSqlFunction, Statement, Token,
+    atomic, diagnostic, finalize, keyword, Context, Keyword, Parser, PostgresSqlFunction,
+    Statement, Token, TokenWithSpan,
 };
+use crate::source::types::{PostgresSqlDiagnostic, PostgresSqlStatement, PostgresSqlStatementKind};
 
 /// A nested declaration continues on the same prepared parser and token stream.
 pub(super) fn function(
@@ -16,6 +18,36 @@ pub(super) fn function(
         return None;
     }
     Some(collect(value, parser, context, depth + 1))
+}
+
+/// Put a nested routine's facts on its statement, keeping a header diagnostic.
+pub(super) fn attach(
+    child: &mut PostgresSqlStatement,
+    statement: &Statement,
+    function: PostgresSqlFunction,
+    tokens: &[TokenWithSpan],
+    context: &Context<'_, '_>,
+) -> Option<PostgresSqlDiagnostic> {
+    // `function` above returned facts, so both of these hold.
+    let Statement::CreateFunction(value) = statement else {
+        return None;
+    };
+    let start = tokens
+        .iter()
+        .find(|token| !matches!(token.token, Token::Whitespace(_)))?;
+    let error = match context.routine(start.span.start, value, function) {
+        Ok(facts) => {
+            child.facts = facts;
+            None
+        }
+        Err(error) => {
+            // A rejected header declares nothing.
+            child.facts = PostgresSqlStatementKind::Other;
+            Some(diagnostic(&error, Some(child.span.clone())))
+        }
+    };
+    finalize(&mut child.facts, &child.span);
+    error
 }
 
 /// Synthetic conflict delimiters never end an original child occurrence.

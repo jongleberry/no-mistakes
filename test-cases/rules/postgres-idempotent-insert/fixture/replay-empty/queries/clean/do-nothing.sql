@@ -1,0 +1,6 @@
+INSERT INTO jobs (id, a, b) VALUES (1, 2, 3)
+ON CONFLICT (derived) DO NOTHING;
+
+INSERT INTO jobs (id, a, b)
+SELECT 4, 5, 6
+WHERE NOT EXISTS (SELECT 1 FROM jobs WHERE id = 4);

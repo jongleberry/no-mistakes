@@ -18,6 +18,15 @@ function unwrapExpression(expression) {
   return current;
 }
 
+// A const copies the value at its declaration. If the source variable is
+// written again, replacing the const with that name would read a new value.
+function isWrittenAgain(identifier, context) {
+  const reference = context.sourceCode
+    .getScope(identifier)
+    .references.find((ref) => ref.identifier === identifier);
+  return reference?.resolved?.references.some((ref) => ref.isWrite() && !ref.init) ?? false;
+}
+
 module.exports = rule(
   {
     type: "problem",
@@ -62,7 +71,11 @@ module.exports = rule(
           )
             continue;
           const initializer = unwrapExpression(declarator.init);
-          if (initializer.type === "Identifier" && declarator.id.name !== initializer.name) {
+          if (
+            initializer.type === "Identifier" &&
+            declarator.id.name !== initializer.name &&
+            !isWrittenAgain(initializer, context)
+          ) {
             report(declarator, "alias");
           }
         }

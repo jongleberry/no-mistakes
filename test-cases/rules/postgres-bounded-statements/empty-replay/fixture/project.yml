@@ -1,0 +1,12 @@
+version: 2
+projects:
+  app:
+    include: ["src/**/*.ts", "queries/**/*.sql"]
+    postgres:
+      sqlInclude: ["migration/**/*.sql"]
+      executors:
+        importSpecifier: "@example/db"
+        executorNames: [query]
+rules:
+  - rule: postgres-bounded-statements
+    projects: [app]

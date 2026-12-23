@@ -385,6 +385,10 @@ Without that anchor, the transformed predicate remains reported. For COALESCE,
 first narrow rows by a bare indexed or primary key, then retain the residual
 filter when needed. A limit alone does not establish an indexed access path.
 
+When migrations are configured but prove no table, and no selected file declares
+one, the rule reports once that UUID column types were not checked. A wrong folder name
+would otherwise give a run that looks clean and checked nothing against a table.
+
 ## Valid example
 
 ```json

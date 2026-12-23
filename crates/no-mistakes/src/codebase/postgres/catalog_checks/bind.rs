@@ -4,6 +4,7 @@ use crate::codebase::rules::catalog_rule::{
 };
 use crate::config::v2::schema::RuleDef;
 
+/// Returns whether the rule was left without a projected catalog.
 pub(super) fn apply_projection(
     effective_rule: &mut RuleDef,
     alternate_rule: &mut RuleDef,
@@ -11,7 +12,7 @@ pub(super) fn apply_projection(
     selected: Option<&str>,
     projections: &mut Projections,
     reports: &mut Reports,
-) {
+) -> bool {
     let spec = catalog_rule_spec(&rule.rule);
     let primary_key = selected.filter(|key| projections.can_bind(key, rule));
     let fallback_key = primary_key
@@ -54,6 +55,7 @@ pub(super) fn apply_projection(
     {
         reports.skipped_database_side(&rule.rule);
     }
+    primary_key.is_none() && fallback_key.is_none()
 }
 
 fn report_unobserved_index_checks(

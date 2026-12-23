@@ -38,7 +38,7 @@ fn assert_unknown(call: &EmbeddedSqlCall) {
 }
 
 #[test]
-fn template_clauses_keep_independent_choices_shadowing_and_distinct_reference_sites() {
+fn template_clauses_share_repeated_tests_shadowing_and_distinct_reference_sites() {
     let calls = read_calls("3304-helper-template-clauses.mts");
     assert_eq!(calls.len(), 21, "{calls:?}");
     assert_sql(&calls[0], &["SELECT 12.5"]);

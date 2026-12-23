@@ -1345,8 +1345,8 @@ const nestedCoverageFixture =
 const entryPath =
   "test-cases/codebase-analysis/value-flow-replacement-scale-16/fixture/src/entry.mts";
 const docsFixturePath = "test-cases/docs/identifier-inventory/fixture/ignored.md";
-// What the CLI prints for each path. Each path gets its own targeted graph, as in the CLI, so one
-// path's needles cannot hide another's miss. One child shares startup and the manifest read.
+// The CLI's crate-selection lines for each path. Each path gets its own targeted graph, as in the CLI,
+// so one path's needles cannot hide another's miss. One child shares startup and the manifest read.
 let targetedOutputs;
 const targetedOutput = (filePath) => {
   if (!targetedOutputs) {

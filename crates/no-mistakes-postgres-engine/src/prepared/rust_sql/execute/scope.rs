@@ -157,7 +157,7 @@ pub(super) fn classify(
             }
             if let Some(chain) = built(peeled) {
                 if let Some(handle) =
-                    super::prove::origins(bindings, locals, scopes, helpers, &chain)
+                    super::prove::origins(bindings, locals, scopes, helpers, &chain, true)
                 {
                     return Handle::Query(handle);
                 }

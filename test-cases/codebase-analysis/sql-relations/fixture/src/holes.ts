@@ -21,3 +21,15 @@ export const multiline = (id: string) => sql`
   )}
   AND owner IN (SELECT id FROM owners)
 `;
+
+export function zoned(tz: string) {
+  return sql`SELECT id FROM items WHERE created_at < now() AT TIME ZONE ${tz}`;
+}
+
+export function zonedColumn(tz: string) {
+  return sql`SELECT created_at at time zone ${tz} FROM tags`;
+}
+
+export function zoneType(constraint: string) {
+  return sql`ALTER TABLE accounts ADD COLUMN seen timestamp with time zone ${constraint}`;
+}

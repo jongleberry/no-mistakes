@@ -89,7 +89,7 @@ pub(super) fn record_unmodeled_ddl(
                     ],
                     reason: "ALTER TYPE RENAME may change dependent column and index types"
                         .to_string(),
-                    table_presence: OpaqueTablePresence::None,
+                    table_presence: OpaqueTablePresence::DroppedSchemas(Vec::new()),
                     opaque_query: false,
                 },
             ));
@@ -107,7 +107,7 @@ pub(super) fn record_unmodeled_ddl(
                 line,
                 source_order,
                 "cascading domain, extension, or routine drop has schema-wide effects",
-                OpaqueTablePresence::None,
+                OpaqueTablePresence::DroppedSchemas(Vec::new()),
                 out,
             );
             return;

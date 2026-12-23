@@ -92,7 +92,7 @@ exits 0 either way.
 | `unknown-tag` | The tag cannot be traced to a configured import or ruled out. |
 | `unparsed-template` | The template is not SQL the parser reads, for example a lone word, or a fragment led by a comma (`, tags t`) that may add tables to a `FROM` list and is not joined to its statement. |
 | `unread-statement` | A statement such as `GRANT`, `COMMENT ON` or `CREATE POLICY` that may name relations this does not collect. Relations it does show are returned. |
-| `dynamic-relation` | An interpolation is part of a relation or schema name. A trusted template of the file counts too, unless every value it can be is empty or has whitespace on the side that meets the name: `items${where}` reads `items` when `where` starts with a space, and `events_${month}` is reported. |
+| `dynamic-relation` | An interpolation is part of a relation or schema name. A trusted template of the file counts too, unless every value it can be is empty or has whitespace on the side that meets the name: `items${where}` reads `items` when `where` starts with a space, and `events_${month}` is reported. A `const` template that is used as anything but an interpolation or an `.append()` argument (appended to, aliased, passed to a call, exported) may have had text added, so ``events${shard}`` is reported even when `shard` was declared empty. |
 | `unread-interpolation` | An interpolation may add a clause, or is a query the text continues (`${query} ORDER BY id`), a whole condition (`WHERE ${cond}`), select list (`SELECT ${columns} FROM`) or sort or grouping list (`ORDER BY ${sort}`), and is not a trusted template of this file. A value compared with something (`id = ${id}`, `BETWEEN ${a} AND ${b}`) is not reported. |
 | `unread-append` | `.append()` got a value that cannot be read. |
 
@@ -113,6 +113,11 @@ never filtered. Names are read as SQL reads them, so `Items` matches `items` and
   `` sql`, id, title` ``, reports `unparsed-template` although it may only name
   columns: the text alone cannot show whether it adds tables. A list with `ASC`
   or `DESC` is not reported.
+- A builder that starts from `ns.sql`, a `const` alias of the tag, or a
+  `MODULE#default` import from a module other than `sql-template-strings` is
+  not joined with its later `.append()` calls.
+  Each piece is read on its own, and one that does not parse alone reports
+  `unparsed-template`.
 - Fragments are not followed into callers in other files.
 - A fragment is read on its own, so a common table expression defined by the
   query that includes it is reported as a relation.

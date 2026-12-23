@@ -1,7 +1,7 @@
 //! The promise of this query, over every saved fixture of it: what it saw and
 //! did not read is reported.
 use super::tags::{Bindings, Trust};
-use super::{template_relations, TemplateRelationFacts};
+use super::{template_relations_from_program, ParseFailure, TemplateRelationFacts};
 use crate::embedded::TrustedSqlTag;
 use oxc_allocator::Allocator;
 use oxc_ast::{ast, AstKind};
@@ -9,6 +9,20 @@ use oxc_semantic::SemanticBuilder;
 use oxc_span::{GetSpan, SourceType, Span};
 use std::cell::OnceCell;
 use std::path::{Path, PathBuf};
+
+fn template_relations(path: &Path, source: &str, tags: &[TrustedSqlTag]) -> TemplateRelationFacts {
+    let allocator = Allocator::default();
+    let source_type = SourceType::from_path(path).unwrap_or_else(|_| SourceType::ts());
+    let parsed = no_mistakes_ts_facts::ast::parse(path, &allocator, source, source_type);
+    let failure = parsed.diagnostics.first().map(|diagnostic| ParseFailure {
+        offset: diagnostic
+            .labels
+            .iter()
+            .next()
+            .map(|label| label.offset() as usize),
+    });
+    template_relations_from_program(path, &parsed.program, source, tags, failure)
+}
 
 fn files() -> Vec<(String, PathBuf)> {
     let mut files: Vec<_> = crate::test_support::sql_relations_fixtures()
@@ -375,6 +389,27 @@ const QUIET: &[Quiet] = &[
         &[17],
         "its statement is reported on the first line",
     ),
+    (
+        "appended-fragments.ts",
+        "template",
+        &[
+            6, 12, 18, 24, 31, 36, 39, 44, 48, 54, 59, 62, 74, 75, 80, 81,
+        ],
+        "an empty fragment or a condition that names no table",
+    ),
+    (
+        "appended-fragments.ts",
+        "append",
+        &[61, 62, 75, 81],
+        "an empty fragment or a condition that names no table",
+    ),
+    (
+        "appended-fragments.ts",
+        "hole",
+        &[62, 74, 81],
+        "a value or a fragment of this file",
+    ),
+    ("holes.ts", "hole", &[26, 30], "a time zone is one value"),
     // Not a trusted tag.
     ("clean.ts", "template", &[5], "tag from another package"),
     (

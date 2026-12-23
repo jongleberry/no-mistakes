@@ -64,7 +64,7 @@ fn vitest_present(root: &Path, config: &NoMistakesConfig, visible_paths: &[PathB
         || test_plan_configured(&config.test_plan.vitest)
         // Only `vitest.config.*` proves Vitest — a bare `vite.config.*`
         // may belong to a Vite app that uses Jest/Mocha.
-        || config_file_present(root, &["vitest.config"], visible_paths)
+        || config_file_present(root, "vitest.config", visible_paths)
 }
 
 fn playwright_present(root: &Path, config: &NoMistakesConfig, visible_paths: &[PathBuf]) -> bool {
@@ -72,7 +72,7 @@ fn playwright_present(root: &Path, config: &NoMistakesConfig, visible_paths: &[P
     c.configs.is_some()
         || !c.projects.is_empty()
         || test_plan_configured(&config.test_plan.playwright)
-        || config_file_present(root, &["playwright.config"], visible_paths)
+        || config_file_present(root, "playwright.config", visible_paths)
 }
 
 fn swift_present(config: &NoMistakesConfig) -> bool {
@@ -98,16 +98,12 @@ fn test_plan_configured(plan: &TestPlanFrameworkConfig) -> bool {
         || plan.deprecated_dependencies_key
 }
 
-fn config_file_present(root: &Path, stems: &[&str], visible_paths: &[PathBuf]) -> bool {
+fn config_file_present(root: &Path, stem: &str, visible_paths: &[PathBuf]) -> bool {
     const EXTENSIONS: &[&str] = &["ts", "mts", "cts", "js", "mjs", "cjs"];
-    stems.iter().any(|stem| {
-        EXTENSIONS.iter().any(|ext| {
-            let candidate = crate::codebase::ts_resolver::normalize_path(
-                &no_mistakes_invocation::RepoPath::resolve_os_path(root, &format!("{stem}.{ext}")),
-            );
-            visible_paths
-                .iter()
-                .any(|path| crate::codebase::ts_resolver::normalize_path(path) == candidate)
-        })
-    })
+    let candidates = EXTENSIONS.iter().map(|ext| {
+        crate::codebase::ts_resolver::normalize_path(
+            &no_mistakes_invocation::RepoPath::resolve_os_path(root, &format!("{stem}.{ext}")),
+        )
+    });
+    !crate::codebase::ts_resolver::visible_candidates(candidates, visible_paths).is_empty()
 }

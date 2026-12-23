@@ -5,6 +5,7 @@ use sqlparser::tokenizer::Token;
 
 mod closers;
 use closers::{keyword, Block, Closers};
+mod opened;
 
 /// The `IF`, `CASE` and `BEGIN` blocks failed statements left open.
 #[derive(Default)]
@@ -29,10 +30,12 @@ impl Residue {
 
     /// A block with no closer ahead has no tail to step over.
     fn failed(&mut self, parser: &Parser<'_>, start: usize) {
-        let opened = closers::opened(parser, start);
+        let opened = opened::opened(parser, start);
         if opened == [0; 3] {
             return;
         }
+        // Failures only move forward, so the positions read for the first one
+        // answer for every later one.
         let closers = self.closers.get_or_insert_with(|| Closers::read(parser));
         for (block, count) in opened.into_iter().enumerate() {
             self.open[block] += count;
@@ -41,7 +44,7 @@ impl Residue {
     }
 
     /// Step over one `END`, `ELSE`, `ELSIF … THEN` or `WHEN … THEN` that only
-    /// belongs to a failed block. None of them can start a statement.
+    /// belongs to a failed block. `END` can also be a COMMIT.
     pub(in crate::source) fn skip(&mut self, parser: &mut Parser<'_>) -> bool {
         if self.open == [0; 3] {
             return false;
@@ -49,6 +52,13 @@ impl Residue {
         let branches = self.open[Block::If as usize] + self.open[Block::Case as usize] > 0;
         let token = parser.peek_token().token;
         match keyword(&token) {
+            // A transaction starts, so a later `END` commits it.
+            Keyword::BEGIN | Keyword::START => {
+                if !opened::starts_statement(&parser.peek_nth_token(1).token) {
+                    self.open[Block::Begin as usize] = 0;
+                }
+                false
+            }
             Keyword::END => self.close(parser),
             Keyword::ELSE if branches => {
                 parser.next_token();
@@ -70,8 +80,7 @@ impl Residue {
         let (block, words) = match keyword(&parser.peek_nth_token(1).token) {
             Keyword::IF if ends(2) => (Block::If, 2),
             Keyword::CASE if ends(2) => (Block::Case, 2),
-            _ if ends(1) && self.open[Block::Begin as usize] > 0 => (Block::Begin, 1),
-            _ if ends(1) => (Block::Case, 1),
+            _ if ends(1) => (Block::Begin, 1),
             _ => return false,
         };
         if self.open[block as usize] == 0 {

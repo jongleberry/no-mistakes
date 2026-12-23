@@ -63,6 +63,13 @@ fn every_statement_after_a_failed_one_is_a_fact_or_a_diagnostic() {
         "more-heads",
         "unconsumed",
         "kept-ends",
+        "view-begin-column",
+        "index-begin-column",
+        "nested-case-expression",
+        "closed-case",
+        "unclosed-routine",
+        "unclosed-case",
+        "names-and-strays",
         "clean",
     ] {
         lines.push(format!("== {name}"));

@@ -138,6 +138,39 @@ diagnostic 1: sql parser error: Expected: an expression, found: ; at Line: 1, Co
   statement 3: END;
   statement 4: DELETE FROM inside;
   statement 6: DELETE FROM next_one;
+== view-begin-column
+diagnostic 1: sql parser error: Expected: an expression, found: ; at Line: 1, Column: 47
+  statement 2: BEGIN;
+  statement 3: DELETE FROM a;
+  statement 4: END;
+== index-begin-column
+diagnostic 1: sql parser error: Expected: an expression, found: ; at Line: 1, Column: 38
+  statement 2: BEGIN;
+  statement 3: DELETE FROM a;
+  statement 4: END;
+== nested-case-expression
+diagnostic 1: sql parser error: Expected: an expression, found: ; at Line: 1, Column: 68
+  statement 2: END;
+== closed-case
+diagnostic 1: sql parser error: Expected: an expression, found: ; at Line: 1, Column: 60
+  statement 1: END;
+== unclosed-routine
+diagnostic 1: sql parser error: Expected: an expression, found: ; at Line: 1, Column: 69
+  statement 2: BEGIN;
+  statement 3: DELETE FROM a;
+  statement 4: END;
+== unclosed-case
+diagnostic 1: sql parser error: Expected: an expression, found: ; at Line: 1, Column: 45
+  statement 2: END;
+== names-and-strays
+diagnostic 1: sql parser error: Expected: an expression, found: ; at Line: 1, Column: 34
+diagnostic 3: Expected statement delimiter, found END
+diagnostic 5: sql parser error: Expected: an expression, found: ; at Line: 5, Column: 36
+diagnostic 6: Expected statement delimiter, found SELECT
+  statement 2: END;
+  statement 4: END;
+  statement 6: END;
+  statement 8: DELETE FROM next_one;
 == clean
   statement 1: SELECT a FROM t WHERE b = 1;
   statement 2: SELECT ';' FROM t WHERE b = $q$ ; $q$;

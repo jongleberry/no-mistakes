@@ -1,4 +1,4 @@
-//! Where blocks open in a failed statement, and where the file closes them.
+//! Where the file closes the blocks a failed statement left open.
 use sqlparser::keywords::Keyword;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::Token;
@@ -22,14 +22,17 @@ impl Closers {
                 continue;
             }
             let index = window[1].0;
+            // A closer ends at a `;`, as `Residue::close` reads it.
+            let ends = |offset| {
+                tokens
+                    .get(at + offset)
+                    .is_none_or(|(_, token)| *token == Token::SemiColon)
+            };
             match tokens.get(at + 2).map(|(_, token)| keyword(token)) {
-                Some(Keyword::IF) => closers[Block::If as usize].push(index),
-                Some(Keyword::CASE) => closers[Block::Case as usize].push(index),
-                // A bare `END` closes a `BEGIN` or a `CASE`.
-                _ => {
-                    closers[Block::Case as usize].push(index);
-                    closers[Block::Begin as usize].push(index);
-                }
+                Some(Keyword::IF) if ends(3) => closers[Block::If as usize].push(index),
+                Some(Keyword::CASE) if ends(3) => closers[Block::Case as usize].push(index),
+                _ if ends(2) => closers[Block::Begin as usize].push(index),
+                _ => {}
             }
         }
         Self(closers)
@@ -42,38 +45,8 @@ impl Closers {
     }
 }
 
-/// How many blocks of each kind are still open where the parser stopped.
-pub(super) fn opened(parser: &Parser<'_>, start: usize) -> [usize; 3] {
-    let mut open = [0usize; 3];
-    let mut previous = None;
-    let tokens = significant(parser, start, parser.index());
-    // Only a routine, a trigger or `WHILE` holds `BEGIN` further on; elsewhere
-    // the word is a name.
-    let holds_body = tokens
-        .first()
-        .is_some_and(|(_, token)| matches!(keyword(token), Keyword::CREATE | Keyword::WHILE));
-    for (_, token) in tokens {
-        let leads = matches!(previous, None | Some(Token::SemiColon))
-            || matches!(
-                previous.as_ref().map(keyword),
-                Some(Keyword::THEN | Keyword::ELSE | Keyword::BEGIN)
-            );
-        let block = match keyword(&token) {
-            Keyword::BEGIN if leads || holds_body => Some(Block::Begin),
-            Keyword::IF if leads => Some(Block::If),
-            Keyword::CASE if leads => Some(Block::Case),
-            _ => None,
-        };
-        if let Some(block) = block {
-            open[block as usize] += 1;
-        }
-        previous = Some(token);
-    }
-    open
-}
-
 /// The tokens in `start..end` that are not whitespace or comments.
-fn significant(parser: &Parser<'_>, start: usize, end: usize) -> Vec<(usize, Token)> {
+pub(super) fn significant(parser: &Parser<'_>, start: usize, end: usize) -> Vec<(usize, Token)> {
     (start..end)
         .map(|index| (index, parser.token_at(index).token.clone()))
         .take_while(|(_, token)| *token != Token::EOF)

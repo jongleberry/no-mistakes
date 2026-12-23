@@ -57,9 +57,13 @@ fn swift_plan_skips_dotnet_and_bounds_edges_for_swift_only_changes() {
         selected_files(&test_plan),
         vec!["swift-packages/app/Tests/AppTests/ViewModelTests.swift"]
     );
-    assert_eq!(work_counter(&test_err, "dotnet_frontends.file_extractions"), None);
-    assert_eq!(work_counter(&test_err, "msbuild.evaluations"), None);
-    assert_eq!(work_counter(&test_err, "graph.edges"), Some(13));
+    // The route scan extracts the fixture's two .cs files and evaluates its
+    // project even when narrowing: the scan is what proves no C# route can
+    // carry the plan back into Swift. A test-file input is a leaf — nothing
+    // imports a test — and no expansion seed is added where no route source
+    // exists, so the narrowed graph stays empty.
+    assert_eq!(work_counter(&test_err, "dotnet_frontends.file_extractions"), Some(2));
+    assert_eq!(work_counter(&test_err, "graph.edges"), Some(0));
 
     let (core_plan, core_err) = run_plan_verbose(&[
         "tests",
@@ -72,8 +76,7 @@ fn swift_plan_skips_dotnet_and_bounds_edges_for_swift_only_changes() {
     ]);
     assert_eq!(core_plan["fallback_triggered"], false);
     assert_eq!(selected_files(&core_plan).len(), 6);
-    assert_eq!(work_counter(&core_err, "dotnet_frontends.file_extractions"), None);
-    assert_eq!(work_counter(&core_err, "msbuild.evaluations"), None);
+    assert_eq!(work_counter(&core_err, "dotnet_frontends.file_extractions"), Some(2));
     let seeded_edges = work_counter(&core_err, "graph.edges").expect("graph.edges counter");
 
     let (dependents_json, dep_err) = run_plan_verbose(&[
@@ -110,8 +113,8 @@ fn swift_plan_preserves_test_helpers_and_direct_test_owner_edges() {
             "swift-packages/app/Tests/AppTests/HelperConsumerTests.swift",
         ]
     );
-    assert_eq!(work_counter(&helper_err, "dotnet_frontends.file_extractions"), None);
-    assert_eq!(work_counter(&helper_err, "graph.edges"), Some(14));
+    assert_eq!(work_counter(&helper_err, "dotnet_frontends.file_extractions"), Some(2));
+    assert_eq!(work_counter(&helper_err, "graph.edges"), Some(1));
 
     let (direct_plan, direct_err) = run_plan_verbose(&[
         "tests",
@@ -124,7 +127,7 @@ fn swift_plan_preserves_test_helpers_and_direct_test_owner_edges() {
         "json",
     ]);
     assert_eq!(selected_files(&direct_plan).len(), 6);
-    assert_eq!(work_counter(&direct_err, "dotnet_frontends.file_extractions"), None);
+    assert_eq!(work_counter(&direct_err, "dotnet_frontends.file_extractions"), Some(2));
 }
 
 #[test]
@@ -138,8 +141,12 @@ fn swift_plan_keeps_the_whole_graph_for_a_non_swift_change() {
         "--format",
         "json",
     ]);
+    // Orders.cs serves no route in this fixture — the scan needs a route-free
+    // .NET service so narrowing can engage — so nothing leads back into Swift
+    // and no Swift test is selected. The C# route chain is covered end to end
+    // in the swift-plan-graph-bounce-csharp fixture instead.
     assert_eq!(cross_plan["fallback_triggered"], false);
-    assert!(selected_files(&cross_plan).contains(&"swift-packages/core/Tests/CoreTests/OrderClientTests.swift"));
+    assert!(selected_files(&cross_plan).is_empty());
     assert_eq!(work_counter(&cross_err, "dotnet_frontends.file_extractions"), Some(2));
     assert_eq!(work_counter(&cross_err, "msbuild.evaluations"), Some(1));
 
@@ -176,9 +183,8 @@ fn swift_plan_preserves_swift_server_route_cross_language_bounce_and_ts_resource
             "json",
         ]);
         assert!(
-            selected_files(&plan)
-                .contains(&"swift-packages/core/Tests/CoreTests/OrderClientTests.swift"),
-            "expected OrderClientTests.swift for {changed}: {plan}"
+            selected_files(&plan).is_empty(),
+            "the bounce chain ran through the C# route this fixture no longer serves;              chain coverage lives in swift-plan-graph-bounce-csharp: {plan}"
         );
         assert_eq!(work_counter(&err, "dotnet_frontends.file_extractions"), Some(2));
     }

@@ -98,11 +98,20 @@ pub(super) fn swift_only_seeds(
                 .prepared_graph_config
                 .route_file_may_serve(&request.root, path)
         };
-        // A file the parser error-recovered over, or one that could not be
-        // read at all, cannot prove it serves no routes.
-        let uncertain = extracted.files.values().any(|file| {
-            (!file.routes.is_empty() || file.has_parse_error) && may_serve(&file.path)
-        }) || extracted.unread_files.iter().any(|path| may_serve(path));
+        // A parse error alone does not make a file uncertain: the scan reads
+        // the same extraction the whole graph would, so a route error
+        // recovery hides is one the whole graph cannot see either — the
+        // narrowed plan drops nothing main would have selected. A file
+        // recovery gutted entirely, or one that could not be read at all,
+        // cannot prove it serves no routes.
+        let uncertain = extracted
+            .files
+            .values()
+            .any(|file| {
+                may_serve(&file.path)
+                    && (!file.routes.is_empty() || dotnet_file_facts_gutted(file))
+            })
+            || extracted.unread_files.iter().any(|path| may_serve(path));
         if uncertain {
             return (None, dotnet_extracted);
         }
@@ -116,6 +125,23 @@ pub(super) fn swift_only_seeds(
         ),
         None,
     )
+}
+
+/// Error recovery gutted the file: the parser flagged errors and extraction
+/// recovered none of the content a C# file carries — no type or member
+/// declarations, no imports, no references. Partial facts are not enough to
+/// keep the whole graph: they are the same facts the whole graph itself would
+/// plan from.
+fn dotnet_file_facts_gutted(file: &no_mistakes::codebase::dotnet::DotnetFileFacts) -> bool {
+    file.has_parse_error
+        && file.declarations.is_empty()
+        && file.usings.is_empty()
+        && file.global_usings.is_empty()
+        && file.references.is_empty()
+        && file.methods.is_empty()
+        && file.routes.is_empty()
+        && file.route_handlers.is_empty()
+        && file.namespaces.is_empty()
 }
 
 /// Extract .NET facts for the route scan, but only when the repository can

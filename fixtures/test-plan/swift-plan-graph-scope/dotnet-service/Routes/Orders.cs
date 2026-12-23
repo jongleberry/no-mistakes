@@ -6,7 +6,6 @@ public static class Orders
 {
     public static void Map(WebApplication app, HttpClient http)
     {
-        app.MapGet("/api/orders/{id}", GetOrder);
         _ = http.GetAsync("/api/items/42");
     }
 

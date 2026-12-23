@@ -102,5 +102,9 @@ forms:
   - { script: "bash -euo pipefail script.sh boom", found: [] }
   - { script: "bash -e -- -c 'tar boom'", found: [] }
   - { script: "bash --norc script.sh", found: ["bash: --norc"] }
-  # A shell judged by its script is not judged by its options, as with `-c` alone.
+  # A shell judged by its script is not judged by its options, as with `-c`
+  # alone. After options with a value, such as `-euo pipefail`, it is both.
   - { script: "bash --norc -c 'tar ok'", found: [] }
+  - { script: "bash --norc -euo pipefail -c 'tar boom'", found: ["bash: --norc", "tar: boom"] }
+  - { script: "bash --norc +o posix -c 'tar ok'", found: ["bash: --norc"] }
+  - { script: "bash --norc +m -c 'tar boom'", found: ["bash: --norc", "tar: boom"] }

@@ -17,9 +17,10 @@ pub(super) fn try_scan_shell_c(
     env: &EnvState,
     hits: &mut Vec<Hit>,
 ) -> bool {
-    let Some(operand) = script_operand(name, words, at) else {
+    let Some(script) = shell_script(name, words, at) else {
         return false;
     };
+    let operand = script.operand;
     let op_line = operand.line + line_offset;
     if matcher::is_dynamic_word(operand, dynamic) {
         let detail = format!(
@@ -37,36 +38,58 @@ pub(super) fn try_scan_shell_c(
             hits,
         );
     }
-    true
+    !script.judge_shell
 }
 
 /// The `-c` script the command pass reads for the shell at `words[at]`.
 pub(super) fn script_operand<'a>(name: &str, words: &'a [Word], at: usize) -> Option<&'a Word> {
-    if !matches!(name, "bash" | "sh" | "zsh") {
-        return None;
-    }
-    shell_c_operand(name, words, at + 1)
+    shell_script(name, words, at).map(|script| script.operand)
+}
+
+struct ShellScript<'a> {
+    operand: &'a Word,
+    /// An option begins with `+`, or names its value in a later word in a way
+    /// other than a lone `-o`, `-O` or `--rcfile`, as in `-euo pipefail`. The
+    /// shell's own entry still judges those options.
+    judge_shell: bool,
 }
 
 /// The shell runs the first word after its options, when one of them holds `c`.
-fn shell_c_operand<'a>(name: &str, words: &'a [Word], mut index: usize) -> Option<&'a Word> {
-    let mut command = false;
+fn shell_script<'a>(name: &str, words: &'a [Word], at: usize) -> Option<ShellScript<'a>> {
+    if !matches!(name, "bash" | "sh" | "zsh") {
+        return None;
+    }
+    let (mut index, mut command, mut judge_shell) = (at + 1, false, false);
     while let Some(word) = words.get(index) {
         let text = word.text.as_str();
         match text {
-            "-" | "--" => return command.then(|| words.get(index + 1)).flatten(),
+            "-" | "--" => {
+                index += 1;
+                break;
+            }
             "--command" => command = true,
-            "--rcfile" | "--init-file" => index += 1,
+            "--rcfile" => index += 1,
+            "--init-file" => {
+                index += 1;
+                judge_shell = true;
+            }
             _ if text.starts_with("--") => {}
             _ if text.len() > 1 && text.starts_with(['-', '+']) => {
                 command |= text.starts_with('-') && flags(name, text).contains('c');
-                index += option_names(name, text);
+                let values = option_names(name, text);
+                let lone = matches!(text, "-o" | "-O");
+                judge_shell |= text.starts_with('+') || (values > 0 && !lone);
+                index += values;
             }
-            _ => return command.then_some(word),
+            _ => break,
         }
         index += 1;
     }
-    None
+    let operand = words.get(index).filter(|_| command)?;
+    Some(ShellScript {
+        operand,
+        judge_shell,
+    })
 }
 
 /// The flag letters of a cluster. zsh reads the rest of one after `o` as the

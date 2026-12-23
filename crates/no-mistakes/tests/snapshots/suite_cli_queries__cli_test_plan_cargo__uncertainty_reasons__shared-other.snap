@@ -1,0 +1,15 @@
+---
+source: crates/no-mistakes/tests/cargo_uncertainty_reasons.rs
+expression: "selection(\"shared-helper\", &[\"--changed-file\", changed])"
+---
+{
+  "files": [
+    "first/tests/t.rs",
+    "second/tests/t.rs",
+    "third/tests/t.rs"
+  ],
+  "reasons": [
+    "`shared/util.rs` has an unresolved fixture read at line 2",
+    "several Cargo packages compile it"
+  ]
+}

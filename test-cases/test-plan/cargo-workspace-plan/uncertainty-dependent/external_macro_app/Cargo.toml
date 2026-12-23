@@ -1,7 +1,0 @@
-[package]
-name = "external_macro_app"
-version = "0.1.0"
-edition = "2021"
-
-[dependencies]
-core_lib = { path = "../core" }

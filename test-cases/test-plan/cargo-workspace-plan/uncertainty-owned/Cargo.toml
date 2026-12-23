@@ -11,4 +11,6 @@ members = [
     "app_invoke",
     "upstream_parse",
     "app_parse",
+    "upstream_missing",
+    "app_missing",
 ]

@@ -1,3 +1,0 @@
-tests:
-  rust:
-    packages: [core, lib_macro_app, other]

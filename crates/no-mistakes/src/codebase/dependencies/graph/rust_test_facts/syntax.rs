@@ -1,22 +1,84 @@
 mod generics;
 mod inline_modules;
 mod libtest;
+use std::path::PathBuf;
 use syn::ext::IdentExt;
 use syn::visit::{self, Visit};
 mod imports;
 mod includes_fixtures;
-mod macros;
-mod model;
+pub(super) mod macros;
 mod module_attributes;
 mod paths;
-mod reading_tokens;
-mod static_names;
-mod static_reads;
-mod unknown_globs;
 pub(super) use imports::Binding;
 pub(super) use includes_fixtures::IncludeDecl;
-pub(super) use model::{Block, Inline, Module, Parsed, ScopedPath};
 use module_attributes::{cfg_test, module_path};
+
+#[derive(Default)]
+pub(super) struct Parsed {
+    pub(super) std_feature_cfg: bool,
+    pub(super) test_only: bool,
+    pub(super) uncertain_modules: Vec<Vec<String>>,
+    pub(super) test_names: Option<Vec<String>>,
+    pub(super) has_test_functions: bool,
+    pub(super) has_macro_def: bool,
+    pub(super) has_macro_export: bool,
+    pub(super) why: macros::conditions::Why,
+    pub(super) unresolved_fixture_read: bool,
+    pub(super) unjudgeable_include: bool,
+    pub(super) unjudgeable_test_macro: bool,
+    pub(super) opaque_item: bool,
+    pub(super) paths: Vec<ScopedPath>,
+    pub(super) modules: Vec<Module>,
+    pub(super) includes: Vec<IncludeDecl>,
+    pub(super) fixture_refs: Vec<String>,
+    pub(super) inline: Vec<Inline>,
+    pub(super) inline_modules: Vec<(Vec<String>, String)>,
+    pub(super) types: Vec<(Vec<String>, String)>,
+    pub(super) bindings: Vec<Binding>,
+    pub(super) macro_names: crate::fx::FxHashMap<String, usize>,
+    pub(super) macro_defs: Vec<String>,
+    item_include: bool,
+    scope: Vec<String>,
+    directory: PathBuf,
+    source_relative: bool,
+    block: Option<usize>,
+    glob: imports::Glob,
+    pub(super) blocks: Vec<Block>,
+    test_module_depth: usize,
+    generic_types: Vec<String>,
+}
+
+pub(super) struct Block {
+    pub(super) parent: Option<usize>,
+    pub(super) bindings: Vec<Binding>,
+    pub(super) type_names: Vec<(Vec<String>, String)>,
+}
+
+#[derive(Clone)]
+pub(super) struct ScopedPath {
+    pub(super) block: Option<usize>,
+    pub(super) scope: Vec<String>,
+    pub(super) segments: Vec<String>,
+    pub(super) absolute: bool,
+    pub(super) import: Option<bool>,
+}
+
+#[derive(Clone)]
+pub(super) struct Module {
+    pub(super) scope: Vec<String>,
+    pub(super) name: String,
+    pub(super) directory: PathBuf,
+    pub(super) source_relative: bool,
+    pub(super) path: Option<PathBuf>,
+    pub(super) test_only: bool,
+}
+
+pub(super) struct Inline {
+    pub(super) parent: Vec<String>,
+    pub(super) name: String,
+    pub(super) line: usize,
+    pub(super) paths: Vec<ScopedPath>,
+}
 
 pub(super) fn project(syntax: &syn::File) -> Parsed {
     let mut parsed = Parsed {
@@ -27,25 +89,7 @@ pub(super) fn project(syntax: &syn::File) -> Parsed {
     parsed.visit_file(syntax);
     libtest::record_names(&mut parsed, syntax);
     macros::check_shadowing(&mut parsed);
-    // Any file can be the one that reads for a test in a dependent package.
-    record_reads(&mut parsed, syntax);
     parsed
-}
-
-fn record_reads(parsed: &mut Parsed, syntax: &syn::File) {
-    let reading = reading_tokens::scan(syntax);
-    // A static read is written with a reader name.
-    if !reading.may_read.is_empty() {
-        parsed.static_reads = static_reads::find(
-            syntax,
-            static_names::Names {
-                parsed,
-                unknown_glob: unknown_globs::any(syntax),
-            },
-        );
-    }
-    parsed.may_read = reading.may_read;
-    parsed.names_path = reading.names_path;
 }
 
 impl<'ast> Visit<'ast> for Parsed {

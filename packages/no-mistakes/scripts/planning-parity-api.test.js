@@ -277,8 +277,8 @@ test(
     const cli =
       process.env.NO_MISTAKES_TEST_CLI_PATH ||
       join(dirname(addonPath), process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
-    const workspace = join(repository, "test-cases/test-plan/cargo-workspace-plan/read-targets");
-    const changedFile = "core/src/price.rs";
+    const workspace = join(repository, "test-cases/test-plan/cargo-workspace-plan/shared-helper");
+    const changedFile = "data/values.txt";
     const report = await testsPlan({
       root: workspace,
       framework: "cargo",

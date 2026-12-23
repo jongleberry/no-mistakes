@@ -1,7 +1,0 @@
-[package]
-name = "wide_delegate"
-version = "0.1.0"
-edition = "2021"
-
-[dependencies]
-wide_library = { path = "../library" }

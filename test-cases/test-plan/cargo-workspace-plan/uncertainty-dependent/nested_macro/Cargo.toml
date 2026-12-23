@@ -1,7 +1,0 @@
-[package]
-name = "nested_macro"
-version = "0.1.0"
-edition = "2021"
-
-[dependencies]
-macro_app = { path = "../macro_app" }

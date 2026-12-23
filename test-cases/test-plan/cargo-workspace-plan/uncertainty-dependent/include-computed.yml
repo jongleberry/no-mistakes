@@ -1,3 +1,0 @@
-tests:
-  rust:
-    packages: [core, include_app, other]

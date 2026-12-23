@@ -1,6 +1,6 @@
 use super::cargo_plan_classify::{
     classify_cargo_trigger, test_belongs_to_packages, tests_or_entries_in_packages,
-    CargoTriggerContext, Scan,
+    CargoTriggerContext,
 };
 use super::cargo_plan_entries::entry_targets_for_path;
 use super::cargo_plan_targets::CargoPlanView;
@@ -61,23 +61,21 @@ pub(super) fn cargo_fallback_selection(
         view,
         traced: &traced,
     };
+    // Every opaque reader is independent of exact traces in other tests.
     let changes = changed_files.iter().chain(deleted_files);
-    let direct: BTreeSet<PathBuf> = changes.clone().cloned().collect();
-    let mut widened = BTreeSet::new();
-    for path in changes {
-        let deleted = deleted_files.contains(path);
-        classify_cargo_trigger(
-            &ctx,
-            path,
-            deleted,
-            Scan::Changed,
-            &mut global,
-            &mut pkg_triggers,
-        );
+    let mut uncertain = BTreeSet::new();
+    if !changed_files.is_empty() || !deleted_files.is_empty() {
+        uncertain.extend(ctx.uncertain_readers());
+        uncertain.extend(facts.failed.iter().filter(|path| {
+            facts.test_module_targets.contains_key(*path) || facts.explicit_test_helper(path)
+        }));
     }
-    if !direct.is_empty() {
-        widened =
-            ctx.uncertain_triggers(changed_files, deleted_files, &mut global, &mut pkg_triggers);
+    for path in changes.chain(uncertain) {
+        let deleted = deleted_files.contains(path);
+        classify_cargo_trigger(&ctx, path, deleted, &mut global, &mut pkg_triggers);
+    }
+    if !changed_files.is_empty() || !deleted_files.is_empty() {
+        ctx.shared_triggers(&mut pkg_triggers);
     }
 
     if let Some(reason) = global.first() {
@@ -105,7 +103,6 @@ pub(super) fn cargo_fallback_selection(
     let mut affected_packages = PathSet::default();
     let mut candidates = BTreeMap::new();
     let mut reasons = BTreeSet::new();
-    reasons.extend(widened);
     for (pkg_dir, (reason, pkg_list)) in pkg_triggers {
         reasons.insert(reason);
         let scope_set: PathSet = pkg_list.iter().cloned().collect();

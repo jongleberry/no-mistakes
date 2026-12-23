@@ -1,7 +1,0 @@
-[package]
-name = "quiet_delegate"
-version = "0.1.0"
-edition = "2021"
-
-[dependencies]
-quiet_library = { path = "../library" }

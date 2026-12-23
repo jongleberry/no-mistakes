@@ -1,6 +1,7 @@
-use super::{CargoPlanView, CargoTriggerContext};
-use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
+use super::{record_pkg_trigger, CargoTriggerContext};
+use crate::tests::plan::relative_path;
 use no_mistakes::fx::FxHashMap;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 impl CargoTriggerContext<'_> {
@@ -39,28 +40,42 @@ impl CargoTriggerContext<'_> {
                 })
             })
     }
-}
+    fn why(&self, path: &Path) -> String {
+        let why = self.facts.condition(path);
+        why.unwrap_or_else(|| "contains unjudgeable Cargo syntax".to_string())
+    }
 
-/// The package a file sits in, whether or not the plan configures it.
-pub(in super::super) fn crate_owner(facts: &RustTestFacts, path: &Path) -> Option<PathBuf> {
-    facts.owner(path).map(Path::to_path_buf).or_else(|| {
-        path.ancestors()
-            .skip(1)
-            .find(|a| facts.workspace_deps.packages.contains_key(*a))
-            .map(Path::to_path_buf)
-    })
-}
+    /// The package and whole-suite reasons for a file Cargo cannot judge.
+    pub(super) fn unjudgeable(&self, path: &Path, rel: &str) -> (String, String, bool) {
+        let reason = format!("`{rel}` {}", self.why(path));
+        let unowned = format!(
+            "{reason}; no configured Cargo package owns it, so the configured Cargo suite is selected"
+        );
+        (reason, unowned, false)
+    }
 
-pub(in super::super) fn reaches_configured(
-    facts: &RustTestFacts,
-    view: &CargoPlanView,
-    dir: &Path,
-) -> bool {
-    let packages = &view.configured_packages;
-    packages.is_empty()
-        || facts
-            .workspace_deps
-            .transitive_dependents(dir)
-            .iter()
-            .any(|dep| packages.contains(dep))
+    /// An uncertain file that several packages compile counts for each of them.
+    pub(in super::super) fn shared_triggers(
+        &self,
+        triggers: &mut BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
+    ) {
+        let graph = &self.facts.workspace_deps;
+        let packages = &self.view.configured_packages;
+        for (file, owners) in self.facts.shared_uncertain_files() {
+            let reason = format!(
+                "`{}` {}; several Cargo packages compile it",
+                relative_path(self.root, file),
+                self.why(file)
+            );
+            for owner in owners {
+                let dependents = graph.transitive_dependents(owner);
+                if graph.dependency_overrides
+                    || packages.is_empty()
+                    || dependents.iter().any(|dep| packages.contains(dep))
+                {
+                    record_pkg_trigger(triggers, owner.clone(), reason.clone(), dependents);
+                }
+            }
+        }
+    }
 }

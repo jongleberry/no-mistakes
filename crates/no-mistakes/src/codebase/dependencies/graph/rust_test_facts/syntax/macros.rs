@@ -1,23 +1,21 @@
+pub(in super::super) mod conditions;
 use super::Parsed;
 use syn::parse::{Parse, ParseStream, Parser};
-use syn::spanned::Spanned;
 use syn::{visit, Expr, Pat, Token};
 
 pub(super) fn visit(visitor: &mut Parsed, invocation: &syn::Macro) {
     // Only complete parses prove that every argument was visited. A path
     // reference to the macro itself says nothing about its expansion.
-    let at = invocation.span().start();
     if !visit_arguments(visitor, invocation) {
-        visitor.unjudgeable_test_macro = true;
-        visitor.uncertain(super::super::RustUncertaintyKind::UnjudgeableTestMacro, at);
+        visitor.opaque_macro(invocation);
     } else if let Some(name) = invocation.path.get_ident() {
         // A glob can shadow only an unqualified call in its lexical scope.
         if visitor.glob == super::imports::Glob::Unknown {
-            visitor.unjudgeable_test_macro = true;
-            visitor.unresolved_fixture_read = true;
-            visitor.uncertain(super::super::RustUncertaintyKind::UnjudgeableTestMacro, at);
+            visitor.opaque_macro(invocation);
+            visitor.unresolved_read(invocation);
         }
-        visitor.record_macro_name(name.to_string(), at);
+        let line = name.span().start().line;
+        visitor.macro_names.entry(name.to_string()).or_insert(line);
     }
 }
 
@@ -59,7 +57,6 @@ fn visit_arguments(visitor: &mut Parsed, invocation: &syn::Macro) -> bool {
             && matches!(predicate.value, Expr::Lit(syn::ExprLit { lit: syn::Lit::Str(_), attrs }) if attrs.is_empty())
         {
             visitor.std_feature_cfg = true;
-            visitor.std_feature_cfg_at = Some(invocation.span().start());
             return true;
         }
         return false;
@@ -150,22 +147,19 @@ impl Parse for Matches {
 // block-local bindings, before trusting the standard argument grammar.
 pub(super) fn check_shadowing(parsed: &mut Parsed) {
     super::includes_fixtures::check_item_include(parsed);
-    let bindings = parsed.bindings.iter();
-    let blocks = parsed.blocks.iter().flat_map(|block| &block.bindings);
-    let bound: crate::fx::FxHashSet<&String> = bindings
-        .chain(blocks)
-        .map(|binding| &binding.name)
-        .chain(&parsed.macro_defs)
-        .collect();
-    let shadowed: Vec<_> = parsed
-        .macro_names
+    let bindings = parsed
+        .bindings
         .iter()
-        .filter(|(name, _)| bound.contains(name))
-        .map(|(_, at)| *at)
-        .collect();
-    for at in shadowed {
+        .chain(parsed.blocks.iter().flat_map(|b| &b.bindings));
+    let shadowed = bindings
+        .map(|b| &b.name)
+        .chain(&parsed.macro_defs)
+        .filter_map(|name| parsed.macro_names.get(name).copied())
+        .min();
+    if let Some(line) = shadowed {
         parsed.unjudgeable_test_macro = true;
         parsed.unresolved_fixture_read = true;
-        parsed.uncertain(super::super::RustUncertaintyKind::UnjudgeableTestMacro, at);
+        let kind = conditions::Kind::UnjudgeableMacro;
+        parsed.why.note(kind, Some(line));
     }
 }

@@ -1,3 +1,0 @@
-[workspace]
-resolver = "2"
-members = ["core", "macros", "forms/*", "wide/*", "wide/nested/inner", "wide/second/inner", "quiet/second/inner", "quiet/*"]

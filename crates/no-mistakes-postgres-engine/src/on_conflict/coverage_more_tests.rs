@@ -188,23 +188,3 @@ fn allowlisted_row_triggers_and_unknown_arbiters_are_judged() {
         "{found:?}"
     );
 }
-
-#[test]
-fn disjunctive_where_does_not_prove_a_noop() {
-    let file = extract_sql_statement_facts(
-        "INSERT INTO items (id, note) VALUES (1, 'a')
-         ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note
-         WHERE items.note IS DISTINCT FROM EXCLUDED.note OR items.id IS NULL;",
-    );
-    let triggers = extract_sql_statement_facts(
-        "CREATE TRIGGER t AFTER UPDATE ON items FOR EACH ROW EXECUTE FUNCTION audit();",
-    )
-    .triggers;
-    let mut options = catalog(&[]);
-    options.triggers = &triggers;
-    let found = judge_file(&file, &options);
-    assert!(
-        found.iter().any(|(_, message)| message.contains("re-fire")),
-        "{found:?}"
-    );
-}

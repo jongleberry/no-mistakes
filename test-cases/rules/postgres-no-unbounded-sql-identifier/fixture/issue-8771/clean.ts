@@ -160,3 +160,37 @@ export function exitWithoutSemicolon(sort: string) {
   if (!SORTABLE.includes(sort)) throw new Error('unknown sort')
   return query(`SELECT id FROM users ORDER BY ${sort}`)
 }
+
+export function checkedEveryIteration(sort: string, ids: string[], other: string) {
+  for (const id of ids) {
+    if (SORTABLE.includes(sort)) query(`SELECT id FROM users ORDER BY ${sort}`);
+    sort = other;
+  }
+}
+
+export function thrownEveryIteration(sort: string, ids: string[], other: string) {
+  while (ids.length) {
+    if (!SORTABLE.includes(sort)) throw new Error('bad sort');
+    query(`SELECT id FROM users ORDER BY ${sort}`);
+    sort = other;
+  }
+}
+
+export function innerVariableInLoop(sort: string, ids: string[]) {
+  if (!SORTABLE.includes(sort)) throw new Error('bad sort');
+  for (const id of ids) {
+    query(`SELECT id FROM users ORDER BY ${sort}`);
+    {
+      let sort = 'name';
+      sort = id;
+    }
+  }
+}
+
+export function writtenAfterLoop(sort: string, ids: string[], other: string) {
+  if (!SORTABLE.includes(sort)) throw new Error('bad sort');
+  for (const id of ids) {
+    query(`SELECT id FROM users ORDER BY ${sort}`);
+  }
+  sort = other;
+}

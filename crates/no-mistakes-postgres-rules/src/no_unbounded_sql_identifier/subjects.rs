@@ -51,11 +51,18 @@ pub fn written_since(flow: &ValueFlowFacts, guard: &FiniteIdentifierGuard, use_a
     {
         return true;
     }
+    // A loop that starts after the proof runs its later writes before its next
+    // use, without checking again.
+    let repeats = |at: u32| {
+        flow.loops.iter().any(|&(start, end)| {
+            start >= from && (start..end).contains(&use_at) && (start..end).contains(&at)
+        })
+    };
     flow.identifier_writes.iter().any(|write| {
         write.scope == scope
             && write.name == guard.name
             && write.at > from
-            && write.at < use_at
+            && (write.at < use_at || repeats(write.at))
             && write
                 .members
                 .iter()

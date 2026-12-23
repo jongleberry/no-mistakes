@@ -26,7 +26,7 @@ fn postgres_identifier_issue_8771_check_json_snapshot() {
     // A membership test proves nothing outside the branch it selects.
     let expected: std::collections::BTreeSet<_> = [
         14, 21, 28, 34, 42, 48, 53, 58, 64, 69, 74, 83, 89, 95, 101, 106, 113, 126, 131, 136, 141,
-        146, 151,
+        146, 151, 157, 166, 174, 183, 190, 198,
     ]
     .into_iter()
     .map(|line| ("reported.ts", line))

@@ -150,3 +150,52 @@ export function reassignedByTernary(sort: string) {
   sort = SORTABLE.includes(sort) ? sort : 'name';
   return query(`SELECT id FROM users ORDER BY ${sort}`);
 }
+
+export function writtenLaterInForOf(sort: string, ids: string[], other: string) {
+  if (SORTABLE.includes(sort)) {
+    for (const id of ids) {
+      query(`SELECT id FROM users ORDER BY ${sort}`);
+      sort = other;
+    }
+  }
+}
+
+export function writtenLaterAfterThrow(sort: string, ids: string[], other: string) {
+  if (!SORTABLE.includes(sort)) throw new Error('bad sort');
+  for (const id of ids) {
+    query(`SELECT id FROM users ORDER BY ${sort}`);
+    sort = other;
+  }
+}
+
+export function writtenLaterInWhile(sort: string, ids: string[]) {
+  if (SORTABLE.includes(sort)) {
+    while (ids.length) {
+      query(`SELECT id FROM users ORDER BY ${sort}`);
+      sort = ids.pop();
+    }
+  }
+}
+
+export function writtenInForHeader(sort: string, ids: string[]) {
+  if (!SORTABLE.includes(sort)) throw new Error('bad sort');
+  for (let i = 0; i < ids.length; sort = ids[i++]) {
+    query(`SELECT id FROM users ORDER BY ${sort}`);
+  }
+}
+
+export function appendedInForIn(sort: string, ids: string[]) {
+  if (!SORTABLE.includes(sort)) throw new Error('bad sort');
+  for (const key in ids) {
+    query(`SELECT id FROM users ORDER BY ${sort}`);
+    sort += key;
+  }
+}
+
+export function destructuredInDoWhile(sort: string, ids: string[]) {
+  if (!SORTABLE.includes(sort)) throw new Error('bad sort');
+  do {
+    query(`SELECT id FROM users ORDER BY ${sort}`);
+    [sort] = ids;
+  } while (ids.length);
+}

@@ -5,6 +5,13 @@ use oxc_ast_visit::Visit;
 use oxc_span::GetSpan;
 
 impl ImportCollector {
+    /// Notes a loop, so that a write anywhere in it can reach a use in it.
+    pub fn note_loop(&mut self, span: oxc_span::Span) {
+        if self.collect_value_flow {
+            self.value_flow.loops.push((span.start, span.end));
+        }
+    }
+
     /// Visits an `if` test and notes what it proves inside each branch.
     pub fn visit_if_test(&mut self, statement: &IfStatement<'_>) {
         self.visit_expression(&statement.test);

@@ -462,6 +462,10 @@ supported generated identifier shape, or an explicit trusted helper contract:
   is too. A `throw` inside `try` proves nothing after the `try` block. `break`
   and `continue` do not count as leaving. A cast on the tested value, such as
   `ALLOWED_LIST.includes(value as Allowed)`, proves nothing.
+- A value used in a loop that starts after the check stays unbounded when the
+  value is written anywhere in that loop, including its header, because the next
+  iteration uses it unchecked. Check inside the loop body, or assign a new
+  `const` per iteration.
 - A completed call, before interpolation, to a helper listed in
   `identifierValidators`. `name` and the zero-based validated `argument` are
   required. The proof covers the validated argument at later uses and the

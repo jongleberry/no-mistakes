@@ -12,6 +12,7 @@ impl SharedTraversalContext {
             config,
             include_check_plan,
             needs_reverse_graph,
+            covering_ownership,
             mut framework_plan,
         } = preparation;
         session.record_work("analysis.requests", 1);
@@ -84,6 +85,7 @@ impl SharedTraversalContext {
                 graph_files: &graph_files,
                 collect_graph_facts: build_plan
                     .collect_eager_graph_facts(include_check_plan, needs_reverse_graph),
+                covering_ownership,
                 framework_plan: &framework_plan,
             })?;
         let tsconfig_build_diagnostics = tsconfig_catalog.diagnostics();

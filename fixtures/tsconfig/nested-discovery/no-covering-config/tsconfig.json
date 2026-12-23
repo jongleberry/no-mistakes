@@ -1,0 +1,8 @@
+{
+  "files": ["src/owned.ts"],
+  "compilerOptions": {
+    "paths": {
+      "@root": ["./src/root.ts"]
+    }
+  }
+}

@@ -5,13 +5,17 @@ root, tsconfig, depth, relationship, test, module, and output filters. Omitted
 `--format` is human when stdout is a terminal and JSON otherwise.
 The deprecated [`related`](related.md) alias remains compatible with `dependents`.
 
-When `--tsconfig` is omitted, graph commands select the config that owns each
-importing file among the discovered configs; otherwise the root tsconfig. A
-nested tsconfig that is not referenced and sits outside the workspace and
-runner roots is not in that catalog. This lets package-local aliases remain
-isolated while a traversal crosses workspace projects. Pass `--tsconfig <FILE>`
-only to force that one config for the entire request, for debugging or
-compatibility with an existing single-config workflow.
+When `--tsconfig` is omitted, every valid git-visible `tsconfig.json` joins
+the automatic catalog. A `jsconfig.json` joins when no visible `tsconfig.json`
+shares its directory, and project references add their referenced configs.
+Graph commands select the nearest valid visible config whose `files`, `include`,
+and `exclude` cover each importing file, walking upward through ancestor
+configs; project-referenced configs can also own files their project covers. If
+none covers it, resolution proceeds without a project tsconfig. This lets
+package-local aliases remain isolated while a traversal crosses workspace
+projects. Pass `--tsconfig <FILE>` only to force that one config for the entire
+request, for debugging or compatibility with an existing single-config workflow.
+
 
 | Need | Command |
 | --- | --- |

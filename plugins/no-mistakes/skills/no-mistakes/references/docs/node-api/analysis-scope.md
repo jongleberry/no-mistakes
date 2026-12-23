@@ -69,10 +69,15 @@ one request-scoped in-memory dataset. Sources, parsed metadata, and compact file
 facts are reused; each normalized graph or symbol-index plan is built at most
 once for its file universe. Distinct effective scopes are prepared independently.
 
-When a request omits `tsconfig`, TypeScript/JavaScript imports are resolved with
-the config that owns each importing file among the discovered configs; otherwise
-the root tsconfig. Dependency graph and query APIs plus test planning use this
-behavior across referenced workspace projects that are discovered. Set
+When a request omits `tsconfig`, dependency traversal APIs (`dependencies` and
+`dependents`/`related`) plus `tests plan` resolve TypeScript/JavaScript imports
+with the nearest valid visible config whose `files`, `include`, and `exclude`
+cover each importing file, walking upward through ancestor configs.
+Project-referenced configs can also own files their project covers. Every valid
+git-visible `tsconfig.json` participates. A `jsconfig.json` participates when no
+visible `tsconfig.json` shares its directory, project references add their
+configs, and no project tsconfig is used when none covers the file. Other
+symbol/query and rule projections keep their rooted automatic catalogs. Set
 `tsconfig` only to force that one config for the entire request; this preserves
 the previous single-config behavior for debugging and compatibility.
 

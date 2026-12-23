@@ -63,6 +63,7 @@ impl TsConfigCatalog {
             configs: vec![CatalogConfig::forced(path, config, effective)],
             broken_dirs: Vec::new(),
             forced: true,
+            covering_ownership: false,
             build_diagnostics: BTreeSet::new(),
             diagnostics: Mutex::new(BTreeSet::new()),
             runtime_diagnostics_gate: Mutex::new(()),
@@ -86,6 +87,9 @@ impl TsConfigCatalog {
         let config = self.configs.first()?;
         if self.forced {
             return Some(&config.config);
+        }
+        if self.covering_ownership {
+            return None;
         }
         if self.configs.len() != 1 || !self.broken_dirs.is_empty() {
             return None;

@@ -4,6 +4,7 @@ pub struct SnapshotTraversalPreparation {
     pub session: std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
     pub include_check_plan: bool,
     pub needs_reverse_graph: bool,
+    pub covering_ownership: bool,
     pub framework_plan: crate::codebase::testing_analysis::plan::FrameworkPreparationPlan,
 }
 
@@ -13,6 +14,7 @@ struct TraversalPreparationContext {
     session: std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
     include_check_plan: bool,
     needs_reverse_graph: bool,
+    covering_ownership: bool,
     framework_plan: crate::codebase::testing_analysis::plan::FrameworkPreparationPlan,
 }
 
@@ -33,6 +35,7 @@ impl SharedTraversalContext {
             build_plan,
             session,
             framework_plan,
+            false,
             false,
         )
     }
@@ -55,6 +58,7 @@ impl SharedTraversalContext {
             session,
             framework_plan,
             matches!(direction, Direction::Dependents),
+            true,
         )
     }
 
@@ -66,6 +70,7 @@ impl SharedTraversalContext {
         session: std::sync::Arc<crate::codebase::analysis_session::AnalysisSession>,
         framework_plan: crate::codebase::testing_analysis::plan::FrameworkPreparationPlan,
         needs_reverse_graph: bool,
+        covering_ownership: bool,
     ) -> Result<Self> {
         let dataset = session.dataset(&root);
         Self::prepare_with_dataset_session_and_framework_plan(
@@ -79,6 +84,7 @@ impl SharedTraversalContext {
                 config: None,
                 include_check_plan: false,
                 needs_reverse_graph,
+                covering_ownership,
                 framework_plan,
             },
         )
@@ -97,6 +103,7 @@ impl SharedTraversalContext {
             session,
             include_check_plan,
             needs_reverse_graph,
+            covering_ownership,
             framework_plan,
         } = preparation;
         session.insert_visible_paths(&root, visible_paths);
@@ -112,6 +119,7 @@ impl SharedTraversalContext {
                 config,
                 include_check_plan,
                 needs_reverse_graph,
+                covering_ownership,
                 framework_plan,
             },
         )

@@ -55,12 +55,12 @@ fn graph_format_help_keeps_the_terminal_default() {
 }
 
 #[test]
-fn omitted_tsconfig_help_uses_the_owning_config() {
+fn omitted_tsconfig_help_uses_the_covering_config() {
     for command in ["dependencies", "dependents", "related"] {
         let help = help_text(&[command, "--help"]);
         assert!(
             help.contains(
-                "each importing file uses the config that owns it among the discovered configs; otherwise the root tsconfig"
+                "each importing file uses the nearest visible config whose files/include/exclude cover it; otherwise no project tsconfig"
             ),
             "{command}:\n{help}"
         );

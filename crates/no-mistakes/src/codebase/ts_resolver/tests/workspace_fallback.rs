@@ -125,3 +125,61 @@ fn package_imports_resolve_from_files_inside_the_owning_package() {
         None
     );
 }
+
+#[test]
+fn sibling_tsconfig_precedes_jsconfig_in_visible_discovery() {
+    let root = nested_discovery_fixture("jsconfig");
+    let entry = root.join("both/importer.ts");
+    let visible = visible(
+        &root,
+        &[
+            "tsconfig.json",
+            "both/tsconfig.json",
+            "both/jsconfig.json",
+            "both/importer.ts",
+            "both/ts.ts",
+            "both/js.ts",
+        ],
+    );
+    let catalog =
+        TsConfigCatalog::from_visible_covering(&root, std::slice::from_ref(&root), &visible);
+
+    assert_eq!(
+        catalog.provenance_for(&entry).config,
+        Some(root.join("both/tsconfig.json"))
+    );
+    let resolver = ScopedImportResolver::new(
+        &catalog,
+        &visible.into_iter().collect::<crate::fx::PathSet>(),
+    );
+    assert_eq!(
+        resolver.resolve("@both", &entry),
+        Some(root.join("both/ts.ts"))
+    );
+}
+
+#[test]
+fn only_covering_ownership_drops_the_legacy_uncovered_nearest_fallback() {
+    let root = nested_discovery_fixture("no-covering-config");
+    let importer = root.join("feature/importer.ts");
+    let visible = visible(
+        &root,
+        &[
+            "tsconfig.json",
+            "feature/tsconfig.json",
+            "feature/importer.ts",
+            "feature/covered.ts",
+            "src/owned.ts",
+            "src/root.ts",
+        ],
+    );
+    let legacy = TsConfigCatalog::from_visible(&root, std::slice::from_ref(&root), &visible);
+    let covering =
+        TsConfigCatalog::from_visible_covering(&root, std::slice::from_ref(&root), &visible);
+
+    assert_eq!(
+        legacy.provenance_for(&importer).config,
+        Some(root.join("tsconfig.json"))
+    );
+    assert_eq!(covering.provenance_for(&importer).config, None);
+}

@@ -386,3 +386,105 @@ fn linked_projects_resolve_the_same_alias_from_each_visible_root() {
         );
     }
 }
+
+#[test]
+fn visible_nested_config_owns_without_a_workspace_or_reference_seed() {
+    let root = nested_discovery_fixture("issue");
+    let entry = root.join("it/a.test.mts");
+    let target = root.join("web/lib/a.ts");
+    let visible = visible(
+        &root,
+        &[
+            "tsconfig.json",
+            "it/tsconfig.json",
+            "it/a.test.mts",
+            "vitest.config.mts",
+            "web/lib/a.ts",
+        ],
+    );
+    let catalog =
+        TsConfigCatalog::from_visible_covering(&root, std::slice::from_ref(&root), &visible);
+
+    assert_eq!(
+        catalog.provenance_for(&entry).config,
+        Some(root.join("it/tsconfig.json"))
+    );
+    let resolver = ScopedImportResolver::new(
+        &catalog,
+        &visible.into_iter().collect::<crate::fx::PathSet>(),
+    );
+    assert_eq!(resolver.resolve("@/lib/a", &entry), Some(target));
+}
+
+#[test]
+fn coverage_misses_continue_to_the_nearest_covering_parent_config() {
+    let root = nested_discovery_fixture("coverage-fallback");
+    let visible = visible(
+        &root,
+        &[
+            "tsconfig.json",
+            "src/root.ts",
+            "include/tsconfig.json",
+            "include/importer.ts",
+            "include/covered.ts",
+            "include/local.ts",
+        ],
+    );
+    let catalog =
+        TsConfigCatalog::from_visible_covering(&root, std::slice::from_ref(&root), &visible);
+
+    assert_eq!(
+        catalog
+            .provenance_for(&root.join("include/importer.ts"))
+            .config,
+        Some(root.join("tsconfig.json"))
+    );
+    assert_eq!(
+        catalog
+            .provenance_for(&root.join("include/covered.ts"))
+            .config,
+        Some(root.join("include/tsconfig.json"))
+    );
+}
+
+#[test]
+fn visible_broken_nested_config_keeps_parent_ownership_without_a_seed() {
+    let root = broken_child_boundary_tsconfig_fixture();
+    let entry = root.join("src/feature/entry.ts");
+    let visible = visible(
+        &root,
+        &[
+            "tsconfig.json",
+            "src/feature/tsconfig.json",
+            "src/root.ts",
+            "src/feature/entry.ts",
+            "src/value.ts",
+        ],
+    );
+    let catalog =
+        TsConfigCatalog::from_visible_covering(&root, std::slice::from_ref(&root), &visible);
+
+    assert_eq!(
+        catalog.provenance_for(&entry).config,
+        Some(root.join("tsconfig.json"))
+    );
+    assert!(catalog
+        .diagnostics()
+        .iter()
+        .all(|diagnostic| diagnostic.kind != TsConfigDiagnosticKind::InvalidConfig));
+}
+
+#[test]
+fn projection_key_separates_legacy_and_covering_ownership() {
+    let root = fixed_root_tsconfig_fixture();
+    let visible = visible(&root, &["tsconfig.json", "src/entry.ts", "src/value.ts"]);
+    let legacy = TsConfigCatalog::from_visible(&root, std::slice::from_ref(&root), &visible);
+    let covering =
+        TsConfigCatalog::from_visible_covering(&root, std::slice::from_ref(&root), &visible);
+
+    assert_eq!(
+        legacy.provenance_for(&root.join("src/entry.ts")),
+        covering.provenance_for(&root.join("src/entry.ts"))
+    );
+    assert!(legacy.projection_key() != covering.projection_key());
+}

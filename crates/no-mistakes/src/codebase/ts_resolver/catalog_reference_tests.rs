@@ -10,6 +10,10 @@ fn fixture(name: &str) -> PathBuf {
 }
 
 fn catalog_for(root: &Path) -> TsConfigCatalog {
+    catalog_for_mode(root, false)
+}
+
+fn catalog_for_mode(root: &Path, covering: bool) -> TsConfigCatalog {
     let root = root.to_path_buf();
     let files = crate::codebase::ts_source::discover_visible_paths(&root);
     let visible: Vec<PathBuf> = files
@@ -23,7 +27,37 @@ fn catalog_for(root: &Path) -> TsConfigCatalog {
             normalize_path(&absolute)
         })
         .collect();
-    TsConfigCatalog::from_visible(&root, std::slice::from_ref(&root), &visible)
+    if covering {
+        TsConfigCatalog::from_visible_covering(&root, std::slice::from_ref(&root), &visible)
+    } else {
+        TsConfigCatalog::from_visible(&root, std::slice::from_ref(&root), &visible)
+    }
+}
+
+#[test]
+fn root_referenced_visible_config_owns_outside_its_directory_even_when_it_sorts_first() {
+    let root = fixture("nested-discovery/solution-references");
+    let catalog = catalog_for_mode(&root, true);
+
+    assert_eq!(
+        catalog
+            .provenance_for(&root.join("shared/importer.ts"))
+            .config,
+        Some(root.join("zz/app/tsconfig.json"))
+    );
+}
+
+#[test]
+fn scan_discovered_reference_ownership_does_not_depend_on_scan_order() {
+    let root = fixture("nested-discovery/scan-reference-order");
+    let catalog = catalog_for_mode(&root, true);
+
+    assert_eq!(
+        catalog
+            .provenance_for(&root.join("shared/importer.ts"))
+            .config,
+        Some(root.join("b/app/tsconfig.json"))
+    );
 }
 
 #[test]

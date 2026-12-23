@@ -131,3 +131,62 @@ fn flow_napi_import_only_target_keeps_vitest_config_imports() {
             && edge["kind"] == "import"
     }), "{value:#}");
 }
+
+fn nested_discovery_fixture() -> PathBuf {
+    no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/tsconfig/nested-discovery/issue",
+    )
+}
+
+#[test]
+fn analyze_project_splits_covering_dependencies_from_legacy_flow_resolution() {
+    let output = analyze_project_json_impl(crate::options::test_json_arg(
+        json!({
+            "root": nested_discovery_fixture(),
+            "reports": [
+                {
+                    "type": "dependencies",
+                    "id": "deps",
+                    "files": ["it/a.test.mts"],
+                    "relationships": ["import"]
+                },
+                {
+                    "type": "flow",
+                    "id": "flow",
+                    "target": "it/a.test.mts",
+                    "direction": "deps",
+                    "depth": 1,
+                    "relationships": ["import"]
+                }
+            ]
+        })
+        .to_string(),
+    ))
+    .unwrap();
+    let value: Value = serde_json::from_str(&output).unwrap();
+    let dependencies = &value["reports"][0]["result"];
+    let flow = &value["reports"][1]["result"];
+
+    assert!(
+        dependencies["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|file| file["path"] == "web/lib/a.ts"),
+        "{dependencies}"
+    );
+    assert_eq!(
+        dependencies["tsconfig_provenance"][0]["config"], "it/tsconfig.json",
+        "{dependencies}"
+    );
+    let nodes = flow["nodes"].as_array().unwrap();
+    assert!(
+        nodes.iter().any(|node| node["module"] == "@/lib/a"),
+        "{flow}"
+    );
+    assert!(
+        !nodes.iter().any(|node| node["file"] == "web/lib/a.ts"),
+        "{flow}"
+    );
+}

@@ -17,13 +17,18 @@ When a `tsconfig.json` is present, the binaries load `compilerOptions.paths` and
 }
 ```
 
-**Automatic workspace resolution:** when `--tsconfig` is omitted, no-mistakes
-selects the config that owns each importing source file among the discovered
-configs; otherwise the root tsconfig. A nested tsconfig that is not referenced
-and sits outside the workspace and runner roots is not discovered. Referenced
-projects that are discovered participate in ownership, and an
-import crossing a project boundary continues with the target file's own config.
-Conflicting aliases therefore do not leak between packages.
+**Automatic workspace resolution:** for `dependencies`, `dependents`/`related`,
+and `tests plan` with `--tsconfig` omitted, every valid git-visible `tsconfig.json`
+joins the catalog. A `jsconfig.json` joins when no visible `tsconfig.json`
+shares its directory, and project references add their referenced configs.
+These commands select the nearest valid visible config whose `files`, `include`,
+and `exclude` cover each importing source file, walking upward through ancestor
+configs; project-referenced configs can also own files their project covers. If
+none covers it, no project tsconfig is used. An import crossing a project
+boundary continues with the target file's own config. Conflicting aliases
+therefore do not leak between packages. Other symbol/query and rule projections
+keep the rooted automatic catalog described in their own references.
+
 
 ```bash
 no-mistakes dependents backend/services/auth.mts --root /project

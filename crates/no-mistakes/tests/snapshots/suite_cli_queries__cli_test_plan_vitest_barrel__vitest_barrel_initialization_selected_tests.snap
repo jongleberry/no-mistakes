@@ -1414,7 +1414,7 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
   "packages/lamp/boot.mjs": [
     {
       "test_file": "tests/both-dual-label.test.ts",
-      "confidence": "high",
+      "confidence": "medium",
       "reasons": [
         {
           "changed_file": "packages/lamp/boot.mjs",

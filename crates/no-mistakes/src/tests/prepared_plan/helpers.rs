@@ -127,7 +127,7 @@ pub(super) fn build_tsconfig_catalog(
             Some(no_mistakes::codebase::ts_resolver::normalize_path(&path)),
         )
     } else {
-        no_mistakes::codebase::ts_resolver::TsConfigCatalog::from_visible_and_sources(
+        no_mistakes::codebase::ts_resolver::TsConfigCatalog::from_visible_and_sources_covering(
             root,
             candidate_roots,
             root_visible_paths,

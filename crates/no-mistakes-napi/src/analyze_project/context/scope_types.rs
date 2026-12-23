@@ -26,6 +26,13 @@ struct PreparedScope {
     react_analyses: ReportCache<Vec<no_mistakes::react_traits::ComponentFacts>>,
 }
 
+fn uses_covering_ownership(request: &AnalyzeReportRequest) -> bool {
+    matches!(
+        request.report_type.as_str(),
+        "dependencies" | "dependents" | "related"
+    )
+}
+
 type ReportCell<T> = std::sync::Arc<std::sync::OnceLock<Result<T, std::sync::Arc<str>>>>;
 type ReportCache<T> = std::sync::Mutex<HashMap<String, ReportCell<T>>>;
 

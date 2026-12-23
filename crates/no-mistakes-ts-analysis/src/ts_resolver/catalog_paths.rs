@@ -1,3 +1,20 @@
+fn visible_real_paths(
+    paths: &[PathBuf],
+    canonicalize: impl Fn(&Path) -> Option<PathBuf> + Sync,
+) -> BTreeSet<PathBuf> {
+    if paths.len() < 128 || rayon::current_num_threads() == 1 {
+        return paths.iter().filter_map(|path| canonicalize(path)).collect();
+    }
+    // Rayon extends BTreeSet with incremental inserts; collect a Vec first so
+    // the standard iterator can sort once and bulk-build the final tree.
+    paths
+        .par_iter()
+        .filter_map(|path| canonicalize(path))
+        .collect::<Vec<_>>()
+        .into_iter()
+        .collect()
+}
+
 fn relative_path(base: &Path, path: &Path) -> Option<PathBuf> {
     let base = normalize_path(base);
     let path = normalize_path(path);
@@ -55,6 +72,55 @@ fn project_config_candidate(root: &Path, is_visible: impl Fn(&Path) -> bool) -> 
     None
 }
 
+fn visible_project_config_paths(visible: &BTreeSet<PathBuf>) -> Vec<PathBuf> {
+    let tsconfig_dirs = visible
+        .iter()
+        .filter(|path| path.file_name() == Some(std::ffi::OsStr::new("tsconfig.json")))
+        .filter_map(|path| path.parent())
+        .collect::<BTreeSet<_>>();
+    visible
+        .iter()
+        .filter(|path| match path.file_name().and_then(|name| name.to_str()) {
+            Some("tsconfig.json") => true,
+            Some("jsconfig.json") => !path.parent().is_some_and(|dir| tsconfig_dirs.contains(dir)),
+            _ => false,
+        })
+        .cloned()
+        .collect()
+}
+
 fn root_project_config(dir: &Path) -> Option<PathBuf> {
     real_path(&dir.join("tsconfig.json")).or_else(|| real_path(&dir.join("jsconfig.json")))
+}
+
+impl CatalogBuilder<'_> {
+    fn rooted_candidates(&self) -> BTreeSet<PathBuf> {
+        let mut paths = BTreeSet::new();
+        for root in &self.candidate_roots {
+            let candidate = if self.covering_ownership {
+                project_config_candidate(root, |path| self.is_visible(path))
+            } else {
+                project_config_candidate(root, |path| self.visible.contains(path))
+            };
+            if let Some(candidate) = candidate {
+                paths.insert(candidate);
+            }
+        }
+        paths
+    }
+
+    fn discovery_only_configs(&self) -> BTreeSet<PathBuf> {
+        if !self.covering_ownership {
+            return BTreeSet::new();
+        }
+        let rooted = self.rooted_candidates();
+        let rooted_real = rooted.iter().filter_map(|path| real_path(path)).collect::<BTreeSet<_>>();
+        visible_project_config_paths(&self.visible)
+            .into_iter()
+            .filter(|path| {
+                !rooted.contains(path)
+                    && real_path(path).is_none_or(|real| !rooted_real.contains(&real))
+            })
+            .collect()
+    }
 }

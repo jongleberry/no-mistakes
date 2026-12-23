@@ -99,11 +99,13 @@ import kinds, no `--symbols`).
 `roots`, `via`, `depth`, or `tsconfig_provenance`. It does not change which
 paths are walked. CLI `--format paths` remains the line-oriented listing.
 
-Without `--tsconfig`, the resolver uses the config that owns each importing
-file among the discovered configs; otherwise the root tsconfig. Referenced
-workspace projects that are discovered participate. `--tsconfig <FILE>`
-instead forces one config across the request; use it to reproduce a legacy
-single-config result or to debug an alias.
+Without `--tsconfig`, every valid git-visible `tsconfig.json` joins the
+automatic catalog. A `jsconfig.json` joins when no visible `tsconfig.json`
+shares its directory, and project references add their referenced configs. The resolver uses the nearest ancestor config whose `files`,
+`include`, and `exclude` cover each importing file; if none covers it, no
+project tsconfig is used. `--tsconfig <FILE>` instead forces one config across
+the request; use it to reproduce a legacy single-config result or to debug an
+alias.
 
 TypeScript `paths` keys follow compiler precedence: an exact match wins;
 otherwise the matching wildcard with the longest prefix before `*` wins.
@@ -112,8 +114,10 @@ the winning key's replacement array. A missing target does not fall through to
 a less-specific key.
 
 JSON and YAML reports include stable `diagnostics` plus `tsconfig_provenance`
-for requested entry files. Invalid automatic configs warn and fall back
-conservatively; an invalid explicit `--tsconfig` remains an error.
+for requested entry files. Invalid rooted or referenced configs warn and block
+ownership across that boundary; an invalid config that no root or reference
+selects does not participate. An invalid explicit `--tsconfig` remains an
+error.
 
 `FILE#SYMBOL` is meaningful for `--relationship call`, where it selects the
 callable instead of the whole file. For other relationships, symbol filtering

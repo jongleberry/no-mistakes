@@ -5,6 +5,7 @@ struct EffectiveScopeKey {
     automatic_tsconfig: bool,
     config: Option<PathBuf>,
     automatic_config: bool,
+    covering_ownership: bool,
     effort: Option<no_mistakes::config::v2::Effort>,
     only: Vec<String>,
     skip: Vec<String>,
@@ -43,6 +44,7 @@ impl EffectiveScope {
             automatic_tsconfig: self.automatic_tsconfig,
             config: self.config.clone(),
             automatic_config: self.automatic_config,
+            covering_ownership: self.key.covering_ownership,
             effort: self.key.effort,
             only: self.key.only.clone(),
             skip: self.key.skip.clone(),
@@ -88,12 +90,14 @@ fn effective_scope(
     } else {
         None
     };
+    let covering_ownership = automatic_tsconfig && uses_covering_ownership(request);
     let key = EffectiveScopeKey {
         root: root.clone(),
         tsconfig: tsconfig.clone(),
         automatic_tsconfig,
         config: config.clone(),
         automatic_config,
+        covering_ownership,
         effort: if request.report_type == "check" {
             string_option(request, "effort")?
                 .map(|value| serde_json::from_value(serde_json::Value::String(value.into())))
@@ -188,4 +192,9 @@ fn requested_check_effort(
         })
         .transpose()
         .map(Option::flatten)
+}
+
+fn sort_dedup_files(files: &mut Vec<PathBuf>) {
+    files.sort();
+    files.dedup();
 }

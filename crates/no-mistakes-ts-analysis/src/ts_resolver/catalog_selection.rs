@@ -25,7 +25,7 @@ impl TsConfigCatalog {
             .configs
             .iter()
             .enumerate()
-            .filter(|(_, config)| config.matcher.owns_source(&importing_file))
+            .filter(|(_, config)| config.owns_source(&importing_file))
             .collect::<Vec<_>>();
         let selected = self.deepest_unique(importing_file.as_path(), &applicable);
         match selected {
@@ -33,21 +33,9 @@ impl TsConfigCatalog {
                 Some(index)
             }
             Some(_) => None,
+            None if self.covering_ownership => None,
             None => self.nearest_fallback(&importing_file),
         }
-    }
-
-    fn deepest_unique(&self, file: &Path, matches: &[(usize, &CatalogConfig)]) -> Option<usize> {
-        let deepest = matches.iter().map(|(_, config)| config.matcher.ownership_depth()).max()?;
-        let candidates = matches
-            .iter()
-            .filter(|(_, config)| config.matcher.ownership_depth() == deepest)
-            .map(|(index, _)| *index)
-            .collect::<Vec<_>>();
-        (candidates.len() == 1).then_some(candidates[0]).or_else(|| {
-            self.ambiguous(file, &candidates);
-            None
-        })
     }
 
     fn nearest_fallback(&self, file: &Path) -> Option<usize> {
@@ -62,6 +50,19 @@ impl TsConfigCatalog {
             return None;
         }
         self.deepest_unique(file, &valid)
+    }
+
+    fn deepest_unique(&self, file: &Path, matches: &[(usize, &CatalogConfig)]) -> Option<usize> {
+        let deepest = matches.iter().map(|(_, config)| config.matcher.ownership_depth()).max()?;
+        let candidates = matches
+            .iter()
+            .filter(|(_, config)| config.matcher.ownership_depth() == deepest)
+            .map(|(index, _)| *index)
+            .collect::<Vec<_>>();
+        (candidates.len() == 1).then_some(candidates[0]).or_else(|| {
+            self.ambiguous(file, &candidates);
+            None
+        })
     }
 
     fn blocked_by_broken_boundary(&self, file: &Path, owner_depth: usize) -> bool {

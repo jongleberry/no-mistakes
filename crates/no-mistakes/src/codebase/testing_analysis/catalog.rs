@@ -20,6 +20,7 @@ pub(crate) struct FrameworkCatalogPreparation<'a> {
     pub(crate) build_plan: GraphBuildPlan,
     pub(crate) graph_files: &'a GraphFiles,
     pub(crate) collect_graph_facts: bool,
+    pub(crate) covering_ownership: bool,
     pub(crate) framework_plan: &'a super::plan::FrameworkPreparationPlan,
 }
 

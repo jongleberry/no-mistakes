@@ -171,12 +171,14 @@ timeout, while `0` or `null` disables it in Node. While waiting, stderr reports
 the holder pid and elapsed seconds. Waiting does not alter successful output,
 and Node lock/timeout failures reject the returned Promise.
 
-Dependency graph, query, and test-planning resolution is per workspace by
-default: when `tsconfig` is omitted, each import uses the config that owns its
-importing file, including referenced projects. This keeps conflicting package
-aliases isolated while shared code can still select all importing tests. Pass
-`tsconfig` explicitly to force one config for a whole invocation when debugging
-or preserving a legacy single-config workflow.
+Dependency traversal and test-planning resolution is per workspace by
+default: when `tsconfig` is omitted, each import uses the nearest visible
+config whose `files`, `include`, and `exclude` cover its importing file,
+including referenced projects. Other query and rule projections keep their
+rooted automatic catalogs. This keeps conflicting package aliases isolated
+while shared code can still select all importing tests. Pass `tsconfig`
+explicitly to force one config for a whole invocation when debugging or
+preserving a legacy single-config workflow.
 
 Graph queries also support `relationships: ["workflow"]` for canonical local
 GitHub Actions traversal: workflow file -> virtual job -> virtual step,

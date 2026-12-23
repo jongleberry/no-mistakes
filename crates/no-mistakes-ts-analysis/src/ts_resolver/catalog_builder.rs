@@ -1,22 +1,5 @@
 use rayon::prelude::*;
 
-fn visible_real_paths(
-    paths: &[PathBuf],
-    canonicalize: impl Fn(&Path) -> Option<PathBuf> + Sync,
-) -> BTreeSet<PathBuf> {
-    if paths.len() < 128 || rayon::current_num_threads() == 1 {
-        return paths.iter().filter_map(|path| canonicalize(path)).collect();
-    }
-    // Rayon extends BTreeSet with incremental inserts; collect a Vec first so
-    // the standard iterator can sort once and bulk-build the final tree.
-    paths
-        .par_iter()
-        .filter_map(|path| canonicalize(path))
-        .collect::<Vec<_>>()
-        .into_iter()
-        .collect()
-}
-
 #[doc(hidden)]
 pub struct CatalogBuilder<'a> {
     root: PathBuf,
@@ -31,6 +14,7 @@ pub struct CatalogBuilder<'a> {
     loading: HashSet<PathBuf>,
     diagnostics: BTreeSet<TsConfigDiagnostic>,
     broken_dirs: BTreeSet<PathBuf>,
+    covering_ownership: bool,
 }
 
 impl<'a> CatalogBuilder<'a> {
@@ -95,46 +79,80 @@ impl<'a> CatalogBuilder<'a> {
             loading: HashSet::new(),
             diagnostics: BTreeSet::new(),
             broken_dirs: BTreeSet::new(),
+            covering_ownership: false,
         }
+    }
+
+    /// Opt into nearest-covering ownership across every valid visible primary
+    /// config. The default catalog keeps the legacy rooted projection used by
+    /// rule evaluators; dependency traversal and test planning opt in.
+    #[doc(hidden)]
+    pub fn with_visible_covering_ownership(mut self) -> Self {
+        self.covering_ownership = true;
+        self
     }
 
     #[doc(hidden)]
     pub fn build(mut self) -> TsConfigCatalog {
-        let mut pending = self.candidates();
-        let seeded_configs = self.seeded_configs();
+        let discovery_only = self.discovery_only_configs();
+        // References are appended to the end and therefore run before these
+        // scan candidates; a root-referenced config must not first load as scan-only.
+        let mut pending = discovery_only
+            .iter()
+            .chain(self.rooted_candidates().iter())
+            .cloned()
+            .collect::<Vec<_>>();
+        let seeded_configs = pending.iter().cloned().collect::<BTreeSet<_>>();
         let mut seen = BTreeSet::new();
         let mut referenced_configs = BTreeSet::new();
         let mut configs = Vec::new();
         while let Some(path) = pending.pop() {
             let path = normalize_path(&path);
+            let scan_only = discovery_only.contains(&path) && !referenced_configs.contains(&path);
             let identity = match real_path(&path) {
                 Some(path) => path,
                 None => {
-                    self.invalid_config(&path, "config file does not exist or cannot be canonicalized".to_string());
+                    if !scan_only {
+                        self.invalid_config(&path, "config file does not exist or cannot be canonicalized".to_string());
+                    }
                     continue;
                 }
             };
-            // Each explicit root owns its lexical aliases. Non-seeded
-            // references still collapse by real path to bound cycles.
+            // Initial root and visible-scan candidates own their lexical aliases.
+            // Non-seeded references still collapse by real path to bound cycles.
             let key = if seeded_configs.contains(&path) { path.clone() } else { identity };
-            if !seen.insert(key) {
+            if seen.contains(&key) {
                 continue;
             }
             let dir = match path.parent() {
                 Some(parent) => parent.to_path_buf(),
                 None => self.root.clone(),
             };
+            let diagnostics_before = scan_only.then(|| self.diagnostics.clone());
             let effective = match self.load_effective(&path) {
                 Ok(effective) => effective,
                 Err(error) => {
-                    self.invalid_config(&path, error);
-                    self.broken_dirs
-                        .insert(real_path(&dir).unwrap_or(dir));
+                    if scan_only {
+                        self.diagnostics = diagnostics_before.unwrap_or_default();
+                    } else {
+                        seen.insert(key);
+                        self.invalid_config(&path, error);
+                        self.broken_dirs
+                            .insert(real_path(&dir).unwrap_or(dir));
+                    }
                     continue;
                 }
             };
+            seen.insert(key);
             self.queue_references(&path, &effective.references, &mut referenced_configs, &mut pending);
-            configs.push(CatalogConfig::automatic(path.clone(), effective));
+            configs.push(CatalogConfig::automatic(path.clone(), effective, scan_only));
+        }
+        // A scan-discovered config can be referenced by another scan config
+        // after it has loaded. Project-reference ownership is not ordering-dependent.
+        for config in &mut configs {
+            if referenced_configs.contains(&config.path) {
+                config.ancestor_only = false;
+            }
         }
         configs.sort_by(|left, right| left.path.cmp(&right.path));
         let extended_configs = configs
@@ -151,33 +169,24 @@ impl<'a> CatalogBuilder<'a> {
             broken_dirs: self.broken_dirs.into_iter().collect(),
             empty: empty_config(&self.root),
             forced: false,
+            covering_ownership: self.covering_ownership,
             build_diagnostics: self.diagnostics,
             diagnostics: Mutex::new(BTreeSet::new()),
             runtime_diagnostics_gate: Mutex::new(()),
         }
     }
 
+    // Direct candidate roots and primary configs present in the prepared
+    // visible inventory seed ownership. Sibling `tsconfig.*.json` files are
+    // auxiliary until a project reference selects them. Explicit callers use
+    // the forced catalog to deliberately select a non-primary config.
     #[doc(hidden)]
     pub fn candidates(&self) -> Vec<PathBuf> {
-        let mut paths = BTreeSet::new();
-        for root in &self.candidate_roots {
-            if let Some(candidate) = project_config_candidate(root, |path| self.visible.contains(path)) {
-                paths.insert(candidate);
-            }
+        let mut paths = self.rooted_candidates();
+        if self.covering_ownership {
+            paths.extend(visible_project_config_paths(&self.visible));
         }
         paths.into_iter().collect()
-    }
-
-    // Only direct candidate roots seed ownership. An automatic directory root
-    // selects its primary `tsconfig.json` (or `jsconfig.json` when absent);
-    // sibling `tsconfig.*.json` files are auxiliary until a project reference
-    // selects them. Explicit callers use the forced catalog to deliberately
-    // select a non-primary config.
-    fn seeded_configs(&self) -> BTreeSet<PathBuf> {
-        self.candidate_roots
-            .iter()
-            .filter_map(|root| project_config_candidate(root, |path| self.is_visible(path)))
-            .collect()
     }
 
     fn is_visible(&self, path: &Path) -> bool {

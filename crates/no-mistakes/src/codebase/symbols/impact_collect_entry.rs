@@ -46,6 +46,7 @@ pub fn collect_report(args: &SymbolsArgs) -> Result<SignatureImpactReport> {
                 build_plan: graph_plan,
                 graph_files: &graph_files,
                 collect_graph_facts: false,
+                covering_ownership: false,
                 framework_plan: &framework_plan,
             },
         )?;

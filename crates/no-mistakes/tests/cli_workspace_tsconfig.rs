@@ -42,7 +42,15 @@ fn unresolved_package_extends_fixture_root() -> PathBuf {
     )
 }
 
-fn dependencies(root: &Path, file: &str, tsconfig: Option<&str>) -> Value {
+pub(super) fn nested_discovery_fixture_root(name: &str) -> PathBuf {
+    no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/tsconfig/nested-discovery")
+            .join(name),
+    )
+}
+
+pub(super) fn dependencies(root: &Path, file: &str, tsconfig: Option<&str>) -> Value {
     let mut command = cli_command();
     command
         .args(["dependencies", file, "--root"])
@@ -54,13 +62,55 @@ fn dependencies(root: &Path, file: &str, tsconfig: Option<&str>) -> Value {
     run_json(&mut command)
 }
 
-fn paths(report: &Value) -> Vec<&str> {
+pub(super) fn dependents(root: &Path, file: &str) -> Value {
+    let mut command = cli_command();
+    command
+        .args(["dependents", file, "--root"])
+        .arg(root)
+        .args(["--relationship", "import", "--format", "json"]);
+    run_json(&mut command)
+}
+
+pub(super) fn paths(report: &Value) -> Vec<&str> {
     report["files"]
         .as_array()
         .unwrap()
         .iter()
         .filter_map(|row| row["path"].as_str())
         .collect()
+}
+
+pub(super) fn modules(report: &Value) -> Vec<&str> {
+    report["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|row| row["module"].as_str())
+        .collect()
+}
+
+pub(super) fn vitest_plan_for_change(root: &Path, changed_file: &str) -> Value {
+    let mut command = cli_command();
+    command
+        .args(["tests", "plan", "vitest", "--root"])
+        .arg(root)
+        .args(["--changed-file", changed_file, "--format", "json"]);
+    run_json(&mut command)
+}
+
+pub(super) fn flow_dependencies(root: &Path, file: &str) -> Value {
+    let mut command = cli_command();
+    command.args(["flow", file, "--root"]).arg(root).args([
+        "--direction",
+        "deps",
+        "--depth",
+        "1",
+        "--relationship",
+        "import",
+        "--format",
+        "json",
+    ]);
+    run_json(&mut command)
 }
 
 fn test_plan(root: &Path) -> Value {

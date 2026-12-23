@@ -53,6 +53,7 @@ impl PreparedScopePlan {
                     session: session.clone(),
                     include_check_plan,
                     needs_reverse_graph: request_needs_reverse_graph(options),
+                    covering_ownership: options.reports.iter().any(uses_covering_ownership),
                     framework_plan,
                 },
             )
@@ -107,8 +108,7 @@ impl PreparedScopePlan {
             files.extend(symbol_targets.iter().cloned());
             files.extend(import_usage_files.iter().cloned());
         }
-        files.sort();
-        files.dedup();
+        sort_dedup_files(&mut files);
         let configs = playwright
             .values()
             .flat_map(|view| view.settings.playwright_configs.iter())
@@ -122,8 +122,7 @@ impl PreparedScopePlan {
         if !configs.is_empty() {
             files.retain(|path| !configs.contains(path) || symbol_configs.contains(path));
         }
-        files.sort();
-        files.dedup();
+        sort_dedup_files(&mut files);
         let playwright_fact_plan =
             merge_playwright_fact_files(check.as_ref(), &playwright, &configs, &mut files);
         let graph_files = scope_graph_files(check.as_ref(), has_non_check_report, &traversal);

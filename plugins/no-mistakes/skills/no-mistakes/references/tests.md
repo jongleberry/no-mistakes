@@ -231,10 +231,10 @@ eligibility falls back to the project scope. Other existing, non-skipped
 the graph, including their transitive static imports, even when they are
 outside the listed roots.
 
-In a TypeScript/JavaScript workspace, omit `tsconfig` so test impact follows
-the config that owns each importing file among the discovered configs;
-otherwise the root tsconfig. Passing `tsconfig` deliberately forces a
-single config for the whole plan.
+In a TypeScript/JavaScript workspace, omit `tsconfig` so `tests plan` follows
+the nearest ancestor config whose `files`, `include`, and `exclude` cover each
+importing file; if none covers it, no project tsconfig is used. Passing
+`tsconfig` deliberately forces a single config for the whole plan.
 
 Read a plan by group: `direct` holds changed tests and tests one import hop
 away; `dependencies` holds multi-hop and resource paths. Run every group the

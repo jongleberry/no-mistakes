@@ -33,6 +33,7 @@ impl SharedTraversalContext {
             session,
             framework_plan,
             false,
+            false,
         )
     }
 }

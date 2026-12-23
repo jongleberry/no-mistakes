@@ -462,11 +462,17 @@ provide only a changed filename, or whose historical configuration cannot be
 reconstructed and parsed, conservatively retain the configured global fallback.
 
 For TypeScript and JavaScript workspaces, omitting `--tsconfig` resolves each
-import with the config that owns its importing file among the discovered
-configs; otherwise the root tsconfig. A shared project change can
-therefore select tests from every workspace that actually imports it, even when
-their path aliases conflict. Supplying `--tsconfig <FILE>` forces one config for
-the whole plan and is intended as a debugging or compatibility override.
+import with the nearest valid visible config whose `files`, `include`, and
+`exclude` cover its importing file, walking upward through ancestor configs.
+Project-referenced configs can also own files their project covers. Every valid
+git-visible `tsconfig.json` participates. A `jsconfig.json` participates when no
+visible `tsconfig.json` shares its directory, project references add their
+configs, and no project tsconfig is used when none covers the file. A shared
+project change can therefore select tests from every workspace that actually
+imports it, even when their path aliases conflict. Supplying `--tsconfig <FILE>`
+forces one config for the whole plan and is intended as a debugging or
+compatibility override.
+
 
 A native test target can contain helpers alongside runnable tests. JSON marks
 a selected helper with `kind: "support"`. Use each selected file's

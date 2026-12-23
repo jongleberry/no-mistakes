@@ -1,7 +1,7 @@
 import { read } from "@example/db";
 import sql from "sql-template-strings";
 
-// Every `FOR UPDATE` here can run, so each one is still a lock.
+// None of these `FOR UPDATE`s is ruled out, so each one is still a lock.
 declare function touch(value?: unknown): void;
 declare function next(): boolean;
 declare let shared: boolean;

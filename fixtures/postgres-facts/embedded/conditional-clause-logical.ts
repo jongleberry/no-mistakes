@@ -21,7 +21,7 @@ export function inlineOr(c?: string) {
 }
 
 // A second hole that tests the same parameter must agree with the first.
-export function independentSecondHole(c?: string) {
+export function agreeingSecondHole(c?: string) {
   const cf = (c ? "AND id > $2" : "") || "AND id < $2";
   return read(`SELECT id FROM orders WHERE account_id = $1 ${cf} ${c ? "/*yes*/" : "/*no*/"}`, [1]);
 }

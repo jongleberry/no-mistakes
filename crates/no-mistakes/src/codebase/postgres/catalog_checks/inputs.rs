@@ -31,3 +31,12 @@ pub struct CatalogCheckProjection {
     pub errors: Vec<String>,
     pub unresolved: Vec<RuleFinding>,
 }
+
+impl CatalogCheckRequest<'_> {
+    /// No live catalog, no allowance to audit, and no rule that reads a catalog.
+    pub(super) fn asks_for_nothing(&self, config: &NoMistakesConfig) -> bool {
+        self.connection_env.is_none()
+            && config.postgres_catalog.allow.is_empty()
+            && super::applications(config).next().is_none()
+    }
+}

@@ -1,0 +1,12 @@
+version: 2
+postgresCatalog:
+  sqlInclude: ["migration/**/*.sql"]
+rules:
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      importSpecifier: psycopg
+      executorNames: [execute]
+      sqlInclude: ["forms/none/*.sql"]
+      include: ["forms/python/**"]
+      bannedShapes: [count-boolean-expression]

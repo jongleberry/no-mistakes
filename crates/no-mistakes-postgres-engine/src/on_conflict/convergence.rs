@@ -1,7 +1,10 @@
-use no_mistakes_postgres_sql::statement_facts::{SqlOnConflictFact, SqlValueForm};
+use no_mistakes_postgres_sql::statement_facts::{
+    SqlOnConflictFact, SqlSubscriptRead, SqlValueForm,
+};
 
 pub(super) fn judge(
     conflict: &SqlOnConflictFact,
+    stable_columns: &[String],
     check_convergence: bool,
     check_volatility: bool,
 ) -> Option<String> {
@@ -14,10 +17,11 @@ pub(super) fn judge(
         ) {
             return Some(message);
         }
-        if let Some(message) = assignment.part.iter().flatten().find_map(|subscript| {
+        if let Some(message) = assignment.part.iter().flatten().find_map(|read| {
             judge_subscript(
                 &assignment.column,
-                subscript,
+                read,
+                stable_columns,
                 check_convergence,
                 check_volatility,
             )
@@ -28,21 +32,51 @@ pub(super) fn judge(
     None
 }
 
-/// A subscript is judged as a value is, except that no reference to the target
-/// row is stable: the update can change what it reads.
+/// The conflicting row holds the proposed row's value in an arbiter column, so
+/// reading one that the update leaves alone is stable. Any other target column
+/// can change between replays.
 fn judge_subscript(
     column: &str,
-    form: &SqlValueForm,
+    read: &SqlSubscriptRead,
+    stable_columns: &[String],
     check_convergence: bool,
     check_volatility: bool,
 ) -> Option<String> {
-    let label = format!("{column} subscript");
-    match form {
-        SqlValueForm::SelfRef { column: name } if check_convergence => Some(format!(
-            "{label} reads {name} from the target row, so a replay can write a different element"
-        )),
-        form => judge_form(&label, form, check_convergence, check_volatility),
-    }
+    let reason = match read {
+        SqlSubscriptRead::Target {
+            column: name,
+            assigned,
+        } => {
+            if !check_convergence || (!assigned && stable_columns.contains(name)) {
+                return None;
+            }
+            format!("reads {name} from the target row")
+        }
+        SqlSubscriptRead::Volatile { name } => {
+            if !check_volatility {
+                return None;
+            }
+            format!("calls the volatile {name}")
+        }
+        SqlSubscriptRead::Bind => {
+            if !check_convergence {
+                return None;
+            }
+            "uses a bind parameter or interpolated value".to_string()
+        }
+        SqlSubscriptRead::Unproven { text } => {
+            if !check_convergence {
+                return None;
+            }
+            match text {
+                Some(text) => format!("depends on `{text}`, which is not proven stable"),
+                None => "is on a target this rule cannot read".to_string(),
+            }
+        }
+    };
+    Some(format!(
+        "{column} subscript {reason}, so a replay can write a different element"
+    ))
 }
 
 fn judge_form(

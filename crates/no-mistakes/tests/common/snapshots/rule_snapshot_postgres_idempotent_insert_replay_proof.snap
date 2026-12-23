@@ -690,6 +690,296 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "stable_subscripts": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001_accepted.sql",
+          "line": 38,
+          "message": "sql/001_accepted.sql:38: a subscript reads id from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO c (tenant, id, n, a) VALUES (1, 1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 11,
+          "message": "sql/002_reported.sql:11: a subscript reads a from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 14,
+          "message": "sql/002_reported.sql:14: a subscript reads id from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 17,
+          "message": "sql/002_reported.sql:17: n = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 2,
+          "message": "sql/002_reported.sql:2: a subscript reads a from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 20,
+          "message": "sql/002_reported.sql:20: a subscript calls the volatile random, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 23,
+          "message": "sql/002_reported.sql:23: a subscript calls the volatile nextval, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 26,
+          "message": "sql/002_reported.sql:26: a subscript depends on `abs(EXCLUDED.id)`, which is not proven stable, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 29,
+          "message": "sql/002_reported.sql:29: a subscript depends on `EXCLUDED.id::TEXT`, which is not proven stable, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 32,
+          "message": "sql/002_reported.sql:32: a subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO c (tenant, id, n, a) VALUES (1, 1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 35,
+          "message": "sql/002_reported.sql:35: a subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO c (tenant, id, n, a) VALUES (1, 1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 38,
+          "message": "sql/002_reported.sql:38: a subscript depends on `length(e.email)`, which is not proven stable, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO e (id, email, a) VALUES (1, 'x', ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 41,
+          "message": "sql/002_reported.sql:41: a subscript reads slot from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO g (n, a) VALUES (0, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 44,
+          "message": "sql/002_reported.sql:44: a subscript reads id from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO q (\"Id\", id, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 5,
+          "message": "sql/002_reported.sql:5: a subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 8,
+          "message": "sql/002_reported.sql:8: a subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "stable_subscripts_catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/002_reported.sql",
+          "line": 11,
+          "message": "sql/002_reported.sql:11: a subscript reads a from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 14,
+          "message": "sql/002_reported.sql:14: a subscript reads id from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 17,
+          "message": "sql/002_reported.sql:17: n = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 2,
+          "message": "sql/002_reported.sql:2: a subscript reads a from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 20,
+          "message": "sql/002_reported.sql:20: a subscript calls the volatile random, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 23,
+          "message": "sql/002_reported.sql:23: a subscript calls the volatile nextval, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 26,
+          "message": "sql/002_reported.sql:26: a subscript depends on `abs(EXCLUDED.id)`, which is not proven stable, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 29,
+          "message": "sql/002_reported.sql:29: a subscript depends on `EXCLUDED.id::TEXT`, which is not proven stable, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 32,
+          "message": "sql/002_reported.sql:32: a subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO c (tenant, id, n, a) VALUES (1, 1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 35,
+          "message": "sql/002_reported.sql:35: a subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO c (tenant, id, n, a) VALUES (1, 1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 38,
+          "message": "sql/002_reported.sql:38: a subscript depends on `length(e.email)`, which is not proven stable, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO e (id, email, a) VALUES (1, 'x', ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 41,
+          "message": "sql/002_reported.sql:41: a subscript reads slot from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO g (n, a) VALUES (0, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 44,
+          "message": "sql/002_reported.sql:44: a subscript reads id from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO q (\"Id\", id, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 5,
+          "message": "sql/002_reported.sql:5: a subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 8,
+          "message": "sql/002_reported.sql:8: a subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "subscripts": {
     "exitCode": 1,
     "report": {
@@ -711,7 +1001,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001_reported.sql",
           "line": 11,
-          "message": "sql/001_reported.sql:11: values subscript = a subquery cannot be proven convergent",
+          "message": "sql/001_reported.sql:11: values subscript depends on `(SELECT max(n) FROM foo)`, which is not proven stable, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
           "target": "insert"
@@ -719,7 +1009,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001_reported.sql",
           "line": 14,
-          "message": "sql/001_reported.sql:14: values subscript = a volatile value (nextval) re-applies on every replay",
+          "message": "sql/001_reported.sql:14: values subscript calls the volatile nextval, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
           "target": "insert"
@@ -727,7 +1017,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001_reported.sql",
           "line": 17,
-          "message": "sql/001_reported.sql:17: values subscript = an unresolved bind parameter cannot be proven convergent",
+          "message": "sql/001_reported.sql:17: values subscript uses a bind parameter or interpolated value, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
           "target": "insert"
@@ -735,7 +1025,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001_reported.sql",
           "line": 2,
-          "message": "sql/001_reported.sql:2: values subscript = a non-convergent expression",
+          "message": "sql/001_reported.sql:2: values subscript reads values from the target row, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
           "target": "insert"
@@ -743,7 +1033,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001_reported.sql",
           "line": 20,
-          "message": "sql/001_reported.sql:20: values subscript = a non-convergent expression",
+          "message": "sql/001_reported.sql:20: values subscript reads n from the target row, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
           "target": "insert"
@@ -783,7 +1073,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001_reported.sql",
           "line": 35,
-          "message": "sql/001_reported.sql:35: values subscript = a COALESCE expression referencing a different column",
+          "message": "sql/001_reported.sql:35: values subscript reads n from the target row, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
           "target": "insert"
@@ -815,9 +1105,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001_reported.sql",
           "line": 47,
-          "message": "sql/001_reported.sql:47: values subscript = a non-convergent expression",
+          "message": "sql/001_reported.sql:47: p = a reference to n is not a self-assignment",
           "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "sourceLine": "INSERT INTO foo (id, p) VALUES (1, ROW(1, ARRAY[1]))",
           "target": "insert"
         },
         {
@@ -826,22 +1116,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "sql/001_reported.sql:5: values subscript reads n from the target row, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
-          "target": "insert"
-        },
-        {
-          "file": "sql/001_reported.sql",
-          "line": 50,
-          "message": "sql/001_reported.sql:50: values subscript = a non-convergent expression",
-          "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
-          "target": "insert"
-        },
-        {
-          "file": "sql/001_reported.sql",
-          "line": 53,
-          "message": "sql/001_reported.sql:53: p = a reference to n is not a self-assignment",
-          "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO foo (id, p) VALUES (1, ROW(1, ARRAY[1]))",
           "target": "insert"
         },
         {
@@ -935,7 +1209,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/005_tuple_reported.sql",
           "line": 2,
-          "message": "sql/005_tuple_reported.sql:2: values subscript = a non-convergent expression",
+          "message": "sql/005_tuple_reported.sql:2: values subscript reads values from the target row, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
           "target": "insert"
@@ -1053,7 +1327,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001_reported.sql",
           "line": 11,
-          "message": "sql/001_reported.sql:11: values subscript = a subquery cannot be proven convergent",
+          "message": "sql/001_reported.sql:11: values subscript depends on `(SELECT max(n) FROM foo)`, which is not proven stable, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
           "target": "insert"
@@ -1061,7 +1335,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001_reported.sql",
           "line": 14,
-          "message": "sql/001_reported.sql:14: values subscript = a volatile value (nextval) re-applies on every replay",
+          "message": "sql/001_reported.sql:14: values subscript calls the volatile nextval, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
           "target": "insert"
@@ -1069,7 +1343,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001_reported.sql",
           "line": 17,
-          "message": "sql/001_reported.sql:17: values subscript = an unresolved bind parameter cannot be proven convergent",
+          "message": "sql/001_reported.sql:17: values subscript uses a bind parameter or interpolated value, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
           "target": "insert"
@@ -1077,7 +1351,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001_reported.sql",
           "line": 2,
-          "message": "sql/001_reported.sql:2: values subscript = a non-convergent expression",
+          "message": "sql/001_reported.sql:2: values subscript reads values from the target row, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
           "target": "insert"
@@ -1085,7 +1359,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001_reported.sql",
           "line": 20,
-          "message": "sql/001_reported.sql:20: values subscript = a non-convergent expression",
+          "message": "sql/001_reported.sql:20: values subscript reads n from the target row, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
           "target": "insert"
@@ -1125,7 +1399,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001_reported.sql",
           "line": 35,
-          "message": "sql/001_reported.sql:35: values subscript = a COALESCE expression referencing a different column",
+          "message": "sql/001_reported.sql:35: values subscript reads n from the target row, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
           "target": "insert"
@@ -1157,9 +1431,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001_reported.sql",
           "line": 47,
-          "message": "sql/001_reported.sql:47: values subscript = a non-convergent expression",
+          "message": "sql/001_reported.sql:47: p = a reference to n is not a self-assignment",
           "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "sourceLine": "INSERT INTO foo (id, p) VALUES (1, ROW(1, ARRAY[1]))",
           "target": "insert"
         },
         {
@@ -1168,22 +1442,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "sql/001_reported.sql:5: values subscript reads n from the target row, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
-          "target": "insert"
-        },
-        {
-          "file": "sql/001_reported.sql",
-          "line": 50,
-          "message": "sql/001_reported.sql:50: values subscript = a non-convergent expression",
-          "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
-          "target": "insert"
-        },
-        {
-          "file": "sql/001_reported.sql",
-          "line": 53,
-          "message": "sql/001_reported.sql:53: p = a reference to n is not a self-assignment",
-          "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO foo (id, p) VALUES (1, ROW(1, ARRAY[1]))",
           "target": "insert"
         },
         {
@@ -1277,7 +1535,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/005_tuple_reported.sql",
           "line": 2,
-          "message": "sql/005_tuple_reported.sql:2: values subscript = a non-convergent expression",
+          "message": "sql/005_tuple_reported.sql:2: values subscript reads values from the target row, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
           "target": "insert"
@@ -1395,7 +1653,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001_reported.sql",
           "line": 14,
-          "message": "sql/001_reported.sql:14: values subscript = a volatile value (nextval) re-applies on every replay",
+          "message": "sql/001_reported.sql:14: values subscript calls the volatile nextval, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
           "target": "insert"
@@ -1660,7 +1918,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001_reported.sql",
           "line": 11,
-          "message": "sql/001_reported.sql:11: values subscript = a subquery cannot be proven convergent",
+          "message": "sql/001_reported.sql:11: values subscript depends on `(SELECT max(n) FROM foo)`, which is not proven stable, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
           "target": "insert"
@@ -1668,7 +1926,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001_reported.sql",
           "line": 17,
-          "message": "sql/001_reported.sql:17: values subscript = an unresolved bind parameter cannot be proven convergent",
+          "message": "sql/001_reported.sql:17: values subscript uses a bind parameter or interpolated value, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
           "target": "insert"
@@ -1676,7 +1934,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001_reported.sql",
           "line": 2,
-          "message": "sql/001_reported.sql:2: values subscript = a non-convergent expression",
+          "message": "sql/001_reported.sql:2: values subscript reads values from the target row, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
           "target": "insert"
@@ -1684,7 +1942,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001_reported.sql",
           "line": 20,
-          "message": "sql/001_reported.sql:20: values subscript = a non-convergent expression",
+          "message": "sql/001_reported.sql:20: values subscript reads n from the target row, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
           "target": "insert"
@@ -1724,7 +1982,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001_reported.sql",
           "line": 35,
-          "message": "sql/001_reported.sql:35: values subscript = a COALESCE expression referencing a different column",
+          "message": "sql/001_reported.sql:35: values subscript reads n from the target row, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
           "target": "insert"
@@ -1756,9 +2014,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001_reported.sql",
           "line": 47,
-          "message": "sql/001_reported.sql:47: values subscript = a non-convergent expression",
+          "message": "sql/001_reported.sql:47: p = a reference to n is not a self-assignment",
           "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "sourceLine": "INSERT INTO foo (id, p) VALUES (1, ROW(1, ARRAY[1]))",
           "target": "insert"
         },
         {
@@ -1767,22 +2025,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "sql/001_reported.sql:5: values subscript reads n from the target row, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
-          "target": "insert"
-        },
-        {
-          "file": "sql/001_reported.sql",
-          "line": 50,
-          "message": "sql/001_reported.sql:50: values subscript = a non-convergent expression",
-          "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
-          "target": "insert"
-        },
-        {
-          "file": "sql/001_reported.sql",
-          "line": 53,
-          "message": "sql/001_reported.sql:53: p = a reference to n is not a self-assignment",
-          "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO foo (id, p) VALUES (1, ROW(1, ARRAY[1]))",
           "target": "insert"
         },
         {
@@ -1876,7 +2118,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/005_tuple_reported.sql",
           "line": 2,
-          "message": "sql/005_tuple_reported.sql:2: values subscript = a non-convergent expression",
+          "message": "sql/005_tuple_reported.sql:2: values subscript reads values from the target row, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
           "target": "insert"

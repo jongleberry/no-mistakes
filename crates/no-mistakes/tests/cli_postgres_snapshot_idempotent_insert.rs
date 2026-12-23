@@ -455,6 +455,8 @@ fn postgres_idempotent_insert_replay_proof_check_json_snapshot() {
         ("subscripts_volatility_off", "subscript-targets", "subscripts-no-volatility.yml"),
         ("subscripts_excluded", "subscript-targets", "subscripts-exclude.yml"),
         ("subscripts_project", "subscript-targets", "subscripts-project.yml"),
+        ("stable_subscripts", "stable-subscripts", "sql.yml"),
+        ("stable_subscripts_catalog", "stable-subscripts", "replay-catalog.yml"),
         ("not_exists", "not-exists-polarity", "sql.yml"),
         ("not_exists_catalog", "not-exists-polarity", "replay-catalog.yml"),
         ("atomic", "atomic-declarations", "sql.yml"),

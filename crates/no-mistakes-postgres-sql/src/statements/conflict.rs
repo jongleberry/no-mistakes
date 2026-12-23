@@ -10,11 +10,17 @@ use sqlparser::ast::{BinaryOperator, ConflictTarget, Expr, UnaryOperator};
 pub(super) fn expression_arbiter(arbiter: &crate::source::PolicyArbiter) -> SqlConflictArbiter {
     let mut columns = Vec::new();
     let mut groups = Vec::new();
+    let mut plain = Vec::new();
     let mut unknown = arbiter.has_operator_class;
     for expression in &arbiter.expressions {
         let mut dependencies = Vec::new();
         if !collect_dependencies(expression, &mut dependencies) {
             unknown = true;
+        }
+        if let Expr::Identifier(column) = expression {
+            if !arbiter.has_operator_class {
+                plain.push(ident_key(column));
+            }
         }
         dependencies.sort();
         dependencies.dedup();
@@ -27,6 +33,7 @@ pub(super) fn expression_arbiter(arbiter: &crate::source::PolicyArbiter) -> SqlC
     columns.dedup();
     SqlConflictArbiter::Expressions {
         columns,
+        plain,
         groups,
         unknown,
     }

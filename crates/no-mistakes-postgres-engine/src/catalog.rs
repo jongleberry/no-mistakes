@@ -86,6 +86,7 @@ pub use model::{
     GeneratedKind, PartitionKey, PartitionKeyElement, PartitionStrategy, RelationKind,
     TriggerEvent, TriggerTiming,
 };
+pub(crate) use names::plain_column;
 pub use names::{decoded_parts, normalize_identifier};
 use paths::catalog_path;
 pub use paths::normalize_catalog_path;

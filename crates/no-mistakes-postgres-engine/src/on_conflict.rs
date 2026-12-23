@@ -9,6 +9,7 @@ mod convergence;
 mod generated;
 mod generated_catalog;
 mod installed;
+mod stable_columns;
 pub use installed::InstalledTriggers;
 mod trigger;
 mod trigger_writes;
@@ -141,6 +142,7 @@ fn judge_insert(
     if catalog.check_convergence || catalog.check_volatility {
         if let Some(msg) = convergence::judge(
             conflict,
+            &stable_columns::of(insert, conflict, path, catalog),
             catalog.check_convergence,
             catalog.check_volatility,
         ) {

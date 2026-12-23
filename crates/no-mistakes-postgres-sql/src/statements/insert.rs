@@ -91,13 +91,7 @@ fn from_conflict(
         OnConflictAction::DoUpdate(update) => super::SqlOnConflictFact {
             action: super::SqlOnConflictAction::DoUpdate,
             arbiter,
-            assignments: update
-                .assignments
-                .iter()
-                .flat_map(|assignment| {
-                    super::value::from_assignment_at(assignment, tokens, positions)
-                })
-                .collect(),
+            assignments: super::value::from_assignments_at(&update.assignments, tokens, positions),
             where_proof: super::conflict::where_proof_at(update.selection.as_ref(), positions),
             copies_conflict_keys_only: super::conflict::copies_conflict_keys_only(
                 conflict,
@@ -117,11 +111,7 @@ fn insert_assignments(
     if has_overriding_user_value(sources, insert, n) {
         return Vec::new();
     }
-    let set: Vec<_> = insert
-        .assignments
-        .iter()
-        .flat_map(|assignment| super::value::from_assignment_at(assignment, tokens, positions))
-        .collect();
+    let set = super::value::from_assignments_at(&insert.assignments, tokens, positions);
     if set.is_empty() {
         super::insert_source::from_insert_at(insert, target_columns, positions)
     } else {

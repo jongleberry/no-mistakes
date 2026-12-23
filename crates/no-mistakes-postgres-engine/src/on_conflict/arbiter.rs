@@ -25,6 +25,7 @@ pub(super) fn judge(_insert: &SqlInsertFact, conflict: &SqlOnConflictFact) -> Op
             columns,
             groups,
             unknown,
+            ..
         } => {
             conflict.assignments.iter().find_map(|assignment| {
                 if form_is_self(&assignment.form, &assignment.column) {

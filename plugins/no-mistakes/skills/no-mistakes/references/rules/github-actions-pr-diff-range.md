@@ -104,6 +104,8 @@ silent: another command, a `git diff` flag that takes a separate value
 not know, and here-document bodies. The scanner skips
 here-document bodies in opener order, including when several open on the same
 line. A missing delimiter leaves earlier diff commands available for analysis.
+Redirects and their targets (`> changes.diff`, `2>&1`) are not revisions, so
+they do not change how a `git diff` is read.
 The fetch depth behind a three-dot diff is not judged.
 
 ## Options and defaults

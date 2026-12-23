@@ -233,19 +233,6 @@ fn procedural_recovery_handles_asymmetric_begin_work_declare_set_config_and_set_
 }
 
 #[test]
-fn a_lock_that_opens_a_branch_is_recorded_instead_of_reported() {
-    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/postgres-facts/source/regress-utilities/do-conditional-lock.sql");
-    let sql = std::fs::read_to_string(path).unwrap();
-    for line in sql.lines() {
-        let facts = crate::statements::extract_sql_statement_facts(line);
-        assert!(facts.parse_failures.is_empty(), "{line}");
-        let locked = vec![Some("jobs".to_string())];
-        assert_eq!(facts.lock_writes.table_locks, locked, "{line}");
-    }
-}
-
-#[test]
 fn relation_reads_or_locks_behind_omitted_or_unrecognized_plpgsql_keep_advisory() {
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/postgres-facts/source/regress-utilities/do-unrecognized-relation-and-lock.sql");

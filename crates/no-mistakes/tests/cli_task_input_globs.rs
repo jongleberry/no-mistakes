@@ -45,6 +45,16 @@ const LERNA_FILES: &[&str] = &[
     "modules/broken/src/a.ts",
 ];
 
+/// A file of a readable project, and of the one that cannot be read.
+const UNREADABLE_FILES: &[&str] = &[
+    "libs/good/src/a.ts",
+    "libs/two/src/a.ts",
+    "libs/part/src/a.ts",
+    "libs/bad/src/a.ts",
+];
+
+const ROOT_FILES: &[&str] = &["src/a.ts", "libs/lib/src/a.ts", "libs/other/src/a.ts"];
+
 fn selections(fixture: &str, files: &[&str]) -> String {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan")
@@ -99,4 +109,19 @@ fn nx_dependency_inputs_select_dependency_projects() {
 #[test]
 fn nx_dependency_inputs_read_lerna_packages() {
     insta::assert_snapshot!(selections("nx-dependency-inputs-lerna", LERNA_FILES));
+}
+
+#[test]
+fn nx_patterns_widen_over_an_unreadable_project() {
+    insta::assert_snapshot!(selections("nx-dependency-inputs-unreadable", UNREADABLE_FILES));
+}
+
+#[test]
+fn nx_tag_patterns_widen_over_a_bad_tags_list() {
+    insta::assert_snapshot!(selections("nx-dependency-inputs-bad-tags", UNREADABLE_FILES));
+}
+
+#[test]
+fn nx_dependency_inputs_do_not_assume_the_root_project() {
+    insta::assert_snapshot!(selections("nx-dependency-inputs-root", ROOT_FILES));
 }

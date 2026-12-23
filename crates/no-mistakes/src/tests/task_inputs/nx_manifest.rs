@@ -1,19 +1,14 @@
 //! What Nx takes from a project's `package.json` besides its `nx` object.
 
 use super::nx_projects::NxNode;
+use crate::codebase::package_deps::ALL_DEPENDENCY_FIELDS;
 use serde_json::Value;
 
-const DEPENDENCY_FIELDS: [&str; 4] = [
-    "dependencies",
-    "devDependencies",
-    "peerDependencies",
-    "optionalDependencies",
-];
-
 pub(super) fn add_package_deps(node: &mut NxNode, manifest: &Value) {
-    for field in DEPENDENCY_FIELDS {
+    // A name with a specifier that is not a string still names its project here.
+    for field in ALL_DEPENDENCY_FIELDS {
         for (name, spec) in manifest
-            .get(field)
+            .get(*field)
             .and_then(Value::as_object)
             .into_iter()
             .flatten()

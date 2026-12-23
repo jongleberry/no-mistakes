@@ -6,6 +6,12 @@
     "production": [
       "default",
       "!{projectRoot}/**/*.spec.ts"
+    ],
+    "with-env": [
+      "{projectRoot}/src/**",
+      {
+        "env": "CI"
+      }
     ]
   },
   "targetDefaults": {

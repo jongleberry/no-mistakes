@@ -13,6 +13,8 @@ pub(super) struct Matched {
     pub(super) unmatched: Vec<String>,
     /// Patterns that cannot be evaluated; an exclusion among them removed nothing.
     pub(super) unreadable: Vec<String>,
+    /// Patterns that may also match a project that cannot be read, with that project's file.
+    pub(super) incomplete: Vec<(String, String)>,
 }
 
 #[derive(Clone, Copy)]
@@ -36,6 +38,9 @@ pub(super) fn matching(nodes: &[NxNode], patterns: &[&str], partial_names: bool)
             out.unreadable.push(pattern.to_string());
             continue;
         };
+        if let Some(file) = blind_spot(nodes, label, value) {
+            out.incomplete.push((pattern.to_string(), file.to_string()));
+        }
         if exclude {
             out.projects.retain(|index| !hits.contains(index));
         } else if hits.is_empty() {
@@ -58,6 +63,36 @@ fn labelled<'a>(nodes: &[NxNode], body: &'a str) -> (Label, &'a str) {
         Some(("unlabeled", value)) => (Label::Unlabeled, value),
         _ => (Label::Unlabeled, body),
     }
+}
+
+/// A project the pattern cannot be judged against. An exact name or directory that is found is
+/// proven, since Nx allows neither twice.
+fn blind_spot<'a>(nodes: &'a [NxNode], label: Label, value: &str) -> Option<&'a str> {
+    if value == "*" {
+        return None;
+    }
+    let exact = !value.contains(['*', '?', '|', '{', '}', '(', ')', '[', '\\']);
+    let named = |node: &NxNode| !node.name_unknown && node.name == value;
+    let rooted = |node: &NxNode| !node.root_unknown && node.root == value;
+    let proven = exact
+        && nodes.iter().any(|node| match label {
+            Label::Name => named(node),
+            Label::Directory => rooted(node),
+            Label::Unlabeled => named(node) || rooted(node),
+            Label::Tag => false,
+        });
+    if proven {
+        return None;
+    }
+    nodes
+        .iter()
+        .find(|node| match label {
+            Label::Name => node.name_unknown,
+            Label::Directory => node.root_unknown,
+            Label::Unlabeled => node.name_unknown || node.root_unknown,
+            Label::Tag => node.tags_unknown,
+        })
+        .map(|node| node.file.as_str())
 }
 
 fn hits(

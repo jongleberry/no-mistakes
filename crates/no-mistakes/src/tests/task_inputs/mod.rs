@@ -7,6 +7,7 @@ mod nx_expand;
 mod nx_fileset;
 mod nx_graph;
 mod nx_in_project;
+mod nx_index;
 mod nx_manifest;
 mod nx_object;
 mod nx_project_patterns;
@@ -24,6 +25,7 @@ use crate::tests::Warning;
 use no_mistakes_rule_kernel::config::ci_checks::TaskInputRef;
 use patterns::{normalize_rel_path, FileSet};
 use serde_json::Value;
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
@@ -52,7 +54,7 @@ pub(crate) struct TaskInputView<'a> {
     root: &'a Path,
     sources: &'a SourceStore,
     files: OnceLock<Vec<String>>,
-    nx_projects: OnceLock<Vec<nx_projects::NxNode>>,
+    nx_projects: OnceLock<nx_index::NxProjects>,
 }
 
 impl<'a> TaskInputView<'a> {
@@ -68,14 +70,18 @@ impl<'a> TaskInputView<'a> {
     pub(crate) fn compile(&self, refs: &[TaskInputRef]) -> CompiledTaskInputs {
         let mut out = CompiledTaskInputs::default();
         for entry in refs {
+            let mut warnings = Vec::new();
             if let Some(spec) = &entry.turbo {
                 out.groups
-                    .extend(turbo::compile_turbo(self, spec, &mut out.warnings));
+                    .extend(turbo::compile_turbo(self, spec, &mut warnings));
             }
             if let Some(spec) = &entry.nx {
-                out.groups
-                    .extend(nx::compile_nx(self, spec, &mut out.warnings));
+                out.groups.extend(nx::compile_nx(self, spec, &mut warnings));
             }
+            // Each project an input is read in repeats what it warns about.
+            let mut seen = BTreeSet::new();
+            warnings.retain(|warning| seen.insert((warning.file.clone(), warning.message.clone())));
+            out.warnings.extend(warnings);
         }
         out
     }
@@ -98,10 +104,11 @@ impl<'a> TaskInputView<'a> {
 
     fn visible_files(&self) -> &[String] {
         self.files.get_or_init(|| {
+            let root = crate::codebase::ts_resolver::normalize_path(self.root);
             let paths = self.sources.inventory().paths();
             paths
                 .iter()
-                .map(|path| crate::codebase::ts_source::relative_slash_path(self.root, path))
+                .map(|path| crate::codebase::ts_source::relative_slash_path(&root, path))
                 .collect()
         })
     }
@@ -113,8 +120,9 @@ impl<'a> TaskInputView<'a> {
     }
 
     /// Discovered once, on the first input that reaches another project.
-    fn nx_projects(&self) -> &[nx_projects::NxNode] {
-        self.nx_projects.get_or_init(|| nx_projects::discover(self))
+    fn nx_projects(&self) -> &nx_index::NxProjects {
+        self.nx_projects
+            .get_or_init(|| nx_index::NxProjects::new(nx_projects::discover(self)))
     }
 }
 

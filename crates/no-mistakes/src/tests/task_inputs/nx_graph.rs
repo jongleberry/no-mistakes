@@ -1,6 +1,7 @@
 //! Nx project dependencies from `package.json` and `implicitDependencies`. Nx also infers them
 //! from source imports, which are not read here.
 
+use super::nx_index::NxProjects;
 use super::nx_project_patterns::matching;
 use super::nx_projects::NxNode;
 use std::collections::BTreeSet;
@@ -16,26 +17,31 @@ pub(super) struct Gaps {
 
 /// Every project `start` depends on, directly or through others, without `start` itself.
 /// Each project is read once, so cycles end.
-pub(super) fn dependencies(nodes: &[NxNode], start: &NxNode, gaps: &mut Gaps) -> BTreeSet<usize> {
+pub(super) fn dependencies(
+    projects: &NxProjects,
+    start: &NxNode,
+    gaps: &mut Gaps,
+) -> BTreeSet<usize> {
     let mut found = BTreeSet::new();
     let mut queue = vec![start];
     while let Some(node) = queue.pop() {
-        for index in direct(nodes, node, gaps) {
-            if nodes[index].root != start.root && found.insert(index) {
-                queue.push(&nodes[index]);
+        for index in direct(projects, node, gaps) {
+            if projects.nodes[index].root != start.root && found.insert(index) {
+                queue.push(&projects.nodes[index]);
             }
         }
     }
     found
 }
 
-fn direct(nodes: &[NxNode], node: &NxNode, gaps: &mut Gaps) -> BTreeSet<usize> {
+fn direct(projects: &NxProjects, node: &NxNode, gaps: &mut Gaps) -> BTreeSet<usize> {
+    let nodes = &projects.nodes;
     gaps.problems.extend(node.problem.clone());
     gaps.problems.extend(node.bad_list.clone());
     let mut out = BTreeSet::new();
     for (name, spec) in &node.package_deps {
-        let found = package_targets(nodes, node, name, spec);
-        let may_be_local = spec.starts_with("workspace:") || nodes.iter().any(|n| n.unnamed);
+        let found = package_targets(projects, node, name, spec);
+        let may_be_local = spec.starts_with("workspace:") || projects.any_unnamed;
         if found.is_empty() && may_be_local {
             gaps.problems.insert(format!(
                 "dependency `{name}` of `{}` cannot be matched to a project",
@@ -57,13 +63,28 @@ fn direct(nodes: &[NxNode], node: &NxNode, gaps: &mut Gaps) -> BTreeSet<usize> {
             node.file
         ));
     }
+    for (pattern, file) in &matched.incomplete {
+        gaps.problems.insert(format!(
+            "implicit dependency `{pattern}` in `{}` may also name the project in `{file}`, \
+             which cannot be read",
+            node.file
+        ));
+    }
     out.extend(matched.projects);
     // An exclusion also removes a dependency `package.json` declares.
     let excluded: Vec<&str> = excluded.iter().map(|pattern| &pattern[1..]).collect();
     let removed = matching(nodes, &excluded, true);
     for pattern in &removed.unreadable {
         gaps.kept.insert(format!(
-            "implicit dependency exclusion `!{pattern}` in `{}` cannot be read",
+            "implicit dependency exclusion `!{pattern}` in `{}` cannot be read; ignoring the \
+             exclusion",
+            node.file
+        ));
+    }
+    for (pattern, file) in &removed.incomplete {
+        gaps.kept.insert(format!(
+            "implicit dependency exclusion `!{pattern}` in `{}` may not remove the project in \
+             `{file}`, which cannot be read",
             node.file
         ));
     }
@@ -73,7 +94,7 @@ fn direct(nodes: &[NxNode], node: &NxNode, gaps: &mut Gaps) -> BTreeSet<usize> {
 
 /// The projects one `package.json` dependency names. Versions are not compared, so a registry
 /// range for a workspace package's name still counts.
-fn package_targets(nodes: &[NxNode], node: &NxNode, name: &str, spec: &str) -> Vec<usize> {
+fn package_targets(projects: &NxProjects, node: &NxNode, name: &str, spec: &str) -> Vec<usize> {
     // `workspace:other@*` installs `other` under `name`.
     let alias = spec
         .strip_prefix("workspace:")
@@ -90,12 +111,7 @@ fn package_targets(nodes: &[NxNode], node: &NxNode, name: &str, spec: &str) -> V
             };
             no_mistakes_invocation::RepoPath::normalize_posix_relative(&joined)
         });
-    let wanted = alias.unwrap_or(name);
-    (0..nodes.len())
-        .filter(|&index| {
-            let other = &nodes[index];
-            other.package_name.as_deref() == Some(wanted)
-                || path.as_deref() == Some(other.root.as_str())
-        })
-        .collect()
+    let mut found = projects.with_package(alias.unwrap_or(name)).to_vec();
+    found.extend(path.and_then(|path| projects.at_root(&path)));
+    found
 }

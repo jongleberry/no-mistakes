@@ -251,11 +251,6 @@ checks:
       fileArgs: none
       taskInputs:
         - nx: { project: apps/bad-implicit/project.json, target: caret }
-    - name: app-broken-dependency
-      command: ["echo", "app-broken-dependency"]
-      fileArgs: none
-      taskInputs:
-        - nx: { project: apps/broken-dependency/project.json, target: caret }
     - name: defaults-with-root
       command: ["echo", "defaults-with-root"]
       fileArgs: none
@@ -276,3 +271,8 @@ checks:
       fileArgs: none
       taskInputs:
         - nx: { config: configs/nx-source-analysis.json, project: apps/web/project.json, target: caret-production }
+    - name: caret-env
+      command: ["echo", "caret-env"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: caret-env }

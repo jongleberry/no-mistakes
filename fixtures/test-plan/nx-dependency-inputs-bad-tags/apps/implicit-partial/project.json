@@ -1,0 +1,13 @@
+{
+  "name": "implicit-partial",
+  "implicitDependencies": [
+    "part"
+  ],
+  "targets": {
+    "caret": {
+      "inputs": [
+        "^default"
+      ]
+    }
+  }
+}

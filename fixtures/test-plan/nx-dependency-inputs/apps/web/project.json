@@ -128,8 +128,7 @@
           "projects": [
             "*",
             "!@acme/*",
-            "!web",
-            "!broken"
+            "!web"
           ]
         }
       ]
@@ -317,6 +316,11 @@
     },
     "no-inputs": {
       "command": "echo"
+    },
+    "caret-env": {
+      "inputs": [
+        "^with-env"
+      ]
     }
   }
 }

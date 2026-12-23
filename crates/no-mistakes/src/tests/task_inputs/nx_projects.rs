@@ -18,6 +18,10 @@ pub(super) struct NxNode {
     pub(super) package_name: Option<String>,
     /// The manifest cannot be read, so which dependency names this project is unknown.
     pub(super) unnamed: bool,
+    /// What a pattern would match on is unknown.
+    pub(super) name_unknown: bool,
+    pub(super) root_unknown: bool,
+    pub(super) tags_unknown: bool,
     pub(super) tags: Vec<String>,
     /// `(name, specifier)` of every `package.json` dependency.
     pub(super) package_deps: Vec<(String, String)>,
@@ -26,7 +30,7 @@ pub(super) struct NxNode {
     pub(super) named_inputs: BTreeMap<String, Option<Vec<Value>>>,
     /// Why the project's dependencies and inputs cannot be known.
     pub(super) problem: Option<String>,
-    /// Why its dependencies or tags alone cannot be known.
+    /// Why its dependencies alone cannot be known.
     pub(super) bad_list: Option<String>,
 }
 
@@ -55,8 +59,9 @@ pub(super) fn discover(view: &TaskInputView<'_>) -> Vec<NxNode> {
     });
     let is_member = |dir: &String| {
         if dir.is_empty() {
+            // One that cannot be read may hold an `nx` key.
             view.manifest("package.json")
-                .is_ok_and(|manifest| manifest.get("nx").is_some())
+                .map_or(true, |manifest| manifest.get("nx").is_some())
         } else {
             members.as_ref().is_none_or(|(include, exclude)| {
                 let dir = Path::new(dir);
@@ -101,6 +106,7 @@ pub(super) fn read(
         ..NxNode::default()
     };
     let mut name = None;
+    let mut config_names = false;
     if let Some(file) = manifest {
         match view.manifest(&file) {
             Ok(json) => {
@@ -129,14 +135,20 @@ pub(super) fn read(
                 if let Some(root) = json.get("root").and_then(Value::as_str) {
                     node.root = normalize_project_root(Some(root));
                 }
+                config_names = json.get("name").is_some_and(Value::is_string);
                 name = text(&json, "name").or(name);
                 if let Some(object) = json.as_object() {
                     add_config(&mut node, object, &file);
                 }
             }
-            Err(warning) => node.problem = Some(warning.message),
+            Err(warning) => {
+                node.root_unknown = true;
+                node.problem = Some(warning.message);
+            }
         }
     }
+    node.name_unknown = node.root_unknown || (node.unnamed && !config_names);
+    node.tags_unknown |= node.root_unknown || node.unnamed;
     node.name = name.unwrap_or_else(|| dir.rsplit('/').next().unwrap_or_default().to_lowercase());
     node
 }
@@ -145,21 +157,28 @@ fn text(json: &Value, key: &str) -> Option<String> {
     json.get(key).and_then(Value::as_str).map(str::to_string)
 }
 
+fn strings(value: &Value) -> Option<Vec<String>> {
+    let items = value.as_array()?.iter();
+    items
+        .map(|item| item.as_str().map(str::to_string))
+        .collect()
+}
+
 /// The keys `project.json` and a manifest's `nx` object share.
 fn add_config(node: &mut NxNode, config: &Map<String, Value>, file: &str) {
-    for (key, target) in [
-        ("tags", &mut node.tags),
-        ("implicitDependencies", &mut node.implicit),
-    ] {
-        let Some(value) = config.get(key) else {
-            continue;
-        };
-        match value.as_array() {
-            Some(items) if items.iter().all(Value::is_string) => {
-                target.extend(items.iter().filter_map(Value::as_str).map(str::to_string));
-            }
-            _ => node.bad_list = Some(format!("`{key}` in `{file}` is not a list of strings")),
+    match config.get("tags").map(strings) {
+        Some(Some(tags)) => node.tags.extend(tags),
+        Some(None) => node.tags_unknown = true,
+        None => {}
+    }
+    match config.get("implicitDependencies").map(strings) {
+        Some(Some(implicit)) => node.implicit.extend(implicit),
+        Some(None) => {
+            node.bad_list = Some(format!(
+                "`implicitDependencies` in `{file}` is not a list of strings"
+            ));
         }
+        None => {}
     }
     let Some(named) = config.get("namedInputs") else {
         return;

@@ -73,6 +73,7 @@ pub(super) fn compile_nx(
         workspace_inputs: &workspace_inputs,
         project_file: project_file.as_deref(),
         project_root: &project_root,
+        explicit_root: spec.project_root.is_some(),
         file: owner_file,
     };
     sets.extend(compile_cross(cache, &from, &cross, warnings));

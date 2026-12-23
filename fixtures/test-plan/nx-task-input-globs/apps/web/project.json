@@ -45,6 +45,11 @@
         "!{projectRoot}/**/*.md "
       ]
     },
+    "negated-bare": {
+      "inputs": [
+        "!"
+      ]
+    },
     "negated-only": {
       "inputs": [
         "!{projectRoot}/src/**"

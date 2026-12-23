@@ -9,7 +9,7 @@ use super::nx_referencing::{analyzes_sources, referencing_node, Referencing};
 use super::patterns::FileSet;
 use super::{unanalyzable_warning, TaskInputView};
 use crate::tests::Warning;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// An input read in each project it is applied to.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -41,8 +41,12 @@ pub(super) fn compile_cross(
     if cross.is_empty() {
         return Vec::new();
     }
-    let nodes = view.nx_projects();
-    let start = referencing_node(view, nodes, from);
+    let projects = view.nx_projects();
+    let nodes = &projects.nodes;
+    let start = referencing_node(view, projects, from);
+    // Each project's walk, made once however many entries start there.
+    let mut start_found: Option<BTreeSet<usize>> = None;
+    let mut found_from: BTreeMap<usize, BTreeSet<usize>> = BTreeMap::new();
     let mut wanted = BTreeSet::new();
     let mut gaps = Gaps::default();
     let mut walked = false;
@@ -60,8 +64,9 @@ pub(super) fn compile_cross(
                     );
                     continue;
                 };
-                let found = dependencies(nodes, start, &mut gaps);
-                wanted.extend(found.into_iter().map(|index| (index, input.clone())));
+                let found =
+                    start_found.get_or_insert_with(|| dependencies(projects, start, &mut gaps));
+                wanted.extend(found.iter().map(|&index| (index, input.clone())));
             }
             CrossInput::Projects {
                 patterns,
@@ -75,8 +80,10 @@ pub(super) fn compile_cross(
                 for index in matched.projects {
                     if *of_dependencies {
                         walked = true;
-                        let found = dependencies(nodes, &nodes[index], &mut gaps);
-                        wanted.extend(found.into_iter().map(|found| (found, input.clone())));
+                        let found = found_from
+                            .entry(index)
+                            .or_insert_with(|| dependencies(projects, &nodes[index], &mut gaps));
+                        wanted.extend(found.iter().map(|&found| (found, input.clone())));
                     } else {
                         wanted.insert((index, input.clone()));
                     }
@@ -104,10 +111,7 @@ pub(super) fn compile_cross(
         ));
     }
     for kept in &gaps.kept {
-        warnings.push(unanalyzable_warning(
-            from.file,
-            format!("{kept}; ignoring the exclusion"),
-        ));
+        warnings.push(unanalyzable_warning(from.file, kept.as_str()));
     }
     for problem in &gaps.problems {
         warnings.push(unanalyzable_warning(
@@ -138,6 +142,20 @@ fn report_patterns(
         } else {
             gaps.problems
                 .insert(format!("project pattern `{pattern}` cannot be read"));
+        }
+    }
+    for (pattern, unread) in &matched.incomplete {
+        if pattern.starts_with('!') {
+            let message = format!(
+                "Nx project pattern `{pattern}` in `{file}` may not exclude the project in \
+                 `{unread}`, which cannot be read"
+            );
+            warnings.push(unanalyzable_warning(file, message));
+        } else if !is_legacy_word(pattern) {
+            gaps.problems.insert(format!(
+                "project pattern `{pattern}` may also match the project in `{unread}`, which \
+                 cannot be read"
+            ));
         }
     }
     // Nx's old words for this project and its dependencies need not name a project.

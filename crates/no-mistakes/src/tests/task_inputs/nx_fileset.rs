@@ -115,7 +115,11 @@ pub(super) fn expand_nx_fileset(
 
 /// An exclusion `split_entry` ignored still leaves the rest of its scope selected.
 fn ignored_exclusion(raw: &str) -> Option<NxEntry> {
-    let body = raw.trim().strip_prefix('!')?;
+    let body = raw.trim().strip_prefix('!')?.trim_start();
+    // A lone `!` is blank, not an exclusion.
+    if body.is_empty() {
+        return None;
+    }
     let scope = match token_rest(body, "{workspaceRoot}") {
         Some(_) => NxScope::Workspace,
         None => NxScope::Project,

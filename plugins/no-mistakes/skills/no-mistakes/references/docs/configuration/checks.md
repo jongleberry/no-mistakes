@@ -154,8 +154,9 @@ target with no `inputs` also hashes `^default`, as in Nx.
 - `projects` takes a name or a list: names, globs, `*`, `tag:`, `directory:`,
   `name:` and `!` exclusions, applied in order, plus the older `"self"` and
   `"dependencies"`. With `"dependencies": true` their dependencies are read.
-- Set `project` (or `projectRoot`) on the task input: without it `^` has no
-  project to start from and every file is selected.
+- Set `project` (or `projectRoot`) on the task input: without both, `^` has no
+  project to start from and every file is selected, even when the repository
+  root is a project. `projectRoot: .` or the root's `project.json` names it.
 
 Nx also infers dependencies from source imports, which are not followed. Where
 `nx.json` or the root `package.json` turns that analysis on, a warning says the
@@ -164,9 +165,11 @@ selection can be incomplete: declare those dependencies in
 `include`.
 
 Every file is selected, with a warning, when a dependency, a project pattern or
-a named input cannot be resolved, a project's configuration cannot be read, or
-Nx would reject the entry (such as `^` inside a named input). An exclusion that
-cannot be read is ignored, which keeps the project in. A `projects` list that
+a named input cannot be resolved, the configuration of a project that is read
+cannot be, or Nx would reject the entry (such as `^` inside a named input). A
+tag, glob or partial name also selects every file when some project's tags,
+name or directory cannot be read, since it may match that project too. An
+exclusion that cannot be judged keeps the project in and warns. A `projects` list that
 picks no project selects nothing and warns, as Nx hashes nothing for it.
 
 #### What is read

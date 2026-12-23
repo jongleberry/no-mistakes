@@ -1,5 +1,6 @@
 //! The project whose target is referenced, and how Nx reads the workspace around it.
 
+use super::nx_index::NxProjects;
 use super::nx_projects::{self, NxNode};
 use super::TaskInputView;
 use serde_json::Value;
@@ -11,25 +12,29 @@ pub(super) struct Referencing<'a> {
     pub(super) workspace_inputs: &'a BTreeMap<String, Vec<Value>>,
     pub(super) project_file: Option<&'a str>,
     pub(super) project_root: &'a str,
+    /// The task input sets `projectRoot`.
+    pub(super) explicit_root: bool,
     pub(super) nx_file: &'a str,
     /// The file that declares the target's inputs, for messages.
     pub(super) file: &'a str,
 }
 
 /// The configuration named by `project` is the project; otherwise the one at `projectRoot`.
+/// With neither, no project is named, and the repository root's is not assumed.
 pub(super) fn referencing_node(
     view: &TaskInputView<'_>,
-    nodes: &[NxNode],
+    projects: &NxProjects,
     from: &Referencing<'_>,
 ) -> Option<NxNode> {
     let file = from
         .project_file
         .filter(|file| !file.ends_with("package.json"));
     let Some(file) = file else {
-        return nodes
-            .iter()
-            .find(|node| node.root == from.project_root)
-            .cloned();
+        if from.project_file.is_none() && !from.explicit_root {
+            return None;
+        }
+        let index = projects.at_root(from.project_root)?;
+        return Some(projects.nodes[index].clone());
     };
     let manifest = match from.project_root {
         "" => "package.json".to_string(),

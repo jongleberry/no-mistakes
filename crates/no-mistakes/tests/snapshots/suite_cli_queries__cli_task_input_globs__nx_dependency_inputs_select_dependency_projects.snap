@@ -5,7 +5,6 @@ expression: "selections(\"nx-dependency-inputs\", DEPENDENCY_FILES)"
 libs/ui/src/a.ts
   app-aliased
   app-bad-implicit
-  app-broken-dependency
   app-missing-implicit
   app-missing-workspace
   app-partial-name
@@ -13,6 +12,7 @@ libs/ui/src/a.ts
   app-pruned-unreadable
   app-tagged
   caret-default
+  caret-env
   caret-inside-named
   caret-negated-string
   caret-production
@@ -40,10 +40,10 @@ libs/ui/src/a.ts
   source-analysis
 libs/ui/src/a.spec.ts
   app-bad-implicit
-  app-broken-dependency
   app-missing-implicit
   app-missing-workspace
   caret-default
+  caret-env
   caret-inside-named
   caret-negated-string
   caret-undefined
@@ -67,7 +67,6 @@ libs/ui/src/a.spec.ts
 libs/ui/docs/a.md
   app-aliased
   app-bad-implicit
-  app-broken-dependency
   app-missing-implicit
   app-missing-workspace
   app-partial-name
@@ -104,7 +103,6 @@ libs/ui/docs/a.md
 libs/core/src/a.ts
   app-aliased
   app-bad-implicit
-  app-broken-dependency
   app-missing-implicit
   app-missing-workspace
   app-partial-name
@@ -112,6 +110,7 @@ libs/core/src/a.ts
   app-pruned-unreadable
   app-tagged
   caret-default
+  caret-env
   caret-inside-named
   caret-negated-string
   caret-production
@@ -141,10 +140,10 @@ libs/core/src/a.ts
   source-analysis
 libs/core/src/a.spec.ts
   app-bad-implicit
-  app-broken-dependency
   app-missing-implicit
   app-missing-workspace
   caret-default
+  caret-env
   caret-inside-named
   caret-negated-string
   caret-undefined
@@ -169,11 +168,11 @@ libs/core/src/a.spec.ts
   projects-unreadable
 libs/tokens/src/a.ts
   app-bad-implicit
-  app-broken-dependency
   app-missing-implicit
   app-missing-workspace
   app-path-linked
   caret-default
+  caret-env
   caret-inside-named
   caret-negated-string
   caret-production
@@ -206,7 +205,6 @@ libs/tokens/src/a.ts
   source-analysis
 libs/tokens/docs/a.md
   app-bad-implicit
-  app-broken-dependency
   app-missing-implicit
   app-missing-workspace
   caret-default
@@ -237,7 +235,6 @@ libs/tokens/docs/a.md
   projects-unreadable
 libs/unrelated/src/a.ts
   app-bad-implicit
-  app-broken-dependency
   app-missing-implicit
   app-missing-workspace
   caret-inside-named
@@ -259,7 +256,6 @@ libs/unrelated/src/a.ts
   projects-unreadable
 libs/admin/src/a.ts
   app-bad-implicit
-  app-broken-dependency
   app-missing-implicit
   app-missing-workspace
   caret-inside-named
@@ -281,7 +277,6 @@ libs/admin/src/a.ts
   projects-unreadable
 apps/web/src/a.ts
   app-bad-implicit
-  app-broken-dependency
   app-missing-implicit
   app-missing-workspace
   caret-inside-named
@@ -308,7 +303,6 @@ apps/web/src/a.ts
   vitest
 shared/web.env
   app-bad-implicit
-  app-broken-dependency
   app-missing-implicit
   app-missing-workspace
   caret-inside-named
@@ -330,7 +324,6 @@ shared/web.env
   projects-unreadable
 examples/demo/src/a.ts
   app-bad-implicit
-  app-broken-dependency
   app-missing-implicit
   app-missing-workspace
   caret-inside-named
@@ -358,7 +351,6 @@ warnings
   `implicitDependencies` in `apps/bad-implicit/project.json` is not a list of strings; selecting every file
   `projects` is not a name or a list of names in `apps/web/project.json`; selecting every file
   dependency `@acme/ghost` of `apps/missing-workspace/project.json` cannot be matched to a project; selecting every file
-  failed to parse JSONC `libs/broken/project.json`: Unterminated object on line 2 column 1; selecting every file
   implicit dependency `ghost` in `apps/missing-implicit/project.json` names no readable project; selecting every file
   implicit dependency exclusion `!@acme/!(ui)` in `apps/pruned-unreadable/project.json` cannot be read; ignoring the exclusion
   project `@acme/core` does not define named input `!{projectRoot}/**/*.md`; selecting every file
@@ -371,6 +363,7 @@ warnings
   project pattern `ghost` matches no project; selecting every file
   project pattern `tag:ghost` matches no project; selecting every file
   unsupported Nx input object (dependencies) in `apps/web/project.json`; selecting every file
+  unsupported Nx input object (env) in `nx.json`
   unsupported Nx input object (env, dependencies) in `apps/web/project.json`
   unsupported Nx input object (input, dependencies) in `apps/web/project.json`; selecting every file
   unsupported Nx input object (json, dependencies) in `apps/web/project.json`; selecting every file

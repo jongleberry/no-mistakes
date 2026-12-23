@@ -70,12 +70,7 @@ impl SharedTraversalContext {
         facts: &crate::codebase::check_facts::CheckFactMap,
     ) -> Result<()> {
         let vitest_setup_projects = self.prepared_vitest_setup_projects();
-        let key = EffectiveGraphPlanKey::new(
-            self.build_plan,
-            &self.graph_files,
-            self.analysis_generation,
-            self.facts_revision,
-        );
+        let key = EffectiveGraphPlanKey::new(self.build_plan, &self.graph_files);
         let (graph, built) = self.graph_cache.get_or_build_status(key, || {
             build_canonical_graph(CanonicalGraphBuild {
                 root: &self.root,

@@ -1,15 +1,11 @@
 #[derive(Clone, Debug)]
 struct GraphFileUniverseKey {
-    generation: u64,
-    facts_revision: u64,
     universe: std::sync::Arc<()>,
 }
 
 impl PartialEq for GraphFileUniverseKey {
     fn eq(&self, other: &Self) -> bool {
-        self.generation == other.generation
-            && self.facts_revision == other.facts_revision
-            && std::sync::Arc::ptr_eq(&self.universe, &other.universe)
+        std::sync::Arc::ptr_eq(&self.universe, &other.universe)
     }
 }
 
@@ -17,17 +13,13 @@ impl Eq for GraphFileUniverseKey {}
 
 impl std::hash::Hash for GraphFileUniverseKey {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        self.generation.hash(state);
-        self.facts_revision.hash(state);
         std::sync::Arc::as_ptr(&self.universe).hash(state);
     }
 }
 
 impl GraphFileUniverseKey {
-    fn new(files: &graph::GraphFiles, generation: u64, facts_revision: u64) -> Self {
+    fn new(files: &graph::GraphFiles) -> Self {
         Self {
-            generation,
-            facts_revision,
             universe: std::sync::Arc::clone(files.universe_identity()),
         }
     }
@@ -41,15 +33,10 @@ struct EffectiveGraphPlanKey {
 }
 
 impl EffectiveGraphPlanKey {
-    fn new(
-        plan: graph::GraphBuildPlan,
-        files: &graph::GraphFiles,
-        generation: u64,
-        facts_revision: u64,
-    ) -> Self {
+    fn new(plan: graph::GraphBuildPlan, files: &graph::GraphFiles) -> Self {
         Self {
             plan,
-            files: GraphFileUniverseKey::new(files, generation, facts_revision),
+            files: GraphFileUniverseKey::new(files),
         }
     }
 }

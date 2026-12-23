@@ -1,0 +1,3 @@
+ALTER TABLE items ADD COLUMN note text;
+INSERT INTO items (id, a) VALUES (1, 2)
+ON CONFLICT ON CONSTRAINT items_key DO UPDATE SET a = EXCLUDED.a;

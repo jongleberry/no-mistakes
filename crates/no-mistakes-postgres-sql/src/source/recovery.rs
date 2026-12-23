@@ -1,6 +1,8 @@
-use sqlparser::keywords::Keyword;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
+
+mod residue;
+pub(super) use residue::Residue;
 
 pub(super) fn recover(parser: &mut Parser<'_>, markers: &[sqlparser::tokenizer::Location]) {
     loop {
@@ -14,91 +16,45 @@ pub(super) fn recover(parser: &mut Parser<'_>, markers: &[sqlparser::tokenizer::
     }
 }
 
-/// Recover from a parse error, keeping the statement after a consumed `;`.
+/// Recover from a parse error. A parser that already consumed the failed
+/// statement's `;` steps back onto it, so the next statement is still read.
+/// Returns whether it did.
 pub(super) fn recover_failed(
     parser: &mut Parser<'_>,
     start: usize,
     markers: &[sqlparser::tokenizer::Location],
-) {
-    if !consumed_delimiter(parser, start, markers) {
+) -> bool {
+    let consumed = rewind_to_delimiter(parser, start, markers);
+    if !consumed {
         recover(parser, markers);
     }
+    consumed
 }
 
-/// Whether the statement that began at `start` already consumed its own `;`.
-/// An empty select list or a `partition` alias lets the parser read that far
-/// before it fails; skipping on would then drop the next statement.
-pub(super) fn consumed_delimiter(
-    parser: &Parser<'_>,
+/// Step back onto the `;` if it is the last token the failed parse consumed.
+/// A `;` the parser read past, inside a block, is not that statement's own.
+pub(super) fn rewind_to_delimiter(
+    parser: &mut Parser<'_>,
     start: usize,
     markers: &[sqlparser::tokenizer::Location],
 ) -> bool {
-    let failed: Vec<_> = (start..parser.index())
-        .map(|index| parser.token_at(index).clone())
-        .filter(|token| !matches!(token.token, Token::Whitespace(_)))
-        .collect();
-    let ended = failed.last().is_some_and(|last| is_boundary(last, markers));
-    let reads_further =
-        |at| is_empty_select(&failed[at..]) || keyword(&failed, at) == Keyword::PARTITION;
-    ended && (0..failed.len()).any(reads_further)
+    let Some(last) = (start..parser.index())
+        .rev()
+        .find(|&at| !matches!(parser.token_at(at).token, Token::Whitespace(_)))
+    else {
+        return false;
+    };
+    if !is_boundary(parser.token_at(last), markers) {
+        return false;
+    }
+    while parser.index() > last {
+        parser.prev_token();
+    }
+    true
 }
 
 fn is_boundary(token: &TokenWithSpan, markers: &[sqlparser::tokenizer::Location]) -> bool {
     token.token == Token::SemiColon && markers.binary_search(&token.span.start).is_err()
-}
-
-/// The keyword of an unquoted word; `NoKeyword` for anything else.
-fn keyword(tokens: &[TokenWithSpan], at: usize) -> Keyword {
-    match tokens.get(at).map(|token| &token.token) {
-        Some(Token::Word(word)) if word.quote_style.is_none() => word.keyword,
-        _ => Keyword::NoKeyword,
-    }
-}
-
-/// Whether `tokens` starts a `SELECT` whose list is empty, as the parser reads it.
-fn is_empty_select(tokens: &[TokenWithSpan]) -> bool {
-    if keyword(tokens, 0) != Keyword::SELECT {
-        return false;
-    }
-    let mut at = 1 + usize::from(matches!(
-        keyword(tokens, 1),
-        Keyword::ALL | Keyword::DISTINCT
-    ));
-    if keyword(tokens, 1) == Keyword::DISTINCT && keyword(tokens, 2) == Keyword::ON {
-        // `DISTINCT ON (...)`: the list starts after the matching `)`.
-        let mut depth = 0usize;
-        for (index, token) in tokens.iter().enumerate().skip(at + 1) {
-            match token.token {
-                Token::LParen => depth += 1,
-                Token::RParen => depth = depth.saturating_sub(1),
-                _ => {}
-            }
-            if depth == 0 {
-                at = index + 1;
-                break;
-            }
-        }
-    }
-    matches!(
-        tokens.get(at).map(|token| &token.token),
-        Some(Token::SemiColon | Token::RParen)
-    ) || matches!(
-        keyword(tokens, at),
-        Keyword::INTO
-            | Keyword::FROM
-            | Keyword::WHERE
-            | Keyword::GROUP
-            | Keyword::HAVING
-            | Keyword::WINDOW
-            | Keyword::ORDER
-            | Keyword::LIMIT
-            | Keyword::OFFSET
-            | Keyword::FETCH
-            | Keyword::FOR
-            | Keyword::UNION
-            | Keyword::INTERSECT
-            | Keyword::EXCEPT
-    )
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2, nm_shard_postgres_source)))]

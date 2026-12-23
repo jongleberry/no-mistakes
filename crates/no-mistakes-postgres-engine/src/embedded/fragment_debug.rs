@@ -13,6 +13,11 @@ pub struct EmbeddedSqlFragment {
     pub sql_text: Option<String>,
     /// SQL-local positions of generated interpolation markers in `sql_text`.
     pub recovered_placeholder_positions: Vec<(u32, u32)>,
+    /// A value a function returns, which may be markup or other text.
+    pub returned: bool,
+    /// A returned value that cannot start a statement and whose text was not
+    /// kept. Kept text is judged by the rules.
+    pub dropped_markup: bool,
 }
 
 /// Fragment contributing to an unanalyzable executor call or builder parameter.

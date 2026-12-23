@@ -1,0 +1,2 @@
+# Overrides a user's global excludes, which the walker applies outside a repository.
+!node_modules/

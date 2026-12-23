@@ -1,6 +1,8 @@
 //! Replay safety over the statements and trigger history of one rule application.
 use no_mistakes_postgres_engine::{
-    on_conflict::{catalog_triggers, judge_file_with_prepared_triggers, InstalledTriggers},
+    on_conflict::{
+        catalog_triggers, judge_file_with_prepared_triggers, ConstraintReplays, InstalledTriggers,
+    },
     statements::SqlFactSite,
     EmbeddedSqlFileFacts, IdempotentCatalog, SchemaCatalog, SqlSchemaFileFacts,
     SqlStatementFileFacts, SqlTriggerFact,
@@ -44,6 +46,7 @@ pub struct Evaluation<'a> {
     catalog: IdempotentCatalog<'a>,
     installed: Option<InstalledTriggers<'a>>,
     fail_unanalyzable: bool,
+    replays: ConstraintReplays,
 }
 
 impl<'a> Evaluation<'a> {
@@ -74,16 +77,23 @@ impl<'a> Evaluation<'a> {
             check_triggers: policy.check_triggers,
             check_generated: policy.check_generated,
             trigger_writes: &policy.trigger_writes,
+            replays: None,
         };
         let installed = catalog
             .check_triggers
             .then(|| InstalledTriggers::with_schema_catalog(catalog.triggers, schema_catalog));
 
+        let replays = ConstraintReplays::new(schema_catalog);
         Self {
             catalog,
             installed,
             fail_unanalyzable,
+            replays,
         }
+    }
+    pub fn with_declared_schema(mut self, schema: Option<&str>) -> Self {
+        self.replays = self.replays.or_declared_schema(schema);
+        self
     }
     /// Embedded verdicts see the final installation state, unlike statements in migrations.
     pub fn final_triggers(&self) -> Vec<SqlTriggerFact> {
@@ -105,6 +115,7 @@ impl<'a> Evaluation<'a> {
     pub fn verdict_catalog<'b>(&'b self, triggers: &'b [SqlTriggerFact]) -> IdempotentCatalog<'b> {
         IdempotentCatalog {
             triggers,
+            replays: Some(&self.replays),
             ..self.catalog
         }
     }
@@ -132,15 +143,41 @@ impl<'a> Evaluation<'a> {
         file: &SqlStatementFileFacts,
         mut emit: impl FnMut(SqlFactSite, RuleFinding),
     ) {
+        // A replayed migration is history: the end state does not describe the
+        // schema or the triggers it ran against, so only its statements apply.
+        let replayed = self
+            .catalog
+            .schema_catalog
+            .is_some_and(|catalog| catalog.replayed_file(rel));
+        let has_inserts = !file.inserts.is_empty() || !file.dynamic_execute_inserts.is_empty();
+        let history = (replayed && has_inserts).then(|| {
+            self.catalog
+                .triggers
+                .iter()
+                .filter(|trigger| !trigger.source_path.as_os_str().is_empty())
+                .cloned()
+                .collect::<Vec<_>>()
+        });
+        let history_replays = replayed.then(|| self.replays.for_history());
+        let mut catalog = self.verdict_catalog(history.as_deref().unwrap_or(self.catalog.triggers));
+        if replayed {
+            catalog.schema_catalog = None;
+            catalog.replays = history_replays.as_ref();
+        }
+        let positioned = history
+            .as_deref()
+            .filter(|_| catalog.check_triggers)
+            .map(|triggers| InstalledTriggers::with_schema_catalog(triggers, None));
+        let installed = positioned.as_ref().or(self.installed.as_ref());
         let judged = if !self.fail_unanalyzable
             && (file.parse_failed || !file.dynamic_execute_parse_failures.is_empty())
         {
             let mut recoverable = file.clone();
             recoverable.parse_failed = false;
             recoverable.dynamic_execute_parse_failures.clear();
-            judge_file_with_prepared_triggers(&recoverable, &self.catalog, self.installed.as_ref())
+            judge_file_with_prepared_triggers(&recoverable, &catalog, installed)
         } else {
-            judge_file_with_prepared_triggers(file, &self.catalog, self.installed.as_ref())
+            judge_file_with_prepared_triggers(file, &catalog, installed)
         };
 
         for (site, line, message) in judged {

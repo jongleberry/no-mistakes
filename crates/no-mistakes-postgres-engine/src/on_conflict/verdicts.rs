@@ -138,8 +138,15 @@ fn judge_insert(
                     insert_path,
                     catalog.schema,
                     sc,
+                    catalog.replays,
                 ),
-                None => generated::judge(insert, conflict, catalog.schema),
+                None => generated::judge(
+                    insert,
+                    conflict,
+                    insert_path,
+                    catalog.schema,
+                    catalog.replays,
+                ),
             }
         }
         "trigger-replay" => {

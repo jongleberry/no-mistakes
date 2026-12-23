@@ -1,0 +1,107 @@
+//! The ways Playwright's types hand out a page, frame, context, browser,
+//! element handle, or locator that the check does not track.
+//! Both evaluators read this table. An untracked route leaves a followed helper
+//! `incomplete`; test bodies treat its result as unknown, except `mainFrame`,
+//! which they refuse.
+
+/// What a method is called on.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Handle {
+    Page,
+    Context,
+    Locator,
+    /// Anything the check does not track: a frame, element handle, browser,
+    /// dialog, response, and so on.
+    Unknown,
+}
+
+use Handle::{Context, Locator, Page, Unknown};
+
+/// Listeners receive pages and frames in code the check does not follow.
+const LISTENERS: &[&str] = &["on", "once", "addListener", "prependListener"];
+
+const UNTRACKED_ROUTES: &[(Handle, &[&str])] = &[
+    (
+        Page,
+        &[
+            "$",
+            "$$",
+            "addLocatorHandler",
+            "addScriptTag",
+            "addStyleTag",
+            "exposeBinding",
+            "frame",
+            "frames",
+            "getByRef",
+            "mainFrame",
+            "opener",
+            "pickLocator",
+            "waitForSelector",
+        ],
+    ),
+    (Page, LISTENERS),
+    (
+        Context,
+        &[
+            "backgroundPages",
+            "browser",
+            "exposeBinding",
+            "pages",
+            "waitForEvent",
+        ],
+    ),
+    (Context, LISTENERS),
+    (
+        Locator,
+        &[
+            "all",
+            "elementHandle",
+            "elementHandles",
+            "normalize",
+            "visible",
+            "within",
+        ],
+    ),
+    (
+        Unknown,
+        &[
+            "childFrames",
+            "contentFrame",
+            "contexts",
+            "element",
+            "frame",
+            "frames",
+            "newContext",
+            "newPage",
+            "opener",
+            "ownerFrame",
+            "page",
+            "pages",
+            "parentFrame",
+        ],
+    ),
+];
+
+pub(super) const UNTRACKED: &str =
+    "the helper takes a page, frame, or locator the check does not track";
+
+pub(super) fn untracked(handle: Option<Handle>, method: &str) -> bool {
+    UNTRACKED_ROUTES
+        .iter()
+        .any(|(receiver, methods)| Some(*receiver) == handle && methods.contains(&method))
+}
+
+/// What `page.waitForEvent` resolves to, other than a popup.
+pub(super) enum PageEvent {
+    SamePage,
+    Frame,
+    Other,
+}
+
+pub(super) fn page_event(event: &str) -> PageEvent {
+    match event {
+        "close" | "crash" | "domcontentloaded" | "load" => PageEvent::SamePage,
+        "frameattached" | "framedetached" | "framenavigated" => PageEvent::Frame,
+        _ => PageEvent::Other,
+    }
+}

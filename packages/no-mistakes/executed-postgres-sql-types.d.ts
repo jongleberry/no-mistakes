@@ -57,7 +57,7 @@ export interface ExecutedPostgresSql {
   sqlText: string | null;
   /** False when full SQL could not be proven, including generated binds. */
   complete: boolean;
-  /** True only when all incompleteness is from generated value binds. Parse before classifying reads. */
+  /** True only when all incompleteness is from generated value binds. Classify with `access`; parse to check the shape. */
   onlyValuePlaceholders: boolean;
   kind: ExecutedPostgresSqlKind;
   /** Evaluator blocker; null for complete SQL or proven generated value binds. */

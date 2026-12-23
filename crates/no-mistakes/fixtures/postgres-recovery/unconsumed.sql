@@ -1,0 +1,6 @@
+SELECT 1 x y;
+DELETE FROM next_one;
+IF x THEN SELECT 1; END IF;
+DELETE FROM next_two;
+LOOP DELETE FROM in_loop; END LOOP;
+DELETE FROM next_three;

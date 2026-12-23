@@ -1,6 +1,12 @@
+mod values;
+use super::handles::{page_event, untracked, PageEvent, UNTRACKED};
+use super::helpers::HelperValue;
 use super::trial::trial_action;
 use super::{Effects, Frame, Modules, Runtime};
-use crate::test_flow::{Value, ACTIONS, MATCHERS};
+use crate::test_flow::Value;
+use values::{assertion_subject, user_action, web_first};
+pub(super) use values::{carries_fixture, container_fixture, unknown};
+pub(super) use values::{is_keyboard_action, is_mouse_action};
 
 impl<'a> Frame<'a> {
     pub(super) fn call(
@@ -13,11 +19,21 @@ impl<'a> Frame<'a> {
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
         let Value::Member(owner, method) = callee else {
-            let callee = self.value(callee, line, modules, effects)?;
-            let args = self.arguments(args, line, modules, effects)?;
-            return match callee {
-                Runtime::Expect => Ok(Runtime::Assertion(args.first().and_then(assertion_subject))),
-                _ => unknown(&args),
+            let target = self.value(callee, line, modules, effects)?;
+            let evaluated = self.arguments(args, line, modules, effects)?;
+            return match target {
+                Runtime::Expect => Ok(Runtime::Assertion(
+                    evaluated.first().and_then(assertion_subject),
+                )),
+                _ if evaluated.iter().any(carries_fixture) => {
+                    let args = super::helpers::Arguments {
+                        values: args,
+                        evaluated,
+                        awaited,
+                    };
+                    self.call_function(callee, args, line, modules, effects)
+                }
+                _ => unknown(&evaluated),
             };
         };
         let receiver = self.value(owner, line, modules, effects)?;
@@ -35,11 +51,20 @@ impl<'a> Frame<'a> {
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
         let (args, awaited) = invocation;
+        if self.helper.is_some() && untracked(receiver.handle(), method) {
+            return Err(UNTRACKED);
+        }
         if awaited && user_action(&receiver, method) {
             match trial_action(&receiver, method, args) {
                 Some(false) => effects.acts = true,
                 Some(true) => {}
-                None => effects.uncertain_action = effects.uncertain_action.or(line),
+                None => {
+                    let uncertain = line.map(|line| {
+                        let reason = "could not resolve the Playwright trial option";
+                        (line, reason, self.helper.clone())
+                    });
+                    effects.uncertain_action = effects.uncertain_action.take().or(uncertain);
+                }
             }
             return Ok(Runtime::Other);
         }
@@ -54,6 +79,9 @@ impl<'a> Frame<'a> {
                     Err("could not establish a shared page and frame for composed locators")
                 };
             }
+            Runtime::Locator(location) if method == "page" => {
+                return Ok(Runtime::Page(location.page));
+            }
             Runtime::Page(_) if method == "context" => return Ok(Runtime::Context),
             Runtime::Page(_) if method == "mainFrame" => {
                 return Err("could not analyze navigation or actions through a main frame");
@@ -66,20 +94,25 @@ impl<'a> Frame<'a> {
                     return Err("could not establish when the navigation promise completes");
                 }
                 let line = line.ok_or("the navigation location is unavailable")?;
-                effects.navigates = true;
-                if let Some(previous) = effects.pending.insert(page, line) {
+                effects.navigations += 1;
+                let navigation = (line, self.helper.clone());
+                if let Some(previous) = effects.pending.insert(page, navigation) {
                     effects.unchecked.push(previous);
                 }
             }
             Runtime::Page(page) if method == "waitForURL" && awaited => {
                 effects.pending.remove(&page);
             }
-            Runtime::Page(_) if method == "waitForEvent" => {
+            Runtime::Page(page) if method == "waitForEvent" => {
                 let Some(Runtime::Text(event)) = args.first() else {
                     return Ok(Runtime::UnknownEvent);
                 };
                 if event.as_ref() != "popup" {
-                    return Ok(Runtime::Other);
+                    return match page_event(event) {
+                        PageEvent::SamePage if self.helper.is_some() => Ok(Runtime::Page(page)),
+                        PageEvent::Frame if self.helper.is_some() => Err(UNTRACKED),
+                        _ => Ok(Runtime::Other),
+                    };
                 }
                 if !awaited {
                     return Err("could not establish when the popup promise completes");
@@ -117,72 +150,16 @@ impl<'a> Frame<'a> {
             Runtime::ContainerWithFixture { .. } => {
                 return Err("could not resolve a call on a container holding a Playwright fixture");
             }
-            _ => return unknown(args),
+            Runtime::Record(record) if record.any(carries_fixture) => {
+                return Err("could not resolve a call on a container holding a Playwright fixture");
+            }
+            receiver => {
+                if let Runtime::Record(record) = receiver {
+                    record.escape();
+                }
+                return unknown(args).inspect_err(|_| effects.note_call(Some(&method.into())));
+            }
         }
         Ok(Runtime::Other)
     }
-}
-
-pub(super) fn is_keyboard_action(method: &str) -> bool {
-    matches!(method, "down" | "up" | "press" | "type" | "insertText")
-}
-
-pub(super) fn is_mouse_action(method: &str) -> bool {
-    matches!(method, "down" | "up" | "click" | "dblclick" | "wheel")
-}
-
-fn user_action(receiver: &Runtime<'_>, method: &str) -> bool {
-    match receiver {
-        Runtime::Page(_) | Runtime::Locator(_) => ACTIONS.contains(&method),
-        Runtime::Keyboard(_) => is_keyboard_action(method),
-        Runtime::Mouse(_) => is_mouse_action(method),
-        _ => false,
-    }
-}
-
-fn page(value: &Runtime<'_>) -> Option<u32> {
-    match value {
-        Runtime::Page(page) | Runtime::Keyboard(page) | Runtime::Mouse(page) => Some(*page),
-        Runtime::Locator(location) | Runtime::FrameLocator(location) => Some(location.page),
-        _ => None,
-    }
-}
-
-pub(super) fn carries_fixture(value: &Runtime<'_>) -> bool {
-    page(value).is_some()
-        || matches!(
-            value,
-            Runtime::Context | Runtime::Object(_) | Runtime::ContainerWithFixture { .. }
-        )
-}
-
-pub(super) fn container_fixture(binding: &Runtime<'_>) -> bool {
-    carries_fixture(binding) || matches!(binding, Runtime::Assertion(Some(_)))
-}
-
-fn unknown<'a>(args: &[Runtime<'a>]) -> Result<Runtime<'a>, &'static str> {
-    if args.iter().any(|arg| matches!(arg, Runtime::UnknownEvent)) {
-        return Err("could not resolve the Playwright event name");
-    }
-    args.iter()
-        .all(|arg| !carries_fixture(arg))
-        .then_some(Runtime::Other)
-        .ok_or("a Playwright fixture, locator, or page object was passed to an unrecognized call")
-}
-
-fn assertion_subject(value: &Runtime<'_>) -> Option<(u32, bool)> {
-    match value {
-        Runtime::Page(page) => Some((*page, false)),
-        Runtime::Locator(location) => Some((location.page, true)),
-        _ => None,
-    }
-}
-
-fn web_first(method: &str, locator: bool) -> bool {
-    matches!(method, "toHaveScreenshot" | "toMatchAriaSnapshot")
-        || if locator {
-            MATCHERS.contains(&method)
-        } else {
-            matches!(method, "toHaveURL" | "toHaveTitle")
-        }
 }

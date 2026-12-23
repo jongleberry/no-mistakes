@@ -1,3 +1,4 @@
+use super::helpers::Record;
 use super::locator::Location;
 use super::policy::{FlowPolicy, TemplateSegment};
 use super::{failures, Modules};
@@ -11,6 +12,7 @@ mod call;
 mod counts;
 mod eval;
 mod expr;
+mod follow;
 mod object;
 mod template;
 
@@ -20,6 +22,7 @@ use counts::{BlockOutcome, PathCounts, ReturnValue};
 #[derive(Clone)]
 enum NavValue<'a> {
     Other,
+    Absent,
     Context,
     Page(u32),
     Locator(Location),
@@ -34,6 +37,7 @@ enum NavValue<'a> {
     Template(Vec<TemplateSegment>),
     UnknownEvent,
     ContainerWithFixture,
+    Record(Rc<Record<NavValue<'a>>>),
 }
 
 struct NavObject<'a> {
@@ -48,11 +52,24 @@ struct NavPass<'a, 'm, 'p> {
     modules: &'m dyn Modules<'a>,
     next_page: u32,
     object_expansions: usize,
-    disallowed_targets: Vec<(u32, String, String)>,
-    incomplete: Option<(u32, &'static str)>,
+    disallowed_targets: Vec<(u32, String, String, Option<Arc<str>>)>,
+    incomplete: Option<Failure>,
+    /// The helpers that navigated.
+    helpers: std::collections::BTreeSet<Arc<str>>,
+    /// The call a failure happened in.
+    call: Option<Arc<str>>,
 }
 
+/// A statement line, the reason, and the call it happened in.
+pub(super) type Failure = (u32, &'static str, Option<Arc<str>>);
+
 impl NavPass<'_, '_, '_> {
+    fn note_call(&mut self, name: Option<&Arc<str>>) {
+        if self.call.is_none() {
+            self.call = name.cloned();
+        }
+    }
+
     fn new_page<'a>(&mut self) -> NavValue<'a> {
         let id = self.next_page;
         self.next_page += 1;
@@ -67,6 +84,7 @@ struct NavFrame<'a> {
     object: Option<Rc<NavObject<'a>>>,
     call_line: Option<u32>,
     depth: u8,
+    helper: Option<Arc<str>>,
 }
 
 pub(super) struct NavTarget<'r, 'a> {
@@ -82,7 +100,7 @@ pub(super) fn run_nav_pass<'a>(
     modules: &dyn Modules<'a>,
     policy: &FlowPolicy,
     findings: &mut Vec<RuleFinding>,
-) -> Result<(), (u32, &'static str)> {
+) -> Result<(), Failure> {
     let NavTarget {
         root,
         file,
@@ -97,6 +115,8 @@ pub(super) fn run_nav_pass<'a>(
         object_expansions: 0,
         disallowed_targets: Vec::new(),
         incomplete: None,
+        helpers: Default::default(),
+        call: None,
     };
     let mut bindings: FxHashMap<SymbolId, NavValue<'a>> = module
         .const_strings
@@ -115,19 +135,30 @@ pub(super) fn run_nav_pass<'a>(
         object: None,
         call_line: None,
         depth: 0,
+        helper: None,
     };
     let result = pass.run_block(&mut frame, body);
-    for (line, target, pattern) in pass.disallowed_targets {
+    for (line, target, pattern, helper) in pass.disallowed_targets {
         findings.push(failures::disallowed_navigation_target(
-            root, file, line, &target, &pattern,
+            root,
+            file,
+            line,
+            &target,
+            &pattern,
+            helper.as_deref(),
         ));
     }
-    let outcome = result?;
+    let outcome = result.map_err(|(line, reason)| (line, reason, pass.call.take()))?;
     if let Some(limit) = policy.max_navigations_per_test {
         let total = outcome.counts.max_any();
         if total.exceeds(limit) {
             findings.push(failures::too_many_navigations(
-                root, file, test.line, total, limit,
+                root,
+                file,
+                test.line,
+                total,
+                limit,
+                &pass.helpers,
             ));
         }
     }

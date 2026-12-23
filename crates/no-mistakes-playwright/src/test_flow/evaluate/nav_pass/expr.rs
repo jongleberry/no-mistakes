@@ -75,6 +75,20 @@ impl<'a> NavPass<'a, '_, '_> {
 }
 
 impl NavFrame<'_> {
+    /// A helper's condition may read the page; a test's may not touch it at all.
+    pub(super) fn refuses(&self, condition: &ContainerReferences) -> bool {
+        let opaque = || {
+            condition.calls_other
+                || condition.read_roots.iter().any(|id| {
+                    !matches!(
+                        self.bindings.get(id),
+                        Some(NavValue::Page(_) | NavValue::Locator(_) | NavValue::FrameLocator(_))
+                    )
+                })
+        };
+        (self.helper.is_none() || opaque()) && self.references_fixture(condition)
+    }
+
     fn check_container_operations(&self, container: &ContainerFacts) -> Result<(), &'static str> {
         if self.references_fixture(&container.operations)
             || container.locator_receivers.iter().any(|receiver| {
@@ -109,7 +123,7 @@ pub(super) fn carries_fixture(value: &NavValue<'_>) -> bool {
             | NavValue::Context
             | NavValue::Object(_)
             | NavValue::ContainerWithFixture
-    )
+    ) || matches!(value, NavValue::Record(record) if record.any(carries_fixture))
 }
 
 fn container_fixture(value: &NavValue<'_>) -> bool {
@@ -117,6 +131,11 @@ fn container_fixture(value: &NavValue<'_>) -> bool {
 }
 
 pub(super) fn check_unknown_args(args: &[NavValue<'_>]) -> Result<(), &'static str> {
+    for arg in args {
+        if let NavValue::Record(record) = arg {
+            record.escape();
+        }
+    }
     if args.iter().any(|arg| matches!(arg, NavValue::UnknownEvent)) {
         return Err("could not resolve the Playwright event name");
     }

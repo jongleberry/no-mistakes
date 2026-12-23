@@ -21,6 +21,7 @@ fn catalog<'a>(
         check_triggers: true,
         check_generated: true,
         trigger_writes,
+        replays: None,
     }
 }
 

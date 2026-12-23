@@ -1,0 +1,46 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "error-kind": {
+    "exitCode": 2,
+    "stderr": "error: ../configs/assertion-error-kind.yml:10: invalid options for rule `structured-config-policy` application `misspelled-kind` at options.policies[0].valueAssertions[0].kind: unknown variant `object-shap`, expected one of `boolean`, `record-of-boolean`, `positive-number`, `string-array`, `string-prefix`, `string-glob`, `not-single-file`, `equals`, `equals-file`, `object-shape`, `ancestor-override-subset`\n../configs/assertion-error-kind.yml:18: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0].kind: requires `kind`, one of `boolean`, `record-of-boolean`, `positive-number`, `string-array`, `string-prefix`, `string-glob`, `not-single-file`, `equals`, `equals-file`, `object-shape`, `ancestor-override-subset`\n../configs/assertion-error-kind.yml:26: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0].kind: requires `kind`, one of `boolean`, `record-of-boolean`, `positive-number`, `string-array`, `string-prefix`, `string-glob`, `not-single-file`, `equals`, `equals-file`, `object-shape`, `ancestor-override-subset`\n../configs/assertion-error-kind.yml:34: invalid options for rule `structured-config-policy` application `empty-kind` at options.policies[0].valueAssertions[0].kind: unknown variant ``, expected one of `boolean`, `record-of-boolean`, `positive-number`, `string-array`, `string-prefix`, `string-glob`, `not-single-file`, `equals`, `equals-file`, `object-shape`, `ancestor-override-subset`\n../configs/assertion-error-kind.yml:42: invalid options for rule `structured-config-policy` application `number-kind` at options.policies[0].valueAssertions[0].kind: invalid type: integer `1`, expected a string\n../configs/assertion-error-kind.yml:50: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0].kind: requires `kind`, one of `boolean`, `record-of-boolean`, `positive-number`, `string-array`, `string-prefix`, `string-glob`, `not-single-file`, `equals`, `equals-file`, `object-shape`, `ancestor-override-subset`\n"
+  },
+  "error-second-entry": {
+    "exitCode": 2,
+    "stderr": "error: ../configs/assertion-error-second-entry.yml:14: invalid options for rule `structured-config-policy` at options.policies[1].valueAssertions[1]: requires `key` or a non-empty `keyPath`\n"
+  },
+  "error-selector": {
+    "exitCode": 2,
+    "stderr": "error: ../configs/assertion-error-selector.yml:106: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n../configs/assertion-error-selector.yml:10: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n../configs/assertion-error-selector.yml:114: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n../configs/assertion-error-selector.yml:18: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n../configs/assertion-error-selector.yml:26: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n../configs/assertion-error-selector.yml:34: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n../configs/assertion-error-selector.yml:42: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n../configs/assertion-error-selector.yml:50: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n../configs/assertion-error-selector.yml:58: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n../configs/assertion-error-selector.yml:66: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n../configs/assertion-error-selector.yml:74: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n../configs/assertion-error-selector.yml:82: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n../configs/assertion-error-selector.yml:90: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n../configs/assertion-error-selector.yml:98: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n"
+  },
+  "valid-forms": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app.yml",
+          "line": 1,
+          "message": "app.yml: config value `.` must not contain object key `legacy`",
+          "rule": "structured-config-policy",
+          "sourceLine": "runtime:",
+          "target": "."
+        },
+        {
+          "file": "app.yml",
+          "line": 1,
+          "message": "app.yml: config value `runtime.mode` must be an array of strings",
+          "rule": "structured-config-policy",
+          "sourceLine": "runtime:",
+          "target": "runtime.mode"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

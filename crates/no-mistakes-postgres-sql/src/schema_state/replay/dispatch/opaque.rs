@@ -94,6 +94,7 @@ pub(super) fn apply_opaque(
         }
         resolve::apply_scoped_opaque(state, target, categories, reason, provenance);
     } else {
-        resolve::poison_all_defined(state, categories, reason, provenance);
+        let changed = resolve::changed_by_opaque(state, table_presence);
+        resolve::poison_relations(state, categories, reason, provenance, changed.as_ref());
     }
 }

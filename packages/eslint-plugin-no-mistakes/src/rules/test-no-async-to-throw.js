@@ -4,18 +4,33 @@ const { promiseMethod } = require("./test-parameter-types");
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { isFunction, unwrapExpression } = require("./async-ast");
+const { requirePatterns, targetMatches } = require("./async-patterns");
 const { localFunction } = require("./async-consumer-local-proof");
 const { resolveModuleBinding } = require("./module-binding");
 const { EXPECT_MODULES, isExpectCallee, memberName } = require("./test-message-expect");
 
 const modules = new Set([...EXPECT_MODULES, "@playwright/test"]);
 
-function importedOperation(node, context, imports) {
-  if (!imports.length) return false;
+const patternList = { type: "array", minItems: 1, items: { type: "string", minLength: 1 } };
+
+function compileImports({ asyncImports = [], asyncImportPatterns = [] }) {
+  const label = "test-no-async-to-throw asyncImportPatterns";
+  return {
+    exact: asyncImports,
+    patterns: asyncImportPatterns.map((entry) => ({
+      sourceSpecifierPatterns: requirePatterns(entry.sourceSpecifierPatterns, label),
+      calleeNamePatterns: requirePatterns(entry.calleeNamePatterns, label),
+    })),
+  };
+}
+
+function importedOperation(node, context, { exact, patterns }) {
+  if (!exact.length && !patterns.length) return false;
   const binding = resolveModuleBinding(node, context);
+  if (binding?.status !== "export") return false;
   return (
-    binding?.status === "export" &&
-    imports.some(({ source, name }) => binding.source === source && binding.exported === name)
+    exact.some(({ source, name }) => binding.source === source && binding.exported === name) ||
+    targetMatches(patterns, binding.source, binding.exported)
   );
 }
 
@@ -84,6 +99,18 @@ module.exports = rule(
               },
             },
           },
+          asyncImportPatterns: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["sourceSpecifierPatterns", "calleeNamePatterns"],
+              properties: {
+                sourceSpecifierPatterns: patternList,
+                calleeNamePatterns: patternList,
+              },
+            },
+          },
         },
       },
     ],
@@ -93,9 +120,9 @@ module.exports = rule(
     },
   },
   (context) => {
+    const imports = compileImports(context.options[0] ?? {});
     const suppressed = ruleSuppression(context, "test-no-async-to-throw");
     if (suppressed.file) return {};
-    const imports = context.options[0]?.asyncImports ?? [];
     return {
       CallExpression(node) {
         const matcher = unwrapExpression(node.callee);

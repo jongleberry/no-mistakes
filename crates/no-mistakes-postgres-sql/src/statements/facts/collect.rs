@@ -21,7 +21,10 @@ pub(super) struct FactOut<'a> {
 
 pub(super) fn collect_one(
     sql: &str,
-    tokens: &[sqlparser::tokenizer::TokenWithSpan],
+    (tokens, parsed): (
+        &[sqlparser::tokenizer::TokenWithSpan],
+        &[sqlparser::tokenizer::TokenWithSpan],
+    ),
     statement: &Statement,
     placeholder_positions: super::value::PlaceholderPositions<'_>,
     table_cursor: Option<&mut bounds::TableTokenCursor>,
@@ -33,6 +36,7 @@ pub(super) fn collect_one(
             out.insert_sources,
             statement,
             *out.insert_n,
+            parsed,
             placeholder_positions,
         ) {
             insert::apply_policy_arbiter(insert, &mut fact, out.policy_arbiters);
@@ -44,6 +48,7 @@ pub(super) fn collect_one(
                 source,
                 out.insert_n,
                 out.inserts,
+                parsed,
                 placeholder_positions,
                 out.policy_arbiters,
             );
@@ -63,6 +68,7 @@ pub(super) fn collect_one(
             query,
             out.insert_n,
             out.inserts,
+            parsed,
             placeholder_positions,
             out.policy_arbiters,
         );

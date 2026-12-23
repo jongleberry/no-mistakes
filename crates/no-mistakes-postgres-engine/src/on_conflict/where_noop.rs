@@ -28,6 +28,7 @@ pub(super) fn where_proves_noop<'a>(
             && !rewritten_by_applicable(catalog, insert, assigned, column, triggers.clone())
             && conflict.assignments.iter().any(|assignment| {
                 assignment.column.eq_ignore_ascii_case(column)
+                    && assignment.part.is_none()
                     && form_is_excluded(&assignment.form, column)
             })
     })

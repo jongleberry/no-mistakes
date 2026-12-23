@@ -1,0 +1,15 @@
+---
+source: crates/no-mistakes/tests/postgres_rules_contract/idempotent_insert.rs
+expression: "lines.join(\"\\n\")"
+---
+findings line 1: sql/005_siblings.sql:1: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS
+findings line 3: sql/005_siblings.sql:3: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS
+findings line 1: sql/009_broken_body.sql:1: INSERT could not be proven replay-safe
+findings line 1: sql/009_broken_body.sql:1: SQL statement `CREATE FUNCTION fn_broken() RETURNS void LANGUAGE` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore
+findings line 1: sql/010_unclosed_body.sql:1: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS
+findings line 11: sql/011_procedure_header_options.sql:11: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS
+findings line 1: sql/012_procedure_with_returns.sql:1: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS
+findings line 1: sql/013_broken_procedure.sql:1: INSERT could not be proven replay-safe
+findings line 1: sql/013_broken_procedure.sql:1: SQL statement `CREATE OR REPLACE PROCEDURE pr_broken() LANGUAGE` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore
+diagnostics line 1: sql/009_broken_body.sql:1: SQL statement `CREATE FUNCTION fn_broken() RETURNS void LANGUAGE` could not be parsed for postgres-idempotent-insert
+diagnostics line 1: sql/013_broken_procedure.sql:1: SQL statement `CREATE OR REPLACE PROCEDURE pr_broken() LANGUAGE` could not be parsed for postgres-idempotent-insert

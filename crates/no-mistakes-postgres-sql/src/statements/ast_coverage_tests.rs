@@ -48,6 +48,7 @@ fn insert_and_trigger_from_statement_reject_unrelated_ast() {
         &super::lines::InsertSources::new(""),
         &commit,
         1,
+        &[],
         None
     )
     .is_none());
@@ -59,13 +60,13 @@ fn insert_and_trigger_from_statement_reject_unrelated_ast() {
     };
     insert.table = TableObject::TableFunction(dummy_fn());
     assert!(
-        super::insert::from_insert_prepared(&sources, &insert, 1, true, None)
+        super::insert::from_insert_prepared(&sources, &insert, 1, true, &[], None)
             .table
             .is_empty()
     );
     insert.table = TableObject::TableQuery(Box::new(empty_query()));
     assert!(
-        super::insert::from_insert_prepared(&sources, &insert, 1, true, None)
+        super::insert::from_insert_prepared(&sources, &insert, 1, true, &[], None)
             .table
             .is_empty()
     );
@@ -124,18 +125,18 @@ fn insert_source_without_query_or_rows_is_unstable() {
     };
     insert.source = None;
     assert!(
-        super::insert::from_insert_prepared(&sources, &insert, 1, true, None)
+        super::insert::from_insert_prepared(&sources, &insert, 1, true, &[], None)
             .assignments
             .is_empty()
     );
     insert.source = Some(Box::new(empty_query()));
     assert!(
-        super::insert::from_insert_prepared(&sources, &insert, 1, true, None)
+        super::insert::from_insert_prepared(&sources, &insert, 1, true, &[], None)
             .assignments
             .iter()
             .all(|assignment| assignment.form == super::SqlValueForm::Other),
         "{:#?}",
-        super::insert::from_insert_prepared(&sources, &insert, 1, true, None).assignments
+        super::insert::from_insert_prepared(&sources, &insert, 1, true, &[], None).assignments
     );
 }
 
@@ -155,13 +156,13 @@ fn insert_set_assignments_are_kept() {
     };
     insert.assignments = update.assignments;
     assert!(
-        super::insert::from_insert_prepared(&sources, &insert, 1, true, None)
+        super::insert::from_insert_prepared(&sources, &insert, 1, true, &[], None)
             .assignments
             .iter()
             .any(|assignment| assignment.column == "seen"
                 && matches!(assignment.form, super::SqlValueForm::Volatile { .. })),
         "{:#?}",
-        super::insert::from_insert_prepared(&sources, &insert, 1, true, None).assignments
+        super::insert::from_insert_prepared(&sources, &insert, 1, true, &[], None).assignments
     );
 }
 
@@ -179,6 +180,7 @@ USER VALUE VALUES (1, 'a')"
         &insert,
         1,
         true,
+        &[],
         None,
     )
     .assignments
@@ -189,6 +191,7 @@ USER VALUE VALUES (1, 'a')"
         &insert,
         1,
         true,
+        &[],
         None,
     )
     .assignments

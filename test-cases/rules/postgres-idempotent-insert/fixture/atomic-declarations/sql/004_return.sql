@@ -1,0 +1,4 @@
+CREATE FUNCTION fn_next(a integer) RETURNS integer LANGUAGE sql RETURN a + 1;
+CREATE FUNCTION fn_returning() RETURNS integer LANGUAGE sql BEGIN ATOMIC
+  INSERT INTO foo (id) VALUES (1) RETURNING id;
+END;

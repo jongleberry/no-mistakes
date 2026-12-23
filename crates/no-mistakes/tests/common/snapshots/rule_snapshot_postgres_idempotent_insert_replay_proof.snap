@@ -1,0 +1,2045 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "atomic": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/005_siblings.sql",
+          "line": 1,
+          "message": "sql/005_siblings.sql:1: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (2);",
+          "target": "insert"
+        },
+        {
+          "file": "sql/005_siblings.sql",
+          "line": 3,
+          "message": "sql/005_siblings.sql:3: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (3);",
+          "target": "insert"
+        },
+        {
+          "file": "sql/009_broken_body.sql",
+          "line": 1,
+          "message": "sql/009_broken_body.sql:1: INSERT could not be proven replay-safe",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "CREATE FUNCTION fn_broken() RETURNS void LANGUAGE SQL BEGIN ATOMIC INSERT INTO foo (id VALUES (1); END;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/009_broken_body.sql",
+          "line": 1,
+          "message": "sql/009_broken_body.sql:1: SQL statement `CREATE FUNCTION fn_broken() RETURNS void LANGUAGE` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "CREATE FUNCTION fn_broken() RETURNS void LANGUAGE SQL BEGIN ATOMIC INSERT INTO foo (id VALUES (1); END;",
+          "target": "CREATE FUNCTION fn_broken() RETURNS void LANGUAGE"
+        },
+        {
+          "file": "sql/010_unclosed_body.sql",
+          "line": 1,
+          "message": "sql/010_unclosed_body.sql:1: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "CREATE FUNCTION fn_open() RETURNS void LANGUAGE SQL BEGIN ATOMIC INSERT INTO foo (id) VALUES (1);",
+          "target": "insert"
+        },
+        {
+          "file": "sql/011_procedure_header_options.sql",
+          "line": 11,
+          "message": "sql/011_procedure_header_options.sql:11: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (4);",
+          "target": "insert"
+        },
+        {
+          "file": "sql/012_procedure_with_returns.sql",
+          "line": 1,
+          "message": "sql/012_procedure_with_returns.sql:1: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "CREATE OR REPLACE PROCEDURE pr_returns() RETURNS void LANGUAGE sql BEGIN ATOMIC INSERT INTO foo (id) VALUES (1); END;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/013_broken_procedure.sql",
+          "line": 1,
+          "message": "sql/013_broken_procedure.sql:1: INSERT could not be proven replay-safe",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "CREATE OR REPLACE PROCEDURE pr_broken() LANGUAGE sql BEGIN ATOMIC INSERT INTO foo (id VALUES (1); END;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/013_broken_procedure.sql",
+          "line": 1,
+          "message": "sql/013_broken_procedure.sql:1: SQL statement `CREATE OR REPLACE PROCEDURE pr_broken() LANGUAGE` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "CREATE OR REPLACE PROCEDURE pr_broken() LANGUAGE sql BEGIN ATOMIC INSERT INTO foo (id VALUES (1); END;",
+          "target": "CREATE OR REPLACE PROCEDURE pr_broken() LANGUAGE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "atomic_catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/005_siblings.sql",
+          "line": 1,
+          "message": "sql/005_siblings.sql:1: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (2);",
+          "target": "insert"
+        },
+        {
+          "file": "sql/005_siblings.sql",
+          "line": 3,
+          "message": "sql/005_siblings.sql:3: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (3);",
+          "target": "insert"
+        },
+        {
+          "file": "sql/009_broken_body.sql",
+          "line": 1,
+          "message": "sql/009_broken_body.sql:1: INSERT could not be proven replay-safe",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "CREATE FUNCTION fn_broken() RETURNS void LANGUAGE SQL BEGIN ATOMIC INSERT INTO foo (id VALUES (1); END;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/009_broken_body.sql",
+          "line": 1,
+          "message": "sql/009_broken_body.sql:1: SQL statement `CREATE FUNCTION fn_broken() RETURNS void LANGUAGE` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "CREATE FUNCTION fn_broken() RETURNS void LANGUAGE SQL BEGIN ATOMIC INSERT INTO foo (id VALUES (1); END;",
+          "target": "CREATE FUNCTION fn_broken() RETURNS void LANGUAGE"
+        },
+        {
+          "file": "sql/010_unclosed_body.sql",
+          "line": 1,
+          "message": "sql/010_unclosed_body.sql:1: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "CREATE FUNCTION fn_open() RETURNS void LANGUAGE SQL BEGIN ATOMIC INSERT INTO foo (id) VALUES (1);",
+          "target": "insert"
+        },
+        {
+          "file": "sql/011_procedure_header_options.sql",
+          "line": 11,
+          "message": "sql/011_procedure_header_options.sql:11: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (4);",
+          "target": "insert"
+        },
+        {
+          "file": "sql/012_procedure_with_returns.sql",
+          "line": 1,
+          "message": "sql/012_procedure_with_returns.sql:1: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "CREATE OR REPLACE PROCEDURE pr_returns() RETURNS void LANGUAGE sql BEGIN ATOMIC INSERT INTO foo (id) VALUES (1); END;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/013_broken_procedure.sql",
+          "line": 1,
+          "message": "sql/013_broken_procedure.sql:1: INSERT could not be proven replay-safe",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "CREATE OR REPLACE PROCEDURE pr_broken() LANGUAGE sql BEGIN ATOMIC INSERT INTO foo (id VALUES (1); END;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/013_broken_procedure.sql",
+          "line": 1,
+          "message": "sql/013_broken_procedure.sql:1: SQL statement `CREATE OR REPLACE PROCEDURE pr_broken() LANGUAGE` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "CREATE OR REPLACE PROCEDURE pr_broken() LANGUAGE sql BEGIN ATOMIC INSERT INTO foo (id VALUES (1); END;",
+          "target": "CREATE OR REPLACE PROCEDURE pr_broken() LANGUAGE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "do_lock": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "sql/006_bad_mode.sql",
+          "line": 1,
+          "message": "sql/006_bad_mode.sql:1: SQL statement `LOCK TABLE foo IN SHARED MODE` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "DO $$ BEGIN LOCK TABLE foo IN SHARED MODE; END $$;",
+          "target": "LOCK TABLE foo IN SHARED MODE"
+        },
+        {
+          "file": "sql/007_bad_keyword.sql",
+          "line": 1,
+          "message": "sql/007_bad_keyword.sql:1: SQL statement `LOCK TABLES foo` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "DO $$ BEGIN LOCK TABLES foo; END $$;",
+          "target": "LOCK TABLES foo"
+        },
+        {
+          "file": "sql/008_no_table.sql",
+          "line": 1,
+          "message": "sql/008_no_table.sql:1: SQL statement `LOCK TABLE` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "DO $$ BEGIN LOCK TABLE; END $$;",
+          "target": "LOCK TABLE"
+        },
+        {
+          "file": "sql/009_bad_tail.sql",
+          "line": 1,
+          "message": "sql/009_bad_tail.sql:1: SQL statement `LOCK TABLE foo IN SHARE MODE SKIP LOCKED` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "DO $$ BEGIN LOCK TABLE foo IN SHARE MODE SKIP LOCKED; END $$;",
+          "target": "LOCK TABLE foo IN SHARE MODE SKIP LOCKED"
+        },
+        {
+          "file": "sql/010_bad_names.sql",
+          "line": 1,
+          "message": "sql/010_bad_names.sql:1: SQL statement `LOCK TABLE IN IN SHARE MODE` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "DO $$ BEGIN LOCK TABLE IN IN SHARE MODE; END $$;",
+          "target": "LOCK TABLE IN IN SHARE MODE"
+        },
+        {
+          "file": "sql/010_bad_names.sql",
+          "line": 2,
+          "message": "sql/010_bad_names.sql:2: SQL statement `LOCK TABLE ONLY foo *` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "DO $$ BEGIN LOCK TABLE ONLY foo *; END $$;",
+          "target": "LOCK TABLE ONLY foo *"
+        },
+        {
+          "file": "sql/010_bad_names.sql",
+          "line": 3,
+          "message": "sql/010_bad_names.sql:3: SQL statement `LOCK TABLE \"\" IN SHARE MODE` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "DO $$ BEGIN LOCK TABLE \"\" IN SHARE MODE; END $$;",
+          "target": "LOCK TABLE \"\" IN SHARE MODE"
+        },
+        {
+          "file": "sql/010_bad_names.sql",
+          "line": 4,
+          "message": "sql/010_bad_names.sql:4: SQL statement `LOCK TABLE a.b.c.` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "DO $$ BEGIN LOCK TABLE a.b.c.d IN SHARE MODE; END $$;",
+          "target": "LOCK TABLE a.b.c."
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/005_siblings.sql",
+          "line": 3,
+          "message": "sql/005_siblings.sql:3: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (1);",
+          "target": "insert"
+        },
+        {
+          "file": "sql/005_siblings.sql",
+          "line": 5,
+          "message": "sql/005_siblings.sql:5: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (2);",
+          "target": "insert"
+        },
+        {
+          "file": "sql/012_lock_as_a_name.sql",
+          "line": 2,
+          "message": "sql/012_lock_as_a_name.sql:2: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "DO $$ DECLARE lock boolean := true; BEGIN IF lock THEN INSERT INTO foo (id) VALUES (3); END IF; END $$;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/012_lock_as_a_name.sql",
+          "line": 3,
+          "message": "sql/012_lock_as_a_name.sql:3: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "DO $$ DECLARE lock int; BEGIN lock := 1; INSERT INTO foo (id) VALUES (lock); END $$;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/012_lock_as_a_name.sql",
+          "line": 4,
+          "message": "sql/012_lock_as_a_name.sql:4: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "DO $$ DECLARE lock int := 1; BEGIN IF (CASE WHEN true THEN lock ELSE 0 END) = 1 THEN DELETE FROM foo; INSERT INTO foo (id) VALUES (4); END IF; END $$;",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "do_lock_catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "sql/006_bad_mode.sql",
+          "line": 1,
+          "message": "sql/006_bad_mode.sql:1: SQL statement `LOCK TABLE foo IN SHARED MODE` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "DO $$ BEGIN LOCK TABLE foo IN SHARED MODE; END $$;",
+          "target": "LOCK TABLE foo IN SHARED MODE"
+        },
+        {
+          "file": "sql/007_bad_keyword.sql",
+          "line": 1,
+          "message": "sql/007_bad_keyword.sql:1: SQL statement `LOCK TABLES foo` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "DO $$ BEGIN LOCK TABLES foo; END $$;",
+          "target": "LOCK TABLES foo"
+        },
+        {
+          "file": "sql/008_no_table.sql",
+          "line": 1,
+          "message": "sql/008_no_table.sql:1: SQL statement `LOCK TABLE` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "DO $$ BEGIN LOCK TABLE; END $$;",
+          "target": "LOCK TABLE"
+        },
+        {
+          "file": "sql/009_bad_tail.sql",
+          "line": 1,
+          "message": "sql/009_bad_tail.sql:1: SQL statement `LOCK TABLE foo IN SHARE MODE SKIP LOCKED` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "DO $$ BEGIN LOCK TABLE foo IN SHARE MODE SKIP LOCKED; END $$;",
+          "target": "LOCK TABLE foo IN SHARE MODE SKIP LOCKED"
+        },
+        {
+          "file": "sql/010_bad_names.sql",
+          "line": 1,
+          "message": "sql/010_bad_names.sql:1: SQL statement `LOCK TABLE IN IN SHARE MODE` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "DO $$ BEGIN LOCK TABLE IN IN SHARE MODE; END $$;",
+          "target": "LOCK TABLE IN IN SHARE MODE"
+        },
+        {
+          "file": "sql/010_bad_names.sql",
+          "line": 2,
+          "message": "sql/010_bad_names.sql:2: SQL statement `LOCK TABLE ONLY foo *` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "DO $$ BEGIN LOCK TABLE ONLY foo *; END $$;",
+          "target": "LOCK TABLE ONLY foo *"
+        },
+        {
+          "file": "sql/010_bad_names.sql",
+          "line": 3,
+          "message": "sql/010_bad_names.sql:3: SQL statement `LOCK TABLE \"\" IN SHARE MODE` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "DO $$ BEGIN LOCK TABLE \"\" IN SHARE MODE; END $$;",
+          "target": "LOCK TABLE \"\" IN SHARE MODE"
+        },
+        {
+          "file": "sql/010_bad_names.sql",
+          "line": 4,
+          "message": "sql/010_bad_names.sql:4: SQL statement `LOCK TABLE a.b.c.` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "DO $$ BEGIN LOCK TABLE a.b.c.d IN SHARE MODE; END $$;",
+          "target": "LOCK TABLE a.b.c."
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/005_siblings.sql",
+          "line": 3,
+          "message": "sql/005_siblings.sql:3: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (1);",
+          "target": "insert"
+        },
+        {
+          "file": "sql/005_siblings.sql",
+          "line": 5,
+          "message": "sql/005_siblings.sql:5: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (2);",
+          "target": "insert"
+        },
+        {
+          "file": "sql/012_lock_as_a_name.sql",
+          "line": 2,
+          "message": "sql/012_lock_as_a_name.sql:2: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "DO $$ DECLARE lock boolean := true; BEGIN IF lock THEN INSERT INTO foo (id) VALUES (3); END IF; END $$;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/012_lock_as_a_name.sql",
+          "line": 3,
+          "message": "sql/012_lock_as_a_name.sql:3: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "DO $$ DECLARE lock int; BEGIN lock := 1; INSERT INTO foo (id) VALUES (lock); END $$;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/012_lock_as_a_name.sql",
+          "line": 4,
+          "message": "sql/012_lock_as_a_name.sql:4: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "DO $$ DECLARE lock int := 1; BEGIN IF (CASE WHEN true THEN lock ELSE 0 END) = 1 THEN DELETE FROM foo; INSERT INTO foo (id) VALUES (4); END IF; END $$;",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "not_exists": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/002_reported.sql",
+          "line": 11,
+          "message": "sql/002_reported.sql:11: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 14,
+          "message": "sql/002_reported.sql:14: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 17,
+          "message": "sql/002_reported.sql:17: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 2,
+          "message": "sql/002_reported.sql:2: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 20,
+          "message": "sql/002_reported.sql:20: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 23,
+          "message": "sql/002_reported.sql:23: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 26,
+          "message": "sql/002_reported.sql:26: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 29,
+          "message": "sql/002_reported.sql:29: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 32,
+          "message": "sql/002_reported.sql:32: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 35,
+          "message": "sql/002_reported.sql:35: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 38,
+          "message": "sql/002_reported.sql:38: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 5,
+          "message": "sql/002_reported.sql:5: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 8,
+          "message": "sql/002_reported.sql:8: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "not_exists_catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/002_reported.sql",
+          "line": 11,
+          "message": "sql/002_reported.sql:11: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 14,
+          "message": "sql/002_reported.sql:14: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 17,
+          "message": "sql/002_reported.sql:17: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 2,
+          "message": "sql/002_reported.sql:2: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 20,
+          "message": "sql/002_reported.sql:20: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 23,
+          "message": "sql/002_reported.sql:23: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 26,
+          "message": "sql/002_reported.sql:26: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 29,
+          "message": "sql/002_reported.sql:29: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 32,
+          "message": "sql/002_reported.sql:32: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 35,
+          "message": "sql/002_reported.sql:35: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 38,
+          "message": "sql/002_reported.sql:38: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 5,
+          "message": "sql/002_reported.sql:5: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 8,
+          "message": "sql/002_reported.sql:8: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO prompts (body) SELECT 'hi'",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "partial_excluded": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001_reported.sql",
+          "line": 11,
+          "message": "sql/001_reported.sql:11: named-constraint ON CONFLICT assignment to values must be EXCLUDED or a self-reference",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, '{1,2}')",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 14,
+          "message": "sql/001_reported.sql:14: ON CONFLICT DO UPDATE can re-fire trigger touch",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO bar (id, values) VALUES (1, '{1,2}')",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 2,
+          "message": "sql/001_reported.sql:2: ON CONFLICT arbiter column values must be assigned EXCLUDED.values or left unchanged",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, '{1,2}')",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 5,
+          "message": "sql/001_reported.sql:5: ON CONFLICT expression arbiter depends on grid; assign EXCLUDED.grid or leave it unchanged",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, n, grid) VALUES (1, 2, '{1,2}')",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 8,
+          "message": "sql/001_reported.sql:8: ON CONFLICT expression arbiter depends on n; assign EXCLUDED values to every column in its expression or leave it unchanged",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, n, grid) VALUES (1, 2, '{1,2}')",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "subscripts": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 3,
+          "message": "sql/007_wrapped.sql:3: SQL statement `INSERT INTO foo (id) VALUES (` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[foo.values[1]] = 2;",
+          "target": "INSERT INTO foo (id) VALUES ("
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001_reported.sql",
+          "line": 11,
+          "message": "sql/001_reported.sql:11: values subscript = a subquery cannot be proven convergent",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 14,
+          "message": "sql/001_reported.sql:14: values subscript = a volatile value (nextval) re-applies on every replay",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 17,
+          "message": "sql/001_reported.sql:17: values subscript = an unresolved bind parameter cannot be proven convergent",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 2,
+          "message": "sql/001_reported.sql:2: values subscript = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 20,
+          "message": "sql/001_reported.sql:20: values subscript = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 23,
+          "message": "sql/001_reported.sql:23: grid subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 26,
+          "message": "sql/001_reported.sql:26: p subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 29,
+          "message": "sql/001_reported.sql:29: ps subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 32,
+          "message": "sql/001_reported.sql:32: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 35,
+          "message": "sql/001_reported.sql:35: values subscript = a COALESCE expression referencing a different column",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 38,
+          "message": "sql/001_reported.sql:38: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 41,
+          "message": "sql/001_reported.sql:41: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 44,
+          "message": "sql/001_reported.sql:44: values = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 47,
+          "message": "sql/001_reported.sql:47: values subscript = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 5,
+          "message": "sql/001_reported.sql:5: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 50,
+          "message": "sql/001_reported.sql:50: values subscript = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 53,
+          "message": "sql/001_reported.sql:53: p = a reference to n is not a self-assignment",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, p) VALUES (1, ROW(1, ARRAY[1]))",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 8,
+          "message": "sql/001_reported.sql:8: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 11,
+          "message": "sql/003_slices_reported.sql:11: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 14,
+          "message": "sql/003_slices_reported.sql:14: grid subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 17,
+          "message": "sql/003_slices_reported.sql:17: values = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 2,
+          "message": "sql/003_slices_reported.sql:2: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 20,
+          "message": "sql/003_slices_reported.sql:20: values = a COALESCE expression referencing a different column",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 5,
+          "message": "sql/003_slices_reported.sql:5: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 8,
+          "message": "sql/003_slices_reported.sql:8: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/005_tuple_reported.sql",
+          "line": 11,
+          "message": "sql/005_tuple_reported.sql:11: n = a subquery cannot be proven convergent",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/005_tuple_reported.sql",
+          "line": 14,
+          "message": "sql/005_tuple_reported.sql:14: p subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/005_tuple_reported.sql",
+          "line": 17,
+          "message": "sql/005_tuple_reported.sql:17: n = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/005_tuple_reported.sql",
+          "line": 2,
+          "message": "sql/005_tuple_reported.sql:2: values subscript = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/005_tuple_reported.sql",
+          "line": 5,
+          "message": "sql/005_tuple_reported.sql:5: grid subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/005_tuple_reported.sql",
+          "line": 8,
+          "message": "sql/005_tuple_reported.sql:8: values = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 10,
+          "message": "sql/007_wrapped.sql:10: INSERT could not be proven replay-safe",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "WITH saved AS (",
+          "target": "insert"
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 10,
+          "message": "sql/007_wrapped.sql:10: SQL statement `WITH saved AS ( INSERT INTO foo (` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "WITH saved AS (",
+          "target": "WITH saved AS ( INSERT INTO foo ("
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 14,
+          "message": "sql/007_wrapped.sql:14: INSERT could not be proven replay-safe",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "WITH saved AS (",
+          "target": "insert"
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 14,
+          "message": "sql/007_wrapped.sql:14: SQL statement `WITH saved AS ( INSERT INTO foo (` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "WITH saved AS (",
+          "target": "WITH saved AS ( INSERT INTO foo ("
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 3,
+          "message": "sql/007_wrapped.sql:3: INSERT could not be proven replay-safe",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[foo.values[1]] = 2;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 5,
+          "message": "sql/007_wrapped.sql:5: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (3) ON CONFLICT (id) DO UPDATE SET (n, values[foo.n]) = (1, 2);",
+          "target": "insert"
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 7,
+          "message": "sql/007_wrapped.sql:7: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "EXECUTE 'INSERT INTO foo (id) VALUES (5) ON CONFLICT (id) DO UPDATE SET values[foo.n] = 2';",
+          "target": "insert"
+        },
+        {
+          "file": "src/upsert.ts",
+          "line": 4,
+          "message": "src/upsert.ts:4: executed INSERT SQL is not statically recoverable",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "return query(`INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[${position}] = 2`);",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "subscripts_catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 3,
+          "message": "sql/007_wrapped.sql:3: SQL statement `INSERT INTO foo (id) VALUES (` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[foo.values[1]] = 2;",
+          "target": "INSERT INTO foo (id) VALUES ("
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001_reported.sql",
+          "line": 11,
+          "message": "sql/001_reported.sql:11: values subscript = a subquery cannot be proven convergent",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 14,
+          "message": "sql/001_reported.sql:14: values subscript = a volatile value (nextval) re-applies on every replay",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 17,
+          "message": "sql/001_reported.sql:17: values subscript = an unresolved bind parameter cannot be proven convergent",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 2,
+          "message": "sql/001_reported.sql:2: values subscript = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 20,
+          "message": "sql/001_reported.sql:20: values subscript = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 23,
+          "message": "sql/001_reported.sql:23: grid subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 26,
+          "message": "sql/001_reported.sql:26: p subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 29,
+          "message": "sql/001_reported.sql:29: ps subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 32,
+          "message": "sql/001_reported.sql:32: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 35,
+          "message": "sql/001_reported.sql:35: values subscript = a COALESCE expression referencing a different column",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 38,
+          "message": "sql/001_reported.sql:38: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 41,
+          "message": "sql/001_reported.sql:41: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 44,
+          "message": "sql/001_reported.sql:44: values = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 47,
+          "message": "sql/001_reported.sql:47: values subscript = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 5,
+          "message": "sql/001_reported.sql:5: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 50,
+          "message": "sql/001_reported.sql:50: values subscript = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 53,
+          "message": "sql/001_reported.sql:53: p = a reference to n is not a self-assignment",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, p) VALUES (1, ROW(1, ARRAY[1]))",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 8,
+          "message": "sql/001_reported.sql:8: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 11,
+          "message": "sql/003_slices_reported.sql:11: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 14,
+          "message": "sql/003_slices_reported.sql:14: grid subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 17,
+          "message": "sql/003_slices_reported.sql:17: values = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 2,
+          "message": "sql/003_slices_reported.sql:2: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 20,
+          "message": "sql/003_slices_reported.sql:20: values = a COALESCE expression referencing a different column",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 5,
+          "message": "sql/003_slices_reported.sql:5: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 8,
+          "message": "sql/003_slices_reported.sql:8: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/005_tuple_reported.sql",
+          "line": 11,
+          "message": "sql/005_tuple_reported.sql:11: n = a subquery cannot be proven convergent",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/005_tuple_reported.sql",
+          "line": 14,
+          "message": "sql/005_tuple_reported.sql:14: p subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/005_tuple_reported.sql",
+          "line": 17,
+          "message": "sql/005_tuple_reported.sql:17: n = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/005_tuple_reported.sql",
+          "line": 2,
+          "message": "sql/005_tuple_reported.sql:2: values subscript = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/005_tuple_reported.sql",
+          "line": 5,
+          "message": "sql/005_tuple_reported.sql:5: grid subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/005_tuple_reported.sql",
+          "line": 8,
+          "message": "sql/005_tuple_reported.sql:8: values = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 10,
+          "message": "sql/007_wrapped.sql:10: INSERT could not be proven replay-safe",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "WITH saved AS (",
+          "target": "insert"
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 10,
+          "message": "sql/007_wrapped.sql:10: SQL statement `WITH saved AS ( INSERT INTO foo (` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "WITH saved AS (",
+          "target": "WITH saved AS ( INSERT INTO foo ("
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 14,
+          "message": "sql/007_wrapped.sql:14: INSERT could not be proven replay-safe",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "WITH saved AS (",
+          "target": "insert"
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 14,
+          "message": "sql/007_wrapped.sql:14: SQL statement `WITH saved AS ( INSERT INTO foo (` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "WITH saved AS (",
+          "target": "WITH saved AS ( INSERT INTO foo ("
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 3,
+          "message": "sql/007_wrapped.sql:3: INSERT could not be proven replay-safe",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[foo.values[1]] = 2;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 5,
+          "message": "sql/007_wrapped.sql:5: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (3) ON CONFLICT (id) DO UPDATE SET (n, values[foo.n]) = (1, 2);",
+          "target": "insert"
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 7,
+          "message": "sql/007_wrapped.sql:7: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "EXECUTE 'INSERT INTO foo (id) VALUES (5) ON CONFLICT (id) DO UPDATE SET values[foo.n] = 2';",
+          "target": "insert"
+        },
+        {
+          "file": "src/upsert.ts",
+          "line": 4,
+          "message": "src/upsert.ts:4: executed INSERT SQL is not statically recoverable",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "return query(`INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[${position}] = 2`);",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "subscripts_convergence_off": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 3,
+          "message": "sql/007_wrapped.sql:3: SQL statement `INSERT INTO foo (id) VALUES (` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[foo.values[1]] = 2;",
+          "target": "INSERT INTO foo (id) VALUES ("
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001_reported.sql",
+          "line": 14,
+          "message": "sql/001_reported.sql:14: values subscript = a volatile value (nextval) re-applies on every replay",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 10,
+          "message": "sql/007_wrapped.sql:10: INSERT could not be proven replay-safe",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "WITH saved AS (",
+          "target": "insert"
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 10,
+          "message": "sql/007_wrapped.sql:10: SQL statement `WITH saved AS ( INSERT INTO foo (` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "WITH saved AS (",
+          "target": "WITH saved AS ( INSERT INTO foo ("
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 14,
+          "message": "sql/007_wrapped.sql:14: INSERT could not be proven replay-safe",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "WITH saved AS (",
+          "target": "insert"
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 14,
+          "message": "sql/007_wrapped.sql:14: SQL statement `WITH saved AS ( INSERT INTO foo (` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "WITH saved AS (",
+          "target": "WITH saved AS ( INSERT INTO foo ("
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 3,
+          "message": "sql/007_wrapped.sql:3: INSERT could not be proven replay-safe",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[foo.values[1]] = 2;",
+          "target": "insert"
+        },
+        {
+          "file": "src/upsert.ts",
+          "line": 4,
+          "message": "src/upsert.ts:4: executed INSERT SQL is not statically recoverable",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "return query(`INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[${position}] = 2`);",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "subscripts_excluded": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 3,
+          "message": "sql/007_wrapped.sql:3: SQL statement `INSERT INTO foo (id) VALUES (` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[foo.values[1]] = 2;",
+          "target": "INSERT INTO foo (id) VALUES ("
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 10,
+          "message": "sql/007_wrapped.sql:10: INSERT could not be proven replay-safe",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "WITH saved AS (",
+          "target": "insert"
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 10,
+          "message": "sql/007_wrapped.sql:10: SQL statement `WITH saved AS ( INSERT INTO foo (` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "WITH saved AS (",
+          "target": "WITH saved AS ( INSERT INTO foo ("
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 14,
+          "message": "sql/007_wrapped.sql:14: INSERT could not be proven replay-safe",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "WITH saved AS (",
+          "target": "insert"
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 14,
+          "message": "sql/007_wrapped.sql:14: SQL statement `WITH saved AS ( INSERT INTO foo (` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "WITH saved AS (",
+          "target": "WITH saved AS ( INSERT INTO foo ("
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 3,
+          "message": "sql/007_wrapped.sql:3: INSERT could not be proven replay-safe",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[foo.values[1]] = 2;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 5,
+          "message": "sql/007_wrapped.sql:5: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (3) ON CONFLICT (id) DO UPDATE SET (n, values[foo.n]) = (1, 2);",
+          "target": "insert"
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 7,
+          "message": "sql/007_wrapped.sql:7: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "EXECUTE 'INSERT INTO foo (id) VALUES (5) ON CONFLICT (id) DO UPDATE SET values[foo.n] = 2';",
+          "target": "insert"
+        },
+        {
+          "file": "src/upsert.ts",
+          "line": 4,
+          "message": "src/upsert.ts:4: executed INSERT SQL is not statically recoverable",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "return query(`INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[${position}] = 2`);",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "subscripts_project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 11,
+          "message": "sql/003_slices_reported.sql:11: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 14,
+          "message": "sql/003_slices_reported.sql:14: grid subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 17,
+          "message": "sql/003_slices_reported.sql:17: values = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 2,
+          "message": "sql/003_slices_reported.sql:2: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 20,
+          "message": "sql/003_slices_reported.sql:20: values = a COALESCE expression referencing a different column",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 5,
+          "message": "sql/003_slices_reported.sql:5: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 8,
+          "message": "sql/003_slices_reported.sql:8: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "src/upsert.ts",
+          "line": 4,
+          "message": "src/upsert.ts:4: executed INSERT SQL is not statically recoverable",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "return query(`INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[${position}] = 2`);",
+          "target": "insert"
+        },
+        {
+          "file": "src/upsert.ts",
+          "line": 8,
+          "message": "src/upsert.ts:8: cannot prove source columns of generated arbiter id",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "return query(`INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[1] = 2`);",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "subscripts_volatility_off": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 3,
+          "message": "sql/007_wrapped.sql:3: SQL statement `INSERT INTO foo (id) VALUES (` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[foo.values[1]] = 2;",
+          "target": "INSERT INTO foo (id) VALUES ("
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001_reported.sql",
+          "line": 11,
+          "message": "sql/001_reported.sql:11: values subscript = a subquery cannot be proven convergent",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 17,
+          "message": "sql/001_reported.sql:17: values subscript = an unresolved bind parameter cannot be proven convergent",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 2,
+          "message": "sql/001_reported.sql:2: values subscript = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 20,
+          "message": "sql/001_reported.sql:20: values subscript = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 23,
+          "message": "sql/001_reported.sql:23: grid subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 26,
+          "message": "sql/001_reported.sql:26: p subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 29,
+          "message": "sql/001_reported.sql:29: ps subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 32,
+          "message": "sql/001_reported.sql:32: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 35,
+          "message": "sql/001_reported.sql:35: values subscript = a COALESCE expression referencing a different column",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 38,
+          "message": "sql/001_reported.sql:38: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 41,
+          "message": "sql/001_reported.sql:41: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 44,
+          "message": "sql/001_reported.sql:44: values = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 47,
+          "message": "sql/001_reported.sql:47: values subscript = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 5,
+          "message": "sql/001_reported.sql:5: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 50,
+          "message": "sql/001_reported.sql:50: values subscript = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 53,
+          "message": "sql/001_reported.sql:53: p = a reference to n is not a self-assignment",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, p) VALUES (1, ROW(1, ARRAY[1]))",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 8,
+          "message": "sql/001_reported.sql:8: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 11,
+          "message": "sql/003_slices_reported.sql:11: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 14,
+          "message": "sql/003_slices_reported.sql:14: grid subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 17,
+          "message": "sql/003_slices_reported.sql:17: values = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 2,
+          "message": "sql/003_slices_reported.sql:2: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 20,
+          "message": "sql/003_slices_reported.sql:20: values = a COALESCE expression referencing a different column",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 5,
+          "message": "sql/003_slices_reported.sql:5: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_slices_reported.sql",
+          "line": 8,
+          "message": "sql/003_slices_reported.sql:8: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/005_tuple_reported.sql",
+          "line": 11,
+          "message": "sql/005_tuple_reported.sql:11: n = a subquery cannot be proven convergent",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/005_tuple_reported.sql",
+          "line": 14,
+          "message": "sql/005_tuple_reported.sql:14: p subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/005_tuple_reported.sql",
+          "line": 17,
+          "message": "sql/005_tuple_reported.sql:17: n = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/005_tuple_reported.sql",
+          "line": 2,
+          "message": "sql/005_tuple_reported.sql:2: values subscript = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/005_tuple_reported.sql",
+          "line": 5,
+          "message": "sql/005_tuple_reported.sql:5: grid subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/005_tuple_reported.sql",
+          "line": 8,
+          "message": "sql/005_tuple_reported.sql:8: values = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 10,
+          "message": "sql/007_wrapped.sql:10: INSERT could not be proven replay-safe",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "WITH saved AS (",
+          "target": "insert"
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 10,
+          "message": "sql/007_wrapped.sql:10: SQL statement `WITH saved AS ( INSERT INTO foo (` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "WITH saved AS (",
+          "target": "WITH saved AS ( INSERT INTO foo ("
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 14,
+          "message": "sql/007_wrapped.sql:14: INSERT could not be proven replay-safe",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "WITH saved AS (",
+          "target": "insert"
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 14,
+          "message": "sql/007_wrapped.sql:14: SQL statement `WITH saved AS ( INSERT INTO foo (` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "WITH saved AS (",
+          "target": "WITH saved AS ( INSERT INTO foo ("
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 3,
+          "message": "sql/007_wrapped.sql:3: INSERT could not be proven replay-safe",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[foo.values[1]] = 2;",
+          "target": "insert"
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 5,
+          "message": "sql/007_wrapped.sql:5: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id) VALUES (3) ON CONFLICT (id) DO UPDATE SET (n, values[foo.n]) = (1, 2);",
+          "target": "insert"
+        },
+        {
+          "file": "sql/007_wrapped.sql",
+          "line": 7,
+          "message": "sql/007_wrapped.sql:7: values subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "EXECUTE 'INSERT INTO foo (id) VALUES (5) ON CONFLICT (id) DO UPDATE SET values[foo.n] = 2';",
+          "target": "insert"
+        },
+        {
+          "file": "src/upsert.ts",
+          "line": 4,
+          "message": "src/upsert.ts:4: executed INSERT SQL is not statically recoverable",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "return query(`INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[${position}] = 2`);",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

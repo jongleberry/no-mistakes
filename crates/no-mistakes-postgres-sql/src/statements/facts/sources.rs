@@ -117,6 +117,19 @@ impl<'a> StatementSources<'a> {
         }
     }
 
+    /// The tokens a statement's AST was parsed from; recovery parses its own chunk.
+    pub(super) fn parsed_tokens(
+        &self,
+        index: usize,
+        fallback: &'a [TokenWithSpan],
+    ) -> &'a [TokenWithSpan] {
+        self.policy
+            .tokens
+            .and_then(|tokens| tokens.get(index))
+            .and_then(Option::as_deref)
+            .unwrap_or(fallback)
+    }
+
     pub(super) fn location_tokens(
         &self,
         index: usize,

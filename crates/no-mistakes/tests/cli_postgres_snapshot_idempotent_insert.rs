@@ -443,6 +443,34 @@ fn postgres_idempotent_insert_check_json_snapshot() {
     assert_saved_fixture("postgres_idempotent_insert", &cases);
 }
 
+/// Subscripted conflict targets, `NOT EXISTS` polarity, and SQL that declares or
+/// locks without inserting.
+#[test]
+fn postgres_idempotent_insert_replay_proof_check_json_snapshot() {
+    #[rustfmt::skip]
+    let cases = [
+        ("subscripts", "subscript-targets", "sql.yml"),
+        ("subscripts_catalog", "subscript-targets", "replay-catalog.yml"),
+        ("subscripts_convergence_off", "subscript-targets", "subscripts-no-convergence.yml"),
+        ("subscripts_volatility_off", "subscript-targets", "subscripts-no-volatility.yml"),
+        ("subscripts_excluded", "subscript-targets", "subscripts-exclude.yml"),
+        ("subscripts_project", "subscript-targets", "subscripts-project.yml"),
+        ("not_exists", "not-exists-polarity", "sql.yml"),
+        ("not_exists_catalog", "not-exists-polarity", "replay-catalog.yml"),
+        ("atomic", "atomic-declarations", "sql.yml"),
+        ("atomic_catalog", "atomic-declarations", "replay-catalog.yml"),
+        ("do_lock", "do-lock-table", "sql.yml"),
+        ("do_lock_catalog", "do-lock-table", "replay-catalog.yml"),
+        ("partial_excluded", "partial-excluded", "sql.yml"),
+    ]
+    .map(|(label, fixture, config)| {
+        let rule = "postgres-idempotent-insert";
+        let fixture = rules_path(rule, "fixture", fixture);
+        (label, fixture, rules_path(rule, "configs", config))
+    });
+    assert_saved_fixture("rule_snapshot_postgres_idempotent_insert_replay_proof", &cases);
+}
+
 #[test]
 fn postgres_idempotent_insert_catalog_facts_check_json_snapshot() {
     let cases = [

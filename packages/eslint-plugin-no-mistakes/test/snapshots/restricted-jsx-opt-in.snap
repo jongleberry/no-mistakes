@@ -1,0 +1,19 @@
+# .oxlintrc.pattern.json pattern-invalid.tsx
+eslint
+  7: Pass lang.
+  8: Pass lang.
+  9: Pass lang.
+oxlint
+  7: Pass lang.
+  8: Pass lang.
+  9: Pass lang.
+
+# .oxlintrc.regex.json pattern-invalid.tsx
+eslint
+  7: Pass lang.
+  8: Pass lang.
+  9: Pass lang.
+oxlint
+  7: Pass lang.
+  8: Pass lang.
+  9: Pass lang.

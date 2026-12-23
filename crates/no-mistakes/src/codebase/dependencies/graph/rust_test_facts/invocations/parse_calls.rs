@@ -1,13 +1,8 @@
 use super::parse::WalkCtx;
-use super::parse_bindings::{
-    extract_type_path, infer_expr_type_ref, record_fn_parameters, record_pattern_bindings,
-};
+use super::parse_bindings::{infer_expr_type_ref, record_pattern_bindings};
+use super::parse_path::{clean_ident, extract_path_segments};
 use super::parse_scope::extract_mod_path_attr;
-use super::parse_use::{clean_ident, extract_path_segments};
-use super::types::{
-    RustCallKind, RustCallableDecl, RustExternalMod, RustInvocation, RustLocalBinding,
-    RustLocalKind,
-};
+use super::types::{RustCallKind, RustExternalMod, RustInvocation};
 use crate::codebase::lang_frontends::native_syntax_gaps::node_in_syntax_error;
 use tree_sitter::Node;
 
@@ -63,6 +58,7 @@ impl WalkCtx<'_> {
             line: node.start_position().row as u32 + 1,
             mod_path: self.mod_path.clone(),
             impl_type: self.impl_type.clone(),
+            impl_type_is_concrete: self.impl_type_is_concrete,
             caller_scope: self.caller_scope.clone(),
             block_id: self.block_id,
             source_callee,
@@ -146,48 +142,5 @@ impl WalkCtx<'_> {
                 explicit_path: extract_mod_path_attr(node, self.source),
             });
         }
-    }
-
-    pub(super) fn walk_function_item(&mut self, node: Node<'_>) {
-        let Some(name) = node
-            .child_by_field_name("name")
-            .map(|n| clean_ident(&self.source[n.byte_range()]))
-            .filter(|s| !s.is_empty())
-        else {
-            return;
-        };
-        let is_local_fn = self.caller_scope.is_some() || self.in_expr_block;
-        let scope = self.canonical_scope(&name);
-        self.decl_scopes.insert(node.id(), scope.clone());
-        if is_local_fn {
-            self.out.locals.push(RustLocalBinding {
-                block_id: self.block_id,
-                name: name.clone(),
-                kind: RustLocalKind::LocalFn {
-                    canonical_scope: scope.clone(),
-                },
-                declared_at: node.start_byte(),
-            });
-        }
-        let owner_type = self.impl_type.clone().filter(|_| !is_local_fn);
-        let return_type = node
-            .child_by_field_name("return_type")
-            .and_then(|t| extract_type_path(t, self.source));
-        self.out.decls.push(RustCallableDecl {
-            mod_path: self.mod_path.clone(),
-            owner_type,
-            name,
-            canonical_scope: scope.clone(),
-            return_type,
-            block_id: self.block_id,
-            start_byte: node.start_byte(),
-            is_local_fn,
-        });
-        let (prev_caller, prev_block) = (self.caller_scope.replace(scope), self.push_block());
-        record_fn_parameters(node, self.source, self.block_id, &mut self.out.locals);
-        if let Some(body) = node.child_by_field_name("body") {
-            self.walk_children(body);
-        }
-        (self.block_id, self.caller_scope) = (prev_block, prev_caller);
     }
 }

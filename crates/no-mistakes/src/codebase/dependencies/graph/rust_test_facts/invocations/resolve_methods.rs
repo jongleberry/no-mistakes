@@ -12,10 +12,20 @@ impl RustCallIndex<'_> {
         block_id: usize,
         type_ref: &RustTypeRef,
         method: &str,
+        impl_type: Option<&str>,
     ) -> TargetPair {
         match type_ref {
             RustTypeRef::Path(segs) => {
-                let mut full = segs.clone();
+                let mut full = if segs.first().map(String::as_str) == Some("Self") {
+                    let Some(ty) = impl_type else {
+                        return (ResolvedCallTarget::Unknown, None);
+                    };
+                    let mut substituted: Vec<String> = ty.split("::").map(str::to_string).collect();
+                    substituted.extend_from_slice(&segs[1..]);
+                    substituted
+                } else {
+                    segs.clone()
+                };
                 full.push(method.to_string());
                 self.resolve_path(file, mod_path, block_id, &full, false, 16)
             }

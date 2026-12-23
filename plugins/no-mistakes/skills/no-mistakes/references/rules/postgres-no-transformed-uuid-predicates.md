@@ -692,3 +692,18 @@ executor SQL. See [suppression hygiene](../docs/configuration/suppressions.md).
 ## Invalid UTF-8
 
 Source text this rule reads, including standalone SQL, is decoded lossily at `max` and `low` effort, so a stray byte does not replace the file with an encoding failure. Other read errors contribute no source text at `max`. A missing file at `low` effort remains a read error. `unanalyzableSql` still applies to SQL the statement pass cannot parse.
+
+## Migrations that declare no table
+
+`UUID column types were not checked: replaying the migrations ... proves no table` is one finding
+for the whole rule, on the rule's config entry. It appears when a predicate transforms a column whose type only the table would tell,
+but neither the replayed migrations nor a selected file declares a table (a
+temporary table does not count). Check that `postgresCatalog.sqlInclude` (or
+the project's `postgres.sqlInclude`) matches the migrations that create the
+tables, that those `CREATE TABLE` statements are unconditional, and that
+`postgresCatalog.schema` names their schema. Otherwise set `schemaCatalogPath`.
+The per-predicate `cannot determine` findings can appear beside it; this finding names their shared cause.
+
+Suppress it with a `# no-mistakes-disable-next-line postgres-no-transformed-uuid-predicates: reason`
+comment above the rule entry. A project with no migration setting, or a saved
+catalog, never gets this finding.

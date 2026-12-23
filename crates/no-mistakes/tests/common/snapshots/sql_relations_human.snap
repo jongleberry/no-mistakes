@@ -2,8 +2,22 @@
 source: crates/no-mistakes/tests/cli_sql_relations.rs
 expression: text
 ---
+commonjs/early-return.js:6 unresolved: unknown-tag
 missing.ts:1 unresolved: unreadable-file
 query.sql:1 unresolved: unsupported-file
+src/appended-fragments.ts:7 unresolved: unparsed-template
+src/appended-fragments.ts:8 unresolved: dynamic-relation
+src/appended-fragments.ts:13 unresolved: unparsed-template
+src/appended-fragments.ts:14 unresolved: dynamic-relation
+src/appended-fragments.ts:19 unresolved: unparsed-template
+src/appended-fragments.ts:20 unresolved: dynamic-relation
+src/appended-fragments.ts:26 unresolved: unparsed-template
+src/appended-fragments.ts:27 unresolved: dynamic-relation
+src/appended-fragments.ts:33 unresolved: dynamic-relation
+src/appended-fragments.ts:37 unresolved: dynamic-relation
+src/appended-fragments.ts:41 unresolved: dynamic-relation
+src/appended-fragments.ts:45 unresolved: dynamic-relation
+src/appended-fragments.ts:50 unresolved: dynamic-relation
 src/appends.ts:28 unresolved: unread-append
 src/broken.ts:3 unresolved: parse-error
 src/comma.ts:3 unresolved: unparsed-template
@@ -95,6 +109,7 @@ src/holes.ts:13 unresolved: dynamic-relation
 src/holes.ts:14 unresolved: dynamic-relation
 src/holes.ts:15 unresolved: dynamic-relation
 src/holes.ts:16 unresolved: unread-interpolation
+src/holes.ts:34 unresolved: unread-interpolation
 src/issue-rows.ts:11 unresolved: unparsed-template
 src/leading.ts:5 unresolved: unread-interpolation
 src/leading.ts:6 unresolved: unread-interpolation
@@ -221,6 +236,12 @@ src/trust.ts:35 unresolved: unknown-tag
 src/trust.ts:36 unresolved: unknown-tag
 src/trust.ts:37 unresolved: unknown-tag
 src/trust.ts:40 unresolved: unknown-tag
+src/appended-fragments.ts:55 read invoices
+src/appended-fragments.ts:60 read payments
+src/appended-fragments.ts:63 read refunds
+src/appended-fragments.ts:69 read coupons
+src/appended-fragments.ts:76 read items
+src/appended-fragments.ts:82 read tags
 src/appends.ts:5 read items
 src/appends.ts:11 write items
 src/appends.ts:16 read items
@@ -341,6 +362,9 @@ src/holes.ts:11 read items
 src/holes.ts:16 read items
 src/holes.ts:19 read items
 src/holes.ts:22 read owners
+src/holes.ts:26 read items
+src/holes.ts:30 read tags
+src/holes.ts:34 write accounts
 src/issue-rows.ts:5 read items
 src/issue-rows.ts:6 read public.items
 src/issue-rows.ts:7 read items

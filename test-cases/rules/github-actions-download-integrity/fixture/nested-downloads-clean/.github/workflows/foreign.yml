@@ -10,4 +10,5 @@ jobs:
           Write-Host "c`n"
           sha256sum -c tool.sha256
       - shell: pwsh
-        run: Write-Host 'run: curl https://example.invalid/text'
+        run: |
+          Write-Host 'run: curl https://example.invalid/text'

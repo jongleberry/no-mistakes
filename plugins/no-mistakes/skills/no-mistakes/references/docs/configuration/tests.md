@@ -546,6 +546,11 @@ present, falling back to the highest-versioned `Package@swift-*.swift` for
 graph/test discovery, while `swift-no-unguarded-darwin-import` routes packages
 with version-specific manifests through `options.unanalyzable`.
 
+Names and dependencies in a manifest may use top-level string constants
+(`let login = "Login"`, then `name: login`, `"\(login)Tests"` or
+`login + "Tests"`). Targets built by a helper function, a loop, a `var`, or a
+name declared twice are not read. Write those as literals.
+
 `tests.swift.xcode` opts in to Xcode projects (`.xcodeproj/project.pbxproj`,
 parsed as an OpenStep property list), workspaces
 (`.xcworkspace/contents.xcworkspacedata`, parsed as XML), and test plans
@@ -554,6 +559,7 @@ parsed as an OpenStep property list), workspaces
 
 - `projects` lists `.xcodeproj` containers (`path`, optional `scheme`, optional `testPlan`).
 - `workspaces` lists `.xcworkspace` containers (`path`, optional `scheme`, optional `testPlan`). Workspaces resolve referenced `.xcodeproj` projects and local SwiftPM packages.
+- **Local packages:** The packages of a workspace, the packages its projects reference (`XCLocalSwiftPackageReference`, or a plain folder reference as Xcode wrote before version 15), and the local packages these depend on by `path:` load without being listed in `packages`. A linked product with no package of its own is looked up by product name among them. A product of a remote package links to a local package only when the folder has the name of the remote repository, because Xcode then uses the local copy. A product that no known package offers stays external. `swift-xcode-incomplete` reports a product offered by several local packages (all are linked), a product that is missing while a package has no readable products, and a package reference the project does not define.
 - `testPlans` lists `.xctestplan` files. Targets marked `enabled: false`, targets omitted from a bound plan, and classes/methods excluded by `selectedTests` or `skippedTests` (with `skippedTests` overriding `selectedTests` when both are present) are excluded from runnable test targets; changes to `.pbxproj`, `.xcworkspacedata`, or `.xctestplan` files propagate through `SwiftPackageDependency` edges.
 - **Test plan inference:** When a container omits `testPlan`, `no-mistakes` infers a plan once per project or workspace from all of its member projects and applies that plan to every member (matching explicit `testPlan`). A configured plan matches a container when any of its target entries has a `containerPath` pointing to the container or one of its member projects; a plan whose entries omit `containerPath` is inferred only when exactly one configured container has no explicit `testPlan` and at least one entry matches a test target in that container. If more than one configured plan could apply, or a plan without `containerPath` is ambiguous or unmatched, `no-mistakes` does not guess—it keeps tests selected and reports `swift-xcode-incomplete`.
 - Runnable targets emit `xcodebuild test` (`-project` or `-workspace`, `-scheme`, optional `-testPlan`, and `-only-testing:<Target>` narrowed to `-only-testing:<Target>/<Class>` or `-only-testing:<Target>/<Class>/<Method>` when `selectedTests`/`skippedTests` narrows a class). Custom argv per container can be declared in `tests.swift.baseCommands` keyed by the container path.

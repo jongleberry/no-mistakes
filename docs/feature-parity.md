@@ -946,6 +946,16 @@ fixtures and the nearest visible `conftest.py` providers within a configured
 Python package. Fixture dependencies resolve from the test's directory, so
 nested overrides also apply to inherited fixtures. Dynamic fixture lookup,
 plugin registration and automatically applied fixtures are outside this analysis.
+
+A test folder also holds helpers. A `conftest.py`, factory or other file that is
+proven to hold no tests is planned as source, so changing it selects the tests
+that use it instead of running a file that collects nothing. PHP helpers under
+`tests/` are traced the same way.
+
+An absolute import resolves from the import roots of the configured packages, so
+a `src/` layout, a service folder and a shared library reach the files that use
+them. A name that matches several files is reported, not guessed.
+
 Python PostgreSQL checks recognize configured `psycopg` (`execute`) and
 `psycopg2` cursor (`execute` and `executemany`) executors.
 

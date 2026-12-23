@@ -1,5 +1,7 @@
 #[path = "cli_test_plan_lang/pytest.rs"]
 mod pytest;
+#[path = "cli_test_plan_lang/python.rs"]
+mod python;
 
 use crate::common;
 

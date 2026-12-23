@@ -137,10 +137,10 @@ fn native_changes_include_deleted_paths() {
         TestFramework::Dotnet,
         root,
         &config,
-        &changed_files,
-        &deleted_files,
+        [&changed_files, &deleted_files],
         &selected_map,
         &HashSet::new(),
+        &Default::default(),
     );
     assert_eq!(
         triggers,

@@ -17,12 +17,14 @@ pub(crate) fn discover_framework_tests_from_prepared(
     let include = compile_globset(&env.include)?;
     let exclude = compile_globset(&env.exclude)?;
     let requested = GlobMatcher::new(&args.include_glob, "includeGlob")?;
-    discovered.tests.retain(|path| {
+    let in_scope = |path: &PathBuf| {
         let rel = relative_path(&prepared.root, path);
         include.as_ref().is_none_or(|set| set.is_match(&rel))
             && exclude.as_ref().is_none_or(|set| !set.is_match(&rel))
             && (requested.is_empty() || requested.is_match(&rel))
-    });
+    };
+    discovered.tests.retain(in_scope);
+    discovered.support.retain(in_scope);
     let allowed: HashSet<PathBuf> = discovered.tests.iter().cloned().collect();
     discovered
         .targets_by_path

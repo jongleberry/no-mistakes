@@ -74,16 +74,17 @@ pub(super) fn native_fallback_selection(
         framework,
         root,
         config,
+        discovered,
         ..
     } = scope;
     let triggers = untraced_native_changes(
         framework,
         root,
         config,
-        changed_files,
-        deleted_files,
+        [changed_files, deleted_files],
         selected_map,
         extra_traced_changed_files,
+        &discovered.support,
     );
     if triggers.is_empty() {
         return None;
@@ -129,10 +130,10 @@ pub(super) fn untraced_native_changes(
     framework: TestFramework,
     root: &Path,
     config: &NoMistakesConfig,
-    changed_files: &[PathBuf],
-    deleted_files: &[PathBuf],
+    changed_and_deleted: [&[PathBuf]; 2],
     selected_map: &BTreeMap<PathBuf, SelectedTest>,
     extra_traced_changed_files: &HashSet<String>,
+    support: &BTreeSet<PathBuf>,
 ) -> Vec<PathBuf> {
     if !super::native_fallback_lang::is_native_framework(framework) {
         return Vec::new();
@@ -149,9 +150,10 @@ pub(super) fn untraced_native_changes(
     traced_changed_files.extend(extra_traced_changed_files.iter().cloned());
 
     let mut triggers = BTreeSet::new();
-    for changed in changed_files.iter().chain(deleted_files.iter()) {
+    for changed in changed_and_deleted.into_iter().flatten() {
         let rel = slash_path(&relative_path(root, changed));
-        if is_native_source_or_project_change(framework, root, config, &rel)
+        if (support.contains(changed)
+            || is_native_source_or_project_change(framework, root, config, &rel))
             && !traced_changed_files.contains(&rel)
         {
             triggers.insert(changed.clone());

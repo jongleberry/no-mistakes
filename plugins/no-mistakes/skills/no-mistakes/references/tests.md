@@ -713,3 +713,26 @@ their `conftest.py` files. Run `no-mistakes tests plan python --root .
 Required parameters follow local and ancestor fixtures, including literal
 `name=` aliases. Check `warnings` for `python-fixture-unanalyzable` and fix
 the indicated read or syntax error before relying on the selection.
+
+A `conftest.py` or helper without tests is never a planned command. When nothing
+traced uses it, for example because it only has `autouse` fixtures, the plan
+falls back to the tests of its package. Name a helper that generates tests at
+run time `test_*.py`, so it is always planned.
+
+### Python import roots
+
+`import shop.pricing` is looked up from the repository root and from the import
+roots of each `tests.python.packages` entry, the importer's own entry first:
+
+- the entry itself, unless it has an `__init__.py`;
+- its `src/` folder, unless that has an `__init__.py`;
+- the folder that holds the entry or its outermost `__init__.py` package.
+
+So `["."]`, `["src", "tests"]` and `["src/shop", "tests"]` all work for a `src/`
+layout. In a monorepo, list each service and library folder, such as
+`["libs/core", "services/api"]`; `"."` alone does not make `services/api` a root.
+
+`python-import-unresolved` in `warnings`, or on stderr for other commands, names
+an import that no edge represents. It either matches several files or lives in a
+folder that is not listed. Follow the message: list the folder it names. A single
+name such as `import redis` never links to a `redis.py` in another entry.

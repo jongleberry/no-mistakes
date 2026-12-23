@@ -6,6 +6,8 @@ mod imports;
 use imports::{extract_python_imports, python_module};
 #[path = "python_http.rs"]
 mod http;
+#[path = "python_roots.rs"]
+mod roots;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "python_imports_tests.rs"]
@@ -35,6 +37,7 @@ pub(crate) fn collect_python_facts(
         Some(parse_python_file(root, path, &roots, packages, &source))
     });
     facts.pytest = fixtures.into_iter().collect();
+    roots::resolve(root, all_files, &roots, packages, &mut facts, sources);
     facts
 }
 

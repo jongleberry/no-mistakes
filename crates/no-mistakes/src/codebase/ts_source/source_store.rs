@@ -35,6 +35,7 @@ type YamlDocumentSlots = DashMap<(PathBuf, yaml::YamlProjection), Arc<OnceLock<y
 #[doc(hidden)]
 pub struct SourceStore {
     pub(crate) python_errors: OnceLock<DashMap<PathBuf, String>>,
+    python_import_gaps: OnceLock<Vec<(PathBuf, String)>>,
     inventory: Arc<FileInventory>,
     complete_inventory: bool,
     inferred_roots: roots::InferredRootSlots,
@@ -84,6 +85,7 @@ impl SourceStore {
             reads: (0..inventory.len()).map(|_| OnceLock::new()).collect(),
             inventory,
             python_errors: OnceLock::new(),
+            python_import_gaps: OnceLock::new(),
             complete_inventory: false,
             inferred_roots: OnceLock::new(),
             observer,

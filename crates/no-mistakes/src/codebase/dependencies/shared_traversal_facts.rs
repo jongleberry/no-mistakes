@@ -81,11 +81,10 @@ impl SharedTraversalContext {
             .extend(collected);
         self.facts_revision = self.facts_revision.wrapping_add(1);
         // Keep the traversal we just published. Graph/symbol caches must still
-        // rebuild against the merged facts, but the generation stays so the
-        // freshly cached traversal remains addressable.
+        // rebuild against the merged facts.
         self.graph = None;
-        self.graph_cache.bump_generation();
-        self.symbol_index_cache.bump_generation();
+        self.graph_cache.clear();
+        self.symbol_index_cache.clear();
         self.graph_builds = self.graph_cache.build_count();
         self.symbol_index_builds = self.symbol_index_cache.build_count();
     }

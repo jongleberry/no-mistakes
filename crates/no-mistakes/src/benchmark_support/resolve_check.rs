@@ -93,7 +93,6 @@ pub fn run_prepared_resolve_check(fixture: &PreparedResolveCheckFixture) -> usiz
             visible: &fixture.visible,
             source_store: &fixture.source_store,
             explicit_tsconfig: None,
-            tsconfig_catalog: None,
             session: &session,
             workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap::default(),
         },

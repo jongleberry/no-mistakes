@@ -97,7 +97,6 @@ impl PreparedScope {
                 visible: &visible,
                 source_store: &source_store,
                 explicit_tsconfig: self.options.tsconfig.as_deref().map(|_| self.traversal.tsconfig()),
-                tsconfig_catalog: Some(self.traversal.tsconfig_catalog()),
                 session: &session,
                 workspace: &self.traversal.workspace_arc(),
             },

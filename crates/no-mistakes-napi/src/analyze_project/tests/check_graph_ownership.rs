@@ -198,3 +198,43 @@ fn check_exclusions_preserve_call_sites_and_caller_facts() {
         "unconstructed-error-class"
     );
 }
+
+#[test]
+fn check_and_call_sites_seed_the_shared_graph_from_check_facts() {
+    let saved = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/value-flow-exclude/fixture");
+    let fixture = no_mistakes::test_support::materialize_saved_fixture(&saved);
+    let options = parse_options::<AnalyzeProjectOptions>(
+        &json!({
+            "root": fixture.path(),
+            "config": ".no-mistakes.yml",
+            "reports": [
+                {"type": "check"},
+                {"type": "callSites", "file": "target.mts", "exportName": "run"}
+            ]
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
+    let (context, work) = {
+        let _guard = no_mistakes::diagnostics::InvocationGuard::install(observer.clone());
+        let context = context::AnalyzeProjectContext::prepare(&options).unwrap();
+        (context, observer.snapshot().work)
+    };
+    let results: Vec<Value> = options
+        .reports
+        .iter()
+        .map(|request| report_value(&run_report(request, &options, &context).unwrap()))
+        .collect();
+    assert_eq!(
+        work["graph.check_seed_builds"], 1,
+        "the canonical graph must be built from check facts before any ordinary projection shares its key: {work:#?}"
+    );
+    assert_eq!(
+        results[1]["callSites"].as_array().unwrap().len(),
+        1,
+        "{results:#?}"
+    );
+    assert_eq!(context.graph_build_count(), 1);
+}

@@ -73,10 +73,10 @@ impl SharedTraversalContext {
         let key = EffectiveGraphPlanKey::new(
             self.build_plan,
             &self.graph_files,
-            self.graph_cache.generation(),
+            self.analysis_generation,
             self.facts_revision,
         );
-        let graph = self.graph_cache.get_or_build(key, || {
+        let (graph, built) = self.graph_cache.get_or_build_status(key, || {
             build_canonical_graph(CanonicalGraphBuild {
                 root: &self.root,
                 tsconfig: &self.tsconfig,
@@ -100,6 +100,13 @@ impl SharedTraversalContext {
                 session: self.session.clone(),
             })
         })?;
+        // The check seeding must build the canonical graph from check facts.
+        // When an ordinary projection (such as call-site materialization)
+        // builds the shared entry first, this counter disappears and the
+        // prepared check-only payloads are never part of the graph input.
+        if built {
+            self.session.record_work("graph.check_seed_builds", 1);
+        }
         self.graph = Some(graph);
         self.graph_builds = self.graph_cache.build_count();
         Ok(())
@@ -117,8 +124,8 @@ impl SharedTraversalContext {
         self.bounded_lazy_import_graphs.clear();
         self.bounded_seed_diagnostics.clear();
         self.analysis_generation = self.analysis_generation.wrapping_add(1);
-        self.graph_cache.bump_generation();
-        self.symbol_index_cache.bump_generation();
+        self.graph_cache.clear();
+        self.symbol_index_cache.clear();
         if let Some(facts) = &mut self.facts {
             facts.bump_playwright_scan_generation();
         }

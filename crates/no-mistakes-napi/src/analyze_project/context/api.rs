@@ -164,11 +164,17 @@ impl AnalyzeProjectContext {
                 .expect("supplemental call-site facts are collected");
             scopes.insert(key, plan.materialize(facts, supplemental, call_site_facts)?);
         }
+        // Seed the shared check graph for every scope before any call-site
+        // materialization: both share one canonical cache key, and the check
+        // seeding must build it from check facts rather than reuse a graph
+        // projected from ordinary TS facts.
+        for scope in scopes.values_mut() {
+            scope.seed_shared_check_canonical_graph()?;
+        }
         for scope in scopes.values_mut() {
             scope.materialize_ordinary_call_sites()?;
         }
         for scope in scopes.values_mut() {
-            scope.seed_shared_check_canonical_graph()?;
             scope.seed_import_only_dependency_graph()?;
             scope.seed_canonical_graph_if_needed()?;
             scope.seed_symbol_dependent_traversals()?;

@@ -13,7 +13,6 @@ pub struct PreparedResolveCheckResolution<'a> {
     pub visible: &'a dyn VisiblePathLookup,
     pub source_store: &'a crate::codebase::ts_source::SourceStore,
     pub explicit_tsconfig: Option<&'a crate::codebase::ts_resolver::TsConfig>,
-    pub tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
     pub session: &'a crate::codebase::analysis_session::AnalysisSession,
     pub workspace: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,
 }
@@ -30,7 +29,6 @@ pub fn batch_report_from_prepared_facts(
         visible,
         source_store,
         explicit_tsconfig,
-        tsconfig_catalog,
         session,
         workspace,
     } = resolution;
@@ -65,21 +63,21 @@ pub fn batch_report_from_prepared_facts(
                         .unwrap_or("parser panicked without a diagnostic")
                 );
             }
+            // The derived check keeps the same nearest-config selection as a
+            // standalone resolve check so both report one import identically.
             let tsconfig = match explicit_tsconfig {
                 Some(config) => config.clone(),
-                None => tsconfig_catalog.map(|catalog| catalog.config_for(file).clone()).unwrap_or_else(|| {
-                    crate::codebase::ts_resolver::resolve_tsconfig_from_normalized_visible_and_sources(
-                        None,
-                        file,
-                        &normalized_visible,
-                        source_store,
-                    )
-                    .unwrap_or_else(|_| crate::codebase::ts_resolver::TsConfig {
-                        dir: root.to_path_buf(),
-                        paths: Vec::new(),
-                        paths_dir: root.to_path_buf(),
-                        base_url: None,
-                    })
+                None => crate::codebase::ts_resolver::resolve_tsconfig_from_normalized_visible_and_sources(
+                    None,
+                    file,
+                    &normalized_visible,
+                    source_store,
+                )
+                .unwrap_or_else(|_| crate::codebase::ts_resolver::TsConfig {
+                    dir: root.to_path_buf(),
+                    paths: Vec::new(),
+                    paths_dir: root.to_path_buf(),
+                    base_url: None,
                 }),
             };
             let resolver_cache = resolver_caches

@@ -29,7 +29,7 @@ impl SharedTraversalContext {
         let key = EffectiveGraphPlanKey::new(
             plan,
             &self.graph_files,
-            self.graph_cache.generation(),
+            self.analysis_generation,
             self.facts_revision,
         );
         let (graph, built) = self.graph_cache.get_or_build_status(key, || {
@@ -72,7 +72,7 @@ impl SharedTraversalContext {
     fn symbol_index_shared(&self) -> Result<std::sync::Arc<graph::SymbolIndex>> {
         let key = GraphFileUniverseKey::new(
             &self.graph_files,
-            self.symbol_index_cache.generation(),
+            self.analysis_generation,
             self.facts_revision,
         );
         let workspace = self.dataset.workspace();

@@ -182,9 +182,9 @@ impl<'a> CatalogBuilder<'a> {
         }
     }
 
-    // Direct candidate roots and primary configs present in the prepared
-    // visible inventory seed ownership. Sibling `tsconfig.*.json` files are
-    // auxiliary until a project reference selects them. Explicit callers use
+    // Direct candidate roots seed ownership; with `covering_ownership`, so do
+    // primary configs in the visible inventory. Sibling `tsconfig.*.json` files
+    // are auxiliary until a project reference selects them. Explicit callers use
     // the forced catalog to deliberately select a non-primary config.
     #[doc(hidden)]
     pub fn candidates(&self) -> Vec<PathBuf> {

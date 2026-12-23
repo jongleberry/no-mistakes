@@ -27,6 +27,7 @@ pub(crate) mod cross_module;
 pub(crate) mod domain;
 mod map;
 mod map_iter;
+mod node_require;
 pub use map_iter::{TsFactMapIntoIter, TsFactMapIter, TsFactMapIterMut};
 pub(crate) use no_mistakes_rules_queues::facts as queue_facts;
 mod plan;

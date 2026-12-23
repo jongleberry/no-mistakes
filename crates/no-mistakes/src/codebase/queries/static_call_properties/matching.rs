@@ -32,9 +32,9 @@ impl CalleeSpec {
         })
     }
 
-    /// `Some(true)` when the call is proven to be this callee, `Some(false)`
-    /// when it only may be.
-    fn matches(&self, call: &StaticCallFact) -> Option<bool> {
+    /// Whether the call is this callee, as `(proven, direct)` of its best
+    /// candidate.
+    fn matches(&self, call: &StaticCallFact) -> Option<(bool, bool)> {
         call.candidates
             .iter()
             .filter(|candidate| match (&self.from, &candidate.callee) {
@@ -45,8 +45,9 @@ impl CalleeSpec {
                 _ => false,
             })
             .map(|candidate| {
-                candidate.certain
-                    && !matches!(&candidate.callee, Callee::Imported { name: None, .. })
+                let certain = candidate.certain
+                    && !matches!(&candidate.callee, Callee::Imported { name: None, .. });
+                (certain, !candidate.indirect)
             })
             .max()
     }
@@ -58,13 +59,13 @@ pub(super) fn matched<'s>(
     specs: &'s [CalleeSpec],
     call: &StaticCallFact,
 ) -> Option<(&'s CalleeSpec, Option<&'static str>)> {
-    let (spec, certain) = specs
+    let (spec, (certain, direct)) = specs
         .iter()
         .filter_map(|spec| Some((spec, spec.matches(call)?)))
-        .min_by_key(|(spec, certain)| (!certain, spec.from.is_none()))?;
+        .min_by_key(|(spec, (certain, direct))| (!certain, !direct, spec.from.is_none()))?;
     let reason = if !certain {
         Some("unresolved-callee")
-    } else if call.indirect {
+    } else if !direct {
         Some("indirect-call")
     } else {
         None

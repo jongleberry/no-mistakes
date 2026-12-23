@@ -26,8 +26,12 @@ bound to: `Name(…)`, not `ns.Name(…)` and not an alias of `Name`.
 With `=MODULE`, the callee must be bound to the export `NAME` of that module:
 
 - `import { Name }`, `import { Name as Alias }`, `ns.Name` and `ns['Name']` of
-  `import * as ns`, `import ns = require()`, `await import()` or `require()`,
-  destructuring of any of those, and a `const` alias of one.
+  `import * as ns`, `import ns = require()`, `await import()` or `require()`
+  (including one made by `createRequire` of `module` or `node:module`), and
+  destructuring of any of those, a rest binding included.
+- A variable initialized from one of those, such as `const Alias = ns?.Name`.
+- Through parentheses, `as`, `!`, `satisfies`, type arguments, an optional chain,
+  a comma expression or an assignment.
 - A local binding that shadows the import does not match, and neither does the
   same name from another module.
 - `MODULE` is compared with the specifier as written. It is not resolved, so pass
@@ -35,13 +39,29 @@ With `=MODULE`, the callee must be bound to the export `NAME` of that module:
 - A default import is the export `default`: `--callee 'default=@app/settings'`.
 
 A call that may or may not be the callee is returned with `unresolved-callee`:
-one branch of a conditional or `||`, a reassigned variable, `ns[key]` with a
-computed key, or a member of a default import. `.call`, `.apply` and `.bind`
-return `indirect-call`.
 
-Not matched: `super(…)`, tagged templates, `Reflect.construct`, a callee passed
-to another function and called there, and a member of a local object or a
-parameter.
+- one branch of a conditional, `||` or `&&`, or an awaited value;
+- a variable that is written after its declaration, whether by assignment,
+  destructuring, a `for` loop, `++` or a compound or logical assignment;
+- `ns[key]` with a key that is not static, or a member of a default import.
+
+`.call`, `.apply` and `.bind`, also written `['call']`, return `indirect-call`. A
+module export that is really named `call`, `apply` or `bind` is a direct call
+when you request that name.
+
+## Not covered
+
+These calls return no row with `=MODULE`. Without it, a callee written as the
+identifier `NAME` still matches.
+
+- `super(…)`, tagged templates, `Reflect.construct` and `Reflect.apply`.
+- A re-export through another module: request the specifier the file imports from.
+- `module.require()`, a `createRequire` loader bound to any name but `require`,
+  and a `createRequire` that is not imported from `module` or `node:module`.
+- A value that one file does not trace: the result of a call (`.bind` included),
+  an array element or array destructuring, a member of a local object, a class
+  field, a parameter (also one with a default), a loop variable and the argument
+  of a `.then` callback.
 
 ## Values
 

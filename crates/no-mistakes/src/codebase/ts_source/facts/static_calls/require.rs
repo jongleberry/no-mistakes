@@ -2,7 +2,7 @@
 
 use super::bindings::Bindings;
 use super::origin::Origin;
-use oxc_ast::ast::Expression;
+use oxc_ast::ast::{CallExpression, Expression};
 use oxc_ast::AstKind;
 
 impl<'a> Bindings<'_, 'a> {
@@ -20,12 +20,19 @@ impl<'a> Bindings<'_, 'a> {
         let AstKind::VariableDeclarator(declarator) = self.declaration(symbol).1 else {
             return false;
         };
-        matches!(
-            declarator.init.as_ref().map(Expression::get_inner_expression),
-            Some(Expression::CallExpression(call))
-                if call.callee.get_inner_expression().is_specific_id("createRequire")
-                    || call.callee.get_inner_expression().is_specific_member_access("module", "createRequire")
-        )
+        let init = declarator.init.as_ref();
+        init.is_some_and(|init| self.create_require.is_loader(init))
+    }
+
+    /// The module object a `require(...)` call loads.
+    pub(super) fn loaded(&mut self, call: &CallExpression<'a>) -> Origin {
+        if !self.is_require(&call.callee) {
+            return Origin::Other;
+        }
+        call.arguments
+            .first()
+            .and_then(|argument| argument.as_expression())
+            .map_or(Origin::Other, static_module)
     }
 }
 

@@ -34,6 +34,9 @@ impl Origin {
             (Self::Export(module, export), Some(name)) if export == "default" => {
                 Self::Either(vec![Self::Export(module, name.to_string()), Self::Other])
             }
+            (Self::Export(module, export), None) if export == "default" => {
+                Self::Either(vec![Self::UnknownMember(module), Self::Other])
+            }
             (Self::Export(..) | Self::UnknownMember(_) | Self::Nested, _) => Self::Nested,
             (Self::Either(origins), name) => Self::Either(
                 origins

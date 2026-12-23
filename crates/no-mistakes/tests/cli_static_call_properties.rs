@@ -249,3 +249,44 @@ fn jsx_needs_the_jsx_extension() {
     assert_eq!(report["calls"].as_array().unwrap().len(), 1, "{report:#}");
     assert_eq!(report["calls"][0]["file"], "src/markup-twin.jsx");
 }
+
+#[test]
+fn every_traced_callee_form_is_a_row_and_an_untraced_one_is_not() {
+    assert_rows(
+        "static_call_properties_forms",
+        &[
+            "src/indirect.ts",
+            "src/reassigned.ts",
+            "src/reached.ts",
+            "src/other-factory.mjs",
+            "src/module-object.mjs",
+            "src/untraced.ts",
+            "--callee",
+            "Setting=@app/settings",
+            "--callee",
+            "default=@app/settings",
+            "--property",
+            "key",
+        ],
+    );
+}
+
+#[test]
+fn a_namespace_export_named_like_a_function_method_is_a_direct_call() {
+    assert_rows(
+        "static_call_properties_method_names",
+        &[
+            "src/method-names.ts",
+            "--callee",
+            "default=@app/settings",
+            "--callee",
+            "call=@app/settings",
+            "--callee",
+            "bind=@app/settings",
+            "--callee",
+            "apply=@app/settings",
+            "--property",
+            "key",
+        ],
+    );
+}

@@ -19,8 +19,6 @@ mod variable;
 pub struct StaticCallFact {
     pub line: u32,
     pub candidates: Vec<CalleeCandidate>,
-    /// Called through `.call`, `.apply` or `.bind`, which moves the arguments.
-    pub indirect: bool,
     pub arguments: Vec<CallArgument>,
 }
 
@@ -30,6 +28,8 @@ pub struct CalleeCandidate {
     pub callee: Callee,
     /// False when it is only one of the things the callee may be.
     pub certain: bool,
+    /// Called through `.call`, `.apply` or `.bind`, which moves the arguments.
+    pub indirect: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -96,7 +96,7 @@ fn collect(program: &Program<'_>) -> Vec<StaticCallFact> {
     let semantic = &built.semantic;
     let source = program.source_text;
     let mut collector = Collector {
-        bindings: bindings::Bindings::new(semantic),
+        bindings: bindings::Bindings::new(semantic, program),
         found: Vec::new(),
     };
     for node in semantic.nodes().iter() {
@@ -136,7 +136,7 @@ struct Collector<'s, 'a> {
 
 impl<'a> Collector<'_, 'a> {
     fn record(&mut self, offset: u32, callee: &'a Expression<'a>, arguments: &'a [Argument<'a>]) {
-        let (candidates, indirect) = callee::candidates(&mut self.bindings, callee);
+        let candidates = callee::candidates(&mut self.bindings, callee);
         if candidates.is_empty() {
             return;
         }
@@ -152,7 +152,6 @@ impl<'a> Collector<'_, 'a> {
             StaticCallFact {
                 line: 0,
                 candidates,
-                indirect,
                 arguments,
             },
         ));

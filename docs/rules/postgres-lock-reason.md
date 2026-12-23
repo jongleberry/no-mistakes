@@ -151,7 +151,9 @@ depends on the caller's transaction.
 A call that only passes a transaction to a helper has no SQL of its own. When
 the helper is read, the rule judges each lock where its SQL is written, so the
 call needs no reason and no advisory. A helper in a file outside `include` was
-left out on purpose.
+left out on purpose. Functions of the configured `importSpecifier` package are
+trusted library calls, as in `postgres-lock-inventory`: they are not read, and
+passing a transaction to one raises no advisory.
 
 The call keeps an advisory when some of that SQL is judged nowhere else: the
 helper cannot be read, it hands the executor to code that cannot be read, its

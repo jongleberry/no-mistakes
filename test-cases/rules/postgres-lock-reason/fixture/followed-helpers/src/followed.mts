@@ -1,5 +1,5 @@
-// Every helper here is read, so the calls get no advisory.
-import { beginTransaction, type TransactionQuery } from '@app/db'
+// Every helper here is read or trusted, so the calls get no advisory.
+import { beginTransaction, savepoint, type TransactionQuery } from '@app/db'
 import { chainCursor, updateCursor } from './cursor.mts'
 import { claimJob, claimReasoned } from './claim.mts'
 import { bumpUntyped } from './untyped.mts'
@@ -18,5 +18,7 @@ export async function followed(id: string) {
   await claimReasoned(id, query)
   await touchOutside(id, query)
   await bumpUntyped(id, query)
+  // A function of the configured database package is a trusted library call.
+  await savepoint(query)
   await query.commit()
 }

@@ -43,9 +43,7 @@ pub(super) fn collect(
                 LockScanTarget::TypeScript => {
                     Some(typescript(options, path, &rel, sources, facts, &followed))
                 }
-                LockScanTarget::Rust => {
-                    Some(super::rust::scan(options, path, &rel, sources, facts))
-                }
+                LockScanTarget::Rust => Some(super::rust::scan(options, path, &rel, sources, facts)),
             }
         })
         .collect::<Result<Vec<_>>>()?;

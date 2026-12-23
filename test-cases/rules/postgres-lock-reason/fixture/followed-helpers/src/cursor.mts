@@ -7,3 +7,7 @@ export async function updateCursor(id: string, query: TransactionQuery) {
 export async function chainCursor(id: string, query: TransactionQuery) {
   await updateCursor(id, query)
 }
+
+export async function handBack(query: TransactionQuery) {
+  return query
+}

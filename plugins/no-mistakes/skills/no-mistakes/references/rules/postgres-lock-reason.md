@@ -219,6 +219,8 @@ depends on the caller's transaction.
 
 A call that only passes a transaction to a helper is silent when the helper is
 read: put the `lock-reason:` comment at the lock in the helper, not at the call.
+Functions imported from the `importSpecifier` package are trusted library calls,
+as in `postgres-lock-inventory`: they are not read and raise no advisory.
 
 An `executor SQL could not be resolved` advisory stays at the call when:
 

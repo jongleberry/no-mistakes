@@ -123,9 +123,11 @@ The current validation graph is organized as follows:
   ([#8608](https://github.com/jongleberry/no-mistakes/issues/8608)) narrowed the
   suite, while the wait put `linux-runtime` and the planner on the critical path.
   Apply a plan to shards again only when its measured saving exceeds that wait.
-  Split archives use the slowest observed Nextest case times
-  from run 49032447624 ([#6650](https://github.com/jongleberry/no-mistakes/pull/6650))
+  Split archives use the Nextest case times of at least two seconds
+  from merge-queue run 51206265979
   in the [timing fixture](../../.github/scripts/fixtures/rust-coverage-timings.json).
+  The one set of weights also balances pull-request coverage shards: instrumented
+  cases are slower, but the slow ones stay slow relative to each other.
   Combined archives keep hash partitioning. Their first shard checks timing keys
   against the Nextest inventory for the selected packages or the whole workspace.
   A stale key fails the run so a renamed test cannot silently lose its weight.
@@ -490,7 +492,16 @@ both `napi-tests` and the per-crate steps inside `crate-tests` (`Rust crate test
 which restores the shared `linux-runtime-v1` dependency cache and runs the
 selected non-NAPI suites—`ts-facts`, `rule-kernel`, `invocation`, `coverage`,
 `lockfile`, `complexity`, `actions-rules`, `postgres`, and `queues-rules`—bottom-up in the
-workspace dependency graph) on their crates being selected. The PostgreSQL
+workspace dependency graph) on their crates being selected.
+
+`crate-tests` is a two-leg matrix, because its sequential steps ran almost as
+long as the whole merge-queue run. `analysis` runs the TS facts and PostgreSQL
+steps and `rules` runs the rest. Each step keeps its own `cargo test -p`
+command: Cargo resolves third-party features for the packages in one command,
+so combining commands would change what each crate is tested with and could hide
+a missing feature. For the same reason the restored cache, built for the CLI and
+addon, supplies only part of the dependencies; the others are compiled with
+different features. The PostgreSQL
 step runs `no-mistakes-ts-analysis` alongside `no-mistakes-postgres-sql`,
 `no-mistakes-postgres-engine`, and `no-mistakes-postgres-rules` to share
 compilation of their common dependencies. The `docs-tests` execution step
@@ -1625,7 +1636,7 @@ dependencies and 64 codegen units for
 SHA-256 verification. On pushes to `main`, `rust-tests-merge-group-build` warms
 both groups sequentially (`--no-run`), trims test executables, and saves
 `merge-queue-workspace-v2` without uploading an archive. The shard runners
-(`3` `lib` shards in `rust-tests-merge-group` and `5` `integration` shards in
+(`4` `lib` shards in `rust-tests-merge-group` and `5` `integration` shards in
 `rust-tests-merge-group-integration`) download their group's archive by the
 producer's artifact ID and verify its upload digest. Curl aborts a transfer
 that stays below 512 KiB/s for 15 seconds. The first attempt also stops at 120 seconds even above that rate. One retry starts from byte zero
@@ -1651,12 +1662,15 @@ queue ([Retired standalone library jobs](#retired-standalone-library-jobs)), so
 the nextest matrix is the Rust critical path. A selection that includes
 `no-mistakes` compiles most of the workspace but tests only the selected
 packages and their reverse dependencies; a full-scope group tests the whole
-workspace.
+workspace. The queue has one more `lib` shard than pull requests: its
+`lib` shards were already balanced and finished last
+([#8608](https://github.com/jongleberry/no-mistakes/issues/8608)), so only a
+smaller share of the tests per shard could move the end of the run.
 
 The backstop for a selector miss is the
 [`Rust backstop`](../../.github/workflows/rust-backstop.yml) workflow. It builds
 and archives both groups once (`rust-tests-build` and
-`rust-tests-build-integration`) and runs the same three `lib` and five
+`rust-tests-build-integration`) and runs the same four `lib` and five
 `integration` weighted partitions over `--workspace` on matching pushes to main (and
 on manual dispatch), plus three `Library tests (default features, no CLI, N/3)`
 shards. Each runs `cargo nextest run --locked -p no-mistakes --lib` with default

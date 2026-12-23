@@ -35,6 +35,23 @@ impl CheckFinding {
     pub fn is_advisory(&self) -> bool {
         self.severity == Some(CheckSeverity::Advisory)
     }
+
+    /// Enabled by its own top-level `queues` key, so it needs no producer or
+    /// worker globs.
+    pub fn is_standalone_policy(&self) -> bool {
+        STANDALONE_POLICIES.contains(&self.kind.as_str())
+    }
+}
+
+const STANDALONE_POLICIES: [&str; 2] = ["unbounded-job-retention", "job-state-as-record"];
+
+impl Diagnostic {
+    /// An abstention names its rule first: `<rule> was not judged ...`.
+    pub fn is_standalone_policy(&self) -> bool {
+        self.message
+            .split_once(' ')
+            .is_some_and(|(rule, _)| STANDALONE_POLICIES.contains(&rule))
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]

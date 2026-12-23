@@ -41,7 +41,9 @@ lockfile, is reported instead of "no pnpm importers".
 `devDependencies` and `peerDependencies` count only when listed. Optional
 `lockfile` adds resolved lockfile edges from `pnpm-lock.yaml`,
 `package-lock.json` / `npm-shrinkwrap.json` (v2/v3), `yarn.lock` (Berry), or
-text `bun.lock`. Optional `lockfileFormat` (`pnpm`, `npm`, `yarn`, or `bun`)
+text `bun.lock`. The closure follows only the lockfile's workspace importers:
+a forbidden package that a registry package pulls in is not reported.
+Optional `lockfileFormat` (`pnpm`, `npm`, `yarn`, or `bun`)
 overrides basename detection and cannot be combined with `cargo` or used
 without `lockfile`. npm v1, Yarn Classic v1, binary `bun.lockb`, malformed
 files, and missing importers are reported on the `lockfile` option instead of

@@ -950,7 +950,8 @@ checks:
     - name: rule-doc-snippets
       include:
         - "docs/rules/**/*.md"
-      command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, docs_rule_snippet_execution]
+        - "plugins/no-mistakes/skills/no-mistakes/references/rules/**/*.md"
+      command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "--", docs_rule_snippet_execution, docs_printed_configs]
       fileArgs: none
     - name: jscpd
       include:

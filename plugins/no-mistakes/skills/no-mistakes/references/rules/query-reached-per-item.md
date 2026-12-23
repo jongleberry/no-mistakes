@@ -548,6 +548,10 @@ or explicitly setting it to `false` retains findings for runtime-bounded page lo
 Statically finite counters are excluded independently of this option.
 
 ```yaml
+effects:
+  postgres:
+    targets:
+      - { module: '@data-stores/psql', export: readPage, category: query }
 rules:
   - rule: query-reached-per-item
     scope: repository

@@ -68,6 +68,7 @@ rules:
   - rule: postgres-idempotent-insert
     scope: repository
     options:
+      importSpecifier: "@example/db"
       schemaCatalogPath: db/schema.json
       sqlInclude: ["db/seeds/**/*.sql"]
       replaySafeTriggerFunctions: [touch_updated_at]

@@ -4,15 +4,29 @@ Bans configured email domains in selected text files, including test fixtures
 and documentation.
 
 ```yaml
+projects:
+  web:
+    root: apps/web
 rules:
   - rule: test-email-domain-policy
     projects: [web]
     options:
       bannedDomains: [example.com]
-      allowedEmailPatterns:
-        - '(?i)^tests(?:\+[a-z0-9._%${}-]+|%2b[a-z0-9._%${}-]+)(?:@|%40)example\.test$'
       replacement: tests+<hash>@example.test
       extensions: [.md, .mts, .ts, .txt]
+```
+
+Add `allowedEmailPatterns` only for an address in a banned domain that must
+stay. The replacement needs no entry when its domain is not banned; such an
+entry gives an `unused-allow-entry` advisory.
+
+```yaml
+rules:
+  - rule: test-email-domain-policy
+    scope: repository
+    options:
+      bannedDomains: [example.com]
+      allowedEmailPatterns: ['(?i)^support(?:@|%40)example\.com$']
 ```
 
 Counterexample: a test fixture contains `person@example.com`, even if the

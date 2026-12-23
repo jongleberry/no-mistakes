@@ -234,10 +234,10 @@ line or immediately before it. Use `-- no-mistakes-disable-line postgres-column-
 `-- no-mistakes-disable-next-line postgres-column-naming`. A file-level directive
 suppresses findings anchored to that migration.
 
-Schema snapshots accept strict JSON plus JSONC comments. Column findings use
-the line where that column is declared, so line and next-line directives can
-be placed beside the column entry. A file directive disables this rule for
-the whole catalog. For example:
+Schema snapshots accept strict JSON plus JSONC comments, without trailing
+commas. Column findings use the line with the column's key. Put a next-line
+directive above that line, or a line directive at its end. A file directive
+disables this rule for the whole catalog. For example:
 
 ```jsonc
 {
@@ -246,13 +246,13 @@ the whole catalog. For example:
   "tables": {
     "orders": {
       "columns": {
-        "shipped_at": {
-          // no-mistakes-disable-line postgres-column-naming: this is a calendar day
-          "dataType": "timestamp with time zone",
-        },
-      },
-    },
-  },
+        // no-mistakes-disable-next-line postgres-column-naming: this is a calendar day
+        "shipped_on": {
+          "dataType": "timestamp with time zone"
+        }
+      }
+    }
+  }
 }
 ```
 

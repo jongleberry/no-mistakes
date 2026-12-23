@@ -10,6 +10,9 @@ keeps unknown rule IDs visible as advice. See
 [suppression hygiene](../docs/configuration/suppressions.md).
 
 ```yaml
+projects:
+  web:
+    root: web
 rules:
   - rule: unique-exports
     projects: [web]

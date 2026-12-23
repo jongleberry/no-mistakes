@@ -142,6 +142,7 @@ rules:
   - rule: postgres-sql-shape-policy
     scope: repository
     options:
+      importSpecifier: "@example/db"
       bannedShapes: [banned-function-call]
       shapeOptions:
         bannedFunctionCall:

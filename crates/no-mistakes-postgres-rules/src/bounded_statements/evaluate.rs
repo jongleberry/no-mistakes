@@ -96,8 +96,8 @@ fn evaluate(
         .iter()
         .zip(&nested)
         .map(|(item, nested)| match &item.kind {
-            // A table is bounded only by its pins, known to the catalog or not: an unknown one is
-            // never reported, but it cannot size the relations pinned to it.
+            // A table is bounded only by its pins, known to the catalog or not. An unknown one is
+            // reported only under `assume_tables`, and cannot size the relations pinned to it.
             SqlBoundItemKind::Table(name) => views
                 .get(name, catalog)
                 .is_some_and(|(_, mode)| mode == ViewBoundMode::Bounded),

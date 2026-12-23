@@ -1,3 +1,4 @@
+use super::parse_path::{clean_ident, extract_path_segments};
 use super::types::RustUseBinding;
 use tree_sitter::Node;
 
@@ -46,6 +47,17 @@ pub(super) fn collect_extern_crate(
     });
 }
 
+fn use_path_segments(prefix: &[String], mut segs: Vec<String>) -> Vec<String> {
+    if segs.len() > 1 && segs.last().map(String::as_str) == Some("self") {
+        segs.pop();
+    }
+    let mut full = prefix.to_vec();
+    if segs.as_slice() != ["self"] || prefix.is_empty() {
+        full.append(&mut segs);
+    }
+    full
+}
+
 fn collect_use_tree(
     node: Node<'_>,
     source: &str,
@@ -67,9 +79,8 @@ fn collect_use_tree(
             if alias.is_empty() || alias == "_" {
                 return;
             }
-            let (mut segs, abs) = extract_path_segments(path_node, source);
-            let mut full = prefix.to_vec();
-            full.append(&mut segs);
+            let (segs, abs) = extract_path_segments(path_node, source);
+            let full = use_path_segments(prefix, segs);
             out.push(RustUseBinding {
                 mod_path: mod_path.to_vec(),
                 block_id,
@@ -83,9 +94,9 @@ fn collect_use_tree(
             let mut full = prefix.to_vec();
             let mut abs = absolute;
             if let Some(path_node) = node.child_by_field_name("path") {
-                let (mut segs, is_abs) = extract_path_segments(path_node, source);
+                let (segs, is_abs) = extract_path_segments(path_node, source);
                 abs |= is_abs;
-                full.append(&mut segs);
+                full.extend(use_path_segments(&[], segs));
             }
             if let Some(list) = node.child_by_field_name("list") {
                 let mut cursor = list.walk();
@@ -105,9 +116,9 @@ fn collect_use_tree(
             let mut abs = absolute;
             let mut cursor = node.walk();
             if let Some(path_node) = node.named_children(&mut cursor).next() {
-                let (mut segs, is_abs) = extract_path_segments(path_node, source);
+                let (segs, is_abs) = extract_path_segments(path_node, source);
                 abs |= is_abs;
-                full.append(&mut segs);
+                full.extend(use_path_segments(&[], segs));
             }
             out.push(RustUseBinding {
                 mod_path: mod_path.to_vec(),
@@ -119,22 +130,8 @@ fn collect_use_tree(
             });
         }
         "scoped_identifier" | "identifier" | "self" | "crate" | "super" => {
-            let (mut segs, abs) = extract_path_segments(node, source);
-            let mut full = prefix.to_vec();
-            if segs.as_slice() == ["self"] {
-                if let Some(alias) = full.last().cloned() {
-                    out.push(RustUseBinding {
-                        mod_path: mod_path.to_vec(),
-                        block_id,
-                        alias,
-                        segments: full,
-                        absolute: absolute || abs,
-                        is_glob: false,
-                    });
-                }
-                return;
-            }
-            full.append(&mut segs);
+            let (segs, abs) = extract_path_segments(node, source);
+            let full = use_path_segments(prefix, segs);
             if let Some(alias) = full.last().cloned() {
                 out.push(RustUseBinding {
                     mod_path: mod_path.to_vec(),
@@ -148,46 +145,4 @@ fn collect_use_tree(
         }
         _ => {}
     }
-}
-
-pub(super) fn extract_path_segments(node: Node<'_>, source: &str) -> (Vec<String>, bool) {
-    let raw = source[node.byte_range()].trim();
-    let absolute = raw.starts_with("::");
-    let mut segments = Vec::new();
-    collect_path_parts(node, source, &mut segments);
-    (segments, absolute)
-}
-
-fn collect_path_parts(node: Node<'_>, source: &str, out: &mut Vec<String>) {
-    match node.kind() {
-        "scoped_identifier" | "scoped_type_identifier" => {
-            if let Some(path) = node.child_by_field_name("path") {
-                collect_path_parts(path, source, out);
-            }
-            if let Some(name) = node.child_by_field_name("name") {
-                collect_path_parts(name, source, out);
-            }
-        }
-        "generic_function" => {
-            if let Some(func) = node.child_by_field_name("function") {
-                collect_path_parts(func, source, out);
-            }
-        }
-        "generic_type" => {
-            if let Some(ty) = node.child_by_field_name("type") {
-                collect_path_parts(ty, source, out);
-            }
-        }
-        "identifier" | "type_identifier" | "self" | "crate" | "super" | "metavariable" => {
-            let text = clean_ident(&source[node.byte_range()]);
-            if !text.is_empty() {
-                out.push(text);
-            }
-        }
-        _ => {}
-    }
-}
-
-pub(super) fn clean_ident(raw: &str) -> String {
-    raw.trim().trim_start_matches("r#").to_string()
 }

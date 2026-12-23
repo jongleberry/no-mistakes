@@ -366,7 +366,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "suppressed": {
     "exitCode": 0,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "check-generated.yml",
+          "line": 5,
+          "message": "directive for `postgres-idempotent-insert` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "# no-mistakes-disable-next-line postgres-idempotent-insert: no schema in this repo yet",
+          "target": "postgres-idempotent-insert"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "suppressed-check-generated": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": ".no-mistakes.yml",
+          "line": 5,
+          "message": "directive for `postgres-idempotent-insert` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "# no-mistakes-disable-next-line postgres-idempotent-insert: no schema in this repo yet",
+          "target": "postgres-idempotent-insert"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],

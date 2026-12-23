@@ -85,14 +85,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "follow-up-view-cascade-table": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "follow-up-view-cascade-table.yml",
+          "line": 5,
+          "message": "follow-up-view-cascade-table.yml:5: row bounds were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "- rule: postgres-bounded-statements"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.sample_view (follow-up-view-cascade-table.sql:5, follow-up-view-cascade-table.sql:8, follow-up-view-cascade-table.sql:10) because migrations were uncertain"
       ]
@@ -238,14 +254,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "follow-up-view-rename": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "follow-up-view-rename.yml",
+          "line": 5,
+          "message": "follow-up-view-rename.yml:5: row bounds were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "- rule: postgres-bounded-statements"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
       "warnings": [
         "postgres-bounded-statements checked PostgreSQL relations with proven schema and skipped public.moved (follow-up-view-rename.sql:10, follow-up-view-rename.sql:11), public.sample_view (follow-up-view-rename.sql:10) because migrations were uncertain"
       ]

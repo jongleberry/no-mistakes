@@ -1,0 +1,15 @@
+version: 2
+projects:
+  app:
+    include: ["src/**/*.ts", "queries/**/*.sql"]
+    postgres:
+      sqlInclude: ["migration/**/*.sql"]
+      executors:
+        importSpecifier: "@example/db"
+        executorNames: [query]
+rules:
+  # no-mistakes-disable-next-line postgres-sql-shape-policy: no schema in this repo yet
+  - rule: postgres-sql-shape-policy
+    projects: [app]
+    options:
+      bannedShapes: [updated-at-sweep, vacuous-not-null-or]

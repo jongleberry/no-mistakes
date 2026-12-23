@@ -182,6 +182,10 @@ individual SQL fragments for `*`, `alias.*`, and `RETURNING *`:
   - When the consumer lives only in a fragment that cannot be parsed, the star is
     judged on its own.
 
+When migrations are configured but prove no table, and no selected file declares
+one, the rule reports once that SELECT * and RETURNING * widths were not checked. A wrong folder name
+would otherwise give a run that looks clean and checked nothing against a table.
+
 ## Valid example
 
 ```jsonc

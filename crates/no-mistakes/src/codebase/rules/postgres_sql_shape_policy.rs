@@ -9,7 +9,10 @@ pub(crate) use no_mistakes_postgres_rules::sql_shape_policy::{
 };
 mod catalog_predicates;
 mod lookup;
+mod replay;
 mod scan;
+
+pub(crate) use replay::replay_probe;
 mod union_per_item;
 
 use crate::config::v2::schema::RuleDef;

@@ -23,6 +23,26 @@ pub(super) use super::columns::{
     effective_columns, exempt, import_for, table_matches, textual_require,
 };
 
+/// Whether `partitionKeys` is on and `file` uses a table `catalog` does not describe.
+pub fn needs_partition_facts(
+    file: &SqlStatementFileFacts,
+    opts: &CompiledOptions,
+    catalog: &SchemaCatalog,
+) -> bool {
+    opts.partition_keys
+        && file
+            .selects
+            .iter()
+            .map(|select| &select.relations)
+            .chain(&file.updates)
+            .chain(&file.deletes)
+            .flatten()
+            .any(|relation| {
+                !exempt(&relation.table, &opts.partition_key_exemptions)
+                    && crate::relations::unknown_user_table(catalog, &relation.table)
+            })
+}
+
 pub fn statement_findings(
     file: &str,
     facts: &SqlStatementFileFacts,

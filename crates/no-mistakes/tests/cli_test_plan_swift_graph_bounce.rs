@@ -115,3 +115,48 @@ fn bounce_fixtures_select_direct_client_dependents() {
         );
     }
 }
+
+/// The cap counts unique seeds of both kinds together. The cap fixture has
+/// exactly 200 HTTP-client expansion seeds; 56 model inputs bring the total
+/// to the cap (256, still narrowing) and one more input crosses it, so the
+/// whole graph is kept. Neither kind alone reaches the cap: 57 inputs or 200
+/// expansion seeds are each below it.
+#[test]
+fn seed_cap_counts_inputs_and_expansion_together() {
+    let fixture = "swift-plan-graph-cap";
+    let input_args = |count: usize| -> Vec<String> {
+        let mut args: Vec<String> = ["tests", "plan", "swift", "--format", "json"]
+            .iter()
+            .map(|part| part.to_string())
+            .collect();
+        for index in 0..count {
+            args.push("--changed-file".to_string());
+            args.push(format!("swift-packages/clients/Sources/Models/Model{index:02}.swift"));
+        }
+        args
+    };
+    let run = |count: usize| -> String {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan")
+            .join(fixture);
+        let args = input_args(count);
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
+        cmd.args(args.iter().map(String::as_str).collect::<Vec<_>>())
+            .args(["--root", root.to_str().unwrap(), "--verbose-timings", "--lock-timeout", "0"]);
+        let output = cmd.output().expect("no-mistakes should run");
+        assert!(
+            output.status.success(),
+            "stderr: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8_lossy(&output.stderr).into_owned()
+    };
+    let at_cap = run(56);
+    let over_cap = run(57);
+    let at_edges = work_counter(&at_cap, "graph.edges").expect("graph.edges counter");
+    let over_edges = work_counter(&over_cap, "graph.edges").expect("graph.edges counter");
+    assert!(
+        at_edges < over_edges,
+        "256 seeds should narrow ({at_edges} edges) where 257 keeps the whole graph ({over_edges} edges)"
+    );
+}

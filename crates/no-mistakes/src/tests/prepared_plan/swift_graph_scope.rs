@@ -40,9 +40,6 @@ pub(super) fn swift_only_seeds(
     if !seeds.iter().all(|path| is_swift_input(path, facts)) {
         return None;
     }
-    if seeds.len() > SWIFT_SEED_INPUT_CAP {
-        return None;
-    }
     let http_clients = || {
         facts
             .files
@@ -62,6 +59,15 @@ pub(super) fn swift_only_seeds(
     }
     // A non-Swift file that reads a Swift input can itself serve a Swift client.
     expansion.extend(http_clients().map(|file| file.path.clone()));
+    // Every seed — input or expansion — costs one reverse traversal, so the cap
+    // counts every unique seed of either kind: past it the whole graph is
+    // cheaper than the narrowing, and keeping it never does more work.
+    let mut unique: Vec<&PathBuf> = seeds.iter().chain(expansion.iter()).collect();
+    unique.sort();
+    unique.dedup();
+    if unique.len() > SWIFT_SEED_INPUT_CAP {
+        return None;
+    }
     Some(
         no_mistakes::codebase::dependencies::graph::SwiftReverseSeeds {
             inputs: seeds,
@@ -70,11 +76,12 @@ pub(super) fn swift_only_seeds(
     )
 }
 
-/// Every input keeps its own reverse traversal, so narrowing cost grows with
-/// the input count while the whole graph it replaces does not. Measurements on
-/// the synthetic Swift+.NET repository show a hundred inputs still narrowing to
-/// a small fraction of the whole-graph work; past this cap the whole graph is
-/// cheaper, and keeping it never does more work than an unnarrowed build.
+/// Every seed — input or expansion — keeps its own reverse traversal, so
+/// narrowing cost grows with the total seed count while the whole graph it
+/// replaces does not. Measurements on the synthetic Swift+.NET repository show
+/// two hundred HTTP-client seeds plus inputs still narrowing to a small
+/// fraction of the whole-graph work; past this cap the whole graph is cheaper,
+/// and keeping it never does more work than an unnarrowed build.
 const SWIFT_SEED_INPUT_CAP: usize = 256;
 
 fn is_swift_input(path: &Path, facts: &SwiftFactMap) -> bool {

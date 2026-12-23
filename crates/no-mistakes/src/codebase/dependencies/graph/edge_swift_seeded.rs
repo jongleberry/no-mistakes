@@ -18,19 +18,20 @@ fn collect_swift_seeded_edges<'a>(
         return;
     }
     let index = SwiftReverseIndex::build(root, facts, all_files, config_options);
-    // Input seeds keep one traversal per seed: the plan reports one reason per
-    // input, so every input needs its own complete reverse tree and a shared
-    // traversal would drop the paths of every input but the closest one.
-    // Expansion seeds (manifests, lockfiles, HTTP clients) are never planner
-    // starts and only need to stay reachable, so they share a single
-    // multi-source traversal: their cost no longer grows with the number of
-    // Swift files making HTTP calls. Neither group shares state with the
-    // other: an edge an input path needs must not be skipped because an
-    // expansion seed reached its source first.
-    for seed in &seeds.inputs {
+    // Every seed — input or expansion — keeps its own traversal with its own
+    // state. The plan reports one reason per input, so every input needs its
+    // own complete reverse tree, and a shared traversal would drop the paths
+    // of every input but the closest one. Expansion seeds (manifests,
+    // lockfiles, HTTP clients) are never planner starts, but their edges still
+    // carry the plan from a route bounce back into the Swift callers and
+    // tests above them: a shared traversal marks every seed visited up front,
+    // so an edge between two seeds, or from a file reached through one seed to
+    // another seed, is never emitted and the plan silently drops the tests
+    // behind it. The cost of one traversal per seed is bounded by the seed cap
+    // in `swift_only_seeds`, past which the whole graph is kept instead.
+    for seed in seeds.inputs.iter().chain(&seeds.expansion) {
         expand_swift_seeds(&index, std::slice::from_ref(seed), edges, interner);
     }
-    expand_swift_seeds(&index, &seeds.expansion, edges, interner);
 }
 
 fn expand_swift_seeds<'a>(

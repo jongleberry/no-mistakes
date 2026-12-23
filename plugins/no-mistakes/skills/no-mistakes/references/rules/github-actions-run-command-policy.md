@@ -211,8 +211,9 @@ first is not covered: `timeout 5 x "$(y)"` reports `y`.
 | `env`, `sudo -v`, `nohup` with nothing to start | The launcher itself is checked |
 | `xargs x` | `x` is reported. `xargs timeout 5 x` reports `xargs`, which the wrapper does not bound |
 | A launcher option the rule does not know | Reported |
-| `bash -c '…'`, `sh -c`, `zsh -c` | Commands in a literal script are checked. If none is reported, the shell is |
-| `bash -c "$SCRIPT"`, `bash script.sh`, `./script.sh` | Reported |
+| `bash -c '…'`, also `sh`, `zsh`, `dash`, `ksh`, after any options (`-euo pipefail`, `--noprofile --norc`) | Commands in a literal script are checked. If none is reported, the shell is |
+| `bash script.sh`, `./script.sh` | Reported. The file is not read, so `except: [[bash]]` passes `bash script.sh` |
+| `bash -c "$SCRIPT"`, `bash -s`, `bash <<'EOF'`, `curl … \| bash`, a shell option the rule does not know | Reported, even with `except: [[bash]]`: the commands are not read |
 | Builtins: `cd`, `export`, `set`, `test`, `[`, `echo`, `printf`, `read`, `exit`, `kill`, `command -v`, `exec >log` and the rest of Bash's list | Pass without an `except` entry |
 | A builtin's external form: `/bin/echo`, `env test`, `sudo kill`, `exec printf`, `xargs echo` | Checked like any command |
 | `eval`, `source`, `.`, `mapfile -C`, `compgen -C` | Reported: they run text the rule does not read |
@@ -220,9 +221,10 @@ first is not covered: `timeout 5 x "$(y)"` reports `y`.
 | A function call, defined at top level before the call (or, inside a function, before the script's first function call) | Pass. The body is checked |
 | A call before the definition, or of a function defined in a branch, subshell or background job, or removed by `unset` | Reported |
 | `$TOOL x`, `"$@"`, `${{ inputs.cmd }}`, `$DIR/build.sh` | Reported: the name is only known at run time |
-| `git status` with `except: [[git, status]]` | Pass. `git $VERB` is reported. So is `git -C dir status`; write `git --git-dir=dir status` |
+| `git status` with `except: [[git, status]]` | Pass. `git $VERB` is reported. So is `git -C dir status`; run that one under the wrapper |
 | Text that does not parse as Bash | An `unanalyzable` diagnostic. Commands that did parse are still checked |
 
+The first token of an `except` entry is a basename; a path is an options error.
 `except` names the command that runs, not a launcher that starts it: excepting
 `sudo`, `xargs` or `bash` still reports what they are given. An entry for any
 other command covers what that command starts, such as `find -exec`.

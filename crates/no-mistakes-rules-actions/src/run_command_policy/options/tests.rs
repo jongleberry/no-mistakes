@@ -60,6 +60,10 @@ fn rejects_invalid_option_configurations() {
             "options.requireWrapper.except[0] must be a non-empty list",
         ),
         (
+            "requireWrapper: { command: timeout, except: [[./scripts/setup.sh]] }",
+            "use the basename `setup.sh`",
+        ),
+        (
             "requireWrapper: { command: timeout, except: [[du], ['git status']] }",
             "options.requireWrapper.except[1][0]",
         ),

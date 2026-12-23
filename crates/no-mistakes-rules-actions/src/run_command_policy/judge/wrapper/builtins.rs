@@ -43,20 +43,17 @@ impl Run<'_, '_> {
         {
             return;
         }
-        let word = &self.words.words[action];
-        if self.words.dynamic[action] || self.script.depth >= MAX_NESTED_DEPTH {
+        let script = self.words.value(action);
+        let Some(script) = script.filter(|_| self.script.depth < MAX_NESTED_DEPTH) else {
             self.excusable(index, "its action cannot be read", hits);
             return;
-        }
+        };
         // The action runs later, so a function defined further down is there.
-        if self.script.functions.always_defines(word.text.trim()) {
-            return;
-        }
         scan_at(
-            &word.text,
+            script,
             self.script.wrapper,
-            self.script.functions.available_at(self.node),
-            word.line - 1,
+            self.script.functions.always(),
+            self.words.words[action].line - 1,
             self.script.depth + 1,
             hits,
         );

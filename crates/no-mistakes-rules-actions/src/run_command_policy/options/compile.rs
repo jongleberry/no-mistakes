@@ -42,6 +42,12 @@ fn compile_wrapper(entry: RequireWrapperOption) -> Result<CompiledWrapper> {
     let mut except = Vec::with_capacity(entry.except.len());
     for (index, command) in entry.except.into_iter().enumerate() {
         validate_command(&command, &format!("requireWrapper.except[{index}]"))?;
+        if let Some((_, name)) = command[0].rsplit_once('/') {
+            bail!(
+                "{RULE_ID}: options.requireWrapper.except[{index}][0] `{}` is a path; use the basename `{name}`",
+                command[0]
+            );
+        }
         except.push(CompiledPolicy {
             label: command.join(" "),
             command,

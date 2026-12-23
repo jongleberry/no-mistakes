@@ -138,7 +138,7 @@ impl Run<'_, '_> {
         };
         if let Some(launcher) = launches.then(|| launcher(&name)).flatten() {
             self.launched(index, &name, &launcher, in_shell, hits);
-        } else if matches!(name.as_str(), "bash" | "sh" | "zsh") {
+        } else if matches!(name.as_str(), "bash" | "sh" | "zsh" | "dash" | "ksh") {
             self.shell(index, &name, hits);
         } else if builtin {
             self.builtin(index, text, hits);

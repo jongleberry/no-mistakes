@@ -70,9 +70,10 @@ impl Functions {
         self.declared.contains(name)
     }
 
-    /// Whether the script always defines `name` at some point.
-    pub(super) fn always_defines(&self, name: &str) -> bool {
-        self.inherited.contains(name) || self.certain.iter().any(|(defined, _)| defined == name)
+    /// Every name the script always defines at some point.
+    pub(super) fn always(&self) -> BTreeSet<String> {
+        let certain = self.certain.iter().map(|(name, _)| name.clone());
+        self.inherited.iter().cloned().chain(certain).collect()
     }
 
     /// Every name Bash certainly has when `node` runs.

@@ -1,10 +1,9 @@
-//! Commands that run another command: launchers and shells.
+//! Commands that run the command named after their own options.
 
 use super::launchers::{Launcher, Step};
 use super::resolve::Run;
-use super::{scan_at, Hit, MAX_NESTED_DEPTH};
+use super::Hit;
 use crate::download_integrity::words::is_assignment;
-use std::collections::BTreeSet;
 
 impl Run<'_, '_> {
     pub(super) fn launched(
@@ -17,8 +16,15 @@ impl Run<'_, '_> {
     ) {
         let keyword = in_shell && self.words.text(index) == Some("time");
         let mut next = index + 1;
-        while let Some(text) = self.words.text(next) {
-            if launcher.assignments && is_assignment(text) {
+        while let Some(word) = self.words.text(next) {
+            // A word with an expansion keeps its quotes in its source text.
+            let text = if self.words.dynamic[next] {
+                word.trim_start_matches(['"', '\''])
+            } else {
+                word
+            };
+            // Bash's `time` keyword takes assignments before its command.
+            if (launcher.assignments || keyword) && is_assignment(text) {
                 next += 1;
                 continue;
             }
@@ -53,46 +59,5 @@ impl Run<'_, '_> {
             let reason = "it runs outside the wrapper even when the command it starts does not";
             self.external(index, Some(reason), hits);
         }
-    }
-
-    /// A shell is a program like any other, and a literal `-c` script can also
-    /// be read.
-    pub(super) fn shell(&self, index: usize, name: &str, hits: &mut Vec<Hit>) {
-        let before = hits.len();
-        let operand = self.script_operand(index + 1);
-        if let Some(operand) = operand {
-            let word = &self.words.words[operand];
-            if self.words.dynamic[operand] || self.script.depth >= MAX_NESTED_DEPTH {
-                let reason = format!("the script passed to `{name} -c` cannot be read");
-                self.script
-                    .report(&self.words.words[index], Some(reason), hits);
-                return;
-            }
-            // A new shell has none of this script's functions.
-            scan_at(
-                &word.text,
-                self.script.wrapper,
-                BTreeSet::new(),
-                word.line - 1,
-                self.script.depth + 1,
-                hits,
-            );
-        }
-        if hits.len() == before {
-            self.external(index, None, hits);
-        }
-    }
-
-    fn script_operand(&self, mut index: usize) -> Option<usize> {
-        while let Some(text) = self.words.text(index) {
-            let cluster = text
-                .strip_prefix('-')
-                .filter(|rest| !rest.starts_with('-'))?;
-            if cluster.contains('c') {
-                return (index + 1 < self.words.words.len()).then_some(index + 1);
-            }
-            index += 1 + usize::from(matches!(cluster, "o" | "O"));
-        }
-        None
     }
 }

@@ -20,10 +20,14 @@ mod heredoc;
 mod launchers;
 mod parse;
 mod resolve;
+mod shells;
 mod starts;
+#[cfg(test)]
+mod tests;
 mod words;
 
-/// One script: the step's own, or the literal operand of a `bash -c`.
+/// One text to check: the step's own, or one it runs: a literal `bash -c`
+/// script, a `trap` action or a here-document substitution.
 struct Script<'a> {
     wrapper: &'a CompiledWrapper,
     functions: Functions,

@@ -189,3 +189,20 @@ jobs:
         run: |
           serve() { timeout 60 ./serve.sh; } &
           serve
+      - name: shell-options
+        run: |
+          bash -euo pipefail -c 'curl -f x'
+          bash --noprofile --norc -c 'make x'
+      - name: escaped-quotes
+        run: |
+          trap "echo \"cleaning up\"; rm -f lock" EXIT
+          bash -c "echo \"go\"; make x"
+      - name: quoted-launcher-words
+        run: |
+          sudo env "PATH=$PATH" make build
+      - name: compound-trap
+        run: |
+          trap 'teardown; exit 1' EXIT
+      - name: time-assignment
+        run: |
+          time CI=1 make build

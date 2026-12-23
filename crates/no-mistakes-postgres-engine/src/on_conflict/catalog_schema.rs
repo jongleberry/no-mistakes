@@ -21,6 +21,8 @@ pub(super) enum TargetSchema {
         generated_columns: Vec<ResolvedGeneratedColumn>,
         non_generated_columns: Vec<(String, bool)>,
         columns_complete: bool,
+        /// Names the migration statement that made the generated columns unknown.
+        columns_gap: String,
         missing_partition_ancestor: Option<String>,
     },
 }
@@ -74,29 +76,7 @@ pub(super) fn resolve_target(
         .proven_relation(&effective)
         .filter(|_| shadowed.is_none())
     {
-        let generated_columns = table
-            .columns
-            .iter()
-            .filter(|column| column.generated.is_some())
-            .map(|column| ResolvedGeneratedColumn {
-                name: column.name.clone(),
-                exact_case: true,
-                sources: parse_generated_sources(column.generated_expression.as_deref()),
-            })
-            .collect();
-        let non_generated_columns = table
-            .columns
-            .iter()
-            .filter(|column| column.generated.is_none())
-            .map(|column| (column.name.clone(), true))
-            .collect();
-        return TargetSchema::Resolved {
-            generated_columns,
-            non_generated_columns,
-            // Replay leaves the column list empty when it cannot prove it.
-            columns_complete: !table.columns.is_empty(),
-            missing_partition_ancestor: missing_ancestor(catalog, &table.name),
-        };
+        return super::catalog_table::resolve(catalog, table);
     }
     if shadowed.is_none() && is_catalog_view(catalog, &effective) {
         return TargetSchema::MissingTable(display.to_string());
@@ -135,7 +115,7 @@ pub(super) fn strip_database_prefix(raw: &str, catalog: &SchemaCatalog) -> Optio
     Some(raw.to_string())
 }
 
-fn missing_ancestor(catalog: &SchemaCatalog, start: &str) -> Option<String> {
+pub(super) fn missing_ancestor(catalog: &SchemaCatalog, start: &str) -> Option<String> {
     let mut visited = BTreeSet::new();
     visited.insert(start.to_string());
     let mut current = catalog.proven_relation(start)?;

@@ -109,6 +109,20 @@ path whose final path segment is a literal matching no configured policy
 silently without emitting an advisory; any command substitutions inside its
 arguments are still inspected.
 
+Commands are found where the shell runs them:
+
+- The first command of a function body written on the definition's line
+  (`name() { x; }`, `name () (x)`, `function name { x; }`) is checked like a
+  body on its own lines, whether or not the function is called. The header runs
+  nothing, so `tar() { :; }` is not a `tar` command.
+- `$(…)` and backticks in an unquoted here-document are checked. A quoted
+  delimiter (`<<'EOF'`, `<<\EOF`) and `\$(` are literal. A substitution there
+  that never closes is recorded as a diagnostic.
+- The script of `bash -c`, `sh -c` or `zsh -c` is the first word after the
+  shell's options, as in `bash -c -e '…'`, `bash -c -- '…'` and
+  `bash -euo pipefail -c '…'`. The shell is then checked by its script, so a
+  `[bash]` entry does not read these options.
+
 ## Options and defaults
 
 `options.commands` defaults to `[]` and `options.requireWrapper` is unset, so
@@ -253,7 +267,7 @@ options. `valueFlags`, `unlessAnyArgs` and `requireEnv` work as they do without
 a wrapper.
 
 Under the wrapper the rule also reads what it does not read without one: `trap`
-actions, and `-c` scripts of `dash`, `ksh` or a shell given `-o` options first.
+actions, and `-c` scripts of `dash` and `ksh`.
 
 Where the command cannot be found or read, the rule emits an `unanalyzable`
 diagnostic:

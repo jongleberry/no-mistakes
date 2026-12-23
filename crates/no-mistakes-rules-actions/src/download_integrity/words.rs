@@ -10,6 +10,9 @@ pub struct Word {
     /// The first simple reference outside quotes, as (byte offset, byte length).
     pub bare_expansion: Option<(usize, usize)>,
     pub parameter_expansions: Vec<(usize, usize)>,
+    /// Part of a function definition's header, `name()` or `function name`:
+    /// it declares a name and runs nothing.
+    pub header: bool,
 }
 
 pub struct Command {
@@ -42,6 +45,9 @@ pub struct Parse {
     pub heredoc_ranges: Vec<Range<usize>>,
     pub heredoc_bodies: Vec<HeredocBody>,
     pub arithmetic_ranges: Vec<Range<usize>>,
+    /// Line of a substitution in an unquoted here-document that never closes,
+    /// so its commands are not in `substitutions`.
+    pub unread_heredoc_substitution: Option<usize>,
 }
 
 pub fn parse(script: &str) -> Parse {

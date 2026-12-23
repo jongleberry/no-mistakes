@@ -1,0 +1,14 @@
+name: clean
+on: [pull_request, merge_group]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - name: no-function
+        run: |
+          echo ready
+          if [ "$GITHUB_EVENT_NAME" != "merge_group" ]; then
+            git diff "$BASE_SHA" HEAD
+          fi

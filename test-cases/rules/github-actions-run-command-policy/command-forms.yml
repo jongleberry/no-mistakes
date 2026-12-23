@@ -1,0 +1,106 @@
+# Each script with the findings of `options`, one `<entry>: <forbidden argument>`
+# per finding. Every row also runs with `requireWrapper`, which must report the
+# same ones: a command gives one finding however it is reached.
+options: |
+  commands:
+  - { command: [tar], forbidArgPatterns: [{ pattern: '^boom' }] }
+  - { command: [bash], forbidArgPatterns: [{ pattern: '^--norc$' }] }
+  - { command: [gzip], requireArgs: [--keep] }
+forms:
+  # Function headers: the body's first command is read.
+  - { script: "one() { tar boom; }", found: ["tar: boom"] }
+  - { script: "one () { tar boom; }", found: ["tar: boom"] }
+  - { script: "one ( ) { tar boom; }", found: ["tar: boom"] }
+  - { script: "function one { tar boom; }", found: ["tar: boom"] }
+  - { script: "function one() { tar boom; }", found: ["tar: boom"] }
+  - { script: "function one () { tar boom; }", found: ["tar: boom"] }
+  - { script: "one() (tar boom)", found: ["tar: boom"] }
+  - { script: "one()(tar boom)", found: ["tar: boom"] }
+  - { script: "one ()(tar boom)", found: ["tar: boom"] }
+  - { script: "one( )(tar boom)", found: ["tar: boom"] }
+  - { script: "function one (tar boom)", found: ["tar: boom"] }
+  - { script: "function one()(tar boom)", found: ["tar: boom"] }
+  - { script: "one(){ tar boom; }", found: ["tar: boom"] }
+  - { script: "my-tool.v2:run() { tar boom; }", found: ["tar: boom"] }
+  - { script: "one() { tar boom; }; one", found: ["tar: boom"] }
+  - { script: "true && one() { tar boom; }", found: ["tar: boom"] }
+  - { script: "(one() { tar boom; })", found: ["tar: boom"] }
+  - { script: "{ one() { tar boom; }; }", found: ["tar: boom"] }
+  - { script: "if true; then one() { tar boom; }; fi", found: ["tar: boom"] }
+  - { script: "one() { two() { tar boom; }; }", found: ["tar: boom"] }
+  - { script: "one() if true; then tar boom; fi", found: ["tar: boom"] }
+  - { script: "one() { FOO=1 tar boom; }", found: ["tar: boom"] }
+  - { script: "one() { sudo tar boom; }", found: ["tar: boom"] }
+  - { script: "one() {\n  tar boom\n}", found: ["tar: boom"] }
+  - { script: "one()\n{ tar boom; }", found: ["tar: boom"] }
+  - { script: "bash -c 'one() { tar boom; }; one'", found: ["tar: boom"] }
+  - { script: "one() { echo hi; tar boom; }", found: ["tar: boom"] }
+  - { script: "one() { tar ok; }", found: [] }
+  - { script: "function one { tar ok; }", found: [] }
+  - { script: "one() (tar ok)", found: [] }
+  # The `)` of a `(` body is not part of its last argument.
+  - { script: "one() (gzip --keep)", found: [] }
+  - { script: "one() ( gzip --keep )", found: [] }
+  - { script: "function one (gzip --keep)", found: [] }
+  - { script: "one()\n(gzip --keep)", found: [] }
+  - { script: "one() (cd x; gzip --keep)", found: [] }
+  - { script: "one() (x=(a b); gzip --keep)", found: [] }
+  - { script: "one() (gzip --keep) && gzip -d", found: ["gzip: missing"] }
+  - { script: "one() (gzip -d)", found: ["gzip: missing"] }
+  # A header declares a name and runs nothing.
+  - { script: "tar() { :; }", found: [] }
+  - { script: "tar () { echo boom; }", found: [] }
+  - { script: "function tar { :; }", found: [] }
+  - { script: "function tar() { :; }", found: [] }
+  - { script: "tar ()\n{ :; }", found: [] }
+  - { script: "tar() { :; }; tar boom", found: ["tar: boom"] }
+  # Lookalikes that are not headers.
+  - { script: "echo 'tar()' boom", found: [] }
+  - { script: "tar boom '()'", found: ["tar: boom"] }
+  - { script: "tar boom \"()\"", found: ["tar: boom"] }
+  - { script: "boom=() tar boom", found: ["tar: boom"] }
+  - { script: "tar boom \\( x \\)", found: ["tar: boom"] }
+  # Here-documents: an unquoted one runs its substitutions.
+  - { script: "cat <<EOF\n$(tar boom)\nEOF", found: ["tar: boom"] }
+  - { script: "cat <<EOF\n`tar boom`\nEOF", found: ["tar: boom"] }
+  - { script: "cat <<-EOF\n\t$(tar boom)\n\tEOF", found: ["tar: boom"] }
+  - { script: "cat <<EOF\n  '$(tar boom)' \"$(tar boom2)\"\nEOF", found: ["tar: boom", "tar: boom2"] }
+  - { script: "cat <<EOF\n$(\n  tar boom\n)\nEOF", found: ["tar: boom"] }
+  - { script: "cat <<EOF\n$(echo $(tar boom))\nEOF", found: ["tar: boom"] }
+  - { script: "cat <<EOF\n$(( $(tar boom) + 1 ))\nEOF", found: ["tar: boom"] }
+  - { script: "cat <<EOF\n${V:-$(tar boom)}\nEOF", found: ["tar: boom"] }
+  - { script: "cat <<EOF\n\\\\$(tar boom)\nEOF", found: ["tar: boom"] }
+  - { script: "cat <<A <<B\n$(tar boom)\nA\n$(tar boom2)\nB", found: ["tar: boom", "tar: boom2"] }
+  - { script: "bash -c 'cat <<EOF\n$(tar boom)\nEOF\n'", found: ["tar: boom"] }
+  - { script: "one() { cat <<EOF\n$(tar boom)\nEOF\n}", found: ["tar: boom"] }
+  - { script: "x=$(cat <<EOF\n$(tar boom)\nEOF\n)", found: ["tar: boom"] }
+  - { script: "cat <<'EOF'\n$(tar boom)\nEOF", found: [] }
+  - { script: "cat <<\"EOF\"\n$(tar boom)\nEOF", found: [] }
+  - { script: "cat <<\\EOF\n$(tar boom)\nEOF", found: [] }
+  - { script: "cat <<EOF\n\\$(tar boom) \\`tar boom\\`\nEOF", found: [] }
+  - { script: "cat <<EOF\ntar boom $TAR ${{ github.sha }}\nEOF", found: [] }
+  - { script: "cat <<EOF\n$(tar ok)\nEOF", found: [] }
+  - { script: "cat <<EOF\n$(tar boom\nEOF", found: ["unanalyzable"] }
+  - { script: "cat <<EOF\n`tar boom\nEOF", found: ["unanalyzable"] }
+  # `-c` takes the first word after the shell's options.
+  - { script: "bash -c -e 'tar boom'", found: ["tar: boom"] }
+  - { script: "bash -c -- 'tar boom'", found: ["tar: boom"] }
+  - { script: "bash -c - 'tar boom'", found: ["tar: boom"] }
+  - { script: "bash -euo pipefail -c 'tar boom'", found: ["tar: boom"] }
+  - { script: "bash -o errexit -o pipefail -c 'tar boom'", found: ["tar: boom"] }
+  - { script: "bash -c -o pipefail 'tar boom'", found: ["tar: boom"] }
+  - { script: "bash -ec 'tar boom'", found: ["tar: boom"] }
+  - { script: "bash -ce 'tar boom'", found: ["tar: boom"] }
+  - { script: "bash -c +e 'tar boom'", found: ["tar: boom"] }
+  - { script: "bash --noprofile --norc -c 'tar boom'", found: ["tar: boom"] }
+  - { script: "bash --rcfile rc -c 'tar boom'", found: ["tar: boom"] }
+  - { script: "sh -c -e 'tar boom'", found: ["tar: boom"] }
+  - { script: "zsh -o errexit -c 'tar boom'", found: ["tar: boom"] }
+  - { script: "zsh -onounset -c 'tar boom'", found: ["tar: boom"] }
+  - { script: "bash -c -e 'tar ok'", found: [] }
+  - { script: "bash -c -e \"$SCRIPT\"", found: ["unanalyzable"] }
+  - { script: "bash -euo pipefail script.sh boom", found: [] }
+  - { script: "bash -e -- -c 'tar boom'", found: [] }
+  - { script: "bash --norc script.sh", found: ["bash: --norc"] }
+  # A shell judged by its script is not judged by its options, as with `-c` alone.
+  - { script: "bash --norc -c 'tar ok'", found: [] }

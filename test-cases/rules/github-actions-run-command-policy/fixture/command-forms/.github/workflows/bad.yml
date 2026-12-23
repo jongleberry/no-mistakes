@@ -1,0 +1,40 @@
+name: bad
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: parentheses
+        run: |
+          run_it() { tar -xf a.tar; }
+      - name: spaced-parentheses
+        run: |
+          run_it () { tar -xf a.tar; }
+      - name: keyword
+        run: |
+          function run_it { tar -xf a.tar; }
+      - name: keyword-parentheses
+        run: |
+          function run_it() { tar -xf a.tar; }
+      - name: subshell-body
+        run: |
+          run_it() (tar -xf a.tar)
+      - name: here-document
+        run: |
+          cat <<EOF
+          $(tar -xf a.tar)
+          EOF
+      - name: here-document-tabs
+        run: |
+          cat <<-EOF
+          	$(tar -xf a.tar)
+          	EOF
+      - name: shell-options
+        run: |
+          bash -c -e 'tar -xf a.tar'
+      - name: shell-end-of-options
+        run: |
+          bash -c -- 'tar -xf a.tar'
+      - name: shell-long-options
+        run: |
+          bash -euo pipefail -c 'tar -xf a.tar'

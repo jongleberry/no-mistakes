@@ -45,24 +45,43 @@ pub(super) fn script_operand<'a>(name: &str, words: &'a [Word], at: usize) -> Op
     if !matches!(name, "bash" | "sh" | "zsh") {
         return None;
     }
-    shell_c_operand(words, at + 1)
+    shell_c_operand(name, words, at + 1)
 }
 
-fn shell_c_operand(words: &[Word], mut index: usize) -> Option<&Word> {
+/// The shell runs the first word after its options, when one of them holds `c`.
+fn shell_c_operand<'a>(name: &str, words: &'a [Word], mut index: usize) -> Option<&'a Word> {
+    let mut command = false;
     while let Some(word) = words.get(index) {
         let text = word.text.as_str();
-        if text == "-c" || text == "--command" {
-            return words.get(index + 1);
-        }
-        if let Some(cluster) = text.strip_prefix('-').filter(|body| !body.starts_with('-')) {
-            if let Some((_, after)) = cluster.split_once('c') {
-                return after.is_empty().then(|| words.get(index + 1)).flatten();
+        match text {
+            "-" | "--" => return command.then(|| words.get(index + 1)).flatten(),
+            "--command" => command = true,
+            "--rcfile" | "--init-file" => index += 1,
+            _ if text.starts_with("--") => {}
+            _ if text.len() > 1 && text.starts_with(['-', '+']) => {
+                command |= text.starts_with('-') && flags(name, text).contains('c');
+                index += option_names(name, text);
             }
+            _ => return command.then_some(word),
         }
-        if !text.starts_with('-') {
-            return None;
-        }
-        index += 1 + usize::from(matches!(text, "-o" | "-O" | "--rcfile"));
+        index += 1;
     }
     None
+}
+
+/// The flag letters of a cluster. zsh reads the rest of one after `o` as the
+/// option name.
+fn flags<'a>(name: &str, cluster: &'a str) -> &'a str {
+    match cluster.find('o').filter(|_| name == "zsh") {
+        Some(at) => &cluster[..at],
+        None => cluster,
+    }
+}
+
+/// How many of the next words name options for this cluster.
+fn option_names(name: &str, cluster: &str) -> usize {
+    if name == "zsh" {
+        return usize::from(cluster.ends_with('o'));
+    }
+    cluster.matches(['o', 'O']).count()
 }

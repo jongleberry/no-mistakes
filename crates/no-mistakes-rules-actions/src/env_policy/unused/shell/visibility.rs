@@ -87,7 +87,8 @@ fn bare_env(words: &[Word]) -> bool {
             .text
             .trim_start_matches(['(', '{'])
             .trim_end_matches([')', '}']);
-        if text.is_empty() || words::is_assignment(&words[index].text) || LEADING.contains(&text) {
+        let assignment = words::is_assignment(&words[index].text);
+        if words[index].header || text.is_empty() || assignment || LEADING.contains(&text) {
             index += 1;
             continue;
         }

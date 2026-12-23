@@ -3,6 +3,8 @@ use crate::command_lex::heredoc::Document;
 
 mod arithmetic;
 mod comment;
+mod header;
+mod heredoc;
 mod redirection;
 mod word;
 
@@ -24,7 +26,8 @@ struct Scan<'a> {
     quoting: Option<char>,
     current: Command,
     commands: Vec<Command>,
-    pending: Vec<(Document, bool)>,
+    /// Open here-documents: `(opener, quoted, operator offset)`.
+    pending: Vec<(Document, bool, usize)>,
     heredoc_ranges: Vec<Range<usize>>,
     heredoc_bodies: Vec<HeredocBody>,
     arithmetic_ranges: Vec<Range<usize>>,
@@ -36,6 +39,11 @@ struct Scan<'a> {
     backtick_start: Option<(usize, usize)>,
     unterminated_substitution: bool,
     substitutions: Vec<(usize, usize, String)>,
+    unread_heredoc_substitution: Option<usize>,
+    /// A header was read and its body has not started.
+    header_open: bool,
+    /// Open parentheses of a `name() (...)` body.
+    body_depth: usize,
 }
 
 pub(super) fn run(
@@ -81,6 +89,9 @@ pub(super) fn run(
         backtick_start: None,
         unterminated_substitution: false,
         substitutions: Vec::new(),
+        unread_heredoc_substitution: None,
+        header_open: false,
+        body_depth: 0,
     };
     while scan.index < scan.chars.len() && !scan.step() {}
     scan.flush_word();
@@ -95,6 +106,7 @@ pub(super) fn run(
         heredoc_ranges: scan.heredoc_ranges,
         heredoc_bodies: scan.heredoc_bodies,
         arithmetic_ranges: scan.arithmetic_ranges,
+        unread_heredoc_substitution: scan.unread_heredoc_substitution,
     }
 }
 
@@ -114,11 +126,14 @@ impl Scan<'_> {
         if self.separator(ch) {
             return self.stop;
         }
-        if self.whitespace(ch) {
+        if self.whitespace(ch) || self.body_paren(ch) {
             return false;
         }
         push_char(&mut self.word, &mut self.word_line, self.line, ch);
         self.index += 1;
+        if ch == ')' {
+            self.end_header();
+        }
         false
     }
 

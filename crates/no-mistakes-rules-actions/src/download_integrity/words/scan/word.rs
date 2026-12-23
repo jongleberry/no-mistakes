@@ -158,7 +158,11 @@ impl Scan<'_> {
                 quoted_expansion,
                 bare_expansion,
                 parameter_expansions,
+                header: false,
             });
+            if !quoted {
+                self.mark_header();
+            }
         }
     }
     pub(super) fn discard_word(&mut self) {

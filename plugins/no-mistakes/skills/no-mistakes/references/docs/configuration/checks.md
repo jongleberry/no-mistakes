@@ -93,8 +93,9 @@ Turbo globs are read with `wax`, the parser Turbo uses, relative to
   `$TURBO_DEFAULT$`.
 - With `packageConfig`, a task without `inputs` inherits the root task's, and
   `"extends": false` inherits nothing. If the file `extends` anything besides
-  `//` and the task neither sets its own `inputs` nor `"extends": false`, every
-  file is selected: other packages' `turbo.json` files are not read.
+  `//`, or `extends` is not a list, every file is selected unless the task has
+  `"extends": false` or its own `inputs` without `$TURBO_EXTENDS$`: other
+  packages' `turbo.json` files are not read.
 - `{1..3}` is the text `1..3`, and `$`, `<...>` and `(?i)` are wildcards or
   flags, as in Turbo. These do not warn.
 - Turbo rejects, and these warn: `!(...)`, `*(...)`, `@(...)`, `+(...)`,
@@ -133,10 +134,40 @@ What happens to an entry that cannot be read exactly. Each case warns
 To fix a warning, rewrite the entry with `*`, `**`, `{a,b}` or `[ab]` under the
 tool's tokens.
 
-One case is not widened. Nx inputs from dependency projects (`^default`,
-`{ "input": ..., "projects": ... }`, `"dependencies": true`) are dropped with a
-warning, so a change there does not select the check. Add those paths to the
-command's `include`.
+#### Nx inputs from other projects
+
+`^name`, `^{projectRoot}/…`, `^{workspaceRoot}/…`, `{ "fileset" | "input": …,
+"dependencies": true }` and `{ "input": …, "projects": … }` are followed. A
+target with no `inputs` also hashes `^default`, as in Nx.
+
+- `^` and `"dependencies": true` read every direct and transitive dependency of
+  the referenced project, never the project itself.
+- Dependencies come from `package.json` dependencies of every kind that name a
+  workspace package (by any version, or by `workspace:`, `file:` or `link:`) and
+  from `implicitDependencies`, including `*`, globs and `!name`. A plain `ui`
+  there also names `@scope/ui`.
+- Projects are each `project.json`, and each `package.json` beside one, in a
+  package-manager workspace, or (at the root) with an `nx` key. With a
+  `lerna.json`, every `package.json` counts.
+- A named input is read in the project it applies to: that project's
+  `namedInputs` over `nx.json`'s. The referencing project's do not apply.
+- `projects` takes a name or a list: names, globs, `*`, `tag:`, `directory:`,
+  `name:` and `!` exclusions, applied in order, plus the older `"self"` and
+  `"dependencies"`. With `"dependencies": true` their dependencies are read.
+- Set `project` (or `projectRoot`) on the task input: without it `^` has no
+  project to start from and every file is selected.
+
+Nx also infers dependencies from source imports, which are not followed. Where
+`nx.json` or the root `package.json` turns that analysis on, a warning says the
+selection can be incomplete: declare those dependencies in
+`implicitDependencies` or `package.json`, or add their paths to the command's
+`include`.
+
+Every file is selected, with a warning, when a dependency, a project pattern or
+a named input cannot be resolved, a project's configuration cannot be read, or
+Nx would reject the entry (such as `^` inside a named input). An exclusion that
+cannot be read is ignored, which keeps the project in. A `projects` list that
+picks no project selects nothing and warns, as Nx hashes nothing for it.
 
 #### What is read
 
@@ -147,7 +178,7 @@ Nx resolves `namedInputs` (merged from `nx.json` and `project.json`),
 `{workspaceRoot}`, `{projectRoot}`, `{ "fileset": "..." }`, `{ "input": "..." }`,
 `{ "json": "..." }`, and `!` exclusions).
 Missing or malformed config files, missing tasks/targets, cyclic `namedInputs`,
-and unsupported entries (such as `^` cross-project inputs, or `env`/`runtime`
+and unsupported entries (such as `env`/`runtime`
 input objects, which name no file) emit `task-input-unanalyzable` warnings
 instead of being skipped silently.
 Use `entrypoints` for custom verification shards or non-test runner scripts that

@@ -157,7 +157,8 @@ fn readable_prefix(pattern: &str) -> String {
         .join("/")
 }
 
-/// Joins a directory and a pattern, resolving `.` and `..` as both tools' path cleaning does.
+/// Joins a directory and a pattern, resolving `.` and `..` as Turbo's path cleaning does. Nx
+/// matches them as text, so its filesets handle them before this.
 fn join(base: &str, pattern: &str) -> String {
     let joined = if base.is_empty() {
         pattern.to_string()

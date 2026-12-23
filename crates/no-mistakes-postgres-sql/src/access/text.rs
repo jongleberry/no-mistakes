@@ -39,14 +39,21 @@ fn skip_parens(tokens: &[TokenWithSpan], mut at: usize) -> usize {
     at
 }
 
+/// How many `WITH` levels are read; deeper text is unknown, not a stack overflow.
+const MAX_DEPTH: usize = 64;
+
 pub(super) fn statement(tokens: &[TokenWithSpan]) -> SqlAccess {
+    nested(tokens, 0)
+}
+
+fn nested(tokens: &[TokenWithSpan], depth: usize) -> SqlAccess {
     let tokens = &tokens[skip_parens(tokens, 0)..];
     match keyword(tokens, 0) {
         Keyword::SELECT | Keyword::TABLE | Keyword::VALUES if selects_into(tokens) => {
             SqlAccess::Write
         }
         Keyword::SELECT | Keyword::TABLE | Keyword::VALUES => SqlAccess::Read,
-        Keyword::WITH => with(tokens),
+        Keyword::WITH => with(tokens, depth),
         Keyword::ALTER
         | Keyword::COMMENT
         | Keyword::CREATE
@@ -75,12 +82,15 @@ fn selects_into(tokens: &[TokenWithSpan]) -> bool {
     })
 }
 
-fn with(tokens: &[TokenWithSpan]) -> SqlAccess {
+fn with(tokens: &[TokenWithSpan], depth: usize) -> SqlAccess {
     if (0..tokens.len()).any(|at| has_writing_body(tokens, at)) {
         return SqlAccess::Write;
     }
-    let (main, list) = cte_list(tokens);
-    SqlAccess::all([list, statement(&tokens[main..])])
+    if depth == MAX_DEPTH {
+        return SqlAccess::Unknown;
+    }
+    let (main, list) = cte_list(tokens, depth);
+    SqlAccess::all([list, nested(&tokens[main..], depth + 1)])
 }
 
 /// `AS [NOT] [MATERIALIZED] (` opening a data-modifying statement.
@@ -119,7 +129,7 @@ fn after_group(tokens: &[TokenWithSpan], open: usize) -> Option<usize> {
 /// Where the statement after a CTE list starts, and what the list does. Each
 /// body is classified by how it starts, so a value further in decides nothing.
 /// A broken list is unknown, and stops at the word that should have been `AS`.
-fn cte_list(tokens: &[TokenWithSpan]) -> (usize, SqlAccess) {
+fn cte_list(tokens: &[TokenWithSpan], depth: usize) -> (usize, SqlAccess) {
     let mut parts = Vec::new();
     let mut at = 1 + usize::from(keyword(tokens, 1) == Keyword::RECURSIVE);
     loop {
@@ -139,7 +149,7 @@ fn cte_list(tokens: &[TokenWithSpan]) -> (usize, SqlAccess) {
             parts.push(SqlAccess::Unknown);
             return (at.min(tokens.len()), SqlAccess::all(parts));
         };
-        parts.push(statement(&tokens[open + 1..end - 1]));
+        parts.push(nested(&tokens[open + 1..end - 1], depth + 1));
         if !is(tokens, end, &Token::Comma) {
             return (end, SqlAccess::all(parts));
         }

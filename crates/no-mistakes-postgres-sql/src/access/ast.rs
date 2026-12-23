@@ -47,37 +47,78 @@ pub(super) fn statement(statement: &Statement) -> SqlAccess {
                 _ => rows.unresolved(),
             }
         }
-        Statement::AlterIndex { .. }
+        // Every schema and privilege statement. `ALTER SESSION` only sets the session.
+        Statement::AlterCollation { .. }
+        | Statement::AlterConnector { .. }
+        | Statement::AlterDefaultPrivileges { .. }
+        | Statement::AlterFunction { .. }
+        | Statement::AlterIndex { .. }
+        | Statement::AlterOperator { .. }
+        | Statement::AlterOperatorClass { .. }
+        | Statement::AlterOperatorFamily { .. }
         | Statement::AlterPolicy { .. }
         | Statement::AlterRole { .. }
-        | Statement::AlterSchema(_)
-        | Statement::AlterTable(_)
-        | Statement::AlterType(_)
+        | Statement::AlterSchema { .. }
+        | Statement::AlterTable { .. }
+        | Statement::AlterTextSearch { .. }
+        | Statement::AlterTrigger { .. }
+        | Statement::AlterType { .. }
+        | Statement::AlterUser { .. }
         | Statement::AlterView { .. }
         | Statement::Comment { .. }
-        | Statement::CreateDomain(_)
-        | Statement::CreateExtension(_)
-        | Statement::CreateFunction(_)
-        | Statement::CreateIndex(_)
-        | Statement::CreatePolicy(_)
+        | Statement::CreateAggregate { .. }
+        | Statement::CreateCollation { .. }
+        | Statement::CreateConnector { .. }
+        | Statement::CreateDatabase { .. }
+        | Statement::CreateDomain { .. }
+        | Statement::CreateExtension { .. }
+        | Statement::CreateFileFormat { .. }
+        | Statement::CreateForeignDataWrapper { .. }
+        | Statement::CreateForeignTable { .. }
+        | Statement::CreateFunction { .. }
+        | Statement::CreateIndex { .. }
+        | Statement::CreateMacro { .. }
+        | Statement::CreateOperator { .. }
+        | Statement::CreateOperatorClass { .. }
+        | Statement::CreateOperatorFamily { .. }
+        | Statement::CreatePolicy { .. }
         | Statement::CreateProcedure { .. }
-        | Statement::CreateRole(_)
+        | Statement::CreateRole { .. }
+        | Statement::CreateRule { .. }
         | Statement::CreateSchema { .. }
+        | Statement::CreateSecret { .. }
         | Statement::CreateSequence { .. }
-        | Statement::CreateTable(_)
-        | Statement::CreateTrigger(_)
+        | Statement::CreateServer { .. }
+        | Statement::CreateStage { .. }
+        | Statement::CreateTable { .. }
+        | Statement::CreateTextSearch { .. }
+        | Statement::CreateTrigger { .. }
         | Statement::CreateType { .. }
-        | Statement::CreateView(_)
+        | Statement::CreateUser { .. }
+        | Statement::CreateUserMapping { .. }
+        | Statement::CreateView { .. }
+        | Statement::CreateVirtualTable { .. }
+        | Statement::CreateWarehouse { .. }
+        | Statement::Deny { .. }
         | Statement::Drop { .. }
-        | Statement::DropDomain(_)
-        | Statement::DropExtension(_)
-        | Statement::DropFunction(_)
-        | Statement::DropPolicy(_)
+        | Statement::DropConnector { .. }
+        | Statement::DropDomain { .. }
+        | Statement::DropExtension { .. }
+        | Statement::DropFunction { .. }
+        | Statement::DropOperator { .. }
+        | Statement::DropOperatorClass { .. }
+        | Statement::DropOperatorFamily { .. }
+        | Statement::DropPolicy { .. }
         | Statement::DropProcedure { .. }
-        | Statement::DropTrigger(_)
-        | Statement::Grant(_)
-        | Statement::Revoke(_)
-        | Statement::Truncate(_) => SqlAccess::Write,
+        | Statement::DropRule { .. }
+        | Statement::DropSecret { .. }
+        | Statement::DropTrigger { .. }
+        | Statement::Grant { .. }
+        | Statement::GrantRole { .. }
+        | Statement::RenameTable { .. }
+        | Statement::Revoke { .. }
+        | Statement::RevokeRole { .. }
+        | Statement::Truncate { .. } => SqlAccess::Write,
         _ => SqlAccess::Unknown,
     }
 }

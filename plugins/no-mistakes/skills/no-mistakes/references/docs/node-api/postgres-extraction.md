@@ -115,7 +115,7 @@ and column names decide nothing.
 | `EXPLAIN ANALYZE` | the explained statement's |
 | `COPY … TO STDOUT` | `read`, or `write` when the copied query writes |
 | `COPY … FROM` | `write` |
-| `COPY … TO` a file or `PROGRAM` | `unknown` |
+| `COPY … TO` a file or `PROGRAM` | `unknown`, or `write` when the copied query writes |
 | `CALL`, `DO`, `SET`, `SHOW`, `LOCK`, transaction control, and anything else | `unknown` |
 | `WITH` with an unresolved CTE list or whole body, and no visible write | `unknown` |
 | An unresolved leading keyword, `sqlText: null`, or no statement | `unknown` |

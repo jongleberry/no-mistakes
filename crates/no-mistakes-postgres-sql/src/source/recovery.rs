@@ -14,8 +14,9 @@ pub(super) fn recover(parser: &mut Parser<'_>, markers: &[sqlparser::tokenizer::
     }
 }
 
-/// Recover from a parse error. After an empty select list the error can consume
-/// the statement's own `;`; skipping on would then drop the next statement.
+/// Recover from a parse error. An empty select list or a `partition` alias lets
+/// the parser read far enough to consume the statement's own `;` before it
+/// fails; skipping on would then drop the next statement.
 pub(super) fn recover_failed(
     parser: &mut Parser<'_>,
     start: usize,
@@ -26,7 +27,9 @@ pub(super) fn recover_failed(
         .filter(|token| !matches!(token.token, Token::Whitespace(_)))
         .collect();
     let ended = failed.last().is_some_and(|last| is_boundary(last, markers));
-    if !(ended && failed.windows(2).any(is_empty_select)) {
+    let reads_further =
+        |at| is_empty_select(&failed[at..]) || keyword(&failed, at) == Keyword::PARTITION;
+    if !(ended && (0..failed.len()).any(reads_further)) {
         recover(parser, markers);
     }
 }
@@ -35,11 +38,57 @@ fn is_boundary(token: &TokenWithSpan, markers: &[sqlparser::tokenizer::Location]
     token.token == Token::SemiColon && markers.binary_search(&token.span.start).is_err()
 }
 
-fn is_empty_select(pair: &[TokenWithSpan]) -> bool {
+/// The keyword of an unquoted word; `NoKeyword` for anything else.
+fn keyword(tokens: &[TokenWithSpan], at: usize) -> Keyword {
+    match tokens.get(at).map(|token| &token.token) {
+        Some(Token::Word(word)) if word.quote_style.is_none() => word.keyword,
+        _ => Keyword::NoKeyword,
+    }
+}
+
+/// Whether `tokens` starts a `SELECT` whose list is empty, as the parser reads it.
+fn is_empty_select(tokens: &[TokenWithSpan]) -> bool {
+    if keyword(tokens, 0) != Keyword::SELECT {
+        return false;
+    }
+    let mut at = 1 + usize::from(matches!(
+        keyword(tokens, 1),
+        Keyword::ALL | Keyword::DISTINCT
+    ));
+    if keyword(tokens, 1) == Keyword::DISTINCT && keyword(tokens, 2) == Keyword::ON {
+        // `DISTINCT ON (...)`: the list starts after the matching `)`.
+        let mut depth = 0usize;
+        for (index, token) in tokens.iter().enumerate().skip(at + 1) {
+            match token.token {
+                Token::LParen => depth += 1,
+                Token::RParen => depth = depth.saturating_sub(1),
+                _ => {}
+            }
+            if depth == 0 {
+                at = index + 1;
+                break;
+            }
+        }
+    }
     matches!(
-        (&pair[0].token, &pair[1].token),
-        (Token::Word(select), Token::Word(clause))
-            if select.keyword == Keyword::SELECT && clause.keyword == Keyword::FROM
+        tokens.get(at).map(|token| &token.token),
+        Some(Token::SemiColon | Token::RParen)
+    ) || matches!(
+        keyword(tokens, at),
+        Keyword::INTO
+            | Keyword::FROM
+            | Keyword::WHERE
+            | Keyword::GROUP
+            | Keyword::HAVING
+            | Keyword::WINDOW
+            | Keyword::ORDER
+            | Keyword::LIMIT
+            | Keyword::OFFSET
+            | Keyword::FETCH
+            | Keyword::FOR
+            | Keyword::UNION
+            | Keyword::INTERSECT
+            | Keyword::EXCEPT
     )
 }
 

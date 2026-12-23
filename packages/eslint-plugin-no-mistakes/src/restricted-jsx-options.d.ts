@@ -2,13 +2,13 @@ export type RestrictedJsxAttributeValue = string | number | boolean | null;
 export interface RestrictedJsxElementSelector {
   element: string;
   source?: never;
+  sourcePattern?: never;
   imported?: never;
 }
-export interface RestrictedJsxImportSelector {
-  source: string;
+export type RestrictedJsxImportSelector = {
   imported: string;
   element?: never;
-}
+} & ({ source: string; sourcePattern?: never } | { sourcePattern: string; source?: never });
 export type RestrictedJsxSelector = RestrictedJsxElementSelector | RestrictedJsxImportSelector;
 export interface RestrictedJsxForbidCondition {
   attribute?: never;

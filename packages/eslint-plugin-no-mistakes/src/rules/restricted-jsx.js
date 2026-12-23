@@ -2,6 +2,7 @@
 
 const { ruleSuppression } = require("../rule-suppression");
 const { unwrapExpression } = require("./async-ast");
+const { requirePatterns } = require("./async-patterns");
 const { isDefinitelyUndefinedValue } = require("./imported-call-undefined");
 const { rememberFinding } = require("./restricted-api-usage-strict");
 const { intrinsicName, resolveJsxImport } = require("./restricted-jsx-imports");
@@ -82,6 +83,17 @@ function isUndefinedAttribute(attribute, sourceCode) {
   return isDefinitelyUndefinedValue(attribute.value.expression, sourceCode);
 }
 
+// Both selector forms become one matcher over the import specifier as written.
+function compileSource(target, index) {
+  if (target.sourcePattern !== undefined) {
+    const label = `restricted-jsx targets[${index}].sourcePattern`;
+    const [regex] = requirePatterns([target.sourcePattern], label);
+    return { ...target, matchesSource: (source) => regex.test(source) };
+  }
+  if (target.source === undefined) return target;
+  return { ...target, matchesSource: (source) => source === target.source };
+}
+
 module.exports = {
   meta: {
     type: "problem",
@@ -96,12 +108,12 @@ module.exports = {
     },
   },
   create(context) {
-    const targets = validateOptions(context.options);
+    const targets = validateOptions(context.options).map(compileSource);
     if (targets.length === 0) return {};
     const suppressed = ruleSuppression(context, "restricted-jsx");
     const reported = new WeakMap();
     const elementTargets = targets.filter((target) => target.element !== undefined);
-    const importTargets = targets.filter((target) => target.source !== undefined);
+    const importTargets = targets.filter((target) => target.matchesSource !== undefined);
 
     function emit(node, messageId, data) {
       if (suppressed(node)) return;
@@ -149,7 +161,7 @@ module.exports = {
         const resolved = resolveJsxImport(node.name, context);
         if (!resolved) return;
         for (const target of importTargets) {
-          if (target.source === resolved.source && target.imported === resolved.imported) {
+          if (target.matchesSource(resolved.source) && target.imported === resolved.imported) {
             checkTarget(node, target);
           }
         }

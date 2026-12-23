@@ -44,6 +44,7 @@ pub(super) fn only_reads_symbol(semantic: &Semantic<'_>, symbol: SymbolId, strin
             AstKind::ComputedMemberExpression(member) => {
                 member.object.span() == semantic.nodes().kind(node).span()
                     && (reads_field(semantic, id)
+                        || (!strings && find_read::safe_row_binding(semantic, id))
                         || (strings
                             && numeric_index(&member.expression)
                             && only_evaluated(semantic, id)))

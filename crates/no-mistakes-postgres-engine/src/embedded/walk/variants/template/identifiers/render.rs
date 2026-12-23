@@ -35,13 +35,23 @@ impl Template {
         let plain_labels = holes
             .iter()
             .any(|(hole, _)| matches!(hole, Input::Domain(_)));
+        let Some(joined) = holes
+            .iter()
+            .filter_map(|(hole, _)| match hole {
+                Input::Join(join) => Some(join.render(imports)),
+                _ => None,
+            })
+            .collect::<Option<Vec<_>>>()
+        else {
+            return false;
+        };
         for domain_index in 0..domain_count {
             for clause_indices in &combos {
                 let (sql, labels) = materialize(
                     &self.pieces,
                     &holes,
                     domain_index,
-                    clause_indices,
+                    (clause_indices, &joined),
                     plain_labels,
                 );
                 call.variants.push(sql.publish());
@@ -56,12 +66,13 @@ fn materialize(
     pieces: &[super::Recovered],
     holes: &[(Input, usize)],
     domain_index: usize,
-    clause_indices: &[usize],
+    (clause_indices, joined): (&[usize], &[super::Recovered]),
     plain_labels: bool,
 ) -> (super::Recovered, Vec<String>) {
     let mut sql = pieces[0].clone();
     let mut labels = Vec::new();
     let mut clause_pos = 0usize;
+    let mut joined = joined.iter();
     for (i, (hole, stride)) in holes.iter().enumerate() {
         match hole {
             Input::Domain(hole) => {
@@ -88,6 +99,11 @@ fn materialize(
                 sql.append_sql(&variants[clause_indices[clause_pos]]);
                 clause_pos += 1;
             }
+            Input::Join(_) => {
+                if let Some(text) = joined.next() {
+                    sql.append_sql(text);
+                }
+            }
         }
         sql.append_sql(&pieces[i + 1]);
     }
@@ -107,7 +123,7 @@ impl Input {
         match self {
             Self::Domain(hole) => hole.column.values.len() >= hole.column.count,
             Self::DomainBranch { columns, .. } => columns.iter().all(|c| c.values.len() >= c.count),
-            Self::Clause(_) => true,
+            Self::Clause(_) | Self::Join(_) => true,
         }
     }
 }
@@ -115,7 +131,7 @@ impl Input {
 impl EmbeddedSqlCall {
     pub fn resolve_imports(&mut self, imports: &ImportedLiterals) {
         if let Some(template) = self.deferred_template.take() {
-            template.render(self, imports);
+            template.render_arms(self, imports);
         }
     }
 }

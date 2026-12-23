@@ -16,7 +16,7 @@ fn unknown(line: usize, token: impl Into<String>, detail: impl Into<String>) -> 
 #[derive(Default)]
 pub(super) struct FlagState {
     user: Option<UserState>,
-    workspace: Vec<(String, usize)>,
+    workspace: Vec<(String, String, usize)>,
     unknown: Vec<WorkspaceHit>,
     parse_unknown: bool,
 }
@@ -85,7 +85,7 @@ pub(super) fn scan_flags(words: &[Word], mut index: usize) -> Vec<WorkspaceHit> 
         state
             .workspace
             .into_iter()
-            .map(|(source, line)| WorkspaceHit::missing(source, line)),
+            .map(|(spec, source, line)| WorkspaceHit::missing(spec, source, line)),
     );
     out
 }
@@ -149,7 +149,9 @@ fn record_flag(name: &str, value: &str, line: usize, state: &mut FlagState) {
         MountClass::Quiet
     };
     match class {
-        MountClass::Workspace => state.workspace.push((value.to_string(), line)),
+        MountClass::Workspace(source) => {
+            state.workspace.push((value.to_string(), source, line));
+        }
         MountClass::Quiet => {}
         MountClass::Unknown(detail) => state.unknown.push(unknown(line, value.to_string(), detail)),
     }

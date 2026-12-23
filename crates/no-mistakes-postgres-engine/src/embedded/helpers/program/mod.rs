@@ -41,6 +41,9 @@ pub struct Program {
     pub frozen_key: Option<usize>,
     pub frozen_entries: Vec<FrozenEntry>,
     pub scalar_fields: Vec<String>,
+    /// Text of each constant `.join()` in the module, by exact call span.
+    /// Filled after the walk, which is what proves the joined array.
+    pub joins: std::sync::Arc<crate::fx::FxHashMap<(u32, u32), String>>,
 }
 
 impl Program {
@@ -52,6 +55,7 @@ impl Program {
             scalar_fields,
             frozen_key: None,
             frozen_entries: Vec::new(),
+            joins: Default::default(),
         }
     }
 }
@@ -123,6 +127,8 @@ pub enum Expr {
     Add(Box<Expr>, Box<Expr>),
     Append(Box<Expr>, Box<Expr>, Mark),
     Call(String, Vec<Expr>, u32),
+    /// `receiver.join('sep')`: text only when the walk proved it constant.
+    Join(Mark, u32),
     Opaque,
 }
 

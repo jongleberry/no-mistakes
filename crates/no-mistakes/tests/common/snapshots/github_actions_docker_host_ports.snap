@@ -754,6 +754,83 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "workspace-mount-source": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/explicit-source.yml",
+          "line": 10,
+          "message": ".github/workflows/explicit-source.yml:10: job `step-directory` step 3 bind-mounts the workspace with `type=bind,source=${GITHUB_WORKSPACE}/dist,target=/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "run: docker run --mount \"type=bind,source=${GITHUB_WORKSPACE}/dist,target=/work\" image",
+          "target": "step-directory"
+        },
+        {
+          "file": ".github/workflows/explicit-source.yml",
+          "line": 15,
+          "message": ".github/workflows/explicit-source.yml:15: job `after-cd` step 1 bind-mounts the workspace with `type=bind,source=$GITHUB_WORKSPACE,target=/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "docker run --mount type=bind,source=$GITHUB_WORKSPACE,target=/work image",
+          "target": "after-cd"
+        },
+        {
+          "file": ".github/workflows/explicit-source.yml",
+          "line": 27,
+          "message": ".github/workflows/explicit-source.yml:27: job `escaping-source` step 1 uses a workspace-prefixed bind-mount source with `..`, so whether it resolves inside the workspace cannot be proven. Use an explicit workspace path without parent segments.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "run: docker run --mount type=bind,source=$GITHUB_WORKSPACE/../cache,target=/cache image",
+          "target": "escaping-source"
+        },
+        {
+          "file": ".github/workflows/explicit-source.yml",
+          "line": 31,
+          "message": ".github/workflows/explicit-source.yml:31: job `current-directory-source` step 1 uses a current-directory bind mount where the step working directory is custom or may have changed, so whether the source is the workspace cannot be proven. Use `$GITHUB_WORKSPACE` or `${{ github.workspace }}` explicitly.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "run: docker run --mount type=bind,source=$PWD,target=$GITHUB_WORKSPACE image",
+          "target": "current-directory-source"
+        },
+        {
+          "file": ".github/workflows/explicit-source.yml",
+          "line": 34,
+          "message": ".github/workflows/explicit-source.yml:34: job `current-directory-source` step 2 uses a current-directory bind mount where the step working directory is custom or may have changed, so whether the source is the workspace cannot be proven. Use `$GITHUB_WORKSPACE` or `${{ github.workspace }}` explicitly.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "docker run --mount type=bind,source=$PWD,target=/work image",
+          "target": "current-directory-source"
+        },
+        {
+          "file": ".github/workflows/explicit-source.yml",
+          "line": 6,
+          "message": ".github/workflows/explicit-source.yml:6: job `step-directory` step 1 bind-mounts the workspace with `type=bind,source=$GITHUB_WORKSPACE,target=/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "run: docker run --mount type=bind,source=$GITHUB_WORKSPACE,target=/work image",
+          "target": "step-directory"
+        },
+        {
+          "file": ".github/workflows/explicit-source.yml",
+          "line": 8,
+          "message": ".github/workflows/explicit-source.yml:8: job `step-directory` step 2 bind-mounts the workspace with `type=bind,src=${{github.workspace}},target=/work` without a literal non-root Docker user. Add `--user` or `-u` with a literal non-root user so container writes do not create root-owned workspace files.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "run: docker run --mount=type=bind,src=${{ github.workspace }},target=/work image",
+          "target": "step-directory"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-docker-host-ports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "workspace-user": {
     "exitCode": 1,
     "report": {

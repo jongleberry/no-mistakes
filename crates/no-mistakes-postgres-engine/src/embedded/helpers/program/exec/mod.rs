@@ -65,21 +65,23 @@ pub(super) struct Machine<'a> {
     pub(super) stamp: Option<&'a FsPath>,
     pub(super) callees: &'a mut dyn Callees,
     pub(super) params: Vec<String>,
+    pub(super) joins: &'a crate::fx::FxHashMap<(u32, u32), String>,
 }
 
 /// Every alternative outcome of `program` called with `args`, or `None`.
 /// `stamp` is the module recorded as the origin of the program's own text
 /// (`None` when it is the executor's own module).
-pub fn run(
-    program: &Program,
+pub fn run<'a>(
+    program: &'a Program,
     args: &[SiteArg],
     stamp: Option<&FsPath>,
-    callees: &mut dyn Callees,
+    callees: &'a mut dyn Callees,
 ) -> Option<Vec<Outcome>> {
     let mut machine = Machine {
         stamp,
         callees,
         params: program.params.iter().map(|p| p.name.clone()).collect(),
+        joins: &program.joins,
     };
     let mut path = Path::new();
     let mut builders = Vec::new();

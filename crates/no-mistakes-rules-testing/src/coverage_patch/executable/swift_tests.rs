@@ -3,7 +3,7 @@ use crate::test_support::{test_case_path, FsSources};
 use std::collections::BTreeSet;
 
 fn spans(source: &str) -> Option<Vec<(u32, u32)>> {
-    swift::executable_spans(source).map(|(_, spans)| spans)
+    swift::executable_spans(source, false).map(|(_, spans)| spans)
 }
 
 #[test]
@@ -39,7 +39,7 @@ extension PayloadDTO: Equatable {}
 "#;
     assert_eq!(spans(source), Some(Vec::new()));
     assert_eq!(
-        swift::first_executable_line(source, &BTreeSet::from([5, 9, 15, 21])),
+        swift::first_executable_line(source, &BTreeSet::from([5, 9, 15, 21]), false),
         Some(None)
     );
 }
@@ -80,11 +80,11 @@ fn swift_executable_constructs_and_multiline_comments() {
         Some(vec![(2, 2), (3, 5), (6, 8), (9, 9), (11, 23), (24, 26),])
     );
     assert_eq!(
-        swift::first_executable_line(source, &BTreeSet::from([10, 12, 13, 16, 17])),
+        swift::first_executable_line(source, &BTreeSet::from([10, 12, 13, 16, 17]), false),
         Some(None)
     );
     assert_eq!(
-        swift::first_executable_line(source, &BTreeSet::from([12, 19, 22])),
+        swift::first_executable_line(source, &BTreeSet::from([12, 19, 22]), false),
         Some(Some(19))
     );
     assert_eq!(spans("public func broken("), None);
@@ -130,15 +130,15 @@ fn swift_enum_associated_value_defaults_are_executable() {
     );
     assert_eq!(spans(source), Some(vec![(5, 5), (9, 9)]));
     assert_eq!(
-        swift::first_executable_line(source, &BTreeSet::from([2, 3, 4, 7, 8])),
+        swift::first_executable_line(source, &BTreeSet::from([2, 3, 4, 7, 8]), false),
         Some(None)
     );
     assert_eq!(
-        swift::first_executable_line(source, &BTreeSet::from([5])),
+        swift::first_executable_line(source, &BTreeSet::from([5]), false),
         Some(Some(5))
     );
     assert_eq!(
-        swift::first_executable_line(source, &BTreeSet::from([9])),
+        swift::first_executable_line(source, &BTreeSet::from([9]), false),
         Some(Some(9))
     );
 
@@ -159,19 +159,19 @@ fn swift_enum_associated_value_defaults_are_executable() {
         "}\n",                                      // 14
     );
     assert_eq!(
-        swift::first_executable_line(wrapper, &BTreeSet::from([1, 5, 11, 13])),
+        swift::first_executable_line(wrapper, &BTreeSet::from([1, 5, 11, 13]), false),
         Some(None)
     );
     assert_eq!(
-        swift::first_executable_line(wrapper, &BTreeSet::from([3])),
+        swift::first_executable_line(wrapper, &BTreeSet::from([3]), false),
         Some(Some(3))
     );
     assert_eq!(
-        swift::first_executable_line(wrapper, &BTreeSet::from([6])),
+        swift::first_executable_line(wrapper, &BTreeSet::from([6]), false),
         Some(Some(6))
     );
     assert_eq!(
-        swift::first_executable_line(wrapper, &BTreeSet::from([12])),
+        swift::first_executable_line(wrapper, &BTreeSet::from([12]), false),
         Some(Some(12))
     );
 }

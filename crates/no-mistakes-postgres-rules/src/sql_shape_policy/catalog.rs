@@ -4,11 +4,36 @@ use no_mistakes_postgres_engine::{
 use no_mistakes_postgres_sql::idents::{catalog_name_key, relation_part_key};
 use std::collections::BTreeSet;
 
-pub fn overwrites_all(insert: &SqlInsertFact, table: &CatalogTable) -> bool {
+/// Whether `insert` could overwrite a whole row, judged before any table is known.
+pub(super) fn may_overwrite_all(insert: &SqlInsertFact) -> bool {
     let Some(conflict) = insert
         .on_conflict
         .as_ref()
         .filter(|conflict| insert.executed && conflict.action == SqlOnConflictAction::DoUpdate)
+    else {
+        return false;
+    };
+    let overwritten = |column: &String| insert.overwritten_columns.contains(column);
+    match &conflict.arbiter {
+        SqlConflictArbiter::Columns(key) => {
+            let mut payload = insert
+                .target_columns
+                .iter()
+                .filter(|column| !key.contains(column))
+                .peekable();
+            !key.is_empty() && payload.peek().is_some() && payload.all(overwritten)
+        }
+        // The constraint names the key, so only the catalog knows the payload.
+        SqlConflictArbiter::Constraint(_) => insert.target_columns.iter().any(overwritten),
+        _ => false,
+    }
+}
+
+pub fn overwrites_all(insert: &SqlInsertFact, table: &CatalogTable) -> bool {
+    let Some(conflict) = insert
+        .on_conflict
+        .as_ref()
+        .filter(|_| may_overwrite_all(insert))
     else {
         return false;
     };

@@ -8,6 +8,9 @@ use crate::config::v2::schema::RuleDef;
 use std::path::{Path, PathBuf};
 mod cache;
 mod evaluation;
+mod replay;
+
+pub(super) use replay::unresolved_literals;
 
 pub(super) fn scan(
     root: &Path,

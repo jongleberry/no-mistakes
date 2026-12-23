@@ -7,6 +7,8 @@ pub mod functions;
 pub mod iteration;
 pub mod lookup_inserts;
 mod query_expressions;
+mod replay;
+pub use replay::needs_table_facts;
 pub mod select_findings;
 mod shapes;
 pub mod statement_shapes;

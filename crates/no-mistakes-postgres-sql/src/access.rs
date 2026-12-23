@@ -36,6 +36,11 @@ impl SqlAccess {
     }
 }
 
+/// The extractor's stand-in for SQL, or a value, that it could not read.
+fn is_placeholder(word: &str) -> bool {
+    word.contains("sql_placeholder_")
+}
+
 /// Classify `sql`. `may_continue` says the executed SQL can be longer than
 /// this text, so a statement may start after its last `;`.
 pub fn classify_sql_access(sql: &str, may_continue: bool) -> SqlAccess {

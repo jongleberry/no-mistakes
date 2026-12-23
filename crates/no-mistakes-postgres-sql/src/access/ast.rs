@@ -1,5 +1,5 @@
 //! Classification of a parsed statement.
-use super::{direct_write_kind, SqlAccess};
+use super::{direct_write_kind, is_placeholder, SqlAccess};
 use crate::source::{explain_execution, PostgresSqlExecution};
 use sqlparser::ast::{CopySource, CopyTarget, Query, SetExpr, Statement};
 
@@ -87,14 +87,16 @@ fn query(query: &Query) -> SqlAccess {
     let Some(with) = &query.with else {
         return body;
     };
-    let bodies = with.cte_tables.iter().map(|cte| self::query(&cte.query));
-    let access = SqlAccess::all(bodies.chain([body]));
-    // A placeholder parses as a name, but stands for SQL nobody knows.
-    if with.to_string().contains("sql_placeholder_") {
-        access.unresolved()
-    } else {
-        access
-    }
+    let ctes = with.cte_tables.iter().map(|cte| {
+        let access = self::query(&cte.query);
+        // A placeholder for a name may stand for more of the CTE list.
+        if is_placeholder(&cte.alias.name.value) {
+            access.unresolved()
+        } else {
+            access
+        }
+    });
+    SqlAccess::all(ctes.chain([body]))
 }
 
 fn set_expr(expr: &SetExpr) -> SqlAccess {

@@ -31,3 +31,14 @@ export async function either(all: boolean) {
 export async function unknownText(text: string) {
   return read(text)
 }
+export async function listOwned(ownerId: string) {
+  return read(sql`/* listOwned */ WITH recent AS (SELECT id FROM items WHERE owner_id = ${ownerId}) SELECT id FROM recent`)
+}
+export async function listShared(ownerId: string, teamId: string) {
+  return read(sql`/* listShared */ WITH owned AS (SELECT id FROM items WHERE owner_id = ${ownerId}), shared AS (SELECT id FROM items WHERE team_id = ${teamId}) SELECT id FROM owned UNION SELECT id FROM shared`)
+}
+export async function listOwnedSorted(ownerId: string) {
+  const query = sql`/* listOwnedSorted */ WITH recent AS (SELECT id FROM items WHERE owner_id = ${ownerId}) SELECT id FROM recent ORDER BY `
+  query.append(columns())
+  return read(query)
+}

@@ -117,6 +117,9 @@ fn every_row_says_whether_it_reads_or_writes() {
         r#"29 write Some("DELETE FROM items")"#,
         r#"29 read Some("SELECT id FROM items")"#,
         "32 unknown None",
+        r#"35 read Some("/* listOwned */ WITH recent AS (SELECT id FROM items WHERE owner_id = sql_placeholder_1) SELECT id FROM recent")"#,
+        r#"38 read Some("/* listShared */ WITH owned AS (SELECT id FROM items WHERE owner_id = sql_placeholder_1), shared AS (SELECT id FROM items WHERE team_id = sql_placeholder_2) SELECT id FROM owned UNION SELECT id FROM shared")"#,
+        r#"43 read Some("/* listOwnedSorted */ WITH recent AS (SELECT id FROM items WHERE owner_id = sql_placeholder_1) SELECT id FROM recent ORDER BY ")"#,
     ];
     assert_eq!(rows, expected);
 }

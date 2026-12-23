@@ -1,6 +1,6 @@
 //! Classification of text that does not parse, from the SQL tokenizer's words.
 //! Comments, strings and quoted names are not words, so they decide nothing.
-use super::SqlAccess;
+use super::{is_placeholder, SqlAccess};
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
@@ -79,16 +79,8 @@ fn with(tokens: &[TokenWithSpan]) -> SqlAccess {
     if (0..tokens.len()).any(|at| has_writing_body(tokens, at)) {
         return SqlAccess::Write;
     }
-    let (main, list_is_whole) = main_statement(tokens);
-    let resolved = list_is_whole
-        && !tokens[..main].iter().any(|token| {
-            matches!(&token.token, Token::Word(word) if word.value.contains("sql_placeholder_"))
-                || matches!(&token.token, Token::SingleQuotedString(value) if value.contains("sql_placeholder_"))
-        });
-    match statement(&tokens[main..]) {
-        SqlAccess::Read if !resolved => SqlAccess::Unknown,
-        access => access,
-    }
+    let (main, list) = cte_list(tokens);
+    SqlAccess::all([list, statement(&tokens[main..])])
 }
 
 /// `AS [NOT] [MATERIALIZED] (` opening a data-modifying statement.
@@ -124,27 +116,32 @@ fn after_group(tokens: &[TokenWithSpan], open: usize) -> Option<usize> {
     None
 }
 
-/// Where the statement after a CTE list starts, and whether the list is whole.
-/// A broken list stops at the word that should have been `AS`.
-fn main_statement(tokens: &[TokenWithSpan]) -> (usize, bool) {
+/// Where the statement after a CTE list starts, and what the list does. Each
+/// body is classified by how it starts, so a value further in decides nothing.
+/// A broken list is unknown, and stops at the word that should have been `AS`.
+fn cte_list(tokens: &[TokenWithSpan]) -> (usize, SqlAccess) {
+    let mut parts = Vec::new();
     let mut at = 1 + usize::from(keyword(tokens, 1) == Keyword::RECURSIVE);
     loop {
-        at += 1; // The CTE name.
+        if matches!(tokens.get(at).map(|token| &token.token), Some(Token::Word(word)) if is_placeholder(&word.value))
+        {
+            parts.push(SqlAccess::Unknown);
+        }
+        at += 1; // Past the CTE name.
         if is(tokens, at, &Token::LParen) {
             at = after_group(tokens, at).unwrap_or(tokens.len());
         }
-        if keyword(tokens, at) != Keyword::AS {
-            return (at.min(tokens.len()), false);
-        }
         let open = body_open(tokens, at);
-        let end = is(tokens, open, &Token::LParen)
+        let end = (keyword(tokens, at) == Keyword::AS && is(tokens, open, &Token::LParen))
             .then(|| after_group(tokens, open))
             .flatten();
         let Some(end) = end else {
-            return (tokens.len(), false);
+            parts.push(SqlAccess::Unknown);
+            return (at.min(tokens.len()), SqlAccess::all(parts));
         };
+        parts.push(statement(&tokens[open + 1..end - 1]));
         if !is(tokens, end, &Token::Comma) {
-            return (end, true);
+            return (end, SqlAccess::all(parts));
         }
         at = end + 1;
     }

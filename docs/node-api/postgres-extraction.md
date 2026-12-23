@@ -116,7 +116,7 @@ and column names decide nothing.
 | `COPY … FROM` | `write` |
 | `COPY … TO` a file or `PROGRAM` | `unknown` |
 | `CALL`, `DO`, `SET`, `SHOW`, `LOCK`, transaction control, and anything else | `unknown` |
-| `WITH` with an unresolved CTE list or body, and no visible write | `unknown` |
+| `WITH` with an unresolved CTE list or whole body, and no visible write | `unknown` |
 | An unresolved leading keyword, `sqlText: null`, or no statement | `unknown` |
 | `EXPLAIN` or `COPY` text that does not parse | `unknown` |
 | `WITH RECURSIVE` with a `SEARCH` or `CYCLE` clause | `unknown` |
@@ -125,7 +125,7 @@ Text with several statements is `write` if any writes, `read` only if all are
 reads, and otherwise `unknown`. Incomplete text that ends with `;` can be
 followed by another statement, so it is not `read`.
 
-A `SELECT` with an unresolved tail is `read`. An `INTO`, or a further statement,
+A CTE list is unresolved when a placeholder stands where a CTE, its name or\n`AS` belongs. A placeholder inside a body that starts with `SELECT`, `TABLE` or\n`VALUES`, such as a bound value, does not change the answer.\n\nA `SELECT` with an unresolved tail is `read`. An `INTO`, or a further statement,
 inside the unresolved part cannot be seen. The classification is about syntax:
 a function called by a `SELECT` can still write.
 

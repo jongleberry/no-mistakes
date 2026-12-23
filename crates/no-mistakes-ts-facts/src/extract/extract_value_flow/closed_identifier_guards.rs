@@ -4,7 +4,6 @@ use super::{
     BranchGuard, FiniteIdentifierGuard, GuardCall, GuardKind, GuardSubject, ImportCollector,
     ValueExpression,
 };
-use crate::extract::CallableId;
 use oxc_ast::ast::{Argument, Expression, Statement};
 use oxc_span::GetSpan;
 

@@ -14,7 +14,7 @@ fn postgres_identifier_issue_8771_check_json_snapshot() {
         &[],
     );
     let findings = report["max"]["report"]["rules"].as_array().unwrap();
-    let actual: Vec<_> = findings
+    let actual: std::collections::BTreeSet<_> = findings
         .iter()
         .map(|finding| {
             (
@@ -22,11 +22,9 @@ fn postgres_identifier_issue_8771_check_json_snapshot() {
                 finding["line"].as_u64().unwrap(),
             )
         })
-        .collect::<std::collections::BTreeSet<_>>()
-        .into_iter()
         .collect();
     // A membership test proves nothing outside the branch it selects.
-    let expected: Vec<_> = [
+    let expected: std::collections::BTreeSet<_> = [
         14, 21, 28, 34, 42, 48, 53, 58, 64, 69, 74, 83, 89, 95, 101, 106, 113, 126, 131, 136, 141,
         146, 151,
     ]

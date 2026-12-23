@@ -50,11 +50,12 @@ fn missing_prepared_conflict_locations_return_contextual_errors() {
             variants
         );
         // Simulate an incomplete prepared projection without re-reading or parsing.
-        for entry in facts.postgres_mut().embedded.values_mut() {
-            for statement in Arc::make_mut(entry.as_mut().unwrap()) {
-                statement.variant_locations = None;
-            }
+        let embedded = &mut facts.postgres_mut().embedded;
+        let mut entry = embedded.get(&query, &compiled.embedded).unwrap().clone();
+        for statement in Arc::make_mut(entry.as_mut().unwrap()) {
+            statement.variant_locations = None;
         }
+        embedded.insert(&query, &compiled.embedded, entry);
         let reads = sources.physical_read_count();
         let result = scan_with_sources(&root, &compiled, &[query], &sources, &facts);
         assert_eq!(sources.physical_read_count(), reads);

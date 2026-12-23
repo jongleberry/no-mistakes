@@ -48,7 +48,7 @@ pub struct Module {
 
 #[derive(Default, Debug)]
 pub(crate) struct Parameters {
-    pub module: Module,
+    pub module: std::sync::Arc<Module>,
     annotations: BTreeMap<u32, Type>,
     pub shadows: Vec<(String, oxc_span::Span)>,
     pub derived: Derived,
@@ -88,7 +88,7 @@ impl Parameters {
 
 #[derive(Default, Clone, Debug, PartialEq, Eq)]
 pub struct Pending {
-    pub module: Module,
+    pub module: std::sync::Arc<Module>,
     pub factory_wrappers: std::collections::BTreeSet<String>,
     pub choices: BTreeMap<u32, Choice>,
     pub forwarded_factories: std::collections::BTreeSet<u32>,

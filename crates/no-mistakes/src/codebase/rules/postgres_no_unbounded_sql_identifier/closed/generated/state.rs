@@ -47,7 +47,7 @@ impl<'a> Proof<'a, '_> {
                     calls: flow
                         .calls
                         .iter()
-                        .map(|call| ((call.offset, call.end), call))
+                        .map(|call| ((call.offset, call.end), call.as_ref()))
                         .collect(),
                     returns: returns
                         .into_iter()

@@ -48,6 +48,8 @@ fn profile_ids_unchecked_memberships_helper_lines_and_policy_validation() {
         track_lookup_key_bindings: true,
         track_redundant_prelocks: true,
         track_explain_write_rollback: true,
+        track_explain_factory_handles: true,
+        track_explain_factory_disposal: true,
         exact_constant_origins: true,
     };
     assert_ne!(profile_id(&full, false), max_id);

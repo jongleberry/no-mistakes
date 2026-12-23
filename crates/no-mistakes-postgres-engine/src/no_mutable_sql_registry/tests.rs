@@ -34,7 +34,7 @@ fn object_and_reflect_property_mutators_are_member_writes() {
         ("Reflect", "deleteProperty"),
     ] {
         let flow = ValueFlowFacts {
-            calls: vec![mutator_call(base, method)],
+            calls: vec![Arc::new(mutator_call(base, method))],
             ..Default::default()
         };
         assert!(
@@ -46,7 +46,7 @@ fn object_and_reflect_property_mutators_are_member_writes() {
     call.callee = named("assign");
     call.source_callee = "assign".into();
     let flow = ValueFlowFacts {
-        calls: vec![call],
+        calls: vec![Arc::new(call)],
         ..Default::default()
     };
     assert!(!WriteIndex::new(&flow).member_write("tables"));

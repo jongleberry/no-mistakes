@@ -1,3 +1,4 @@
+use super::factory_options::compile_transaction_factories;
 use super::options::{
     compile_options, normalize_end_methods, Options, TransactionFactoryOption,
     TransactionHelperOption,
@@ -14,6 +15,8 @@ fn factory(
         export: export.to_owned(),
         pool_argument,
         end_methods: end_methods.map(|list| list.into_iter().map(str::to_owned).collect()),
+        rollback_on_dispose: false,
+        client_property: None,
     }
 }
 
@@ -78,7 +81,32 @@ fn transaction_factory_options_validate_and_normalize() {
     assert!(compile_options(&empty_end).is_err());
 
     assert_eq!(
-        normalize_end_methods(Some(&[])).unwrap(),
+        normalize_end_methods("rule", Some(&[])).unwrap(),
         Vec::<String>::new()
     );
+}
+
+#[test]
+fn transaction_factory_disposal_and_client_property_are_optional() {
+    let entry = |yaml: &str| -> TransactionFactoryOption {
+        serde_yaml::from_str(&format!("{{module: src/db.ts, export: begin{yaml}}}")).unwrap()
+    };
+    let compiled = compile_transaction_factories("some-rule", &[entry("")]).unwrap();
+    let plain = &compiled[&("src/db.ts".to_owned(), "begin".to_owned())];
+    assert!(!plain.rollback_on_dispose);
+    assert_eq!(plain.client_property, None);
+
+    let compiled = compile_transaction_factories(
+        "some-rule",
+        &[entry(", rollbackOnDispose: true, clientProperty: client")],
+    )
+    .unwrap();
+    let full = &compiled[&("src/db.ts".to_owned(), "begin".to_owned())];
+    assert!(full.rollback_on_dispose);
+    assert_eq!(full.client_property.as_deref(), Some("client"));
+
+    let error =
+        compile_transaction_factories("some-rule", &[entry(", clientProperty: ' '")]).unwrap_err();
+    assert!(error.to_string().contains("some-rule"), "{error}");
+    assert!(error.to_string().contains("clientProperty"), "{error}");
 }

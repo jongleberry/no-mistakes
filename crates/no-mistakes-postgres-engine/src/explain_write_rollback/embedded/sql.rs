@@ -41,19 +41,21 @@ pub fn starts_with_explain(sql: &str) -> bool {
         .is_some_and(|token| matches!(token, Token::Word(word) if word.keyword == Keyword::EXPLAIN))
 }
 
+/// Every statement of `sql`, or `None` when any of it cannot be parsed.
+pub(super) fn parse(sql: &str) -> Option<Vec<Statement>> {
+    let dialect = PostgreSqlDialect {};
+    let tokens = Tokenizer::new(&dialect, sql)
+        .tokenize_with_location()
+        .ok()?;
+    Parser::new(&dialect)
+        .with_tokens_with_locations(tokens)
+        .parse_statements()
+        .ok()
+}
+
 /// Parse one SQL string into ordered transaction-boundary and EXPLAIN-write steps.
 pub(super) fn sql_steps(sql: &str) -> Vec<SqlStep> {
-    let dialect = PostgreSqlDialect {};
-    let parsed = Tokenizer::new(&dialect, sql)
-        .tokenize_with_location()
-        .ok()
-        .and_then(|tokens| {
-            Parser::new(&dialect)
-                .with_tokens_with_locations(tokens)
-                .parse_statements()
-                .ok()
-        });
-    let Some(statements) = parsed else {
+    let Some(statements) = parse(sql) else {
         if starts_with_explain(sql) || sql.to_ascii_uppercase().contains("EXPLAIN") {
             return vec![SqlStep::Unanalyzable(
                 "SQL query could not be parsed completely",

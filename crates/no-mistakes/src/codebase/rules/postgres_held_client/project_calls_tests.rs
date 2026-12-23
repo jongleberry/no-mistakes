@@ -85,12 +85,12 @@ fn project_call_sites_handles_deferred_alternatives_and_callable_lookup_fallback
 
     let mut flow = ValueFlowFacts::default();
     flow.deferred_calls.insert(10);
-    flow.calls.push(make_call(10, 15, named(0, "deferred")));
-    flow.calls.push(make_call(20, 25, named(0, "alt")));
-    flow.calls.push(make_call(30, 35, named(0, "modFn")));
-    flow.calls.push(make_call(40, 45, named(0, "repoMissFile")));
-    flow.calls.push(make_call(50, 55, named(0, "repoMissScope")));
-    flow.calls.push(make_call(60, 65, named(0, "repoHit")));
+    flow.calls.push(Arc::new(make_call(10, 15, named(0, "deferred"))));
+    flow.calls.push(Arc::new(make_call(20, 25, named(0, "alt"))));
+    flow.calls.push(Arc::new(make_call(30, 35, named(0, "modFn"))));
+    flow.calls.push(Arc::new(make_call(40, 45, named(0, "repoMissFile"))));
+    flow.calls.push(Arc::new(make_call(50, 55, named(0, "repoMissScope"))));
+    flow.calls.push(Arc::new(make_call(60, 65, named(0, "repoHit"))));
 
     let alt_site = make_site(20, ResolvedCallTarget::Global { name: "g".to_owned() }, vec![]);
     let sites = vec![
@@ -179,7 +179,7 @@ fn spread_in_bound_layer_keeps_prefix_out_of_direct_arguments() {
     outer.spread_at = Some(0);
     let mut invoke = make_call(30, 35, ValueExpression::Call(20, 25));
     invoke.arguments = Arc::new(vec![named(0, "other")]);
-    flow.calls.extend([inner, outer, invoke]);
+    flow.calls.extend([inner, outer, invoke].map(Arc::new));
 
     let sites = [make_site(
         30,

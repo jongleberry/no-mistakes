@@ -20,6 +20,7 @@ fn dummy_site(target: CallTarget) -> CallSite {
         caller_id: None,
         line: 1,
         offset: 1,
+        end: 0,
         awaited: false,
         callback_join: false,
         source_callee: "tx".to_owned(),

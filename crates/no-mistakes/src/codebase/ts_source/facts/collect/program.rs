@@ -120,6 +120,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         string_literals: plan
             .string_literals
             .then(|| Arc::new(super::super::string_literals::collect(program))),
+        static_calls: super::super::static_calls::for_plan(plan, context, path, program),
         builtin_receiver_calls: builtin_calls.calls,
         builtin_callback_calls: builtin_calls.callbacks,
         known_nonbuiltin_receiver_calls: builtin_calls.known_nonbuiltin,

@@ -1,8 +1,8 @@
 //! `require('x')` is a module specifier only while `require` is Node's loader.
 
+use super::super::node_require::CreateRequire;
 use oxc_ast::ast::{
-    Argument, BindingPattern, CallExpression, Expression, ImportDeclaration,
-    ImportDeclarationSpecifier, VariableDeclarator,
+    Argument, BindingPattern, CallExpression, Expression, ImportDeclaration, VariableDeclarator,
 };
 
 #[derive(Default)]
@@ -10,9 +10,7 @@ pub(super) struct Require {
     /// Arguments of `require(...)` calls, reported after all when `require` is rebound.
     pub(super) specifiers: Vec<(u32, String)>,
     rebound: bool,
-    /// Local names of `createRequire` and of the `module` object that holds it.
-    factories: Vec<String>,
-    module_objects: Vec<String>,
+    factories: CreateRequire,
 }
 
 /// The first argument of a `require` call, when it is a static string.
@@ -37,25 +35,10 @@ impl Require {
     }
 
     pub(super) fn record_import(&mut self, import: &ImportDeclaration<'_>) {
-        let from_module = matches!(import.source.value.as_str(), Some("module" | "node:module"));
         for specifier in import.specifiers.iter().flatten() {
-            let local = specifier.local().name.as_str();
-            self.record_binding(local);
-            match specifier {
-                ImportDeclarationSpecifier::ImportSpecifier(named)
-                    if from_module && named.imported.name() == "createRequire" =>
-                {
-                    self.factories.push(local.to_string());
-                }
-                ImportDeclarationSpecifier::ImportDefaultSpecifier(_)
-                | ImportDeclarationSpecifier::ImportNamespaceSpecifier(_)
-                    if from_module =>
-                {
-                    self.module_objects.push(local.to_string());
-                }
-                _ => {}
-            }
+            self.record_binding(&specifier.local().name);
         }
+        self.factories.record_import(import);
     }
 
     /// Whether `declarator` is `require = createRequire(...)`, which keeps the loader.
@@ -63,25 +46,7 @@ impl Require {
         let BindingPattern::BindingIdentifier(id) = &declarator.id else {
             return false;
         };
-        let init = declarator
-            .init
-            .as_ref()
-            .map(Expression::get_inner_expression);
-        let Some(Expression::CallExpression(call)) = init else {
-            return false;
-        };
-        id.name == "require"
-            && match call.callee.get_inner_expression() {
-                Expression::Identifier(callee) => self
-                    .factories
-                    .iter()
-                    .any(|name| *name == callee.name.as_str()),
-                Expression::StaticMemberExpression(member) => {
-                    member.property.name == "createRequire"
-                        && matches!(&member.object, Expression::Identifier(object)
-                            if self.module_objects.iter().any(|name| *name == object.name.as_str()))
-                }
-                _ => false,
-            }
+        let init = declarator.init.as_ref();
+        id.name == "require" && init.is_some_and(|init| self.factories.is_loader(init))
     }
 }

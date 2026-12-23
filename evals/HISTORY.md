@@ -19,6 +19,15 @@ person to rediscover it.
 | #1024 | all eleven flows re-baselined; #986's price claim retracted | [The full re-baseline](#the-full-re-baseline), [the variance finding](#the-gate-cannot-resolve-the-difference-it-was-built-on) |
 | #1033 | gate resolution measured; `power.py` added | [METHODOLOGY.md](METHODOLOGY.md#how-large-an-effect-can-a-gate-here-actually-resolve-1025) |
 
+## 2026-12-23 — keyboard, focus and axe rules (#8684)
+
+`react-rules` gained seven rules on keyboard use, focus, typed text, link
+cues and floating controls, and its description now names keyboard and focus.
+`playwright-rules` gained two on axe scans and stored themes. Ten cases were
+added: one per rule, plus `react-exception-radio-fills-form`, the clean twin of
+the radio rule. No model eval was run, so the new cases have no scores and the
+older `react` and `playwright` scores describe the earlier text.
+
 ## 2026-12-21 — embedded owner and author cache cases (#7761)
 
 The workspace example shipped in #7917. The same review now contrasts a

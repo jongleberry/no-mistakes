@@ -371,3 +371,22 @@ fn prepared_postgres_fact_accessors_preserve_missing_and_load_errors() {
         .postgres_schema_catalog("./valid.json")
         .expect("normalized prepared catalog is returned");
 }
+
+/// The historical symbols parse reads a `.d.ts` as plain `.ts`. Query facts must
+/// still come from the parse the extension asks for.
+#[test]
+fn legacy_symbol_facts_keep_the_extension_based_query_facts() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/napi/analyze-project-parse-parity/project"),
+    );
+    let file = root.join("src/types.d.ts");
+    let mut plan = legacy_symbol_plan(&file);
+    plan.graph.string_literals = true;
+    let facts =
+        collect_file_facts(&root, &file, &plan, None).expect("a declaration file has facts");
+
+    assert!(facts.ts.string_literals.as_ref().unwrap().is_empty());
+    // The symbols report still reads the historical parse.
+    assert!(facts.legacy_symbols.is_some());
+}

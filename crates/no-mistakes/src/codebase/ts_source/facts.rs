@@ -13,6 +13,7 @@ use std::sync::atomic::AtomicU64;
 use std::sync::Arc;
 mod cache_types;
 pub(crate) mod literal_sets;
+pub mod static_calls;
 mod string_literals;
 use cache_types::{
     AppSelectorOccurrencesCache, AppTextTargetsCache, PlaywrightRoutesCache,
@@ -26,6 +27,7 @@ pub(crate) mod cross_module;
 pub(crate) mod domain;
 mod map;
 mod map_iter;
+mod node_require;
 pub use map_iter::{TsFactMapIntoIter, TsFactMapIter, TsFactMapIterMut};
 pub(crate) use no_mistakes_rules_queues::facts as queue_facts;
 mod plan;
@@ -66,6 +68,7 @@ pub struct TsFileFacts {
     pub fatal_parse_error: bool,
     pub source: Option<std::sync::Arc<str>>,
     pub string_literals: Option<Arc<Vec<StringLiteralFact>>>,
+    pub static_calls: Option<Arc<Vec<static_calls::StaticCallFact>>>,
     pub imports: Vec<ExtractedImport>,
     /// Sorted indices into imports evaluated on instance construction.
     pub instance_field_imports: Vec<usize>,
@@ -186,12 +189,6 @@ pub struct TsFactMap {
     pub(crate) playwright_routes_cache: PlaywrightRoutesCache,
     pub(crate) app_text_targets_cache: AppTextTargetsCache,
     pub(crate) route_reachable_files_cache: RouteReachableFilesCache,
-}
-
-impl std::fmt::Debug for TsFactMap {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.debug_map().entries(self.iter()).finish()
-    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

@@ -1,0 +1,7 @@
+---
+source: crates/no-mistakes/tests/cli_static_call_properties.rs
+expression: "stable.join(\"\\n\")"
+---
+src/method-names.ts:6 call key "export-named-call"
+src/method-names.ts:7 bind key "export-named-bind"
+src/method-names.ts:8 apply key "named-apply"

@@ -70,6 +70,7 @@ const jsonApis = createJsonApis({
   resolveCheck: "resolveCheckJson",
   sqlRelations: "sqlRelationsJson",
   stringLiterals: "stringLiteralsJson",
+  staticCallProperties: "staticCallPropertiesJson",
   rscCallers: "rscCallersJson",
   swiftImporters: "swiftImportersJson",
   swiftTestTargets: "swiftTestTargetsJson",
@@ -176,6 +177,7 @@ module.exports.related = jsonApis.related;
 module.exports.resolveCheck = jsonApis.resolveCheck;
 module.exports.sqlRelations = jsonApis.sqlRelations;
 module.exports.stringLiterals = jsonApis.stringLiterals;
+module.exports.staticCallProperties = jsonApis.staticCallProperties;
 module.exports.rscCallers = jsonApis.rscCallers;
 module.exports.swiftImporters = jsonApis.swiftImporters;
 module.exports.swiftTestTargets = jsonApis.swiftTestTargets;

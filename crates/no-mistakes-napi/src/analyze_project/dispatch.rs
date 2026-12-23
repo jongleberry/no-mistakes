@@ -52,6 +52,7 @@ pub(super) fn is_command_report(report_type: &str) -> bool {
             | "resolveCheck"
             | "stringLiterals"
             | "sqlRelations"
+            | "staticCallProperties"
             | "fetches"
             | "dataPw"
             | "registryExtension"

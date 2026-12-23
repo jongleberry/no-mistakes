@@ -113,6 +113,9 @@ fn the_report_matches_the_standalone_query_alone_and_in_a_batch() {
     }
 }
 
+/// Every file of the fixture project that the request reaches, parsed once.
+const PARSED_FILES: u64 = 6;
+
 #[test]
 fn the_report_shares_the_read_and_parse_with_dependencies() {
     let (_, observer) = analyze(vec![
@@ -126,7 +129,7 @@ fn the_report_shares_the_read_and_parse_with_dependencies() {
     );
     assert!(reads.values().all(|count| *count == 1), "{reads:#?}");
     let work = observer.snapshot().work;
-    assert!(work["parse.files"] <= reads.len() as u64, "{work:#?}");
+    assert_eq!(work["parse.files"], PARSED_FILES, "{work:#?}");
 }
 
 #[test]
@@ -165,4 +168,9 @@ fn only_string_literal_requests_add_their_files_to_the_fact_pass() {
         files,
         [root().parent().unwrap().join("external/outside.ts")]
     );
+}
+
+#[test]
+fn symbols_and_call_sites_beside_it_keep_the_extension_based_parse() {
+    super::static_call_properties_tests::assert_parity(json!({ "type": "stringLiterals" }));
 }

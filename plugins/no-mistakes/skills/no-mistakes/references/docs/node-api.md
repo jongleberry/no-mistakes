@@ -741,6 +741,7 @@ and `importers` stay TypeScript.
 | `resolve-check`                            | `resolveCheck(options)`                                                                                                                                                                                                                                                    |
 | `sql-relations`                            | `sqlRelations(options)`                                                                                                                                                                                                                                                    |
 | `string-literals`                          | `stringLiterals(options)`                                                                                                                                                                                                                                                  |
+| `static-call-properties`                   | `staticCallProperties(options)`                                                                                                                                                                                                                                            |
 | `fetches`                                  | `fetches(options)`                                                                                                                                                                                                                                                         |
 | `postgres lock-inventory` | `postgresLockInventory(options)` |
 | `dynamodb analyze` | `analyzeDynamodb(options)` extracts static Rust and TypeScript AWS SDK DynamoDB facts into `DynamodbAnalyzeReport`. |
@@ -914,6 +915,7 @@ TypeScript `@deprecated` annotation.
 | `resolveCheck` | `resolveCheck(options)` |
 | `sqlRelations` | `sqlRelations(options)` returns a `SqlRelationsResult`: `SqlRelation[]` rows of `file`, `line`, `relation` and `access`, `SqlRelationQualifier[]` column qualifiers and `SqlRelationsUnresolved[]` gaps for `SqlRelationsOptions.files`, trusting only `sqlTags` (`SqlRelationsTag[]`) and optionally filtered by `relations`. See [sql-relations](cli/sql-relations.md). |
 | `stringLiterals` | `stringLiterals(options)` returns a `StringLiteralsResult`: `StringLiteral[]` rows of `file`, `line` and `value` for `StringLiteralsOptions.files`, filtered by `pattern` or `prefixes`. See [string-literals](cli/string-literals.md). |
+| `staticCallProperties` | `staticCallProperties(options)` returns a `StaticCallPropertiesResult`: one `StaticCallProperty` row per matching call and property, with its `value` or a `StaticCallPropertiesReason`. See [static-call-properties](cli/static-call-properties.md). |
 | `resolveConfig` | `resolveConfig(options)` returns a resolved report with optional `playwright.httpClientHelpers` (`HttpClientHelper[]`); `resolveConfig({ view: "declared" })` returns `DeclaredConfig` through the same async `resolveConfigJson` binding. |
 | `lockStatus` | `lockStatus()` |
 | `listSkills` | `listSkills()` |

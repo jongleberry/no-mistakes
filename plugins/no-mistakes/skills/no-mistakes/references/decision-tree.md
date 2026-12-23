@@ -87,6 +87,8 @@ What are you trying to find?
 │
 ├─ Relations named by SQL templates, executed or not
 │   └─ no-mistakes sql-relations <file...> --sql-tag '<MODULE#NAME>' --format json
+├─ Property values passed to a constructor or function (setting keys, namespaces)
+│   └─ no-mistakes static-call-properties <file...> --callee <NAME[=MODULE]> --property <NAME> --format json
 │
 ├─ Client query params versus handler reads
 │   └─ no-mistakes server contracts --format json
@@ -206,7 +208,7 @@ See [flow](docs/cli/flow.md).
 
 Default for commands that share the TTY switch (`dependencies`, `dependents`,
 `symbols`, `importers`, `exports-of`, `dead-exports`, `call-sites`,
-`resolve-check`, `import-usages`, `string-literals`, `sql-relations`, `impacted-checks`, `ci impact`, `ci env`):
+`resolve-check`, `import-usages`, `string-literals`, `sql-relations`, `static-call-properties`, `impacted-checks`, `ci impact`, `ci env`):
 `human` on a TTY, `json` when piped. `tests plan`, `tests impact`, and
 `tests targets` default to `json` on a TTY. `tests why` defaults to `text`
 and has no `--json`. `check`, `effects`, `react`, `queues`, `server`,

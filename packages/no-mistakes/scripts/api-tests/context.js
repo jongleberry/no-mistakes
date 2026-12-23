@@ -32,6 +32,7 @@ const RUST_NAPI_BINDING_FILES = [
   "crates/no-mistakes-napi/src/ci_bindings.rs",
   "crates/no-mistakes-napi/src/queries.rs",
   "crates/no-mistakes-napi/src/queries/sql_relations.rs",
+  "crates/no-mistakes-napi/src/queries/static_call_properties.rs",
   "crates/no-mistakes-napi/src/queries/string_literals.rs",
   "crates/no-mistakes-napi/src/infra_swift.rs",
   "crates/no-mistakes-napi/src/dynamodb_bindings.rs",
@@ -80,6 +81,7 @@ function declarationExportNames() {
     "changes-types.d.ts",
     "string-literal-types.d.ts",
     "sql-relation-types.d.ts",
+    "static-call-property-types.d.ts",
   ]
     .map((file) => readFileSync(join(packageRoot, file), "utf8"))
     .join("\n");

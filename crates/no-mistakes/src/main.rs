@@ -91,6 +91,8 @@ enum Command {
     StringLiterals(queries::StringLiteralsArgs),
     /// List the relations named by the SQL templates of TS/JS files.
     SqlRelations(queries::SqlRelationsArgs),
+    /// List the static property values passed to named constructors and functions.
+    StaticCallProperties(queries::StaticCallPropertiesArgs),
     /// Check whether all imports in a file resolve (non-zero if any do not).
     ResolveCheck(queries::ResolveCheckArgs),
     /// Map Next.js App Router routes to static fetch API calls.

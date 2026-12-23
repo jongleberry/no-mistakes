@@ -16,6 +16,9 @@ impl AnalyzeProjectContext {
         if request.report_type == "ciTopology" {
             return scope.ci_topology_report(request, &scope.options);
         }
+        if request.report_type == "staticCallProperties" {
+            return scope.static_call_properties_report(request);
+        }
         if request.report_type == "stringLiterals" {
             return scope.string_literals_report(request);
         }

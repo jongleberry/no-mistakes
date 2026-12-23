@@ -63,6 +63,7 @@ export const {
   resolveCheck,
   sqlRelations,
   stringLiterals,
+  staticCallProperties,
   resolveConfig,
   rscCallers,
   serverContracts,

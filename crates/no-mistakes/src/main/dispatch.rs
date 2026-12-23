@@ -52,6 +52,9 @@ fn run_codebase_command(command: Command) -> Result<CommandDispatch> {
             Ok(CommandDispatch::Handled(queries::dead_exports::run(args)?))
         }
         Command::CallSites(args) => Ok(CommandDispatch::Handled(queries::call_sites::run(args)?)),
+        Command::StaticCallProperties(args) => Ok(CommandDispatch::Handled(
+            queries::static_call_properties::run(args)?,
+        )),
         Command::StringLiterals(args) => Ok(CommandDispatch::Handled(
             queries::string_literals::run(args)?,
         )),

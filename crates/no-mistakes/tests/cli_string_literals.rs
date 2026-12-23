@@ -226,3 +226,20 @@ fn paths_output_lists_each_file_with_a_value_once() {
 
     assert_eq!(text, "src/escapes.ts\n");
 }
+
+#[test]
+fn jsx_needs_the_jsx_extension() {
+    let text = stdout(&run(&["src/markup.js", "src/markup-twin.jsx", "--json"]));
+    let report: serde_json::Value = serde_json::from_str(&text).expect("json");
+
+    assert_eq!(report["partial"], true);
+    assert_eq!(report["incompleteFiles"][0]["file"], "src/markup.js");
+    assert_eq!(report["incompleteFiles"][0]["reason"], "parse-error");
+    assert_eq!(report["incompleteFiles"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        report["literals"].as_array().unwrap().len(),
+        2,
+        "{report:#}"
+    );
+    assert_eq!(report["literals"][0]["file"], "src/markup-twin.jsx");
+}

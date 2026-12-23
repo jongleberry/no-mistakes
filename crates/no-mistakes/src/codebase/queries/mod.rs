@@ -1,9 +1,10 @@
-//! Lightweight, single-file query subcommands (issue #417).
+//! Lightweight query subcommands (issue #417).
 //!
 //! These trade the full structural questions of `dependencies`/`dependents`
-//! for short, single-file queries an agent can reach for without formulating a
-//! graph traversal. Local queries (`resolve-check`, the export list of
-//! `exports-of`) only parse the target file; reverse queries (`importers`,
+//! for short queries about named files that an agent can reach for without
+//! formulating a graph traversal. Local queries (`resolve-check`, the export
+//! list of `exports-of`, `string-literals`, `static-call-properties`) only
+//! parse their target files, which may be many; reverse queries (`importers`,
 //! `dead-exports`, and the "who imports each" of `exports-of`) project a
 //! prepared [`SymbolIndex`] reverse import scan. `call-sites` projects resolved
 //! callable identities from the canonical graph; `importers --tests` uses the
@@ -18,9 +19,11 @@ pub mod importers;
 pub mod lang_refs;
 pub mod resolve_check;
 pub mod sql_relations;
+pub mod static_call_properties;
 pub mod string_literals;
 
 mod diagnostics;
+mod file_facts;
 mod render;
 mod reverse;
 mod shared;
@@ -33,4 +36,5 @@ pub use exports_of::ExportsOfArgs;
 pub use importers::ImportersArgs;
 pub use resolve_check::ResolveCheckArgs;
 pub use sql_relations::SqlRelationsArgs;
+pub use static_call_properties::StaticCallPropertiesArgs;
 pub use string_literals::StringLiteralsArgs;

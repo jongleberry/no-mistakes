@@ -80,7 +80,7 @@ dashmap = "6.2.1"
 directories = "6"
 globset = "0.4"
 # Turbo parses its input globs with `wax`; reading them with it keeps both in step.
-wax = { version = "0.6", default-features = false }
+wax = { version = "0.7", default-features = false }
 granit-parser = "=3.1.0"
 git2 = "0.21"
 hcl-rs = "0.20"
@@ -89,7 +89,7 @@ is-terminal = "0.4"
 jsonc-parser = { version = "0.34", features = ["serde", "serde_json"] }
 memchr = "2"
 # Merman 0.8 requires explicit diagram selection; validation supports every family.
-merman-analysis = { version = "=0.12.4", optional = true, features = ["all-diagrams"] }
+merman-analysis = { version = "=0.12.5", optional = true, features = ["all-diagrams"] }
 no-mistakes-ts-facts = { workspace = true, features = ["keyset-sql"] }
 no-mistakes-ts-analysis = { workspace = true }
 num_cpus = "1.16"
@@ -127,7 +127,7 @@ syn = { version = "3", default-features = false, features = ["parsing", "printin
 toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
 tree-sitter = "=0.27.3"
 tree-sitter-bash = "=0.25.1"
-tree-sitter-c-sharp = "=0.24.0"
+tree-sitter-c-sharp = "=0.25.0"
 tree-sitter-dart = "=0.3.0"
 tree-sitter-elixir = "=0.3.5"
 tree-sitter-go = "=0.25.0"

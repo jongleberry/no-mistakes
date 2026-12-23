@@ -1,0 +1,528 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "filters.py",
+          "line": 113,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=f\"{field} > :min\")",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 117,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=\" AND \".join(parts))",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 17,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=filter_expr)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 21,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=filter_expr)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 26,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=filter_expr)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 31,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=filter_expr)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 35,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=build_filter())",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 39,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 49,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=filter_expr)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 53,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=options.filter)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 57,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=configured_filter)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 62,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return pages.paginate(",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 112,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: filter }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 116,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: `${field} > :min` }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 120,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: parts.join(\" AND \") }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 124,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const pages = paginateQuery({ client, pageSize: 25 }, { TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: filter });",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 13,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: filter }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 17,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 22,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: filter }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 26,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: build() }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 30,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: openOnly ? \"amount > :min\" : undefined }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 38,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: filter }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 46,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: filter }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 50,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: configuredFilter }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 54,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: options.filter }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 59,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand(input));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 65,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand(input));",
+          "target": "post-read-filtering"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "filters.py",
+          "line": 125,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.scan(FilterExpression=filter_expr)",
+          "target": "scan"
+        },
+        {
+          "file": "filters.py",
+          "line": 62,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return pages.paginate(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "filters.ts",
+          "line": 124,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const pages = paginateQuery({ client, pageSize: 25 }, { TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: filter });",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "filters.ts",
+          "line": 141,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new ScanCommand({ TableName: \"orders\", FilterExpression: filter }));",
+          "target": "scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "filters.py",
+          "line": 113,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=f\"{field} > :min\")",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 117,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=\" AND \".join(parts))",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 125,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.scan(FilterExpression=filter_expr)",
+          "target": "scan"
+        },
+        {
+          "file": "filters.py",
+          "line": 17,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=filter_expr)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 21,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=filter_expr)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 26,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=filter_expr)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 31,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=filter_expr)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 35,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=build_filter())",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 39,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 49,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=filter_expr)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 53,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=options.filter)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 57,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return table.query(KeyConditionExpression=Key(\"pk\").eq(pk), FilterExpression=configured_filter)",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 62,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return pages.paginate(",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.py",
+          "line": 62,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return pages.paginate(",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "filters.ts",
+          "line": 112,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: filter }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 116,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: `${field} > :min` }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 120,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: parts.join(\" AND \") }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 124,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const pages = paginateQuery({ client, pageSize: 25 }, { TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: filter });",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 124,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const pages = paginateQuery({ client, pageSize: 25 }, { TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: filter });",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "filters.ts",
+          "line": 13,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: filter }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 141,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new ScanCommand({ TableName: \"orders\", FilterExpression: filter }));",
+          "target": "scan"
+        },
+        {
+          "file": "filters.ts",
+          "line": 17,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 22,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: filter }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 26,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: build() }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 30,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: openOnly ? \"amount > :min\" : undefined }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 38,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: filter }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 46,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: filter }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 50,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: configuredFilter }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 54,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", FilterExpression: options.filter }));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 59,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand(input));",
+          "target": "post-read-filtering"
+        },
+        {
+          "file": "filters.ts",
+          "line": 65,
+          "message": "Query uses FilterExpression without a narrowing sort-key condition; DynamoDB charges RCU for scanned items before filtering.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new QueryCommand(input));",
+          "target": "post-read-filtering"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

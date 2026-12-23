@@ -46,7 +46,8 @@ keywords, `NEW`, `OLD`, words starting with `TG_`, `keepIdentifiers`, and
 operators stay in uppercase where they are words.
 The table of `INSERT INTO t (cols)` is a name, not a called one, so copies that
 differ only by table still match. A keyword after `.`, and common column words
-such as `name` or `status`, are names too.
+such as `name`, `key` or `status`, are names too. Other keywords used as bare
+column names are still compared as keywords, so such copies are not grouped.
 
 The group key is the language, that token sequence, the search path, security,
 parallel mode, null-input behavior, volatility, leakproof, `COST`, `ROWS`,

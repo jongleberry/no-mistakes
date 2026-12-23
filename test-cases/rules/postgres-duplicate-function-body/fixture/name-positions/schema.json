@@ -13,6 +13,12 @@
     "fn_copy_title": {
       "definition": "CREATE FUNCTION fn_copy_title() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE accounts SET title = NEW.title WHERE id = NEW.id AND title IS NULL; RETURN NEW; END $$;"
     },
+    "fn_copy_source": {
+      "definition": "CREATE FUNCTION fn_copy_source() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE imports SET source = NEW.source, key = NEW.key WHERE level IS NULL AND id = NEW.id; RETURN NEW; END $$;"
+    },
+    "fn_copy_origin": {
+      "definition": "CREATE FUNCTION fn_copy_origin() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN UPDATE imports SET origin = NEW.origin, code = NEW.code WHERE depth IS NULL AND row_ref = NEW.row_ref; RETURN NEW; END $$;"
+    },
     "fn_stamp_lower": {
       "definition": "CREATE FUNCTION fn_stamp_lower() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN INSERT INTO order_log (row_id, note) VALUES (NEW.id, lower(NEW.note)); RETURN NEW; END $$;"
     },

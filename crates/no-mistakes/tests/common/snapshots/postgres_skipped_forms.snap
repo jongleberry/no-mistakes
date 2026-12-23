@@ -22,6 +22,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
+          "message": "schema.json: function:fn_copy_origin: function body duplicates 1 other function(s) after normalizing names and literals: fn_copy_source. Copied functions drift, so a fix has to be repeated in each copy; replace them with one function parameterized by TG_TABLE_NAME / TG_ARGV",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "{",
+          "target": "function:fn_copy_origin"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: function:fn_copy_source: function body duplicates 1 other function(s) after normalizing names and literals: fn_copy_origin. Copied functions drift, so a fix has to be repeated in each copy; replace them with one function parameterized by TG_TABLE_NAME / TG_ARGV",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "{",
+          "target": "function:fn_copy_source"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
           "message": "schema.json: function:fn_copy_title: function body duplicates 1 other function(s) after normalizing names and literals: fn_copy_name. Copied functions drift, so a fix has to be repeated in each copy; replace them with one function parameterized by TG_TABLE_NAME / TG_ARGV",
           "rule": "postgres-duplicate-function-body",
           "sourceLine": "{",
@@ -67,7 +83,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/bodies.rs",
           "import": "acquire",
-          "line": 16,
+          "line": 17,
           "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "pool.acquire().await?;",
@@ -76,7 +92,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/bodies.rs",
           "import": "acquire",
-          "line": 24,
+          "line": 25,
           "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "pool.acquire().await?;",
@@ -85,7 +101,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/bodies.rs",
           "import": "acquire",
-          "line": 34,
+          "line": 35,
           "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "pool.acquire().await?;",
@@ -94,7 +110,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/bodies.rs",
           "import": "acquire",
-          "line": 5,
+          "line": 6,
           "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "pool.acquire().await?;",
@@ -103,7 +119,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/bodies.rs",
           "import": "pool",
-          "line": 41,
+          "line": 42,
           "message": "Could not determine whether `pool` is a SQLx pool at acquire(). Annotate the binding with SQLx PgPool or the fully qualified non-pool type",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "pool.acquire().await?;",
@@ -111,20 +127,56 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/bodies.rs",
-          "import": "service.pool",
-          "line": 46,
-          "message": "Could not determine whether `service.pool` is a SQLx pool at acquire(). Annotate the binding with SQLx PgPool or the fully qualified non-pool type",
+          "import": "remote.pool",
+          "line": 47,
+          "message": "Could not determine whether `remote.pool` is a SQLx pool at acquire(). Annotate the binding with SQLx PgPool or the fully qualified non-pool type",
           "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "service.pool.acquire().await?;",
+          "sourceLine": "remote.pool.acquire().await?;",
           "target": "unanalyzable"
         },
         {
           "file": "src/bodies.rs",
           "import": "service.pool()",
-          "line": 51,
+          "line": 52,
           "message": "Could not determine whether `service.pool()` is a SQLx pool at acquire(). Annotate the binding with SQLx PgPool or the fully qualified non-pool type",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "service.pool().acquire().await?;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/fields.rs",
+          "import": "acquire",
+          "line": 20,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "self.pool.acquire().await?;",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/fields.rs",
+          "import": "acquire",
+          "line": 27,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "self.pool.clone().acquire().await?;",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/fields.rs",
+          "import": "acquire",
+          "line": 46,
+          "message": "Reuse the held SQLx connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "app.store.pool.acquire().await?;",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/fields.rs",
+          "import": "settings.pool",
+          "line": 51,
+          "message": "Could not determine whether `settings.pool` is a SQLx pool at acquire(). Annotate the binding with SQLx PgPool or the fully qualified non-pool type",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "settings.pool.acquire().await?;",
           "target": "unanalyzable"
         }
       ],

@@ -1,19 +1,45 @@
-//! An `acquire()` called directly on a field or a method result.
+//! What an awaited `acquire()` is called on.
 
-use super::origins::Origins;
-use super::{awaited, unparen};
-use syn::{Expr, Member};
+use super::origins::{Origin, Origins};
+use super::{awaited, name, unparen};
+use syn::{Expr, ExprMethodCall, Member};
 
-/// The written receiver of an awaited `acquire()` on a field or method result
-/// that this file cannot prove is a semaphore. Binding the same expression with
-/// `let` first gives the same answer.
-pub(super) fn inline_receiver(expr: &Expr, origins: &Origins) -> Option<String> {
-    let Expr::MethodCall(call) = awaited(expr)? else {
-        return None;
+pub(super) enum Receiver {
+    /// Not an acquisition, or one on a value proven not to be a pool.
+    None,
+    /// A local name the caller looks up among its pools.
+    Binding(String),
+    /// A field declared as a pool, by its written path.
+    Field(String),
+    Unresolved(String),
+}
+
+/// Binding a field or method result with `let` first gives the same answer.
+pub(super) fn acquired_receiver(expr: &Expr, origins: &Origins) -> Receiver {
+    let Some(Expr::MethodCall(call)) = awaited(expr) else {
+        return Receiver::None;
     };
-    if call.method != "acquire" || !call.args.is_empty() || super::name(&call.receiver).is_some() {
-        return None;
+    if call.method != "acquire" || !call.args.is_empty() {
+        return Receiver::None;
     }
+    if let Some(binding) = name(&call.receiver) {
+        return if origins.unknown_values.contains(&binding) {
+            Receiver::Unresolved(binding)
+        } else {
+            Receiver::Binding(binding)
+        };
+    }
+    match origins.field_access(&call.receiver) {
+        Some((path, Origin::Pool)) => Receiver::Field(path),
+        Some((_, Origin::Other)) => Receiver::None,
+        _ if origins.is_permit(&call.receiver) => Receiver::None,
+        Some((path, Origin::Unknown)) => Receiver::Unresolved(path),
+        None => inline_receiver(call, origins).map_or(Receiver::None, Receiver::Unresolved),
+    }
+}
+
+/// The written form of a method result, which this file cannot classify.
+fn inline_receiver(call: &ExprMethodCall, origins: &Origins) -> Option<String> {
     let mut receiver = unparen(&call.receiver);
     while let Expr::Reference(reference) = receiver {
         receiver = unparen(&reference.expr);

@@ -1,3 +1,4 @@
+use crate::external::Remote;
 use sqlx::PgPool;
 
 async fn free_function(pool: PgPool) -> Result<(), sqlx::Error> {
@@ -36,14 +37,14 @@ mod nested {
     }
 }
 
-async fn bound_receiver(service: Service) -> Result<(), sqlx::Error> {
-    let pool = &service.pool;
+async fn bound_receiver(remote: Remote) -> Result<(), sqlx::Error> {
+    let pool = &remote.pool;
     pool.acquire().await?;
     Ok(())
 }
 
-async fn inline_field(service: Service) -> Result<(), sqlx::Error> {
-    service.pool.acquire().await?;
+async fn inline_field(remote: Remote) -> Result<(), sqlx::Error> {
+    remote.pool.acquire().await?;
     Ok(())
 }
 

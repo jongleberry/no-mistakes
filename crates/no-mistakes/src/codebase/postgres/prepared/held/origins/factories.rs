@@ -59,6 +59,9 @@ impl Origins {
         if permit {
             return Origin::Other;
         }
+        if let Some((_, origin)) = self.field_access(expr) {
+            return origin;
+        }
         let inner = match expr {
             Expr::Try(t) => &*t.expr,
             _ => expr,

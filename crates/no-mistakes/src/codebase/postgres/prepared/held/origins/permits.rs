@@ -49,6 +49,11 @@ impl Permits {
         }
     }
 
+    /// The type name a binding was declared with.
+    pub(super) fn type_of(&self, binding: &str) -> Option<&String> {
+        self.receivers.get(binding)
+    }
+
     /// The struct whose `impl` block `self` belongs to.
     pub(super) fn declare_self(&mut self, owner: &str) {
         self.receivers.insert("self".into(), owner.into());
@@ -105,7 +110,9 @@ impl Permits {
     }
 
     pub(super) fn declare(&mut self, name: &str, ty: &Type) {
-        let Type::Path(p) = deref(ty) else { return };
+        let Type::Path(p) = super::fields::shared(deref(ty)) else {
+            return;
+        };
         if let Some(id) = p.path.get_ident() {
             self.receivers.insert(name.into(), id.to_string());
         }

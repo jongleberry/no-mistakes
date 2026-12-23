@@ -455,8 +455,11 @@ of every function body, including `impl` methods, trait default methods and
 functions in inline modules. A helper is a free function of the same module
 whose first statement awaits acquisition.
 A nested module sees the parent's pool types through `use super::*`.
-An acquisition called directly on a field or method result, such as
-`service.pool.acquire()`, is `unanalyzable` like the same value bound first.
+A field such as `self.pool` or `app.store.pool` takes its declared type from a
+struct in the same file (or one a nested module takes with `use super::…`),
+through `Arc` and `Box`. A pool field counts like a pool parameter, any other
+known type is ignored, and an unknown struct, field or type is `unanalyzable`,
+as is an acquisition on a method result such as `service.pool().acquire()`.
 If an imported type such as `shared::Database` produces an `unanalyzable`
 acquisition, use an explicit SQLx pool type to establish pool identity.
 Reuse one pool binding for shared factories. Pass a mutable connection reference to setup helpers so ownership stays visible.

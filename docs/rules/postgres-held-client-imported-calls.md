@@ -354,6 +354,9 @@ held pool cannot be resolved from a single file and are reported as
 treated as clean.
 Every function body is checked, including `impl` methods, trait default methods
 and inline modules. A bare call reaches only a free function of its own module.
+A pool held in a struct field counts like a pool parameter when the struct is
+declared in the same file. A field of another known type, such as a limiter, is
+ignored, and a field the file cannot type is `unanalyzable`.
 
 ## Drivers with explicit reservations
 

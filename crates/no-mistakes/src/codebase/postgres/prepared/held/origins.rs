@@ -2,7 +2,7 @@ use super::{BTreeMap, BTreeSet, Expr, Item, Pat, Stmt};
 use syn::{ReturnType, Type, UseTree};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Origin {
+pub(in super::super) enum Origin {
     Pool,
     Unknown,
     Other,
@@ -16,6 +16,7 @@ pub(super) struct Origins {
     declared: BTreeMap<String, Origin>,
     permits: permits::Permits,
     factories: BTreeMap<String, (Origin, Origin)>,
+    structs: fields::Structs,
 }
 
 // An explicit import can re-export a pool from any crate. Known SQLx types
@@ -57,6 +58,12 @@ impl Origins {
     }
 
     pub fn new(items: &[Item]) -> Self {
+        let mut index = Self::declarations(items);
+        index.index_structs(items);
+        index
+    }
+
+    fn declarations(items: &[Item]) -> Self {
         let mut index = Self {
             permits: permits::Permits::new(items),
             pools: super::imports::pool_names(items),
@@ -109,7 +116,7 @@ impl Origins {
         fresh: usize,
         params: &mut BTreeMap<String, usize>,
     ) {
-        let source = super::name(expr);
+        let source = super::name(expr).or_else(|| self.field_access(expr).map(|(path, _)| path));
         let previous = source.as_ref().and_then(|n| params.get(n)).copied();
         let unresolved = source.is_some_and(|n| self.unknown_values.contains(&n));
         params.remove(binding);
@@ -136,5 +143,6 @@ impl Origins {
 }
 
 mod factories;
+mod fields;
 mod inherit;
 mod permits;

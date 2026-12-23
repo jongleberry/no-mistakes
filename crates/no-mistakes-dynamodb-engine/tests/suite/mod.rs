@@ -27,5 +27,9 @@ mod review_followup_tests;
 mod review_regressions_tests;
 #[path = "../review_round3_tests.rs"]
 mod review_round3_tests;
+#[path = "../rust_static_clients_tests.rs"]
+mod rust_static_clients_tests;
 #[path = "../static_followups.rs"]
 mod static_followups;
+#[path = "../wrapper_caller_tests.rs"]
+mod wrapper_caller_tests;

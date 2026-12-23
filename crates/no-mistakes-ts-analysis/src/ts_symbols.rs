@@ -10,7 +10,8 @@ use oxc_ast::ast::{
     VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_span::SourceType;
-use std::collections::HashSet;
+use std::cell::OnceCell;
+use std::collections::{HashMap, HashSet};
 include!("ts_symbols/types.rs");
 include!("ts_symbols/imports.rs");
 include!("ts_symbols/export_named.rs");
@@ -27,5 +28,8 @@ mod commonjs_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "ts_symbols/commonjs_ts_tests.rs"]
 mod commonjs_ts_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "ts_symbols/export_forms_tests.rs"]
+mod export_forms_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

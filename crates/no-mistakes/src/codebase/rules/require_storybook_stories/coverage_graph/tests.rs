@@ -95,7 +95,7 @@ fn selection_and_transitive_helpers_cover_skip_paths() {
                              is_require: false,
                         }],
                         imports: Vec::new(),
-                        incomplete_cjs_exports: false,
+                        ..Default::default()
                     })),
                     ..Default::default()
                 },
@@ -121,7 +121,7 @@ fn selection_and_transitive_helpers_cover_skip_paths() {
                              is_require: false,
                         }],
                         imports: Vec::new(),
-                        incomplete_cjs_exports: false,
+                        ..Default::default()
                     })),
                     ..Default::default()
                 },

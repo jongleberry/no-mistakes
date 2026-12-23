@@ -36,18 +36,17 @@ struct OriginSearch<'a, R: ImportResolverFacade> {
 impl<R: ImportResolverFacade> OriginSearch<'_, R> {
     fn find(&mut self, target: &Path, imported: &str) -> Option<ExportOrigin> {
         let target = self.remapper.remap(target)?;
-        if !self.visiting.insert(target.clone()) {
-            return None;
-        }
-        let Some(file) = self.files.get(&target) else {
-            self.visiting.remove(&target);
-            return None;
-        };
+        let file = self.files.get(&target)?;
         // A disabled re-export target is absent from ordinary analysis. Keep
         // that fallback identity when accounting is requested as well, so the
         // additive audit flag cannot change active duplicate findings.
         if file.disabled {
-            self.visiting.remove(&target);
+            return None;
+        }
+        if imported == "*" {
+            return Some(super::forms::namespace_origin(file));
+        }
+        if !self.visiting.insert(target.clone()) {
             return None;
         }
 

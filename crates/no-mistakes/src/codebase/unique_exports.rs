@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 mod collector;
 mod findings;
+mod forms;
 mod nextjs;
 mod origin;
 mod remix;

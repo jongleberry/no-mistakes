@@ -72,7 +72,12 @@ fn a_batch_parses_each_named_file_once() {
     // A second tag list reads the same files.
     let mut other = report.clone();
     other["sqlTags"] = json!([{ "module": "@example/other", "name": "sql" }]);
-    let named = ["src/matching.ts", "src/appends.ts", "src/broken.ts"];
+    let named = [
+        "src/matching.ts",
+        "src/appends.ts",
+        "src/broken.ts",
+        "src/unterminated.ts",
+    ];
     let dependencies = json!({ "type": "dependencies", "files": ["src/matching.ts"] });
     // `symbols` fails on a file it cannot parse.
     let symbols = json!({ "type": "symbols", "files": named[..2] });

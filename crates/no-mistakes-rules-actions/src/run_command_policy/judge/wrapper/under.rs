@@ -175,3 +175,6 @@ impl Run<'_, '_> {
         hits.push(unanalyzable(word.line, word.text.clone(), detail));
     }
 }
+
+#[cfg(test)]
+mod tests;

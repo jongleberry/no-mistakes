@@ -19,8 +19,6 @@ mod builtins;
 mod functions;
 mod heredoc;
 mod launchers;
-#[cfg(test)]
-mod parity_tests;
 mod parse;
 mod policies;
 mod resolve;

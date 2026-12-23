@@ -1,13 +1,14 @@
 //! A command under the wrapper gives what the command pass gives without it.
 
-use super::super::{scan_script_with_env, EnvState, Hit, HitKind};
-use super::resolve::BUILTINS;
+use super::super::super::{scan_script_with_env, EnvState, Hit, HitKind};
+use super::super::resolve::BUILTINS;
+use super::is_diagnostic;
 use crate::run_command_policy::options::tests::compile_yaml;
 use crate::run_command_policy::options::CompiledOptions;
 use serde::Deserialize;
 
 const SAVED: &str = include_str!(
-    "../../../../../../test-cases/rules/github-actions-run-command-policy/wrapper-parity.yml"
+    "../../../../../../../test-cases/rules/github-actions-run-command-policy/wrapper-parity.yml"
 );
 
 #[derive(Deserialize)]
@@ -48,11 +49,8 @@ fn hits(script: &str, compiled: &CompiledOptions) -> Vec<String> {
 
 fn about_the_wrapper(hit: &Hit) -> bool {
     match &hit.kind {
-        HitKind::Unwrapped { .. } => true,
-        HitKind::Unanalyzable { detail, .. } => {
-            detail.contains("`requireWrapper`") || detail.contains("required wrapper")
-        }
-        _ => false,
+        HitKind::Unanalyzable { detail, .. } => detail.contains("`requireWrapper`"),
+        _ => !is_diagnostic(hit) && matches!(hit.kind, HitKind::Unwrapped { .. }),
     }
 }
 

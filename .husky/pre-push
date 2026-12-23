@@ -83,7 +83,7 @@ echo "Checking the inline fixture baseline..."
 python3 .ast-grep/check-inline-fixture-writes.py --base "$base" </dev/null &
 pid_fixtures=$!
 echo "Checking the violation count baselines..."
-python3 .ast-grep/check-count-baselines.py --base "$base" </dev/null &
+python3 .ast-grep/check-raw-path-strings.py --base "$base" </dev/null &
 pid_counts=$!
 
 echo "Running cargo fmt..."

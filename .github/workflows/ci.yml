@@ -3537,7 +3537,7 @@ jobs:
             fi
             baseline_args=(--base "$BASE_SHA")
           fi
-          python3 .ast-grep/check-count-baselines.py "${baseline_args[@]}"
+          python3 .ast-grep/check-raw-path-strings.py "${baseline_args[@]}"
 
       - name: Verify test correspondence baseline
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-only != 'true' }}

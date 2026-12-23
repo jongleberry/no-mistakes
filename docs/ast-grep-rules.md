@@ -35,7 +35,7 @@ time, rather than as a new native Rust-source `no-mistakes` rule.
 - `.ast-grep/check-inline-fixture-writes.py` — gates the fixture-write ban.
 - `.ast-grep/raw-path-string-baseline.txt` — shrink-only `<path> <count>` baseline for raw path string handling outside `no-mistakes-invocation`.
 - `.ast-grep/discarded-source-read-baseline.txt` — shrink-only `<path> <count>` baseline for discarded source read errors.
-- `.ast-grep/check-count-baselines.py` — gates `no-raw-path-string-outside-platform-crate` and `no-discarded-source-read` against their baselines.
+- `.ast-grep/check-raw-path-strings.py` — gates `no-raw-path-string-outside-platform-crate` and `no-discarded-source-read` against their baselines.
 
 Run locally:
 
@@ -43,11 +43,13 @@ Run locally:
 ast-grep test --skip-snapshot-tests
 ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg --off=no-raw-path-string-outside-platform-crate --off=no-discarded-source-read
 python3 .ast-grep/check-inline-fixture-writes.py --base origin/main
-python3 .ast-grep/check-count-baselines.py --base origin/main
+python3 .ast-grep/check-raw-path-strings.py --base origin/main
 ```
 
-All rules use `severity: error`, so a plain `ast-grep scan` exits non-zero on
-any finding. Pre-push and CI turn the rules that have a
+All rules but one use `severity: error`, so a plain `ast-grep scan` exits
+non-zero on any finding. `no-discarded-source-read` is a `hint`: its baseline
+still has entries, and an older checkout's hook scans without turning it off.
+Pre-push and CI turn the rules that have a
 baseline off in that scan. The checkers above are what fail a new violation. Pass the pull
 request's base commit, or `FETCH_HEAD` after the pre-push fetch of `main`. The
 first revision that adds the baseline skips the shrink check because the file
@@ -371,7 +373,7 @@ is typed or constructed as `RepoPath` or a URL type, plus direct
 not raw `Path` joins. A same-name closure parameter that is not typed as
 `RepoPath` or a URL type shadows that positive evidence inside the closure.
 Pre-push and CI turn this rule off in the blanket `ast-grep scan` and run
-`.ast-grep/check-count-baselines.py` against
+`.ast-grep/check-raw-path-strings.py` against
 `.ast-grep/raw-path-string-baseline.txt`, which can only shrink per file count.
 
 Fix: represent repository-relative paths with `no_mistakes_invocation::RepoPath`
@@ -432,4 +434,4 @@ another function that returns `Option`, is not seen.
    `.ast-grep/rules/` is picked up by that scan. The inline fixture-write,
    raw-path-string and discarded-read rules are the exception: the scan turns them off and
    `.ast-grep/check-inline-fixture-writes.py` /
-   `.ast-grep/check-count-baselines.py` enforce their shrink-only baselines.
+   `.ast-grep/check-raw-path-strings.py` enforce their shrink-only baselines.

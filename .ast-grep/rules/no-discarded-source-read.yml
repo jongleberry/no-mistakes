@@ -5,10 +5,12 @@
 # `.ok()` is used, and only the error is lost.
 #
 # Pre-push and CI turn this rule off in the blanket scan and run
-# `.ast-grep/check-count-baselines.py` against a shrink-only baseline.
+# `.ast-grep/check-raw-path-strings.py` against a shrink-only baseline.
+# That script is what fails a new site. `hint` keeps a scan without `--off`, such
+# as the hook of an older checkout, from failing on the recorded sites.
 id: no-discarded-source-read
 language: rust
-severity: error
+severity: hint
 message: >-
   This throws away a read error, so an unreadable file can drop out of the
   result with no diagnostic. Match on the error and report the file, or return

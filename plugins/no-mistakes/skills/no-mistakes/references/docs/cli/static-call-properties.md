@@ -28,7 +28,10 @@ With `=MODULE`, the callee must be bound to the export `NAME` of that module:
 - `import { Name }`, `import { Name as Alias }`, `ns.Name` and `ns['Name']` of
   `import * as ns`, `import ns = require()`, `await import()` or `require()`
   (including one made by `createRequire` of `module` or `node:module`), and
-  destructuring of any of those, a rest binding included.
+  destructuring of any of those, nested patterns and rest bindings included. A
+  `require` that the file only declares (`declare const require`,
+  `declare function require`, also inside `declare global` or a namespace) is
+  still Node's.
 - A variable initialized from one of those, such as `const Alias = ns?.Name`.
 - Through parentheses, `as`, `!`, `satisfies`, type arguments, an optional chain,
   a comma expression or an assignment.
@@ -43,7 +46,9 @@ A call that may or may not be the callee is returned with `unresolved-callee`:
 - one branch of a conditional, `||` or `&&`, or an awaited value;
 - a variable that is written after its declaration, whether by assignment,
   destructuring, a `for` loop, `++` or a compound or logical assignment;
-- `ns[key]` with a key that is not static, or a member of a default import.
+- `ns[key]` with a key that is not static, or a member of a default import, also
+  through `const { default: { Name } } = …`;
+- a variable in a cycle of assignments that reaches one of the forms above.
 
 `.call`, `.apply` and `.bind`, also written `['call']`, return `indirect-call`. A
 module export that is really named `call`, `apply` or `bind` is a direct call

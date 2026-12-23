@@ -1,0 +1,25 @@
+CREATE PROCEDURE add_order(order_id int) LANGUAGE sql BEGIN ATOMIC
+  INSERT INTO orders VALUES (order_id);
+  INSERT INTO orders VALUES 1;
+  DELETE FROM carts;
+END;
+CREATE OR REPLACE PROCEDURE billing.close_order() SET search_path = billing LANGUAGE sql BEGIN ATOMIC
+  SELECT CASE WHEN true THEN END;
+END;
+CREATE PROCEDURE returns_nothing() RETURNS int LANGUAGE sql BEGIN ATOMIC
+  SELECT 1;
+END;
+CREATE PROCEDURE not_sql() LANGUAGE plpgsql BEGIN ATOMIC
+  SELECT 1;
+END;
+CREATE PROCEDURE outer_procedure() BEGIN ATOMIC
+  SELECT 1;
+  CREATE PROCEDURE inner_procedure() BEGIN ATOMIC
+    SELECT 3;
+  END;
+  CREATE PROCEDURE inner_returning() RETURNS int BEGIN ATOMIC
+    SELECT 4;
+  END;
+END;
+CREATE PROCEDURE string_body() LANGUAGE sql AS $body$ SELECT 1 $body$;
+SELECT 2;

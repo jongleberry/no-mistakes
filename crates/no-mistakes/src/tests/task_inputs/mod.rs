@@ -1,14 +1,20 @@
 //! Opt-in Turbo (`turbo.json`) and Nx (`nx.json`, `project.json`) task input evaluator.
 
+mod compile;
 mod nx;
 mod nx_expand;
+mod nx_fileset;
 mod patterns;
+mod syntax;
 mod turbo;
+mod turbo_expand;
+mod turbo_list;
+mod turbo_task;
 
 use crate::codebase::ts_source::SourceStore;
 use crate::tests::Warning;
 use no_mistakes_rule_kernel::config::ci_checks::TaskInputRef;
-use patterns::{matches_ordered, normalize_rel_path, OrderedPattern};
+use patterns::{normalize_rel_path, FileSet};
 use serde_json::Value;
 use std::path::Path;
 use std::sync::Arc;
@@ -18,16 +24,14 @@ pub(crate) const UNANALYZABLE_WARNING_TYPE: &str = "task-input-unanalyzable";
 /// Compiled task-input matchers and any structured warnings emitted while loading them.
 #[derive(Debug, Default)]
 pub(crate) struct CompiledTaskInputs {
-    groups: Vec<Vec<OrderedPattern>>,
+    groups: Vec<FileSet>,
     warnings: Vec<Warning>,
 }
 
 impl CompiledTaskInputs {
     pub(crate) fn matches(&self, rel_path: &str) -> bool {
         let normalized = normalize_rel_path(rel_path);
-        self.groups
-            .iter()
-            .any(|patterns| matches_ordered(patterns, &normalized))
+        self.groups.iter().any(|set| set.matches(&normalized))
     }
 
     pub(crate) fn warnings(&self) -> &[Warning] {

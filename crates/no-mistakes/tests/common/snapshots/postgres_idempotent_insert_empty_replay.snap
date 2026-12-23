@@ -1,0 +1,494 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "check-generated-off": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "conditional": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "conditional.yml",
+          "line": 5,
+          "message": "conditional.yml:5: generated arbiters were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the upsert target tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "- rule: postgres-idempotent-insert",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "created": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/upsert.sql",
+          "line": 1,
+          "message": "queries/upsert.sql:1: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id, a, b) VALUES (1, 2, 3)",
+          "target": "insert"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 5,
+          "message": "src/app.ts:5: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "\"INSERT INTO jobs (id, a, b) VALUES (1, 2, 3) ON CONFLICT (derived) DO UPDATE SET b = EXCLUDED.b\",",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dropped": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "dropped.yml",
+          "line": 5,
+          "message": "dropped.yml:5: generated arbiters were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the upsert target tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "- rule: postgres-idempotent-insert",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "no-create": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "no-create.yml",
+          "line": 5,
+          "message": "no-create.yml:5: generated arbiters were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the upsert target tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "- rule: postgres-idempotent-insert",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "no-setting": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "no-upsert-exclude": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "no-upsert-include": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "other-schema": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "other-schema.yml",
+          "line": 6,
+          "message": "other-schema.yml:6: generated arbiters were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the upsert target tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "- rule: postgres-idempotent-insert",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "project.yml",
+          "line": 11,
+          "message": "project.yml:11: generated arbiters were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the upsert target tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "- rule: postgres-idempotent-insert",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project-no-upsert": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "saved-catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/clean/do-nothing.sql",
+          "line": 1,
+          "message": "queries/clean/do-nothing.sql:1: target table jobs is missing from schema facts; trigger replay safety cannot be proven",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id, a, b) VALUES (1, 2, 3)",
+          "target": "insert"
+        },
+        {
+          "file": "queries/clean/do-nothing.sql",
+          "line": 4,
+          "message": "queries/clean/do-nothing.sql:4: target table jobs is missing from schema facts; trigger replay safety cannot be proven",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id, a, b)",
+          "target": "insert"
+        },
+        {
+          "file": "queries/upsert.sql",
+          "line": 1,
+          "message": "queries/upsert.sql:1: target table jobs is missing from schema facts; generated-arbiter cannot be proven",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id, a, b) VALUES (1, 2, 3)",
+          "target": "insert"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 5,
+          "message": "src/app.ts:5: target table jobs is missing from schema facts; generated-arbiter cannot be proven",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "\"INSERT INTO jobs (id, a, b) VALUES (1, 2, 3) ON CONFLICT (derived) DO UPDATE SET b = EXCLUDED.b\",",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "selected-table": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/upsert.sql",
+          "line": 1,
+          "message": "queries/upsert.sql:1: target table jobs is missing from schema facts; generated-arbiter cannot be proven",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id, a, b) VALUES (1, 2, 3)",
+          "target": "insert"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 5,
+          "message": "src/app.ts:5: target table jobs is missing from schema facts; generated-arbiter cannot be proven",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "\"INSERT INTO jobs (id, a, b) VALUES (1, 2, 3) ON CONFLICT (derived) DO UPDATE SET b = EXCLUDED.b\",",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "sql-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql-only.yml",
+          "line": 5,
+          "message": "sql-only.yml:5: generated arbiters were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the upsert target tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "- rule: postgres-idempotent-insert",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "suppressed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "typescript-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "typescript-only.yml",
+          "line": 5,
+          "message": "typescript-only.yml:5: generated arbiters were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the upsert target tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "- rule: postgres-idempotent-insert",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unknown-arbiter": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "unknown-arbiter.yml",
+          "line": 5,
+          "message": "unknown-arbiter.yml:5: generated arbiters were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the upsert target tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "- rule: postgres-idempotent-insert",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unmatched": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "unmatched.yml",
+          "line": 5,
+          "message": "unmatched.yml:5: generated arbiters were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the upsert target tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "- rule: postgres-idempotent-insert",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unreadable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "unreadable.yml",
+          "line": 5,
+          "message": "unreadable.yml:5: generated arbiters were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the upsert target tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "- rule: postgres-idempotent-insert",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -63,7 +63,7 @@ pub(super) fn opened(parser: &Parser<'_>, start: usize) -> [usize; 3] {
                 if closed.is_none() || stack.pop() != closed {
                     return [0; 3];
                 }
-                // `END CASE` closes a `CASE` expression too, and its second word
+                // `END CASE` closes only a `CASE` statement; its second word
                 // opens nothing.
                 at += usize::from(matches!(
                     next.map(keyword),

@@ -1,0 +1,288 @@
+# One check per glob form: the checks a changed file selects are the forms that match it.
+checks:
+  commands:
+    - name: star
+      command: ["echo", "star"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: star }
+    - name: globstar
+      command: ["echo", "globstar"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: globstar }
+    - name: globstar-prefix
+      command: ["echo", "globstar-prefix"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: globstar-prefix }
+    - name: negated
+      command: ["echo", "negated"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: negated }
+    - name: negated-first
+      command: ["echo", "negated-first"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: negated-first }
+    - name: negated-star
+      command: ["echo", "negated-star"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: negated-star }
+    - name: negated-dir
+      command: ["echo", "negated-dir"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: negated-dir }
+    - name: negated-only
+      command: ["echo", "negated-only"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: negated-only }
+    - name: braces
+      command: ["echo", "braces"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: braces }
+    - name: class
+      command: ["echo", "class"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: class }
+    - name: question
+      command: ["echo", "question"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: question }
+    - name: dotfile
+      command: ["echo", "dotfile"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: dotfile }
+    - name: trailing-slash
+      command: ["echo", "trailing-slash"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: trailing-slash }
+    - name: negated-trailing-slash
+      command: ["echo", "negated-trailing-slash"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: negated-trailing-slash }
+    - name: bare-dir
+      command: ["echo", "bare-dir"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: bare-dir }
+    - name: extglob
+      command: ["echo", "extglob"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: extglob }
+    - name: extglob-negated
+      command: ["echo", "extglob-negated"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: extglob-negated }
+    - name: group
+      command: ["echo", "group"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: group }
+    - name: workspace
+      command: ["echo", "workspace"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: workspace }
+    - name: workspace-scope
+      command: ["echo", "workspace-scope"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: workspace-scope }
+    - name: workspace-negated-only
+      command: ["echo", "workspace-negated-only"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: workspace-negated-only }
+    - name: project-name
+      command: ["echo", "project-name"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: project-name }
+    - name: project-name-unnamed
+      command: ["echo", "project-name-unnamed"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/unnamed/project.json, target: project-name-unnamed }
+    - name: unreadable
+      command: ["echo", "unreadable"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: unreadable }
+    - name: unreadable-negated
+      command: ["echo", "unreadable-negated"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: unreadable-negated }
+    - name: brace-empty
+      command: ["echo", "brace-empty"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: brace-empty }
+    - name: at-group
+      command: ["echo", "at-group"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: at-group }
+    - name: star-group
+      command: ["echo", "star-group"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: star-group }
+    - name: posix-class
+      command: ["echo", "posix-class"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: posix-class }
+    - name: invalid
+      command: ["echo", "invalid"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: invalid }
+    - name: unprefixed
+      command: ["echo", "unprefixed"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: unprefixed }
+    - name: bare-token
+      command: ["echo", "bare-token"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: bare-token }
+    - name: bracket-root
+      command: ["echo", "bracket-root"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: "apps/[id]/project.json", target: bracket-root }
+    - name: unprefixed-negated
+      command: ["echo", "unprefixed-negated"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: unprefixed-negated }
+    - name: undefined-named
+      command: ["echo", "undefined-named"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: undefined-named }
+    - name: builtin-default
+      command: ["echo", "builtin-default"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: builtin-default }
+    - name: blank
+      command: ["echo", "blank"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: blank }
+    - name: bang-only
+      command: ["echo", "bang-only"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: bang-only }
+    - name: blank-only
+      command: ["echo", "blank-only"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: blank-only }
+    - name: padded-exclusion
+      command: ["echo", "padded-exclusion"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: padded-exclusion }
+    - name: dot-segment
+      command: ["echo", "dot-segment"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: dot-segment }
+    - name: dot-segment-negated
+      command: ["echo", "dot-segment-negated"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: dot-segment-negated }
+    - name: at-group-dir
+      command: ["echo", "at-group-dir"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: at-group-dir }
+    - name: plus-group-dir
+      command: ["echo", "plus-group-dir"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: plus-group-dir }
+    - name: at-group-dir-negated
+      command: ["echo", "at-group-dir-negated"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: at-group-dir-negated }
+    - name: escaped-dir
+      command: ["echo", "escaped-dir"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: escaped-dir }
+    - name: fileset-object
+      command: ["echo", "fileset-object"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: fileset-object }
+    - name: input-object
+      command: ["echo", "input-object"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: input-object }
+    - name: json-object
+      command: ["echo", "json-object"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: json-object }
+    - name: runtime-object
+      command: ["echo", "runtime-object"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: runtime-object }
+    - name: unnamed-excluded
+      command: ["echo", "unnamed-excluded"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/unnamed/project.json, target: unnamed-excluded }
+    - name: unnamed-excluded-only
+      command: ["echo", "unnamed-excluded-only"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/unnamed/project.json, target: unnamed-excluded-only }
+    - name: padded
+      command: ["echo", "padded"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: padded }
+    - name: cross-project
+      command: ["echo", "cross-project"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: cross-project }
+    - name: cross-project-object
+      command: ["echo", "cross-project-object"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: cross-project-object }
+    - name: number-entry
+      command: ["echo", "number-entry"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: number-entry }
+    - name: named-not-list
+      command: ["echo", "named-not-list"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: named-not-list }

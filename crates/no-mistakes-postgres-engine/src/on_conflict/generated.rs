@@ -1,9 +1,30 @@
 use super::{form_is_self, ConstraintReplays};
 use crate::types::SqlSchemaFileFacts;
 use no_mistakes_postgres_sql::statement_facts::{
-    SqlConflictArbiter, SqlInsertFact, SqlOnConflictFact,
+    SqlConflictArbiter, SqlInsertFact, SqlOnConflictAction, SqlOnConflictFact,
+    SqlStatementFileFacts,
 };
 use std::path::Path;
+
+fn declares_no_table(schema: &[SqlSchemaFileFacts]) -> bool {
+    schema.iter().all(|file| file.tables.is_empty())
+}
+
+/// Whether `file` has an upsert whose generated arbiter goes unchecked because
+/// `schema` declares no table.
+pub fn unchecked_without_tables(
+    file: &SqlStatementFileFacts,
+    schema: &[SqlSchemaFileFacts],
+) -> bool {
+    declares_no_table(schema)
+        && file
+            .inserts
+            .iter()
+            .chain(&file.dynamic_execute_inserts)
+            .filter(|insert| insert.executed && !insert.guarded_select)
+            .filter_map(|insert| insert.on_conflict.as_ref())
+            .any(|conflict| conflict.action == SqlOnConflictAction::DoUpdate)
+}
 
 pub(super) fn judge(
     insert: &SqlInsertFact,
@@ -15,7 +36,7 @@ pub(super) fn judge(
     if matches!(conflict.arbiter, SqlConflictArbiter::Unknown) {
         return None;
     }
-    if schema.iter().all(|file| file.tables.is_empty()) {
+    if declares_no_table(schema) {
         return None;
     }
     let Some(table) = schema

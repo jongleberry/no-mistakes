@@ -190,3 +190,122 @@ diagnostic 6: Expected statement delimiter, found SELECT
   statement 16: BEGIN;
   statement 17: DELETE FROM next_one;
   statement 18: END;
+== atomic-procedures
+  statement 1: CREATE PROCEDURE add_order(order_id int) LANGUAGE sql BEGIN ATOMIC
+      statement 2: INSERT INTO orders VALUES (order_id);
+  statement 4: CREATE OR REPLACE PROCEDURE billing.close_order(order_id int, INOUT note text DEFAULT 'done')
+    diagnostic 8: Function body contains incomplete child source facts
+      statement 9: UPDATE orders SET state = CASE WHEN order_id > 0 THEN 'closed' ELSE 'open' END;
+      statement 10: DELETE FROM carts WHERE id = order_id;
+  statement 12: create or replace procedure purge_carts() security invoker set statement_timeout to 1000 language sql begin atomic
+    diagnostic 12: Function body contains incomplete child source facts
+      statement 13: delete from carts;
+  statement 15: CREATE PROCEDURE touch_nothing() LANGUAGE sql BEGIN ATOMIC END;
+  statement 16: CREATE PROCEDURE no_language() BEGIN ATOMIC
+      statement 17: SELECT 1;
+  statement 19: CREATE FUNCTION count_orders() RETURNS bigint LANGUAGE sql SECURITY INVOKER BEGIN ATOMIC
+      statement 20: SELECT count(*) FROM orders;
+  statement 22: BEGIN;
+  statement 23: DELETE FROM carts;
+  statement 24: END;
+== atomic-procedures-failing
+diagnostic 9: CREATE PROCEDURE cannot carry a function-only clause
+diagnostic 24: sql parser error: Expected: an SQL statement, found: $body$ SELECT 1 $body$ at Line: 24, Column: 48
+  statement 1: CREATE PROCEDURE add_order(order_id int) LANGUAGE sql BEGIN ATOMIC
+    diagnostic 1: sql parser error: Expected: (, found: 1 at Line: 3, Column: 29
+      statement 2: INSERT INTO orders VALUES (order_id);
+      statement 4: DELETE FROM carts;
+  statement 6: CREATE OR REPLACE PROCEDURE billing.close_order() SET search_path = billing LANGUAGE sql BEGIN ATOMIC
+    diagnostic 6: Function child crossed END or has no statement delimiter
+  statement 12: CREATE PROCEDURE not_sql() LANGUAGE plpgsql BEGIN ATOMIC
+    diagnostic 12: Only SQL-language BEGIN ATOMIC bodies expose child source occurrences
+  statement 15: CREATE PROCEDURE outer_procedure() BEGIN ATOMIC
+    diagnostic 20: CREATE PROCEDURE cannot carry a function-only clause
+      statement 16: SELECT 1;
+      statement 17: CREATE PROCEDURE inner_procedure() BEGIN ATOMIC
+          statement 18: SELECT 3;
+      statement 20: CREATE PROCEDURE inner_returning() RETURNS int BEGIN ATOMIC
+  statement 25: SELECT 2;
+== do-nested-blocks
+  statement 1: DO $$ BEGIN
+      statement 3: INSERT INTO one VALUES (1);
+  statement 6: DO $$ BEGIN
+      statement 8: INSERT INTO first VALUES (1);
+      statement 11: INSERT INTO second VALUES (1);
+      statement 13: INSERT INTO after_both VALUES (1);
+  statement 15: DO $$ BEGIN
+      statement 16: INSERT INTO before_outer VALUES (1);
+      statement 20: INSERT INTO deepest VALUES (1);
+      statement 22: INSERT INTO middle VALUES (1);
+      statement 24: INSERT INTO after_labelled VALUES (1);
+  statement 26: DO 'BEGIN BEGIN DELETE FROM quoted; END; END';
+    diagnostic 26: Unsupported nested procedural statement; this source occurrence has no supported typed SQL facts
+      statement 26: DELETE FROM quoted;
+  statement 27: DO $$ BEGIN BEGIN INSERT INTO unterminated VALUES (1); END END $$;
+      statement 27: INSERT INTO unterminated VALUES (1);
+  statement 28: DO $$ BEGIN
+      statement 30: INSERT INTO beside_raise VALUES (1);
+  statement 34: SELECT 1;
+== do-nested-blocks-failing
+  statement 1: DO $$ BEGIN
+    diagnostic 4: sql parser error: Expected: (, found: 1 at Line: 4, Column: 28
+    diagnostic 10: sql parser error: Expected: (, found: 1 at Line: 10, Column: 30
+      statement 3: INSERT INTO one VALUES (1);
+      statement 5: INSERT INTO one VALUES (2);
+      statement 13: INSERT INTO after_blocks VALUES (1);
+  statement 15: DO $$ BEGIN
+    diagnostic 16: sql parser error: Expected: an SQL statement, found: << at Line: 16, Column: 3
+    diagnostic 19: Expected statement delimiter, found closing
+  statement 21: SELECT 1;
+== do-nested-handlers
+  statement 1: DO $$ BEGIN
+    diagnostic 1: Static DML is a source occurrence, not an executed statement
+      statement 3: INSERT INTO guarded VALUES (1);
+      statement 9: INSERT INTO after_guarded VALUES (1);
+  statement 11: DO $$ BEGIN
+    diagnostic 15: Unsupported nested procedural statement; this source occurrence has no supported typed SQL facts
+    diagnostic 18: Unsupported nested procedural statement; this source occurrence has no supported typed SQL facts
+    diagnostic 11: Unsupported procedural occurrence; no execution is inferred
+      statement 15: UPDATE deepest SET a = 1;
+      statement 18: UPDATE middle SET a = 1;
+  statement 22: DO $$ BEGIN
+    diagnostic 22: Procedural control flow is unsupported; no nested DDL execution or occurrence is inferred
+  statement 28: SELECT 1;
+== do-nested-handlers-failing
+  statement 1: DO $$ BEGIN
+    diagnostic 3: sql parser error: Expected: (, found: 1 at Line: 3, Column: 32
+    diagnostic 1: Unsupported procedural occurrence; no execution is inferred
+      statement 4: INSERT INTO guarded VALUES (2);
+      statement 7: INSERT INTO after_guarded VALUES (1);
+  statement 9: DO $$ BEGIN
+    diagnostic 9: Procedural control flow is unsupported; no nested DDL execution or occurrence is inferred
+  statement 15: SELECT 1;
+== do-branch-blocks
+  statement 1: DO $$ BEGIN
+    diagnostic 2: sql parser error: Expected: (, found: 1 at Line: 8, Column: 37
+    diagnostic 9: Expected statement delimiter, found END
+  statement 12: DO $$ BEGIN
+    diagnostic 18: Unsupported nested procedural statement; this source occurrence has no supported typed SQL facts
+    diagnostic 12: Static DML is a source occurrence, not an executed statement
+      statement 18: DELETE FROM after_loop;
+  statement 20: SELECT 1;
+== do-nested-mixed
+  statement 1: DO $$ BEGIN
+    diagnostic 1: Static DML is a source occurrence, not an executed statement
+      statement 6: INSERT INTO beside_loop VALUES (1);
+  statement 9: DO $$ BEGIN
+    diagnostic 10: sql parser error: Expected: ;, found: INSERT at Line: 13, Column: 7
+    diagnostic 14: Expected statement delimiter, found END
+  statement 17: DO $$ BEGIN
+    diagnostic 17: Procedural control flow is unsupported; no nested DDL execution or occurrence is inferred
+  statement 22: SELECT 1;
+== atomic-procedure-unclosed
+  statement 1: CREATE PROCEDURE never_closed() LANGUAGE sql BEGIN ATOMIC
+    diagnostic 1: Function BEGIN ATOMIC body has no authoritative END
+      statement 2: INSERT INTO orders VALUES (1);
+== stray-end
+  statement 1: CREATE PROCEDURE p() LANGUAGE sql BEGIN ATOMIC
+      statement 2: INSERT INTO t VALUES (1);
+  statement 4: DO $$ BEGIN
+      statement 6: INSERT INTO t VALUES (1);
+  statement 9: DELETE FROM next_one;

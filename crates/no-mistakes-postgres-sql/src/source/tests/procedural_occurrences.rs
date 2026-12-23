@@ -437,7 +437,8 @@ fn partial_forms_keep_distinct_occurrence_kinds() {
         kinds(&parsed.occurrences),
         ["ControlFlow[\"Dml\", \"ControlFlow[\\\"Dml\\\"]\"]"]
     );
-    assert!(parsed.statements.is_empty());
+    // The handler stays an occurrence, as the body's own handler does.
+    assert_eq!(parsed.statements[0].sql, "INSERT INTO t(id) VALUES (1);");
     let (_, parsed) = block("DO $$ BEGIN BEGIN INSERT INTO t(id) VALUES (1); END IF; END $$;");
     assert!(kinds(&parsed.occurrences)[0].contains("Unknown"));
     let (_, parsed) = block(

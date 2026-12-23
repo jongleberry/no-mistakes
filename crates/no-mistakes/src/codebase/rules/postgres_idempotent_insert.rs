@@ -1,4 +1,5 @@
 use crate::codebase::check_facts::SqlFactContext;
+use crate::codebase::rules::config_diagnostic::ConfigAnchor;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
@@ -80,6 +81,8 @@ fn check_with_files_sources_and_optional_facts(
             .collect();
         findings.extend(match facts {
             Some(facts) => {
+                let replay = crate::codebase::postgres::has_migration_scope(config, rule)
+                    .then(|| ConfigAnchor::resolve(root, config, Some(sources), rule));
                 let view = facts.for_sql_application(index, rule.name.as_deref());
                 scan::prepared(
                     root,
@@ -89,6 +92,7 @@ fn check_with_files_sources_and_optional_facts(
                     sources,
                     view.as_ref()
                         .map_or(facts as &dyn SqlFactContext, |view| view),
+                    replay.as_ref(),
                 )?
             }
             None => scan::scan(root, &compiled, &files, sources)?,

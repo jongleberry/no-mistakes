@@ -1,0 +1,28 @@
+# One check per glob form: the checks a changed file selects are the forms that match it.
+checks:
+  commands:
+    - name: negated-first
+      command: ["echo", "negated-first"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: negated-first }
+    - name: unreadable-negated
+      command: ["echo", "unreadable-negated"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: unreadable-negated }
+    - name: unnamed-excluded
+      command: ["echo", "unnamed-excluded"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/unnamed/project.json, target: unnamed-excluded }
+    - name: at-group-dir-negated
+      command: ["echo", "at-group-dir-negated"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: at-group-dir-negated }
+    - name: cross-project
+      command: ["echo", "cross-project"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: cross-project }

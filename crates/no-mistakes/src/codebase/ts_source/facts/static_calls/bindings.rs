@@ -3,6 +3,7 @@
 use super::super::node_require::CreateRequire;
 use super::origin::Origin;
 use super::require::static_module;
+use super::trace::Traces;
 use oxc_ast::ast::{
     ChainElement, Expression, IdentifierReference, MemberExpression, Program, Statement,
     TSModuleReference, TSTypeName,
@@ -13,8 +14,10 @@ use oxc_syntax::operator::AssignmentOperator;
 
 pub(super) struct Bindings<'s, 'a> {
     pub(super) semantic: &'s Semantic<'a>,
-    /// Symbols being followed, so that a cycle of aliases ends.
+    /// Constants being followed, so that a cycle of them ends.
     following: Vec<SymbolId>,
+    /// Where aliases lead.
+    pub(super) traces: Traces,
     /// The file's `createRequire` imports.
     pub(super) create_require: CreateRequire,
 }
@@ -30,6 +33,7 @@ impl<'s, 'a> Bindings<'s, 'a> {
         Self {
             semantic,
             following: Vec::new(),
+            traces: Traces::default(),
             create_require,
         }
     }
@@ -95,17 +99,18 @@ impl<'s, 'a> Bindings<'s, 'a> {
                 }
                 // `import Alias = ns.Name`
                 TSModuleReference::QualifiedName(qualified) => match &qualified.left {
-                    TSTypeName::IdentifierReference(left) => self
-                        .follow(symbol, |bindings| bindings.identifier(left))
-                        .unwrap_or(Origin::Other)
-                        .member(Some(&qualified.right.name)),
+                    TSTypeName::IdentifierReference(left) => self.traced(symbol, |bindings| {
+                        bindings
+                            .identifier(left)
+                            .member(Some(&qualified.right.name))
+                    }),
                     _ => Origin::Other,
                 },
                 TSModuleReference::IdentifierReference(_) => Origin::Other,
             },
-            AstKind::VariableDeclarator(declarator) => self
-                .follow(symbol, |bindings| bindings.variable(symbol, declarator))
-                .unwrap_or(Origin::Other),
+            AstKind::VariableDeclarator(declarator) => {
+                self.traced(symbol, |bindings| bindings.variable(symbol, declarator))
+            }
             _ => Origin::Other,
         }
     }
@@ -135,16 +140,16 @@ impl<'s, 'a> Bindings<'s, 'a> {
                 if assignment.operator == AssignmentOperator::Assign {
                     self.expression(&assignment.right)
                 } else if assignment.operator.is_logical() {
-                    Origin::Either(vec![self.expression(&assignment.right), Origin::Other])
+                    Origin::either(vec![self.expression(&assignment.right), Origin::Other])
                 } else {
                     Origin::Other
                 }
             }
-            Expression::ConditionalExpression(conditional) => Origin::Either(vec![
+            Expression::ConditionalExpression(conditional) => Origin::either(vec![
                 self.expression(&conditional.consequent),
                 self.expression(&conditional.alternate),
             ]),
-            Expression::LogicalExpression(logical) => Origin::Either(vec![
+            Expression::LogicalExpression(logical) => Origin::either(vec![
                 self.expression(&logical.left),
                 self.expression(&logical.right),
             ]),

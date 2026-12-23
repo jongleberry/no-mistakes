@@ -1,9 +1,9 @@
-//! Rule entries that select nothing (issue #8749).
+//! Rule entries that select nothing or name an unread runner (issue #8749).
 
 use super::check_json_snapshot::{assert_saved_fixture, rules_path};
 use std::process::Command;
 
-const NAMES: [&str; 20] = [
+const NAMES: [&str; 34] = [
     "disabled",
     "empty-projects",
     "include-only",
@@ -19,9 +19,23 @@ const NAMES: [&str; 20] = [
     "no-target",
     "playwright-apps",
     "project",
+    "react-traits",
+    "react-traits-only",
+    "read-entrypoint-reachability",
+    "read-forbidden-dependencies",
+    "read-no-retries",
+    "read-no-serial",
     "repository",
     "supported-hint",
     "two-entries",
+    "unread-disabled",
+    "unread-dotnet",
+    "unread-playwright",
+    "unread-react-traits",
+    "unread-swift",
+    "unread-vitest",
+    "unread-vitest-on-playwright-rule",
+    "unread-with-project",
     "unsupported-dotnet",
     "unsupported-tests",
 ];
@@ -33,20 +47,44 @@ fn rule_target_warnings_match_snapshot() {
     assert_saved_fixture("rule_target_warnings", &cases);
 }
 
-#[test]
-fn an_entry_without_a_target_warns_and_passes() {
+fn check(config: &str) -> (Option<i32>, String, String) {
     let root = rules_path("options-audit", "fixture", "issue-8749");
-    for config in ["no-target.yml", "include-only.yml", "mocks-unknown.yml"] {
-        let out = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-            .args(["--jobs", "1", "check", "--root"])
-            .arg(&root)
-            .arg("--config")
-            .arg(root.join(config))
-            .output()
-            .unwrap();
-        let stderr = String::from_utf8(out.stderr).unwrap();
-        assert_eq!(out.status.code(), Some(0), "{config}: {stderr}");
-        assert!(stderr.contains(&format!("{config}:")), "{stderr}");
-        assert!(stderr.contains("rules[0] ("), "{stderr}");
+    let out = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["--jobs", "1", "--lock-timeout", "0", "check", "--root"])
+        .arg(&root)
+        .arg("--config")
+        .arg(root.join(config))
+        .output()
+        .unwrap();
+    let text = |bytes| String::from_utf8(bytes).unwrap();
+    (out.status.code(), text(out.stdout), text(out.stderr))
+}
+
+#[test]
+fn an_entry_without_a_target_or_with_an_unread_runner_stops_the_run() {
+    for (config, detail) in [
+        ("no-target.yml:2", "has no target"),
+        ("include-only.yml:2", "`include` only narrows a target"),
+        ("two-entries.yml:", "rules[1] (rule `unique-exports`)"),
+        ("unread-vitest.yml:5", "sets `tests.vitest`"),
+        ("unread-with-project.yml:8", "sets `tests.vitest`"),
+    ] {
+        let (code, stdout, stderr) = check(config.split(':').next().unwrap());
+        assert_eq!(code, Some(2), "{config}: {stderr}");
+        assert_eq!(stdout, "", "{config}");
+        assert!(
+            stderr.contains(config) && stderr.contains(detail),
+            "{stderr}"
+        );
     }
+}
+
+#[test]
+fn an_unknown_project_name_warns_and_passes() {
+    let (code, _, stderr) = check("mocks-unknown.yml");
+    assert_eq!(code, Some(0), "{stderr}");
+    assert!(
+        stderr.contains("mocks-unknown.yml:11: rules[0] ("),
+        "{stderr}"
+    );
 }

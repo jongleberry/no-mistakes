@@ -36,15 +36,30 @@ A rule entry runs only when it has a target: `scope: repository`, or
 `projects`. A few rules also accept `tests.vitest` or `tests.playwright`, and
 Playwright rules can take their target from `tests.playwright.apps`. `include`
 and `exclude` narrow a target; they do not create one. An enabled entry without
-a target never runs, and `check` prints a warning that names the entry and what
-to add. The warning alone does not fail the check:
+a target would never run, so it is a configuration error (exit code 2) that
+names the entry and what to add:
 
 ```text
-.no-mistakes.yml:2: rules[0] (unique-exports) has no target, so it never runs;
-add `scope: repository` or `projects`
+.no-mistakes.yml:2: rules[0] (rule `unique-exports`) has no target, so it never
+runs; add `scope: repository` or `projects`
 ```
 
-Set `enabled: false` to keep an entry that should not run.
+A `tests` selector that the rule never reads is also a configuration error,
+even when the entry has another target:
+
+| Selector | Rules that read it |
+| --- | --- |
+| `tests.vitest` | `integration-test-no-mocks`, `test-no-unmocked-dynamic-imports`, `test-no-retries`, `playwright-no-serial` |
+| `tests.playwright` | `integration-test-no-mocks`, `test-no-unmocked-dynamic-imports`, `forbidden-dependencies`, `required-entrypoint-reachability`, `playwright-coverage`, `playwright-unique-test-ids`, `playwright-unique-html-ids`, `playwright-prefer-test-id-locators`, `playwright-test-flow` |
+| `tests.dotnet`, `tests.swift` | none |
+
+`test-no-retries`, `playwright-no-serial`, `forbidden-dependencies` and
+`required-entrypoint-reachability` read the selector but take no target from
+it, so they still need `scope: repository` or `projects`.
+
+Set `enabled: false` to keep an entry that should not run. An
+`assert-no-fetch` entry needs no target, because `reactTraits` turns that check
+on.
 
 ### Severity
 

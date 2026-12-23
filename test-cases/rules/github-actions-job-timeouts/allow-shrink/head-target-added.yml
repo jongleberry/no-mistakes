@@ -1,6 +1,7 @@
-# The ceiling increases on a row without an effective target.
+# The base declares this entry without a target; the ceiling still increases.
 rules:
   - rule: github-actions-job-timeouts
+    scope: repository
     options:
       maxMinutes: 10
       allowOnlyShrinks: true

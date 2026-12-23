@@ -15,32 +15,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "empty-projects": {
-    "exitCode": 0,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
-      "warnings": [
-        "empty-projects.yml:2: rules[0] (unique-exports) has no target, so it never runs; add `scope: repository` or `projects`"
-      ]
-    }
+    "exitCode": 2,
+    "stderr": "error: empty-projects.yml:2: rules[0] (rule `unique-exports`) has no target, so it never runs; add `scope: repository` or `projects`\n"
   },
   "include-only": {
-    "exitCode": 0,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
-      "warnings": [
-        "include-only.yml:2: rules[0] (unique-exports) has no target, so it never runs; `include` only narrows a target; add `scope: repository` or `projects`"
-      ]
-    }
+    "exitCode": 2,
+    "stderr": "error: include-only.yml:2: rules[0] (rule `unique-exports`) has no target, so it never runs; `include` only narrows a target; add `scope: repository` or `projects`\n"
   },
   "mocks-both": {
     "exitCode": 1,
@@ -357,18 +337,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "no-target": {
-    "exitCode": 0,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
-      "warnings": [
-        "no-target.yml:2: rules[0] (unique-exports) has no target, so it never runs; add `scope: repository` or `projects`"
-      ]
-    }
+    "exitCode": 2,
+    "stderr": "error: no-target.yml:2: rules[0] (rule `unique-exports`) has no target, so it never runs; add `scope: repository` or `projects`\n"
   },
   "playwright-apps": {
     "exitCode": 1,
@@ -410,6 +380,137 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "react-traits": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [
+        {
+          "component": "default",
+          "detail": "GET /api/orders",
+          "file": "dashboard/app/page.tsx",
+          "rule": "assert-no-fetch"
+        }
+      ],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "react-traits-only": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [
+        {
+          "component": "default",
+          "detail": "GET /api/orders",
+          "file": "dashboard/app/page.tsx",
+          "rule": "assert-no-fetch"
+        }
+      ],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "read-entrypoint-reachability": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/unit/reviewed.test.ts",
+          "line": 1,
+          "message": "directive names disabled or out-of-scope rule `integration-test-no-mocks`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line integration-test-no-mocks",
+          "target": "integration-test-no-mocks"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/a.ts",
+          "line": 1,
+          "message": "src/a.ts is not runtime-reachable from configured entrypoints: src/b.ts",
+          "rule": "required-entrypoint-reachability",
+          "sourceLine": "export const total = 1;",
+          "target": "src/b.ts"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "read-forbidden-dependencies": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/unit/reviewed.test.ts",
+          "line": 1,
+          "message": "directive names disabled or out-of-scope rule `integration-test-no-mocks`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line integration-test-no-mocks",
+          "target": "integration-test-no-mocks"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "read-no-retries": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/unit/reviewed.test.ts",
+          "line": 1,
+          "message": "directive names disabled or out-of-scope rule `integration-test-no-mocks`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line integration-test-no-mocks",
+          "target": "integration-test-no-mocks"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "read-no-serial": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/unit/reviewed.test.ts",
+          "line": 1,
+          "message": "directive names disabled or out-of-scope rule `integration-test-no-mocks`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line integration-test-no-mocks",
+          "target": "integration-test-no-mocks"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "repository": {
     "exitCode": 1,
     "report": {
@@ -442,78 +543,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "supported-hint": {
-    "exitCode": 0,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
-      "warnings": [
-        "supported-hint.yml:2: rules[0] (playwright-coverage) has no target, so it never runs; this rule cannot be targeted with `tests.vitest`; add `scope: repository` or `projects` or `tests.playwright`"
-      ]
-    }
+    "exitCode": 2,
+    "stderr": "error: supported-hint.yml:2: rules[0] (rule `playwright-coverage`) has no target, so it never runs; this rule cannot be targeted with `tests.vitest`; add `scope: repository` or `projects` or `tests.playwright`\n"
   },
   "two-entries": {
-    "exitCode": 1,
+    "exitCode": 2,
+    "stderr": "error: two-entries.yml:4: rules[1] (rule `unique-exports`) has no target, so it never runs; `include` only narrows a target; add `scope: repository` or `projects`\n"
+  },
+  "unread-disabled": {
+    "exitCode": 0,
     "report": {
-      "advisories": [
-        {
-          "file": "tests/unit/reviewed.test.ts",
-          "line": 1,
-          "message": "directive names disabled or out-of-scope rule `integration-test-no-mocks`; remove or correct the comment so suppressions cannot hide stale rule intent",
-          "rule": "invalid-disable-directive",
-          "sourceLine": "// no-mistakes-disable-next-line integration-test-no-mocks",
-          "target": "integration-test-no-mocks"
-        }
-      ],
-      "codebase": [
-        {
-          "exportKind": "value",
-          "exportName": "total",
-          "file": "src/b.ts",
-          "line": 1,
-          "message": "value export `total` is already exported from src/a.ts:1; rename or consolidate this exported API",
-          "rule": "unique-exports",
-          "sourceLine": "export const total = 2;"
-        }
-      ],
+      "advisories": [],
+      "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": [
-        "two-entries.yml:4: rules[1] (unique-exports) has no target, so it never runs; `include` only narrows a target; add `scope: repository` or `projects`"
-      ]
+      "warnings": []
     }
+  },
+  "unread-dotnet": {
+    "exitCode": 2,
+    "stderr": "error: unread-dotnet.yml:5: rules[0] (rule `integration-test-no-mocks`) sets `tests.dotnet`, which this rule never reads, so it selects nothing; remove it\n"
+  },
+  "unread-playwright": {
+    "exitCode": 2,
+    "stderr": "error: unread-playwright.yml:5: rules[0] (rule `unique-exports`) sets `tests.playwright`, which this rule never reads, so it selects nothing; remove it\n"
+  },
+  "unread-react-traits": {
+    "exitCode": 2,
+    "stderr": "error: unread-react-traits.yml:7: rules[0] (rule `assert-no-fetch`) sets `tests.vitest`, which this rule never reads, so it selects nothing; remove it\n"
+  },
+  "unread-swift": {
+    "exitCode": 2,
+    "stderr": "error: unread-swift.yml:5: rules[0] (rule `integration-test-no-mocks`) sets `tests.swift`, which this rule never reads, so it selects nothing; remove it\n"
+  },
+  "unread-vitest": {
+    "exitCode": 2,
+    "stderr": "error: unread-vitest.yml:5: rules[0] (rule `unique-exports`) sets `tests.vitest`, which this rule never reads, so it selects nothing; remove it\n"
+  },
+  "unread-vitest-on-playwright-rule": {
+    "exitCode": 2,
+    "stderr": "error: unread-vitest-on-playwright-rule.yml:5: rules[0] (rule `playwright-unique-test-ids`) sets `tests.vitest`, which this rule never reads, so it selects nothing; remove it\n"
+  },
+  "unread-with-project": {
+    "exitCode": 2,
+    "stderr": "error: unread-with-project.yml:8: rules[0] (rule `unique-exports`) sets `tests.vitest`, which this rule never reads, so it selects nothing; remove it\n"
   },
   "unsupported-dotnet": {
-    "exitCode": 0,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
-      "warnings": [
-        "unsupported-dotnet.yml:2: rules[0] (unique-exports) has no target, so it never runs; this rule cannot be targeted with `tests.dotnet` or `tests.swift`; add `scope: repository` or `projects`"
-      ]
-    }
+    "exitCode": 2,
+    "stderr": "error: unsupported-dotnet.yml:2: rules[0] (rule `unique-exports`) has no target, so it never runs; this rule cannot be targeted with `tests.dotnet` or `tests.swift`; add `scope: repository` or `projects`\n"
   },
   "unsupported-tests": {
-    "exitCode": 0,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
-      "warnings": [
-        "unsupported-tests.yml:2: rules[0] (unique-exports) has no target, so it never runs; this rule cannot be targeted with `tests.vitest`; add `scope: repository` or `projects`"
-      ]
-    }
+    "exitCode": 2,
+    "stderr": "error: unsupported-tests.yml:2: rules[0] (rule `unique-exports`) has no target, so it never runs; this rule cannot be targeted with `tests.vitest`; add `scope: repository` or `projects`\n"
   }
 }

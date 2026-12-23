@@ -1,5 +1,5 @@
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::ts_source::{byte_offset_to_line, relative_slash_path};
+use crate::codebase::ts_source::{byte_offset_to_line, relative_slash_path, VisiblePathSnapshot};
 use crate::config::v2::schema::RuleDef;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
@@ -15,7 +15,7 @@ mod patterns;
 mod strings;
 mod strip;
 mod test_targets;
-pub(super) use test_targets::unknown_projects;
+pub(super) use test_targets::{runner_projects, unknown_projects};
 
 const DEFAULT_FORBIDDEN_MODULES: &[&str] = &["msw", "nock", "sinon"];
 
@@ -37,7 +37,8 @@ pub(crate) fn check_with_files(
     all_files: &[PathBuf],
 ) -> Result<Vec<RuleFinding>> {
     let sources = super::source_store_for_files(all_files);
-    check_with_files_and_sources(root, config, all_files, &sources)
+    let snapshot = VisiblePathSnapshot::new(root);
+    check_with_files_and_sources(root, config, all_files, &sources, &snapshot)
 }
 
 pub(crate) fn check_with_files_and_sources(
@@ -45,13 +46,14 @@ pub(crate) fn check_with_files_and_sources(
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
     sources: &crate::codebase::ts_source::SourceStore,
+    snapshot: &VisiblePathSnapshot,
 ) -> Result<Vec<RuleFinding>> {
     super::selected_files::run_parallel_rule_applications(config, RULE_ID, &|rule| {
         let opts: Options = rule.try_rule_options()?;
         reject_removed_call_options(&opts)?;
         let target_roots = super::target_roots(root, config, rule);
         let skip = super::skip_dir_set(config);
-        let files = candidate_files(root, config, all_files, &skip, &target_roots, rule);
+        let files = candidate_files(root, config, all_files, &skip, &target_roots, rule, snapshot);
         let files = super::path_filter::filter_rule_files(root, config, rule, &files)?;
         scan_with_sources(root, &opts, &files, sources)
     })
@@ -64,8 +66,9 @@ fn candidate_files(
     skip: &HashSet<&str>,
     target_roots: &[PathBuf],
     rule: &RuleDef,
+    snapshot: &VisiblePathSnapshot,
 ) -> Vec<PathBuf> {
-    let test_targets = has_test_target(rule).then(|| test_targets::load(root, config, rule));
+    let test_targets = has_test_target(rule).then(|| test_targets::load(root, config, rule, snapshot));
     all_files
         .iter()
         .filter(|path| {

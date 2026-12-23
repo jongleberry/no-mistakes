@@ -24,12 +24,14 @@ mod postgres_compiled;
 mod rule_paths;
 mod selectors;
 mod standard;
+mod targets;
 mod workflow;
 
 mod postgres_sql;
 mod session;
 
 pub use session::validate_rule_options_for_session;
+pub use targets::rule_target_errors;
 
 pub(super) type ValidationContext<'a> =
     no_mistakes_rule_kernel::validate_options::ValidationContext<'a, NoMistakesConfig>;
@@ -97,6 +99,10 @@ pub(crate) fn validate_rule_options(
             let display = display_config_path(root, &path);
             format!("{display}:{line}: {message}")
         };
+        for (path, detail) in rule_target_errors(config, rule) {
+            let message = format!("rules[{index}] (rule `{}`) {detail}", rule.rule);
+            errors.push(stamp(&path, message));
+        }
         match config
             .requested_rule_analysis(rule)
             .and_then(|_| application_errors(root, config, rule))

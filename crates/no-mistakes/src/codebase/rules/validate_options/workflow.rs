@@ -47,7 +47,12 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     }),
     (rules::vitest_ci_path_coverage::RULE_ID, |rule, context| {
         let options: rules::vitest_ci_path_coverage::Options = rule.strict_rule_options()?;
-        explicit_projects(options.explicit_projects_only, rule, context)
+        let reads_projects = options.include_vitest_project_globs.unwrap_or(true);
+        explicit_projects(
+            options.explicit_projects_only && reads_projects,
+            rule,
+            context,
+        )
     }),
     (rules::vitest_project_mapping::RULE_ID, |rule, context| {
         let options: rules::vitest_project_mapping::Options = rule.strict_rule_options()?;

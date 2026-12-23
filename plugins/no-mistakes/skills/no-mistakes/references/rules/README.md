@@ -18,7 +18,7 @@ rules:
 Counterexample:
 
 ```yaml
-# Warns and never runs because it has no target.
+# Configuration error: it never runs because it has no target.
 rules:
   - rule: unique-exports
 ```

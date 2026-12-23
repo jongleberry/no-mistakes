@@ -4,6 +4,7 @@ use super::check_json_snapshot::rules_path;
 use std::process::{Command, Output};
 
 const DUPLICATE: &str = "only one of the values would apply";
+const NO_TARGET: &str = "has no target, so it never runs";
 const STORYBOOK: &str = "requires exactly one project target";
 const TWINS: &str = "adviseNarrowerPartialTwins requires useSchemaCatalog";
 const NO_VITEST_PROJECTS: &str = "requires at least one tests.vitest.projects entry";
@@ -131,6 +132,8 @@ fn values_that_disable_an_assertion_stop_the_run() {
         ),
         ("redundant-twins.yml", 5, TWINS),
         ("skips-no-include.yml", 2, "requires a rule-level include"),
+        ("skips-no-target.yml", 2, NO_TARGET),
+        ("storybook-no-target.yml", 5, NO_TARGET),
         ("storybook-repository.yml", 5, STORYBOOK),
         ("storybook-two-projects.yml", 5, STORYBOOK),
     ] {
@@ -177,8 +180,7 @@ fn valid_twins_still_run() {
         ("live-scan-roots-valid.yml", 0),
         ("mapping-valid.yml", 0),
         ("react-traits-valid.yml", 0),
-        ("skips-no-target.yml", 0),
-        ("storybook-no-target.yml", 0),
+        ("vitest-coverage-sources-only.yml", 1),
         ("vitest-project-valid.yml", 0),
     ] {
         let out = check(config, &[]);

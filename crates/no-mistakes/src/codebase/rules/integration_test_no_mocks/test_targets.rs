@@ -1,27 +1,50 @@
-use crate::codebase::test_discovery::{self, NamedProjects, TestRunner};
+use crate::codebase::test_discovery::{self, NamedProjects, RunnerProjects, TestRunner};
 use crate::codebase::ts_source::{relative_slash_path, VisiblePathSnapshot};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 pub(super) struct TestTarget<'a> {
     runner: TestRunner,
     names: &'a [String],
     allow_fallback: bool,
-    projects: NamedProjects,
+    projects: Arc<NamedProjects>,
+}
+
+/// Loads the projects of every runner that an entry of this rule names.
+pub(in crate::codebase::rules) fn runner_projects(
+    root: &Path,
+    config: &NoMistakesConfig,
+    visible: &[PathBuf],
+) -> RunnerProjects {
+    let mut loaded = RunnerProjects::default();
+    for rule in config.rule_applications(super::RULE_ID) {
+        for (runner, _, _) in selected_runners(rule) {
+            let slot = match runner {
+                TestRunner::Vitest => &mut loaded.vitest,
+                _ => &mut loaded.playwright,
+            };
+            slot.get_or_insert_with(|| Arc::new(NamedProjects::load(root, config, runner, visible)));
+        }
+    }
+    loaded
 }
 
 pub(super) fn load<'a>(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &'a RuleDef,
+    snapshot: &VisiblePathSnapshot,
 ) -> Vec<TestTarget<'a>> {
-    let visible = VisiblePathSnapshot::new(root).paths_for(root);
     selected_runners(rule)
         .map(|(runner, _, names)| TestTarget {
             runner,
             names,
             allow_fallback: names.iter().any(|name| configured(config, runner, name)),
-            projects: NamedProjects::load(root, config, runner, names, &visible),
+            projects: prepared(config, runner).cloned().unwrap_or_else(|| {
+                let visible = snapshot.paths_for(root);
+                Arc::new(NamedProjects::load(root, config, runner, &visible))
+            }),
         })
         .collect()
 }
@@ -44,24 +67,28 @@ pub(super) fn selected_match(
 
 /// Named projects that select no file, because no configuration declares them.
 pub(in crate::codebase::rules) fn unknown_projects(
-    root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,
-    visible: &[std::path::PathBuf],
 ) -> Vec<(&'static str, usize, String)> {
     let mut unknown = Vec::new();
     for (runner, key, names) in selected_runners(rule) {
-        if names.iter().all(|name| configured(config, runner, name)) {
-            continue;
-        }
-        let projects = NamedProjects::load(root, config, runner, names, visible);
+        let projects = prepared(config, runner);
         for (index, name) in names.iter().enumerate() {
-            if !configured(config, runner, name) && !projects.contains(name) {
+            if !configured(config, runner, name)
+                && !projects.is_some_and(|projects| projects.contains(name))
+            {
                 unknown.push((key, index, name.clone()));
             }
         }
     }
     unknown
+}
+
+fn prepared(config: &NoMistakesConfig, runner: TestRunner) -> Option<&Arc<NamedProjects>> {
+    match runner {
+        TestRunner::Vitest => config.runner_projects.vitest.as_ref(),
+        _ => config.runner_projects.playwright.as_ref(),
+    }
 }
 
 fn selected_runners(rule: &RuleDef) -> impl Iterator<Item = (TestRunner, &'static str, &[String])> {

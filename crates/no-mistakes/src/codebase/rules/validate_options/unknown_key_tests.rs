@@ -1,6 +1,8 @@
 //! Every option mapping shown in the documentation must reject an unknown key.
 use super::validate_rule_options;
+use crate::codebase::rules::REQUIRE_STORYBOOK_STORIES;
 use crate::codebase::ts_source::discover_visible_paths;
+use crate::config::v2::schema::RuleScope;
 use crate::config::v2::NoMistakesConfig;
 use serde_yaml::{Mapping, Value};
 use std::collections::BTreeSet;
@@ -60,7 +62,14 @@ fn accepted(rule: &str, options: Value) -> bool {
     entry.insert("options".into(), options);
     let mut document = Mapping::new();
     document.insert("rules".into(), Value::Sequence(vec![entry.into()]));
-    serde_yaml::from_value::<NoMistakesConfig>(document.into()).is_ok_and(|config| {
+    serde_yaml::from_value::<NoMistakesConfig>(document.into()).is_ok_and(|mut config| {
+        // The Storybook rule needs one project; every other rule runs anywhere.
+        if rule == REQUIRE_STORYBOOK_STORIES {
+            config.projects.insert("web".into(), Default::default());
+            config.rules[0].projects = vec!["web".into()];
+        } else {
+            config.rules[0].scope = Some(RuleScope::Repository);
+        }
         validate_rule_options(Path::new("/"), Path::new("/c.yml"), &config, &|_| None).is_ok()
     })
 }

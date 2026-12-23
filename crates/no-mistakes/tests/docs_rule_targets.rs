@@ -1,9 +1,10 @@
 use super::docs_rule_snippet_execution::docs_rule_snippets::fences;
+use no_mistakes::codebase::rules::rule_target_errors;
 use no_mistakes::config::v2::NoMistakesConfig;
 use serde_yaml::{Mapping, Value};
 use std::path::{Path, PathBuf};
 
-/// Shown on purpose as an entry that never runs.
+/// Shown on purpose as an entry that stops the run.
 const COUNTEREXAMPLE: &str = "never runs because it has no target";
 
 fn markdown_files(dir: &Path, files: &mut Vec<PathBuf>) {
@@ -17,7 +18,7 @@ fn markdown_files(dir: &Path, files: &mut Vec<PathBuf>) {
     }
 }
 
-/// Entries of a full configuration example that have no effective target.
+/// Entries of a full configuration example whose target stops the run.
 /// Projects that the example only names count as declared.
 fn untargeted_entries(code: &str) -> Vec<String> {
     let Ok(Value::Mapping(mut document)) = serde_yaml::from_str::<Value>(code) else {
@@ -44,8 +45,9 @@ fn untargeted_entries(code: &str) -> Vec<String> {
             document.insert("rules".into(), Value::Sequence(vec![rule.clone()]));
             let config: NoMistakesConfig =
                 serde_yaml::from_value(Value::Mapping(document.clone())).ok()?;
-            let enabled = config.rules[0].enabled;
-            (enabled && !config.rule_configured(&id)).then_some(id)
+            let entry = &config.rules[0];
+            let (_, error) = rule_target_errors(&config, entry).pop()?;
+            entry.enabled.then(|| format!("{id} {error}"))
         })
         .collect()
 }
@@ -55,7 +57,8 @@ fn documented_rule_entries_have_a_target() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut files = Vec::new();
     markdown_files(&root.join("plugins/no-mistakes/skills"), &mut files);
-    markdown_files(&root.join("docs/rules"), &mut files);
+    markdown_files(&root.join("docs"), &mut files);
+    files.push(root.join("README.md"));
     files.sort();
     let mut checked = 0;
     let mut untargeted = Vec::new();
@@ -77,15 +80,17 @@ fn documented_rule_entries_have_a_target() {
     assert!(checked > 200, "only {checked} examples were found");
     assert!(
         untargeted.is_empty(),
-        "examples whose entry never runs:\n{}",
+        "examples that stop the run:\n{}",
         untargeted.join("\n")
     );
 }
 
 #[test]
-fn an_example_entry_without_a_target_is_found() {
+fn an_example_entry_with_a_wrong_target_is_found() {
     let untargeted = "rules:\n  - rule: unique-exports\n    include: [\"src/**\"]\n";
-    assert_eq!(untargeted_entries(untargeted), ["unique-exports"]);
+    assert!(untargeted_entries(untargeted)[0].contains("has no target"));
+    let unread = "rules:\n  - rule: unique-exports\n    scope: repository\n    tests:\n      vitest: [unit]\n";
+    assert!(untargeted_entries(unread)[0].contains("never reads"));
     let targeted = "rules:\n  - rule: unique-exports\n    projects: [web]\n";
     assert!(untargeted_entries(targeted).is_empty());
 }

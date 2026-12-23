@@ -12,6 +12,7 @@ const files = [
   "before-all.test.ts",
   "uncertain-hooks.test.ts",
   "shared-values.test.ts",
+  "local-values.test.ts",
   "value-forms.test.ts",
   "runner.spec.mjs",
 ];

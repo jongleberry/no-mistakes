@@ -2,7 +2,7 @@
 
 const { findContainingFunction, isTransparentExpression, traverse } = require("./async-ast");
 const { findVariable } = require("./async-target-bindings");
-const { contains, isFresh } = require("./test-no-shared-state-fresh");
+const { contains, isFresh, overlaps } = require("./test-no-shared-state-fresh");
 const {
   collectPatternNames,
   mutationRootName,
@@ -43,6 +43,21 @@ function hasPatternDefault(node, context) {
   return found;
 }
 
+// Does `node` read the variable, directly or through a local such as `const prior = count`?
+function readsVariable(node, variable, hook, context, seen = new Set()) {
+  const isRead = (item) =>
+    item.references.some((ref) => ref.isRead() && contains(node, ref.identifier));
+  if (isRead(variable)) return true;
+  const locals = [];
+  let scope = context.sourceCode.getScope(node);
+  for (; scope && hook && contains(hook, scope.block); scope = scope.upper)
+    locals.push(...scope.variables.filter((local) => !seen.has(local) && isRead(local)));
+  for (const local of locals) seen.add(local);
+  return locals
+    .flatMap((local) => local.references.map((ref) => ref.writeExpr))
+    .some((value) => value && readsVariable(value, variable, hook, context, seen));
+}
+
 // What one hook assignment leaves in each shared variable it writes.
 function assignmentResets(node, isHook, context) {
   const { left, right } = node;
@@ -56,9 +71,7 @@ function assignmentResets(node, isHook, context) {
   return [...collectPatternNames(left)].map((name) => {
     const variable = findVariable(context.sourceCode.getScope(node), name);
     // Reading the variable, as `list = list.concat(x)` and `count += 1` do, keeps its old state.
-    const keepsState = variable?.references.some(
-      (reference) => reference.isRead() && contains(node, reference.identifier),
-    );
+    const keepsState = Boolean(variable) && readsVariable(node, variable, hook, context);
     return {
       name,
       at: [],
@@ -68,13 +81,6 @@ function assignmentResets(node, isHook, context) {
       from: whole ? [] : [null],
     };
   });
-}
-
-function overlaps(prefix, path) {
-  return (
-    prefix.length <= path.length &&
-    prefix.every((key, index) => key === null || path[index] === null || key === path[index])
-  );
 }
 
 // `path` is the changed object below the variable, or null when the variable itself is assigned.

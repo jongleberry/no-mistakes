@@ -7,7 +7,6 @@ import Default, {
   type PropsWithChildren as WithChildren,
   type ReactNode,
 } from "react";
-import type { CardProps } from "./card";
 
 interface PanelProps {
   icon?: ReactNode;
@@ -50,7 +49,7 @@ export function Fully(props: Required<PanelProps>) {
 export function Combined({ icon, children }: WithChildren<PanelProps>) {
   return [icon ?? "x", children]; // report
 }
-export function Imported({ children }: WithChildren<CardProps>) {
+export function Unknown({ children }: WithChildren<unknown>) {
   return children ?? "x"; // report
 }
 export function Nested({ children }: Readonly<React.PropsWithChildren<PanelProps>>) {

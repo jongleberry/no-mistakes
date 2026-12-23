@@ -907,6 +907,17 @@
         {
           "column": 61,
           "endColumn": 72,
+          "endLine": 17,
+          "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
+          "line": 17,
+          "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
+          "messageId": "nullish",
+          "ruleId": "no-mistakes/react-no-nullish-react-node",
+          "severity": 2
+        },
+        {
+          "column": 66,
+          "endColumn": 77,
           "endLine": 18,
           "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
           "line": 18,
@@ -916,8 +927,8 @@
           "severity": 2
         },
         {
-          "column": 66,
-          "endColumn": 77,
+          "column": 59,
+          "endColumn": 76,
           "endLine": 19,
           "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
           "line": 19,
@@ -927,8 +938,8 @@
           "severity": 2
         },
         {
-          "column": 59,
-          "endColumn": 76,
+          "column": 68,
+          "endColumn": 79,
           "endLine": 20,
           "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
           "line": 20,
@@ -949,11 +960,11 @@
           "severity": 2
         },
         {
-          "column": 68,
-          "endColumn": 79,
-          "endLine": 22,
+          "column": 10,
+          "endColumn": 21,
+          "endLine": 23,
           "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
-          "line": 22,
+          "line": 23,
           "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
           "messageId": "nullish",
           "ruleId": "no-mistakes/react-no-nullish-react-node",
@@ -962,20 +973,9 @@
         {
           "column": 10,
           "endColumn": 21,
-          "endLine": 24,
+          "endLine": 27,
           "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
-          "line": 24,
-          "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
-          "messageId": "nullish",
-          "ruleId": "no-mistakes/react-no-nullish-react-node",
-          "severity": 2
-        },
-        {
-          "column": 10,
-          "endColumn": 21,
-          "endLine": 28,
-          "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
-          "line": 28,
+          "line": 27,
           "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
           "messageId": "nullish",
           "ruleId": "no-mistakes/react-no-nullish-react-node",
@@ -984,9 +984,9 @@
         {
           "column": 66,
           "endColumn": 77,
-          "endLine": 30,
+          "endLine": 29,
           "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
-          "line": 30,
+          "line": 29,
           "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
           "messageId": "nullish",
           "ruleId": "no-mistakes/react-no-nullish-react-node",
@@ -995,6 +995,17 @@
         {
           "column": 52,
           "endColumn": 63,
+          "endLine": 31,
+          "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
+          "line": 31,
+          "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
+          "messageId": "nullish",
+          "ruleId": "no-mistakes/react-no-nullish-react-node",
+          "severity": 2
+        },
+        {
+          "column": 67,
+          "endColumn": 78,
           "endLine": 32,
           "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
           "line": 32,
@@ -1015,22 +1026,11 @@
           "severity": 2
         },
         {
-          "column": 67,
-          "endColumn": 78,
-          "endLine": 34,
-          "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
-          "line": 34,
-          "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
-          "messageId": "nullish",
-          "ruleId": "no-mistakes/react-no-nullish-react-node",
-          "severity": 2
-        },
-        {
           "column": 12,
           "endColumn": 23,
-          "endLine": 37,
+          "endLine": 36,
           "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
-          "line": 37,
+          "line": 36,
           "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
           "messageId": "nullish",
           "ruleId": "no-mistakes/react-no-nullish-react-node",
@@ -1039,9 +1039,9 @@
         {
           "column": 47,
           "endColumn": 64,
-          "endLine": 41,
+          "endLine": 40,
           "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
-          "line": 41,
+          "line": 40,
           "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
           "messageId": "nullish",
           "ruleId": "no-mistakes/react-no-nullish-react-node",
@@ -1050,9 +1050,9 @@
         {
           "column": 10,
           "endColumn": 21,
-          "endLine": 45,
+          "endLine": 44,
           "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
-          "line": 45,
+          "line": 44,
           "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
           "messageId": "nullish",
           "ruleId": "no-mistakes/react-no-nullish-react-node",
@@ -1061,9 +1061,9 @@
         {
           "column": 10,
           "endColumn": 27,
-          "endLine": 48,
+          "endLine": 47,
           "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
-          "line": 48,
+          "line": 47,
           "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
           "messageId": "nullish",
           "ruleId": "no-mistakes/react-no-nullish-react-node",
@@ -1072,9 +1072,9 @@
         {
           "column": 11,
           "endColumn": 22,
-          "endLine": 51,
+          "endLine": 50,
           "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
-          "line": 51,
+          "line": 50,
           "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
           "messageId": "nullish",
           "ruleId": "no-mistakes/react-no-nullish-react-node",
@@ -1083,9 +1083,9 @@
         {
           "column": 10,
           "endColumn": 25,
-          "endLine": 54,
+          "endLine": 53,
           "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
-          "line": 54,
+          "line": 53,
           "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
           "messageId": "nullish",
           "ruleId": "no-mistakes/react-no-nullish-react-node",
@@ -1094,9 +1094,9 @@
         {
           "column": 10,
           "endColumn": 25,
-          "endLine": 57,
+          "endLine": 56,
           "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
-          "line": 57,
+          "line": 56,
           "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
           "messageId": "nullish",
           "ruleId": "no-mistakes/react-no-nullish-react-node",
@@ -1105,6 +1105,17 @@
         {
           "column": 58,
           "endColumn": 73,
+          "endLine": 69,
+          "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
+          "line": 69,
+          "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
+          "messageId": "nullish",
+          "ruleId": "no-mistakes/react-no-nullish-react-node",
+          "severity": 2
+        },
+        {
+          "column": 49,
+          "endColumn": 64,
           "endLine": 70,
           "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
           "line": 70,
@@ -1114,8 +1125,8 @@
           "severity": 2
         },
         {
-          "column": 49,
-          "endColumn": 64,
+          "column": 51,
+          "endColumn": 66,
           "endLine": 71,
           "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
           "line": 71,
@@ -1125,22 +1136,11 @@
           "severity": 2
         },
         {
-          "column": 51,
-          "endColumn": 66,
+          "column": 45,
+          "endColumn": 56,
           "endLine": 72,
           "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
           "line": 72,
-          "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
-          "messageId": "nullish",
-          "ruleId": "no-mistakes/react-no-nullish-react-node",
-          "severity": 2
-        },
-        {
-          "column": 45,
-          "endColumn": 56,
-          "endLine": 73,
-          "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/forms.tsx",
-          "line": 73,
           "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
           "messageId": "nullish",
           "ruleId": "no-mistakes/react-no-nullish-react-node",
@@ -1202,6 +1202,35 @@
       "options": null
     },
     {
+      "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/global-react.tsx",
+      "findings": [
+        {
+          "column": 62,
+          "endColumn": 73,
+          "endLine": 5,
+          "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/global-react.tsx",
+          "line": 5,
+          "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
+          "messageId": "nullish",
+          "ruleId": "no-mistakes/react-no-nullish-react-node",
+          "severity": 2
+        },
+        {
+          "column": 68,
+          "endColumn": 83,
+          "endLine": 6,
+          "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/global-react.tsx",
+          "line": 6,
+          "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
+          "messageId": "nullish",
+          "ruleId": "no-mistakes/react-no-nullish-react-node",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
       "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/panel.tsx",
       "findings": [
         {
@@ -1254,6 +1283,57 @@
           "endLine": 22,
           "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/panel.tsx",
           "line": 22,
+          "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
+          "messageId": "nullish",
+          "ruleId": "no-mistakes/react-no-nullish-react-node",
+          "severity": 2
+        }
+      ],
+      "kind": "invalid",
+      "options": null
+    },
+    {
+      "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/unread-types.tsx",
+      "findings": [
+        {
+          "column": 70,
+          "endColumn": 85,
+          "endLine": 24,
+          "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/unread-types.tsx",
+          "line": 24,
+          "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
+          "messageId": "nullish",
+          "ruleId": "no-mistakes/react-no-nullish-react-node",
+          "severity": 2
+        },
+        {
+          "column": 54,
+          "endColumn": 65,
+          "endLine": 25,
+          "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/unread-types.tsx",
+          "line": 25,
+          "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
+          "messageId": "nullish",
+          "ruleId": "no-mistakes/react-no-nullish-react-node",
+          "severity": 2
+        },
+        {
+          "column": 76,
+          "endColumn": 87,
+          "endLine": 26,
+          "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/unread-types.tsx",
+          "line": 26,
+          "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
+          "messageId": "nullish",
+          "ruleId": "no-mistakes/react-no-nullish-react-node",
+          "severity": 2
+        },
+        {
+          "column": 61,
+          "endColumn": 72,
+          "endLine": 27,
+          "file": "test-cases/eslint-snippets/fixture/react-no-nullish-react-node/component-types/unread-types.tsx",
+          "line": 27,
           "message": "Do not use ?? with ReactNode values. React renders null, false, and empty values differently; use an explicit undefined check for fallbacks.",
           "messageId": "nullish",
           "ruleId": "no-mistakes/react-no-nullish-react-node",

@@ -38,6 +38,7 @@ function mergeInterfaceBody(declarations, facts, seen, type, substitutions) {
   const inheritedDeclared = new Set();
   const inheritedProps = new Set();
   const inheritedUnresolved = new Set();
+  let open = false;
   for (const declaration of declarations) {
     const applied = withAliasSubstitutions(declaration, type, substitutions);
     const own = classifiedProps(
@@ -52,6 +53,7 @@ function mergeInterfaceBody(declarations, facts, seen, type, substitutions) {
     }
     for (const heritage of declaration.extends || []) {
       const inherited = inheritedFacts(heritage, facts, seen, applied);
+      if (!inherited?.declared || inherited.open) open = true;
       for (const key of inherited?.declared || []) inheritedDeclared.add(key);
       for (const key of inherited?.props || []) inheritedProps.add(key);
       for (const key of inherited?.unresolved || []) inheritedUnresolved.add(key);
@@ -67,7 +69,7 @@ function mergeInterfaceBody(declarations, facts, seen, type, substitutions) {
   for (const key of inheritedUnresolved)
     if (!status.has(key) && !props.has(key)) unresolved.add(key);
   for (const key of status.keys()) inheritedDeclared.add(key);
-  return { props, unresolved, declared: inheritedDeclared };
+  return { props, unresolved, declared: inheritedDeclared, open };
 }
 
 function inheritedFacts(heritage, facts, seen, substitutions) {
@@ -101,10 +103,13 @@ function classifiedAlias(alias, type, facts, seen, substitutions) {
 }
 
 function classifiedProps(type, facts, seen = new Set(), substitutions = null) {
-  if (type?.type === "TSIntersectionType")
-    return intersectedProps(type.types, (part) =>
+  if (type?.type === "TSIntersectionType") {
+    const merged = intersectedProps(type.types, (part) =>
       classifiedProps(part, facts, seen, substitutions),
     );
+    // The part this file cannot read may narrow the same prop.
+    return facts.libraryTypes && merged.open ? { props: null, unresolved: null } : merged;
+  }
   if (type?.type === "TSTypeLiteral") {
     const props = new Set();
     const unresolved = new Set();

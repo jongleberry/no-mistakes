@@ -29,8 +29,11 @@ function reactTypeName(node, facts) {
   const named = reference(node);
   if (!named || rootShadowsImport(named.root, facts)) return null;
   const { root, member } = named;
-  if (member) return facts.reactNodeNames.has(`${root.name}.ReactNode`) ? member : null;
-  return facts.reactTypeNames?.get(root.name) ?? null;
+  if (!member) return facts.reactTypeNames?.get(root.name) ?? null;
+  if (!facts.reactNodeNames.has(`${root.name}.ReactNode`)) return null;
+  // Without a declaration this is the global `React` namespace.
+  const declared = resolveVariable(root, facts.context)?.defs.length;
+  return !declared || importFact(root, facts.context)?.module === "react" ? member : null;
 }
 
 function isGlobalType(node, facts) {
@@ -42,13 +45,15 @@ function isGlobalType(node, facts) {
   );
 }
 
+const NO_PROPS = { props: new Set(), unresolved: new Set(), declared: new Set() };
+
+// A type with a part this file cannot read may declare its own `children`.
 function withChildren(own) {
-  const declared = own?.declared ?? new Set([...(own?.props ?? []), ...(own?.unresolved ?? [])]);
-  if (declared.has("children")) return own;
+  if (!own?.declared || own.open || own.declared.has("children")) return own;
   return {
-    props: new Set([...(own?.props ?? []), "children"]),
-    unresolved: own?.unresolved ?? null,
-    declared: new Set([...declared, "children"]),
+    props: new Set([...own.props, "children"]),
+    unresolved: own.unresolved,
+    declared: new Set([...own.declared, "children"]),
   };
 }
 
@@ -57,7 +62,8 @@ function libraryProps(node, facts, classify) {
   const [argument] = typeArgumentsOf(node);
   if (isGlobalType(node, facts)) return argument ? classify(argument) : null;
   if (reactTypeName(node, facts) !== "PropsWithChildren") return null;
-  return withChildren(argument ? classify(argument) : null);
+  const empty = !argument || argument.type === "TSUnknownKeyword";
+  return withChildren(empty ? NO_PROPS : classify(argument));
 }
 
 // Props of a type that no declaration in an enclosing scope names.

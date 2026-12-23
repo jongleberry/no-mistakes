@@ -42,11 +42,14 @@ function noteStatus(status, key, incoming) {
   status.set(key, previous && previous !== incoming ? "unresolved" : incoming);
 }
 
+// `open` marks a type with a part this file cannot read.
 function intersectedProps(types, classify) {
   const status = new Map();
   let sawObject = false;
+  let open = false;
   for (const part of types ?? []) {
     const classified = classify(part);
+    if (!classified?.declared || classified.open) open = true;
     if (!classified?.props && !classified?.unresolved) continue;
     sawObject = true;
     const keys =
@@ -68,7 +71,7 @@ function intersectedProps(types, classify) {
     if (value === "yes") props.add(key);
     else if (value === "unresolved") unresolved.add(key);
   }
-  return { props, unresolved, declared: new Set(status.keys()) };
+  return { props, unresolved, declared: new Set(status.keys()), open };
 }
 
 module.exports = {

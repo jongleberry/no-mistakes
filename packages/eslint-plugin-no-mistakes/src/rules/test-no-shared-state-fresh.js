@@ -1,9 +1,13 @@
 "use strict";
 
-const { unwrapExpression } = require("./async-ast");
+const { isTransparentExpression, unwrapExpression } = require("./async-ast");
 const { isReassigned, resolveVariable } = require("./async-target-bindings");
 const { rootIdentifier } = require("./import-member");
-const { isMutableInitializer, memberKey } = require("./test-no-shared-state-helpers");
+const {
+  isMutableInitializer,
+  memberKey,
+  mutationSegments,
+} = require("./test-no-shared-state-helpers");
 const { propertyName } = require("./test-no-shared-state-callees");
 
 const NEW_VALUES = new Set([
@@ -21,21 +25,32 @@ const COPYING_METHODS = new Set(
   "concat filter flat flatMap map slice toReversed toSorted toSpliced with".split(" "),
 );
 const RETURNS_ARGUMENT = new Set(["assign", "freeze", "seal"]);
+// These move the values of their argument to other keys.
+const MOVES_KEYS = new Set(["entries", "fromEntries", "groupBy", "values"]);
 
 function contains(outer, inner) {
   return outer.range[0] <= inner.range[0] && inner.range[1] <= outer.range[1];
 }
 
+function overlaps(prefix, path) {
+  return (
+    prefix.length <= path.length &&
+    prefix.every((key, index) => key === null || path[index] === null || key === path[index])
+  );
+}
+
 function freshObject(value, [key, ...rest], again) {
   if (key === undefined) return true;
+  // What a getter returns is unknown.
+  const freshProperty = (property) => property.kind === "init" && again(property.value, rest);
   for (const property of value.properties.toReversed()) {
     if (property.type === "SpreadElement") {
       if (!again(property.argument, [key, ...rest])) return false;
       continue;
     }
     const name = property.computed ? null : propertyName(property.key);
-    if (name !== null && name === key) return again(property.value, rest);
-    if ((name === null || key === null) && !again(property.value, rest)) return false;
+    if (name !== null && name === key) return freshProperty(property);
+    if ((name === null || key === null) && !freshProperty(property)) return false;
   }
   return true;
 }
@@ -71,10 +86,25 @@ function freshCall(value, path, context, again) {
   if (!def && (root?.name === "Object" || root?.name === "Array")) {
     const kept = RETURNS_ARGUMENT.has(method) ? 1 : 0;
     const sources = path.length === 0 ? value.arguments.slice(0, kept) : value.arguments;
-    return sources.every((argument) => again(argument));
+    const from = MOVES_KEYS.has(method) ? [null, ...path.map(() => null)] : path;
+    return sources.every((argument) => again(argument, from));
   }
   if (def?.type !== "Variable" || !isMutableInitializer(def.node.init)) return true;
   return path.length === 0 && COPYING_METHODS.has(method);
+}
+
+// Does every `local.key = value` in the file put a new object at `path`?
+function freshWrites(variable, path, again) {
+  return variable.references.every(({ identifier }) => {
+    let target = identifier;
+    while (target.parent.object === target || isTransparentExpression(target.parent))
+      target = target.parent;
+    const write = target.parent;
+    if (target === identifier || write.type !== "AssignmentExpression" || write.left !== target)
+      return true;
+    const at = mutationSegments(target);
+    return !overlaps(at, path) || again(write.right, path.slice(at.length));
+  });
 }
 
 function freshIdentifier(node, path, state, again) {
@@ -83,11 +113,13 @@ function freshIdentifier(node, path, state, again) {
   const variable = resolveVariable(node, context);
   const def = variable?.defs.length === 1 ? variable.defs[0] : null;
   if (!def || !hook || seen.has(variable) || !contains(hook, def.name)) return false;
+  const visited = new Set(seen).add(variable);
+  if (!freshWrites(variable, path, (value, rest) => again(value, rest, visited))) return false;
   // The runner passes each hook call its own arguments.
   if (def.type === "Parameter") return true;
   if (def.type !== "Variable" || isReassigned(node, context)) return false;
   const from = def.node.id.type === "Identifier" ? [] : [null];
-  return again(def.node.init, [...from, ...path], new Set(seen).add(variable));
+  return again(def.node.init, [...from, ...path], visited);
 }
 
 // Is the object at `path` inside `node` made by this hook call? A null key is a
@@ -122,4 +154,4 @@ function isFresh(node, path, { context, hook, seen = new Set() }) {
   }
 }
 
-module.exports = { contains, isFresh };
+module.exports = { contains, isFresh, overlaps };

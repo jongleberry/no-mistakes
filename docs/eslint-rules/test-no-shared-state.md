@@ -41,8 +41,10 @@ An assignment in `beforeEach` or `afterEach` is a reset when every call of the
 hook runs it and the new value does not read the variable. It covers later
 assignments, updates, property writes, and mutating calls on that variable in
 the tests the hook applies to. An assignment behind a condition, loop, `catch`,
-or earlier `return` is not that reset, and neither is `??=` or
-`list = list.concat(item)`. The result of a call or constructor counts as a new
+or earlier `return` is not that reset, and neither is `??=`,
+`list = list.concat(item)`, or a value that reads the variable through a local,
+as in `const next = id + 1; id = next`. One exception: a new array assigned
+behind a condition still counts as cleanup. The result of a call or constructor counts as a new
 object, so a factory that returns a cached object is not detected. An object the
 hook takes from elsewhere is still shared: after `state = { ...defaults }`,
 `state.count = 1` is allowed and `state.items.push(1)` is reported. Assigning a

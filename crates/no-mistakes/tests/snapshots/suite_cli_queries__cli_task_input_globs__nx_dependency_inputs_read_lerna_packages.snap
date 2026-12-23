@@ -13,4 +13,5 @@ modules/unrelated/src/a.ts
 modules/broken/src/a.ts
   consumer-build
 warnings
+  Nx also infers project dependencies from source imports, which are not followed, so this selection can be incomplete; declare them in `implicitDependencies` or `package.json`
   dependency `broken` of `modules/consumer/package.json` cannot be matched to a project; selecting every file

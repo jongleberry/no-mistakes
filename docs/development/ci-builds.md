@@ -960,6 +960,17 @@ its first run. Release panic backtraces therefore show addresses instead of
 function names; reproduce them with a local build that sets
 `CARGO_PROFILE_RELEASE_STRIP=none`.
 
+The development profile does optimize a few dependencies whose unoptimized code
+dominates test run time. `sqlparser` is one: the PostgreSQL CLI tests walk SQL
+through it on every run, and optimizing it cut the CPU of the slowest of them by
+about 40%. It roughly doubles that crate's compile time, which CI pays only when
+the dependency cache misses.
+
+The integration shard jobs start `dotnet` once before their tests. The first
+start on a fresh runner happened inside whichever test reached it first, and
+several started together, so it counted against the CLI's 30-second command
+limit. The step prints how long its first and second starts took.
+
 For local debugging, set `CARGO_PROFILE_DEV_DEBUG=2` or
 `CARGO_PROFILE_TEST_DEBUG=2` when invoking Cargo to restore debugger symbols.
 

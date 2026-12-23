@@ -74,6 +74,13 @@ pub(crate) struct CallIr {
     pub kw_args: Vec<(String, Option<String>)>,
 }
 
+impl CallIr {
+    pub(super) fn passed_names(&self) -> impl Iterator<Item = &String> {
+        let kw_args = self.kw_args.iter().filter_map(|(_, value)| value.as_ref());
+        self.arg_names.iter().flatten().chain(kw_args)
+    }
+}
+
 #[derive(Clone, Debug)]
 pub(crate) enum StmtIr {
     NewPool {
@@ -155,6 +162,8 @@ pub(crate) enum StmtIr {
         handlers: Vec<Vec<StmtIr>>,
         /// Whether some handler accepts every error, so none leaves the statement uncaught.
         catches_all: bool,
+        /// Whether an error can leave the state from the end of `body`.
+        end_can_throw: bool,
         else_body: Vec<StmtIr>,
         finally_body: Vec<StmtIr>,
     },
@@ -162,7 +171,7 @@ pub(crate) enum StmtIr {
         line: usize,
         callee: String,
     },
-    /// A Swift call marked `try`: an error can leave the state from before it.
+    /// A Swift `throw` or code marked `try`: an error can leave the state from before it.
     MayThrow,
     Return,
 }

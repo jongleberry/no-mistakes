@@ -1,6 +1,6 @@
 //! Shared state lattice for native held-client flow.
 use super::control::FlowState;
-use super::exits::{join_deferred, join_handles, Deferred};
+use super::exits::{join_deferred, join_handles, Deferrals};
 use super::pool_target::{join_pool, pools_overlap, PoolTarget};
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -55,7 +55,7 @@ pub(super) struct State {
     pub(super) closed_conns: BTreeMap<String, (String, bool)>,
     pub(super) held: BTreeMap<usize, HeldCheckout>,
     pub(super) helpers: BTreeMap<String, HelperSummary>,
-    pub(super) deferred: Vec<Deferred>,
+    pub(super) deferred: Deferrals,
     next_pool: Rc<Cell<usize>>,
     next_checkout: Rc<Cell<usize>>,
 }
@@ -125,6 +125,11 @@ impl State {
         self.held.remove(&checkout_id);
     }
 
+    /// Whether a name that is not in `pools` needs no report.
+    pub(super) fn is_no_pool(&self, name: &str) -> bool {
+        self.deferred.running || self.non_pools.contains(name) || self.handles.contains_key(name)
+    }
+
     pub(super) fn clear_binding(&mut self, name: &str) {
         self.pools.remove(name);
         self.non_pools.remove(name);
@@ -134,7 +139,10 @@ impl State {
     }
 
     pub(super) fn join(mut a: Self, b: Self) -> Self {
-        a.deferred = join_deferred((&a.deferred, &a.held), (&b.deferred, &b.held));
+        a.deferred.pending = join_deferred(
+            (&a.deferred.pending, &a.held),
+            (&b.deferred.pending, &b.held),
+        );
         a.handles = join_handles((&a.handles, &a.held), (&b.handles, &b.held));
         for (id, target) in b.held {
             a.held
@@ -182,7 +190,7 @@ impl FlowState for State {
         &mut self.handles
     }
 
-    fn deferred_mut(&mut self) -> &mut Vec<Deferred> {
+    fn deferred_mut(&mut self) -> &mut Deferrals {
         &mut self.deferred
     }
 }

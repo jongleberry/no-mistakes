@@ -385,18 +385,22 @@ Deferred cleanup (`defer conn.Release()` / `defer { conn.close() }`) keeps the
 checkout held until its scope exits. Every deferred body runs there, last-in,
 first-out, so a `defer courier.Send(ctx)` registered after `defer conn.Release()`
 sends while the connection is still held. Registered before the checkout, it runs
-after the release and stays quiet.
+after the release and stays quiet. A deferred call on a type the file does not
+declare, such as `defer tracer.Begin(ctx).End()`, stays quiet too.
 
 An error can skip a release. When a query throws between the checkout and
 `close()`, the `catch` block starts with the connection still held, even if both
 sit in a nested block, branch or loop. A `defer`, `using`, `with` or `finally`
-that releases on the way out keeps the handler clean. In Swift only a call marked
-`try` can throw. A release that itself fails still ends the hold.
+that releases on the way out keeps the handler clean. When the checkout is the last
+thing in the `try` body that can fail, the handler starts without a connection. In
+Swift only code marked `try` can throw. A release that itself fails still ends the
+hold.
 
 A Go query on a computed receiver, such as `getPool().Exec(ctx, sql)`, is reported
-as `unanalyzable` while a connection is held, because the call might return the
-held pool. A receiver whose type the file declares, and a call with too few
-arguments for a pool, such as `Query()` on a URL, stay quiet.
+as `unanalyzable` while a connection is held if the same file declares that
+`getPool` returns a pool, because it might be the held one. A receiver whose type
+the file does not show, such as `tx.StmtContext(ctx, insert).ExecContext(ctx, 1)`,
+is no evidence of a pool and stays quiet.
 
 Unreadable or unparseable files, C# files with top-level statements (such as a
 top-level `Program.cs`), unresolved imported helpers passed a held pool, and

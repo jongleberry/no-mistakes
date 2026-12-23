@@ -130,7 +130,7 @@ impl Engine for Summary<'_> {
                 };
             }
             StmtIr::Call(call) => summarize_call(call, st, self.known, self.out),
-            StmtIr::Unanalyzable { .. } => self.out.has_unresolved = true,
+            StmtIr::Unanalyzable { .. } => self.out.has_unresolved |= !st.deferred.running,
             _ => {}
         }
         FlowOut::normal()

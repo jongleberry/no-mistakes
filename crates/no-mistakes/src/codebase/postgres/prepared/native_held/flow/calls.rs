@@ -75,16 +75,11 @@ pub(super) fn eval_call(lang: NativeLang, call: &CallIr, st: &State, sites: &mut
     if st.held.is_empty() {
         return;
     }
-    let passes_held = call
-        .arg_names
-        .iter()
-        .flatten()
-        .chain(call.kw_args.iter().filter_map(|(_, v)| v.as_ref()))
-        .any(|arg| {
-            st.pools
-                .get(arg)
-                .is_some_and(|p| st.pool_conflicts(p) != Some(false))
-        });
+    let passes_held = call.passed_names().any(|arg| {
+        st.pools
+            .get(arg)
+            .is_some_and(|p| st.pool_conflicts(p) != Some(false))
+    });
     if let Some(local) = &call.local_name {
         if let Some(summary) = st.helpers.get(local) {
             for key in &summary.pool_params {

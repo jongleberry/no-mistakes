@@ -517,6 +517,6 @@ Release with `defer`, `using`, `with` or `finally` instead of on the last line o
 a `try` or `do` block: an error before that line leaves the connection held in
 the handler. Put `defer courier.Send(ctx)` before the checkout, so that it runs
 after the deferred release. "Could not prove which pool" marks a checkout the
-rule cannot follow; give the receiver a declared pool type in the same file. For
-Go, declare the result type of a pool factory in the same file when
-`getPool().Exec(ctx, sql)` is reported and it does not return a pool.
+rule cannot follow; give the receiver a declared pool type in the same file. When
+Go reports `getPool().Exec(ctx, sql)`, run the query on the held connection, or
+release it first. A factory from another package is not followed.

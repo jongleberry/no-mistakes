@@ -45,14 +45,17 @@ pub(super) fn is_acquire_method(method: &str) -> bool {
     matches!(method, "Acquire" | "Conn" | "Begin" | "BeginTx")
 }
 
-/// The fewest arguments a pool method that runs SQL accepts. A `url.URL` has a `Query()` too, but
-/// it takes none.
-pub(super) fn query_min_args(method: &str) -> Option<usize> {
-    match method {
-        "Query" | "QueryRow" | "Exec" => Some(1),
-        "SendBatch" | "ExecContext" | "QueryContext" | "QueryRowContext" => Some(2),
-        _ => None,
-    }
+pub(super) fn is_query_method(method: &str) -> bool {
+    matches!(
+        method,
+        "Query"
+            | "QueryRow"
+            | "Exec"
+            | "SendBatch"
+            | "ExecContext"
+            | "QueryContext"
+            | "QueryRowContext"
+    )
 }
 
 pub(super) fn is_release_method(method: &str) -> bool {

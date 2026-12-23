@@ -13,6 +13,7 @@ pub(super) fn eval_try<E: Engine>(
         body,
         handlers,
         catches_all,
+        end_can_throw,
         else_body,
         finally_body,
     } = stmt
@@ -24,11 +25,8 @@ pub(super) fn eval_try<E: Engine>(
     let body_out = eval_block(engine, body, &mut body_st, false, Some(&mut raised));
     let mut catch_entry = st.clone();
     let completed = body_out.fell_through.then_some(&body_st);
-    for state in completed
-        .into_iter()
-        .chain(&raised)
-        .chain(&body_out.returns)
-    {
+    let ends = completed.into_iter().chain(&body_out.returns);
+    for state in ends.filter(|_| *end_can_throw).chain(&raised) {
         catch_entry = E::S::join_states(catch_entry, state.clone());
     }
     let mut uncaught = if *catches_all { None } else { raised };

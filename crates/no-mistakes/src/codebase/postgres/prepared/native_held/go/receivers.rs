@@ -1,7 +1,6 @@
 //! Go calls whose receiver is computed, such as `getPool().Exec(ctx, sql)`.
 use super::super::model::{BindingKind, StmtIr};
 use super::exprs::extract_expr_effects;
-use super::paths::{selector_call, selector_path};
 use super::{types, GoCtx};
 use tree_sitter::Node;
 
@@ -46,63 +45,51 @@ pub(super) fn lower_computed_call(
     let callee = format!("<dynamic>.{field}");
     if types::is_acquire_method(field) {
         out.push(StmtIr::Unanalyzable { line, callee });
-    } else if types::query_min_args(field).is_some_and(|min| arg_count(call) >= min)
-        && may_be_pool(operand, ctx)
-    {
-        // No binding has this name, so the query is uncertain whenever a connection is held.
+    } else if types::is_query_method(field) && is_declared_pool(operand, ctx) {
+        // The type is a pool, but which one is unknown.
         let pool = callee.clone();
+        out.push(StmtIr::OpaquePool {
+            binding: pool.clone(),
+        });
         out.push(StmtIr::PoolQuery { line, callee, pool });
     }
 }
 
-fn arg_count(call: Node<'_>) -> usize {
-    call.child_by_field_name("arguments").map_or(0, |args| {
-        let mut cursor = args.walk();
-        args.named_children(&mut cursor)
-            .filter(|arg| arg.kind() != "comment")
-            .count()
-    })
-}
-
-/// Whether a computed receiver could be a pool. Only a type this file settles rules it out.
-fn may_be_pool(node: Node<'_>, ctx: &GoCtx<'_>) -> bool {
-    let is_type = |field, wanted| {
-        node.child_by_field_name(field)
-            .is_some_and(|ty| ctx.classify_type(ctx.text(ty)) == wanted)
-    };
+/// Whether this file declares a computed receiver as a pool. A type the file does not show, such
+/// as the result of `tx.StmtContext(ctx, stmt)`, is no evidence of one.
+fn is_declared_pool(node: Node<'_>, ctx: &GoCtx<'_>) -> bool {
     match node.kind() {
-        "parenthesized_expression" => node.named_child(0).is_none_or(|n| may_be_pool(n, ctx)),
-        "unary_expression" => node
-            .child_by_field_name("operand")
-            .is_none_or(|n| may_be_pool(n, ctx)),
-        "composite_literal" => is_type("type", BindingKind::Pool),
-        "type_assertion_expression" => !is_type("type", BindingKind::NonPool),
-        "call_expression" => call_may_return_pool(node, ctx),
-        _ => true,
+        "parenthesized_expression" => node
+            .named_child(0)
+            .is_some_and(|inner| is_declared_pool(inner, ctx)),
+        "type_assertion_expression" => node
+            .child_by_field_name("type")
+            .is_some_and(|ty| ctx.classify_type(ctx.text(ty)) == BindingKind::Pool),
+        "call_expression" => node
+            .child_by_field_name("function")
+            .is_some_and(|func| returns_pool(func, ctx)),
+        _ => false,
     }
 }
 
-fn call_may_return_pool(call: Node<'_>, ctx: &GoCtx<'_>) -> bool {
-    let Some(func) = call.child_by_field_name("function") else {
-        return true;
-    };
-    let key = if let Some(path) = selector_path(func, ctx).filter(|p| !p.contains('.')) {
-        if ctx.concrete_structs.contains(&path) {
+fn returns_pool(func: Node<'_>, ctx: &GoCtx<'_>) -> bool {
+    let key = if func.kind() == "identifier" {
+        ctx.text(func).to_owned()
+    } else {
+        let (Some(operand), Some(field)) = (
+            func.child_by_field_name("operand"),
+            func.child_by_field_name("field").map(|f| ctx.text(f)),
+        ) else {
             return false;
-        }
-        path
-    } else if let Some(field) = func.child_by_field_name("field").map(|f| ctx.text(f)) {
-        // `conn.Conn()` is a checkout, which `extract_call_expr` already judges.
-        if types::is_acquire_method(field)
-            || selector_call(call, ctx).is_some_and(|(pkg, _)| ctx.is_sync_ctor(&pkg))
-        {
+        };
+        // `conn.Conn()` is a checkout, which `lower_call` already judges, and a function of an
+        // imported package is not the method this file declares.
+        if types::is_acquire_method(field) || ctx.imports.contains_key(ctx.text(operand)) {
             return false;
         }
         format!(".{field}")
-    } else {
-        return true;
     };
     ctx.results
         .get(&key)
-        .is_none_or(|kinds| kinds.iter().any(|kind| *kind != BindingKind::NonPool))
+        .is_some_and(|kinds| kinds.contains(&BindingKind::Pool))
 }

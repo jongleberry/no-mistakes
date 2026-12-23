@@ -1,6 +1,7 @@
 //! C# statement lowering for held-client analysis.
 use super::super::model::StmtIr;
 use super::super::null_check::push_branch;
+use super::super::try_body::lower_try_body;
 use super::control::{extract_do, extract_lock, extract_switch, extract_try};
 use super::exprs::extract_expr;
 use super::helpers::extract_var_decl;
@@ -16,6 +17,31 @@ pub(super) fn extract_block(block: Node<'_>, ctx: &mut CsCtx<'_>) -> Vec<StmtIr>
         extract_stmt(child, ctx, &mut out);
     }
     out
+}
+
+/// Lowers the body of a `try` statement, and whether an error can leave the state from its end.
+pub(super) fn extract_try_body(node: Node<'_>, ctx: &mut CsCtx<'_>) -> (Vec<StmtIr>, bool) {
+    let Some(block) = node.child_by_field_name("body") else {
+        return (Vec::new(), true);
+    };
+    let mut cur = block.walk();
+    lower_try_body(
+        block.named_children(&mut cur),
+        cannot_throw,
+        |stmt, body| {
+            extract_stmt(stmt, ctx, body);
+        },
+    )
+}
+
+fn cannot_throw(stmt: &Node<'_>) -> bool {
+    match stmt.kind() {
+        "comment" => true,
+        "return_statement" => stmt
+            .named_child(0)
+            .is_none_or(|value| value.kind() == "identifier"),
+        _ => false,
+    }
 }
 
 pub(super) fn extract_stmt(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {

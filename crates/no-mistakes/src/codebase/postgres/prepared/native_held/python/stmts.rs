@@ -1,11 +1,12 @@
 //! Python statement lowering for held-client analysis.
 use super::super::model::{push_binding_fallback, BindingKind, StmtIr};
 use super::super::null_check::push_branch;
+use super::super::try_body::lower_try_body;
 use super::conditional::null_check;
 use super::exprs::{extract_expr, recv_name};
 use super::with_stmt::extract_with;
 use super::PyCtx;
-use ruff_python_ast::{ExceptHandler, Pattern, Stmt};
+use ruff_python_ast::{ExceptHandler, Expr, Pattern, Stmt};
 
 pub(super) fn extract_stmts(stmts: &[Stmt], ctx: &PyCtx, out: &mut Vec<StmtIr>) {
     for stmt in stmts {
@@ -160,9 +161,14 @@ fn extract_loop_else(orelse: &[Stmt], ctx: &PyCtx, out: &mut Vec<StmtIr>) {
     });
 }
 
+fn cannot_throw(stmt: &&Stmt) -> bool {
+    matches!(stmt, Stmt::Return(r) if r.value.as_deref().is_none_or(Expr::is_name_expr))
+}
+
 fn extract_try(t: &ruff_python_ast::StmtTry, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
-    let mut body = Vec::new();
-    extract_stmts(&t.body, ctx, &mut body);
+    let (body, end_can_throw) = lower_try_body(&t.body, cannot_throw, |stmt, body| {
+        extract_stmt(stmt, ctx, body);
+    });
     let mut handlers = Vec::new();
     for handler in &t.handlers {
         let ExceptHandler::ExceptHandler(h) = handler;
@@ -178,6 +184,7 @@ fn extract_try(t: &ruff_python_ast::StmtTry, ctx: &PyCtx, out: &mut Vec<StmtIr>)
         body,
         handlers,
         catches_all: false,
+        end_can_throw,
         else_body,
         finally_body,
     });

@@ -2,7 +2,7 @@
 use super::super::model::CallIr;
 use super::calls::resolve_call_arg;
 use super::control::FlowState;
-use super::exits::{join_deferred, join_handles, Deferred};
+use super::exits::{join_deferred, join_handles, Deferrals};
 use super::state::{HandleTarget, HelperSummary, ParamKey};
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -22,7 +22,7 @@ pub(super) struct SummaryState {
     pub(super) aliases: AliasMap,
     pub(super) handles: BTreeMap<String, HandleTarget>,
     pub(super) held: BTreeMap<usize, SummaryCheckout>,
-    pub(super) deferred: Vec<Deferred>,
+    pub(super) deferred: Deferrals,
     next_id: Rc<Cell<usize>>,
 }
 
@@ -94,7 +94,10 @@ impl SummaryState {
     }
 
     pub(super) fn join(mut a: Self, b: Self) -> Self {
-        a.deferred = join_deferred((&a.deferred, &a.held), (&b.deferred, &b.held));
+        a.deferred.pending = join_deferred(
+            (&a.deferred.pending, &a.held),
+            (&b.deferred.pending, &b.held),
+        );
         a.handles = join_handles((&a.handles, &a.held), (&b.handles, &b.held));
         for (id, c) in b.held {
             a.held
@@ -128,7 +131,7 @@ impl FlowState for SummaryState {
         &mut self.handles
     }
 
-    fn deferred_mut(&mut self) -> &mut Vec<Deferred> {
+    fn deferred_mut(&mut self) -> &mut Deferrals {
         &mut self.deferred
     }
 }
@@ -158,7 +161,10 @@ pub(super) fn summarize_call(
     };
     let Some(callee) = known.get(name) else {
         if call.external_modules.is_empty() {
-            out.has_unresolved = true;
+            let passes_pool = call
+                .passed_names()
+                .any(|name| st.aliases.contains_key(name));
+            out.has_unresolved |= passes_pool || !st.deferred.running;
         }
         return;
     };

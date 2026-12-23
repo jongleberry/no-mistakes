@@ -15,6 +15,10 @@ pub(super) fn extract_expr(
 ) {
     let outer_try = ctx.in_try;
     let expr = unwrap_swift(expr, ctx);
+    // `try await task.value` can throw without a call.
+    if ctx.in_try && !outer_try && expr.kind() != "call_expression" {
+        out.push(StmtIr::MayThrow);
+    }
     extract_unwrapped(expr, target, ty, ctx, out);
     ctx.in_try = outer_try;
 }

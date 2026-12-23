@@ -26,6 +26,14 @@ impl Deferred {
     }
 }
 
+/// The deferred bodies of the current scope.
+#[derive(Clone, Default)]
+pub(super) struct Deferrals {
+    pub(super) pending: Vec<Deferred>,
+    /// Whether one of them is running. There an undeclared name is no evidence of a pool.
+    pub(super) running: bool,
+}
+
 /// The deferred bodies and held checkouts of one path into a join.
 pub(super) type Path<'a, H> = (&'a [Deferred], &'a BTreeMap<usize, H>);
 
@@ -91,7 +99,9 @@ pub(super) fn join_handles<H>(
 
 /// Runs the pending bodies of the current scope, last registered first.
 pub(super) fn run_deferred<E: Engine>(engine: &mut E, st: &mut E::S) {
-    for entry in std::mem::take(st.deferred_mut()).into_iter().rev() {
+    let outer = std::mem::replace(&mut st.deferred_mut().running, true);
+    let pending = std::mem::take(&mut st.deferred_mut().pending);
+    for entry in pending.into_iter().rev() {
         let before = entry.ends.is_some().then(|| st.held_mut().clone());
         let out = eval_block(engine, &entry.body, st, true, None);
         finish_scope(out, false, st);
@@ -101,6 +111,7 @@ pub(super) fn run_deferred<E: Engine>(engine: &mut E, st: &mut E::S) {
             }
         }
     }
+    st.deferred_mut().running = outer;
 }
 
 /// Ends the checkouts scoped to a block, then its deferred bodies when it is a `defer` scope.
@@ -115,7 +126,7 @@ pub(super) fn leave_scope<E: Engine>(
     }
     if let Some(outer) = outer_deferred {
         run_deferred(engine, st);
-        st.deferred_mut().clone_from(outer);
+        st.deferred_mut().pending.clone_from(outer);
     }
 }
 

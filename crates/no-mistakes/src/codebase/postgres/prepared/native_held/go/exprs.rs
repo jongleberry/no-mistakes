@@ -3,7 +3,7 @@ use super::super::model::{push_binding_fallback, BindingKind, CallIr, StmtIr};
 use super::paths::{call_arg_names, lower_arg_effects, selector_call, selector_path};
 use super::receivers::lower_computed_call;
 use super::stmts::extract_block;
-use super::types::{is_acquire_method, is_release_method, query_min_args};
+use super::types::{is_acquire_method, is_query_method, is_release_method};
 use super::GoCtx;
 use tree_sitter::Node;
 
@@ -141,7 +141,7 @@ pub(super) fn lower_call(
             });
             return;
         }
-        if query_min_args(&method).is_some() {
+        if is_query_method(&method) {
             out.push(StmtIr::PoolQuery {
                 line,
                 callee,

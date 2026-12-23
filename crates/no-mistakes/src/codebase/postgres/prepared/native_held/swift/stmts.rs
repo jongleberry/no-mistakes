@@ -39,9 +39,11 @@ fn extract_stmt(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
                 }
             }
             if let Some(body) = find_child(node, "statements") {
-                out.push(StmtIr::Loop {
-                    body: extract_scope(body, ctx),
-                });
+                let mut body = extract_scope(body, ctx);
+                if find_child(node, "try_operator").is_some() {
+                    body.insert(0, StmtIr::MayThrow);
+                }
+                out.push(StmtIr::Loop { body });
             }
         }
         "while_statement" => {
@@ -66,7 +68,9 @@ fn extract_stmt(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
                 extract_expr(child, None, None, ctx, out);
             }
             let txt = ctx.text(node).trim_start();
-            if txt.starts_with("return") || txt.starts_with("throw") {
+            if txt.starts_with("throw") {
+                out.extend([StmtIr::MayThrow, StmtIr::Return]);
+            } else if txt.starts_with("return") {
                 out.push(StmtIr::Return);
             }
         }
@@ -103,6 +107,7 @@ fn extract_do(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
             body: vec![do_block],
             handlers,
             catches_all,
+            end_can_throw: false,
             else_body: Vec::new(),
             finally_body: Vec::new(),
         });

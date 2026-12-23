@@ -1,7 +1,7 @@
 //! C# control-statement and type-field helpers for held-client analysis.
 use super::super::model::{BindingKind, StmtIr};
 use super::exprs::extract_expr;
-use super::stmts::{extract_block, extract_stmt, extract_stmt_or_block};
+use super::stmts::{extract_block, extract_stmt, extract_stmt_or_block, extract_try_body};
 use super::{find_child, CsCtx};
 use tree_sitter::Node;
 
@@ -163,9 +163,7 @@ pub(super) fn extract_lock(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<St
 }
 
 pub(super) fn extract_try(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {
-    let body = node
-        .child_by_field_name("body")
-        .map_or_else(Vec::new, |b| extract_block(b, ctx));
+    let (body, end_can_throw) = extract_try_body(node, ctx);
     let mut handlers = Vec::new();
     let mut cur = node.walk();
     for child in node.named_children(&mut cur) {
@@ -193,6 +191,7 @@ pub(super) fn extract_try(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<Stm
             body,
             handlers,
             catches_all: false,
+            end_can_throw,
             else_body: Vec::new(),
             finally_body,
         });

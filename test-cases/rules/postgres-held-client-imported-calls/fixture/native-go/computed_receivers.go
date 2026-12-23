@@ -20,6 +20,8 @@ func (command) Exec(ctx context.Context, name string) {}
 
 func (s *store) db() *pgxpool.Pool { return s.shared }
 
+func (s *store) Default() *pgxpool.Pool { return s.shared }
+
 func getPool() *pgxpool.Pool { return registry.Default() }
 
 func newCommand() command { return command{} }
@@ -43,23 +45,32 @@ func computedPoolMethod(ctx context.Context, s *store) {
 	s.db().QueryRow(ctx, "select 2")
 }
 
-func importedFactory(ctx context.Context, pool *pgxpool.Pool) {
-	conn, _ := pool.Acquire(ctx)
-	registry.Default().Query(ctx, "select 1") // reported: unanalyzable
-	conn.Release()
-	registry.Default().Query(ctx, "select 2")
-}
-
-func indexedPool(ctx context.Context, pool *pgxpool.Pool, shards []*pgxpool.Pool) {
-	conn, _ := pool.Acquire(ctx)
-	shards[0].Exec(ctx, "select 1") // reported: unanalyzable
-	conn.Release()
-}
-
 func assertedPool(ctx context.Context, pool *pgxpool.Pool, value any) {
 	conn, _ := pool.Acquire(ctx)
 	value.(*pgxpool.Pool).Exec(ctx, "select 1") // reported: unanalyzable
 	conn.Release()
+}
+
+func parenthesizedPool(ctx context.Context, pool *pgxpool.Pool) {
+	conn, _ := pool.Acquire(ctx)
+	(getPool()).Exec(ctx, "select 1") // reported: unanalyzable
+	conn.Release()
+}
+
+func deferredComputedPool(ctx context.Context, pool *pgxpool.Pool) {
+	conn, _ := pool.Acquire(ctx)
+	defer conn.Release()
+	defer getPool().Exec(ctx, "select 1") // reported: unanalyzable
+	conn.Exec(ctx, "select 2")
+}
+
+// The file does not show what these return, so nothing says that they are pools.
+func undeclaredResultsClean(ctx context.Context, pool *pgxpool.Pool, queries *ledger.Queries) {
+	tx, _ := pool.Begin(ctx)
+	registry.Default().Query(ctx, "select 1")
+	queries.WithTx(tx).Exec(ctx, "select 1")
+	ledger.New(tx).Exec(ctx, "select 1")
+	tx.Commit(ctx)
 }
 
 func unrelatedReceiversClean(ctx context.Context, pool *pgxpool.Pool, raw string, value any) {

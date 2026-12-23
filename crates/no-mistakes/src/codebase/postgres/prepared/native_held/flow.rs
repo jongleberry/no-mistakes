@@ -131,7 +131,7 @@ impl Engine for Direct<'_> {
             } => st.release(handle, pool.as_deref(), *awaited),
             StmtIr::ScopedAcquire { .. } => return eval_scoped_acquire(self, stmt, st, throws),
             StmtIr::Call(call) => eval_call(lang, call, st, sites),
-            StmtIr::Unanalyzable { line, callee } => {
+            StmtIr::Unanalyzable { line, callee } if !st.deferred.running => {
                 sites.push(unproven_acquisition(lang, *line, callee, st));
             }
             StmtIr::Loop { body } => return self.eval_loop(body, st, throws),

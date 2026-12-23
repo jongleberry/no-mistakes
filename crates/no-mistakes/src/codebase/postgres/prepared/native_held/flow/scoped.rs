@@ -42,7 +42,7 @@ pub(super) fn resolve_acquire_pool(
     if let Some(target) = st.pools.get(pool).cloned() {
         return Some(target);
     }
-    if st.non_pools.contains(pool) || st.handles.contains_key(pool) {
+    if st.is_no_pool(pool) {
         return None;
     }
     sites.push(unproven_acquisition(lang, line, callee, st));
@@ -110,8 +110,7 @@ pub(super) fn eval_pool_query(
 ) {
     if let Some(target) = st.pools.get(pool) {
         record_pool_conflict(lang, line, callee, target, st, sites);
-    } else if !st.held.is_empty() && !st.non_pools.contains(pool) && !st.handles.contains_key(pool)
-    {
+    } else if !st.held.is_empty() && !st.is_no_pool(pool) {
         sites.push(Site {
             lang,
             line,

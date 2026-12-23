@@ -73,6 +73,14 @@ func deferredCallInGuard(pool: PostgresClient, flag: Bool) async throws {
     try await conn.query("select 1")
 }
 
+func deferredCallsOnUndeclaredTypesClean(pool: PostgresClient, audit: AuditLog, limiter: Limiter) async throws {
+    defer { limiter.leaseConnection() }
+    let conn = try await pool.leaseConnection()
+    defer { conn.close() }
+    defer { audit.query("done") }
+    try await conn.query("select 1")
+}
+
 func returnInsideLoopClean(pool: PostgresClient, ids: [Int]) async throws {
     for id in ids {
         let conn = try await pool.leaseConnection()

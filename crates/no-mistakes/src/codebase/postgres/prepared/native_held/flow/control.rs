@@ -1,6 +1,6 @@
 //! Control-flow evaluation shared by direct and helper-summary flow.
 use super::super::model::{NativeLang, StmtIr};
-use super::exits::{leave_scope, merge_opt_state, run_deferred, Deferred};
+use super::exits::{leave_scope, merge_opt_state, run_deferred, Deferrals, Deferred};
 use super::state::HandleTarget;
 use std::collections::BTreeMap;
 
@@ -9,7 +9,7 @@ pub(super) trait FlowState: Clone {
     fn join_states(a: Self, b: Self) -> Self;
     fn held_mut(&mut self) -> &mut BTreeMap<usize, Self::Checkout>;
     fn handles_mut(&mut self) -> &mut BTreeMap<String, HandleTarget>;
-    fn deferred_mut(&mut self) -> &mut Vec<Deferred>;
+    fn deferred_mut(&mut self) -> &mut Deferrals;
 }
 
 /// Collects the states an error can carry out of a statement. `None` when no handler needs them.
@@ -68,7 +68,7 @@ pub(super) fn eval_block<E: Engine>(
     mut throws: Throws<'_, E::S>,
 ) -> FlowOut<E::S> {
     let mut scoped = Vec::new();
-    let outer_deferred = runs_defers.then(|| std::mem::take(st.deferred_mut()));
+    let outer_deferred = runs_defers.then(|| std::mem::take(&mut st.deferred_mut().pending));
     let mut out = FlowOut::normal();
     for stmt in stmts {
         let track = throws.is_some();
@@ -128,7 +128,7 @@ fn eval_stmt<E: Engine>(
             FlowOut::normal()
         }
         StmtIr::Defer { body } => {
-            st.deferred_mut().push(Deferred::new(body));
+            st.deferred_mut().pending.push(Deferred::new(body));
             FlowOut::normal()
         }
         StmtIr::Return => {

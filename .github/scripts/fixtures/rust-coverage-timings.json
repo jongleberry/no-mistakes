@@ -5,7 +5,7 @@
     "no-mistakes-invocation::macos_invocation invocation::child::stream::tests::handles_a_line_spanning_many_chunks_without_truncation": 2140,
     "no-mistakes-invocation::macos_invocation invocation::child::stream::tests::stderr_wait_respects_the_deadline_when_a_descendant_holds_the_pipe_open": 2009,
     "no-mistakes-invocation::macos_invocation invocation::tests::blocked_fifo::watchdog_stops_blocked_fifo_read_and_names_check_phase": 2122,
-    "no-mistakes-postgres-rules::bounded_statement_evaluation prepared_keys_preserve_reversed_chains_and_unseeded_cycles": 3662,
+    "no-mistakes-postgres-rules::suite bounded_statement_evaluation::prepared_keys_preserve_reversed_chains_and_unseeded_cycles": 3662,
     "no-mistakes::bin/no-mistakes check_runner::low_reference_tests::upper_patch_tests::helper_patch_grammar_preserves_real_sql_and_residuals_under_every_policy": 2337,
     "no-mistakes::bin/no-mistakes check_runner::run_all::entry::annotation_excluded_roots_tests::saved_multi_root_walks_preserve_named_queries_and_prune_unrelated_roots": 5579,
     "no-mistakes::bin/no-mistakes check_runner::run_all::entry::annotation_scope_work_tests::excluded_callers_of_large_helpers_share_pure_imported_modules": 6437,

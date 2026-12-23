@@ -9,6 +9,8 @@ declare const plugin: ESLint.Plugin;
 declare namespace plugin {
   export type PlaywrightNoMetaChordOptions = import("./portable-options").MetaChordOptions;
   export type AsyncOperationImport = import("./portable-options").AsyncOperationImport;
+  export type AsyncOperationImportPattern =
+    import("./portable-options").AsyncOperationImportPattern;
   export type TestNoAsyncToThrowOptions = import("./portable-options").TestNoAsyncToThrowOptions;
 
   export type MemberCallException = Policy.MemberCallException;

@@ -1,0 +1,26 @@
+{
+  "categories": {
+    "correctness": "off"
+  },
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "rules": {
+    "no-mistakes/restricted-jsx": [
+      "error",
+      {
+        "targets": [
+          {
+            "sourcePattern": "**/components/markdown",
+            "imported": "Markdown",
+            "requiredProp": "lang",
+            "message": "Pass lang."
+          }
+        ]
+      }
+    ]
+  }
+}

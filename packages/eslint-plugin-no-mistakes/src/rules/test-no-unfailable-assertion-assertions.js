@@ -13,6 +13,7 @@ const {
   sameValue,
 } = require("./test-no-unfailable-assertion-paths");
 const { moduleMember } = require("./test-no-wall-time-assertions-bindings");
+const { repeatedExpression } = require("./test-no-unfailable-assertion-repeated");
 
 const ASSERTION_MODULES = new Set([...EXPECT_MODULES, "@playwright/test"]);
 const SAME_VALUE_MATCHERS = new Set(["toBe", "toEqual", "toStrictEqual"]);
@@ -151,25 +152,8 @@ function isConstPrimitiveLiteral(node, context, allowUndefined = true) {
   );
 }
 
-// Only extend self-comparison when every possible branch is primitive.
-// Comparing the binding as well as the operator keeps distinct constants distinct.
-function repeatedPrimitive(left, right, context) {
-  left = unwrapExpression(left);
-  right = unwrapExpression(right);
-  if (left.type !== right.type) return false;
-  const pair = (key) => repeatedPrimitive(left[key], right[key], context);
-  if (left.type === "ConditionalExpression")
-    return pair("test") && pair("consequent") && pair("alternate");
-  if (
-    left.type === "LogicalExpression" ||
-    (left.type === "BinaryExpression" && left.operator === "+")
-  )
-    return left.operator === right.operator && pair("left") && pair("right");
-  return (
-    isConstPrimitiveLiteral(left, context, false) &&
-    isConstPrimitiveLiteral(right, context, false) &&
-    sameValue(canonicalValue(left, context), canonicalValue(right, context))
-  );
+function isDefinedPrimitive(node, context) {
+  return isConstPrimitiveLiteral(node, context, false);
 }
 
 function isSameValueAssertion(assertion, context) {
@@ -189,7 +173,7 @@ function isSameValueAssertion(assertion, context) {
     assertion.matcherArgs[0].type !== "SpreadElement"
   ) {
     return (
-      repeatedPrimitive(assertion.actual, assertion.matcherArgs[0], context) ||
+      repeatedExpression(assertion.actual, assertion.matcherArgs[0], context, isDefinedPrimitive) ||
       sameValue(
         canonicalValue(assertion.actual, context),
         canonicalValue(assertion.matcherArgs[0], context),

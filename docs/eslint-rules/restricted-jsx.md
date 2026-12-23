@@ -8,7 +8,9 @@ tags, or require specific props on imported components. This opt-in,
 single-file rule enforces those JSX policies with per-entry replacement
 messages across ESLint and Oxlint.
 
-Component targets match by exact import `source` and exported name (`imported`),
+Component targets match by import specifier and exported name (`imported`). One
+component is often imported through both an alias and relative paths, so a target
+can match the specifier by pattern instead of exactly. Modules are not resolved,
 so default, renamed, namespace (`UI.Markdown`), TypeScript import-equals,
 CommonJS `require`, and `const`-aliased imports are recognized while local
 components that only share the name stay quiet.

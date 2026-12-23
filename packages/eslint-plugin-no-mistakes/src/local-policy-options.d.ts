@@ -160,6 +160,7 @@ export type CatchReporterSelector =
 export interface NoFixedStringCatchReportOptions {
   reporters?: CatchReporterSelector[];
   message?: string;
+  checkReporterArguments?: boolean;
   checkedPathPatterns?: string[];
   allowedPathPatterns?: string[];
 }

@@ -186,8 +186,12 @@ fn queue_empty_globs_match_in_prepared_reports() {
             || crate::options::test_json_arg(json!({ "root": root, "config": config }).to_string());
         let standalone = crate::queue_check_json_impl(options()).unwrap();
         let standalone: Value = serde_json::from_str(&standalone).unwrap();
-        let queues = crate::queues_json_impl(options()).unwrap();
-        let queues: Value = serde_json::from_str(&queues).unwrap();
+        // The separate `queues` call ignores `config` (#8778), so it is only
+        // comparable when the case uses the auto-discovered file.
+        let queues = (config == ".no-mistakes.yml").then(|| {
+            let queues = crate::queues_json_impl(options()).unwrap();
+            serde_json::from_str::<Value>(&queues).unwrap()
+        });
         assert_eq!(standalone.as_array().unwrap().len(), expected, "{case}");
 
         let batch = |types: &[&str]| -> Value {
@@ -208,7 +212,9 @@ fn queue_empty_globs_match_in_prepared_reports() {
         ] {
             let reports = batch(types);
             assert_eq!(reports[0]["result"], standalone, "{case} {types:?}");
-            assert_eq!(reports[1]["result"], queues, "{case} {types:?}");
+            if let Some(queues) = &queues {
+                assert_eq!(&reports[1]["result"], queues, "{case} {types:?}");
+            }
         }
         let reports = batch(&["queueCheck", "check"]);
         let empty_globs = |findings: &Value| {

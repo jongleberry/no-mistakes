@@ -464,6 +464,8 @@ fn postgres_idempotent_insert_replay_proof_check_json_snapshot() {
         ("lists_catalog", "column-lists-catalog", "replay-catalog.yml"), ("lists_catalog_convergence_off", "column-lists-catalog", "lists-catalog-no-convergence.yml"),
         ("values", "volatile-values", "sql.yml"), ("values_convergence_off", "volatile-values", "subscripts-no-convergence.yml"),
         ("values_volatility_off", "volatile-values", "subscripts-no-volatility.yml"),
+        ("lists_excluded", "column-lists", "subscripts-exclude.yml"), ("values_excluded", "volatile-values", "subscripts-exclude.yml"),
+        ("values_project", "volatile-values", "subscripts-project.yml"),
         ("not_exists", "not-exists-polarity", "sql.yml"), ("not_exists_catalog", "not-exists-polarity", "replay-catalog.yml"),
         ("atomic", "atomic-declarations", "sql.yml"), ("atomic_catalog", "atomic-declarations", "replay-catalog.yml"),
         ("do_lock", "do-lock-table", "sql.yml"), ("do_lock_catalog", "do-lock-table", "replay-catalog.yml"),

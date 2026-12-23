@@ -294,6 +294,7 @@ fn a_namespace_export_named_like_a_function_method_is_a_direct_call() {
 #[test]
 fn a_type_only_require_is_still_nodes_loader() {
     let files = [
+        "argument.ts",
         "const.ts",
         "let.ts",
         "var.ts",

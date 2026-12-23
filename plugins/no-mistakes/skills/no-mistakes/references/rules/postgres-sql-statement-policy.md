@@ -291,9 +291,12 @@ These are read whether the list is declared here or imported:
   `if (!row) return`/`throw`, or used inside `if (row) …`.
 - A same-file helper that returns SQL, called with a `const` ternary of strings
   or a parameter typed as a string union, through an alias or not. When the
-  call would pass 16 alternatives, the arguments with the most values are left
-  unexpanded: the statement is read if the helper never pastes them, and is
-  unanalyzable if it does. Narrow the type to fix that.
+  call would pass 16 alternatives, only `const` ternaries and sets read from a
+  type declared elsewhere can be left unexpanded, those with the most values
+  first: the statement is read if the helper never pastes them, and is
+  unanalyzable if it does. A union written inline on the parameter
+  (`table: 'cats' | 'dogs'`) and a typed member of an object-typed parameter are
+  always expanded. Narrow the type to fix either.
 - A local list filtered by a parameter typed as one of its members, then
   `selected.map(paste).join(sep)`, where `paste` is `(item) => `…${item}…``.
   Declare the parameter's type: with a plain `string` the filter may keep

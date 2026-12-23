@@ -14,12 +14,19 @@ pub fn detect_worktree_lockfiles(
     base: &str,
     visible_paths: &[std::path::PathBuf],
 ) -> std::io::Result<Vec<std::path::PathBuf>> {
-    use super::ts_resolver::normalize_path;
+    use super::ts_resolver::{normalize_path, visible_candidates};
 
+    let lockfiles = LOCKFILE_BASENAMES.iter().map(|name| {
+        normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
+            root, name,
+        ))
+    });
+    let visible = visible_candidates(lockfiles, visible_paths);
     no_mistakes_lockfile::lockfile::detect_worktree_lockfiles(git_root, root, base, |candidate| {
-        let candidate = normalize_path(candidate);
-        visible_paths
-            .iter()
-            .any(|path| normalize_path(path) == candidate)
+        visible.contains(&normalize_path(candidate))
     })
 }
+
+#[cfg(all(test, feature = "test-instrumentation"))]
+#[path = "lockfile_tests.rs"]
+mod tests;

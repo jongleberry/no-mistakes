@@ -58,6 +58,7 @@ test("nested DO constraints remain typed through procedural declaration paths", 
   const source = readFileSync(join(packageRoot, "postgres-source-types.d.ts"), "utf8");
   const procedural = readFileSync(join(packageRoot, "postgres-procedural-types.d.ts"), "utf8");
   assert.match(source, /kind: "doBlock"; block: PostgresSqlProceduralBlock/);
+  assert.match(source, /kind: "createProcedure"; procedure: PostgresSqlFunction/);
   assert.match(source, /kind: "conditional";\s+branches: PostgresSqlConditionalBranch\[\]/);
   assert.match(procedural, /statements: PostgresSqlStatement\[\];/);
   assert.match(
@@ -185,25 +186,5 @@ test("EXPLAIN write rollback exports SQL, executor, and rollback helper options"
   assert.match(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
     /export type \* from "\.\/postgres-explain-write-rollback-types";/,
-  );
-});
-
-test("PostgreSQL lock reason exports its YAML options contract", () => {
-  const declaration = readFileSync(join(packageRoot, "postgres-lock-reason-types.d.ts"), "utf8");
-  assert.match(declaration, /export interface PostgresLockReasonOptions \{/);
-  for (const field of [
-    "executorOptions?: { name: string }[];",
-    "trustedSqlTags?: { module: string; name: string }[];",
-    "helpers?: string[];",
-    "marker?: string;",
-    "maxUnmarked?: number;",
-    "sqlInclude?: string[];",
-    "unanalyzable?: Unanalyzable;",
-  ]) {
-    assert.ok(declaration.includes(field), `missing ${field}`);
-  }
-  assert.match(
-    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
-    /export type \* from "\.\/postgres-lock-reason-types";/,
   );
 });

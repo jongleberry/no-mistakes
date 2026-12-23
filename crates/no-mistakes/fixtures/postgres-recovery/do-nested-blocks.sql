@@ -24,7 +24,7 @@ DO $$ BEGIN
   INSERT INTO after_labelled VALUES (1);
 END $$;
 DO 'BEGIN BEGIN DELETE FROM quoted; END; END';
-DO $$ BEGIN BEGIN INSERT INTO unterminated VALUES (1); END END $$;
+DO $$ BEGIN BEGIN INSERT INTO commented VALUES (1); END /* done */; END $$;
 DO $$ BEGIN
   BEGIN
     INSERT INTO beside_raise VALUES (1);

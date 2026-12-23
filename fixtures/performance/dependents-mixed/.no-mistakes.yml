@@ -1,0 +1,6 @@
+version: 2
+tests:
+  rust:
+    packages:
+      - crates/shapes
+      - crates/report

@@ -39,6 +39,8 @@ pub enum SqlConflictArbiter {
     /// Source expression dependencies; `unknown` means membership cannot be proven.
     Expressions {
         columns: Vec<String>,
+        /// Columns listed on their own, so equal in the conflicting row.
+        plain: Vec<String>,
         /// Columns that participate in one expression and must move together.
         groups: Vec<Vec<String>>,
         unknown: bool,
@@ -52,9 +54,29 @@ pub enum SqlConflictArbiter {
 pub struct SqlAssignmentFact {
     pub column: String,
     pub form: SqlValueForm,
-    /// The subscripts and slice bounds of a target that writes part of the
-    /// column (empty for a field alone); `None` when it writes the whole column.
-    pub part: Option<Vec<SqlValueForm>>,
+    /// What the subscripts and slice bounds of a target that writes part of the
+    /// column read that may differ on a replay; `None` when it writes the whole
+    /// column.
+    pub part: Option<Vec<SqlSubscriptRead>>,
+}
+
+/// Something in a target subscript that is neither a constant nor `EXCLUDED`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SqlSubscriptRead {
+    /// A column of the target row; `assigned` when the same `DO UPDATE` sets it.
+    Target {
+        column: String,
+        assigned: bool,
+    },
+    Volatile {
+        name: String,
+    },
+    /// A bind parameter or interpolated value.
+    Bind,
+    /// Anything else, by its SQL text; `None` for a target that cannot be read.
+    Unproven {
+        text: Option<String>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

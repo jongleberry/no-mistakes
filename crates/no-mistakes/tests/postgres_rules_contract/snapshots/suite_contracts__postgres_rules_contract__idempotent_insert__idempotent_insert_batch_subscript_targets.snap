@@ -2,24 +2,22 @@
 source: crates/no-mistakes/tests/postgres_rules_contract/idempotent_insert.rs
 expression: "lines.join(\"\\n\")"
 ---
-findings line 2: sql/001_reported.sql:2: values subscript = a non-convergent expression
+findings line 2: sql/001_reported.sql:2: values subscript reads values from the target row, so a replay can write a different element
 findings line 5: sql/001_reported.sql:5: values subscript reads n from the target row, so a replay can write a different element
-findings line 8: sql/001_reported.sql:8: values subscript reads n from the target row, so a replay can write a different element
-findings line 11: sql/001_reported.sql:11: values subscript = a subquery cannot be proven convergent
-findings line 14: sql/001_reported.sql:14: values subscript = a volatile value (nextval) re-applies on every replay
-findings line 17: sql/001_reported.sql:17: values subscript = an unresolved bind parameter cannot be proven convergent
-findings line 20: sql/001_reported.sql:20: values subscript = a non-convergent expression
+findings line 8: sql/001_reported.sql:8: values subscript depends on `n`, which is not proven stable, so a replay can write a different element
+findings line 11: sql/001_reported.sql:11: values subscript depends on `(SELECT max(n) FROM foo)`, which is not proven stable, so a replay can write a different element
+findings line 14: sql/001_reported.sql:14: values subscript calls the volatile nextval, so a replay can write a different element
+findings line 17: sql/001_reported.sql:17: values subscript uses a bind parameter or interpolated value, so a replay can write a different element
+findings line 20: sql/001_reported.sql:20: values subscript depends on `n`, which is not proven stable, so a replay can write a different element
 findings line 23: sql/001_reported.sql:23: grid subscript reads n from the target row, so a replay can write a different element
 findings line 26: sql/001_reported.sql:26: p subscript reads n from the target row, so a replay can write a different element
 findings line 29: sql/001_reported.sql:29: ps subscript reads n from the target row, so a replay can write a different element
 findings line 32: sql/001_reported.sql:32: values subscript reads n from the target row, so a replay can write a different element
-findings line 35: sql/001_reported.sql:35: values subscript = a COALESCE expression referencing a different column
+findings line 35: sql/001_reported.sql:35: values subscript reads n from the target row, so a replay can write a different element
 findings line 38: sql/001_reported.sql:38: values subscript reads n from the target row, so a replay can write a different element
 findings line 41: sql/001_reported.sql:41: values subscript reads n from the target row, so a replay can write a different element
 findings line 44: sql/001_reported.sql:44: values = a non-convergent expression
-findings line 47: sql/001_reported.sql:47: values subscript = a non-convergent expression
-findings line 50: sql/001_reported.sql:50: values subscript = a non-convergent expression
-findings line 53: sql/001_reported.sql:53: p = a reference to n is not a self-assignment
+findings line 47: sql/001_reported.sql:47: p = a reference to n is not a self-assignment
 findings line 2: sql/003_slices_reported.sql:2: values subscript reads n from the target row, so a replay can write a different element
 findings line 5: sql/003_slices_reported.sql:5: values subscript reads n from the target row, so a replay can write a different element
 findings line 8: sql/003_slices_reported.sql:8: values subscript reads n from the target row, so a replay can write a different element
@@ -27,7 +25,7 @@ findings line 11: sql/003_slices_reported.sql:11: values subscript reads n from 
 findings line 14: sql/003_slices_reported.sql:14: grid subscript reads n from the target row, so a replay can write a different element
 findings line 17: sql/003_slices_reported.sql:17: values = a non-convergent expression
 findings line 20: sql/003_slices_reported.sql:20: values = a COALESCE expression referencing a different column
-findings line 2: sql/005_tuple_reported.sql:2: values subscript = a non-convergent expression
+findings line 2: sql/005_tuple_reported.sql:2: values subscript reads values from the target row, so a replay can write a different element
 findings line 5: sql/005_tuple_reported.sql:5: grid subscript reads n from the target row, so a replay can write a different element
 findings line 8: sql/005_tuple_reported.sql:8: values = a non-convergent expression
 findings line 11: sql/005_tuple_reported.sql:11: n = a subquery cannot be proven convergent

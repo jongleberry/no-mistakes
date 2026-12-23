@@ -1,0 +1,92 @@
+//! How the text of a fragment meets the text around its interpolation.
+use super::fragments::MAX_DEPTH;
+use crate::template_relations::tags::{Bindings, Trust};
+use no_mistakes_postgres_sql::template_relations::FragmentEdges;
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast;
+
+const EMPTY: FragmentEdges = FragmentEdges {
+    opens_apart: true,
+    closes_apart: true,
+    may_be_empty: true,
+    empty: true,
+};
+
+/// What holds for a value that is either of two.
+fn either(left: FragmentEdges, right: FragmentEdges) -> FragmentEdges {
+    FragmentEdges {
+        opens_apart: left.opens_apart && right.opens_apart,
+        closes_apart: left.closes_apart && right.closes_apart,
+        may_be_empty: left.may_be_empty || right.may_be_empty,
+        empty: left.empty && right.empty,
+    }
+}
+
+impl<'a> Bindings<'_, 'a> {
+    /// What is proven of every text a fragment can be. Nothing is proven of
+    /// one that is not followed.
+    pub(super) fn edges(&self, expression: &'a ast::Expression<'a>, depth: usize) -> FragmentEdges {
+        let unproven = FragmentEdges {
+            may_be_empty: true,
+            ..FragmentEdges::default()
+        };
+        if depth > MAX_DEPTH {
+            return unproven;
+        }
+        match unwrap_ts_wrappers(expression) {
+            ast::Expression::TaggedTemplateExpression(tagged)
+                if self.tag(&tagged.tag) == Trust::Trusted =>
+            {
+                template(&tagged.quasi)
+            }
+            ast::Expression::StringLiteral(literal) if literal.value.is_empty() => EMPTY,
+            ast::Expression::ConditionalExpression(choice) => either(
+                self.edges(&choice.consequent, depth + 1),
+                self.edges(&choice.alternate, depth + 1),
+            ),
+            ast::Expression::LogicalExpression(logical) => {
+                let right = self.edges(&logical.right, depth + 1);
+                if logical.operator == ast::LogicalOperator::And {
+                    right
+                } else {
+                    either(self.edges(&logical.left, depth + 1), right)
+                }
+            }
+            ast::Expression::Identifier(name) => self
+                .symbol(name)
+                .and_then(|symbol| self.initializer(symbol))
+                .map_or(unproven, |init| self.edges(init, depth + 1)),
+            // Appended text can end any way, and starts what an empty one is.
+            ast::Expression::CallExpression(call) => {
+                let ast::Expression::StaticMemberExpression(member) =
+                    call.callee.without_parentheses()
+                else {
+                    return unproven;
+                };
+                let object = self.edges(&member.object, depth + 1);
+                FragmentEdges {
+                    opens_apart: object.opens_apart && !object.may_be_empty,
+                    ..unproven
+                }
+            }
+            _ => unproven,
+        }
+    }
+}
+
+/// The edges of a template's own text. One that starts or ends with an
+/// interpolation proves nothing on that side.
+fn template(quasi: &ast::TemplateLiteral<'_>) -> FragmentEdges {
+    let text = |part| no_mistakes_ts_facts::ast::template_quasi_text(part).into_owned();
+    let first = quasi.quasis.first().map(text).unwrap_or_default();
+    let last = quasi.quasis.last().map(text).unwrap_or_default();
+    if quasi.expressions.is_empty() && first.is_empty() {
+        return EMPTY;
+    }
+    FragmentEdges {
+        opens_apart: first.starts_with(char::is_whitespace),
+        closes_apart: last.ends_with(char::is_whitespace),
+        may_be_empty: quasi.quasis.iter().all(|part| text(part).is_empty()),
+        empty: false,
+    }
+}

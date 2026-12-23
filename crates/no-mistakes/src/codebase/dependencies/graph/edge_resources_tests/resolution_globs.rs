@@ -1,6 +1,6 @@
 use super::*;
 use crate::codebase::ts_resources::{
-    ResourceCall, ResourceCallKind, ResourcePath, ResourcePathBase,
+    ResourceCall, ResourceCallKind, ResourceDiagnosticKind, ResourcePath, ResourcePathBase,
 };
 use no_mistakes_invocation::RepoPath;
 
@@ -68,7 +68,14 @@ fn resource_edges_cover_source_module_globs_invalid_patterns_and_missing_exact_p
         &[consumer.clone(), page.clone()],
         &crate::codebase::analysis_session::PathInterner::new(),
     );
-    assert!(diagnostics.is_empty());
+    assert_eq!(
+        diagnostics,
+        [ResourceGraphDiagnostic {
+            consumer: consumer.clone(),
+            kind: ResourceDiagnosticKind::UnsupportedPattern,
+            line: 3,
+        }]
+    );
     assert!(edges
         .iter()
         .any(|(_, target, _)| target.as_file() == Some(page.as_path())));
@@ -100,8 +107,11 @@ fn glob_key(cwd: &str, pattern: &str) -> ResourceResolutionKey {
 fn resource_keys_find_the_same_files_as_a_full_scan() {
     let candidates = CANDIDATES.map(PathBuf::from);
     let expand = |key: ResourceResolutionKey| -> Vec<_> {
-        let paths = expand_resource_key(&key, &candidates).into_iter();
-        paths.map(|path| path.display().to_string()).collect()
+        let paths = expand_resource_key(&key, &candidates).expect("a parsed glob");
+        paths
+            .into_iter()
+            .map(|path| path.display().to_string())
+            .collect()
     };
     let glob = |cwd: &str, pattern: &str| expand(glob_key(cwd, pattern));
     let directory = |path: &str| expand(ResourceResolutionKey::Directory(path.into()));

@@ -1,0 +1,14 @@
+---
+source: crates/no-mistakes/tests/cargo_uncertainty_reasons.rs
+expression: "selection(\"shared-kinds\", &args)"
+---
+{
+  "files": [
+    "c/tests/t.rs",
+    "d/tests/t.rs"
+  ],
+  "reasons": [
+    "`shared/broken.rs` could not be parsed statically at line 3",
+    "several Cargo packages compile it"
+  ]
+}

@@ -1,0 +1,25 @@
+---
+source: crates/no-mistakes/tests/cargo_uncertainty_reasons.rs
+expression: "selection(\"uncertainty-owned\", &[\"--changed-file\", changed])"
+---
+{
+  "files": [
+    "app_include/tests/a.rs",
+    "app_invoke/tests/a.rs",
+    "app_macro/tests/a.rs",
+    "app_missing/tests/a.rs",
+    "app_read/tests/a.rs",
+    "upstream_include/tests/u.rs",
+    "upstream_invoke/tests/u.rs",
+    "upstream_macro/tests/u.rs",
+    "upstream_missing/tests/u.rs",
+    "upstream_read/tests/u.rs"
+  ],
+  "reasons": [
+    "`upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3",
+    "`upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3",
+    "`upstream_macro/src/macro_def.rs` defines a macro at line 3",
+    "`upstream_missing/src/missing.rs` has an include Cargo cannot resolve",
+    "`upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3"
+  ]
+}

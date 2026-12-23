@@ -1,5 +1,7 @@
-use super::CargoTriggerContext;
+use super::{record_pkg_trigger, CargoTriggerContext};
+use crate::tests::plan::relative_path;
 use no_mistakes::fx::FxHashMap;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 impl CargoTriggerContext<'_> {
@@ -37,5 +39,40 @@ impl CargoTriggerContext<'_> {
                     })
                 })
             })
+    }
+    fn why(&self, path: &Path) -> String {
+        let why = self.facts.condition(path);
+        why.unwrap_or_else(|| "contains unjudgeable Cargo syntax".to_string())
+    }
+
+    /// The package and whole-suite reasons for a file Cargo cannot judge.
+    pub(super) fn unjudgeable(&self, path: &Path, rel: &str) -> (String, String, bool) {
+        let reason = format!("`{rel}` {}", self.why(path));
+        let unowned = format!(
+            "{reason}; no configured Cargo package owns it, so the configured Cargo suite is selected"
+        );
+        (reason, unowned, false)
+    }
+
+    /// An uncertain file that several packages compile counts for each of them.
+    pub(in super::super) fn shared_triggers(
+        &self,
+        triggers: &mut BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
+    ) {
+        let graph = &self.facts.workspace_deps;
+        let packages = &self.view.configured_packages;
+        for (file, owners) in self.facts.shared_uncertain_files() {
+            let reason = format!(
+                "`{}` {}; several Cargo packages compile it",
+                relative_path(self.root, file),
+                self.why(file)
+            );
+            for owner in owners {
+                let dependents = graph.transitive_dependents(owner);
+                if packages.is_empty() || dependents.iter().any(|dep| packages.contains(dep)) {
+                    record_pkg_trigger(triggers, owner.clone(), reason.clone(), dependents);
+                }
+            }
+        }
     }
 }

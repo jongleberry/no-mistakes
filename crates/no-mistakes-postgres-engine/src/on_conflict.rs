@@ -3,6 +3,7 @@
 mod arbiter;
 mod catalog_inline;
 mod catalog_schema;
+mod catalog_table;
 mod catalog_triggers;
 mod constraint;
 mod replays;

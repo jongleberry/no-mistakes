@@ -25,5 +25,6 @@ test("the reason union holds exactly the reasons the query emits", () => {
   const declarations = readFileSync(join(packageRoot, "sql-relation-types.d.ts"), "utf8");
   const union = declarations.match(/type SqlRelationsUnresolvedReason =([^;]+);/)[1];
   const declared = [...union.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(emitted.sort(), declared.sort());
+  // The query may emit one reason from more than one place.
+  assert.deepEqual([...new Set(emitted)].sort(), declared.sort());
 });

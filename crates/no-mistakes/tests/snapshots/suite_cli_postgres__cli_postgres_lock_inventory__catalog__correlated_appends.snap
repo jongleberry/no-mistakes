@@ -171,10 +171,28 @@ expression: "String::from_utf8(one).unwrap()"
       "file": "locked.ts",
       "line": 22,
       "category": "for-update"
+    },
+    {
+      "key": "5bf3e2b9b4f1bcfdb56cf975a873ab81#1",
+      "file": "runs.ts",
+      "line": 69,
+      "category": "for-update"
+    },
+    {
+      "key": "827e47f4b6bf9ed8690857b571024232#1",
+      "file": "runs.ts",
+      "line": 73,
+      "category": "for-update"
+    },
+    {
+      "key": "92e35f73513c43c4d0f194ce0b33466d#1",
+      "file": "runs.ts",
+      "line": 105,
+      "category": "for-update"
     }
   ],
   "counts": {
-    "for-update": 28
+    "for-update": 31
   },
   "unanalyzed": [
     {
@@ -182,13 +200,87 @@ expression: "String::from_utf8(one).unwrap()"
       "line": 13,
       "reason": "executor SQL alternatives are incomplete",
       "key": "8b03bf3fb4cb1d1e61b52caccb524809#1"
+    },
+    {
+      "file": "runs.ts",
+      "line": 16,
+      "reason": "executor SQL alternatives are incomplete",
+      "key": "6756e30096642786cf8441cc3abc9a8d#1"
+    },
+    {
+      "file": "runs.ts",
+      "line": 25,
+      "reason": "executor SQL alternatives are incomplete",
+      "key": "6756e30096642786cf8441cc3abc9a8d#2"
+    },
+    {
+      "file": "runs.ts",
+      "line": 36,
+      "reason": "executor SQL alternatives are incomplete",
+      "key": "6756e30096642786cf8441cc3abc9a8d#3"
+    },
+    {
+      "file": "runs.ts",
+      "line": 45,
+      "reason": "executor SQL alternatives are incomplete",
+      "key": "6756e30096642786cf8441cc3abc9a8d#4"
+    },
+    {
+      "file": "runs.ts",
+      "line": 53,
+      "reason": "executor SQL could not be resolved",
+      "key": "6756e30096642786cf8441cc3abc9a8d#5"
+    },
+    {
+      "file": "runs.ts",
+      "line": 59,
+      "reason": "executor SQL could not be resolved",
+      "key": "6756e30096642786cf8441cc3abc9a8d#6"
+    },
+    {
+      "file": "runs.ts",
+      "line": 65,
+      "reason": "executor SQL could not be resolved",
+      "key": "6756e30096642786cf8441cc3abc9a8d#7"
+    },
+    {
+      "file": "runs.ts",
+      "line": 81,
+      "reason": "SQL could not be parsed completely",
+      "key": "d11c254117e7cc1e14dc2f841c8adc5b#1"
+    },
+    {
+      "file": "runs.ts",
+      "line": 85,
+      "reason": "SQL could not be parsed completely",
+      "key": "c44fd304cfa63a7574aaae8a4d8f3adf#1"
+    },
+    {
+      "file": "runs.ts",
+      "line": 89,
+      "reason": "executor SQL could not be resolved",
+      "key": "1f5c7b4e4f3025276a0fc410d75ba236#1"
+    },
+    {
+      "file": "runs.ts",
+      "line": 100,
+      "reason": "executor SQL could not be resolved",
+      "key": "6756e30096642786cf8441cc3abc9a8d#8"
+    },
+    {
+      "file": "runs.ts",
+      "line": 111,
+      "reason": "SQL could not be parsed completely",
+      "key": "6756e30096642786cf8441cc3abc9a8d#9"
     }
   ],
   "unanalyzedByReason": {
-    "executor SQL alternatives are incomplete": 1
+    "SQL could not be parsed completely": 3,
+    "executor SQL alternatives are incomplete": 5,
+    "executor SQL could not be resolved": 5
   },
   "unanalyzedByDirectory": {
-    ".": 1
+    ".": 13
   },
   "baselineFile": ".no-mistakes/postgres-locks.json",
   "baselineUnanalyzed": false,
@@ -359,6 +451,24 @@ expression: "String::from_utf8(one).unwrap()"
       "key": "4013e7ca3da2610cd23e0cada91b3e26#1",
       "file": "locked.ts",
       "line": 22,
+      "category": "for-update"
+    },
+    {
+      "key": "5bf3e2b9b4f1bcfdb56cf975a873ab81#1",
+      "file": "runs.ts",
+      "line": 69,
+      "category": "for-update"
+    },
+    {
+      "key": "827e47f4b6bf9ed8690857b571024232#1",
+      "file": "runs.ts",
+      "line": 73,
+      "category": "for-update"
+    },
+    {
+      "key": "92e35f73513c43c4d0f194ce0b33466d#1",
+      "file": "runs.ts",
+      "line": 105,
       "category": "for-update"
     }
   ],

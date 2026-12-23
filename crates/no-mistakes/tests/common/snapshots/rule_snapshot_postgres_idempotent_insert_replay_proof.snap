@@ -2719,7 +2719,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/upsert.ts",
           "line": 8,
-          "message": "src/upsert.ts:8: cannot prove source columns of generated arbiter id",
+          "message": "src/upsert.ts:8: cannot prove source columns of generated arbiter id; its columns are unknown since sql/007_wrapped.sql:3",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "return query(`INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[1] = 2`);",
           "target": "insert"

@@ -77,5 +77,6 @@ pub(super) fn source_failure(
         drop_routine: false,
         restricted_routine_schemas: None,
         preserves_table_presence: false,
+        column_scope: Default::default(),
     }
 }

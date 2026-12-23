@@ -141,7 +141,7 @@ fn seed_cap_counts_inputs_and_expansion_together() {
             .join(fixture);
         let args = input_args(count);
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
-        cmd.args(args.iter().map(String::as_str).collect::<Vec<_>>())
+        cmd.args(args.iter().map(String::as_str))
             .args(["--root", root.to_str().unwrap(), "--verbose-timings", "--lock-timeout", "0"]);
         let output = cmd.output().expect("no-mistakes should run");
         assert!(

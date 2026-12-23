@@ -316,3 +316,13 @@ checks:
       fileArgs: none
       taskInputs:
         - turbo: { task: blank-excluded, projectRoot: "apps/web" }
+    - name: not-list
+      command: ["echo", "not-list"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: not-list, projectRoot: "apps/web" }
+    - name: paren-excluded-file
+      command: ["echo", "paren-excluded-file"]
+      fileArgs: none
+      taskInputs:
+        - turbo: { task: paren-excluded-file, projectRoot: "apps/web" }

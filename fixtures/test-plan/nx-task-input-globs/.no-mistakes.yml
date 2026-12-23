@@ -276,3 +276,13 @@ checks:
       fileArgs: none
       taskInputs:
         - nx: { project: apps/web/project.json, target: cross-project-object }
+    - name: number-entry
+      command: ["echo", "number-entry"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: number-entry }
+    - name: named-not-list
+      command: ["echo", "named-not-list"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: named-not-list }

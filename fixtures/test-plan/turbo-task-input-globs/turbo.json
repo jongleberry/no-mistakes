@@ -332,6 +332,15 @@
         "",
         "!src/one"
       ]
+    },
+    "not-list": {
+      "inputs": "src/a.ts"
+    },
+    "paren-excluded-file": {
+      "inputs": [
+        "src/**",
+        "!src/(one)/d.ts"
+      ]
     }
   }
 }

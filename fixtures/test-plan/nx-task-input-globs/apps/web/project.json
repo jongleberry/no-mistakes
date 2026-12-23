@@ -289,11 +289,23 @@
         },
         "{projectRoot}/docs/**"
       ]
+    },
+    "number-entry": {
+      "inputs": [
+        42,
+        "{projectRoot}/src/a.ts"
+      ]
+    },
+    "named-not-list": {
+      "inputs": [
+        "broken"
+      ]
     }
   },
   "namedInputs": {
     "sources": [
       "{projectRoot}/src/a.ts"
-    ]
+    ],
+    "broken": "{projectRoot}/src/a.ts"
   }
 }

@@ -64,10 +64,12 @@ apps/web/package.json
   negated-package-json
   negated-star
   negated-trailing-slash
+  not-list
   padded
   padded-exclusion
   paren-dir
   paren-excluded
+  paren-excluded-file
   paren-file
   paren-glob
   posix-class
@@ -142,6 +144,7 @@ apps/web/src/a.ts
   padded
   padded-exclusion
   paren-excluded
+  paren-excluded-file
   paren-glob
   posix-class
   question
@@ -182,6 +185,7 @@ apps/web/src/a.spec.ts
   negated-trailing-slash
   padded-exclusion
   paren-excluded
+  paren-excluded-file
   paren-glob
   posix-class
   repetition-count
@@ -222,6 +226,7 @@ apps/web/src/.hidden.ts
   negated-trailing-slash
   padded-exclusion
   paren-excluded
+  paren-excluded-file
   paren-glob
   posix-class
   repetition-count
@@ -259,6 +264,7 @@ apps/web/src/one/b.ts
   negated-package-json
   padded-exclusion
   paren-excluded
+  paren-excluded-file
   paren-glob
   posix-class
   repetition-count
@@ -295,6 +301,7 @@ apps/web/src/one/two/c.ts
   negated-package-json
   padded-exclusion
   paren-excluded
+  paren-excluded-file
   paren-glob
   posix-class
   repetition-count
@@ -334,6 +341,7 @@ apps/web/src/(one)/d.ts
   padded-exclusion
   paren-dir
   paren-excluded
+  paren-excluded-file
   paren-file
   paren-glob
   posix-class
@@ -385,6 +393,7 @@ warnings
   cannot evaluate task input glob `src/!(a).ts`: Turbo's glob parser (`wax`) rejects it; selecting everything under `apps/web/src`
   cannot evaluate task input glob `src/(one)/**`: Turbo's glob parser (`wax`) rejects it; ignoring the exclusion
   cannot evaluate task input glob `src/(one)/*.ts`: Turbo's glob parser (`wax`) rejects it; selecting everything under `apps/web/src`
+  cannot evaluate task input glob `src/(one)/d.ts`: Turbo's glob parser (`wax`) rejects it; ignoring the exclusion
   cannot evaluate task input glob `src/(one)/d.ts`: Turbo's glob parser (`wax`) rejects it; reading it as a path
   cannot evaluate task input glob `src/(one)`: Turbo's glob parser (`wax`) rejects it; reading it as a path
   cannot evaluate task input glob `src/*(a).ts`: Turbo's glob parser (`wax`) rejects it; selecting everything under `apps/web/src`
@@ -395,6 +404,7 @@ warnings
   cannot evaluate task input glob `src/[a.ts`: Turbo's glob parser (`wax`) rejects it; selecting everything under `apps/web/src`
   cannot evaluate task input glob `src/a,b.ts`: Turbo's glob parser (`wax`) rejects it; reading it as a path
   cannot evaluate task input glob `src/a{,.spec}.ts`: Turbo's glob parser (`wax`) rejects it; selecting everything under `apps/web/src`
+  expected array for `tasks.not-list.inputs` in `turbo.json`
   ignoring blank task input pattern `  `
   ignoring blank task input pattern `!`
   ignoring blank task input pattern ``

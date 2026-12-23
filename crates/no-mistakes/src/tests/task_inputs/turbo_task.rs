@@ -32,12 +32,11 @@ pub(super) fn task_sets(
     let root_task = lookup_task(root_json, package, &spec.task);
     let mut owner = root_task.map(|task| (task, root_file));
     let mut parent = None;
-    // `"extends": false` cuts off everything the package would inherit.
-    let mut reset = false;
 
     if let Some((pkg_json, pkg_file)) = &package_config {
         let pkg_task = lookup_task(pkg_json, package, &spec.task);
-        reset = pkg_task.and_then(|task| task.get("extends")) == Some(&Value::Bool(false));
+        // `"extends": false` cuts off everything the package would inherit.
+        let reset = pkg_task.and_then(|task| task.get("extends")) == Some(&Value::Bool(false));
         let own_list = pkg_task.and_then(|task| task.get("inputs"));
         if !reset && extends_another_package(pkg_json) && !is_self_contained(own_list) {
             warnings.push(unanalyzable_warning(

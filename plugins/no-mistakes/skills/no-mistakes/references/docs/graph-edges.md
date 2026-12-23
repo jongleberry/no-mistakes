@@ -197,7 +197,7 @@ on that queue has the edge endpoint `queue:<name>#<job>`, such as
 | `go-import`                  | `GoImport`                    | `go`                                                                             | Go file -> local files in an imported configured package                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `go-asynq`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `go-ref`                     | `GoReference`                 | `go`                                                                             | Go file -> file declaring an exported name                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `go-asynq`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `go-implements`              | `GoImplements`                | `go`                                                                             | Concrete type and required method files -> satisfied Go interface file                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `go-interfaces`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `rust-use`                   | `RustUse`                     | `rust`                                                                           | Rust file -> module or configured workspace crate root reached by grouped imports, re-exports, renamed or inherited Cargo workspace dependency aliases (`package = "..."`, `workspace = true`), or qualified crate/self/super/cross-crate trait and macro paths (without inferring proc-macro expansion or active features without compiler evidence) | `rust-mods`, `rust-syntax`, `rust-workspace-aliases` |
+| `rust-use`                   | `RustUse`                     | `rust`                                                                           | Rust file -> module or configured workspace crate root reached by grouped imports, re-exports, renamed or inherited Cargo workspace dependency aliases (`package = "..."`, `workspace = true`), or qualified crate/self/super/cross-crate trait and macro paths (without inferring proc-macro expansion or active features without compiler evidence). A name also reaches the file that declares it, and each file that re-exports it on the way, through named, renamed and glob imports, `#[path]` modules, `include!` fragments and workspace crates; see [Rust names](#rust-names) | `rust-mods`, `rust-syntax`, `rust-workspace-aliases`, `rust-name-resolution` |
 | `rust-mod`                   | `RustMod`                     | `rust`                                                                           | Rust file -> external module, literal #[path] target or included Rust source. Conditional modules are potential targets.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `rust-mods`, `rust-path-deps`, `rust-syntax`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `rust-package`               | `RustPackage`                 | `rust`                                                                           | Rust crate root (including custom `[lib] path`) -> files in a configured package, Cargo manifest path/workspace dependency package within configured scope, or `tests/` integration target                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `rust-mods`, `rust-path-deps`, `rust-workspace-aliases` |
 | `ruby-require`               | `RubyRequire`                 | `ruby`                                                                           | Ruby file -> required local file                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `rails-jobs`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -969,6 +969,64 @@ Rust fact consumers can inspect `ValueExpression::Derived` for these input
 expressions and `ValueFlowFacts::iteration_bindings` for iterable-source
 provenance. `ValueBinding::immutable` records an immutable lexical binding;
 it does not mean the referenced object is frozen or its members cannot change.
+
+### Rust names
+
+A `rust-use` edge leads from a file to the file that declares a name it uses.
+Rust code rarely names that file directly: a parent module re-exports the item,
+a test imports everything with `use super::*`, or a crate re-exports another
+crate. Stopping at the written path hides the real dependency, and a caller of
+the declaring file then looks unaffected by a change to it.
+
+```rust
+// catalog.rs
+mod item;
+pub use item::Item;
+
+// checkout.rs: edges to catalog.rs and catalog/item.rs
+use crate::catalog::Item;
+```
+
+Following a name adds an edge only when the configured workspace really declares
+it. A path to an undeclared name keeps the edge to the last module it reaches. A
+local variable, a generic parameter or an item in the same block hides an
+imported name, and a glob does not import a private item of an unrelated module:
+
+```rust
+use crate::limits::*;
+
+fn run(clamp: fn(u64) -> u64) -> u64 {
+    clamp(1) // the parameter, so no edge to the file that declares `clamp`
+}
+```
+
+A macro call leads only to a macro, because a function can have the same name:
+
+```rust
+use crate::text::*; // declares a function named `format`
+
+fn title(id: u64) -> String {
+    format!("order {id}") // the standard macro, so no edge to `text.rs`
+}
+```
+
+Two declarations of one name exist only under exclusive conditions, such as
+`#[cfg(unix)]` and `#[cfg(not(unix))]` modules. Both files get an edge.
+
+These forms need a compiler, so they add no edge of their own:
+
+- a method call such as `store.read()`, when the `impl` block is in a different
+  file from the type;
+- a name inside the arguments of a macro other than the standard assertion,
+  `vec!`, `matches!` and `format!` macros, and a name inside a `macro_rules!` body;
+- an item that a macro or a derive generates;
+- a `macro_rules!` macro used through textual scope instead of a path;
+- a constant matched by its bare name in a pattern, which looks the same as a
+  new variable;
+- a variant used by its bare name after `pub use kind::Color::*;`, which leads to
+  the module with the `use` but not to the file that declares the enum;
+- a fragment included inside a function body;
+- an unprefixed `use` path in a 2015 edition crate.
 
 ### `assertion-owner`
 

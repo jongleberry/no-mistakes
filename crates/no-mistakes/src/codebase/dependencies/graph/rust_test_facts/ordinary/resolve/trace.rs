@@ -1,0 +1,162 @@
+use super::{modules, Found, Kind, Trace};
+use crate::codebase::dependencies::graph::rust_test_facts::syntax::{Decl, ScopedPath};
+use std::path::Path;
+
+impl<'a> Trace<'_, 'a> {
+    /// `None` when no module, import or crate explains the first name.
+    pub(super) fn resolve(
+        &mut self,
+        node: usize,
+        file: &'a Path,
+        path: &'a ScopedPath,
+        kind: Kind,
+    ) -> Option<Vec<Found<'a>>> {
+        let nodes = &self.names.nodes;
+        let (head, rest) = path.segments.split_first()?;
+        // Only an item or a module can hold the next name.
+        let kind_of = |last: bool| if last { kind } else { Kind::Other };
+        let head_kind = kind_of(rest.is_empty());
+        let single = path.import == Some(false) && rest.is_empty();
+        let mut found = match head.as_str() {
+            _ if path.absolute => self.external(node, head)?,
+            "crate" => vec![Found::Module(self.names.targets[nodes[node].target].root)],
+            "self" => vec![Found::Module(node)],
+            "super" => vec![Found::Module(nodes[node].parent?)],
+            _ => match self.in_blocks(node, file, path, head_kind) {
+                Some(found) => found,
+                None => match self.lookup(node, head, head_kind, None, &mut Vec::new()) {
+                    Some(found) => found,
+                    None if single => return None,
+                    None => self.external(node, head)?,
+                },
+            },
+        };
+        for (index, name) in rest.iter().enumerate() {
+            let kind = kind_of(index + 1 == rest.len());
+            let mut next = Vec::new();
+            for step in found {
+                match step {
+                    // An associated item or a variant belongs to its type.
+                    Found::Item(_) => next.push(step),
+                    Found::Module(node) if name == "super" => {
+                        next.extend(nodes[node].parent.map(Found::Module));
+                    }
+                    Found::Module(node) => {
+                        match self.lookup(node, name, kind, None, &mut Vec::new()) {
+                            Some(hits) => next.extend(hits),
+                            // The path names this module, whatever declares the rest.
+                            None => {
+                                self.files.push(nodes[node].file);
+                            }
+                        }
+                    }
+                }
+            }
+            found = next;
+        }
+        Some(found)
+    }
+
+    fn external(&self, node: usize, name: &str) -> Option<Vec<Found<'a>>> {
+        let target = &self.names.targets[self.names.nodes[node].target];
+        let package = &self.names.workspace.packages[target.package];
+        let aliases = if target.build {
+            &package.build_dep_aliases
+        } else {
+            &package.dep_aliases
+        };
+        let own = !target.build && package.library_name == name;
+        let directory = match aliases.get(name) {
+            Some(directory) => directory.as_path(),
+            None => own.then_some(target.package)?,
+        };
+        let library = *self.names.libraries.get(directory)?;
+        Some(vec![Found::Module(library)])
+    }
+
+    // Items and imports of an enclosing block hide the names of the module.
+    fn in_blocks(
+        &mut self,
+        node: usize,
+        file: &'a Path,
+        path: &'a ScopedPath,
+        kind: Kind,
+    ) -> Option<Vec<Found<'a>>> {
+        let parsed = self.names.parsed[file];
+        let name = path.segments[0].as_str();
+        let mut next = path.block;
+        while let Some(index) = next {
+            let block = &parsed.blocks[index];
+            let declares = |decl: &Decl| decl.name == name && kind.fits(decl.kind.is_macro());
+            if block.decls.iter().any(declares) {
+                return Some(Vec::new());
+            }
+            let mut imported = None;
+            for import in block.bindings.iter().filter(|b| b.name == name) {
+                if !self.is_open(&import.path) {
+                    if let Some(found) = self.import(node, file, &import.path, kind) {
+                        imported.get_or_insert_with(Vec::new).extend(found);
+                    }
+                }
+            }
+            if imported.is_some() {
+                return imported;
+            }
+            for glob in &block.globs {
+                if self.is_open(&glob.path) {
+                    continue;
+                }
+                let hops = self.files.len();
+                let targets = self.follow(node, file, &glob.path, Kind::Any);
+                self.files.truncate(hops);
+                for target in modules(&targets) {
+                    let found = self.lookup(target, name, kind, Some(node), &mut Vec::new());
+                    if found.is_some() {
+                        return found;
+                    }
+                }
+            }
+            next = block.parent;
+        }
+        None
+    }
+
+    pub(super) fn is_open(&self, path: &ScopedPath) -> bool {
+        self.open.iter().any(|open| std::ptr::eq(*open, path))
+    }
+
+    fn follow(
+        &mut self,
+        node: usize,
+        file: &'a Path,
+        path: &'a ScopedPath,
+        kind: Kind,
+    ) -> Vec<Found<'a>> {
+        self.open.push(path);
+        let found = self.resolve(node, file, path, kind).unwrap_or_default();
+        self.open.pop();
+        found
+    }
+
+    /// What an import brings in, or `None` when it brings in only the other
+    /// kind of name. An import that leads nowhere known can bring in any kind.
+    pub(super) fn import(
+        &mut self,
+        node: usize,
+        file: &'a Path,
+        path: &'a ScopedPath,
+        kind: Kind,
+    ) -> Option<Vec<Found<'a>>> {
+        let start = self.files.len();
+        self.files.push(file);
+        let found = self.follow(node, file, path, kind);
+        if found.is_empty() && kind != Kind::Any {
+            let hops = self.files.len();
+            let other = self.follow(node, file, path, Kind::Any);
+            self.files
+                .truncate(if other.is_empty() { hops } else { start });
+            return other.is_empty().then_some(found);
+        }
+        Some(found)
+    }
+}

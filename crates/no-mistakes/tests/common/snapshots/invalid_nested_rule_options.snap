@@ -80,11 +80,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   },
   "4549": {
     "exitCode": 2,
-    "stderr": "error: 4549.yml:9: invalid options for rule `structured-config-policy` at options.policies[0].auditUnexpectedField: unknown field `auditUnexpectedField`, expected one of `files`, `requiredKeys`, `bannedKeys`, `valueAssertions`, `when`\n"
+    "stderr": "error: 4549.yml:9: invalid options for rule `structured-config-policy` at options.policies[0].auditUnexpectedField: unknown field `auditUnexpectedField`, expected one of `files`, `requiredKeys`, `bannedKeys`, `requiredKeyPaths`, `bannedKeyPaths`, `valueAssertions`, `when`\n"
   },
   "4550": {
     "exitCode": 2,
-    "stderr": "error: 4550.yml:11: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0].auditUnexpectedField: unknown field `auditUnexpectedField`, expected one of `key`, `kind`, `prefix`, `glob`, `value`, `requiredKeys`, `forbiddenKeys`, `requiredValues`, `message`, `file`, `fromKey`, `extendsKey`, `overridesKey`, `filesKey`, `excludeFilesKey`, `rulesKey`, `match`\n"
+    "stderr": "error: 4550.yml:11: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0].auditUnexpectedField: unknown field `auditUnexpectedField`, expected one of `key`, `keyPath`, `kind`, `prefix`, `glob`, `value`, `requiredKeys`, `forbiddenKeys`, `requiredValues`, `requiredKeyPaths`, `forbiddenKeyPaths`, `requiredValuePaths`, `message`, `file`, `fromKey`, `fromKeyPath`, `extendsKey`, `overridesKey`, `filesKey`, `excludeFilesKey`, `rulesKey`, `match`\n"
   },
   "4551": {
     "exitCode": 2,

@@ -8,10 +8,13 @@ const patterns = [
 ];
 const strictRequired = [...patterns, "constructNamePattern"].map((key) => ({ required: [key] }));
 
+const namesModule = { anyOf: [{ required: ["source"] }, { required: ["sourcePattern"] }] };
+
 const targetSchema = {
   type: "object",
   properties: {
     source: { type: "string", minLength: 1 },
+    sourcePattern: { type: "string", minLength: 1 },
     importedNamePattern: { type: "string", minLength: 1 },
     callNamePattern: { type: "string", minLength: 1 },
     discardedResultOnly: { type: "boolean" },
@@ -21,7 +24,9 @@ const targetSchema = {
     message: { type: "string", minLength: 1 },
     allImportDeclarations: { type: "boolean" },
     includeSubpaths: { type: "boolean" },
+    includeTypeMembers: { type: "boolean" },
   },
+  not: { required: ["source", "sourcePattern"] },
   anyOf: [
     { required: ["importedNamePattern"] },
     { required: ["callNamePattern"] },
@@ -29,8 +34,10 @@ const targetSchema = {
   ],
   dependencies: {
     source: ["importedNamePattern"],
-    allImportDeclarations: ["source"],
-    includeSubpaths: ["source"],
+    sourcePattern: ["importedNamePattern"],
+    allImportDeclarations: namesModule,
+    includeSubpaths: namesModule,
+    includeTypeMembers: ["propertyNamePattern"],
     constructArgumentCount: ["constructNamePattern"],
     discardedResultOnly: ["callNamePattern"],
   },
@@ -41,6 +48,7 @@ const optionsSchema = {
   type: "object",
   properties: {
     includeTypeImports: { type: "boolean" },
+    reportComputedSpecifiers: { type: "boolean" },
     targets: { type: "array", items: targetSchema, minItems: 1 },
   },
   additionalProperties: false,

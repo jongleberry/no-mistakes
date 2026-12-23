@@ -174,3 +174,19 @@ fn cooked_escaped_destructure_keys_allow_primitive_tag_reads() {
         assert!(call.variants.is_empty(), "{call:#?}");
     }
 }
+
+#[test]
+fn helper_arguments_expanded_from_a_type_stay_type_derived() {
+    let name = "helper-typed-argument.ts";
+    let options = EmbeddedSqlOptions::configured("@example/db", &[]);
+    let facts = extract_embedded_sql_from_source(&fixture(name), &read_fixture(name), &options);
+    let marks: Vec<_> = facts
+        .calls
+        .iter()
+        .map(|call| {
+            let typed = call.variants.iter().filter(|v| v.type_annotation);
+            (call.variants.len(), typed.count())
+        })
+        .collect();
+    assert_eq!(marks, [(2, 2), (2, 0)]);
+}

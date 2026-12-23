@@ -1,4 +1,5 @@
 use super::EmbeddedSqlKind;
+use no_mistakes_postgres_sql::SqlAccess;
 use serde::{Deserialize, Serialize};
 
 /// Supplied TypeScript or JavaScript source; no repository read is performed.
@@ -36,4 +37,6 @@ pub struct ExecutedPostgresSql {
     /// Why the evaluator could not recover the whole statement. Generated
     /// value binds have their own provenance and do not use a failure reason.
     pub incomplete_reason: Option<String>,
+    /// Read or write, from the syntax of `sql_text`; see [`SqlAccess`].
+    pub access: SqlAccess,
 }

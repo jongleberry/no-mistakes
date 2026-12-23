@@ -301,9 +301,367 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "composite_primary_keys": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<postgres-schema>",
+          "line": 1,
+          "message": "<postgres-schema>: stale postgres-relational-storage compositePrimaryKeys entry: ^does_not_exist_.*/.id$",
+          "rule": "postgres-relational-storage",
+          "target": "^does_not_exist_.*/.id$"
+        },
+        {
+          "file": "schema.sql",
+          "line": 103,
+          "message": "schema.sql: column:unrecognized_defaults.extension_id: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "extension_id uuid DEFAULT uuid_generate_v4(),",
+          "target": "column:unrecognized_defaults.extension_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 104,
+          "message": "schema.sql: column:unrecognized_defaults.custom_id: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "custom_id uuid DEFAULT custom_uuid(),",
+          "target": "column:unrecognized_defaults.custom_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 105,
+          "message": "schema.sql: column:unrecognized_defaults.cast_id: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "cast_id uuid DEFAULT gen_random_uuid()::uuid,",
+          "target": "column:unrecognized_defaults.cast_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 106,
+          "message": "schema.sql: column:unrecognized_defaults.literal_id: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "literal_id uuid DEFAULT '00000000-0000-0000-0000-000000000000',",
+          "target": "column:unrecognized_defaults.literal_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 107,
+          "message": "schema.sql: column:unrecognized_defaults.setting_id: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "setting_id uuid DEFAULT current_setting('app.tenant_id')::uuid,",
+          "target": "column:unrecognized_defaults.setting_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 108,
+          "message": "schema.sql: column:unrecognized_defaults.number: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "number bigint DEFAULT nextval('ticket_numbers'),",
+          "target": "column:unrecognized_defaults.number"
+        },
+        {
+          "file": "schema.sql",
+          "line": 115,
+          "message": "schema.sql: column:derived_members.copy_id: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "copy_id uuid GENERATED ALWAYS AS (post_id) STORED,",
+          "target": "column:derived_members.copy_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 121,
+          "message": "schema.sql: column:unique_covered.account_id: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "account_id uuid,",
+          "target": "column:unique_covered.account_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 138,
+          "message": "schema.sql: column:encoded_members.user_ref: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "user_ref user_id,",
+          "target": "column:encoded_members.user_ref"
+        },
+        {
+          "file": "schema.sql",
+          "line": 139,
+          "message": "schema.sql: column:encoded_members.work_key: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "work_key varchar(64),",
+          "target": "column:encoded_members.work_key"
+        },
+        {
+          "file": "schema.sql",
+          "line": 148,
+          "message": "schema.sql: column:included_columns.payload_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "payload_id uuid,",
+          "target": "column:included_columns.payload_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 153,
+          "message": "schema.sql: column:external_pairs.target_id: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "CREATE TABLE external_pairs (source_id uuid, target_id uuid, PRIMARY KEY (source_id, target_id));",
+          "target": "column:external_pairs.target_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:composite_pk.left_id: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "CREATE TABLE composite_pk (left_id uuid, right_id uuid, PRIMARY KEY (left_id, right_id));",
+          "target": "column:composite_pk.left_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:composite_pk.right_id: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "CREATE TABLE composite_pk (left_id uuid, right_id uuid, PRIMARY KEY (left_id, right_id));",
+          "target": "column:composite_pk.right_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 22,
+          "message": "schema.sql: stale postgres-relational-storage compositePrimaryKeys entry: column:post_tags.post_id",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "post_id uuid REFERENCES posts (id),",
+          "target": "column:post_tags.post_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 47,
+          "message": "schema.sql: column:post_likes.actor_id: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "actor_id uuid,",
+          "target": "column:post_likes.actor_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 52,
+          "message": "schema.sql: column:late_keys.viewer_id: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "CREATE TABLE late_keys (post_id uuid NOT NULL, viewer_id uuid NOT NULL);",
+          "target": "column:late_keys.viewer_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 57,
+          "message": "schema.sql: column:indexed_keys.first_id: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "CREATE TABLE indexed_keys (first_id uuid NOT NULL, second_id uuid NOT NULL);",
+          "target": "column:indexed_keys.first_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 57,
+          "message": "schema.sql: column:indexed_keys.second_id: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "CREATE TABLE indexed_keys (first_id uuid NOT NULL, second_id uuid NOT NULL);",
+          "target": "column:indexed_keys.second_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:control.work_key: column is a text identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "CREATE TABLE control (work_key text);",
+          "target": "column:control.work_key"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: stale postgres-relational-storage compositePrimaryKeys entry: column:control.work_key",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "CREATE TABLE control (work_key text);",
+          "target": "column:control.work_key"
+        },
+        {
+          "file": "schema.sql",
+          "line": 63,
+          "message": "schema.sql: column:dropped_reference.post_id: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "post_id uuid,",
+          "target": "column:dropped_reference.post_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 72,
+          "message": "schema.sql: stale postgres-relational-storage compositePrimaryKeys entry: column:events.id",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "id uuid DEFAULT uuidv7(),",
+          "target": "column:events.id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 80,
+          "message": "schema.sql: column:audit_entries.id: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "id uuid,",
+          "target": "column:audit_entries.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "composite_primary_keys_catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 8,
+          "message": "schema.json: column:memberships.user_id: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "\"user_id\": { \"dataType\": \"uuid\", \"ordinalPosition\": 2 },",
+          "target": "column:memberships.user_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "composite_primary_keys_default_off": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "schema.sql",
+          "line": 157,
+          "message": "directive for `postgres-relational-storage` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "-- no-mistakes-disable-next-line postgres-relational-storage",
+          "target": "postgres-relational-storage"
+        },
+        {
+          "file": "schema.sql",
+          "line": 159,
+          "message": "directive for `postgres-relational-storage` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "second_id uuid, -- no-mistakes-disable-line postgres-relational-storage",
+          "target": "postgres-relational-storage"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 148,
+          "message": "schema.sql: column:included_columns.payload_id: column is a uuid identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "payload_id uuid,",
+          "target": "column:included_columns.payload_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:control.work_key: column is a text identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "CREATE TABLE control (work_key text);",
+          "target": "column:control.work_key"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "composite_primary_keys_excluded": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "composite_primary_keys_unknown": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 14,
+          "message": "schema.sql: column:assignments.task_id: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "CREATE TABLE assignments (task_id uuid, worker_id uuid, PRIMARY KEY (task_id, worker_id));",
+          "target": "column:assignments.task_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 14,
+          "message": "schema.sql: column:assignments.worker_id: column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "CREATE TABLE assignments (task_id uuid, worker_id uuid, PRIMARY KEY (task_id, worker_id));",
+          "target": "column:assignments.worker_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
+      "warnings": [
+        "postgres-relational-storage skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
   "conflict_both_object_pattern": {
     "exitCode": 2,
     "stderr": "error: ../../configs/conflict-both-object-pattern.yml:8: postgres-relational-storage option opaqueIds: entry cannot set both object and pattern\n"
+  },
+  "conflict_composite_pk": {
+    "exitCode": 2,
+    "stderr": "error: ../../configs/conflict-composite-pk.yml:8: postgres-relational-storage option compositePrimaryKeys: requires checkCompositePrimaryKeys: true\n"
   },
   "conflict_json_off": {
     "exitCode": 2,
@@ -1199,6 +1557,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   },
   "unknown_option": {
     "exitCode": 2,
-    "stderr": "error: ../../configs/unknown-option.yml:6: invalid options for rule `postgres-relational-storage` at options.bogusOption: unknown field `bogusOption`, expected one of `schemaCatalogPath`, `allowedTypes`, `encodedIdTypes`, `encodedIdNamePatterns`, `aliases`, `opaqueIds`, `opaqueJson`, `checkJson`, `checkSharedPrimaryKeys`, `sharedPrimaryKeys`\n"
+    "stderr": "error: ../../configs/unknown-option.yml:6: invalid options for rule `postgres-relational-storage` at options.bogusOption: unknown field `bogusOption`, expected one of `schemaCatalogPath`, `allowedTypes`, `encodedIdTypes`, `encodedIdNamePatterns`, `aliases`, `opaqueIds`, `opaqueJson`, `checkJson`, `checkSharedPrimaryKeys`, `sharedPrimaryKeys`, `checkCompositePrimaryKeys`, `compositePrimaryKeys`\n"
   }
 }

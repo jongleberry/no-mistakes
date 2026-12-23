@@ -122,6 +122,10 @@ fn check_fact_plan(
             && !request_has_language_file(request, options)
     });
     graph.0.source |= signature;
+    graph.0.string_literals = options
+        .reports
+        .iter()
+        .any(|request| request.report_type == "stringLiterals");
     if options.reports.iter().any(|request| {
         request.report_type == "callSites" && !request_has_language_file(request, options)
     }) {

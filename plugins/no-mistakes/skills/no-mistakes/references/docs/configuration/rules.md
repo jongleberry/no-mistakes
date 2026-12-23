@@ -74,7 +74,6 @@ inventory. For example, with only `src/live.js`, `src/*.js` stays silent and
 `gone/*.js` produces `unused-allow-entry`. Remove the stale glob or update its
 path. An incomplete inventory cannot establish that a glob is unused.
 
-
 The repository setting `reportUnusedDisableDirectives: advise | report | ignore`
 audits disable comments independently of rule applications. Its default is
 non-failing advice; unused comments and unknown or disabled rule names are
@@ -1430,7 +1429,10 @@ spelling, including case and dots.
 [`postgres-relational-storage`](../../rules/postgres-relational-storage.md)
 accepts an optional `schemaCatalogPath` (directly or inherited from `projects.<name>.postgres`)
 and reasoned `allowedTypes`, `encodedIdTypes`, `aliases`, `opaqueIds`,
-and `opaqueJson` entries. It reports resolved types outside the storage policy,
+and `opaqueJson` entries. The opt-in `checkSharedPrimaryKeys` and
+`checkCompositePrimaryKeys` booleans (default `false`) also report unbacked sole
+UUID primary keys and unbacked composite primary key members, with reasoned
+`sharedPrimaryKeys` and `compositePrimaryKeys` exceptions. It reports resolved types outside the storage policy,
 `uuid[]` columns, identifiers without a foreign key, `json` / `jsonb` columns
 that have not been reviewed, and stale exceptions. An unresolved migration type
 produces a warning and defers storage and alias checks for that column. A proven primary key
@@ -1539,5 +1541,3 @@ inline `options.schema`), scoped `options.allowScans`, `options.tenantKey`,
 Enable [`dynamodb-access-budgets`](../../rules/dynamodb-access-budgets.md) with
 `scope: repository` or `projects:` and point `options.metricsPaths` at sanitized
 JSON/YAML metrics files alongside `options.budgets` or `options.defaultBudget`.
-
-

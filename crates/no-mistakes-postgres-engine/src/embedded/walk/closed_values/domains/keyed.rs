@@ -32,12 +32,14 @@ impl ScopeVisitor<'_> {
             return;
         }
         let list = List {
-            name: name.to_owned(),
-            kind: ImportKind::Catalog,
-            guards: vec![],
-            predicates: vec![],
-            find: Some(Find::keyed()),
+            find: Some(Find::keyed(0..u32::MAX)),
+            ..List::of(name, ImportKind::Catalog)
         };
+        self.defer_row(id, list);
+    }
+
+    /// Records `id` as one row of a list that waits for an import.
+    pub(super) fn defer_row(&mut self, id: &BindingIdentifier<'_>, list: List) {
         if let Some(frame) = self
             .literal_objects
             .closed
@@ -57,12 +59,6 @@ impl ScopeVisitor<'_> {
         {
             return None;
         }
-        Some(List {
-            name: name.to_owned(),
-            kind: ImportKind::Filter,
-            guards: vec![],
-            predicates: vec![],
-            find: None,
-        })
+        Some(List::of(name, ImportKind::Filter))
     }
 }

@@ -345,33 +345,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "keyless": {
-    "exitCode": 1,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [
-        {
-          "file": "dotted/path.json",
-          "line": 1,
-          "message": "dotted/path.json: equals-file assertion is missing `key`",
-          "rule": "structured-config-policy",
-          "sourceLine": "{\"settings\":{\"a\":{\"b\":1}}}",
-          "target": ""
-        },
-        {
-          "file": "partial/unknown.yml",
-          "line": 1,
-          "message": "partial/unknown.yml: failed to apply YAML merge keys (could not match a YAML `<<` key to its source location). Write the merged keys explicitly so the policy can check them.",
-          "rule": "structured-config-policy",
-          "sourceLine": "./there: 1",
-          "target": "unanalyzable"
-        }
-      ],
-      "warnings": []
-    }
+    "exitCode": 2,
+    "stderr": "error: ../configs/literal-keyless.yml:9: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n"
   },
   "partial": {
     "exitCode": 1,

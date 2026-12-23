@@ -113,9 +113,19 @@ pub(crate) fn needs_importer_evidence(file: &CheckFileFacts) -> bool {
         file.embedded_sql.iter().any(|(_, facts)| {
             facts.pending_relative.export_trust.is_some()
                 || facts.pending_relative.imports.as_ref().is_some_and(|d| {
-                    d.requests
-                        .iter()
-                        .any(|r| matches!(r.kind, ImportKind::Filter | ImportKind::Find))
+                    d.requests.iter().any(|r| match r.kind {
+                        // Values another module could change at run time.
+                        ImportKind::Filter
+                        | ImportKind::Find
+                        | ImportKind::Catalog
+                        | ImportKind::Record => true,
+                        // Static facts, immutable strings, and a kind that is
+                        // never requested.
+                        ImportKind::Type
+                        | ImportKind::Query
+                        | ImportKind::Const
+                        | ImportKind::Key => false,
+                    })
                 })
         })
     })

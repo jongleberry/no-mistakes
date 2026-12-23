@@ -263,3 +263,15 @@ fn check_json_snapshot_structured_config_literal_keys() {
     });
     assert_saved_fixture("structured_config_literal_keys", &cases);
 }
+
+#[test]
+fn check_json_snapshot_structured_config_assertion_options() {
+    let cases = [
+        "error-kind",
+        "error-selector",
+        "error-second-entry",
+        "valid-forms",
+    ]
+    .map(|mode| (mode, root("fixture"), cfg(&format!("assertion-{mode}.yml"))));
+    assert_saved_fixture("structured_config_assertion_options", &cases);
+}

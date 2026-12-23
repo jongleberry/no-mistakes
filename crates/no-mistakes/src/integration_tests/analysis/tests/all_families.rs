@@ -39,6 +39,7 @@ fn all_ts_and_primary_check_families_keep_full_integration_findings() {
             per_item_calls: true,
             query_chunk_proofs: true,
             call_sites: true,
+            string_literals: true,
             resources: true,
             symbols: true,
             module_initialization: true,

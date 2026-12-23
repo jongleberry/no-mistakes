@@ -48,6 +48,20 @@ impl Uses {
                 domains.stable_locals.insert(id);
             }
         }
+        for (copy, start) in self.callbacks.reads() {
+            if let Some(refs) = self.references.get_mut(copy) {
+                refs.remove(&start);
+            }
+        }
+        for (name, id, start, end) in self.copies {
+            if !self
+                .references
+                .get(&name)
+                .is_some_and(|refs| refs.range(start..end).next().is_some())
+            {
+                domains.stable_locals.insert(id);
+            }
+        }
         // Spreading copies references. A write through any copy invalidates
         // the shared rows in its sources, including transitive spreads.
         for (copy, source) in spreads.iter().rev() {

@@ -4,7 +4,7 @@ mod literals;
 mod settings;
 mod transaction;
 
-use literals::direct_write_kind;
+use no_mistakes_postgres_sql::direct_write_kind;
 use no_mistakes_postgres_sql::source::{self, PostgresSqlExecution};
 use settings::{query_set_config_effects, set_statement_effect, start_transaction_can_commit};
 use sqlparser::{

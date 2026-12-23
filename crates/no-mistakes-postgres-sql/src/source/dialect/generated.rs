@@ -9,7 +9,8 @@ struct PostgresGeneratedDialect;
 pub(crate) fn dialect_for(tokens: &[TokenWithSpan]) -> &'static dyn Dialect {
     if tokens.iter().any(|token| {
         matches!(&token.token, Token::Word(word)
-            if word.quote_style.is_none() && word.keyword == Keyword::GENERATED)
+            if word.quote_style.is_none()
+                && matches!(word.keyword, Keyword::GENERATED | Keyword::PARTITION))
     }) {
         &PostgresGeneratedDialect
     } else {
@@ -54,7 +55,6 @@ impl Dialect for PostgresGeneratedDialect {
         supports_copy_from_stdin_data,
         supports_create_role_if_not_exists,
         supports_detach_partition_of,
-        supports_empty_projections,
         supports_table_inheritance_markers,
     );
 }

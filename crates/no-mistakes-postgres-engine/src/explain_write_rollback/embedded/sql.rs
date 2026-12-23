@@ -1,5 +1,5 @@
 //! SQL classification helpers for embedded EXPLAIN ANALYZE calls.
-use crate::explain_write_rollback::literals::direct_write_kind;
+use no_mistakes_postgres_sql::direct_write_kind;
 use no_mistakes_postgres_sql::source::{self, PostgresSqlExecution};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BinaryOperator, CallExpression, Expression};

@@ -9,6 +9,10 @@ Supported assertion kinds are `boolean`, `positive-number`, `string-array`,
 files (`.json`, `.jsonc`) are parsed with comment support; YAML is used for other
 extensions. A file that cannot be parsed is a finding, not a silent skip.
 
+Every assertion needs a `kind`, and every kind except
+`ancestor-override-subset` needs `key` or `keyPath`. An unknown or missing
+`kind`, or a missing selector, is a configuration error that stops the run.
+
 Selectors are dotted paths; use numeric parts for array indexes and `[]` to apply
 an assertion to every array entry. On `[]` selectors, `match: all` (default)
 requires every entry to satisfy the assertion; `match: any` requires at least one

@@ -1,0 +1,10 @@
+projects:
+  api:
+    root: .
+    postgres:
+      schemaCatalogPath: schema.json
+rules:
+  - rule: postgres-relational-storage
+    projects: [api]
+    options:
+      checkCompositePrimaryKeys: true

@@ -15,6 +15,7 @@ use std::collections::{BTreeMap, HashMap};
 /// Helper-object mark. Type-annotation keys use bit 62, and `select` copies
 /// those choices onto an indexed record, so this mark must not share that bit.
 const HELPER_OBJECT_CHOICE: u64 = 1 << 61;
+mod argument_values;
 mod assertions;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod controls_tests;

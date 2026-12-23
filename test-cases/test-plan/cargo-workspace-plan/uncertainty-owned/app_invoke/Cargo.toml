@@ -1,0 +1,8 @@
+[package]
+name = "app_invoke"
+version = "0.1.0"
+edition = "2021"
+
+
+[dependencies]
+upstream_invoke = { path = "../upstream_invoke" }

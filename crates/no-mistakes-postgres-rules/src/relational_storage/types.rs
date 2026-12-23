@@ -1,15 +1,6 @@
-use super::builtins;
+use super::{builtins, text::Policy};
 use no_mistakes_postgres_engine::SchemaCatalog;
 use std::collections::BTreeSet;
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) enum Policy {
-    UuidArray,
-    Unknown(String),
-    Identifier(String),
-    SharedPrimaryKey,
-    Json(String),
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct TypeShape {

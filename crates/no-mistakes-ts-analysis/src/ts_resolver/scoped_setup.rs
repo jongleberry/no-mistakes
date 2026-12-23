@@ -12,9 +12,12 @@ impl<'a> ScopedImportResolver<'a> {
         catalog: &'a TsConfigCatalog,
         visible: &dyn VisiblePathLookup,
     ) -> Self {
+        // One resolver keeps one visible set, so an identity separates its
+        // caches as well as a sorted copy of every path would.
+        let visible = PreparedVisible::from_shared(visible.normalized_visible());
         Self::build(
             catalog,
-            Some(ResolverVisible::Owned(visible.normalized_visible())),
+            Some(ResolverVisible::Owned(std::sync::Arc::new(visible))),
             None,
         )
     }

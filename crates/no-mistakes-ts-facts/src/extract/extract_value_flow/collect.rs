@@ -171,7 +171,7 @@ impl ImportCollector {
         if self.deferred_field_owner == Some(value_call.context) {
             self.value_flow.deferred_calls.insert(value_call.offset);
         }
-        self.value_flow.calls.push(value_call);
+        self.value_flow.calls.push(std::sync::Arc::new(value_call));
     }
     pub(in super::super) fn visit_value_return(
         &mut self,

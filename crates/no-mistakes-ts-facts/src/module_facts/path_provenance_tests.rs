@@ -28,7 +28,9 @@ fn imported_call_under_dynamic_scope(name: &str, needle: &str) -> (bool, Option<
         .unwrap_or_else(|| panic!("missing {needle}")) as u32;
     (
         provenance.dynamic_scope,
-        calls.get(&offset).and_then(|call| call.path.clone()),
+        calls
+            .get(&offset)
+            .and_then(|call| call.path.as_deref().cloned()),
     )
 }
 
@@ -69,10 +71,9 @@ impl Read {
             .source
             .find(needle)
             .unwrap_or_else(|| panic!("missing {needle}")) as u32;
-        self.facts.call_arguments.as_ref().unwrap()[&offset]
-            .path
-            .clone()
-            .unwrap_or_else(|| panic!("no path for {needle}"))
+        let path = &self.facts.call_arguments.as_ref().unwrap()[&offset].path;
+        let path = path.as_deref().cloned();
+        path.unwrap_or_else(|| panic!("no path for {needle}"))
     }
 }
 

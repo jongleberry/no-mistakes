@@ -39,7 +39,7 @@ fn thenable_object_and_mutation_helpers_distinguish_safe_objects() {
     assert!(object_is_thenable(&ValueExpression::Unknown));
 
     let mut ts = TsFileFacts::default();
-    ts.value_flow.calls.push(ValueCall {
+    ts.value_flow.calls.push(std::sync::Arc::new(ValueCall {
         context: None,
         offset: 0,
         end: 10,
@@ -64,7 +64,7 @@ fn thenable_object_and_mutation_helpers_distinguish_safe_objects() {
         spread_at: None,
         repeated: false,
         once: false,
-    });
+    }));
     assert!(has_callable_mutation(&ts, "obj", 0));
     assert!(!has_callable_mutation(&ts, "other", 0));
     let _ = ShortCircuitOperator::And;

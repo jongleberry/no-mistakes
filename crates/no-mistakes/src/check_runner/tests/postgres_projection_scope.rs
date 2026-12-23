@@ -5,12 +5,13 @@ use std::sync::Arc;
 type ProjectionReport = (serde_json::Value, u64, u64, u64);
 
 fn check(config: &str) -> ProjectionReport {
-    check_batches(config).0
+    check_batches("prepared-projection-scope", config).0
 }
 
-fn check_batches(config: &str) -> (ProjectionReport, u64) {
+fn check_batches(fixture: &str, config: &str) -> (ProjectionReport, u64) {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/postgres/prepared-projection-scope");
+        .join("../../fixtures/postgres")
+        .join(fixture);
     let fixture = crate::test_support::materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
     let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
@@ -115,7 +116,7 @@ fn embedded_projections_keep_reports_and_work_counts_across_worker_counts() {
             .num_threads(jobs)
             .build()
             .unwrap()
-            .install(|| check_batches(".no-mistakes.broad.yml"))
+            .install(|| check_batches("prepared-projection-scope", ".no-mistakes.broad.yml"))
     };
     let (serial, serial_batches) = run(1);
     let (parallel, parallel_batches) = run(4);
@@ -127,4 +128,13 @@ fn embedded_projections_keep_reports_and_work_counts_across_worker_counts() {
     );
     assert_eq!((serial.1, serial.2, serial.3), (8, 8, 4));
     assert_eq!(parallel, serial);
+}
+
+#[test]
+fn profiles_that_recover_the_same_calls_project_them_once() {
+    let (report, statements, fragments, records) =
+        check_batches("prepared-profile-sharing", ".no-mistakes.yml").0;
+    assert_eq!(report["rules"].as_array().unwrap().len(), 1, "{report}");
+    // Three rules have three profiles. Two of them read fragments.
+    assert_eq!((statements, fragments, records), (1, 2, 1));
 }

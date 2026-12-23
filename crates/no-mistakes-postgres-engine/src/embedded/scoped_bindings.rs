@@ -40,6 +40,19 @@ pub struct ScopedCollection {
 }
 
 impl ScopedCollection {
+    /// Keep one copy of the file's declared types for the profiles that agree on them.
+    #[doc(hidden)]
+    pub fn share_declared_types<'a>(&mut self, collected: impl IntoIterator<Item = &'a Self>) {
+        let module = &mut self.executors.parameters.module;
+        if let Some(same) = collected
+            .into_iter()
+            .map(|other| &other.executors.parameters.module)
+            .find(|other| *other == module)
+        {
+            *module = std::sync::Arc::clone(same);
+        }
+    }
+
     /// Unused helper imports must not initialize a resolver projection.
     pub(super) fn prune_unused_diagnostic_candidates(
         &mut self,

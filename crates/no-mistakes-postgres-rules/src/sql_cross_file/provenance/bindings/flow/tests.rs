@@ -49,8 +49,8 @@ fn parameter(name: &str) -> ValueParameter {
     }
 }
 
-fn call(offset: u32, end: u32, callee: ValueExpression) -> ValueCall {
-    ValueCall {
+fn call(offset: u32, end: u32, callee: ValueExpression) -> std::sync::Arc<ValueCall> {
+    std::sync::Arc::new(ValueCall {
         offset,
         end,
         source_callee: String::new(),
@@ -62,7 +62,7 @@ fn call(offset: u32, end: u32, callee: ValueExpression) -> ValueCall {
         spread_at: None,
         once: false,
         repeated: false,
-    }
+    })
 }
 
 fn object(field: &str, value: ValueExpression) -> ValueExpression {

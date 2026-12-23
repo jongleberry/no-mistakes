@@ -153,3 +153,16 @@ fn local_factory(
                     .contains(local)
         })
 }
+
+/// Every file keeps its declared types per profile because any importer's proof
+/// may need them. Projection was the last reader, so later phases do not hold them.
+pub(super) fn release_receiver_types(files: &mut FileIdMap<CheckFileFacts>) {
+    for (_, facts) in &mut *files {
+        let Some(postgres) = facts.postgres_if_present_mut() else {
+            continue;
+        };
+        for (_, embedded) in &mut postgres.embedded_sql {
+            embedded.pending_relative.typed.module = Default::default();
+        }
+    }
+}

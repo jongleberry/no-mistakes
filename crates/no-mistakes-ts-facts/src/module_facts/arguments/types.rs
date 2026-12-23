@@ -18,7 +18,7 @@ pub struct ArgumentValues {
     pub values: Vec<ArgumentValue>,
     pub spread_from: Option<usize>,
     /// First argument path for calls through imported bindings.
-    pub path: Option<PathOrigin>,
+    pub path: Option<std::sync::Arc<PathOrigin>>,
 }
 /// The base a path expression is resolved against.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -144,7 +144,7 @@ pub struct PathProvenance {
     pub arg_closed_members: FxHashMap<u32, Vec<(usize, String)>>,
     pub call_guards: FxHashMap<u32, Vec<ArrayGuard>>,
     pub arg_member_paths: FxHashMap<u32, Vec<(usize, String, PathOrigin)>>,
-    pub arg_paths: FxHashMap<u32, Vec<(usize, PathOrigin)>>,
+    pub arg_paths: FxHashMap<u32, Vec<(usize, std::sync::Arc<PathOrigin>)>>,
     /// Calls that forward their enclosing mock implementation's rest arguments unchanged.
     pub pass_through: crate::fx::FxHashMap<u32, String>,
     pub env_writes: Vec<EnvWrite>,
@@ -179,7 +179,7 @@ pub struct PathProvenance {
     pub literal_path_args: crate::fx::FxHashSet<(u32, usize, Option<String>)>,
     /// Exact relative first arguments before normalization, for symlink resolution.
     pub relative_parent_targets: FxHashMap<u32, String>,
-    pub arg_unproven: FxHashMap<u32, Vec<(usize, PathOrigin)>>,
+    pub arg_unproven: FxHashMap<u32, Vec<(usize, std::sync::Arc<PathOrigin>)>>,
     /// Imports and references that can make a callee's callers unknowable.
     pub route_sites: Vec<RouteSite>,
     pub namespace_selectors: FxHashMap<u32, (Vec<String>, crate::fx::FxHashSet<String>)>,

@@ -11,6 +11,10 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
     collector.callback_arguments.sort_unstable();
     collector.uncalled_closures.sort_unstable();
     collector.uncalled_closures.dedup();
+    // These hold one wide record per call or reference for the whole run, so
+    // spare growth capacity across every file is a large share of peak memory.
+    collector.function_calls.shrink_to_fit();
+    collector.symbol_references.shrink_to_fit();
 
     let reassigned_callable_ids = collector
         .reassigned_callable_binding_ids

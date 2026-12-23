@@ -179,7 +179,7 @@ pub struct ValueFlowFacts {
     pub non_required_parameters: FxHashMap<usize, FxHashSet<String>>,
     pub widened_string_assertions: FxHashMap<u32, Vec<ValueType>>,
     pub returns: Vec<(CallableId, ValueExpression)>,
-    pub calls: Vec<ValueCall>,
+    pub calls: Vec<std::sync::Arc<ValueCall>>,
     pub callbacks: CallbackFacts,
     pub scoped_handles: super::extract_scoped_handles::ScopedHandles,
     pub held_client: super::extract_held_client::HeldClientFacts,

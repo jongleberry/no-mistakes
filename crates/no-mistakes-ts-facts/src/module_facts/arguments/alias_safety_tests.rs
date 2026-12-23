@@ -9,6 +9,8 @@ pub(in super::super) struct AliasSafety {
     pub(in super::super) global_url: Option<bool>,
     pub(in super::super) module_meta_paths: Option<bool>,
     pub(in super::super) commonjs_paths: Option<bool>,
+    pub(in super::super) unknown_origin:
+        Option<std::sync::Arc<crate::module_facts::arguments::PathOrigin>>,
     pub(super) scanned_references: usize,
 }
 

@@ -94,7 +94,7 @@ impl CallableFileIndex {
                 }
                 self.values.calls.insert(
                     (offset, end),
-                    ValueCall {
+                    std::sync::Arc::new(ValueCall {
                         offset,
                         end,
                         context: call.context,
@@ -108,7 +108,7 @@ impl CallableFileIndex {
                         spread_at: forwarded.and_then(|start| call.spread_at.map(|spread| spread - start)),
                         once: false,
                         repeated: call.repeated,
-                    },
+                    }),
                 );
                 if scope.is_none() {
                     self.values.synthetic_callbacks.insert(name.clone());

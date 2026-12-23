@@ -1,5 +1,7 @@
 use super::{CheckFactPlan, Path};
-use crate::codebase::postgres::embedded::{extract_with_scope_demand, SqlProjectionDemand};
+use crate::codebase::postgres::embedded::{
+    extract_with_scope_demand, scoped_bindings, SqlProjectionDemand,
+};
 
 pub(crate) fn prepared_embedded_sql(
     root: &Path,
@@ -36,6 +38,11 @@ pub(super) fn prepared_with_scopes(
     profiles
         .into_iter()
         .map(|options| {
+            if !scopes.contains_key(&options) {
+                let mut scope = scoped_bindings::collect(program, &options);
+                scope.share_declared_types(scopes.values());
+                scopes.insert(options.clone(), scope);
+            }
             let mut facts = extract_with_scope_demand(
                 path,
                 program,
@@ -47,9 +54,7 @@ pub(super) fn prepared_with_scopes(
                     ratchet_member_sql: plan.baseline_ratchet,
                     ..Default::default()
                 },
-                scopes.entry(options.clone()).or_insert_with(|| {
-                    crate::codebase::postgres::embedded::scoped_bindings::collect(program, &options)
-                }),
+                scopes.get_mut(&options).expect("scope was just collected"),
             );
             let scans = plan.embedded_sql_rule_ids.get(&options).map(Vec::as_slice);
             assign_unproven_rules(&mut facts, scans, &rel, source);

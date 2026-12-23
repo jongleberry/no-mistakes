@@ -26,7 +26,7 @@ impl PerItemParamIndex {
             .file_call_indices
             .get(file)?
             .get(&(offset, source_callee.to_owned()))?;
-        ts.value_flow.calls.get(*index)
+        ts.value_flow.calls.get(*index).map(std::sync::Arc::as_ref)
     }
 
     pub(in super::super) fn build(

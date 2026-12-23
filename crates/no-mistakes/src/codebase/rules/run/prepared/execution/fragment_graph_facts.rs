@@ -112,8 +112,8 @@ fn call(
     end: u32,
     callee: ValueExpression,
     arguments: Vec<ValueExpression>,
-) -> ValueCall {
-    ValueCall {
+) -> Arc<ValueCall> {
+    Arc::new(ValueCall {
         offset,
         end,
         source_callee: String::new(),
@@ -125,5 +125,5 @@ fn call(
         spread_at: None,
         once: false,
         repeated: false,
-    }
+    })
 }

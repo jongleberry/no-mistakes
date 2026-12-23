@@ -86,13 +86,13 @@ impl<'a, 'facts> Proof<'a, 'facts> {
                         .value_flow
                         .calls
                         .iter()
-                        .map(|call| ((call.offset, call.context), call))
+                        .map(|call| ((call.offset, call.context), call.as_ref()))
                         .collect(),
                     calls: ts
                         .value_flow
                         .calls
                         .iter()
-                        .map(|call| ((call.offset, call.end), call))
+                        .map(|call| ((call.offset, call.end), call.as_ref()))
                         .collect(),
                 },
             );

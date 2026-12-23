@@ -18,7 +18,7 @@ impl Parameters {
     }
 
     pub(crate) fn finish(&mut self, program: &Program<'_>, options: &EmbeddedSqlOptions) {
-        self.module.collect(program, options);
+        std::sync::Arc::make_mut(&mut self.module).collect(program, options);
         let configured = self.module.configured_value_imports(options);
         self.annotations
             .extend(self.derived.resolve(|name| configured.contains(&name)));

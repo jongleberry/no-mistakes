@@ -24,7 +24,7 @@ pub(super) struct Group {
 impl Group {
     pub(super) fn query(
         &mut self,
-        calls: &[ValueCall],
+        calls: &[std::sync::Arc<ValueCall>],
         before: u32,
         recipient: Recipient,
     ) -> Option<Projection> {

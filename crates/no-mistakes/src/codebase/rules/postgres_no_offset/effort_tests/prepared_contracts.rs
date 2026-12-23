@@ -67,7 +67,7 @@ fn mixed_invalid_sql_abstains_and_unavailable_max_statements_fall_back_to_litera
     let (mut cfg, files, sources, mut facts) = prepared(cfg);
     cfg.rules.truncate(1);
     // A profile without prepared statement demand must not suppress low analysis.
-    facts.postgres_mut().embedded.clear();
+    facts.postgres_mut().embedded = Default::default();
     let mut findings =
         check_with_files_sources_and_facts(&root(), &cfg, &files, &sources, &facts).unwrap();
     no_mistakes_rule_kernel::suppression::suppress_rule_findings_with_sources(

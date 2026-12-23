@@ -77,6 +77,15 @@ pub fn embedded_call_facts_with_json_writes(
     )
 }
 
+/// Whether [`embedded_call_facts_with_policy`] reads the same facts from both files,
+/// so one result serves both under the same demand.
+pub fn same_call_fact_inputs(left: &EmbeddedSqlFileFacts, right: &EmbeddedSqlFileFacts) -> bool {
+    left.path == right.path
+        && left.call_spans == right.call_spans
+        && left.imported_call_lines == right.imported_call_lines
+        && left.calls == right.calls
+}
+
 pub fn embedded_call_facts_with_policy(
     file: &EmbeddedSqlFileFacts,
     collect_bounds: bool,

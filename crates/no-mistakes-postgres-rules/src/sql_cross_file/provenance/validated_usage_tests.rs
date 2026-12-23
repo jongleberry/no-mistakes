@@ -44,7 +44,7 @@ fn identifier_source_return_proof_does_not_apply_to_member_classification() {
     let mut returns = IdentifierReturns::default();
     returns.insert(file.clone(), (10, 20), vec![0]);
     let mut ts = TsFileFacts::default();
-    ts.value_flow.calls.push(ValueCall {
+    ts.value_flow.calls.push(std::sync::Arc::new(ValueCall {
         offset: 10,
         end: 20,
         source_callee: "trusted".into(),
@@ -61,7 +61,7 @@ fn identifier_source_return_proof_does_not_apply_to_member_classification() {
         spread_at: None,
         once: false,
         repeated: false,
-    });
+    }));
     ts.value_flow.bindings.push(ValueBinding {
         immutable: true,
         owner: None,

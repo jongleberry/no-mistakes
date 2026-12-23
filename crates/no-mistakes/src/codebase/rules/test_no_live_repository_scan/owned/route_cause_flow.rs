@@ -41,7 +41,7 @@ fn carries_parameter(
     args: Option<
         &Vec<(
             usize,
-            crate::codebase::ts_source::module_facts::arguments::PathOrigin,
+            std::sync::Arc<crate::codebase::ts_source::module_facts::arguments::PathOrigin>,
         )>,
     >,
     index: usize,

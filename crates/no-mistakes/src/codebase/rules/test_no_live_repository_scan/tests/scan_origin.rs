@@ -35,14 +35,14 @@ fn facts(projected: PathOrigin, raw: PathOrigin) -> TsFileFacts {
                     ArgumentValues {
                         values: Vec::new(),
                         spread_from: None,
-                        path: Some(projected),
+                        path: Some(Arc::new(projected)),
                     },
                 )]
                 .into_iter()
                 .collect(),
             )),
             path_provenance: Some(Arc::new(PathProvenance {
-                arg_paths: [(7, vec![(0, raw)])].into_iter().collect(),
+                arg_paths: [(7, vec![(0, Arc::new(raw))])].into_iter().collect(),
                 ..Default::default()
             })),
             ..Default::default()

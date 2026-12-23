@@ -47,7 +47,7 @@ pub(super) fn value_call<'a>(
         .sites
         .get(&site.offset)?
         .get(&site.source_callee)?;
-    index.values.calls.get(key)
+    index.values.calls.get(key).map(std::sync::Arc::as_ref)
 }
 
 pub(super) fn record_edges(

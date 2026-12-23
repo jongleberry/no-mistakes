@@ -25,8 +25,8 @@ fn named(name: &str) -> ValueExpression {
     }
 }
 
-fn call(arguments: Vec<ValueExpression>) -> ValueCall {
-    ValueCall {
+fn call(arguments: Vec<ValueExpression>) -> std::sync::Arc<ValueCall> {
+    std::sync::Arc::new(ValueCall {
         offset: 10,
         end: 20,
         source_callee: String::new(),
@@ -38,7 +38,7 @@ fn call(arguments: Vec<ValueExpression>) -> ValueCall {
         spread_at: None,
         once: false,
         repeated: false,
-    }
+    })
 }
 
 fn harness(flow: ValueFlowFacts) -> (CheckFactMap, PathBuf, EmbeddedSqlCall) {

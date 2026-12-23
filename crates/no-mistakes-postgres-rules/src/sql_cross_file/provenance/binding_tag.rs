@@ -60,7 +60,7 @@ pub fn is_parameterized_tag(
 pub(super) fn bind_spans(
     bindings: &Bindings<'_>,
     file: &Path,
-    calls: &[ValueCall],
+    calls: &[std::sync::Arc<ValueCall>],
 ) -> Vec<(u32, u32)> {
     let tags = calls
         .iter()
@@ -73,7 +73,7 @@ pub(super) fn bind_spans(
 pub(super) fn leads_with_bind_tag(
     bindings: &Bindings<'_>,
     file: &Path,
-    calls: &[ValueCall],
+    calls: &[std::sync::Arc<ValueCall>],
     expr: &ValueExpression,
 ) -> bool {
     let ValueExpression::Call(start, end) = expr else {

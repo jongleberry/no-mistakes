@@ -54,7 +54,7 @@ pub(crate) fn project_relative_executor_scopes(
     let needs_scoped =
         aliases || typed || exports || imported || annotation || low_helpers || head_helpers;
     if !needs_scoped && !has_relative_candidates(files) {
-        return finish_unproven(files);
+        return finish_projection(files);
     }
     let tsconfig = tsconfig_for(session, root, sources);
     let workspace = workspace_for(session, root, sources);
@@ -158,7 +158,7 @@ pub(crate) fn project_relative_executor_scopes(
             });
         }
     }
-    finish_unproven(files)
+    finish_projection(files)
 }
 
 fn resolve_scoped_workspace(
@@ -179,7 +179,8 @@ fn resolve_scoped_workspace(
     })
 }
 
-fn finish_unproven(files: &FileIdMap<CheckFileFacts>) -> u32 {
+fn finish_projection(files: &mut FileIdMap<CheckFileFacts>) -> u32 {
+    package_roots::release_receiver_types(files);
     let count = unproven::count_unproven_member_queries(files.values());
     unproven::note_unproven_member_queries(count);
     count

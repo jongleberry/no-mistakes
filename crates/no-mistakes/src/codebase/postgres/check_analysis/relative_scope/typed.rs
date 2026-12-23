@@ -82,7 +82,7 @@ pub(super) fn project(
                             .embedded_sql
                             .iter()
                             .find(|(options, _)| options == profile)?;
-                        facts.pending_relative.typed.module.clone()
+                        facts.pending_relative.typed.module.as_ref().clone()
                     } else {
                         declaration_module(declarations, &declared_modules, target, profile)?
                     };

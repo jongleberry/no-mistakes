@@ -32,8 +32,8 @@ pub(super) fn call(
     end: u32,
     callee: ValueExpression,
     arguments: Vec<ValueExpression>,
-) -> ValueCall {
-    ValueCall {
+) -> std::sync::Arc<ValueCall> {
+    std::sync::Arc::new(ValueCall {
         offset,
         end,
         source_callee: String::new(),
@@ -45,7 +45,7 @@ pub(super) fn call(
         spread_at: None,
         once: false,
         repeated: false,
-    }
+    })
 }
 
 pub(super) fn bind(name: &str, at: u32, value: ValueExpression) -> ValueBinding {

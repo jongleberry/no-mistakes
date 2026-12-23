@@ -156,8 +156,9 @@ fn collect_call<'a>(
                 result.second_arg_callbacks.insert(call.span.start);
             }
         }
-        let (members, texts) = member_paths::collect(projector, call, source, result);
+        let (mut members, texts) = member_paths::collect(projector, call, source, result);
         if !members.is_empty() {
+            members.shrink_to_fit();
             result.arg_member_paths.insert(call.span.start, members);
         }
         call_args::record_arg_text(source, call, result, texts);

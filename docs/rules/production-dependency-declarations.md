@@ -23,6 +23,14 @@ URL/loader scheme (e.g. Vite's `virtual:app-config`, a `data:` URI) are also
 exempt — npm package names can never contain `:`, so these are never a
 `package.json` dependency question.
 
+Imports are followed the way TypeScript follows them. `./helper.js`,
+`./helper.jsx`, `./helper.mjs` and `./helper.cjs` reach their TypeScript source
+when no JavaScript file is there, and tsconfig `paths` and `baseUrl` reach the
+file they map to. A specifier that resolves to a file in the importing package
+is never a dependency, and the files behind it are checked in turn. A specifier
+that resolves to nothing, only to a declaration file, or to a file in another
+package still needs a declaration, because the installed package cannot load it.
+
 `workspaceRoots` also bounds which files the scan can see at all, including
 for reachability seeding: a package's only external importer living outside
 every configured root is invisible to the scan, so that package is never

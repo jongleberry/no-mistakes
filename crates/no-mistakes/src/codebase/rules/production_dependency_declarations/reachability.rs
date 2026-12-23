@@ -4,10 +4,10 @@
 //! package name or subpath (excluding test-only importers), then follows
 //! relative and self-reference imports that stay inside the package.
 
-use super::specifier;
+use super::{discovery, specifier};
 use crate::codebase::dependencies::extract::ImportKind;
 use crate::codebase::dependencies::graph::TsFactLookup;
-use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::ts_resolver::{is_declaration_path, normalize_path, ScopedImportResolver};
 use crate::codebase::workspaces::WorkspaceMap;
 use globset::GlobSet;
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -66,6 +66,20 @@ pub(super) struct ReachabilityContext<'a> {
     pub(super) owners: &'a HashMap<PathBuf, PathBuf>,
     pub(super) test_globset: &'a GlobSet,
     pub(super) visible: &'a crate::fx::PathSet,
+    /// The request's resolver. It sees every checked file, so a caller that
+    /// needs the `workspaceRoots` bound applies `visible` to its answer.
+    pub(super) resolver: &'a ScopedImportResolver<'a>,
+}
+
+impl ReachabilityContext<'_> {
+    /// Whether a tsconfig alias maps `import_specifier` to a file of the
+    /// importer's own package, which is never a `package.json` question.
+    pub(super) fn is_own_file(&self, file: &Path, import_specifier: &str, package_dir: &Path) -> bool {
+        !specifier::is_relative(import_specifier)
+            && shared_target(self.resolver, file, import_specifier)
+                .and_then(|target| discovery::nearest_package_dir(self.workspace, &target))
+                .is_some_and(|owner| owner == package_dir)
+    }
 }
 
 /// Files of the package rooted at `package_dir` that are reachable from
@@ -97,18 +111,42 @@ pub(super) fn production_reachable_files(
     reachable
 }
 
+/// An existing file at the literal path and a package's own `exports` are what
+/// Node loads, so they win. The shared resolver answers the rest: `.js` written
+/// for a `.ts` source, tsconfig `paths` and `baseUrl`.
 fn resolve_target(
-    workspace: &WorkspaceMap,
+    ctx: &ReachabilityContext<'_>,
     file: &Path,
     import_specifier: &str,
     load: crate::codebase::workspace_resolution::WorkspaceLoadKind,
-    visible: &crate::fx::PathSet,
 ) -> Option<PathBuf> {
     if specifier::is_relative(import_specifier) {
-        resolve_relative(file, import_specifier, visible)
+        resolve_relative(file, import_specifier, ctx.visible)
     } else {
-        workspace.resolve_specifier_from_file_visible_for_load(import_specifier, file, visible, load)
+        ctx.workspace.resolve_specifier_from_file_visible_for_load(
+            import_specifier,
+            file,
+            ctx.visible,
+            load,
+        )
     }
+    .or_else(|| {
+        shared_target(ctx.resolver, file, import_specifier)
+            .filter(|target| ctx.visible.contains(target))
+    })
+}
+
+/// A declaration file describes a module that is loaded from somewhere else,
+/// so it does not say which runtime file the specifier reaches.
+fn shared_target(
+    resolver: &ScopedImportResolver<'_>,
+    file: &Path,
+    import_specifier: &str,
+) -> Option<PathBuf> {
+    resolver
+        .resolve(import_specifier, file)
+        .map(|target| normalize_path(&target))
+        .filter(|target| !is_declaration_path(target))
 }
 
 fn resolve_relative(file: &Path, specifier: &str, visible: &crate::fx::PathSet) -> Option<PathBuf> {

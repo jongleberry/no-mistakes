@@ -1,6 +1,6 @@
 use super::{Path, CheckFactMap, HashSet, ImportResolution, PathBuf, relative_slash_path, component_key, ExportKind, normalize_path};
 
-pub(super) fn resolve_component_key(
+pub(in crate::codebase::rules::require_storybook_stories) fn resolve_component_key(
     project_root: &Path,
     shared: &CheckFactMap,
     file: &Path,
@@ -42,7 +42,10 @@ pub(super) fn resolve_component_key(
         if export.name != export_name && export.name != "*" {
             continue;
         }
-        let target_path = resolver.resolve(source, file).map(|p| normalize_path(&p))?;
+        // `export * from "some-library"` says nothing about the exports after it.
+        let Some(target_path) = resolver.resolve(source, file).map(|p| normalize_path(&p)) else {
+            continue;
+        };
         let target_name = if imported == "*" {
             export_name
         } else {

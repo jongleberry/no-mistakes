@@ -94,7 +94,8 @@ pub(super) fn check_rule(inputs: RuleCheck<'_>) -> Result<AnalysisDiagnostics> {
             project_root,
             shared,
             &direct,
-            &component_keys,
+            (&component_keys, &all_component_keys),
+            resolver,
             Some(&catalog_sources),
         )
     };

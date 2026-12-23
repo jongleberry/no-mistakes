@@ -14,10 +14,7 @@ impl Scan<'_> {
     pub(super) fn mark_header(&mut self) {
         let words = &mut self.current.words;
         let start = opening(words);
-        let rest: Vec<&str> = words[start..]
-            .iter()
-            .map(|word| word.text.as_str())
-            .collect();
+        let rest = longest(&words[start..]);
         self.header_open = is_header(&words[..start], &rest);
         if self.header_open {
             words[start..]
@@ -56,15 +53,22 @@ impl Scan<'_> {
         }
         let words = &self.current.words;
         let start = opening(words);
-        let mut rest: Vec<&str> = words[start..]
-            .iter()
-            .map(|word| word.text.as_str())
-            .collect();
+        let mut rest = longest(&words[start..]);
         rest.push(&self.word);
         if is_header(&words[..start], &rest) {
             self.flush_word();
         }
     }
+}
+
+/// The words that could be a header. One has at most three, so a fourth rules
+/// it out and the rest of a long command is not copied.
+fn longest(words: &[Word]) -> Vec<&str> {
+    words
+        .iter()
+        .take(4)
+        .map(|word| word.text.as_str())
+        .collect()
 }
 
 /// Whether `rest`, the words after `before`, is a whole header.

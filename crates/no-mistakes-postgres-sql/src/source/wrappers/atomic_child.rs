@@ -25,7 +25,7 @@ pub(super) fn recover(
     end: usize,
     markers: &[sqlparser::tokenizer::Location],
 ) {
-    if super::super::recovery::consumed_delimiter(parser, start, markers) {
+    if super::super::recovery::rewind_to_delimiter(parser, start, markers) {
         return;
     }
     while parser.index() < end && parser.peek_token().token != Token::EOF {

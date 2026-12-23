@@ -31,7 +31,7 @@ pub struct ExecutedPostgresSql {
     /// needs `only_value_placeholders` before a consumer may parse its shape.
     pub complete: bool,
     /// SQL is structurally known except for generated value binds. Consumers
-    /// must still parse the statement and reject writes or unsupported syntax.
+    /// reject writes with `access`, and parse the statement to check its shape.
     pub only_value_placeholders: bool,
     pub kind: EmbeddedSqlKind,
     /// Why the evaluator could not recover the whole statement. Generated

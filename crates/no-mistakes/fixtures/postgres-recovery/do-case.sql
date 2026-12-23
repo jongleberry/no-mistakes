@@ -1,0 +1,4 @@
+DO $$ BEGIN
+  CASE x WHEN 1 THEN SELECT a FROM t WHERE b =; WHEN 2 THEN DELETE FROM in_when; END CASE;
+  DELETE FROM after_two;
+END $$;

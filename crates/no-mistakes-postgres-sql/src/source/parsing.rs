@@ -53,8 +53,12 @@ pub(super) fn collect_program(
     .with_executes(executes)
     .with_cte_predicates(&conflicts.cte_predicates);
     let mut ordinal = 0;
+    let mut residue = super::recovery::Residue::default();
     while parser.peek_token().token != Token::EOF {
         super::copy_stdin::skip(&mut parser);
+        if residue.skip(&mut parser) {
+            continue;
+        }
         if parser.peek_token().token == Token::EOF {
             break;
         }
@@ -143,7 +147,7 @@ pub(super) fn collect_program(
             Err(error) => (None, Some(error)),
         };
         if error.is_some() {
-            super::recovery::recover_failed(&mut parser, start_index, &conflicts.markers);
+            residue.recover(&mut parser, start_index, &conflicts.markers);
         }
         let end = if parser.peek_token().token == Token::SemiColon {
             parser.next_token().span.end

@@ -129,15 +129,20 @@ fn after_group(tokens: &[TokenWithSpan], open: usize) -> Option<usize> {
 /// Where the statement after a CTE list starts, and what the list does. Each
 /// body is classified by how it starts, so a value further in decides nothing.
 /// A broken list is unknown, and stops at the word that should have been `AS`.
+/// A placeholder can stand for a whole entry, which leaves only its comma.
 fn cte_list(tokens: &[TokenWithSpan], depth: usize) -> (usize, SqlAccess) {
     let mut parts = Vec::new();
     let mut at = 1 + usize::from(keyword(tokens, 1) == Keyword::RECURSIVE);
     loop {
-        if matches!(tokens.get(at).map(|token| &token.token), Some(Token::Word(word)) if is_placeholder(&word.value))
-        {
+        let placeholder = matches!(tokens.get(at).map(|token| &token.token), Some(Token::Word(word)) if is_placeholder(&word.value));
+        if placeholder {
             parts.push(SqlAccess::Unknown);
         }
         at += 1; // Past the CTE name.
+        if placeholder && is(tokens, at, &Token::Comma) {
+            at += 1; // The placeholder was a whole entry, so the list goes on.
+            continue;
+        }
         if is(tokens, at, &Token::LParen) {
             at = after_group(tokens, at).unwrap_or(tokens.len());
         }

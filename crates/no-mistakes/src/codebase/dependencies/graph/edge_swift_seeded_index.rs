@@ -13,7 +13,7 @@ struct SwiftReverseIndex<'a> {
     decls_by_file: FxHashMap<&'a Path, Vec<&'a str>>,
     test_targets_by_file: FxHashMap<&'a Path, Vec<usize>>,
     helper_callers: FxHashMap<(usize, &'a str), Vec<&'a Path>>,
-    route_callers_by_decl: FxHashMap<&'a str, Vec<(&'a Path, Option<usize>)>>,
+    route_callers_by_file: FxHashMap<&'a Path, Vec<&'a Path>>,
 }
 
 impl<'a> SwiftReverseIndex<'a> {
@@ -23,18 +23,16 @@ impl<'a> SwiftReverseIndex<'a> {
         all_files: &'a [PathBuf],
         config_options: &GraphConfigOptions,
     ) -> Self {
-        let (swiftpm_owner, owning_packages) = build_swift_ownership_maps(facts);
+        let owning_packages = build_swift_ownership_maps(facts);
         let (allowed_root_sets, file_allowed_roots) =
             build_swift_allowed_roots_map(facts, &owning_packages);
         let (target_members, file_targets, reverse_target_deps) =
             build_swift_target_dep_maps(facts);
-        let reverse_manifest_edges =
-            build_swift_manifest_reverse_map(facts, all_files, &swiftpm_owner);
+        let reverse_manifest_edges = build_swift_manifest_reverse_map(facts, all_files);
         let (importers_by_target_name, target_names_by_file) = build_swift_import_maps(facts);
         let (referrers_by_decl, decls_by_file) = build_swift_reference_maps(facts);
         let (test_targets_by_file, helper_callers) = build_swift_helper_maps(facts);
-        let route_callers_by_decl =
-            build_swift_route_reverse_map(root, facts, config_options, &owning_packages);
+        let route_callers_by_file = build_swift_route_reverse_map(root, facts, config_options);
         Self {
             facts,
             owning_packages,
@@ -50,14 +48,8 @@ impl<'a> SwiftReverseIndex<'a> {
             decls_by_file,
             test_targets_by_file,
             helper_callers,
-            route_callers_by_decl,
+            route_callers_by_file,
         }
-    }
-
-    fn owning_package(&self, path: &Path) -> Option<usize> {
-        self.owning_packages
-            .get(path)
-            .and_then(|owners| owners.first().copied())
     }
 
     fn allowed_roots_contains(&self, from: &Path, to: &Path) -> bool {
@@ -76,40 +68,42 @@ impl<'a> SwiftReverseIndex<'a> {
     }
 }
 
-type SwiftOwnershipMaps<'a> = (
-    FxHashMap<&'a Path, usize>,
-    FxHashMap<&'a Path, Vec<usize>>,
-);
-
 fn build_swift_ownership_maps<'a>(
     facts: &'a crate::codebase::swift::SwiftFactMap,
-) -> SwiftOwnershipMaps<'a> {
-    let mut swiftpm_owner: FxHashMap<&'a Path, usize> = fx_map();
+) -> FxHashMap<&'a Path, Vec<usize>> {
+    // Ownership comes straight from the full builder's `swift_owning_packages`
+    // (edge_swift_collect_packages.rs); this map only interns the per-file
+    // answers as package indices for the reverse index.
+    let index_by_identity: FxHashMap<&'a Path, usize> = facts
+        .packages
+        .iter()
+        .enumerate()
+        .map(|(idx, package)| (package.identity_path(), idx))
+        .collect();
     let mut owning_packages: FxHashMap<&'a Path, Vec<usize>> = fx_map();
-    for (pkg_idx, package) in facts.packages.iter().enumerate() {
-        for target in package.targets.values() {
-            for member in &target.members {
-                if package.xcode.is_some() {
-                    let owners = owning_packages.entry(member.as_path()).or_default();
-                    if !owners.contains(&pkg_idx) {
-                        owners.push(pkg_idx);
-                    }
+    let mut paths: Vec<&'a Path> = facts.files.keys().map(PathBuf::as_path).collect();
+    for package in &facts.packages {
+        if package.xcode.is_some() {
+            paths.extend(
+                package
+                    .targets
+                    .values()
+                    .flat_map(|target| target.members.iter())
+                    .map(PathBuf::as_path),
+            );
+        }
+    }
+    paths.sort();
+    paths.dedup();
+    for path in paths {
+        for owner in swift_owning_packages(facts, path) {
+            if let Some(&idx) = index_by_identity.get(owner.identity_path()) {
+                let owners = owning_packages.entry(path).or_default();
+                if !owners.contains(&idx) {
+                    owners.push(idx);
                 }
             }
         }
     }
-    for path in facts.files.keys() {
-        if let Some(pkg_idx) = facts
-            .packages
-            .iter()
-            .enumerate()
-            .filter(|(_, pkg)| pkg.xcode.is_none() && path.starts_with(&pkg.package_root))
-            .max_by_key(|(_, pkg)| pkg.package_root.components().count())
-            .map(|(idx, _)| idx)
-        {
-            swiftpm_owner.insert(path.as_path(), pkg_idx);
-            owning_packages.entry(path.as_path()).or_default().push(pkg_idx);
-        }
-    }
-    (swiftpm_owner, owning_packages)
+    owning_packages
 }

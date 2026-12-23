@@ -129,13 +129,17 @@ fn collect_swift_decl_candidates<'a>(
     state: &mut SwiftSeededState<'a>,
     out: &mut Vec<(&'a Path, EdgeKind)>,
 ) {
+    if let Some(route_callers) = index.route_callers_by_file.get(curr) {
+        for &caller in route_callers {
+            if caller != curr && !state.visited.contains(caller) {
+                out.push((caller, EdgeKind::RouteRef));
+            }
+        }
+    }
     let Some(decls) = index.decls_by_file.get(curr) else {
         return;
     };
     let test_tids = index.test_targets_by_file.get(curr).map(Vec::as_slice).unwrap_or(&[]);
-    let target_root = index
-        .owning_package(curr)
-        .map(|idx| &index.facts.packages[idx].package_root);
     for &decl in decls {
         if !state.exhausted_decls.contains(decl) {
             if let Some(referrers) = index.referrers_by_decl.get(decl) {
@@ -166,15 +170,7 @@ fn collect_swift_decl_candidates<'a>(
                 }
             }
         }
-        if let Some(route_callers) = index.route_callers_by_decl.get(decl) {
-            for &(caller, owner_pkg) in route_callers {
-                let same_pkg = owner_pkg.is_none()
-                    || owner_pkg.map(|idx| &index.facts.packages[idx].package_root) == target_root;
-                if caller != curr && !state.visited.contains(caller) && same_pkg {
-                    out.push((caller, EdgeKind::RouteRef));
-                }
-            }
-        }
+
     }
 }
 

@@ -37,29 +37,15 @@ fn build_swift_route_reverse_map<'a>(
     root: &Path,
     facts: &'a crate::codebase::swift::SwiftFactMap,
     options: &GraphConfigOptions,
-    owning_packages: &FxHashMap<&'a Path, Vec<usize>>,
-) -> FxHashMap<&'a str, Vec<(&'a Path, Option<usize>)>> {
-    let Some(globset) = options.project_route_globset.as_ref() else {
-        return fx_map();
-    };
-    let mut route_callers: FxHashMap<&'a str, Vec<(&'a Path, Option<usize>)>> = fx_map();
-    for file in facts.files.values() {
-        let rel = file.path.strip_prefix(root).unwrap_or(&file.path);
-        if !globset.is_match(no_mistakes_invocation::RepoPath::slash_os_display(rel)) {
-            continue;
-        }
-        let owner_pkg = owning_packages
-            .get(file.path.as_path())
-            .and_then(|owners| owners.first().copied());
-        for route in &file.routes {
-            let short = route.handler.rsplit('.').next().unwrap_or(&route.handler);
-            route_callers
-                .entry(short)
-                .or_default()
-                .push((file.path.as_path(), owner_pkg));
-        }
-    }
-    route_callers
+) -> FxHashMap<&'a Path, Vec<&'a Path>> {
+    // The pairs come straight from the full builder's route iteration
+    // (`for_each_swift_route_ref` in edge_swift_collect_manifests.rs), package
+    // scope included; the reverse map only inverts them by target file.
+    let mut by_target: FxHashMap<&'a Path, Vec<&'a Path>> = fx_map();
+    for_each_swift_route_ref(root, facts, options, |route_file, target| {
+        by_target.entry(target).or_default().push(route_file);
+    });
+    by_target
 }
 
 fn collect_swift_package_candidates<'a>(

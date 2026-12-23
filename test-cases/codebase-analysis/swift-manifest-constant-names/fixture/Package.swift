@@ -14,6 +14,7 @@ let wishlist = "Wishlist", storage = "KeychainStorage"
 let block = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 let wide = block + block
 let wider = "\(wide)\(wide)"
+let widest = wide + wide
 
 enum Names {
     static let cart = "Cart"
@@ -49,6 +50,7 @@ let package = Package(
         .target(name: prefix - login, dependencies: ["Core"]),
         .target(name: wishlist, dependencies: ["Core"]),
         .target(name: wider, dependencies: ["Core"]),
+        .target(name: widest, dependencies: ["Core"]),
         .target(name: "Shared", path: login),
         feature("Cart"),
     ]

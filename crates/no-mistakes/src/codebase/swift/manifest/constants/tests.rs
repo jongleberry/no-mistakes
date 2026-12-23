@@ -51,6 +51,7 @@ fn only_certain_and_complete_values_are_expanded() {
         "path: login)",
         ".append(.target(name: login))",
         ".target(name: wider, ",
+        ".target(name: widest, ",
     ] {
         assert!(expanded.contains(text), "{text} not in {expanded}");
     }

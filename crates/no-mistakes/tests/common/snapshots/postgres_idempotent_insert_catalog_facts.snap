@@ -318,14 +318,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO opaque (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id, note = $1;",
           "target": "insert"
-        },
-        {
-          "file": "src/plain.sql",
-          "line": 1,
-          "message": "src/plain.sql:1: cannot prove source columns of generated arbiter id",
-          "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO plain (id, note) VALUES (1, $1) ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;",
-          "target": "insert"
         }
       ],
       "skills": [

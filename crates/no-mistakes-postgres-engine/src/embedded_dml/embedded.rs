@@ -1,7 +1,7 @@
 #[path = "bind_values.rs"]
 mod bind_values;
-use super::rebase::rebase_embedded_lines;
-use crate::embedded::{EmbeddedSqlFileFacts, EmbeddedSqlKind};
+use super::{rebase::rebase_embedded_lines, CallFactInputs};
+use crate::embedded::EmbeddedSqlKind;
 use crate::statements::{
     extract_sql_conflict_policy_facts, extract_sql_statement_facts_with_location_demand,
     extract_sql_statement_facts_with_policy,
@@ -9,7 +9,7 @@ use crate::statements::{
 use no_mistakes_postgres_sql::statement_facts::{SqlLocationDemand, SqlStatementFileFacts};
 
 pub(super) fn embedded_call_facts_with_policy(
-    file: &EmbeddedSqlFileFacts,
+    file: CallFactInputs<'_>,
     collect_bounds: bool,
     variants_only: bool,
     demand: SqlLocationDemand,
@@ -64,7 +64,7 @@ pub(super) fn embedded_call_facts_with_policy(
             };
             let opaque_prefix = call.kind == EmbeddedSqlKind::Dynamic && !variant;
             let opaque_sql_prefix = opaque_prefix && exact_locations;
-            let binds = collect_bounds.then(|| bind_values::collect(&call, &file.path));
+            let binds = collect_bounds.then(|| bind_values::collect(&call, file.path));
             let mut facts = if let Some(binds) = binds.filter(|binds| !binds.is_empty()) {
                 crate::statements::extract_with_bound_values(
                     sql,
@@ -142,7 +142,7 @@ pub(super) fn embedded_call_facts_with_policy(
                     ..Default::default()
                 };
             }
-            facts.path = file.path.clone();
+            facts.path = file.path.to_path_buf();
             if let Some(locations) = &mut facts.variant_locations {
                 locations.original_call_line = call.line;
                 // A joined list or a fixed ternary arm names no single member.

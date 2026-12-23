@@ -4,9 +4,7 @@ use crate::codebase::check_facts::CheckFactPlan;
 use crate::codebase::postgres::statement_facts::SqlLocationDemand;
 use crate::codebase::postgres::statements::StatementPolicySources;
 use crate::codebase::postgres::{EmbeddedSqlFileFacts, EmbeddedSqlOptions, SqlStatementFileFacts};
-use no_mistakes_postgres_engine::embedded_dml::{
-    embedded_call_facts_with_policy, same_call_fact_inputs,
-};
+use no_mistakes_postgres_engine::embedded_dml::{embedded_call_facts_with_policy, CallFactInputs};
 use std::sync::Arc;
 
 /// Every input of the projection that can differ between profiles of one plan.
@@ -24,11 +22,7 @@ struct Request {
 /// records are parsed and kept once.
 #[derive(Default)]
 pub(super) struct FileStatements<'a>(
-    Vec<(
-        &'a EmbeddedSqlFileFacts,
-        Request,
-        Arc<Vec<SqlStatementFileFacts>>,
-    )>,
+    Vec<(CallFactInputs<'a>, Request, Arc<Vec<SqlStatementFileFacts>>)>,
 );
 
 impl<'a> FileStatements<'a> {
@@ -50,23 +44,25 @@ impl<'a> FileStatements<'a> {
             bounds: projection.bounds,
             grouping: projection.grouping,
         };
+        let inputs = CallFactInputs::from(file);
         if let Some((_, _, shared)) = self
             .0
             .iter()
-            .find(|(other, asked, _)| *asked == request && same_call_fact_inputs(other, file))
+            .find(|(other, asked, _)| *asked == request && *other == inputs)
         {
             return Arc::clone(shared);
         }
-        let statements = Arc::new(collect(file, plan, request));
+        let statements = Arc::new(collect(inputs, plan, request));
         if let Some(retained) = retained {
-            self.0.push((retained, request, Arc::clone(&statements)));
+            self.0
+                .push((retained.into(), request, Arc::clone(&statements)));
         }
         statements
     }
 }
 
 fn collect(
-    file: &EmbeddedSqlFileFacts,
+    inputs: CallFactInputs<'_>,
     plan: &CheckFactPlan,
     request: Request,
 ) -> Vec<SqlStatementFileFacts> {
@@ -75,7 +71,7 @@ fn collect(
         observer.increment("postgres.prepared.statement_projections", 1);
     }
     let statements = embedded_call_facts_with_policy(
-        file,
+        inputs,
         request.bounds,
         request.variants_only,
         request.locations,

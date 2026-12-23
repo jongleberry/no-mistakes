@@ -2,7 +2,6 @@ use super::{
     super::{GlobArrayPattern, PathValueKind},
     PathAnchor, PathOrigin,
 };
-use std::sync::Arc;
 
 impl PathOrigin {
     pub fn unknown() -> Self {
@@ -166,15 +165,5 @@ impl PathOrigin {
             tail.dynamic || !matches!(tail.anchor, PathAnchor::Relative | PathAnchor::Absolute);
         self.extend(tail.segments.iter().map(String::as_str));
         self
-    }
-}
-
-impl super::super::AliasSafety {
-    /// Most call arguments are not paths, so a file keeps one unknown origin for all of them.
-    pub(in super::super) fn share_origin(&mut self, origin: PathOrigin) -> Arc<PathOrigin> {
-        if origin != PathOrigin::unknown() {
-            return Arc::new(origin);
-        }
-        Arc::clone(self.unknown_origin.get_or_insert_with(|| Arc::new(origin)))
     }
 }

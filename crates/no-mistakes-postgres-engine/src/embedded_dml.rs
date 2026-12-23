@@ -5,10 +5,12 @@ use no_mistakes_postgres_sql::statement_facts::{SqlLocationDemand, SqlStatementF
 use no_mistakes_postgres_sql::statements::StatementPolicySources;
 
 mod embedded;
+mod inputs;
 mod rebase;
 #[cfg(test)]
 mod tests;
 
+pub use inputs::CallFactInputs;
 pub use rebase::rebase_embedded_lines;
 
 pub fn embedded_call_facts(
@@ -77,21 +79,18 @@ pub fn embedded_call_facts_with_json_writes(
     )
 }
 
-/// Whether [`embedded_call_facts_with_policy`] reads the same facts from both files,
-/// so one result serves both under the same demand.
-pub fn same_call_fact_inputs(left: &EmbeddedSqlFileFacts, right: &EmbeddedSqlFileFacts) -> bool {
-    left.path == right.path
-        && left.call_spans == right.call_spans
-        && left.imported_call_lines == right.imported_call_lines
-        && left.calls == right.calls
-}
-
-pub fn embedded_call_facts_with_policy(
-    file: &EmbeddedSqlFileFacts,
+pub fn embedded_call_facts_with_policy<'a>(
+    file: impl Into<CallFactInputs<'a>>,
     collect_bounds: bool,
     variants_only: bool,
     demand: SqlLocationDemand,
     policy: StatementPolicySources<'_>,
 ) -> Vec<SqlStatementFileFacts> {
-    embedded::embedded_call_facts_with_policy(file, collect_bounds, variants_only, demand, policy)
+    embedded::embedded_call_facts_with_policy(
+        file.into(),
+        collect_bounds,
+        variants_only,
+        demand,
+        policy,
+    )
 }

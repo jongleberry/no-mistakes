@@ -37,6 +37,7 @@ mod process_cwd;
 mod sources;
 mod temp_factories;
 mod tmpdir;
+mod unknown;
 
 pub(super) use self::composite::{callee_root, imported_locals};
 pub(super) use self::path_helpers::path_loaded_without_bindings;

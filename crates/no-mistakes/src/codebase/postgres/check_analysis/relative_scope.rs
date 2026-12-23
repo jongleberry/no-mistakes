@@ -24,7 +24,8 @@ pub(crate) fn count_unproven_in_view(files: &FileIdMap<std::sync::Arc<CheckFileF
 
 /// Promote relative scoped-executor candidates using the request resolver cache.
 ///
-/// Files with no candidates are left untouched. A missing package root drops them.
+/// Files with no candidates are not promoted. A missing package root drops them.
+/// Every file's declared receiver types are released before this returns.
 pub(crate) fn project_relative_executor_scopes(
     session: &AnalysisSession,
     root: &Path,

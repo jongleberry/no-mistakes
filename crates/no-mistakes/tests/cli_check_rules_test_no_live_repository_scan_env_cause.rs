@@ -222,3 +222,47 @@ fn env_cause_ambiguous_capture_keeps_generic_diagnostic_check_json_snapshot() {
         assert!(!message.contains("process.env.SECOND"), "{message}");
     }
 }
+
+#[test]
+fn env_cause_beside_an_unknown_root_stays_with_its_own_scan_check_json_snapshot() {
+    let root = root("captured-beside-unknown");
+    assert_saved_fixture(
+        "test_no_live_repository_scan_env_cause_beside_unknown",
+        &[(
+            "captured-beside-unknown",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+    );
+    let (exit, report) = report("captured-beside-unknown", ".no-mistakes.yml");
+    assert_eq!(exit, 0, "{report}");
+    let causes: Vec<_> = report["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| {
+            let message = finding["message"].as_str().unwrap();
+            let variable = message
+                .split_once("process.env.")
+                .map(|(_, rest)| rest.split_once('`').unwrap().0);
+            (
+                finding["file"].as_str().unwrap(),
+                finding["line"].as_u64().unwrap(),
+                variable,
+            )
+        })
+        .collect();
+    assert_eq!(
+        causes,
+        [
+            ("env-after-unknown.mts", 4, None),
+            ("env-after-unknown.mts", 6, Some("LATER_ROOT")),
+            ("env-before-unknown.mts", 6, Some("EARLIER_ROOT")),
+            ("env-before-unknown.mts", 7, None),
+            ("getter-after-unknown.mts", 5, None),
+            ("getter-after-unknown.mts", 6, Some("GETTER_ROOT")),
+            ("getter-before-unknown.mts", 5, Some("GETTER_ROOT")),
+            ("getter-before-unknown.mts", 6, None),
+        ]
+    );
+}

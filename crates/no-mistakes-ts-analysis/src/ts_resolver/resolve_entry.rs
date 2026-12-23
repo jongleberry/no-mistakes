@@ -45,7 +45,7 @@ pub fn find_tsconfig_from_visible(start: &Path, visible_paths: &[PathBuf]) -> Op
             path.file_name()
                 .is_none_or(|name| name == "tsconfig.json" || name == "jsconfig.json")
         })
-        .map(|path| normalize_path(path))
+        .map(|path| membership_path(path))
         .collect();
     find_tsconfig_from_normalized_visible(start, &configs)
 }

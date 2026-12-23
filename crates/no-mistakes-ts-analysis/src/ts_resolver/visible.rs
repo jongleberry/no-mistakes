@@ -56,7 +56,7 @@ pub fn normalized_visible_path_set(
 }
 
 fn insert_with_real_path(paths: &mut crate::fx::PathSet, path: &Path) {
-    let normalized = crate::ts_resolver::normalize_path(path);
+    let normalized = membership_path(path);
     let real = path.canonicalize().ok();
     let real = real.map(|real| crate::ts_resolver::normalize_path(&real));
     paths.extend(real.filter(|real| *real != normalized));

@@ -329,6 +329,37 @@ fn project_rule_target_matches_only_the_test_files_of_the_project() {
 }
 
 #[test]
+fn project_rule_target_keeps_the_selection_of_another_entry() {
+    let mut config = NoMistakesConfig::default();
+    config.projects.insert(
+        "web".to_string(),
+        Project {
+            root: Some("web".to_string()),
+            ..Default::default()
+        },
+    );
+    let rule = super::super::super::RULE_ID.to_string();
+    config.rules.push(RuleDef {
+        rule: rule.clone(),
+        projects: vec!["web".to_string()],
+        ..Default::default()
+    });
+    config.rules.push(RuleDef {
+        rule,
+        scope: Some(crate::config::v2::schema::RuleScope::Repository),
+        include: vec!["checks/**".to_string()],
+        ..Default::default()
+    });
+
+    let filter = test_filter(Path::new("."), &config).unwrap();
+
+    assert!(filter.is_match("web/a.test.ts"));
+    assert!(filter.is_match("checks/price.ts"));
+    assert!(!filter.is_match("web/a.ts"));
+    assert!(!filter.is_match("api/a.test.ts"));
+}
+
+#[test]
 fn project_rule_target_prefixes_default_include_and_exclude_with_root() {
     let mut config = NoMistakesConfig::default();
     config.projects.insert(
@@ -398,35 +429,4 @@ fn project_rule_target_prefixes_rule_filters_with_project_root() {
     assert!(filter.is_match("tests/good.test.mts"));
     assert!(!filter.is_match("tests/generated.test.mts"));
     assert!(!filter.is_match("tests/other.test.mts"));
-}
-
-#[test]
-fn project_rule_target_keeps_the_selection_of_another_entry() {
-    let mut config = NoMistakesConfig::default();
-    config.projects.insert(
-        "web".to_string(),
-        Project {
-            root: Some("web".to_string()),
-            ..Default::default()
-        },
-    );
-    let rule = super::super::super::RULE_ID.to_string();
-    config.rules.push(RuleDef {
-        rule: rule.clone(),
-        projects: vec!["web".to_string()],
-        ..Default::default()
-    });
-    config.rules.push(RuleDef {
-        rule,
-        scope: Some(crate::config::v2::schema::RuleScope::Repository),
-        include: vec!["checks/**".to_string()],
-        ..Default::default()
-    });
-
-    let filter = test_filter(Path::new("."), &config).unwrap();
-
-    assert!(filter.is_match("web/a.test.ts"));
-    assert!(filter.is_match("checks/price.ts"));
-    assert!(!filter.is_match("web/a.ts"));
-    assert!(!filter.is_match("api/a.test.ts"));
 }

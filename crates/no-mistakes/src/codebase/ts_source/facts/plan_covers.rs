@@ -16,6 +16,7 @@ impl TsFactPlan {
             && (!required.symbols || self.symbols)
             && (!required.module_initialization || self.module_initialization)
             && (!required.source || self.source)
+            && (!required.string_literals || self.string_literals)
     }
 
     fn covers_call_facts(self, required: Self) -> bool {

@@ -91,7 +91,7 @@ fn file_filter(patterns: &[String]) -> Result<Option<GlobSet>> {
     Ok(Some(builder.build()?))
 }
 
-fn normalize_input_path(path: &Path, root: &Path, cwd: &Path) -> PathBuf {
+pub(crate) fn normalize_input_path(path: &Path, root: &Path, cwd: &Path) -> PathBuf {
     let base = crate::config::resolve(cwd, root);
     let path = crate::config::resolve(&base, path);
     crate::codebase::ts_resolver::normalize_path(&path)

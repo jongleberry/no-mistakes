@@ -26,6 +26,8 @@ import type {
   FlowReport,
   ImportUsagesOptions,
   ImportUsagesResult,
+  StringLiteralsOptions,
+  StringLiteralsResult,
   ImportersOptions,
   ImportersResult,
   MermaidValidationOptions,
@@ -112,6 +114,9 @@ export function symbols(
 export function importUsages(
   options?: WithInvocationOptions<ImportUsagesOptions>,
 ): Promise<WithInvocationResult<ImportUsagesResult>>;
+export function stringLiterals(
+  options: WithInvocationOptions<StringLiteralsOptions>,
+): Promise<WithInvocationResult<StringLiteralsResult>>;
 export function importers(
   options: WithInvocationOptions<ImportersOptions>,
 ): Promise<WithInvocationResult<ImportersResult>>;

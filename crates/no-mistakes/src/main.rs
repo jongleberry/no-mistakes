@@ -90,6 +90,8 @@ enum Command {
     DeadExports(queries::DeadExportsArgs),
     /// List call sites with argument shapes for TS/JS or reference-only rows for native symbols.
     CallSites(queries::CallSitesArgs),
+    /// List the static string values in TS/JS files.
+    StringLiterals(queries::StringLiteralsArgs),
     /// Check whether all imports in a file resolve (non-zero if any do not).
     ResolveCheck(queries::ResolveCheckArgs),
     /// Map Next.js App Router routes to static fetch API calls.

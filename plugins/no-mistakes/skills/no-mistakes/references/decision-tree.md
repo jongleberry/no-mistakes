@@ -82,6 +82,9 @@ What are you trying to find?
 ├─ Direct string-literal import specifiers
 │   └─ no-mistakes import-usages --root . --filter 'src/**' --format json
 │
+├─ Static string values in given files (keys, names, lookup tables)
+│   └─ no-mistakes string-literals <file...> --pattern '<REGEX>' --format json
+│
 ├─ Client query params versus handler reads
 │   └─ no-mistakes server contracts --format json
 │
@@ -200,7 +203,7 @@ See [flow](docs/cli/flow.md).
 
 Default for commands that share the TTY switch (`dependencies`, `dependents`,
 `symbols`, `importers`, `exports-of`, `dead-exports`, `call-sites`,
-`resolve-check`, `import-usages`, `impacted-checks`, `ci impact`, `ci env`):
+`resolve-check`, `import-usages`, `string-literals`, `impacted-checks`, `ci impact`, `ci env`):
 `human` on a TTY, `json` when piped. `tests plan`, `tests impact`, and
 `tests targets` default to `json` on a TTY. `tests why` defaults to `text`
 and has no `--json`. `check`, `effects`, `react`, `queues`, `server`,

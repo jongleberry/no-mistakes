@@ -40,6 +40,22 @@ impl QueryDiagnostics {
         }
     }
 
+    /// Gaps from `(file, reason, message)` entries already in file order.
+    pub(crate) fn from_entries(entries: Vec<(String, &'static str, String)>) -> Self {
+        let incomplete_files: Vec<_> = entries
+            .into_iter()
+            .map(|(file, reason, message)| QueryIncompleteFile {
+                file,
+                reason,
+                message,
+            })
+            .collect();
+        Self {
+            partial: !incomplete_files.is_empty(),
+            incomplete_files,
+        }
+    }
+
     pub(crate) fn operational_gaps(root: &Path, files: &[PathBuf]) -> Self {
         let mut incomplete_files: Vec<_> = files
             .iter()

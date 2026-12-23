@@ -68,6 +68,7 @@ const jsonApis = createJsonApis({
   registryExtension: "registryExtensionJson",
   related: "relatedJson",
   resolveCheck: "resolveCheckJson",
+  stringLiterals: "stringLiteralsJson",
   rscCallers: "rscCallersJson",
   swiftImporters: "swiftImportersJson",
   swiftTestTargets: "swiftTestTargetsJson",
@@ -172,6 +173,7 @@ module.exports.registryExtension = jsonApis.registryExtension;
 /** @deprecated Use dependents() instead. */
 module.exports.related = jsonApis.related;
 module.exports.resolveCheck = jsonApis.resolveCheck;
+module.exports.stringLiterals = jsonApis.stringLiterals;
 module.exports.rscCallers = jsonApis.rscCallers;
 module.exports.swiftImporters = jsonApis.swiftImporters;
 module.exports.swiftTestTargets = jsonApis.swiftTestTargets;

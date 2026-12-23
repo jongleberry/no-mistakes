@@ -85,7 +85,8 @@ impl NonSqlMarks {
         self.merge_passes
     }
 
-    /// Add all opening-label ranges with one sort and merge.
+    /// Add the words around nested blocks or the opening-label ranges, with one
+    /// sort and merge per call.
     pub(super) fn cover_many(&mut self, ranges: impl IntoIterator<Item = (usize, usize)>) {
         let window_end = self.origin.saturating_add(self.len);
         let mut added = false;

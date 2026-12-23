@@ -28,3 +28,12 @@ export function build(parameter: string) {
     new Setting({ key: null }),
   ];
 }
+
+const {
+  default: { DEFAULTED },
+} = require("./keys");
+const {
+  group: { GROUPED },
+} = require("./keys");
+
+export const nested = [new Setting({ key: DEFAULTED }), new Setting({ key: GROUPED })];

@@ -164,7 +164,8 @@ Key flags:
   limits, sampling, fallback, and explicit entrypoint traversal. Do not combine
   it with `--entrypoint`, limit, or global fallback overrides; use `tests impact`
   for an explicit entrypoint query. Canonical graph warnings are still reported
-  when dynamic resource calls could make reverse ownership incomplete. .NET
+  when dynamic resource calls, or globs that cannot be parsed, could make
+  reverse ownership incomplete. .NET
   incomplete-project warnings are reported in this mode too.
 
 `fullSuiteTriggers.projects` can scope a configured trigger to runner projects:

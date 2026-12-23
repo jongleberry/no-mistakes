@@ -58,6 +58,8 @@ pub enum ResourceDiagnosticKind {
     DynamicPath,
     DynamicPattern,
     DynamicCwd,
+    /// A literal glob that the glob parser rejects. Found when it is expanded.
+    UnsupportedPattern,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

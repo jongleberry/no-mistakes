@@ -60,7 +60,11 @@ with `{ "type": "resource", "consumer_file", "call_sites": [{ "call_kind",
 Computed paths, patterns, and cwd values never create guessed edges. They emit
 `dynamic-resource-path`, `dynamic-resource-pattern`, or
 `dynamic-resource-cwd` warnings only when the consumer is relevant to the
-requested impact path; they do not enable fallback.
+requested impact path; they do not enable fallback. A literal glob that cannot
+be parsed, such as `globSync("templates/[draft*.txt")`, emits
+`unsupported-resource-pattern` under the same conditions: correct its brackets,
+braces and ranges, or write a literal `[` as `[[]`. A backslash does not escape
+it, because the analyzer reads `\` as a path separator.
 
 ## Dynamic imports and `next/dynamic`
 

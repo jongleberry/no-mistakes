@@ -105,6 +105,38 @@ fn normalized_visibility_projects_paths_and_blanket_lookups_delegate() {
 }
 
 #[test]
+fn a_visible_set_is_built_without_a_sorted_copy() {
+    use super::catalog_membership_work::WORK;
+
+    struct Unsorted;
+    impl VisiblePathLookup for Unsorted {
+        fn contains_visible(&self, _: &Path) -> bool {
+            false
+        }
+        fn visible_len(&self) -> usize {
+            3
+        }
+        fn visible_cache_key(&self) -> Vec<PathBuf> {
+            panic!("a set has no order, so sorting the paths first is wasted work")
+        }
+        fn visit_visible(&self, visit: &mut dyn FnMut(&Path)) {
+            for path in ["/nm-c", "/nm-a", "/nm-b"] {
+                visit(Path::new(path));
+            }
+        }
+    }
+    assert_eq!(VisiblePathLookup::normalized_visible(&Unsorted).len(), 3);
+
+    // Sorting needs every path before the first one is normalized.
+    let mut normalized_so_far = Vec::new();
+    WORK.set((0, 0));
+    let paths = ["/nm-c", "/nm-a", "/nm-b"].map(PathBuf::from).into_iter();
+    let paths = paths.inspect(|_| normalized_so_far.push(WORK.get().0));
+    assert_eq!(super::normalized_visible_path_set(paths).len(), 3);
+    assert_eq!(normalized_so_far, [0, 1, 2]);
+}
+
+#[test]
 fn import_resolver_with_visible_stays_a_public_pathset_api() {
     let source = include_str!("resolver_builders.rs");
     assert!(

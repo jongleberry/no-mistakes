@@ -96,3 +96,61 @@ fn direct_test_owner_plan_reports_changed_resource_diagnostics() {
         ])
     );
 }
+
+fn unsupported_glob_plan(changed_file: &str) -> serde_json::Value {
+    let fixture = gitignore_fixture::materialize_saved("../test-plan/resource-unsupported-glob");
+    let output = Command::new(bin())
+        .args(["tests", "plan", "vitest", "--root"])
+        .arg(fixture.path())
+        .args(["--changed-file", changed_file, "--json"])
+        .output()
+        .expect("no-mistakes should run");
+    assert!(
+        output.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn plan_warns_about_every_glob_that_the_parser_rejects() {
+    let warning = |file: &str, line: u32| {
+        serde_json::json!({
+            "type": "unsupported-resource-pattern",
+            "message": format!("Filesystem glob pattern in `{file}` at line {line} cannot be parsed, so the files it reads are unknown; correct its brackets, braces and ranges, write a literal `[` as `[[]`, or configure a test target trigger."),
+            "file": file,
+            "line": line,
+        })
+    };
+    let plan = unsupported_glob_plan("rejected.ts");
+    assert_eq!(
+        plan["warnings"],
+        serde_json::json!([4, 5, 6, 7, 8].map(|line| warning("rejected.ts", line)))
+    );
+    assert_eq!(plan["selected_tests"][0]["test_file"], "rejected.test.ts");
+    let plan = unsupported_glob_plan("nested.ts");
+    assert_eq!(
+        plan["warnings"],
+        serde_json::json!([warning("nested.ts", 3)])
+    );
+}
+
+#[test]
+fn plan_does_not_warn_about_a_parsed_or_uncalled_glob() {
+    for changed in ["accepted.ts", "uncalled.ts"] {
+        let plan = unsupported_glob_plan(changed);
+        assert_eq!(plan["warnings"], serde_json::json!([]), "{changed}");
+    }
+    for changed in [
+        "templates/draft.txt",
+        "templates/intro.txt",
+        "templates/[draft]-note.txt",
+    ] {
+        let plan = unsupported_glob_plan(changed);
+        assert_eq!(plan["warnings"], serde_json::json!([]), "{changed}");
+        let selected = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(selected.len(), 1, "{plan:#?}");
+        assert_eq!(selected[0]["test_file"], "accepted.test.ts");
+    }
+}

@@ -4,8 +4,8 @@ use sqlparser::ast::CreateFunction;
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Location, Token, TokenWithSpan};
 
-/// Indexes into `code`, the positions of the significant tokens, of the words
-/// after `CREATE` when `code` starts a `CREATE [OR REPLACE] PROCEDURE`.
+/// The index into `code`, the positions of the significant tokens, of
+/// `PROCEDURE` when `code` starts a `CREATE [OR REPLACE] PROCEDURE`.
 pub(crate) fn procedure_keyword(tokens: &[TokenWithSpan], code: &[usize]) -> Option<usize> {
     let word = |at: usize, value: &str| {
         matches!(code.get(at).map(|at| &tokens[*at].token), Some(Token::Word(word))
@@ -39,8 +39,15 @@ pub(super) fn prepare(tokens: &mut [TokenWithSpan]) -> Vec<Location> {
     let mut procedures = Vec::new();
     let mut start = 0;
     for end in ends.into_iter().chain([code.len()]) {
-        let statement = &code[start.min(end)..end];
+        let mut statement = &code[start.min(end)..end];
         start = end + 1;
+        // The `\.` that ends COPY stdin data is not part of the statement after it.
+        while let [first, second, rest @ ..] = statement {
+            if tokens[*first].token != Token::Backslash || tokens[*second].token != Token::Period {
+                break;
+            }
+            statement = rest;
+        }
         let Some(kind) = procedure_keyword(tokens, statement) else {
             continue;
         };

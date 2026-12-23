@@ -2,7 +2,8 @@
 //!
 //! A name in a cycle first answers with what is known of it so far, and the
 //! trace repeats until nothing changes. Only then is any origin kept, so none
-//! comes from a trace that a cycle cut short, and each name is traced once.
+//! comes from a trace that a cycle cut short, and a kept name is not traced
+//! again.
 
 use super::bindings::Bindings;
 use super::origin::Origin;

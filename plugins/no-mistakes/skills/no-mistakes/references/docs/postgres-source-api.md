@@ -181,7 +181,8 @@ bounded parser safety limit.
 
 A block nested directly in a `DO` body, or in another such block, adds no level
 of its own: its statements are listed in `block.statements` in source order, and
-its `END` is never a statement, so it cannot be read as a commit. An
+its `END` is never a statement, so it cannot be read as a commit. A nested
+`END` without its `;` is invalid PostgreSQL, so that block is diagnosed. An
 `EXCEPTION` handler in that block stays in `occurrences` only, like the body's
 own handler. A nested block that declares variables is unsupported, as a body
 that declares variables is.

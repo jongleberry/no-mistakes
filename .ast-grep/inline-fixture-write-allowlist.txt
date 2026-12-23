@@ -23,3 +23,4 @@ crates/no-mistakes/tests/cli_tests_plan_git_diff_hunks.rs	runtime	Generates a pa
 crates/no-mistakes/tests/postgres_catalog_real/rules.rs	runtime	Derives a one-rule config from the committed catalog config.
 crates/no-mistakes/tests/support/docs_rule_snippets.rs	runtime	Writes documentation example fences, already stored in docs/, into a temp project.
 crates/no-mistakes/tests/cli_postgres_rust_rule_isolation.rs	runtime	Derives the with/without identifier-rule config variants from each committed fixture config into a temp copy.
+crates/no-mistakes/tests/cli_rrb_snapshot_playwright/registrars.rs	runtime	Derives the two registrar variants from each committed helper spec into a temp copy, so the pair cannot drift.

@@ -14,6 +14,7 @@ mod generated;
 mod generated_catalog;
 mod installed;
 mod stable_columns;
+pub use generated::unchecked_without_tables;
 pub use installed::InstalledTriggers;
 mod trigger;
 mod trigger_writes;

@@ -1,10 +1,12 @@
 //! A helper call's arms: every argument with a closed set of strings is
 //! expanded to them, and the helper is evaluated once per alternative.
 //!
-//! Literal arms are always expanded. A set read from a declared type or a
-//! `const` ternary is expanded only while the call stays within
-//! [`MAX_EMBEDDED_SQL_VARIANTS`]: past it, the widest such arguments are left
-//! unexpanded, so a helper that never pastes them is still read.
+//! Literal arms are always expanded, and so are a string union written inline
+//! on a parameter and a typed member of an object-typed parameter. A set read
+//! from another declared type or a `const` ternary is expanded only while the
+//! call stays within [`MAX_EMBEDDED_SQL_VARIANTS`]: past it, the widest such
+//! arguments are left unexpanded, so a helper that never pastes them is still
+//! read.
 use super::expression::compatible;
 use super::{
     byte_offset_to_line, expression, unwrap_ts_wrappers, Arm, CallExpression, Expression, GetSpan,
@@ -16,7 +18,8 @@ struct Listed {
     index: usize,
     start: u32,
     values: Vec<Arm>,
-    /// Read from a declared type or a `const` ternary, so it may be left out.
+    /// Read from another declared type or a `const` ternary, so it may be left
+    /// out.
     optional: bool,
 }
 

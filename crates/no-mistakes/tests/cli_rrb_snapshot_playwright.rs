@@ -1,6 +1,9 @@
 use super::check_json_case::case;
 use super::check_json_snapshot::assert_saved_fixture;
 
+#[path = "cli_rrb_snapshot_playwright/registrars.rs"]
+mod registrars;
+
 type Case = (&'static str, std::path::PathBuf, std::path::PathBuf);
 
 fn c(label: &'static str, dir: &str, config: &str) -> Case {

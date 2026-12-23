@@ -77,7 +77,16 @@ impl<'a> NavPass<'a, '_, '_> {
 impl NavFrame<'_> {
     /// A helper's condition may read the page; a test's may not touch it at all.
     pub(super) fn refuses(&self, condition: &ContainerReferences) -> bool {
-        (self.helper.is_none() || condition.calls_other) && self.references_fixture(condition)
+        let opaque = || {
+            condition.calls_other
+                || condition.read_roots.iter().any(|id| {
+                    !matches!(
+                        self.bindings.get(id),
+                        Some(NavValue::Page(_) | NavValue::Locator(_) | NavValue::FrameLocator(_))
+                    )
+                })
+        };
+        (self.helper.is_none() || opaque()) && self.references_fixture(condition)
     }
 
     fn check_container_operations(&self, container: &ContainerFacts) -> Result<(), &'static str> {

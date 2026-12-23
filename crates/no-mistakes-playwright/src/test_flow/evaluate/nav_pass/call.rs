@@ -2,6 +2,7 @@ use super::{
     expr::{carries_fixture, check_unknown_args, nav_locator_chain, nav_user_action},
     BlockOutcome, NavCount, NavFrame, NavObject, NavPass, NavValue, ReturnValue,
 };
+use crate::test_flow::evaluate::calls::{untracked_page, UNTRACKED_PAGE};
 use crate::test_flow::Value;
 use std::rc::Rc;
 
@@ -56,6 +57,12 @@ impl<'a> NavPass<'a, '_, '_> {
             return Ok((locator, NavCount::Exact(0)));
         }
         match receiver {
+            NavValue::Page(_) | NavValue::Context
+                if frame.helper.is_some()
+                    && untracked_page(matches!(receiver, NavValue::Context), method) =>
+            {
+                Err(UNTRACKED_PAGE)
+            }
             NavValue::Locator(location) if matches!(method, "and" | "or") => {
                 if matches!(args, [NavValue::Locator(other)] if location.same_frame(other)) {
                     Ok((
@@ -91,6 +98,9 @@ impl<'a> NavPass<'a, '_, '_> {
                 self.eval_object_call(frame, object, method, args, awaited, line)
             }
             NavValue::ContainerWithFixture => {
+                Err("could not resolve a call on a container holding a Playwright fixture")
+            }
+            NavValue::Record(record) if record.any(carries_fixture) => {
                 Err("could not resolve a call on a container holding a Playwright fixture")
             }
             receiver => {
@@ -161,14 +171,16 @@ impl<'a> NavPass<'a, '_, '_> {
         }
         let mut child = self.in_object(frame, object, line)?;
         let outcome = self.run_block(&mut child, body).map_err(|(_, r)| r)?;
-        let returned = returned_value(&outcome)
-            .ok_or("could not resolve a consistent return value from the page-object method")?;
+        let returned = returned_value(&outcome).map_err(|_| {
+            "could not resolve a consistent return value from the page-object method"
+        })?;
         Ok((returned, outcome.counts.max_any()))
     }
 }
 
-/// What a call of this body evaluates to, unless its paths disagree.
-pub(super) fn returned_value<'a>(outcome: &BlockOutcome<'a>) -> Option<NavValue<'a>> {
+/// What a call of this body evaluates to. When its paths disagree, the error says
+/// whether any of their values matters to the check.
+pub(super) fn returned_value<'a>(outcome: &BlockOutcome<'a>) -> Result<NavValue<'a>, bool> {
     let returned = outcome.returned_value.clone();
     let effective = if outcome.counts.continuing.is_some() {
         returned.join(ReturnValue::Value(NavValue::Other))
@@ -176,8 +188,8 @@ pub(super) fn returned_value<'a>(outcome: &BlockOutcome<'a>) -> Option<NavValue<
         returned
     };
     match effective {
-        ReturnValue::Value(value) => Some(value),
-        ReturnValue::None => Some(NavValue::Other),
-        ReturnValue::Ambiguous => None,
+        ReturnValue::Value(value) => Ok(value),
+        ReturnValue::None => Ok(NavValue::Other),
+        ReturnValue::Ambiguous(matters) => Err(matters),
     }
 }

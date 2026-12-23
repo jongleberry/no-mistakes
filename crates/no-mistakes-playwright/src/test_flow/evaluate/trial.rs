@@ -29,8 +29,15 @@ pub(super) fn trial_action(
         _ => return Some(false),
     };
     match args.get(options) {
-        Some(Runtime::Options(trial) | Runtime::ContainerWithFixture { trial }) => *trial,
-        Some(_) => None,
+        Some(Runtime::Record(record)) => record.written().and_then(written_trial),
+        Some(value) => written_trial(value),
         None => Some(false),
+    }
+}
+
+fn written_trial(options: &Runtime<'_>) -> Option<bool> {
+    match options {
+        Runtime::Options(trial) | Runtime::ContainerWithFixture { trial } => *trial,
+        _ => None,
     }
 }

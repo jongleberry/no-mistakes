@@ -47,8 +47,9 @@ impl<'a> Frame<'a> {
             return Err("exceeded the helper expansion limit");
         }
         effects.object_expansions += 1;
+        // The single-file lint rules skip a test that calls a helper.
+        effects.cross_file = true;
         let before = effects.snapshot();
-        let navigations = effects.navigations;
         let mut frame = Frame {
             file,
             bindings,
@@ -60,8 +61,6 @@ impl<'a> Frame<'a> {
         let result = frame
             .run_helper(&function.body, modules, effects)
             .inspect_err(|_| effects.note_call(Some(&name)))?;
-        // Single-file lint rules cannot see a navigation inside a helper.
-        effects.cross_file |= effects.navigations != navigations;
         if !args.awaited && before != effects.snapshot() {
             return Err(UNAWAITED);
         }

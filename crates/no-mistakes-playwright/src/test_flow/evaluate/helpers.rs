@@ -7,10 +7,14 @@ use std::{cell::Cell, path::Path, rc::Rc, sync::Arc};
 pub(super) const MAX_DEPTH: u8 = 16;
 pub(super) const UNAWAITED: &str = "the helper must be awaited";
 
-/// The object literal passed to a helper. Handing it to a call the check does
-/// not follow can change it, so its properties are no longer known after that.
+/// The object literal passed to a helper. A call the check does not follow can
+/// change it, so when it is an argument of such a call, or the receiver of one,
+/// its properties are no longer known. Passing it to `new`, or inside another
+/// literal, is not tracked.
 pub(super) struct Record<T> {
     fields: FxHashMap<Arc<str>, T>,
+    /// The value of the literal itself, such as its `trial` option.
+    written: T,
     escaped: Cell<bool>,
 }
 
@@ -20,6 +24,10 @@ impl<T: Clone> Record<T> {
             .get(key)
             .filter(|_| !self.escaped.get())
             .cloned()
+    }
+
+    pub(super) fn written(&self) -> Option<&T> {
+        (!self.escaped.get()).then_some(&self.written)
     }
 
     pub(super) fn escape(&self) {
@@ -99,6 +107,7 @@ pub(super) fn with_records<T: HelperValue>(
             .collect::<Result<_, &'static str>>()?;
         *arg = T::record(Rc::new(Record {
             fields,
+            written: arg.clone(),
             escaped: Cell::new(false),
         }));
     }
@@ -120,11 +129,16 @@ pub(super) fn bind<T: HelperValue>(
             Param::Object(fields) => {
                 let arg = args.get(index);
                 let record = arg.and_then(HelperValue::as_record);
-                if record.is_none() && arg.is_some_and(HelperValue::carries) {
+                let lost = match record {
+                    Some(record) => record.escaped.get() && record.any(HelperValue::carries),
+                    None => arg.is_some_and(HelperValue::carries),
+                };
+                if lost {
                     return Err("the helper destructures a value the check cannot follow");
                 }
                 for (key, symbol, default) in fields {
                     let value = match record {
+                        Some(record) if record.escaped.get() => T::unknown(),
                         Some(record) => record.get(key).unwrap_or_else(|| fallback(default)),
                         None if arg.is_none() => fallback(default),
                         None => T::unknown(),

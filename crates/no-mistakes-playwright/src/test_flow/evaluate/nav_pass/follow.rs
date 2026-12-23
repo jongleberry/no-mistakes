@@ -72,8 +72,11 @@ impl<'a> NavPass<'a, '_, '_> {
             }
             self.helpers.insert(name);
         }
-        let returned = returned_value(&outcome)
-            .ok_or("could not resolve a consistent return value from the helper")?;
+        let returned = match returned_value(&outcome) {
+            Ok(value) => value,
+            Err(false) => NavValue::Other,
+            Err(true) => return Err("could not resolve a consistent return value from the helper"),
+        };
         Ok((returned, count))
     }
 }

@@ -84,10 +84,25 @@ export async function open(page, url) {
 await open(page, "/orders?sort=date"); // checked like page.goto
 ```
 
+Calling a followed helper also checks a test from `@playwright/test` the way a
+shared-fixture test is checked, even if the helper never navigates, because the
+single-file lint rules skip it.
+
 The check stays `incomplete`, and names the call, whenever following the helper
 would need a guess: it cannot be resolved, it has more than one candidate, it
 hands the page to a call that cannot be followed, or a path through it cannot
-be established.
+be established. This includes:
+
+- a `for`, `for…of`, or `for…in` loop that draws its variables from a page,
+  context, locator, or anything holding one;
+- a condition that calls anything other than a locator or a state read on a
+  page or locator;
+- a method call on an options object that holds a page;
+- a page or frame from `opener()`, `frame()`, `frames()`, `context.pages()`, or
+  `context.waitForEvent()`.
+
+Once a helper passes its options object to a call that cannot be followed, the
+object's properties are unknown, not their defaults.
 
 Locators combined with `and()` or `or()` must belong to the same page and
 frame. Two locators from the same frame binding can confirm a destination.

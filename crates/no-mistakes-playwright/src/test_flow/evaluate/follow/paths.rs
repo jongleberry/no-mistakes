@@ -1,4 +1,5 @@
-use super::{carries_fixture, Effects, Frame, Modules, Runtime};
+use super::{Effects, Frame, Modules, Runtime};
+use crate::test_flow::evaluate::calls::container_fixture;
 use crate::test_flow::{evaluate::policy, ContainerReferences, Statement};
 
 impl<'a> Frame<'a> {
@@ -62,7 +63,7 @@ impl<'a> Frame<'a> {
                 }
                 Statement::Return(_, value) => {
                     let value = self.value(value, self.call_line, modules, effects)?;
-                    if carries_fixture(&value) {
+                    if container_fixture(&value) {
                         return Err("could not establish which value the helper returns");
                     }
                 }
@@ -77,7 +78,16 @@ impl<'a> Frame<'a> {
                     self.run_paths(consequent, modules, effects)?;
                     self.run_paths(alternate.as_deref().unwrap_or_default(), modules, effects)?;
                 }
-                Statement::Loop { header, body, .. } => {
+                Statement::Loop {
+                    header,
+                    source,
+                    body,
+                    ..
+                } => {
+                    // The loop variables are not bound, so calls on them would be lost.
+                    if self.references_fixture(source) {
+                        return Err("could not analyze Playwright operations inside a loop header");
+                    }
                     self.check_condition(header)?;
                     self.run_paths(body, modules, effects)?;
                 }
@@ -108,7 +118,14 @@ impl<'a> Frame<'a> {
     }
 
     fn check_condition(&self, condition: &ContainerReferences) -> Result<(), &'static str> {
-        if condition.calls_other && self.references_fixture(condition) {
+        let opaque = condition.calls_other
+            || condition.read_roots.iter().any(|id| {
+                !matches!(
+                    self.bindings.get(id),
+                    Some(Runtime::Page(_) | Runtime::Locator(_) | Runtime::FrameLocator(_))
+                )
+            });
+        if opaque && self.references_fixture(condition) {
             return Err("could not analyze Playwright operations inside a branch condition");
         }
         Ok(())

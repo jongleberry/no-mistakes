@@ -92,14 +92,23 @@ call helpers, 16 deep.
 - The assertion and action checks need a straight line. They report
   `incomplete` when a helper navigates, or confirms a destination, from its
   first branch, loop, or `try` on. A user action there does not count.
-- A helper's condition may read the page (`isVisible()`, `count()`, `url()`).
+- A helper's condition may only call locators and state reads (`isVisible()`,
+  `count()`, `url()`) on a page or locator.
+- A followed helper makes a `@playwright/test` test checked like a
+  shared-fixture one, even if it never navigates, because the single-file lint
+  rules skip it.
+- After a helper hands its options object to a call that cannot be followed,
+  its properties are unknown, not their defaults.
 
 These stay `incomplete`: a namespace or object member (`nav.open(page)`), a
 wrapped function (`retry(async (page) => {})`), a function declared inside a
 `describe` or a test, a generator, rest parameters, a reassigned parameter, a
 parameter default that is not a literal, a body with `let`, destructuring, or a
-nested function declaration, and a navigating helper that is not awaited. Write
-the helper as a top-level function with `const` bindings, and `await` it.
+nested function declaration, a `for` loop over anything holding a fixture, a
+method call on an options object that holds a page, a page or frame from
+`opener()`, `frames()`, or `context.pages()`, and a navigating helper that is not
+awaited. Write the helper as a top-level function with `const` bindings,
+and `await` it.
 
 Locators combined with `and()` or `or()` must belong to the same page and
 frame. Two locators from the same frame binding can confirm a destination.

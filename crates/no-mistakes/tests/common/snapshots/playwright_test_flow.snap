@@ -1539,6 +1539,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "playwright-test-flow",
+          "file": "e2e/branch-values.spec.ts",
+          "message": "test on line 11: could not read the Playwright navigation target at the statement on line 12"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/conditions.spec.ts",
+          "message": "test on line 12: could not analyze Playwright operations inside a branch condition at the statement on line 13, in the call to `viaLocalObject`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/conditions.spec.ts",
+          "message": "test on line 4: could not analyze Playwright operations inside a branch condition at the statement on line 5, in the call to `viaNamespace`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/conditions.spec.ts",
+          "message": "test on line 8: could not analyze Playwright operations inside a branch condition at the statement on line 9, in the call to `viaNewObject`"
+        },
+        {
+          "consumer": "playwright-test-flow",
           "file": "e2e/flow.spec.ts",
           "message": "test on line 10: could not follow a navigation inside a branch, loop or try at the statement on line 11, in the call to `openEach`"
         },
@@ -1566,6 +1586,81 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/flow.spec.ts",
           "message": "test on line 4: could not follow a navigation inside a branch, loop or try at the statement on line 5, in the call to `openOneOf`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/handoff.spec.ts",
+          "message": "test on line 16: could not resolve a call on a container holding a Playwright fixture at the statement on line 17, in the call to `visitAfterMethod`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/handoff.spec.ts",
+          "message": "test on line 20: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 21, in the call to `log`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/handoff.spec.ts",
+          "message": "test on line 24: could not resolve a call on a container holding a Playwright fixture at the statement on line 25, in the call to `destructureAfterMethod`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/handoff.spec.ts",
+          "message": "test on line 4: could not read the Playwright navigation target at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/hidden.spec.ts",
+          "message": "test on line 12: the helper has a statement the check cannot follow at the statement on line 13, in the call to `loopDefault`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/hidden.spec.ts",
+          "message": "test on line 23: the helper takes a page or frame the check does not track at the statement on line 24, in the call to `viaOpener`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/hidden.spec.ts",
+          "message": "test on line 27: the helper takes a page or frame the check does not track at the statement on line 28, in the call to `viaContextPages`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/hidden.spec.ts",
+          "message": "test on line 31: the helper takes a page or frame the check does not track at the statement on line 32, in the call to `viaPageEvent`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/hidden.spec.ts",
+          "message": "test on line 4: the helper has a statement the check cannot follow at the statement on line 5, in the call to `spread`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/hidden.spec.ts",
+          "message": "test on line 8: the helper has a statement the check cannot follow at the statement on line 9, in the call to `thrown`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loops.spec.ts",
+          "message": "test on line 13: could not analyze Playwright operations inside a loop header at the statement on line 14, in the call to `visitContext`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loops.spec.ts",
+          "message": "test on line 17: could not analyze Playwright operations inside a loop header at the statement on line 18, in the call to `visitKeys`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loops.spec.ts",
+          "message": "test on line 21: could not analyze Playwright operations inside a loop header at the statement on line 22, in the call to `visitFrom`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loops.spec.ts",
+          "message": "test on line 4: could not analyze Playwright operations inside a loop header at the statement on line 6, in the call to `openBoth`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loops.spec.ts",
+          "message": "test on line 9: could not analyze Playwright operations inside a loop header at the statement on line 10, in the call to `visitAll`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -1784,6 +1879,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "await openThrough(page, '/a?x=1');"
         },
         {
+          "file": "e2e/click-options.spec.ts",
+          "line": 16,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('trial click is no action', async ({ page, context }) => {"
+        },
+        {
           "file": "e2e/concise.spec.ts",
           "line": 4,
           "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `openConcise`.",
@@ -1796,6 +1898,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Navigation target `/a?x=1` matches disallowed pattern `/?`. Navigated by helper `openConcise`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await openConcise(page, '/a?x=1');"
+        },
+        {
+          "file": "e2e/cross-file.spec.ts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('navigation before a helper that only reads', async ({ page, context }) => {"
+        },
+        {
+          "file": "e2e/cross-file.spec.ts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto('/a');"
         },
         {
           "file": "e2e/declaration.spec.ts",
@@ -1887,6 +2003,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Navigation target `/short?ref=a` matches disallowed pattern `/?`. Navigated by helper `openOneOf`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await openOneOf(page, true);"
+        },
+        {
+          "file": "e2e/handoff.spec.ts",
+          "line": 11,
+          "message": "Navigation target `/a?x=1` matches disallowed pattern `/?`. Navigated by helper `visit`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await forward(page, { url: '/a?x=1' });"
         },
         {
           "file": "e2e/issue.spec.ts",
@@ -2037,6 +2160,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "e2e/unresolved.spec.ts",
+          "line": 30,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `recurse`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await recurse(page, '/a');"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
           "line": 61,
           "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
           "rule": "playwright-test-flow",
@@ -2070,6 +2200,21 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "playwright-test-flow",
+          "file": "e2e/conditions.spec.ts",
+          "message": "test on line 12: could not analyze Playwright operations inside a branch condition at the statement on line 13, in the call to `viaLocalObject`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/conditions.spec.ts",
+          "message": "test on line 4: could not analyze Playwright operations inside a branch condition at the statement on line 5, in the call to `viaNamespace`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/conditions.spec.ts",
+          "message": "test on line 8: could not analyze Playwright operations inside a branch condition at the statement on line 9, in the call to `viaNewObject`"
+        },
+        {
+          "consumer": "playwright-test-flow",
           "file": "e2e/flow.spec.ts",
           "message": "test on line 10: could not follow a navigation inside a branch, loop or try at the statement on line 11, in the call to `openEach`"
         },
@@ -2092,6 +2237,76 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/flow.spec.ts",
           "message": "test on line 4: could not follow a navigation inside a branch, loop or try at the statement on line 5, in the call to `openOneOf`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/handoff.spec.ts",
+          "message": "test on line 16: could not resolve a call on a container holding a Playwright fixture at the statement on line 17, in the call to `visitAfterMethod`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/handoff.spec.ts",
+          "message": "test on line 20: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 21, in the call to `log`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/handoff.spec.ts",
+          "message": "test on line 24: could not resolve a call on a container holding a Playwright fixture at the statement on line 25, in the call to `destructureAfterMethod`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/hidden.spec.ts",
+          "message": "test on line 12: the helper has a statement the check cannot follow at the statement on line 13, in the call to `loopDefault`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/hidden.spec.ts",
+          "message": "test on line 23: the helper takes a page or frame the check does not track at the statement on line 24, in the call to `viaOpener`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/hidden.spec.ts",
+          "message": "test on line 27: the helper takes a page or frame the check does not track at the statement on line 28, in the call to `viaContextPages`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/hidden.spec.ts",
+          "message": "test on line 31: the helper takes a page or frame the check does not track at the statement on line 32, in the call to `viaPageEvent`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/hidden.spec.ts",
+          "message": "test on line 4: the helper has a statement the check cannot follow at the statement on line 5, in the call to `spread`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/hidden.spec.ts",
+          "message": "test on line 8: the helper has a statement the check cannot follow at the statement on line 9, in the call to `thrown`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loops.spec.ts",
+          "message": "test on line 13: could not analyze Playwright operations inside a loop header at the statement on line 14, in the call to `visitContext`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loops.spec.ts",
+          "message": "test on line 17: could not analyze Playwright operations inside a loop header at the statement on line 18, in the call to `visitKeys`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loops.spec.ts",
+          "message": "test on line 21: could not analyze Playwright operations inside a loop header at the statement on line 22, in the call to `visitFrom`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loops.spec.ts",
+          "message": "test on line 4: could not analyze Playwright operations inside a loop header at the statement on line 6, in the call to `openBoth`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loops.spec.ts",
+          "message": "test on line 9: could not analyze Playwright operations inside a loop header at the statement on line 10, in the call to `visitAll`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -2229,6 +2444,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "e2e/click-options.spec.ts",
+          "line": 16,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('trial click is no action', async ({ page, context }) => {"
+        },
+        {
+          "file": "e2e/cross-file.spec.ts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('navigation before a helper that only reads', async ({ page, context }) => {"
+        },
+        {
+          "file": "e2e/cross-file.spec.ts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto('/a');"
+        },
+        {
           "file": "e2e/findings.spec.ts",
           "line": 15,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `open`.",
@@ -2276,6 +2512,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `normalizes`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await normalizes(page, { url() { return '/a'; } });"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 30,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `recurse`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await recurse(page, '/a');"
         },
         {
           "file": "e2e/unresolved.spec.ts",
@@ -2348,6 +2591,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "playwright-test-flow",
+          "file": "e2e/conditions.spec.ts",
+          "message": "test on line 12: could not analyze Playwright operations inside a branch condition at the statement on line 13, in the call to `viaLocalObject`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/conditions.spec.ts",
+          "message": "test on line 4: could not analyze Playwright operations inside a branch condition at the statement on line 5, in the call to `viaNamespace`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/conditions.spec.ts",
+          "message": "test on line 8: could not analyze Playwright operations inside a branch condition at the statement on line 9, in the call to `viaNewObject`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loops.spec.ts",
+          "message": "test on line 13: could not analyze Playwright operations inside a loop header at the statement on line 14, in the call to `visitContext`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loops.spec.ts",
+          "message": "test on line 17: could not analyze Playwright operations inside a loop header at the statement on line 18, in the call to `visitKeys`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loops.spec.ts",
+          "message": "test on line 21: could not analyze Playwright operations inside a loop header at the statement on line 22, in the call to `visitFrom`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loops.spec.ts",
+          "message": "test on line 4: could not analyze Playwright operations inside a loop header at the statement on line 6, in the call to `openBoth`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "e2e/loops.spec.ts",
+          "message": "test on line 9: could not analyze Playwright operations inside a loop header at the statement on line 10, in the call to `visitAll`"
+        },
+        {
+          "consumer": "playwright-test-flow",
           "file": "e2e/nested.spec.ts",
           "message": "test on line 8: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 9, in the call to `local`"
         },
@@ -2386,11 +2669,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "test('two navigations', async ({ page }) => {"
         },
         {
+          "file": "e2e/click-options.spec.ts",
+          "line": 16,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('trial click is no action', async ({ page, context }) => {"
+        },
+        {
           "file": "e2e/concise.spec.ts",
           "line": 4,
           "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `openConcise`.",
           "rule": "playwright-test-flow",
           "sourceLine": "test('two navigations', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/cross-file.spec.ts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('navigation before a helper that only reads', async ({ page, context }) => {"
+        },
+        {
+          "file": "e2e/cross-file.spec.ts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto('/a');"
         },
         {
           "file": "e2e/destructured-options.spec.ts",

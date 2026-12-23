@@ -73,6 +73,8 @@ pub enum Statement {
     Loop {
         line: u32,
         header: ContainerReferences,
+        /// What a `for` loop's variables are drawn from.
+        source: ContainerReferences,
         body: Vec<Statement>,
     },
     Switch {

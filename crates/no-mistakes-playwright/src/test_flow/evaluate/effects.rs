@@ -6,7 +6,6 @@ pub(super) type Navigation = (u32, Option<std::sync::Arc<str>>);
 #[derive(Clone, Default)]
 pub(super) struct Effects {
     pub(super) cross_file: bool,
-    pub(super) navigates: bool,
     pub(super) acts: bool,
     pub(super) uncertain_action: Option<(u32, &'static str, Option<std::sync::Arc<str>>)>,
     pub(super) navigations: u32,

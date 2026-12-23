@@ -161,7 +161,7 @@ pub fn check_tests<'a>(
                 report_failure(test.line, &full, &mut findings);
                 reported_failure = Some(full);
             } else if effects.cross_file
-                && effects.navigates
+                && effects.navigations > 0
                 && !effects.acts
                 && !test.smoke
                 && !test

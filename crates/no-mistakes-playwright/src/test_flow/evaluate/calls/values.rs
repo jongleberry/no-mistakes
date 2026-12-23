@@ -9,6 +9,18 @@ pub(in crate::test_flow::evaluate) fn is_mouse_action(method: &str) -> bool {
     matches!(method, "down" | "up" | "click" | "dblclick" | "wheel")
 }
 
+/// Calls whose result is a page or frame the check does not track.
+pub(in crate::test_flow::evaluate) fn untracked_page(context: bool, method: &str) -> bool {
+    if context {
+        matches!(method, "pages" | "waitForEvent")
+    } else {
+        matches!(method, "opener" | "frame" | "frames")
+    }
+}
+
+pub(in crate::test_flow::evaluate) const UNTRACKED_PAGE: &str =
+    "the helper takes a page or frame the check does not track";
+
 pub(in crate::test_flow::evaluate) fn user_action(receiver: &Runtime<'_>, method: &str) -> bool {
     match receiver {
         Runtime::Page(_) | Runtime::Locator(_) => ACTIONS.contains(&method),

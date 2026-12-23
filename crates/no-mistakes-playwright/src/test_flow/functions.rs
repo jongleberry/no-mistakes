@@ -2,13 +2,12 @@ use super::syntax::Syntax;
 use super::{FileFacts, Function};
 use oxc_ast::ast::{
     ArrowFunctionBody, ArrowFunctionExpression, BindingPattern, Declaration,
-    ExportDefaultDeclarationKind, Expression, FunctionType, Program, Statement,
-    VariableDeclaration,
+    ExportDefaultDeclarationKind, Expression, Program, Statement, VariableDeclaration,
 };
-use oxc_ast_visit::{walk, Visit};
-use oxc_semantic::ScopeFlags;
 
+mod hidden;
 mod params;
+use hidden::reject_hidden_code;
 use params::params;
 
 const UNSUPPORTED: &str = "the helper has a statement the check cannot follow";
@@ -112,7 +111,7 @@ fn lower_arrow<'ast>(syntax: &Syntax<'_, 'ast>, arrow: &ArrowFunctionExpression<
     let params = params(syntax, &arrow.params)?;
     let body = match &arrow.body {
         ArrowFunctionBody::FunctionBody(body) => {
-            reject_declarations(&body.statements)?;
+            reject_hidden_code(syntax, &body.statements)?;
             syntax.statements(&body.statements)
         }
         body => body
@@ -136,28 +135,10 @@ fn lower_function<'ast>(
             return Err("the helper is a generator");
         }
         let params = params(syntax, &function.params)?;
-        reject_declarations(&body.statements)?;
+        reject_hidden_code(syntax, &body.statements)?;
         Ok(Function {
             params,
             body: syntax.statements(&body.statements).ok_or(UNSUPPORTED)?,
         })
     })())
-}
-
-// Lowering stops at a `return`, but a hoisted declaration after it can still be
-// called by an earlier statement.
-fn reject_declarations(statements: &[Statement<'_>]) -> Result<(), &'static str> {
-    #[derive(Default)]
-    struct Declarations(bool);
-    impl<'ast> Visit<'ast> for Declarations {
-        fn visit_function(&mut self, function: &oxc_ast::ast::Function<'ast>, flags: ScopeFlags) {
-            self.0 |= function.r#type == FunctionType::FunctionDeclaration;
-            walk::walk_function(self, function, flags);
-        }
-    }
-    let mut declarations = Declarations::default();
-    for statement in statements {
-        declarations.visit_statement(statement);
-    }
-    (!declarations.0).then_some(()).ok_or(UNSUPPORTED)
 }

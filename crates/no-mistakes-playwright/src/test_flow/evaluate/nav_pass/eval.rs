@@ -51,9 +51,12 @@ impl<'a> NavPass<'a, '_, '_> {
                     consequent,
                     alternate,
                 } => self.eval_if(frame, *line, condition, consequent, alternate.as_deref())?,
-                Statement::Loop { line, header, body } => {
-                    self.eval_loop(frame, *line, header, body)?
-                }
+                Statement::Loop {
+                    line,
+                    header,
+                    source,
+                    body,
+                } => self.eval_loop(frame, *line, (header, source), body)?,
                 Statement::Switch {
                     line,
                     discriminant,
@@ -97,10 +100,10 @@ impl<'a> NavPass<'a, '_, '_> {
         &mut self,
         frame: &NavFrame<'a>,
         line: u32,
-        header: &ContainerReferences,
+        (header, source): (&ContainerReferences, &ContainerReferences),
         body: &[Statement],
     ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
-        if frame.refuses(header) {
+        if frame.refuses(header) || frame.references_fixture(source) {
             return Err((
                 frame.call_line.unwrap_or(line),
                 "could not analyze Playwright operations inside a loop header",

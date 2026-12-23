@@ -5,6 +5,7 @@ use crate::test_flow::Value;
 use values::{assertion_subject, user_action, web_first};
 pub(super) use values::{carries_fixture, container_fixture, unknown};
 pub(super) use values::{is_keyboard_action, is_mouse_action};
+pub(super) use values::{untracked_page, UNTRACKED_PAGE};
 
 impl<'a> Frame<'a> {
     pub(super) fn call(
@@ -74,6 +75,12 @@ impl<'a> Frame<'a> {
                     Err("could not establish a shared page and frame for composed locators")
                 };
             }
+            Runtime::Page(_) | Runtime::Context
+                if self.helper.is_some()
+                    && untracked_page(matches!(receiver, Runtime::Context), method) =>
+            {
+                return Err(UNTRACKED_PAGE);
+            }
             Runtime::Page(_) if method == "context" => return Ok(Runtime::Context),
             Runtime::Page(_) if method == "mainFrame" => {
                 return Err("could not analyze navigation or actions through a main frame");
@@ -86,7 +93,6 @@ impl<'a> Frame<'a> {
                     return Err("could not establish when the navigation promise completes");
                 }
                 let line = line.ok_or("the navigation location is unavailable")?;
-                effects.navigates = true;
                 effects.navigations += 1;
                 let navigation = (line, self.helper.clone());
                 if let Some(previous) = effects.pending.insert(page, navigation) {
@@ -137,6 +143,9 @@ impl<'a> Frame<'a> {
                     .map_err(|(_, reason)| reason);
             }
             Runtime::ContainerWithFixture { .. } => {
+                return Err("could not resolve a call on a container holding a Playwright fixture");
+            }
+            Runtime::Record(record) if record.any(carries_fixture) => {
                 return Err("could not resolve a call on a container holding a Playwright fixture");
             }
             receiver => {

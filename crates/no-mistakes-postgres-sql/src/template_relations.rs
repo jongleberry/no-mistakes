@@ -4,7 +4,7 @@ use crate::access::SqlAccess;
 mod fragment;
 mod holes;
 mod visitor;
-pub use holes::{render_template, RenderedTemplate, TemplateHole};
+pub use holes::{render_template, FragmentEdges, RenderedTemplate, TemplateHole};
 
 /// The stand-in relation a fragment is completed with so that it parses.
 const OUTER: &str = "__nm_outer";

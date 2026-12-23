@@ -2,13 +2,18 @@
 use crate::parse::lex_postgres_tokens;
 use sqlparser::tokenizer::Token;
 
+mod joins;
 mod whole;
+
+pub use joins::FragmentEdges;
 
 /// One `${…}` of a template.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct TemplateHole {
     /// The expression is a trusted template of this file, read on its own.
     pub known_fragment: bool,
+    /// How a known fragment meets the text around it.
+    pub edges: FragmentEdges,
     /// Lines the expression spans beyond its first.
     pub newlines: u32,
 }
@@ -99,7 +104,8 @@ pub fn render_template(quasis: &[String], holes: &[TemplateHole]) -> RenderedTem
             continue;
         };
         let after = &quasis[index + 1];
-        let glued = !hole.known_fragment && glued(quasi.chars().last(), after.chars().next());
+        let (before, next) = (quasi.chars().last(), after.chars().next());
+        let glued = joins::glued(hole, before, next);
         // What follows a leading fragment is completed from its own first word.
         let left_out = hole.known_fragment && whole::leads_known(&rendered.sql, after);
         let named = !hole.known_fragment && names_relation(&rendered.sql);
@@ -112,7 +118,10 @@ pub fn render_template(quasis: &[String], holes: &[TemplateHole]) -> RenderedTem
                 .sql
                 .push_str(&format!("sql_placeholder_{}", index + 1));
         } else {
-            rendered.sql.push(' ');
+            // A fragment that is always empty leaves the text around it joined.
+            if !(hole.known_fragment && hole.edges.empty) {
+                rendered.sql.push(' ');
+            }
             rendered.unread |= !hole.known_fragment;
         }
         rendered
@@ -120,14 +129,6 @@ pub fn render_template(quasis: &[String], holes: &[TemplateHole]) -> RenderedTem
             .extend(std::iter::repeat_n('\n', hole.newlines as usize));
     }
     rendered
-}
-
-/// An interpolation written against a name is part of that name.
-fn glued(before: Option<char>, after: Option<char>) -> bool {
-    [before, after]
-        .into_iter()
-        .flatten()
-        .any(|next| next.is_alphanumeric() || next == '_' || next == '$')
 }
 
 fn words(sql: &str) -> (Vec<Token>, bool) {

@@ -8,7 +8,7 @@ use oxc_ast::ast;
 use oxc_span::{GetSpan, Span};
 
 /// Nesting beyond this is unread.
-const MAX_DEPTH: usize = 16;
+pub(super) const MAX_DEPTH: usize = 16;
 
 impl<'a> Bindings<'_, 'a> {
     pub(super) fn template(&self, quasi: &'a ast::TemplateLiteral<'a>, source: &str) -> Unit {
@@ -39,6 +39,7 @@ impl<'a> Bindings<'_, 'a> {
             lines.extend(first + 1..=first + newlines);
             holes.push(TemplateHole {
                 known_fragment: self.is_fragment(expression, 0),
+                edges: self.edges(expression, 0),
                 newlines,
             });
         }

@@ -220,10 +220,11 @@ const QUIET: &[Quiet] = &[
     // Names that are no table of their own.
     ("comma.ts", "tables", &[19], "a sort list"),
     ("issue-rows.ts", "tables", &[10], "its own CTE"),
-    ("names.ts", "tables", &[7, 12], "its own CTE"),
+    ("names.ts", "tables", &[7, 12, 34], "its own CTE"),
     ("statements.ts", "tables", &[3], "its own CTE"),
     // Interpolations that are one value or one name.
     ("comma.ts", "hole", &[18], "value"),
+    ("finishes-name.ts", "hole", &[12], "compared value"),
     ("known.ts", "hole", &[3], "compared value"),
     ("next-line.ts", "hole", &[13, 20], "compared value"),
     ("appends.ts", "hole", &[11], "compared value"),
@@ -320,6 +321,18 @@ const QUIET: &[Quiet] = &[
         "reads the known fragment on its own line",
     ),
     ("names.ts", "template", &[25], "table function"),
+    (
+        "names.ts",
+        "template",
+        &[35],
+        "a lock clause names no new table",
+    ),
+    (
+        "finishes-name.ts",
+        "template",
+        &[3, 10, 12, 15],
+        "a number, nothing, a column condition and a select list",
+    ),
     (
         "issue-rows.ts",
         "template",

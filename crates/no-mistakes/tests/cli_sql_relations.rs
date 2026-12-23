@@ -72,6 +72,7 @@ fn every_template_form_reports_its_relations_or_why_not() {
         "src/ddl.ts",
         "src/dom.ts",
         "src/escapes.ts",
+        "src/finishes-name.ts",
         "src/forms.ts",
         "src/fragments.ts",
         "src/holders.ts",

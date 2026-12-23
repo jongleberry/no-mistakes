@@ -192,10 +192,14 @@ test("forbidden dependency selectors and origin exceptions have public option ty
 
   const pluginSrc = join(packageRoot, "..", "eslint-plugin-no-mistakes", "src");
   const localPolicy = readFileSync(join(pluginSrc, "local-policy-options.d.ts"), "utf8");
-  assert.match(localPolicy, /export interface RestrictedApiTarget \{/);
+  assert.match(localPolicy, /export type RestrictedApiTarget = RestrictedApiTargetFields &/);
+  assert.match(localPolicy, /sourcePattern: string;/);
+  assert.match(localPolicy, /includeTypeMembers\?: boolean;/);
+  assert.match(localPolicy, /reportComputedSpecifiers\?: boolean;/);
+  assert.match(localPolicy, /getterPathPatterns\?: string\[\];/);
   assert.match(
     localPolicy,
-    /export interface RestrictedApiUsageOptions \{[\s\S]*?includeTypeImports\?: boolean;[\s\S]*?targets: RestrictedApiTarget\[\];/,
+    /export interface RestrictedApiUsageOptions \{[\s\S]*?includeTypeImports\?: boolean;[\s\S]*?targets\?: RestrictedApiTarget\[\];/,
   );
   assert.match(localPolicy, /allImportDeclarations\?: boolean;/);
   assert.match(localPolicy, /includeSubpaths\?: boolean;/);

@@ -8,6 +8,7 @@ use sqlparser::ast::{
 use sqlparser::tokenizer::TokenWithSpan;
 mod target_part;
 use target_part::target_part;
+pub(in crate::statements) use target_part::TargetNames;
 
 pub(in crate::statements) fn overwritten_columns(assignment: &Assignment) -> Vec<String> {
     match (&assignment.target, &assignment.value) {
@@ -47,6 +48,7 @@ pub(in crate::statements) fn from_assignments_at(
     assignments: &[Assignment],
     tokens: &[TokenWithSpan],
     positions: PlaceholderPositions<'_>,
+    names: &TargetNames,
 ) -> Vec<SqlAssignmentFact> {
     let set: Vec<String> = assignments
         .iter()
@@ -56,7 +58,7 @@ pub(in crate::statements) fn from_assignments_at(
         .collect();
     let mut facts: Vec<_> = assignments
         .iter()
-        .flat_map(|assignment| from_assignment_at(assignment, tokens, positions))
+        .flat_map(|assignment| from_assignment_at(assignment, tokens, positions, names))
         .collect();
     for read in facts
         .iter_mut()
@@ -82,12 +84,13 @@ fn from_assignment_at(
     assignment: &Assignment,
     tokens: &[TokenWithSpan],
     positions: PlaceholderPositions<'_>,
+    target: &TargetNames,
 ) -> Vec<SqlAssignmentFact> {
     let names = listed(&assignment.target);
     let listed = matches!(assignment.target, AssignmentTarget::Tuple(_));
     let parts: Vec<_> = names
         .iter()
-        .map(|name| target_part(name.0.first(), tokens, positions))
+        .map(|name| target_part(name.0.first(), tokens, positions, target))
         .collect();
     let split = listed && parts.iter().any(Option::is_some);
     names

@@ -9,7 +9,9 @@ use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
+mod names;
 mod reads;
+pub(in crate::statements) use names::TargetNames;
 
 /// `None` when the target is a whole column. Otherwise what every subscript and
 /// slice bound reads, with [`SqlSubscriptRead::Unproven`] for any part of the
@@ -18,6 +20,7 @@ pub(super) fn target_part(
     name: Option<&ObjectNamePart>,
     tokens: &[TokenWithSpan],
     positions: PlaceholderPositions<'_>,
+    names: &TargetNames,
 ) -> Option<Vec<SqlSubscriptRead>> {
     let unreadable = Some(vec![SqlSubscriptRead::Unproven { text: None }]);
     let Some(ObjectNamePart::Identifier(base)) = name else {
@@ -39,7 +42,7 @@ pub(super) fn target_part(
                 let found = part.get_or_insert_default();
                 for bound in bounds {
                     if significant(bound, 0) < bound.len() {
-                        bound_reads(bound, positions, found);
+                        bound_reads(bound, positions, names, found);
                     }
                 }
                 at = close + 1;
@@ -96,11 +99,14 @@ fn subscript(tokens: &[TokenWithSpan], open: usize) -> Option<(usize, Vec<&[Toke
 fn bound_reads(
     tokens: &[TokenWithSpan],
     positions: PlaceholderPositions<'_>,
+    names: &TargetNames,
     found: &mut Vec<SqlSubscriptRead>,
 ) {
     let mut parser = Parser::new(&PostgreSqlDialect {}).with_tokens_with_locations(tokens.to_vec());
     match parser.parse_expr() {
-        Ok(expr) if parser.peek_token().token == Token::EOF => reads::of(&expr, positions, found),
+        Ok(expr) if parser.peek_token().token == Token::EOF => {
+            reads::of(&expr, positions, names, found);
+        }
         _ => found.push(SqlSubscriptRead::Unproven {
             text: Some(tokens.iter().map(|at| at.token.to_string()).collect()),
         }),

@@ -174,6 +174,11 @@ the proposed value there. Any other column of the target row is not stable:
 `ON CONFLICT (id)`, `values[foo.id] = 2` do not. Assigning part of a column from
 the column itself is not a self-assignment.
 
+A name counts as the target row only when its qualifier is the insert's alias
+or, without an alias, its table name, with the schema the insert names if one is
+written. A record field, another table and a bare name are not proven: a bare
+column is ambiguous with `EXCLUDED`, so one that runs is a PL/pgSQL variable.
+
 Declaring a function or procedure with a `BEGIN ATOMIC` body runs nothing, so
 its `INSERT`s are not replayed inserts, just as with a quoted body. A `LOCK
 TABLE` statement inside a `DO` block inserts nothing.
@@ -299,7 +304,10 @@ For `col subscript ...` findings, address the element with a constant, an
 column the update leaves alone, or assign the whole column. The finding names
 what can change. Stable subscripts may combine those with `+ - * / %`, casts to
 integer types, `COALESCE`, `GREATEST` and `LEAST`; any other expression is
-reported.
+reported. A volatile call in a subscript is reported when `checkConvergence` or
+`checkVolatility` is on. Qualify a conflict column with the alias or table name
+(`values[foo.id]`). In SQL text that sets `#variable_conflict use_variable`, no
+name is proven, because a variable may win over it.
 
 A conflict column counts only when the rule can tell the arbiter holds it: a
 column listed in `ON CONFLICT (...)`, not one inside an index expression, or a

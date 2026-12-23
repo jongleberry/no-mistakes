@@ -196,5 +196,5 @@ pub fn form_is_stable(form: &SqlValueForm) -> bool {
         _ => false,
     }
 }
-mod conflict_assignment;
+pub(super) mod conflict_assignment;
 pub(super) use conflict_assignment::{column_name, from_assignments_at, overwritten_columns};

@@ -43,6 +43,11 @@ the proposed value there. Any other column of the target row is not stable:
 `ON CONFLICT (id)`, `values[foo.id] = 2` do not. Assigning part of a column from
 the column itself is not a self-assignment.
 
+A name counts as the target row only when its qualifier is the insert's alias
+or, without an alias, its table name, with the schema the insert names if one is
+written. A record field, another table and a bare name are not proven: a bare
+column is ambiguous with `EXCLUDED`, so one that runs is a PL/pgSQL variable.
+
 Declaring a function or procedure with a `BEGIN ATOMIC` body runs nothing, so
 its `INSERT`s are not replayed inserts, just as with a quoted body. A `LOCK
 TABLE` statement inside a `DO` block inserts nothing.

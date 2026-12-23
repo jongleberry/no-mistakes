@@ -1,8 +1,9 @@
 //! Targets no statement parses to, which must never read as a stable part.
-use super::target_part;
+use super::{target_part, TargetNames};
 use crate::statement_facts::SqlSubscriptRead;
-use sqlparser::ast::{Ident, ObjectNamePart};
+use sqlparser::ast::{Ident, ObjectNamePart, Statement};
 use sqlparser::dialect::PostgreSqlDialect;
+use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Location, Span, Tokenizer};
 
 fn part(sql: &str) -> Option<Vec<SqlSubscriptRead>> {
@@ -11,13 +12,23 @@ fn part(sql: &str) -> Option<Vec<SqlSubscriptRead>> {
         .unwrap();
     let span = Span::new(Location::new(1, 1), Location::new(1, 2));
     let name = ObjectNamePart::Identifier(Ident::with_span(span, "a"));
-    target_part(Some(&name), &tokens, None)
+    target_part(Some(&name), &tokens, None, &names())
+}
+
+fn names() -> TargetNames {
+    let statement = Parser::parse_sql(&PostgreSqlDialect {}, "INSERT INTO t VALUES (1)")
+        .unwrap()
+        .remove(0);
+    let Statement::Insert(insert) = statement else {
+        unreachable!("an INSERT");
+    };
+    TargetNames::of(&insert, false)
 }
 
 #[test]
 fn unreadable_targets_are_unknown() {
     let unknown = Some(vec![SqlSubscriptRead::Unproven { text: None }]);
-    assert_eq!(target_part(None, &[], None), unknown);
+    assert_eq!(target_part(None, &[], None, &names()), unknown);
     for sql in ["b = 1", "a b = 1", "a[1 = 2", "a[) = 2"] {
         assert_eq!(part(sql), unknown, "{sql}");
     }

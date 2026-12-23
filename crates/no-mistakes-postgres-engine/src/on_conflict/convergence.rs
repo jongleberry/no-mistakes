@@ -18,13 +18,7 @@ pub(super) fn judge(
             return Some(message);
         }
         if let Some(message) = assignment.part.iter().flatten().find_map(|read| {
-            judge_subscript(
-                &assignment.column,
-                read,
-                stable_columns,
-                check_convergence,
-                check_volatility,
-            )
+            judge_subscript(&assignment.column, read, stable_columns, check_convergence)
         }) {
             return Some(message);
         }
@@ -40,7 +34,6 @@ fn judge_subscript(
     read: &SqlSubscriptRead,
     stable_columns: &[String],
     check_convergence: bool,
-    check_volatility: bool,
 ) -> Option<String> {
     let reason = match read {
         SqlSubscriptRead::Target {
@@ -52,10 +45,8 @@ fn judge_subscript(
             }
             format!("reads {name} from the target row")
         }
+        // Either check reports it: a replay can write another element.
         SqlSubscriptRead::Volatile { name } => {
-            if !check_volatility {
-                return None;
-            }
             format!("calls the volatile {name}")
         }
         SqlSubscriptRead::Bind => {

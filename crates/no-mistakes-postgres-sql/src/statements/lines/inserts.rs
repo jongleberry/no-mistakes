@@ -24,6 +24,12 @@ impl<'a> InsertSources<'a> {
         }
     }
 
+    /// Whether a PL/pgSQL body here makes variables win over columns.
+    pub(in crate::statements) fn variables_win(&self) -> bool {
+        let sql = self.sql.to_ascii_lowercase();
+        sql.contains("#variable_conflict") && sql.contains("use_variable")
+    }
+
     pub(in crate::statements) fn for_insert(&self, insert: &Insert, n: usize) -> &str {
         let mut span = insert.span();
         span.start = insert.insert_token.0.span.start;

@@ -51,7 +51,14 @@ pub(super) fn from_insert_prepared(
         .iter()
         .map(super::value::column_name)
         .collect();
-    let assignments = insert_assignments(sources, insert, n, (tokens, positions), &target_columns);
+    let names = super::value::conflict_assignment::TargetNames::of(insert, sources.variables_win());
+    let assignments = insert_assignments(
+        sources,
+        insert,
+        n,
+        (tokens, positions, &names),
+        &target_columns,
+    );
     SqlInsertFact {
         table,
         catalog_table,
@@ -64,7 +71,7 @@ pub(super) fn from_insert_prepared(
             .is_some_and(super::not_exists::query_is_guarded),
         on_conflict: match &insert.on {
             Some(OnInsert::OnConflict(conflict)) => {
-                Some(from_conflict(conflict, tokens, positions))
+                Some(from_conflict(conflict, tokens, positions, &names))
             }
             _ => None,
         },
@@ -78,6 +85,7 @@ fn from_conflict(
     conflict: &sqlparser::ast::OnConflict,
     tokens: &[TokenWithSpan],
     positions: super::value::PlaceholderPositions<'_>,
+    names: &super::value::conflict_assignment::TargetNames,
 ) -> super::SqlOnConflictFact {
     let arbiter = super::conflict::arbiter(&conflict.conflict_target);
     match &conflict.action {
@@ -91,7 +99,12 @@ fn from_conflict(
         OnConflictAction::DoUpdate(update) => super::SqlOnConflictFact {
             action: super::SqlOnConflictAction::DoUpdate,
             arbiter,
-            assignments: super::value::from_assignments_at(&update.assignments, tokens, positions),
+            assignments: super::value::from_assignments_at(
+                &update.assignments,
+                tokens,
+                positions,
+                names,
+            ),
             where_proof: super::conflict::where_proof_at(update.selection.as_ref(), positions),
             copies_conflict_keys_only: super::conflict::copies_conflict_keys_only(
                 conflict,
@@ -105,13 +118,17 @@ fn insert_assignments(
     sources: &super::lines::InsertSources<'_>,
     insert: &Insert,
     n: usize,
-    (tokens, positions): (&[TokenWithSpan], super::value::PlaceholderPositions<'_>),
+    (tokens, positions, names): (
+        &[TokenWithSpan],
+        super::value::PlaceholderPositions<'_>,
+        &super::value::conflict_assignment::TargetNames,
+    ),
     target_columns: &[String],
 ) -> Vec<super::SqlAssignmentFact> {
     if has_overriding_user_value(sources, insert, n) {
         return Vec::new();
     }
-    let set = super::value::from_assignments_at(&insert.assignments, tokens, positions);
+    let set = super::value::from_assignments_at(&insert.assignments, tokens, positions, names);
     if set.is_empty() {
         super::insert_source::from_insert_at(insert, target_columns, positions)
     } else {

@@ -17,6 +17,9 @@ CREATE PROCEDURE outer_procedure() BEGIN ATOMIC
   CREATE PROCEDURE inner_procedure() BEGIN ATOMIC
     SELECT 3;
   END;
+  CREATE PROCEDURE inner_returning() RETURNS int BEGIN ATOMIC
+    SELECT 4;
+  END;
 END;
 CREATE PROCEDURE string_body() LANGUAGE sql AS $body$ SELECT 1 $body$;
 SELECT 2;

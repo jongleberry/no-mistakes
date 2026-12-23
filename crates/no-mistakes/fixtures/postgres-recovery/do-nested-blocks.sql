@@ -25,4 +25,10 @@ DO $$ BEGIN
 END $$;
 DO 'BEGIN BEGIN DELETE FROM quoted; END; END';
 DO $$ BEGIN BEGIN INSERT INTO unterminated VALUES (1); END END $$;
+DO $$ BEGIN
+  BEGIN
+    INSERT INTO beside_raise VALUES (1);
+  END;
+  RAISE NOTICE 'done';
+END $$;
 SELECT 1;

@@ -2,7 +2,7 @@ use super::{
     atomic, diagnostic, finalize, keyword, Context, Keyword, Parser, PostgresSqlFunction,
     Statement, Token, TokenWithSpan,
 };
-use crate::source::types::{PostgresSqlDiagnostic, PostgresSqlStatement};
+use crate::source::types::{PostgresSqlDiagnostic, PostgresSqlStatement, PostgresSqlStatementKind};
 
 /// A nested declaration continues on the same prepared parser and token stream.
 pub(super) fn function(
@@ -40,7 +40,11 @@ pub(super) fn attach(
             child.facts = facts;
             None
         }
-        Err(error) => Some(diagnostic(&error, Some(child.span.clone()))),
+        Err(error) => {
+            // A rejected header declares nothing.
+            child.facts = PostgresSqlStatementKind::Other;
+            Some(diagnostic(&error, Some(child.span.clone())))
+        }
     };
     finalize(&mut child.facts, &child.span);
     error

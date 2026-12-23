@@ -1,7 +1,7 @@
 //! Classify procedural occurrences without executing SQL or evaluating conditions.
 use super::body::Body;
 use super::locations::Locations;
-use super::procedural_classify::Classified;
+use super::procedural_classify::{Block, Classified};
 use super::types::{
     PostgresSqlDiagnostic, PostgresSqlProceduralBlock, PostgresSqlProceduralOccurrence,
     PostgresSqlProceduralOccurrenceKind, PostgresSqlSpan,
@@ -34,7 +34,10 @@ pub(super) fn finish_unparsed(block: &mut PostgresSqlProceduralBlock, span: &Pos
     require_typed_utilities(block);
 }
 
-pub(super) fn finish_parsed(block: &mut PostgresSqlProceduralBlock, retain_walker: bool) {
+pub(super) fn finish_parsed(
+    block: &mut PostgresSqlProceduralBlock,
+    retain_walker: Option<&[Block]>,
+) {
     let utilities = super::procedural_occurrences::utility_spans(&block.occurrences);
     let safe = recognized(&block.occurrences)
         && block.diagnostics.is_empty()
@@ -59,8 +62,8 @@ pub(super) fn finish_parsed(block: &mut PostgresSqlProceduralBlock, retain_walke
         }
     }
     // Omitted walker syntax is not executed. A parsed sibling must not hide it.
-    if retain_walker {
-        note_omitted(block);
+    if let Some(blocks) = retain_walker {
+        note_omitted(block, blocks);
     }
     require_typed_utilities(block);
 }
@@ -79,31 +82,29 @@ fn require_typed_utilities(block: &mut PostgresSqlProceduralBlock) {
     }
 }
 
-fn note_omitted(block: &mut PostgresSqlProceduralBlock) {
-    let omitted = block
-        .occurrences
+fn note_omitted(block: &mut PostgresSqlProceduralBlock, blocks: &[Block]) {
+    // A nested block's SQL was parsed, so only what it holds can be omitted.
+    let occurrences = super::procedural_classify::unwrap(&block.occurrences, blocks);
+    let omitted = occurrences
         .iter()
         .any(|occurrence| !sql_kind(occurrence.kind) && !recognized_one(occurrence));
     if !omitted {
         return;
     }
     if omitted_has(
-        &block.occurrences,
+        &occurrences,
         PostgresSqlProceduralOccurrenceKind::DynamicExecute,
     ) {
         block
             .diagnostics
             .push(diagnostic(DYNAMIC_MESSAGE, &block.body_span));
     }
-    if omitted_has(
-        &block.occurrences,
-        PostgresSqlProceduralOccurrenceKind::Unknown,
-    ) {
+    if omitted_has(&occurrences, PostgresSqlProceduralOccurrenceKind::Unknown) {
         block
             .diagnostics
             .push(diagnostic(UNKNOWN_MESSAGE, &block.body_span));
     }
-    if omitted_has(&block.occurrences, PostgresSqlProceduralOccurrenceKind::Dml) {
+    if omitted_has(&occurrences, PostgresSqlProceduralOccurrenceKind::Dml) {
         block
             .diagnostics
             .push(diagnostic(DML_MESSAGE, &block.body_span));

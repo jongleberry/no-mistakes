@@ -1646,5 +1646,16 @@ test(
     assert.equal(procedure.procedure.wrapper.statements[0].kind, "insert");
     const blocks = await api.parsePostgresSql({ sql: read("do-nested-blocks.sql") });
     assert.equal(blocks.statements[0].block.statements[0].sql, "INSERT INTO one VALUES (1);");
+    const beside = blocks.statements.at(-2).block;
+    assert.deepEqual(beside.diagnostics, []);
+    assert.equal(beside.complete, true);
+    const rejected = await api.parsePostgresSql({ sql: read("atomic-procedures-failing.sql") });
+    const outer = rejected.statements.find((statement) =>
+      statement.sql.startsWith("CREATE PROCEDURE outer_procedure"),
+    );
+    assert.deepEqual(
+      outer.procedure.wrapper.statements.map((statement) => statement.kind),
+      ["select", "createProcedure", "other"],
+    );
   },
 );

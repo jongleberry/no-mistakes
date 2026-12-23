@@ -210,7 +210,7 @@ diagnostic 6: Expected statement delimiter, found SELECT
   statement 24: END;
 == atomic-procedures-failing
 diagnostic 9: CREATE PROCEDURE cannot carry a function-only clause
-diagnostic 21: sql parser error: Expected: an SQL statement, found: $body$ SELECT 1 $body$ at Line: 21, Column: 48
+diagnostic 24: sql parser error: Expected: an SQL statement, found: $body$ SELECT 1 $body$ at Line: 24, Column: 48
   statement 1: CREATE PROCEDURE add_order(order_id int) LANGUAGE sql BEGIN ATOMIC
     diagnostic 1: sql parser error: Expected: (, found: 1 at Line: 3, Column: 29
       statement 2: INSERT INTO orders VALUES (order_id);
@@ -220,10 +220,12 @@ diagnostic 21: sql parser error: Expected: an SQL statement, found: $body$ SELEC
   statement 12: CREATE PROCEDURE not_sql() LANGUAGE plpgsql BEGIN ATOMIC
     diagnostic 12: Only SQL-language BEGIN ATOMIC bodies expose child source occurrences
   statement 15: CREATE PROCEDURE outer_procedure() BEGIN ATOMIC
+    diagnostic 20: CREATE PROCEDURE cannot carry a function-only clause
       statement 16: SELECT 1;
       statement 17: CREATE PROCEDURE inner_procedure() BEGIN ATOMIC
           statement 18: SELECT 3;
-  statement 22: SELECT 2;
+      statement 20: CREATE PROCEDURE inner_returning() RETURNS int BEGIN ATOMIC
+  statement 25: SELECT 2;
 == do-nested-blocks
   statement 1: DO $$ BEGIN
       statement 3: INSERT INTO one VALUES (1);
@@ -241,7 +243,9 @@ diagnostic 21: sql parser error: Expected: an SQL statement, found: $body$ SELEC
       statement 26: DELETE FROM quoted;
   statement 27: DO $$ BEGIN BEGIN INSERT INTO unterminated VALUES (1); END END $$;
       statement 27: INSERT INTO unterminated VALUES (1);
-  statement 28: SELECT 1;
+  statement 28: DO $$ BEGIN
+      statement 30: INSERT INTO beside_raise VALUES (1);
+  statement 34: SELECT 1;
 == do-nested-blocks-failing
   statement 1: DO $$ BEGIN
     diagnostic 4: sql parser error: Expected: (, found: 1 at Line: 4, Column: 28
@@ -262,7 +266,6 @@ diagnostic 21: sql parser error: Expected: an SQL statement, found: $body$ SELEC
     diagnostic 15: Unsupported nested procedural statement; this source occurrence has no supported typed SQL facts
     diagnostic 18: Unsupported nested procedural statement; this source occurrence has no supported typed SQL facts
     diagnostic 11: Unsupported procedural occurrence; no execution is inferred
-    diagnostic 11: Static DML is a source occurrence, not an executed statement
       statement 15: UPDATE deepest SET a = 1;
       statement 18: UPDATE middle SET a = 1;
   statement 22: DO $$ BEGIN
@@ -272,7 +275,6 @@ diagnostic 21: sql parser error: Expected: an SQL statement, found: $body$ SELEC
   statement 1: DO $$ BEGIN
     diagnostic 3: sql parser error: Expected: (, found: 1 at Line: 3, Column: 32
     diagnostic 1: Unsupported procedural occurrence; no execution is inferred
-    diagnostic 1: Static DML is a source occurrence, not an executed statement
       statement 4: INSERT INTO guarded VALUES (2);
       statement 7: INSERT INTO after_guarded VALUES (1);
   statement 9: DO $$ BEGIN

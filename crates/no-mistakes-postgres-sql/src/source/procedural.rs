@@ -49,7 +49,7 @@ fn parse_nested(
     source: &PostgresSqlSource,
     locations: &Locations<'_>,
     depth: usize,
-    retain_walker: bool,
+    retain_walker: Option<Box<[super::procedural_classify::Block]>>,
 ) -> Result<PostgresSqlStatementKind, String> {
     let sql = body.sql.as_ref();
     let local = Locations::new(sql);
@@ -68,7 +68,7 @@ fn parse_nested(
     attach_decoded_body(&mut block.statements, body, &local);
     block.diagnostics = nested.diagnostics;
     block.diagnostics.extend(header_diagnostics);
-    super::procedural_walk::finish_parsed(&mut block, retain_walker);
+    super::procedural_walk::finish_parsed(&mut block, retain_walker.as_deref());
     Ok(PostgresSqlStatementKind::DoBlock { block })
 }
 

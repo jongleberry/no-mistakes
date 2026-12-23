@@ -15,7 +15,8 @@ pub(super) enum PreparedBlock<'a> {
         block: PostgresSqlProceduralBlock,
         prepared: PreparedPostgresTokens,
         body: Body<'a>,
-        retain_walker: bool,
+        /// Set for walker syntax, with the nested blocks read in place.
+        retain_walker: Option<Box<[super::procedural_classify::Block]>>,
     },
 }
 
@@ -148,7 +149,7 @@ pub(super) fn prepare_block<'a>(
         block,
         prepared,
         body,
-        retain_walker: walked.walker_only,
+        retain_walker: walked.walker_only.then(|| walked.blocks.into()),
     })
 }
 

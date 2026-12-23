@@ -12,3 +12,7 @@ jobs:
         run: sudo -u root tar --verbose -xf c.tar
       - name: unwrapped-and-wrapped-on-one-line
         run: tar -tf d.tar; sudo tar -tf d.tar
+      - name: shell-read-by-both-passes
+        run: sudo bash -c 'tar -xf e.tar'
+      - name: nested-shell-read-by-both-passes
+        run: sudo bash -c "bash -c 'tar -xf f.tar'"

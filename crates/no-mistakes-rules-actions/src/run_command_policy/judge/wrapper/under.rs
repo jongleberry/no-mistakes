@@ -26,6 +26,11 @@ pub(super) fn unquoted(word: &str, dynamic: bool) -> &str {
     }
 }
 
+/// A note that something could not be checked.
+pub(super) fn is_diagnostic(hit: &Hit) -> bool {
+    matches!(hit.kind, HitKind::Unanalyzable { .. })
+}
+
 fn is_shell(name: &str) -> bool {
     matches!(name, "bash" | "sh" | "zsh" | "dash" | "ksh")
 }

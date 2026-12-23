@@ -8,7 +8,7 @@ use crate::run_command_policy::matcher::{self, MatchOutcome};
 use std::cell::Cell;
 
 /// What Bash runs itself. A wrapper cannot start one of these.
-const BUILTINS: &[&str] = &[
+pub(super) const BUILTINS: &[&str] = &[
     ".",
     ":",
     "[",
@@ -112,7 +112,7 @@ pub(super) fn command(script: &Script<'_>, node: Node<'_>, hits: &mut Vec<Hit>) 
         None => {
             let before = findings(hits);
             run.at(0, true, true, hits);
-            if !under && wrapped.get() && findings(hits) > before {
+            if wrapped.get() && findings(hits) > before {
                 run.replace();
             }
         }
@@ -136,12 +136,11 @@ impl Run<'_, '_> {
         // `\name` only stops alias expansion.
         let text = word.text.trim_start_matches('\\');
         let shadowed = functions && self.script.functions.declares(text);
-        if shadowed {
+        // Wrapped, any other call is judged as the command pass judges it.
+        if shadowed && (!self.under || self.script.functions.defined_at(text, self.node)) {
             if !self.script.functions.defined_at(text, self.node) {
                 let reason = "the script defines a function of this name, but not certainly before this call";
-                if !self.under || self.names_an_entry(text) {
-                    self.unknown(index, reason.into(), hits);
-                }
+                self.unknown(index, reason.into(), hits);
             }
             return;
         }
@@ -161,10 +160,6 @@ impl Run<'_, '_> {
             self.launched(index, &name, &launcher, in_shell, hits);
         } else if matches!(name.as_str(), "bash" | "sh" | "zsh" | "dash" | "ksh") {
             self.shell(index, &name, hits);
-        } else if self.under && !launches {
-            // Only some systems have these as programs that run their argument.
-            self.opaque(index, index, "only Bash certainly has it", hits);
-            self.judge(index, hits);
         } else if builtin {
             self.builtin(index, text, hits);
         } else {
@@ -172,11 +167,16 @@ impl Run<'_, '_> {
         }
     }
 
+    /// Text this command runs that cannot be read: a diagnostic when wrapped,
+    /// else a finding unless `except` names the command.
     pub(super) fn excusable(&self, index: usize, reason: &str, hits: &mut Vec<Hit>) {
+        if self.under {
+            return self.unknown(index, reason.into(), hits);
+        }
         self.external(index, Some(reason), hits);
     }
 
-    /// Report the command at `index` unless `except` names it.
+    /// Judge it by `commands` when wrapped; else report it unless in `except`.
     pub(super) fn external(&self, index: usize, reason: Option<&str>, hits: &mut Vec<Hit>) {
         if self.under {
             return self.judge(index, hits);

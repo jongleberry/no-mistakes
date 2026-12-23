@@ -19,6 +19,16 @@ rules:
           forbidArgPatterns: [{ pattern: '^--no-preserve-root$' }]
         - command: [deploy]
           requireEnv: [REGION]
+        - command: [echo]
+          forbidArgPatterns: [{ pattern: '^--no-verify$' }]
+        - command: [kill]
+          forbidArgPatterns: [{ pattern: '^-9$' }]
+        - command: [trap]
+          forbidArgPatterns: [{ pattern: '^INT$' }]
+        - command: [dash]
+          requireArgs: [-ec]
+        - command: [ksh]
+          requireArgs: [-ec]
       requireWrapper:
         command: timeout
         except: [[echo]]

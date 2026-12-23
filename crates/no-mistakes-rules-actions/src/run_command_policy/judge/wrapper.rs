@@ -11,7 +11,7 @@ use super::{unanalyzable, EnvState, Hit, HitKind, MAX_NESTED_DEPTH};
 use crate::download_integrity::words::Word;
 use crate::run_command_policy::options::{CompiledOptions, CompiledWrapper};
 use functions::Functions;
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeSet;
 use tree_sitter::Node;
 
@@ -19,6 +19,8 @@ mod builtins;
 mod functions;
 mod heredoc;
 mod launchers;
+#[cfg(test)]
+mod parity_tests;
 mod parse;
 mod policies;
 mod resolve;
@@ -46,6 +48,8 @@ struct Context<'a> {
 struct Script<'a> {
     context: Context<'a>,
     text: &'a str,
+    /// Where the environment may first change, found once when needed.
+    first_change: OnceCell<Option<usize>>,
     functions: Functions,
     line_offset: usize,
     depth: usize,
@@ -85,12 +89,12 @@ pub(super) fn scan(
     };
     let mut found = Vec::new();
     scan_at(script, context, BTreeSet::new(), 0, 0, &mut found);
+    hits.append(&mut found);
     for hit in replaced.into_inner() {
         if let Some(at) = hits.iter().position(|item| *item == hit) {
             hits.remove(at);
         }
     }
-    hits.append(&mut found);
 }
 
 /// `inherited` names the functions this text can already call, which is only
@@ -110,6 +114,7 @@ fn scan_at(
     let script = Script {
         context,
         text: &text,
+        first_change: OnceCell::new(),
         functions: Functions::collect(tree.root_node(), &text, inherited),
         line_offset,
         depth,
@@ -133,11 +138,7 @@ fn scan_at(
     }
     let unparsed_line = unparsed_line.or(script.has_error.then_some(line_offset + 1));
     if let Some(line) = unparsed_line {
-        hits.push(if script.context.under {
-            unparsed_under(line)
-        } else {
-            unparsed(line)
-        });
+        hits.push(unparsed(line));
     }
 }
 
@@ -153,13 +154,5 @@ fn unparsed(line: usize) -> Hit {
         line,
         String::new(),
         "could not be fully parsed as Bash, so some commands may not have been checked against `requireWrapper`. Fix or simplify the shell syntax in this step.".into(),
-    )
-}
-
-fn unparsed_under(line: usize) -> Hit {
-    unanalyzable(
-        line,
-        String::new(),
-        "runs a script under the required wrapper that could not be fully parsed as Bash, so configured command policies may not have been checked. Fix or simplify the script.".into(),
     )
 }

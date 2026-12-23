@@ -79,7 +79,7 @@ jobs:
       - name: sh-dash-c
         run: |
           timeout 5 sh -c "tar --verbose -xf a.tar"
-          timeout 5 dash -c 'tar --verbose -xf b.tar'
+          timeout 5 dash -ec 'tar --verbose -xf b.tar'
       - name: bash-c-in-bash-c
         run: |
           timeout 5 bash -c "bash -c 'tar --verbose -xf a.tar'"
@@ -98,7 +98,7 @@ jobs:
           timeout 5 bash -c 'f() { tar --verbose -xf a; }; f'
       - name: function-defined-later-in-wrapped-shell
         run: |
-          timeout 5 bash -c 'tar() { :; }; tar -xf a; later; later() { :; }'
+          timeout 5 bash -c 'tar() { :; }; tar --verbose -xf a; later; later() { :; }'
       - name: substitution
         run: |
           n=$(timeout 5 tar --verbose -tf a.tar)
@@ -182,6 +182,20 @@ jobs:
       - name: broken-script
         run: |
           timeout 5 bash -c 'tar --verbose "a"'
+      - name: builtin-in-wrapped-shell
+        run: |
+          timeout 5 bash -c 'echo ok'
+          timeout 5 bash -c 'kill -TERM 1'
+      - name: trap-entry
+        run: |
+          timeout 5 bash -c 'trap "echo ok" EXIT'
+      - name: dash-ksh-entry
+        run: |
+          timeout 5 dash -ec 'make build'
+          timeout 5 ksh -ec 'make build'
+      - name: unreadable-trap-action
+        run: |
+          timeout 5 bash -c 'trap "echo done" EXIT'
       - name: require-env-step-env
         env:
           REGION: eu

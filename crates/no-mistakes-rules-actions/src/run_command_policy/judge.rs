@@ -1,8 +1,8 @@
-use super::matcher::{self, MatchOutcome};
 use super::options::CompiledOptions;
-use crate::download_integrity::words::{self, Word};
+use crate::download_integrity::words;
 
 mod abstain;
+mod command;
 mod dynamic;
 mod env;
 mod hit;
@@ -14,6 +14,8 @@ pub(in crate::run_command_policy) use env::EnvState;
 pub(super) use hit::{Hit, HitKind};
 
 pub(super) use abstain::unanalyzable;
+use command::judge_command;
+use shell_c::script_operand;
 
 const MAX_NESTED_DEPTH: usize = 4;
 
@@ -56,30 +58,21 @@ fn scan_nested(
         let Some((name, at)) = words::command_at(&command.words) else {
             continue;
         };
-        let cmd_word = &command.words[at];
-        let cmd_line = cmd_word.line + line_offset;
-        if abstain::command(&name, cmd_word, command.dynamic, cmd_line, compiled, hits) {
-            continue;
-        }
-        if !shell_c::try_scan_shell_c(
+        let cmd_line = command.words[at].line + line_offset;
+        let dynamic = command.dynamic;
+        let judged = judge_command(
             &name,
-            command,
+            &command.words,
             at,
+            dynamic,
             line_offset,
             depth,
             compiled,
             &current_env,
             hits,
-        ) {
-            check_command(
-                &command.words,
-                at,
-                command.dynamic,
-                line_offset,
-                compiled,
-                &current_env,
-                hits,
-            );
+        );
+        if !judged {
+            continue;
         }
         if env::shell_env_may_change(&name, &command.words, at, compiled) {
             current_env.mark_mutated();
@@ -121,40 +114,6 @@ fn scan_nested_body(
             "exceeds the shell nesting limit at {kind}, so configured command policies could not be checked there. Move the nested commands to a direct run step."
         );
         hits.push(unanalyzable(line, token, detail));
-    }
-}
-
-fn check_command(
-    words: &[Word],
-    at: usize,
-    command_dynamic: bool,
-    line_offset: usize,
-    compiled: &CompiledOptions,
-    env: &EnvState,
-    hits: &mut Vec<Hit>,
-) {
-    let mut dynamic_subcommand_reported = false;
-    for policy in &compiled.commands {
-        match matcher::match_command(words, at, command_dynamic, policy) {
-            MatchOutcome::NoMatch => {}
-            MatchOutcome::DynamicSubcommand { token, line } => {
-                if !dynamic_subcommand_reported {
-                    dynamic_subcommand_reported = true;
-                    let detail = format!(
-                        "passes dynamic subcommand `{token}` to `{}`, which cannot be statically checked against configured command policies. Use a literal subcommand name.",
-                        policy.command[0]
-                    );
-                    hits.push(unanalyzable(line + line_offset, token, detail));
-                }
-            }
-            MatchOutcome::Matched(inv) => {
-                for mut hit in matcher::evaluate_policy(&inv, policy) {
-                    hit.line += line_offset;
-                    hits.push(hit);
-                }
-                env::evaluate_env(words, at, policy, env, line_offset, hits);
-            }
-        }
     }
 }
 

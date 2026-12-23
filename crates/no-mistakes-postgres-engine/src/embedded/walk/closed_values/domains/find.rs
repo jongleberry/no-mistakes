@@ -5,6 +5,8 @@ use super::{
     unwrap_ts_wrappers, BinaryOperator, BindingPattern, CallExpression, Expression, Statement,
     UnaryOperator,
 };
+use oxc_span::GetSpan;
+use std::ops::Range;
 type FindShape<'a> = ((u32, u32), &'a str, &'a str, Option<Vec<String>>);
 fn subject<'a>(
     expr: &'a Expression<'a>,
@@ -116,7 +118,12 @@ pub(super) fn shape<'a>(
     ))
 }
 
-pub(super) fn guard(first: &Statement<'_>, second: &Statement<'_>) -> Option<(u32, u32, u32)> {
+/// `const x = ..` followed by `if (!x) <exit>` or `if (x) ..`, as the binding,
+/// the checked reference and the range in which `x` is proven present.
+pub(super) fn guard(
+    first: &Statement<'_>,
+    second: &Statement<'_>,
+) -> Option<(u32, u32, Range<u32>)> {
     let Statement::VariableDeclaration(decl) = first else {
         return None;
     };
@@ -129,6 +136,14 @@ pub(super) fn guard(first: &Statement<'_>, second: &Statement<'_>) -> Option<(u3
     let Statement::IfStatement(test) = second else {
         return None;
     };
+    if let Expression::Identifier(check) = unwrap_ts_wrappers(&test.test) {
+        let body = test.consequent.span();
+        return (id.name == check.name).then_some((
+            id.span.start,
+            check.span.start,
+            body.start..body.end,
+        ));
+    }
     let Expression::UnaryExpression(u) = unwrap_ts_wrappers(&test.test) else {
         return None;
     };
@@ -158,7 +173,7 @@ pub(super) fn guard(first: &Statement<'_>, second: &Statement<'_>) -> Option<(u3
             | Statement::ThrowStatement(_)
             | Statement::ContinueStatement(_)
     )
-    .then_some((id.span.start, check.span.start, test.span.end))
+    .then_some((id.span.start, check.span.start, test.span.end..u32::MAX))
 }
 
 fn literal(expr: &Expression<'_>) -> Option<String> {

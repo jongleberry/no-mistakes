@@ -15,7 +15,9 @@ impl ScopeVisitor<'_> {
                 .domain_scope(name)
                 .and_then(|scope| self.domains().frames.get(scope)?.get(name))
                 .filter(|domain| {
-                    domain.after != 0 && row.span.start >= domain.after && domain.field.is_none()
+                    domain.after != 0
+                        && (domain.after..domain.until).contains(&row.span.start)
+                        && domain.field.is_none()
                 })
             {
                 // The fields belong to one guarded find result. Keep its
@@ -27,6 +29,9 @@ impl ScopeVisitor<'_> {
         let BindingPattern::BindingIdentifier(id) = &d.id else {
             return;
         };
+        if self.bind_local_list(d) {
+            return;
+        }
         if let Some(Expression::StringLiteral(value)) = d.init.as_ref().map(unwrap_ts_wrappers) {
             if let (Some(identity), Some(text)) = (
                 self.lookup(id.name.as_str())
@@ -56,6 +61,7 @@ impl ScopeVisitor<'_> {
                         field: None,
                         typed: false,
                         after: 0,
+                        until: u32::MAX,
                     },
                 );
             } else {
@@ -71,7 +77,9 @@ impl ScopeVisitor<'_> {
         if let Some(Expression::ComputedMemberExpression(member)) =
             d.init.as_ref().map(unwrap_ts_wrappers)
         {
-            self.defer_keyed(id, member);
+            if !self.bind_index(id, member) {
+                self.defer_keyed(id, member);
+            }
             return;
         }
         let Some(Expression::CallExpression(c)) = d.init.as_ref().map(unwrap_ts_wrappers) else {
@@ -90,7 +98,7 @@ impl ScopeVisitor<'_> {
         ) else {
             return;
         };
-        let Some(&after) = self.domains().guards.get(&id.span.start) else {
+        let Some(range) = self.domains().guards.get(&id.span.start).cloned() else {
             self.missing_domain(
                 id.name.as_str(),
                 format!(
@@ -100,8 +108,11 @@ impl ScopeVisitor<'_> {
             );
             return;
         };
-        let Some(rows) = self.array_rows(xs) else {
-            self.defer_find(id, xs, field, key, after);
+        // A list of imported records closes only as opaque members, so reading
+        // a field needs their exports. Comparing the item itself does not.
+        let records = !field.is_empty() && self.domains().record_lists.contains_key(xs);
+        let Some(rows) = self.array_rows(xs).filter(|_| !records) else {
+            self.defer_find(id, xs, field, key, range);
             let reason = format!("cannot resolve {} because {}", id.name, self.unclosed(xs));
             self.missing_domain(id.name.as_str(), reason);
             return;
@@ -132,7 +143,7 @@ impl ScopeVisitor<'_> {
             } else {
                 rows
             };
-            let aliased = self.bind_key_alias(c, id, &rows, field, after);
+            let aliased = self.bind_key_alias(c, id, &rows, field, range.clone());
             let rows = aliased.unwrap_or(rows);
             self.domain_bind(
                 id.name.as_str(),
@@ -141,7 +152,8 @@ impl ScopeVisitor<'_> {
                     rows,
                     field: None,
                     typed: false,
-                    after,
+                    after: range.start,
+                    until: range.end,
                 },
             );
         }

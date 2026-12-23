@@ -61,6 +61,7 @@ test(
         onlyValuePlaceholders: false,
         kind: "composed",
         incompleteReason: null,
+        access: "read",
       },
     );
     assert.ok(selectedRows.find((row) => row.line === 9).sqlText.includes("DELETE FROM records"));

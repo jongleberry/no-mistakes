@@ -183,6 +183,7 @@
   "ExecutedPostgresResolvedImport",
   "ExecutedPostgresSource",
   "ExecutedPostgresSql",
+  "ExecutedPostgresSqlAccess",
   "ExecutedPostgresSqlKind",
   "ExecutedPostgresSqlOptions",
   "ExecutedPostgresSqlReport",

@@ -64,7 +64,7 @@ impl ScopeVisitor<'_> {
         else {
             return;
         };
-        if domain.field.is_none() && source.span.start >= domain.after {
+        if domain.field.is_none() && (domain.after..domain.until).contains(&source.span.start) {
             self.bind_pattern_fields(pattern, &domain);
         }
     }

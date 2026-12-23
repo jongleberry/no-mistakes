@@ -16,6 +16,7 @@ mod fx;
 #[cfg(test)]
 pub(crate) mod test_support;
 
+pub mod access;
 pub mod annotation;
 pub mod bound_expr;
 pub mod catalog_hooks;
@@ -48,6 +49,7 @@ pub mod statement_start;
 pub mod statements;
 pub mod types;
 
+pub use access::{classify_sql_access, direct_write_kind, SqlAccess};
 pub use annotation::{leading_query_annotation, sql_requires_query_annotation};
 pub use bound_expr::canonical_bound_expr;
 pub use catalog_hooks::{

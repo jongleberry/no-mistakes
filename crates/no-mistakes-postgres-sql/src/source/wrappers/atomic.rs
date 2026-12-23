@@ -86,14 +86,14 @@ pub(super) fn collect(
                     wrapper
                         .diagnostics
                         .push(diagnostic(&error.to_string(), None));
-                    atomic_child::recover(parser, end, context.markers);
+                    atomic_child::recover(parser, child_start, end, context.markers);
                 }
                 Ok(_) => {
                     wrapper.diagnostics.push(diagnostic(
                         "Function child crossed END or has no statement delimiter",
                         None,
                     ));
-                    atomic_child::recover(parser, end, context.markers);
+                    atomic_child::recover(parser, child_start, end, context.markers);
                 }
             }
         }

@@ -4,7 +4,7 @@ use serde::Serialize;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
-/// Collection gaps in the requested reverse scan, not a soundness guarantee.
+/// Collection gaps in the requested files or scan, not a soundness guarantee.
 #[derive(Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct QueryDiagnostics {
@@ -34,6 +34,22 @@ impl QueryDiagnostics {
             .collect();
         incomplete_files.sort_by(|a, b| a.file.cmp(&b.file));
         incomplete_files.dedup_by(|a, b| a.file == b.file);
+        Self {
+            partial: !incomplete_files.is_empty(),
+            incomplete_files,
+        }
+    }
+
+    /// Gaps from `(file, reason, message)` entries already in file order.
+    pub(crate) fn from_entries(entries: Vec<(String, &'static str, String)>) -> Self {
+        let incomplete_files: Vec<_> = entries
+            .into_iter()
+            .map(|(file, reason, message)| QueryIncompleteFile {
+                file,
+                reason,
+                message,
+            })
+            .collect();
         Self {
             partial: !incomplete_files.is_empty(),
             incomplete_files,

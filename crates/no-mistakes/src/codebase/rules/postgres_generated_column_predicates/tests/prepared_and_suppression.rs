@@ -55,7 +55,8 @@ fn verdict_recording_errors_when_embedded_path_has_no_statement_facts() {
     ));
     facts.ts.insert(listed.clone(), std::sync::Arc::new(file));
     facts.postgres_mut().embedded.insert(
-        (listed.clone(), opts.embedded.clone()),
+        &listed,
+        &opts.embedded,
         Ok(std::sync::Arc::new(Vec::new())),
     );
     let sources = super::super::source_store_for_files(std::slice::from_ref(&listed));

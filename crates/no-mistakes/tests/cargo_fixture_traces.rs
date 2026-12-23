@@ -62,7 +62,7 @@ fn confirmed_helper_path_accounts_for_fixture_despite_possible_short_read() {
     assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
     assert_eq!(selected_files(&plan), ["caller/tests/possible.rs"]);
     let reason = plan["fallback_reason"].as_str().unwrap();
-    assert!(reason.contains("unjudgeable Cargo syntax"), "{plan:#}");
+    assert!(reason.contains("has an unresolved fixture read at line"), "{plan:#}");
     assert!(!reason.contains("matched no static Cargo test reference"), "{plan:#}");
 }
 
@@ -78,7 +78,7 @@ fn rustmod_only_exact_reader_does_not_suppress_owner_fallback() {
         ["caller/tests/possible.rs", "src/lib.rs"]
     );
     let reason = plan["fallback_reason"].as_str().unwrap();
-    assert!(reason.contains("unjudgeable Cargo syntax"), "{plan:#}");
+    assert!(reason.contains("has an unresolved fixture read at line"), "{plan:#}");
     assert!(
         reason.contains("fixture `fixtures/data.txt` matched no static Cargo test reference"),
         "{plan:#}"
@@ -101,7 +101,7 @@ fn targetless_exact_reader_does_not_suppress_owner_fallback() {
         ]
     );
     let reason = plan["fallback_reason"].as_str().unwrap();
-    assert!(reason.contains("unjudgeable Cargo syntax"), "{plan:#}");
+    assert!(reason.contains("has an unresolved fixture read at line"), "{plan:#}");
     assert!(
         reason.contains(
             "fixture `fixtures/possible-only.txt` matched no static Cargo test reference"
@@ -122,7 +122,7 @@ fn uncertain_computed_read_keeps_reader_and_owner_fallbacks() {
         ["caller/tests/possible.rs", "tests/unrelated.rs"]
     );
     let reason = plan["fallback_reason"].as_str().unwrap();
-    assert!(reason.contains("unjudgeable Cargo syntax"), "{plan:#}");
+    assert!(reason.contains("has an unresolved fixture read at line"), "{plan:#}");
     assert!(
         reason.contains(
             "fixture `fixtures/possible-only.txt` matched no static Cargo test reference"

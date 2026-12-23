@@ -45,9 +45,9 @@ export function formatFindings(rows) {
 }
 
 // `valid` files must be clean in both linters. `invalid` output is snapshotted,
-// and both linters must report the same lines.
-export function describeOptInForms(rule, suite) {
-  describe(`${rule} opt-in forms`, () => {
+// and both linters must report the same lines. A rule with a second suite names it.
+export function describeOptInForms(rule, suite, name = rule) {
+  describe(`${name} opt-in forms`, () => {
     it("reports the same invalid forms in ESLint and Oxlint", { timeout: 60_000 }, async () => {
       const rows = bothFindings(rule, suite.invalid);
       for (const { config, file, eslint, oxlint } of rows) {
@@ -55,7 +55,7 @@ export function describeOptInForms(rule, suite) {
         assert.ok(eslint.length > 0, `${config} ${file}`);
         assert.deepEqual(lines(oxlint), lines(eslint), `${config} ${file}`);
       }
-      await expect(formatFindings(rows)).toMatchFileSnapshot(`./snapshots/${rule}-opt-in.snap`);
+      await expect(formatFindings(rows)).toMatchFileSnapshot(`./snapshots/${name}-opt-in.snap`);
     });
 
     it("stays quiet on the valid forms", { timeout: 60_000 }, () => {

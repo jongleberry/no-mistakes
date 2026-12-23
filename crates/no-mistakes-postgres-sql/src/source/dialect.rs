@@ -49,6 +49,19 @@ macro_rules! postgres_common {
             PostgreSqlDialect {}.is_table_alias(kw, parser)
         }
 
+        // PostgreSQL does not reserve `partition`, so it can alias a table.
+        // Before `(`, `BY` or `OF` it stays the start of a clause.
+        fn is_table_factor_alias(&self, explicit: bool, kw: &Keyword, parser: &mut Parser) -> bool {
+            if *kw == Keyword::PARTITION
+                && parser.peek_token_ref().token != Token::LParen
+                && !parser.peek_keyword(Keyword::BY)
+                && !parser.peek_keyword(Keyword::OF)
+            {
+                return true;
+            }
+            explicit || self.is_table_alias(kw, parser)
+        }
+
         fn is_custom_operator_part(&self, ch: char) -> bool {
             PostgreSqlDialect {}.is_custom_operator_part(ch)
         }
@@ -84,6 +97,7 @@ macro_rules! postgres_common {
             supports_create_table_like_parenthesized,
             supports_cte_materialization,
             supports_drop_group,
+            supports_empty_projections,
             supports_exclude_constraint,
             supports_explain_with_utility_options,
             supports_factorial_operator,
@@ -147,3 +161,6 @@ pub(crate) use generated::dialect_for;
 
 mod procedural;
 pub(crate) use procedural::ProceduralDialect;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2, nm_shard_postgres_source)))]
+mod tests;

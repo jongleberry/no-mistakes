@@ -6,7 +6,8 @@
 
 Flag columns that store relationships outside a foreign key. A complete schema
 catalog reports an unknown column type, a `uuid[]` column, a UUID or encoded-id
-column with no foreign key, an optional unbacked sole UUID primary key, a
+column with no foreign key, an optional unbacked sole UUID primary key or
+composite primary key member, a
 `json` or `jsonb` column that has not been reviewed, and an exception or name
 pattern that no longer matches a column the rule would cover.
 
@@ -19,12 +20,45 @@ for input selection and skip behavior. When a migration column's type cannot be
 resolved, the rule warns and defers that column's storage and alias checks. A
 proven primary key cannot use an `aliases` or `opaqueIds` exception, so those
 entries can still be stale. An `opaqueJson` exception waits for the column
-type, and a `sharedPrimaryKeys` exception waits for unresolved sole primary
-keys.
+type, and a `sharedPrimaryKeys` or `compositePrimaryKeys` exception waits for
+unresolved primary keys.
+
+## Composite primary keys
+
+By default every member of a composite primary key is exempt, like any primary
+key. A child or link table usually holds its references there, so the exemption
+can hide a column that nothing backs. `checkCompositePrimaryKeys` reports a
+`uuid` or encoded-id member that is in no foreign key and has no generator.
+
+A member in any foreign key stays quiet, including a multi-column or not
+validated one. A member with an `identity`, `uuidv7()`, or `gen_random_uuid()`
+default is the row's own id, such as `id` in the `(id, created_at)` key of a
+partitioned table. A unique constraint does not say what a member refers to, so
+it changes nothing. A table whose constraints are unknown, for example because
+of an exclusion constraint in migration SQL, stays unresolved.
+
+```sql
+CREATE TABLE posts (id uuid PRIMARY KEY DEFAULT uuidv7());
+
+-- Reported: actor_id refers to a row that nothing checks.
+CREATE TABLE post_likes (
+  post_id uuid REFERENCES posts (id),
+  actor_id uuid,
+  PRIMARY KEY (post_id, actor_id)
+);
+
+-- Quiet: id is this table's own generated id.
+CREATE TABLE events (
+  id uuid DEFAULT uuidv7(),
+  created_at timestamptz,
+  PRIMARY KEY (id, created_at)
+) PARTITION BY RANGE (created_at);
+```
 
 ## Valid example
 
-A primary key (unless `checkSharedPrimaryKeys` is enabled), a foreign key
+A primary key (unless `checkSharedPrimaryKeys` or `checkCompositePrimaryKeys`
+is enabled), a foreign key
 (including one that is not validated, or a composite key), and an identity
 column (`a`, `d`, `always`, or `by default`) are exempt from identifier
 findings and need no exception. A `uuid[]` column that is a primary key still
@@ -76,6 +110,9 @@ policy finding, in this order:
      `uuid` primary key with no foreign key and no generator (`identity`,
      `uuidv7()`, `gen_random_uuid()`):
      `column is a sole uuid primary key with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator, or list it under sharedPrimaryKeys with a reason`.
+   - When `checkCompositePrimaryKeys` is enabled and the column is a member of a
+     composite primary key with no foreign key and no generator:
+     `column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason`.
    - Otherwise, when the column is not the table's primary key, not part of any
      foreign key, and not an identity column:
      `column is a <type> identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason`.
@@ -114,7 +151,8 @@ An unparsed or unrecognized expression falls back to:
 `alias entry <object> is not a generated foreign-key or self-root alias`.
 
 `opaqueIds` suppresses only an identifier finding, `opaqueJson` suppresses only
-a JSON finding, and `sharedPrimaryKeys` suppresses only a shared primary-key
+a JSON finding, `sharedPrimaryKeys` suppresses only a shared primary-key
+finding, and `compositePrimaryKeys` suppresses only a composite primary-key
 finding. Each exception list accepts exact `column:<table>.<column>` entries or
 regular expression `pattern` entries matched against `<table>.<column>`. An
 exception or `encodedIdNamePatterns` entry that matches nothing is reported as

@@ -1,0 +1,38 @@
+use super::{Binding, Decl, GlobUse};
+use std::path::PathBuf;
+
+pub(in super::super) struct Block {
+    pub(in super::super) parent: Option<usize>,
+    pub(in super::super) bindings: Vec<Binding>,
+    pub(in super::super) type_names: Vec<(Vec<String>, String)>,
+    pub(in super::super) decls: Vec<Decl>,
+    pub(in super::super) globs: Vec<GlobUse>,
+}
+
+#[derive(Clone)]
+pub(in super::super) struct ScopedPath {
+    pub(in super::super) block: Option<usize>,
+    pub(in super::super) scope: Vec<String>,
+    pub(in super::super) segments: Vec<String>,
+    pub(in super::super) absolute: bool,
+    pub(in super::super) import: Option<bool>,
+    /// The path of a macro call. Its last name can only be a macro.
+    pub(in super::super) macro_call: bool,
+}
+
+#[derive(Clone)]
+pub(in super::super) struct Module {
+    pub(in super::super) scope: Vec<String>,
+    pub(in super::super) name: String,
+    pub(in super::super) directory: PathBuf,
+    pub(in super::super) source_relative: bool,
+    pub(in super::super) path: Option<PathBuf>,
+    pub(in super::super) test_only: bool,
+}
+
+pub(in super::super) struct Inline {
+    pub(in super::super) parent: Vec<String>,
+    pub(in super::super) name: String,
+    pub(in super::super) line: usize,
+    pub(in super::super) paths: Vec<ScopedPath>,
+}

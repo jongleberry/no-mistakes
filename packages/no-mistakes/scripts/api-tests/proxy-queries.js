@@ -70,6 +70,10 @@ async function assertProxyQueries(api, collectionGap) {
     ).options.mode,
     "signature-impact",
   );
+  assert.deepEqual(await api.stringLiterals({ files: ["a.ts"], pattern: "nav\\..+" }), {
+    command: "stringLiterals",
+    options: { files: ["a.ts"], pattern: "nav\\..+" },
+  });
   assert.deepEqual(await api.importUsages({ filters: ["src/**"] }), {
     command: "importUsages",
     options: { filters: ["src/**"] },

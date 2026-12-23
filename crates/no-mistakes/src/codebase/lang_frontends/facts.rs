@@ -8,6 +8,8 @@ pub(crate) struct LangFileFacts {
     pub module: Option<String>,
     pub imports: Vec<String>,
     pub resolved_imports: Vec<PathBuf>,
+    /// Files that only following a used name to its declaration finds.
+    pub named_imports: Vec<PathBuf>,
     pub path_modules: Vec<String>,
     pub declarations: Vec<String>,
     pub declaration_lines: Vec<u32>,
@@ -64,12 +66,8 @@ impl LangFactMap {
                 .insert(file.path.clone());
         }
         if let Some(module) = &file.module {
-            if !file
-                .path
-                .file_name()
-                .and_then(|name| name.to_str())
-                .is_some_and(|name| name.ends_with("_test.go"))
-            {
+            let name = file.path.file_name().and_then(|name| name.to_str());
+            if !name.is_some_and(|name| name.ends_with("_test.go")) {
                 self.files_by_module
                     .entry(module.clone())
                     .or_default()

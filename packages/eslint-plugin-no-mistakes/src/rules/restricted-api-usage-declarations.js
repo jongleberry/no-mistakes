@@ -1,7 +1,6 @@
 "use strict";
 
 const { matches } = require("./restricted-api-usage-namespace-helpers");
-const { targetMatchesSource } = require("./restricted-api-usage-sources");
 
 // The module a static import or `export ... from` declaration names.
 function declarationSource(node) {
@@ -23,9 +22,7 @@ function declarationBan(targets, node, includeTypeImports) {
   const source = declarationSource(node);
   if (typeof source !== "string") return null;
   if (!includeTypeImports && typeOnlyDeclaration(node)) return null;
-  const target = targets.find(
-    (item) => item.allImportDeclarations && targetMatchesSource(item, source),
-  );
+  const target = targets.find((item) => item.allImportDeclarations && item.matchesSource(source));
   return target ? { target, source } : null;
 }
 
@@ -40,7 +37,7 @@ function reexportVisitor({ targets, report, includeTypeImports }) {
     const binding = { source: node.source.value };
     for (const target of targets) {
       if (node.type === "ExportAllDeclaration") {
-        if (target.source !== undefined && targetMatchesSource(target, binding.source)) {
+        if (target.matchesSource?.(binding.source)) {
           report(node, target, binding.source);
         }
         continue;

@@ -1,8 +1,8 @@
-use super::{Binding, Parsed, ScopedPath};
+use super::{Binding, Parsed, ScopedPath, Visible};
 use syn::ext::IdentExt;
 
 impl Parsed {
-    pub(super) fn add_binding(&mut self, name: String, path: &ScopedPath) {
+    pub(super) fn add_binding(&mut self, name: String, path: &ScopedPath, visible: Visible) {
         let bindings = match self.block {
             Some(index) => &mut self.blocks[index].bindings,
             None => &mut self.bindings,
@@ -10,12 +10,30 @@ impl Parsed {
         bindings.push(Binding {
             name,
             path: path.clone(),
+            visible,
         });
     }
 
     pub(super) fn record_path(&mut self, path: &syn::Path, qualified: Option<&syn::QSelf>) {
+        self.record_use_of(path, qualified, false);
+    }
+
+    pub(super) fn record_macro_call(&mut self, path: &syn::Path) {
+        self.record_use_of(path, None, true);
+    }
+
+    fn record_use_of(
+        &mut self,
+        path: &syn::Path,
+        qualified: Option<&syn::QSelf>,
+        macro_call: bool,
+    ) {
         let module_segments = qualified.map_or(path.segments.len(), |qualifier| qualifier.position);
         if module_segments < 2 {
+            // `<T as Trait>::name` names the trait, and `<T>::name` no path.
+            if module_segments == 1 && path.leading_colon.is_none() {
+                self.record_single(&path.segments[0].ident, macro_call);
+            }
             return;
         }
         if !self.generic_types.is_empty()
@@ -34,6 +52,7 @@ impl Parsed {
             scope: self.scope.clone(),
             absolute: path.leading_colon.is_some(),
             import: Some(false),
+            macro_call,
             segments: path
                 .segments
                 .iter()

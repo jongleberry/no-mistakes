@@ -120,6 +120,12 @@ modules, merging module filters per target command and failing closed to
 unfiltered crate or workspace runs whenever static soundness breaks (macros,
 build scripts, manifests, unparseable files, or unmatched fixtures).
 
+An unchanged file that Cargo cannot judge statically still widens a plan, because
+a file read is not limited by Cargo dependencies. The plan names that file, the
+condition and, where one place is at fault, the line, so the cause of a wide
+selection can be found. A file that several packages compile counts for each of
+them.
+
 Cargo’s default test harness matches substrings. A filter for `first::`
 can also run `other::the_first::case`. When module names overlap in one
 target and the selected file has a complete list of ordinary tests, the

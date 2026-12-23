@@ -186,6 +186,10 @@ fn bad_configs_fail_during_option_parsing_or_compilation() {
             "requires checkSharedPrimaryKeys: true",
         ),
         (
+            "conflict-composite-pk",
+            "requires checkCompositePrimaryKeys: true",
+        ),
+        (
             "conflict-both-object-pattern",
             "cannot set both object and pattern",
         ),
@@ -287,4 +291,33 @@ fn shared_pks_name_patterns_pattern_exceptions_and_check_json_off() {
     let no_json = sql_messages("fail", "check-json-off");
     assert_eq!(no_json.len(), 5, "{no_json:#?}");
     assert!(no_json.iter().all(|m| !m.contains("opaqueJson")));
+}
+
+#[test]
+fn composite_primary_keys_report_only_unbacked_identifier_members() {
+    let off = sql_messages(
+        "composite-primary-keys",
+        "composite-primary-keys-default-off",
+    );
+    assert_eq!(off.len(), 2, "{off:#?}");
+    let on = sql_messages("composite-primary-keys", "composite-primary-keys");
+    let text = on.join("\n");
+    for expected in [
+        "column:composite_pk.left_id: column is a composite primary key member",
+        "column:composite_pk.right_id: column is a composite primary key member",
+        "column:post_likes.actor_id:",
+        "column:audit_entries.id:",
+        "column:unique_covered.account_id:",
+        "compositePrimaryKeys entry: column:post_tags.post_id",
+    ] {
+        assert!(text.contains(expected), "{expected}: {on:#?}");
+    }
+    for quiet in [
+        "column:events.id: column",
+        "column:document_pins.",
+        "column:random_members.",
+        "column:external_pairs.source_id",
+    ] {
+        assert!(!text.contains(quiet), "{quiet}: {on:#?}");
+    }
 }

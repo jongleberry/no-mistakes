@@ -54,6 +54,24 @@ policies:
     requiredKeys: [publishConfig.access]
 ```
 
+### Assertion errors
+
+Every assertion needs a `kind`, and every kind except
+`ancestor-override-subset` needs `key` or `keyPath`. `ancestor-override-subset`
+compares whole override blocks, so it takes no selector. An assertion that
+breaks either rule stops the run with exit code 2 before any file is checked.
+The error names the config file, the entry, such as
+`options.policies[0].valueAssertions[1]`, and the problem.
+
+| Error | Meaning | Fix |
+| --- | --- | --- |
+| ``unknown variant `boolish`, expected one of …`` | `kind` is misspelled | Use one of the listed values |
+| ``requires `kind`, one of …`` | the assertion has no `kind` | Add one, or remove the assertion |
+| ``requires `key` or a non-empty `keyPath` `` | the assertion selects no value | Add the selector, or remove the assertion |
+
+`fromKey` and `fromKeyPath` name the value in the `equals-file` comparison file.
+They do not replace `key` or `keyPath`.
+
 ### Keys that contain a dot
 
 A dotted string splits on `.`, so `a.b` always means key `b` inside key `a`.
@@ -75,9 +93,6 @@ Setting both `key` and `keyPath` or both `fromKey` and `fromKeyPath`, setting
 omitting `value` from a `requiredValuePaths` entry is a configuration error.
 `value: null` asks for a null value. Findings print a literal path as
 `["exports", "./a"]`.
-
-An assertion with neither `key` nor `keyPath` checks nothing, except that
-`equals-file` reports the missing key. So does an assertion with no `kind`.
 
 In `requiredKeys`, `forbiddenKeys`, `requiredValues`, and `bannedKeys`, a name
 with an empty segment (`./a`, `.`, `a..b`) is read as a dotted path first and,

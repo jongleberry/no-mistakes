@@ -50,6 +50,7 @@ pub(super) fn is_command_report(report_type: &str) -> bool {
             | "deadExports"
             | "callSites"
             | "resolveCheck"
+            | "stringLiterals"
             | "fetches"
             | "dataPw"
             | "registryExtension"

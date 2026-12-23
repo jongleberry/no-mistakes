@@ -1,0 +1,13 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      checkCompositePrimaryKeys: true
+      compositePrimaryKeys:
+        - object: column:bookings.guest_id
+          reason: not stale while the constraints are unknown
+        - object: column:shifts.ward_id
+          reason: not stale while the constraints are unknown

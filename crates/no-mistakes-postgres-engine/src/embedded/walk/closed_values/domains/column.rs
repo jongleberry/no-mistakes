@@ -166,7 +166,7 @@ impl ScopeVisitor<'_> {
             .frames
             .get(scope)?
             .get(name)
-            .filter(|base| position >= base.after)
+            .filter(|base| position >= base.after && position < base.until)
     }
 
     /// Guards, find predicates and reads must agree on the decision in force
@@ -177,7 +177,9 @@ impl ScopeVisitor<'_> {
             .get(&scope)
             .and_then(|frame| frame.get(name))
             .filter(|entry| {
-                entry.function_depth == self.function_scopes.len() && position >= entry.domain.after
+                entry.function_depth == self.function_scopes.len()
+                    && position >= entry.domain.after
+                    && position < entry.domain.until
             })
             .map(|entry| &entry.domain)
             .or_else(|| self.declared_domain(scope, name, position))

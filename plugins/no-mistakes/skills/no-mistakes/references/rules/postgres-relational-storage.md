@@ -6,7 +6,8 @@
 
 Use `postgres-relational-storage` with live evidence or a catalog path to flag
 unknown column types, `uuid[]` columns, UUID or encoded-id columns without a
-foreign key, optional unbacked sole UUID primary keys, and `json` / `jsonb`
+foreign key, optional unbacked sole UUID primary keys and composite primary key
+members, and `json` / `jsonb`
 columns that have not been reviewed. Exceptions accept an exact
 `column:<table>.<column>` object or a `pattern` regex matched against
 `<table>.<column>`, with a reason.
@@ -15,7 +16,8 @@ columns that have not been reviewed. Exceptions accept an exact
 
 Flag columns that store relationships outside a foreign key. A complete schema
 catalog reports an unknown column type, a `uuid[]` column, a UUID or encoded-id
-column with no foreign key, an optional unbacked sole UUID primary key, a
+column with no foreign key, an optional unbacked sole UUID primary key or
+composite primary key member, a
 `json` or `jsonb` column that has not been reviewed, and an exception or name
 pattern that no longer matches a column the rule covers.
 
@@ -33,7 +35,7 @@ Add this scope for the migration-backed check.
 ```yaml
 postgresCatalog:
   schema: public
-  sqlInclude: ['db/migrations/**/*.sql']
+  sqlInclude: ["db/migrations/**/*.sql"]
 ```
 
 The examples below use a saved catalog as their schema input. When using a
@@ -43,8 +45,8 @@ column type, include its declaration in `postgresCatalog.sqlInclude` or supply a
 compatible catalog. Type-dependent policy and alias checks wait for that
 evidence. A proven primary key cannot use an `aliases` or `opaqueIds`
 exception, so those entries can still be stale. An `opaqueJson` exception waits
-for the column type, and a `sharedPrimaryKeys` exception waits for unresolved
-sole primary keys.
+for the column type, and a `sharedPrimaryKeys` or `compositePrimaryKeys`
+exception waits for unresolved primary keys.
 
 ```yaml
 rules:
@@ -77,6 +79,8 @@ rules:
       checkJson: true
       checkSharedPrimaryKeys: false
       sharedPrimaryKeys: []
+      checkCompositePrimaryKeys: false
+      compositePrimaryKeys: []
 ```
 
 - `schemaCatalogPath` optionally supplies unknown facts from a complete catalog.
@@ -97,8 +101,8 @@ rules:
   `character varying`, `char`, `character`, `bpchar`). Non-text columns and
   text arrays are ignored. A pattern that matches no scalar text column in any
   logical table is reported as stale.
-- `aliases`, `opaqueIds`, `opaqueJson`, and `sharedPrimaryKeys` (optional,
-  default `[]`): each entry sets exactly one of `object`
+- `aliases`, `opaqueIds`, `opaqueJson`, `sharedPrimaryKeys`, and
+  `compositePrimaryKeys` (optional, default `[]`): each entry sets exactly one of `object`
   (`column:<table>.<column>`) or `pattern` (a regular expression matched against
   `<table>.<column>`), plus a nonempty `reason`. Setting both `object` and
   `pattern`, setting neither, duplicate objects or patterns, or invalid regexes
@@ -110,6 +114,14 @@ rules:
   sole scalar `uuid` primary keys that have no foreign key and no generator
   (`identity`, `uuidv7()`, `gen_random_uuid()`). Setting `sharedPrimaryKeys`
   while `checkSharedPrimaryKeys` is `false` fails at startup.
+- `checkCompositePrimaryKeys` (optional, default `false`): set to `true` to
+  report members of a composite primary key that are identifiers (scalar `uuid`,
+  an `encodedIdTypes` type, or text matching `encodedIdNamePatterns`), are in no
+  foreign key, and have no generator (`identity`, `uuidv7()`,
+  `gen_random_uuid()`). Other defaults, such as `uuid_generate_v4()`, a cast, or
+  `nextval(...)`, and stored generated columns do not count. Setting
+  `compositePrimaryKeys` while `checkCompositePrimaryKeys` is `false` fails at
+  startup.
 - Application-level `message` replaces the policy text only. Stale and
   mismatched-alias text stay fixed. The default severity is `error`. Set
   `severity: advisory` to adopt without failing `check`.
@@ -128,7 +140,8 @@ matches the catalog name exactly.
 
 ## Valid example
 
-A primary key (unless `checkSharedPrimaryKeys` is enabled), a foreign key
+A primary key (unless `checkSharedPrimaryKeys` or `checkCompositePrimaryKeys`
+is enabled), a foreign key
 (including one that is not validated, or a composite key), and an identity
 column (`a`, `d`, `always`, or `by default`) are exempt from identifier
 findings and need no exception. A `uuid[]` column that is a primary key still
@@ -208,6 +221,9 @@ policy finding, in this order:
      `uuid` primary key with no foreign key and no generator (`identity`,
      `uuidv7()`, `gen_random_uuid()`):
      `column is a sole uuid primary key with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator, or list it under sharedPrimaryKeys with a reason`.
+   - When `checkCompositePrimaryKeys` is `true` and the column is a composite
+     primary key member with no foreign key and no generator:
+     `column is a composite primary key member with no foreign key and no generator (identity, uuidv7(), gen_random_uuid()); add a foreign key, add a generator if it is the row's own id, or list it under compositePrimaryKeys with a reason`.
    - Otherwise, when it is not the table's primary key, not part of any foreign
      key, and not an identity column:
      `column is a <type> identifier with no foreign key; add a foreign key, or list it under opaqueIds or aliases with a reason`.
@@ -242,12 +258,13 @@ An unrecognized expression falls back to
 `alias entry <object> is not a generated foreign-key or self-root alias`.
 
 `opaqueIds` suppresses only an identifier finding, `opaqueJson` suppresses only
-a JSON finding, and `sharedPrimaryKeys` suppresses only a shared primary-key
+a JSON finding, `sharedPrimaryKeys` suppresses only a shared primary-key
+finding, and `compositePrimaryKeys` suppresses only a composite primary-key
 finding. A column that is exempt is not reported, so an exception on it is
 stale. An exception or `encodedIdNamePatterns` entry that matches nothing is
 stale:
 
-`{catalog}: stale postgres-relational-storage <opaqueIds|opaqueJson|aliases|sharedPrimaryKeys|encodedIdNamePatterns> entry: <object-or-pattern>`
+`{catalog}: stale postgres-relational-storage <opaqueIds|opaqueJson|aliases|sharedPrimaryKeys|compositePrimaryKeys|encodedIdNamePatterns> entry: <object-or-pattern>`
 
 The stale finding is on line 1 and its `target` is the object or pattern. A
 custom `message` does not replace it.
@@ -306,6 +323,9 @@ with a reason, or set `checkJson: false` if your policy allows JSON documents
 without per-column review. For a sole UUID primary key flagged by
 `checkSharedPrimaryKeys`, add a foreign key, add a generator (`uuidv7()` or
 `gen_random_uuid()`), or list it in `sharedPrimaryKeys` with a reason. For a
+composite primary-key member flagged by `checkCompositePrimaryKeys`, add a
+foreign key, add a generator if it is the row's own id, or list it in
+`compositePrimaryKeys` with a reason. For a
 generated copy of a key, a `COALESCE` alias with foreign keys and a validated
 exactly-one `CHECK`, a `CASE` self-root alias with a validated self-reference
 foreign key and sole primary key, or a `CHECK` with a direct `=` to the primary
@@ -328,11 +348,12 @@ line or immediately before it. Use `-- no-mistakes-disable-line postgres-relatio
 `-- no-mistakes-disable-next-line postgres-relational-storage`. A file-level directive
 suppresses findings anchored to that migration.
 
-`opaqueIds`, `opaqueJson`, `aliases`, and `sharedPrimaryKeys` default to empty
-lists. Each entry sets either an exact `column:<table>.<column>` `object` or a
+`opaqueIds`, `opaqueJson`, `aliases`, `sharedPrimaryKeys`, and
+`compositePrimaryKeys` default to empty lists. Each entry sets either an exact `column:<table>.<column>` `object` or a
 `pattern` regex matched against `<table>.<column>`, plus a nonempty `reason`.
 Conflicting options (`checkJson: false` with `opaqueJson`, `sharedPrimaryKeys`
-without `checkSharedPrimaryKeys: true`, or an entry with both `object` and
+without `checkSharedPrimaryKeys: true`, `compositePrimaryKeys` without
+`checkCompositePrimaryKeys: true`, or an entry with both `object` and
 `pattern`), duplicate entries, invalid regexes, empty reasons, and non-scalar
 type names are configuration errors. Unused entries are reported as stale so
 exceptions stay current.

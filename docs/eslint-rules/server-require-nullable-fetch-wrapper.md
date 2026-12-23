@@ -5,6 +5,17 @@
 Nullable entity getters need one configured wrapper so a missing entity maps to
 the same `null` or response behavior in every server handler.
 
+## Fetched path
+
+A file name cannot tell a list getter from a single-entity getter, because one
+file often holds both. `getterPathPatterns` judges the path each call fetches:
+with `**/things/{}`, `serverApi.get(`/api/v1/things/${id}`)` is reported and
+`serverApi.get("/api/v1/things")` is not. A path the file does not spell at all,
+including one made only of expressions and slashes such as `` `${base}/${id}` ``,
+is reported as unanalyzable instead of passing. A partly spelled path is judged
+as written: `` `/api/v1/${resource}/${id}` `` reads as `/api/v1/{}/{}`, so
+`**/things/{}` does not match it and the call passes.
+
 ## Disallowed
 
 ```ts

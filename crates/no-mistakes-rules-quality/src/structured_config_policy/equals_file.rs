@@ -19,11 +19,8 @@ pub(super) fn check_equals_file(
 ) -> Vec<RuleFinding> {
     let (Some(selector), Some(from)) = (assertion.selector(), assertion.comparison_selector())
     else {
-        return vec![finding(
-            rel,
-            assertion,
-            format!("{rel}: equals-file assertion is missing `key`"),
-        )];
+        // Options validation requires `key` or `keyPath`.
+        return Vec::new();
     };
     let (label, from_label) = (selector.label(), from.label());
     if assertion.file.is_empty() {

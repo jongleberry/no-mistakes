@@ -29,8 +29,8 @@ fn make_call(
     args: Vec<ValueExpression>,
     bound: bool,
     spread_at: Option<usize>,
-) -> ValueCall {
-    ValueCall {
+) -> std::sync::Arc<ValueCall> {
+    std::sync::Arc::new(ValueCall {
         offset,
         end,
         source_callee: "fn".to_owned(),
@@ -42,7 +42,7 @@ fn make_call(
         spread_at,
         once: false,
         repeated: false,
-    }
+    })
 }
 
 #[test]

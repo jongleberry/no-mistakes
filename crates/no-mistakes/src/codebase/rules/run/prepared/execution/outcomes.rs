@@ -28,6 +28,7 @@ pub(super) const GRAPH_CONSUMERS: &[&str] = &[
     "queue-rate-limit-error-delay",
     queue_no_enqueue_in_transaction::RULE_ID,
     crate::codebase::rules::postgres_held_client::RULE_ID,
+    crate::codebase::rules::postgres_explain_write_rollback::RULE_ID,
     "postgres-no-mutable-sql-registry",
     "postgres-no-unbounded-sql-identifier",
     postgres_sql_fragment_escape::RULE_ID,
@@ -41,6 +42,8 @@ fn configured_graph_consumers(
             postgres_sql_fragment_escape::demands_analysis(config)
         } else if *consumer == crate::codebase::rules::test_no_live_repository_scan::RULE_ID {
             crate::codebase::rules::test_no_live_repository_scan::has_typescript_application(config)
+        } else if *consumer == crate::codebase::rules::postgres_explain_write_rollback::RULE_ID {
+            crate::codebase::rules::postgres_explain_write_rollback::graph_plan(config).is_some()
         } else {
             config.rule_configured(consumer)
         }

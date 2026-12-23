@@ -1,4 +1,4 @@
-use super::{AssertionKind, Policy, ValueAssertion, RULE_ID};
+use super::{AssertionKind, Policy, ValueAssertion, ASSERTION_KINDS, RULE_ID};
 use anyhow::Result;
 use no_mistakes_rule_kernel::validate_options::{invalid, option, ConfigPath};
 
@@ -18,11 +18,14 @@ pub(super) fn policies(policies: &[Policy]) -> Result<()> {
     Ok(())
 }
 
-/// Rejects only what the literal forms added. An assertion with no selector or
-/// no `kind` is accepted, as it was before them.
+/// An unknown `kind` is already rejected while the options are read.
 fn validate_assertion(assertion: &ValueAssertion, path: impl Fn() -> ConfigPath) -> Result<()> {
+    let Some(kind) = assertion.kind else {
+        let detail = format!("requires `kind`, one of {ASSERTION_KINDS}");
+        return Err(invalid(RULE_ID, path().key("kind"), detail));
+    };
     if let Some(key_path) = &assertion.key_path {
-        if assertion.kind == Some(AssertionKind::AncestorOverrideSubset) {
+        if kind == AssertionKind::AncestorOverrideSubset {
             let detail = "`ancestor-override-subset` does not take `keyPath`";
             return Err(invalid(RULE_ID, path(), detail));
         }
@@ -31,6 +34,10 @@ fn validate_assertion(assertion: &ValueAssertion, path: impl Fn() -> ConfigPath)
             return Err(invalid(RULE_ID, path(), detail));
         }
         non_empty(key_path, path().key("keyPath"))?;
+    }
+    if kind != AssertionKind::AncestorOverrideSubset {
+        let key_path = assertion.key_path.as_deref().unwrap_or_default();
+        one_of_key(&assertion.key, key_path, path())?;
     }
     if let Some(from_key_path) = &assertion.from_key_path {
         if !assertion.from_key.is_empty() {

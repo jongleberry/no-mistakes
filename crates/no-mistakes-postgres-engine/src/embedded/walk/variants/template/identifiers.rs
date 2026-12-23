@@ -9,7 +9,7 @@ use oxc_ast::ast::TemplateLiteral;
 mod branch;
 mod choice;
 mod holes;
-mod join;
+pub(in crate::embedded::walk) mod join;
 mod render;
 mod resolve;
 use branch::{parse_branch, Branch};
@@ -80,19 +80,6 @@ impl Input {
 impl DomainColumn {
     fn is_deferred(&self) -> bool {
         self.list.is_some() || self.deferred_values.is_some()
-    }
-
-    fn collect_requests(&self, uses: &mut Vec<(String, ImportKind)>) {
-        if let Some(list) = &self.list {
-            uses.push((list.name.clone(), list.kind));
-        }
-        if let Some(deferred) = &self.deferred_values {
-            for part in deferred.iter().flatten() {
-                if let StrPart::Import(name) = part {
-                    uses.push((name.clone(), ImportKind::Const));
-                }
-            }
-        }
     }
 }
 

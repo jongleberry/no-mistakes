@@ -1,0 +1,15 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+rules:
+  - rule: postgres-relational-storage
+    scope: repository
+    options:
+      encodedIdTypes:
+        - type: user_id
+          reason: prefixed user identifiers
+        - type: bigint
+          reason: exercises integer members
+      encodedIdNamePatterns:
+        - pattern: ^(work|entity|relation|target)_key$
+          reason: text columns that store encoded ids

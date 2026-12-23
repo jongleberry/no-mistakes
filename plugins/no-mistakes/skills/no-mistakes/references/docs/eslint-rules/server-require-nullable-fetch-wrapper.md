@@ -5,6 +5,14 @@
 Nullable entity getters need one configured wrapper so a missing entity maps to
 the same `null` or response behavior in every server handler.
 
+## Fetched path
+
+A file name cannot tell a list getter from a single-entity getter, because one
+file often holds both. `getterPathPatterns` judges the path each call fetches:
+with `**/things/{}`, `serverApi.get(`/api/v1/things/${id}`)` is reported and
+`serverApi.get("/api/v1/things")` is not. A path the file does not spell is
+reported as unanalyzable instead of passing.
+
 ## Disallowed
 
 ```ts
@@ -61,6 +69,8 @@ The schema accepts an options object.
 - `nullableReturnTypeNames` adds nullable return-type hints.
 - `inferNullableFromTopLevelEntityPath` and `topLevelEntityPathPatterns`
   enable path-based nullable inference.
+- `getterPathPatterns` narrows which getter calls need the wrapper, by their
+  first argument. See [Getter paths](#getter-paths).
 
 Optional lists default to empty and inference defaults to `false`.
 
@@ -72,6 +82,60 @@ quiet. An unresolved call between a getter and its wrapper does not hide that
 wrapper.
 
 An import rename is spelled back to the imported name before the getter pattern is tested. `require("./api")`, `import Api = require("./api")`, and `import * as api` spell the member the same way. `require("./api").getWidget("1")` is that getter, and so is `const read = require("./api").getWidget`. `import * as api from "./data"; const read = api.getWidget` is that getter too. `require("./data").api.getWidget("1")` matches `api.getWidget`, and so does `const getWidget = require("./data").api.getWidget` and `const group = require("./data").api; const read = group.getWidget`. `const svc = require("./data").services.api; svc.getWidget("1")` keeps `services.api.getWidget`. `require(moduleName).api.getWidget("1")` is unanalyzable. A getter pattern the rule cannot parse, such as `api.(getWidget|getGadget)`, stays unanalyzable instead of proving the member is not a getter. `var api = require("./data")` followed by `const { getWidget: read } = api` is that getter too, and a later write to `api` is unanalyzable. `const { api: { getWidget: read } } = require("./data")` is `api.getWidget`, and a nested pattern with no default stays that member. `const { api: { getWidget: read } = fallback } = require("./data")` reports `unanalyzable` when `fallback` is not that `api` member, including a default whose qualified path differs. A default on the bound name, such as `getWidget: read = missing`, reports `unanalyzable` when that default is not the same import. A type alias or type parameter named `require` does not hide the loader. `let read; read = require("./data").getWidget` is that getter. A read inside a function, when that import is assigned outside that function and later in the file, reports `unanalyzable`. A deferred read also reports `unanalyzable` if a later write can replace a matched import with a local value. A call through an object rest binding from a require reports `unanalyzable` when its member can match the configured getter. A non-static class field is that same deferred read. A static field keeps source order. `let { read }` or `let [read]` later assigned that getter is the same getter, and a destructure that is never assigned an import stays quiet. A destructure of a local value does not make a later write of that value unanalyzable. `let read = target` before `target` is assigned an import is not that import, and a later `read = target` reports `unanalyzable`. `({ getWidget: read } = require("./data"))` is that getter, and a destructuring assignment whose member cannot be resolved reports `unanalyzable`. A default on that assignment stays the getter only when it is the same import, and any other default is `unanalyzable`. An assignment that is not an import stays quiet, and a second write is unanalyzable. `require(moduleName)()` and `require?.(moduleName)("1")` are unanalyzable. A dynamic module or member stays unanalyzable, including `const { getWidget } = require(moduleName)` and `api.getWidget.call` when `api` itself cannot be resolved. `const { api: client } = require(moduleName); client.getWidget("1")` is unanalyzable when a getter pattern ends in `getWidget`, and `client.other("1")` stays quiet. `api[method]("1")` after `import * as api` reports unanalyzable because the member has no static name. `import type * as api` does not. `const api = data.default` followed by `api.getWidget("1")` spells `default.getWidget`, and so does `data.default.getWidget("1")`. `const { getWidget: read } = api` spells `default.getWidget`, and the same destructure of the namespace itself stays `getWidget`. `const { default: { getWidget: read } } = data` keeps that `default` prefix, and consuming `default` again spells `default.default`. An ordinary default import keeps the member name without that prefix. `api["getWidget"]("1")` stays that getter. `load().getWidget("1")` and `items[method]("1")` stay quiet when `load` and `items` are not imports. `wrapNullable(getWidget())` is not inside the wrapper when `wrapNullable` is `require(moduleName)` or `const { wrapNullable } = require(moduleName)`, so that getter reports unanalyzable. `require("./wrap").wrapNullable(getWidget())` is still inside. `"ignore"` drops that report instead of falling through to a definite wrapper finding. A local function named `require` is not the loader. An optional call, a comma callee, `satisfies` or `as` around the exported function or the receiver, and `.call` or a literal-array `.apply` inside the wrapper are the same call. `import * as data from "./data"; data.api.getWidget("1")` spells `api.getWidget`. `import { api } from "./data"; const { getWidget: read } = api` is that getter too.
+
+## Getter paths
+
+Each entry is a glob (`*` stays within one path segment, `**` crosses them) or a
+`/regex/`; one that does not compile fails the rule when it loads. So does a glob
+that can match no path as read below: a `{` or `}` that cannot be part of `{}`, a
+`#`, a trailing `/` on anything longer than `/`, or only placeholders and
+slashes, such as `{}/{}`. `?` is a wildcard for one character, not a query. A
+pattern with a `/` at both ends is a `/regex/`, so `/api/v1/things/` is a regular
+expression, and a `/regex/` is not checked this way. A call is
+reported only when its callee matches `getterCalleePatterns` and its path matches
+one entry. It applies to every checked function, so with
+`topLevelEntityPathPatterns` both the file and the path must match. Unset or `[]`
+keeps every getter call. For `.call` and `.apply`, the path is the forwarded
+first argument.
+
+The path is read from the argument like this:
+
+| Argument | Path |
+| --- | --- |
+| `"/api/v1/things"` | `/api/v1/things` |
+| `` `/api/v1/things/${id}` `` | `/api/v1/things/{}` |
+| `"/api/v1/things/" + id` | `/api/v1/things/{}` |
+| `` `${base}/things` `` | `{}/things`, even when `base` is a `const` |
+| `PATH`, where `const PATH = "/api/v1/things"` | the path `PATH` spells |
+| `` `/api/v1/things?page=${page}` `` or `"/things#top"` | cut at `?` or `#` |
+| `"/api/v1/things/"` | `/api/v1/things`, a trailing `/` is dropped |
+| `` `/api/v1/things${query}` `` | `/api/v1/things{}` |
+| `"/api/v1/things/{}"` (literal braces) | `/api/v1/things/%7B%7D` |
+| `path` (parameter, `let`, import), `paths.things`, `build(id)`, `` `${path}` ``, a conditional | unknown |
+| `` `${BASE}/${id}` ``, `thingsPath() + "/" + id`, `` `/${id}` `` | unknown: only placeholders and slashes |
+| `"/"` | `/` |
+
+`{}` is the placeholder, one for each template expression and each unknown `+`
+operand. Literal braces are percent-encoded, so `{}` in a pattern only ever means
+an expression; `*` matches a placeholder or literal text. An unknown path reports
+`unanalyzablePath`, which `unanalyzable: "ignore"` drops. To fix it, write the
+path where the getter is called.
+
+A partly spelled path is judged as written. `` `/api/v1/${RESOURCE}/${id}` `` reads
+as `/api/v1/{}/{}`, even when `RESOURCE` is a `const` in the file, so
+`**/things/{}` does not match it and the call passes.
+
+```js
+{
+  'no-mistakes/server-require-nullable-fetch-wrapper': ['error', {
+    getterCalleePatterns: ['^serverApi\\.get$'],
+    requiredWrapperCallee: 'nullableEntity',
+    inferNullableFromTopLevelEntityPath: true,
+    topLevelEntityPathPatterns: ['lib/**'],
+    getterPathPatterns: ['/api/v1/*/{}']
+  }]
+}
+```
 
 ## Fix
 

@@ -143,7 +143,7 @@ pub(super) fn collect_program(
             Err(error) => (None, Some(error)),
         };
         if error.is_some() {
-            super::recovery::recover(&mut parser, &conflicts.markers);
+            super::recovery::recover_failed(&mut parser, start_index, &conflicts.markers);
         }
         let end = if parser.peek_token().token == Token::SemiColon {
             parser.next_token().span.end

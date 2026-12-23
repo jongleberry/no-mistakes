@@ -167,7 +167,8 @@ pub(super) fn collect(
             path: None,
         };
         arguments.path = callee
-            .and_then(|call| projector.call_path(call, &imported, &arguments, &mut provenance));
+            .and_then(|call| projector.call_path(call, &imported, &arguments, &mut provenance))
+            .map(|origin| projector.immutable.share_origin(origin));
         result.insert(offset, arguments);
     }
     if dynamic_scope {
@@ -181,7 +182,10 @@ pub(super) fn collect(
         for call in result.values_mut() {
             call.values.fill(ArgumentValue::Unknown);
             call.spread_from = Some(0);
-            call.path = call.path.take().map(|_| PathOrigin::unknown());
+            call.path = call
+                .path
+                .take()
+                .map(|_| immutable.share_origin(PathOrigin::unknown()));
         }
     }
     (result, provenance)

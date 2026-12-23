@@ -21,9 +21,13 @@ pub(super) fn function(
 /// Synthetic conflict delimiters never end an original child occurrence.
 pub(super) fn recover(
     parser: &mut Parser<'_>,
+    start: usize,
     end: usize,
     markers: &[sqlparser::tokenizer::Location],
 ) {
+    if super::super::recovery::consumed_delimiter(parser, start, markers) {
+        return;
+    }
     while parser.index() < end && parser.peek_token().token != Token::EOF {
         let token = parser.peek_token();
         if token.token == Token::SemiColon && markers.binary_search(&token.span.start).is_err() {

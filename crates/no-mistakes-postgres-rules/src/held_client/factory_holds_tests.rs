@@ -21,6 +21,7 @@ fn call(caller: u32, offset: u32, callee_expr: ArgExpr) -> CallSite {
         caller_id: Some(caller),
         line: 1,
         offset,
+        end: 0,
         awaited: true,
         callback_join: false,
         source_callee: "call".to_owned(),
@@ -119,6 +120,8 @@ fn factory_holds_resolve_pools_and_identify_client_calls() {
         export: e.to_owned(),
         pool_argument,
         end_methods: ends.map(|v| v.iter().map(|s| (*s).to_owned()).collect()),
+        rollback_on_dispose: false,
+        client_property: None,
     };
     let opts = compile_options(&Options {
         transaction_factories: vec![

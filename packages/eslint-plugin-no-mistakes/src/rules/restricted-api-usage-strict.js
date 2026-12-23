@@ -69,7 +69,13 @@ function strictVisitors(targets, report) {
     if (isWriteTarget(node) || isTypePosition(node) || invoked(node)) return;
     check("reference", node, name);
   }
+  function typeMember(node) {
+    const name = memberPropertyName({ property: node.key, computed: node.computed });
+    check("property", node, name, (target) => target.includeTypeMembers);
+  }
   return {
+    TSPropertySignature: typeMember,
+    TSMethodSignature: typeMember,
     Identifier(node) {
       if (isReference(node)) reference(node, node.name);
     },

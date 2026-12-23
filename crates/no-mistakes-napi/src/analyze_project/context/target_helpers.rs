@@ -79,6 +79,7 @@ fn prepare_import_usage_views(
         files.extend(prepared.files().iter().cloned());
         views.insert(key, prepared);
     }
+    files.extend(string_literal_files(options)?);
     files.sort();
     files.dedup();
     Ok((views, files))

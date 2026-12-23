@@ -125,6 +125,7 @@ fn graph_plan_with_forbidden(
         no_single_enqueue_in_loop::graph_plan(config),
         queue_rate_limit_error_delay::graph_plan(config),
         postgres_sql_cross_file::graph_plan(config),
+        super::super::postgres_explain_write_rollback::graph_plan(config),
     ]
     .into_iter()
     .flatten()
@@ -147,6 +148,7 @@ pub fn canonical_graph_requires_full_file_universe(
         || config.rule_configured(entrypoint_effect_barrier::RULE_ID)
         || config.rule_configured(queue_no_enqueue_in_transaction::RULE_ID)
         || config.rule_configured(super::super::postgres_held_client::RULE_ID)
+        || super::super::postgres_explain_write_rollback::graph_plan(config).is_some()
         || postgres_sql_cross_file::needs_deep_analysis(config)
         || required_entrypoint_reachability::graph_plan(config).is_some()
         || config.rule_configured(FORBIDDEN_DEPENDENCIES)

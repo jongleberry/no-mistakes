@@ -116,6 +116,7 @@ impl ScopeVisitor<'_> {
                 field: None,
                 typed: false,
                 after: statement.span().end,
+                until: u32::MAX,
             },
         );
     }

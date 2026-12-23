@@ -1,6 +1,6 @@
 use super::super::facts::{owning_package, rust_module_from_path, LangFactMap};
 use crate::codebase::dependencies::graph::rust_test_facts::{
-    target_files, ExternalPaths, OrdinaryWorkspace,
+    resolve_names, target_files, ExternalPaths, OrdinaryWorkspace,
 };
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -149,6 +149,15 @@ pub(super) fn apply_workspace_facts(
         }
         if let Some(file) = facts.files.get_mut(file_path) {
             file.resolved_imports = resolved.into_iter().collect();
+        }
+    }
+    let named = crate::perf_trace::trace("rust.resolve_names", || {
+        resolve_names(workspace, external_by_file)
+    });
+    for (file_path, mut targets) in named {
+        if let Some(file) = facts.files.get_mut(&file_path) {
+            targets.retain(|target| file.resolved_imports.binary_search(target).is_err());
+            file.named_imports = targets;
         }
     }
 }

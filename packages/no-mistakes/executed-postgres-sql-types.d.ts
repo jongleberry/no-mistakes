@@ -45,6 +45,9 @@ export interface ExecutedPostgresSqlOptions<Diagnostics extends boolean = false>
 
 export type ExecutedPostgresSqlKind = "inline" | "immutableLocal" | "composed" | "dynamic";
 
+/** Read or write by the statement's syntax; `unknown` when the syntax cannot tell. */
+export type ExecutedPostgresSqlAccess = "read" | "write" | "unknown";
+
 export interface ExecutedPostgresSql {
   fileName: string;
   /** One-based line of the executor call. */
@@ -59,6 +62,8 @@ export interface ExecutedPostgresSql {
   kind: ExecutedPostgresSqlKind;
   /** Evaluator blocker; null for complete SQL or proven generated value binds. */
   incompleteReason: string | null;
+  /** Classifies `sqlText`, also when it is incomplete; `unknown` without text. */
+  access: ExecutedPostgresSqlAccess;
 }
 
 /** Omitted member-call sites grouped by their imported receiver type identity. */

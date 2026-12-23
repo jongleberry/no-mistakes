@@ -76,7 +76,7 @@ pub(super) fn collect(
         Err(error) => unsupported(kind, &error.to_string()),
     };
     if !wrapper.complete {
-        super::recovery::recover(parser, context.markers);
+        super::recovery::recover_failed(parser, start, context.markers);
     }
     wrapper.span = span(
         &(start..parser.index())

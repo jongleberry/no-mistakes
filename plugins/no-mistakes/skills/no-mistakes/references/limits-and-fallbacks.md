@@ -93,6 +93,11 @@ Use the graph first. Keep `rg` for unsupported dynamic forms those
 frontends skip, such as `importlib.import_module(module_name)` or a
 computed Flask/FastAPI route.
 
+A Rust method call (`store.read()`) adds no edge to the file that holds the
+`impl` block, and neither does a name inside most macro arguments. Before you
+treat an empty Rust `dependents` answer as complete, search for the method name
+with `rg`. The full list is in [Rust names](docs/graph-edges.md#rust-names).
+
 Markdown files, CI YAML workflows, Terraform/OpenTofu, and process spawn
 configs participate via their own edge kinds (`md`, `ci`, `workflow`,
 `terraform`, `process`) and are not walked for TS/JS import-style edges.

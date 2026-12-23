@@ -1,0 +1,50 @@
+version: 2
+rules:
+  - rule: structured-config-policy
+    name: misspelled-kind
+    scope: repository
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            - {key: exports, kind: object-shap, forbiddenKeyPaths: [[a.b]]}
+  - rule: structured-config-policy
+    name: missing-kind
+    scope: repository
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            - {key: enabled}
+  - rule: structured-config-policy
+    name: null-kind
+    scope: repository
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            - {key: enabled, kind: null}
+  - rule: structured-config-policy
+    name: empty-kind
+    scope: repository
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            - {key: enabled, kind: ""}
+  - rule: structured-config-policy
+    name: number-kind
+    scope: repository
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            - {key: enabled, kind: 1}
+  - rule: structured-config-policy
+    name: missing-kind-and-selector
+    scope: repository
+    options:
+      policies:
+        - files: ["app.yml"]
+          valueAssertions:
+            - {requiredKeys: [settings]}

@@ -34,6 +34,21 @@ that bind or use nothing, and can cover the source's subpaths. Re-exports count
 because the rule already treats a re-export from a restricted source as a use of
 it.
 
+## Opt-in coverage
+
+Each of these closes a way around a ban, and each is off by default because it
+judges code a narrower ban accepts.
+
+- **A family of packages.** An exact `source` lets a new package of a banned
+  family pass. `sourcePattern` bans the family: `/^acorn(-|$)/` reports
+  `import "acorn-walk"` and leaves `import "acorns"` alone.
+- **Computed specifiers.** `await import(name)` can load any banned package.
+  `reportComputedSpecifiers` reports it. `await import("./locales/en")` and a
+  `const` string stay quiet, and are checked against the targets.
+- **Type members.** Bindings and environment variables are often declared only
+  in a type. `includeTypeMembers` reports `type Env = { LIMITER_SEARCH?: string }`
+  under a `^LIMITER_` property pattern, and leaves `[name: string]: string` alone.
+
 ## Disallowed
 
 ```ts

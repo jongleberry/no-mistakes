@@ -14,6 +14,16 @@ export interface PostgresHeldClientImportedCallsTransactionFactory {
   poolArgument?: number;
   /** Method names that end the hold when awaited. Defaults to ["commit", "rollback"]. */
   endMethods?: string[];
+  /**
+   * Disposing the handle (`await using` scope exit) rolls back. Read by
+   * postgres-explain-write-rollback. Defaults to false.
+   */
+  rollbackOnDispose?: boolean;
+  /**
+   * Handle property that holds its underlying client. Read by
+   * postgres-explain-write-rollback.
+   */
+  clientProperty?: string;
 }
 
 /**

@@ -67,10 +67,10 @@ fn facts(path: &Path, profile: &EmbeddedSqlOptions, calls: Vec<EmbeddedSqlCall>)
         embedded
     }));
     facts.ts.insert(path.to_path_buf(), Arc::new(file));
-    facts.postgres_mut().embedded.insert(
-        (path.to_path_buf(), profile.clone()),
-        Ok(Arc::new(Vec::new())),
-    );
+    facts
+        .postgres_mut()
+        .embedded
+        .insert(path, profile, Ok(Arc::new(Vec::new())));
     facts
 }
 

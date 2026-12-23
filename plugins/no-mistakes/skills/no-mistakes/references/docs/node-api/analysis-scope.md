@@ -25,6 +25,9 @@ do not erase an earlier proven call; prior writes, escaping helpers, and
 conflicting inputs remain conservative. CLI and async CJS/ESM APIs share this
 prepared analysis.
 
+A `stringLiterals` report adds its files to the request's one fact pass, so it
+returns the same rows alone or beside other reports without a second parse.
+
 `effects` also supports binding-aware
 `effects.<kind>.targets` config
 selectors by exact import specifier and export path; its string lists retain

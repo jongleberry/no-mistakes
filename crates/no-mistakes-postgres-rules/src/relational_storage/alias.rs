@@ -1,5 +1,5 @@
 use super::{
-    alias_case, alias_coalesce, alias_sql, compile::Compiled, findings::RawColumn, types::Policy,
+    alias_case, alias_coalesce, alias_sql, compile::Compiled, findings::RawColumn, text::Policy,
 };
 use no_mistakes_postgres_engine::{CatalogCheck, CatalogColumn, CatalogTable, SchemaCatalog};
 use no_mistakes_postgres_sql::parse_postgres_expression;

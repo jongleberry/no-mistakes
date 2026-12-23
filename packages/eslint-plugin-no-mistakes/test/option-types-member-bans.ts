@@ -9,6 +9,8 @@ import type {
   RequireOptionsOnImportedCallOptions,
   RequireOptionsOnImportedCallTarget,
   RestrictedApiTarget,
+  RestrictedApiUsageOptions,
+  ServerRequireNullableFetchWrapperOptions,
 } from "../src/index.js";
 
 export const mode: ForbiddenMemberChainMode = "mutation";
@@ -77,4 +79,25 @@ export const catchOptions: NoFixedStringCatchReportOptions = {
 export const invalidCatchReporter: NoFixedStringCatchReportOptions = {
   // @ts-expect-error Reporter entry must match CatchReporterSelector.
   reporters: [42],
+};
+export const familyBan: RestrictedApiTarget = {
+  sourcePattern: "@pgsql/*",
+  importedNamePattern: ".*",
+  includeSubpaths: true,
+};
+export const typeMemberBan: RestrictedApiTarget = {
+  propertyNamePattern: "^LIMITER_",
+  includeTypeMembers: true,
+};
+// @ts-expect-error A target sets source or sourcePattern, not both.
+export const bothSources: RestrictedApiTarget = {
+  source: "acorn",
+  sourcePattern: "acorn*",
+  importedNamePattern: ".*",
+};
+export const computedOnly: RestrictedApiUsageOptions = { reportComputedSpecifiers: true };
+export const getterPaths: ServerRequireNullableFetchWrapperOptions = {
+  getterCalleePatterns: ["^serverApi\\.get$"],
+  requiredWrapperCallee: "nullableEntity",
+  getterPathPatterns: ["**/things/{}"],
 };

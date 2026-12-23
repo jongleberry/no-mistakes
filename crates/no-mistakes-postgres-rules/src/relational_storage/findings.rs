@@ -1,7 +1,6 @@
 use super::{
     compile::{Compiled, CompiledEntry},
-    text::{mismatch_text, policy_text, stale_message},
-    types::Policy,
+    text::{mismatch_text, policy_text, stale_message, Policy},
     RULE_ID,
 };
 use no_mistakes_postgres_engine::{catalog_finding, CatalogObjectRef};
@@ -20,6 +19,7 @@ pub(super) struct StaleContext<'a> {
     pub(super) unresolved: &'a BTreeSet<String>,
     pub(super) unknown_ids: &'a BTreeSet<String>,
     pub(super) unresolved_shared_pks: &'a BTreeSet<String>,
+    pub(super) unresolved_composite_pks: &'a BTreeSet<String>,
     pub(super) used_name_patterns: &'a [bool],
 }
 
@@ -102,6 +102,14 @@ pub(super) fn stale_findings(
         |policy| matches!(policy, Policy::SharedPrimaryKey),
         path,
     ));
+    out.extend(stale_entries(
+        "compositePrimaryKeys",
+        &compiled.composite_primary_keys,
+        ctx.raw,
+        ctx.unresolved_composite_pks,
+        |policy| matches!(policy, Policy::CompositePrimaryKey),
+        path,
+    ));
     for (pattern, used) in compiled
         .encoded_name_patterns
         .iter()
@@ -148,6 +156,7 @@ fn excused(compiled: &Compiled, object: &str, policy: &Policy, shaped: &BTreeSet
             matches_any(&compiled.opaque_ids, object) || shaped.contains(object)
         }
         Policy::SharedPrimaryKey => matches_any(&compiled.shared_primary_keys, object),
+        Policy::CompositePrimaryKey => matches_any(&compiled.composite_primary_keys, object),
         Policy::Json(_) => matches_any(&compiled.opaque_json, object),
         Policy::UuidArray | Policy::Unknown(_) => false,
     }

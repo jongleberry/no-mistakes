@@ -13,11 +13,14 @@ use std::sync::atomic::AtomicU64;
 use std::sync::Arc;
 mod cache_types;
 pub(crate) mod literal_sets;
+mod string_literals;
 use cache_types::{
     AppSelectorOccurrencesCache, AppTextTargetsCache, PlaywrightRoutesCache,
     RouteReachableFilesCache,
 };
 pub(crate) use no_mistakes_ts_analysis::call_sites;
+pub(crate) use string_literals::collect as collect_string_literals;
+pub use string_literals::StringLiteralFact;
 mod collect;
 pub(crate) mod cross_module;
 pub(crate) mod domain;
@@ -62,6 +65,7 @@ pub struct TsFileFacts {
     /// symbol queries.
     pub fatal_parse_error: bool,
     pub source: Option<std::sync::Arc<str>>,
+    pub string_literals: Option<Arc<Vec<StringLiteralFact>>>,
     pub imports: Vec<ExtractedImport>,
     /// Sorted indices into imports evaluated on instance construction.
     pub instance_field_imports: Vec<usize>,

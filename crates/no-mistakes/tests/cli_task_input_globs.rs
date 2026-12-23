@@ -22,13 +22,36 @@ const FILES: &[&str] = &[
     "shared/web/conf.json",
 ];
 
-fn selections(fixture: &str) -> String {
+/// A file of every project, and files a dependency's named input leaves out.
+const DEPENDENCY_FILES: &[&str] = &[
+    "libs/ui/src/a.ts",
+    "libs/ui/src/a.spec.ts",
+    "libs/ui/docs/a.md",
+    "libs/core/src/a.ts",
+    "libs/core/src/a.spec.ts",
+    "libs/tokens/src/a.ts",
+    "libs/tokens/docs/a.md",
+    "libs/unrelated/src/a.ts",
+    "libs/admin/src/a.ts",
+    "apps/web/src/a.ts",
+    "shared/web.env",
+    "examples/demo/src/a.ts",
+];
+
+const LERNA_FILES: &[&str] = &[
+    "modules/ui/src/a.ts",
+    "modules/web/src/a.ts",
+    "modules/unrelated/src/a.ts",
+    "modules/broken/src/a.ts",
+];
+
+fn selections(fixture: &str, files: &[&str]) -> String {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan")
         .join(fixture);
     let mut table = String::new();
     let mut warnings = std::collections::BTreeSet::new();
-    for file in FILES {
+    for file in files {
         assert!(root.join(file).is_file(), "missing fixture file {file}");
         let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
             .args(["impacted-checks", "--format", "json", "--lock-timeout", "0"])
@@ -60,10 +83,20 @@ fn selections(fixture: &str) -> String {
 
 #[test]
 fn turbo_task_input_globs_select_what_turbo_hashes() {
-    insta::assert_snapshot!(selections("turbo-task-input-globs"));
+    insta::assert_snapshot!(selections("turbo-task-input-globs", FILES));
 }
 
 #[test]
 fn nx_task_input_globs_select_what_nx_hashes() {
-    insta::assert_snapshot!(selections("nx-task-input-globs"));
+    insta::assert_snapshot!(selections("nx-task-input-globs", FILES));
+}
+
+#[test]
+fn nx_dependency_inputs_select_dependency_projects() {
+    insta::assert_snapshot!(selections("nx-dependency-inputs", DEPENDENCY_FILES));
+}
+
+#[test]
+fn nx_dependency_inputs_read_lerna_packages() {
+    insta::assert_snapshot!(selections("nx-dependency-inputs-lerna", LERNA_FILES));
 }

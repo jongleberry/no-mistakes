@@ -305,13 +305,10 @@ fn nx_task_inputs_report_unanalyzable_targets_cycles_and_unsupported_entries() {
                 && msg.contains("cyclic Nx namedInput")),
         "expected cyclic namedInput warning, got: {warnings:?}"
     );
+    // `^production` is followed; alpha has no dependencies, so it says nothing.
     assert!(
-        warnings
-            .iter()
-            .any(|(kind, file, msg)| *kind == "task-input-unanalyzable"
-                && *file == "nx-edge.json"
-                && msg.contains("^production")),
-        "expected cross-project warning, got: {warnings:?}"
+        !warnings.iter().any(|(_, _, msg)| msg.contains("^production")),
+        "unexpected cross-project warning: {warnings:?}"
     );
     assert!(
         warnings
@@ -397,4 +394,18 @@ fn single_star_task_globs_match_only_one_path_segment_in_cli_plans_and_checks() 
         selected_tests(&plan_vitest(&nx_root, nx_cfg, "apps/alpha/docs/page.md")),
         vec!["apps/alpha/src/alpha.test.ts"]
     );
+}
+
+#[test]
+fn full_suite_trigger_follows_nx_dependency_inputs() {
+    let root = fixture_root("nx-dependency-inputs");
+    let config = Some("configs/full-suite.yml");
+
+    let plan = plan_vitest(&root, config, "libs/core/src/a.ts");
+    assert_eq!(selected_tests(&plan), ["apps/web/src/a.test.ts"]);
+
+    for unhashed in ["libs/core/src/a.spec.ts", "libs/unrelated/src/a.ts"] {
+        let plan = plan_vitest(&root, config, unhashed);
+        assert!(selected_tests(&plan).is_empty(), "{unhashed}: {plan}");
+    }
 }

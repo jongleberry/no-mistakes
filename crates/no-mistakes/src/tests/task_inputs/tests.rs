@@ -139,7 +139,7 @@ fn nx_task_input_cache_matches_named_inputs_defaults_and_reports_unanalyzable() 
         },
     ]);
     assert!(edge.matches("apps/alpha/assets/banner.txt"));
-    assert!(edge.warnings().len() >= 5, "{:?}", edge.warnings());
+    assert!(edge.warnings().len() >= 4, "{:?}", edge.warnings());
 }
 
 #[test]

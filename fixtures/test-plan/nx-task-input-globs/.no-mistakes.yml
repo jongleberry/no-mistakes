@@ -286,3 +286,13 @@ checks:
       fileArgs: none
       taskInputs:
         - nx: { project: apps/web/project.json, target: named-not-list }
+    - name: negated-only-padded
+      command: ["echo", "negated-only-padded"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: negated-only-padded }
+    - name: negated-bare
+      command: ["echo", "negated-bare"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: negated-bare }

@@ -1,0 +1,13 @@
+{
+  "name": "pruned",
+  "targets": {
+    "caret": {
+      "inputs": [
+        "^production"
+      ]
+    }
+  },
+  "implicitDependencies": [
+    "!@acme/ui"
+  ]
+}

@@ -84,7 +84,7 @@ pub(crate) struct FlowIndex {
     pub function_base: usize,
     pub conditional_depth: usize,
     pub escaped_var_guards: FxHashSet<usize>,
-    pub returnable_cursor_aliases: FxHashSet<u32>,
+    pub returnable_cursor_aliases: FxHashMap<u32, Option<usize>>,
     pub mutations: FxHashMap<usize, fields::Fields>,
     pub setters: FxHashMap<usize, Request>,
     pub timers: crate::ts::delay::Timers,

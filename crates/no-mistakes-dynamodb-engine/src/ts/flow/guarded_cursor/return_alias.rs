@@ -85,7 +85,8 @@ impl FlowIndex {
         };
         let cursor = self.ts_response_field(call, "LastEvaluatedKey")?;
         self.bind_value(alias.name.to_string(), Some(cursor));
-        self.returnable_cursor_aliases.insert(alias.span.start);
+        self.returnable_cursor_aliases
+            .insert(alias.span.start, None);
         Some(alias.span.start)
     }
 }

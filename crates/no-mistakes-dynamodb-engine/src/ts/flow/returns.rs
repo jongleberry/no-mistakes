@@ -1,4 +1,6 @@
+mod carried;
 mod cursor;
+mod key;
 
 use super::super::{
     control_flow::name,
@@ -104,7 +106,7 @@ impl FlowIndex {
     }
 
     fn visit_return_property_value(&mut self, value: &Expression<'_>) -> ReturnProperty {
-        let cursor = self.capture_return_cursor(self.cursor_return_value(value));
+        let cursor = self.capture_return_cursor(value);
         if cursor.is_none()
             && matches!(
                 unwrap_ast(value),

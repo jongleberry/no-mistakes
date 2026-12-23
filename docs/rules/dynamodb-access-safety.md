@@ -141,6 +141,12 @@ On TypeScript reads, inspecting or logging a continuation key still leaves
 the items unpaginated. A returned continuation key or a cursor carried into
 the next request provides evidence that the result can be continued.
 
+API code usually encodes the key before returning it, so a returned value
+computed from the key counts too. For example,
+`cursor: res.LastEvaluatedKey ? encode(res.LastEvaluatedKey) : undefined`
+lets the caller continue. `more: Boolean(res.LastEvaluatedKey)` does not: the
+caller learns that there is more but cannot ask for it, so the finding stays.
+
 A recognized command alone cannot establish a DynamoDB operation. For example,
 `logger.send(new ScanCommand(input))` produces an unresolved diagnostic, while
 the same call on a DynamoDB client still counts as a scan. Same-file factories

@@ -172,6 +172,7 @@ rules:
 
 - Replace `Scan` calls with `Query` against the table primary key or a secondary index, or document an administrative backfill under `allowScans`.
 - Cap paginator loops (`for` with explicit `maxPages` / `.take(n)`), or set an explicit `Limit: 1` for single-item lookups, or inspect and propagate `LastEvaluatedKey`.
+- In TypeScript, return the key or a value computed from it: `key ?? null`, `key && encode(key)`, `key ? encode(key) : undefined`, `JSON.stringify(key)`, a method on such a result, a template literal, `await`, or a `const` that holds one of these. A call receives the key directly or inside an object or array argument. A condition counts only when it tests the same key (`key`, `!key`, `key != null`, ...). Logging the key, `Boolean(key)`, `!!key`, `typeof key`, a member such as `key.pk`, a function that only closes over the key and string concatenation with `+` do not count.
 - Retry only `UnprocessedKeys`/`UnprocessedItems` inside a bounded retry loop with exponential backoff/jitter (`sleep`, `setTimeout`, `backoff`).
 - Chunk static batch requests to fit within `BatchGetItem` (`<= 100`), `BatchWriteItem` (`<= 25`), and `Transact*` (`<= 100`) limits, and deduplicate `(TableName, Key)` targets within a single transaction.
 

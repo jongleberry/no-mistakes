@@ -21,12 +21,13 @@ impl FlowIndex {
         for var in &decl.declarations {
             for id in var.id.get_binding_identifiers() {
                 if matches!(self.binding(id.name.as_str()), Some(Binding::Token(_))) {
-                    self.returnable_cursor_aliases.insert(id.span.start);
+                    self.returnable_cursor_aliases.insert(id.span.start, None);
                 }
             }
             let (Some(id), Some(value)) = (var.id.get_binding_identifier(), &var.init) else {
                 continue;
             };
+            self.remember_carried_key(id, value);
             let binding = match unwrap_ast(value) {
                 Expression::StringLiteral(key) => {
                     Binding::PropertyKey(mask(key.value.as_str().unwrap_or_default()))

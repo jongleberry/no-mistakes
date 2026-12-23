@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Workspace version = "1.0">
+   <FileRef location = "group:Shop/Shop.xcodeproj"></FileRef>
+   <FileRef location = "group:Kiosk/Kiosk.xcodeproj"></FileRef>
+   <FileRef location = "group:Packages/Catalog"></FileRef>
+   <FileRef location = "group:Packages/Checkout"></FileRef>
+   <FileRef location = "group:Packages/TestKit"></FileRef>
+</Workspace>

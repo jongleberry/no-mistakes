@@ -1,8 +1,10 @@
+mod constants;
 mod parser;
 mod read;
 use super::scanner::{
     find_label_colon, find_matching_delimiter, read_quoted_string, string_arg, Scanner,
 };
+pub(super) use constants::expand_constants;
 use parser::target_calls;
 pub(super) use read::{
     parse_local_package_bindings, parse_local_package_paths, parse_manifest_products,

@@ -1,4 +1,6 @@
 use crate::codebase::lang_frontends::{NativeHttpCallFact, NativeRouteFact};
+use crate::codebase::ts_resolver::normalize_path;
+use no_mistakes_invocation::RepoPath;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
 
@@ -14,6 +16,14 @@ pub(crate) struct SwiftPackageFacts {
 }
 
 impl SwiftPackageFacts {
+    /// Directories of the packages this one references by path.
+    pub(super) fn local_package_roots(&self) -> Vec<PathBuf> {
+        self.local_package_paths
+            .iter()
+            .map(|local| normalize_path(&RepoPath::resolve_os_path(&self.package_root, local)))
+            .collect()
+    }
+
     /// Unique path key for this package or Xcode project: the `.xcodeproj`
     /// path for Xcode projects (since sibling `.xcodeproj` bundles share a
     /// `package_root`) and `package_root` for SwiftPM packages.

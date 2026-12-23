@@ -15,3 +15,7 @@ queues:
         queue: 0
         job: 1
         options: 2
+      - callee: makeReturnedEnqueue
+        queue: 0
+        job: 1
+        optionsOnReturnedCall: 1

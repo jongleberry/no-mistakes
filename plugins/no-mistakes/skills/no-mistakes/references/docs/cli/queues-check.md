@@ -57,6 +57,7 @@ holds the field, also through `?.`, `!`, and `as`.
 
 Not followed: fields inherited from a base class, getters, and a
 queue reached from outside its class (`service.queue.add()`, `Holder.queue.add()`).
+Also not followed: `this.queue.name`, and destructuring (`const { queue } = this`).
 `no-mistakes dependents` and `tests plan` do not yet read calls inside classes.
 
 The `defaultJobOptions` of a queue are checked wherever it is constructed, also

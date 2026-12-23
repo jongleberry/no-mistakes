@@ -77,18 +77,23 @@ function selectScope(changes) {
   }
 }
 
-if (import.meta.main) {
-  const all = process.argv.includes("--all");
-  const changes = all ? null : readChangedFiles();
+// The CLI's whole stdout. Callers in one process share the workspace scan.
+export function scopeOutput(changes, { all = false } = {}) {
   const { selection, validation } = selectScope(changes);
-  if (internalRustOnly(changes, selection)) process.stdout.write("internal-rust=true\n");
-  if (!all && !shadowRequired(changes)) process.stdout.write("shadow=false\n");
+  let output = "";
+  if (internalRustOnly(changes, selection)) output += "internal-rust=true\n";
+  if (!all && !shadowRequired(changes)) output += "shadow=false\n";
   if (validation) {
     const { source, contracts } = validation;
-    process.stdout.write(`rust-source=${source}\ndocs-contracts=${contracts}\n`);
+    output += `rust-source=${source}\ndocs-contracts=${contracts}\n`;
   }
   const native = all ? true : nativeRequired(changes);
-  process.stdout.write(`${formatScopeOutputs(selection)}native=${native}\n`);
+  return `${output}${formatScopeOutputs(selection)}native=${native}\n`;
+}
+
+if (import.meta.main) {
+  const all = process.argv.includes("--all");
+  process.stdout.write(scopeOutput(all ? null : readChangedFiles(), { all }));
 }
 
 export { nativeRequired, rustRequired, triggersNative, triggersRust };

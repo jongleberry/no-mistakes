@@ -98,11 +98,10 @@ test("the merge-queue Rust matrix runs every partition before the required gate"
   const integrationShards = ci.jobs["rust-tests-merge-group-integration"];
   assert.equal(libBuild.needs, "changes");
   assert.equal(integrationBuild.needs, "changes");
-  assert.deepEqual(libShards.needs, ["changes", "rust-tests-merge-group-build", "rust-test-plan"]);
+  assert.deepEqual(libShards.needs, ["changes", "rust-tests-merge-group-build"]);
   assert.deepEqual(integrationShards.needs, [
     "changes",
     "rust-tests-merge-group-build-integration",
-    "rust-test-plan",
   ]);
   assert.equal(libShards.strategy["fail-fast"], false);
   assert.equal(integrationShards.strategy["fail-fast"], false);
@@ -167,22 +166,21 @@ test("the merge-queue Rust matrix runs every partition before the required gate"
     planJob.steps.at(-1).run,
     /\$EVENT_NAME" != pull_request && "\$EVENT_NAME" != merge_group/,
   );
-  assert.equal(
-    ci.jobs["rust-coverage-shards"].steps.find(({ name }) => name === "Run Rust tests for coverage")
-      .env.CARGO_TEST_PLAN_FILTER,
-    "${{ needs.rust-test-plan.outputs.lib-filter }}",
-  );
-  assert.equal(
-    ci.jobs["rust-coverage-shards-integration"].steps.find(
-      ({ name }) => name === "Run Rust tests for coverage",
-    ).env.CARGO_TEST_PLAN_FILTER,
-    "${{ needs.rust-test-plan.outputs.integration-filter }}",
-  );
-  assert.equal(libRun.env.CARGO_TEST_PLAN_FILTER, "${{ needs.rust-test-plan.outputs.lib-filter }}");
-  assert.equal(
-    intRun.env.CARGO_TEST_PLAN_FILTER,
-    "${{ needs.rust-test-plan.outputs.integration-filter }}",
-  );
+  // The plan is advisory: no job waits for it, so no required check does.
+  for (const [jobId, job] of Object.entries(ci.jobs)) {
+    assert.ok(![job.needs].flat().includes("rust-test-plan"), jobId);
+  }
+  // Shards run the full suite.
+  for (const jobId of [
+    "rust-coverage-shards",
+    "rust-coverage-shards-integration",
+    "rust-tests-merge-group",
+    "rust-tests-merge-group-integration",
+  ]) {
+    for (const { env } of ci.jobs[jobId].steps) {
+      assert.equal(env?.CARGO_TEST_PLAN_FILTER, undefined, jobId);
+    }
+  }
 });
 
 const js = readWorkflow(path.join(import.meta.dirname, "../workflows/javascript-main.yml")).jobs;
@@ -220,17 +218,17 @@ test("Linux API shards consume both binaries built in the same run and keep the 
     ["cli", "addon"],
   );
   assert.equal(ci.jobs["linux-runtime"].strategy, undefined);
+  // One invocation builds both, so the main library compiles once. The main
+  // branch workflow builds each on its own runner.
+  const [cargo, copy] = step(ci.jobs["linux-runtime"], "Build Linux CLI and N-API addon")
+    .run.trim()
+    .split("\n");
   assert.equal(
-    step(ci.jobs["linux-runtime"], "Build Linux CLI").run,
-    step(build, "Build Linux CLI").run + " --config .github/ci-analysis-cli.toml",
+    cargo,
+    step(build, "Build Linux CLI").run +
+      " -p no-mistakes-napi --lib --config .github/ci-analysis-cli.toml",
   );
-  assert.equal(
-    step(build, "Build Linux N-API addon").run.replace(
-      "no-mistakes-napi",
-      "no-mistakes-napi --config .github/ci-analysis-cli.toml",
-    ),
-    step(ci.jobs["linux-runtime"], "Build Linux N-API addon").run,
-  );
+  assert.ok(step(build, "Build Linux N-API addon").run.includes(copy), copy);
   const upload = step(build, "Upload Linux runtime");
   assert.equal(upload.with.name, "linux-runtime-${{ matrix.role }}");
   assert.equal(upload.with.path, "${{ matrix.binary }}");

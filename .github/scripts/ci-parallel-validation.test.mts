@@ -153,8 +153,8 @@ test("coverage compilation and execution shards have separate failure-aware jobs
   assert.match(build, /rust-coverage-shards\.mts archive/);
   assert.match(buildIntegration, /rust-coverage-shards\.mts archive/);
   assert.match(buildIntegration, /COVERAGE_GROUP: integration/);
-  assert.match(shards, /needs: \[changes, rust-coverage-build, rust-test-plan\]$/m);
-  assert.match(shardsIntegration, /needs: \[rust-coverage-build-integration, rust-test-plan\]$/m);
+  assert.match(shards, /needs: \[changes, rust-coverage-build\]$/m);
+  assert.match(shardsIntegration, /needs: \[rust-coverage-build-integration\]$/m);
   assert.match(shards, /fail-fast: false/);
   assert.match(shardsIntegration, /fail-fast: false/);
   const groupExpr = `COVERAGE_GROUP: ${"${{"} github.event_name == 'pull_request' && needs.changes.outputs.rust-coverage-core == 'true' && 'lib' || 'all' }}`;

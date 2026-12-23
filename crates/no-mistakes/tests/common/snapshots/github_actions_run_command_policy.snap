@@ -1042,6 +1042,75 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "require-env-detached": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/detached.yml",
+          "line": 13,
+          "message": ".github/workflows/detached.yml:13: job `env-missing` step 1 runs `deploy-tool production` without required env `API_TOKEN`. Set `API_TOKEN` in the step, job, or workflow `env`, or as a leading `API_TOKEN=value` assignment.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: nohup deploy-tool production > deploy.log 2>&1 &",
+          "target": "deploy-tool production"
+        },
+        {
+          "file": ".github/workflows/detached.yml",
+          "line": 13,
+          "message": ".github/workflows/detached.yml:13: job `env-missing` step 1 runs `deploy-tool production` without required env `DEPLOY_TARGET`. Set `DEPLOY_TARGET` in the step, job, or workflow `env`, or as a leading `DEPLOY_TARGET=value` assignment.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: nohup deploy-tool production > deploy.log 2>&1 &",
+          "target": "deploy-tool production"
+        },
+        {
+          "file": ".github/workflows/detached.yml",
+          "line": 14,
+          "message": ".github/workflows/detached.yml:14: job `env-missing` step 2 runs `deploy-tool production` without required env `API_TOKEN`. Set `API_TOKEN` in the step, job, or workflow `env`, or as a leading `API_TOKEN=value` assignment.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: echo web | xargs -I{} deploy-tool production {}",
+          "target": "deploy-tool production"
+        },
+        {
+          "file": ".github/workflows/detached.yml",
+          "line": 14,
+          "message": ".github/workflows/detached.yml:14: job `env-missing` step 2 runs `deploy-tool production` without required env `DEPLOY_TARGET`. Set `DEPLOY_TARGET` in the step, job, or workflow `env`, or as a leading `DEPLOY_TARGET=value` assignment.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: echo web | xargs -I{} deploy-tool production {}",
+          "target": "deploy-tool production"
+        },
+        {
+          "file": ".github/workflows/detached.yml",
+          "line": 20,
+          "message": ".github/workflows/detached.yml:20: job `env-reset` step 1 runs `deploy-tool production` where required env `API_TOKEN`, `DEPLOY_TARGET` cannot be proven because a wrapper may reset the inherited environment before the command runs. Set the variable explicitly on the step or command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: nohup env -i deploy-tool production",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/detached.yml",
+          "line": 21,
+          "message": ".github/workflows/detached.yml:21: job `env-reset` step 2 runs `deploy-tool production` where required env `API_TOKEN`, `DEPLOY_TARGET` cannot be proven because a wrapper may reset the inherited environment before the command runs. Set the variable explicitly on the step or command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: echo web | xargs -I{} sudo deploy-tool production {}",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "shell-scripts": {
     "exitCode": 1,
     "report": {

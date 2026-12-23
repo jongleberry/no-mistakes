@@ -145,7 +145,12 @@ pub(super) fn embedded_call_facts_with_policy(
             facts.path = file.path.clone();
             if let Some(locations) = &mut facts.variant_locations {
                 locations.original_call_line = call.line;
-                locations.identifier_member = call.identifier_members.first().cloned();
+                // A joined list or a fixed ternary arm names no single member.
+                locations.identifier_member = call
+                    .identifier_members
+                    .first()
+                    .filter(|m| !m.is_empty())
+                    .cloned();
                 locations.call_index = call_index;
                 locations.variant_index = variant_index;
                 locations.caller_lines = file

@@ -1,4 +1,4 @@
-//! Keep one decision per binding, even when several projected fields are read.
+//! Keep one decision per binding, even across several projected fields.
 use super::{unwrap_ts_wrappers, ScopeVisitor};
 use crate::embedded::walk::domain_guards::DomainGuard;
 use crate::fx::{FxHashMap, FxHashSet};
@@ -24,6 +24,7 @@ mod filters;
 mod find;
 pub mod imported;
 mod key_guards;
+mod keyed;
 mod loop_join;
 mod missing;
 mod pending_find;
@@ -50,7 +51,7 @@ struct RefinedDomain {
 }
 #[derive(Default)]
 pub(in crate::embedded::walk) struct Domains {
-    loop_joins: FxHashMap<u32, String>,
+    loop_joins: FxHashMap<(u32, u32), String>,
     const_strings: FxHashMap<std::num::NonZeroU32, String>,
     // An entry proves the tuple shape. Its set lists fields widened by assertions.
     widened_fields: FxHashMap<String, FxHashSet<String>>,
@@ -103,7 +104,6 @@ pub(in crate::embedded::walk) struct Column {
     pub allow_empty: bool,
     pub typed: bool,
 }
-
 impl ScopeVisitor<'_> {
     fn domains(&self) -> &Domains {
         &self.literal_objects.closed.domains
@@ -120,9 +120,9 @@ impl ScopeVisitor<'_> {
     }
     pub(in crate::embedded::walk) fn closed_join(
         &self,
-        call: &oxc_ast::ast::CallExpression<'_>,
+        call: &CallExpression<'_>,
     ) -> Option<String> {
-        if let Some(text) = self.domains().loop_joins.get(&call.span.start) {
+        if let Some(text) = self.domains().loop_join(call) {
             return Some(text.clone());
         }
         let domains = self.domains();

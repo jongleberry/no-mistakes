@@ -104,7 +104,7 @@ fn judge_workspace(
     let mut undecidable = Vec::new();
     for hit in workspace_hits(&body.script, body.custom_working_dir) {
         let (token, message, unknown) = match hit.kind {
-            WorkspaceHitKind::MissingUser { source } => {
+            WorkspaceHitKind::MissingUser { spec: source, .. } => {
                 let line = source_line(located, &body.script, hit.line, &source);
                 (
                     source.clone(),

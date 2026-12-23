@@ -89,6 +89,7 @@ pub(super) fn collect(
         parameter_builders,
         tag_shadows,
         programs,
+        joins: Default::default(),
         declared_elsewhere,
     }
 }

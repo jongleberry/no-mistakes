@@ -68,6 +68,12 @@ impl ScopeVisitor<'_> {
             self.bind_choice(id, c);
             return;
         }
+        if let Some(Expression::ComputedMemberExpression(member)) =
+            d.init.as_ref().map(unwrap_ts_wrappers)
+        {
+            self.defer_keyed(id, member);
+            return;
+        }
         let Some(Expression::CallExpression(c)) = d.init.as_ref().map(unwrap_ts_wrappers) else {
             return;
         };

@@ -8,7 +8,6 @@ pub(super) fn environment_uncertain(words: &[Word], at: usize) -> bool {
         .any(|(index, word)| match words::basename(&word.text).as_str() {
             "env" => env_resets(&leading[index + 1..at]),
             "sudo" => !sudo_preserves_env(&leading[index + 1..at]),
-            "nohup" | "xargs" => true,
             _ => false,
         })
 }

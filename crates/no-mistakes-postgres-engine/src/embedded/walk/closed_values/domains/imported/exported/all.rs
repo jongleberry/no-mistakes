@@ -23,6 +23,7 @@ impl ModuleLiterals {
                 ImportKind::Filter,
                 ImportKind::Find,
                 ImportKind::Const,
+                ImportKind::Catalog,
             ] {
                 if let Some(literals) = super::literals(&module, source, name, kind) {
                     found.insert((name.clone(), kind), literals);
@@ -74,7 +75,7 @@ impl ModuleLiterals {
 fn is_own_list(kind: ImportKind, literals: &ExportedLiterals) -> Option<bool> {
     match (kind, literals) {
         (ImportKind::Filter | ImportKind::Find, ExportedLiterals::Values(_)) => Some(true),
-        (ImportKind::Find, ExportedLiterals::Rows(_)) => Some(false),
+        (ImportKind::Find | ImportKind::Catalog, ExportedLiterals::Rows(_)) => Some(false),
         _ => None,
     }
 }

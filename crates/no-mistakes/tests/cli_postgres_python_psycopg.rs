@@ -295,3 +295,23 @@ fn postgres_python_psycopg2_binds_check_json_snapshot() {
         55..=66,
     );
 }
+
+/// Lookups by key with bind arguments are silent, and the OFFSET beside them is named.
+#[test]
+fn postgres_python_psycopg_binds_lookup_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-no-offset",
+        "fixture",
+        "python-psycopg-binds-lookup",
+    );
+    let report = assert_saved_fixture_report(
+        "postgres_python_psycopg_binds_lookup",
+        &[("lookup", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = report["lookup"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings[0]["line"], 7);
+    assert_eq!(findings[0]["target"], "offset");
+}

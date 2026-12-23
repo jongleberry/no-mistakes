@@ -32,11 +32,6 @@ impl<'a> Bindings<'_, 'a> {
         if self.semantic.scoping().symbol_is_mutated(symbol) {
             return None;
         }
-        self.declared(symbol)
-    }
-
-    /// What a variable is declared as.
-    pub(super) fn declared(&self, symbol: SymbolId) -> Option<&'a ast::Expression<'a>> {
         let declaration = self.semantic.scoping().symbol_declaration(symbol);
         let AstKind::VariableDeclarator(declarator) = self.semantic.nodes().kind(declaration)
         else {
@@ -59,7 +54,7 @@ impl<'a> Bindings<'_, 'a> {
                     Some(source) if self.configured(source, member.property.name.as_str()) => {
                         Trust::Trusted
                     }
-                    _ if self.holds(&member.object, member.property.name.as_str()) => {
+                    _ if self.exports(&member.object, member.property.name.as_str()) => {
                         Trust::Unknown
                     }
                     _ => self.derived(&member.object, depth),
@@ -101,7 +96,7 @@ impl<'a> Bindings<'_, 'a> {
     }
 
     /// An export of a configured module may carry the tag as a member.
-    fn holds(&self, object: &'a ast::Expression<'a>, member: &str) -> bool {
+    fn exports(&self, object: &'a ast::Expression<'a>, member: &str) -> bool {
         let ast::Expression::Identifier(name) = unwrap_ts_wrappers(object) else {
             return false;
         };

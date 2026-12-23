@@ -7,6 +7,7 @@ use sqlparser::tokenizer::Token;
 const AFTER_CONDITION: &[&str] = &[
     "and",
     "cross",
+    "do",
     "except",
     "fetch",
     "for",
@@ -26,6 +27,7 @@ const AFTER_CONDITION: &[&str] = &[
     "returning",
     "right",
     "union",
+    "when",
     "where",
     "window",
 ];

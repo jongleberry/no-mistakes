@@ -3,7 +3,8 @@
 use super::super::{placeholders, EmbeddedSqlKind, EmbeddedSqlSourcePosition};
 use super::{BindingState, ScopeVisitor};
 
-/// One `.append` chain, recovered by the same walk executor calls use.
+/// Text composed with `.append` or `+`, recovered by the same walk executor
+/// calls use.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ComposedBuilder {
     pub sql_text: String,
@@ -23,7 +24,7 @@ impl ScopeVisitor<'_> {
         self.composed_builders.extend(composed);
     }
 
-    /// Builders composed where they are declared, which no append touches.
+    /// Every composed binding still held when its scope ends.
     pub(super) fn note_composed_builders(&mut self) {
         if !self.executor_options.track_composed_builders {
             return;

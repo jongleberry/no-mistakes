@@ -65,6 +65,25 @@ const VALUE_AFTER: &[&str] = &[
     "where",
     "with",
 ];
+/// Words that stand right before a relation name. A statement fragment of this
+/// file can follow some of them, as after `EXPLAIN ANALYZE`.
+const NAME_BEFORE: &[&str] = &[
+    "analyze",
+    "cluster",
+    "concurrently",
+    "copy",
+    "freeze",
+    "full",
+    "inherit",
+    "lock",
+    "of",
+    "partition",
+    "references",
+    "truncate",
+    "vacuum",
+    "verbose",
+    "view",
+];
 /// Words that begin a statement, so what precedes them is SQL, not a value.
 const STATEMENT_AFTER: &[&str] = &["delete", "insert", "select", "update", "with"];
 
@@ -81,7 +100,8 @@ pub fn render_template(quasis: &[String], holes: &[TemplateHole]) -> RenderedTem
         };
         let after = &quasis[index + 1];
         let glued = glued(quasi.chars().last(), after.chars().next());
-        if glued || takes_value(&rendered.sql, after) {
+        let named = !hole.known_fragment && names_relation(&rendered.sql);
+        if glued || named || takes_value(&rendered.sql, after) {
             rendered.unread |=
                 !glued && !hole.known_fragment && whole::is_clause(&rendered.sql, after);
             rendered
@@ -114,6 +134,12 @@ fn words(sql: &str) -> (Vec<Token>, bool) {
         .filter(|token| !matches!(token, Token::Whitespace(_)))
         .collect();
     (words, error.is_some())
+}
+
+fn names_relation(before: &str) -> bool {
+    matches!(words(before).0.last(), Some(Token::Word(word))
+        if word.quote_style.is_none()
+            && NAME_BEFORE.contains(&word.value.to_ascii_lowercase().as_str()))
 }
 
 fn takes_value(before: &str, after: &str) -> bool {

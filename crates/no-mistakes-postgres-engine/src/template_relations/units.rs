@@ -11,6 +11,7 @@ use std::collections::BTreeSet;
 
 mod appends;
 mod fragments;
+mod receivers;
 
 /// One text to parse, starting on `line`.
 pub(super) struct Unit {

@@ -11,8 +11,11 @@ use sqlparser::ast::{
 use std::collections::{BTreeSet, HashSet};
 use std::ops::ControlFlow;
 
+mod names;
 mod targets;
 mod unmarked;
+
+use names::{parts, position};
 
 #[derive(Default)]
 struct Collect {
@@ -20,7 +23,7 @@ struct Collect {
     scope: Scope,
     /// Names the statement writes, by address.
     written: HashSet<usize>,
-    /// Table functions and CTE references, which name no relation.
+    /// Table functions, CTE references and `INTO` targets, by address.
     skipped: HashSet<usize>,
     bound: BTreeSet<String>,
     access: Option<SqlAccess>,
@@ -42,23 +45,6 @@ pub(super) fn collect(statements: &[Statement]) -> SqlTemplateRelations {
     out.qualifiers
         .retain(|(qualifier, ..)| !bound.contains(qualifier));
     out
-}
-
-fn parts(name: &ObjectName) -> Vec<String> {
-    name.0
-        .iter()
-        .filter_map(|part| part.as_ident())
-        .map(ident_key)
-        .collect()
-}
-
-/// Where a name starts, one-based.
-fn position(name: &ObjectName) -> (u32, u32) {
-    let start = name.0.first().and_then(|part| part.as_ident());
-    start.map_or((1, 1), |ident| {
-        let start = ident.span.start;
-        (start.line.max(1) as u32, start.column.max(1) as u32)
-    })
 }
 
 impl Collect {
@@ -144,6 +130,10 @@ impl Visitor for Collect {
     }
 
     fn pre_visit_select(&mut self, select: &Select) -> ControlFlow<()> {
+        for target in select.into.iter().flat_map(|into| &into.targets) {
+            // Its schema is not a column qualifier.
+            self.skipped.insert(std::ptr::from_ref(target).addr());
+        }
         for name in select.into.iter().flat_map(targets::into_names) {
             self.relation(&name, SqlAccess::Write);
         }
@@ -186,6 +176,9 @@ impl Visitor for Collect {
     }
 
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
+        if self.skipped.contains(&std::ptr::from_ref(expr).addr()) {
+            return ControlFlow::Continue(());
+        }
         match expr {
             Expr::CompoundIdentifier(names) => {
                 self.qualifier(names.iter().take(names.len().saturating_sub(1)));

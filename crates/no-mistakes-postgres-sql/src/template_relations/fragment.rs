@@ -5,7 +5,9 @@ use sqlparser::ast::Statement;
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::Token;
 
-/// Words that begin a whole statement, which must parse as written.
+/// Words that begin a whole statement. Such text must parse as written, as the
+/// body of a `WITH` whose first name is one of these words, or as a condition
+/// on a column or table of that name.
 const STATEMENTS: &[&str] = &[
     "alter", "call", "comment", "copy", "create", "delete", "drop", "explain", "grant", "insert",
     "lock", "merge", "revoke", "select", "table", "truncate", "update", "values", "with",
@@ -60,8 +62,12 @@ pub(super) fn parse(sql: &str) -> Option<Vec<Statement>> {
         "union" | "intersect" | "except" => wrapped("SELECT 1 ", ""),
         "and" | "or" => wrapped(&format!("{outer}WHERE TRUE "), ""),
         "from" => wrapped("SELECT * ", ""),
-        "on" => wrapped(&format!("INSERT INTO {OUTER} DEFAULT VALUES "), ""),
-        word if STATEMENTS.contains(&word) => cte_list(sql),
+        // `ON CONFLICT` follows an insert; a join condition follows a join.
+        "on" => wrapped(&format!("INSERT INTO {OUTER} DEFAULT VALUES "), "")
+            .or_else(|| wrapped(&format!("{outer}JOIN {OUTER} AS __nm_joined "), "")),
+        word if STATEMENTS.contains(&word) => {
+            cte_list(sql).or_else(|| wrapped(&format!("{outer}WHERE "), ""))
+        }
         _ if words.first() == Some(&&Token::Comma) => wrapped("SELECT 1 ", ""),
         _ => wrapped(&format!("{outer}WHERE "), "")
             .or_else(|| wrapped(&format!("{outer}ORDER BY "), ""))

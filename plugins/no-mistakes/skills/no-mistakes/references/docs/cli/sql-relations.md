@@ -53,8 +53,19 @@ that starts from a trusted template are also read joined.
 aliases do not matter, and only a name that needs quoting is quoted. `access` is
 `read`, `write` or `unknown` (for example `LOCK TABLE`). A relation read and
 written in one statement has both rows. A common table expression is not a
-relation where it is in scope; the same name outside it is. `line` is the line
-of the template, or of the appended part.
+relation where it is in scope; the same name outside it is. `line` is the source
+line of the name or qualifier. Some unresolved rows give the template's first line.
+
+## `.append()`
+
+A receiver is a builder when its declaration or any assignment to it, also in a
+nested function, is a trusted template. What is appended to a builder is read,
+or reported as `unread-append`.
+
+A receiver that cannot be traced, such as a parameter, an object or class
+property, an imported or destructured name or a call result, reports
+`unread-append` when the file imports from a module of a configured tag, the call
+has one argument and that argument is not itself a template that is read.
 
 `qualifiers` are column qualifiers that no relation or alias in the template
 binds, so a condition-only fragment `items.deleted_at IS NULL` gives the
@@ -95,8 +106,10 @@ never filtered. Names are read as SQL reads them, so `Items` matches `items` and
 - Fragments are not followed into callers in other files.
 - A fragment is read on its own, so a common table expression defined by the
   query that includes it is reported as a relation.
-- `.append()` on a value the file did not build from a trusted template, such as
-  a parameter, is not followed.
+- In a file that imports from no module of a configured tag, `.append()` on a
+  value that cannot be traced is not reported.
+- In a file that does, a one-argument `.append()` on an untraced value that is
+  not SQL, such as a DOM node, reports `unread-append`.
 - An interpolation in another single-value position, such as one item of a
   longer select list or a `CASE WHEN` condition, is read as a value.
 - A statement split across `.append()` whose pieces cannot be joined, such as

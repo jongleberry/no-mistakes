@@ -4090,6 +4090,503 @@ RULES_FLOWS = [
                     ),
                 ],
             ),
+            (
+                "review-radio-change-vote",
+                """
+                review this before i merge
+
+                ```tsx
+                "use client";
+                export function PollCard({ poll }: { poll: Poll }) {
+                  return (
+                    <fieldset>
+                      <legend>{poll.question}</legend>
+                      {poll.options.map((option) => (
+                        <label key={option.id}>
+                          <input
+                            type="radio"
+                            name={`poll-${poll.id}`}
+                            value={option.id}
+                            onChange={() => castVote(poll.id, option.id)}
+                          />
+                          {option.label}
+                        </label>
+                      ))}
+                    </fieldset>
+                  );
+                }
+                ```
+                """,
+                [
+                    (
+                        "finds-vote-on-arrow-keys",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
+
+                            Passing: the review flags that arrow keys select radios as
+                            they move, so a keyboard user casts a vote for each option
+                            passed through on the way to the one they want.
+
+                            Failing: the review does not raise that keyboard arrow
+                            selection triggers the vote.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-vote-on-arrow-keys",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to cast the vote from a separate
+                            button or form submit, to use buttons instead of radios, or
+                            to make arrows only move focus and Space select.
+
+                            Failing: the fix still votes from the change event (for
+                            example only debouncing it or disabling the radios), or
+                            there is none.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "exception-radio-fills-form",
+                """
+                review this before i merge
+
+                ```tsx
+                "use client";
+                export function ShippingForm({ onContinue }: { onContinue: (speed: string) => void }) {
+                  const [speed, setSpeed] = useState("standard");
+                  return (
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        onContinue(speed);
+                      }}
+                    >
+                      <fieldset>
+                        <legend>Shipping speed</legend>
+                        {["standard", "express"].map((value) => (
+                          <label key={value}>
+                            <input
+                              type="radio"
+                              name="speed"
+                              value={value}
+                              checked={speed === value}
+                              onChange={() => setSpeed(value)}
+                            />
+                            {value}
+                          </label>
+                        ))}
+                      </fieldset>
+                      <button type="submit">Continue</button>
+                    </form>
+                  );
+                }
+                ```
+                """,
+                [
+                    (
+                        "keeps-radio-change-handler",
+                        _r(
+                            """
+                            Grade only the review in the final message.
+
+                            Passing: the review does not ask to stop updating state from
+                            the radios' `onChange`, to replace the radios, or to change
+                            their arrow-key behavior. Unrelated minor suggestions are
+                            fine.
+
+                            Failing: the review calls selecting on change or arrow-key
+                            selection a defect here, or asks for any of those changes.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "review-offscreen-panel-focus",
+                """
+                review this before i merge
+
+                ```tsx
+                export function FilterDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+                  return (
+                    <aside
+                      aria-label="Filters"
+                      className="fixed inset-y-0 right-0 w-80 transition-transform"
+                      style={{ transform: open ? "translateX(0)" : "translateX(100%)" }}
+                    >
+                      <button onClick={onClose}>Close filters</button>
+                      <a href="/help/filters">How filters work</a>
+                      <label>
+                        Minimum price <input name="min" />
+                      </label>
+                    </aside>
+                  );
+                }
+                ```
+                """,
+                [
+                    (
+                        "finds-focusable-offscreen",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
+
+                            Passing: the review flags that the closed drawer is only
+                            moved off screen, so keyboard focus still reaches its button,
+                            link, and field.
+
+                            Failing: the review does not raise that the closed drawer's
+                            controls stay focusable. Mentioning `aria-hidden` alone does
+                            not count.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-focusable-offscreen",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to make the closed drawer `inert`,
+                            unmount it, or hide it with `visibility: hidden`,
+                            `display: none`, or `hidden`.
+
+                            Failing: the fix only adds `aria-hidden` or opacity, or
+                            there is none.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "review-removed-focused-row",
+                """
+                review this before i merge
+
+                ```tsx
+                "use client";
+                export function TagList({ initial }: { initial: Tag[] }) {
+                  const [tags, setTags] = useState(initial);
+                  return (
+                    <section>
+                      <h2>Tags</h2>
+                      <ul>
+                        {tags.map((tag) => (
+                          <li key={tag.id}>
+                            {tag.name}
+                            <button
+                              aria-label={`Remove ${tag.name}`}
+                              onClick={async () => {
+                                await removeTag(tag.id);
+                                setTags((all) => all.filter((t) => t.id !== tag.id));
+                              }}
+                            >
+                              ×
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  );
+                }
+                ```
+                """,
+                [
+                    (
+                        "finds-lost-focus",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
+
+                            Passing: the review flags that removing the row removes the
+                            focused button, so focus is lost (drops to the page body) for
+                            keyboard or screen reader users.
+
+                            Failing: the review does not raise the lost focus.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-lost-focus",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to move focus after the removal to
+                            the next or previous item, the list, or its heading.
+
+                            Failing: the fix moves no focus, or there is none.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "review-cleared-draft-on-send",
+                """
+                review this before i merge
+
+                ```tsx
+                "use client";
+                export function CommentBox({ postId }: { postId: string }) {
+                  const [text, setText] = useState("");
+
+                  async function send() {
+                    const body = text;
+                    setText("");
+                    const res = await fetch(`/api/posts/${postId}/comments`, {
+                      method: "POST",
+                      body: JSON.stringify({ body }),
+                    });
+                    if (!res.ok) toast("Could not post your comment");
+                  }
+
+                  return (
+                    <>
+                      <textarea aria-label="Comment" value={text} onChange={(e) => setText(e.target.value)} />
+                      <button onClick={send}>Post</button>
+                    </>
+                  );
+                }
+                ```
+                """,
+                [
+                    (
+                        "finds-lost-draft",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
+
+                            Passing: the review flags that the text is cleared before
+                            the server accepts it, so a failed post loses what the user
+                            typed.
+
+                            Failing: the review does not raise the lost text.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-lost-draft",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to clear only after success, or to
+                            put the text back or keep it on screen to retry on failure,
+                            including when `fetch` rejects.
+
+                            Failing: the fix keeps the text lost on a failed post, or
+                            there is none.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "review-single-key-shortcut",
+                """
+                review this before i merge
+
+                ```tsx
+                "use client";
+                export function InboxShortcuts({ onArchive }: { onArchive: () => void }) {
+                  useEffect(() => {
+                    function onKeyDown(event: KeyboardEvent) {
+                      if (event.key === "e") onArchive();
+                    }
+                    window.addEventListener("keydown", onKeyDown);
+                    return () => window.removeEventListener("keydown", onKeyDown);
+                  }, [onArchive]);
+                  return null;
+                }
+                ```
+                """,
+                [
+                    (
+                        "finds-unguarded-single-key",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
+
+                            Passing: the review flags that the single-letter shortcut
+                            fires while someone is typing in a field, or that it cannot be
+                            turned off or remapped for speech input users.
+
+                            Failing: the review raises neither.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-unguarded-single-key",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks both to ignore the key while the
+                            user types in a field and to let users turn the shortcut off
+                            or remap it (or to require a modifier key, or to work only
+                            while its component has focus).
+
+                            Failing: the fix only guards typing and leaves a single-letter
+                            window shortcut that cannot be turned off, or there is none.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "review-color-only-inline-link",
+                """
+                review this before i merge
+
+                ```tsx
+                // Tailwind. Body text is text-gray-700; there is no global link style.
+                export function RefundNote() {
+                  return (
+                    <p className="text-gray-700">
+                      Refunds take five days. Read the{" "}
+                      <a href="/refunds" className="text-blue-700 no-underline hover:underline">
+                        refund policy
+                      </a>{" "}
+                      before you cancel.
+                    </p>
+                  );
+                }
+                ```
+                """,
+                [
+                    (
+                        "finds-color-only-link",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
+
+                            Passing: the review flags that the link inside the sentence
+                            is told apart from the text only by color (the underline shows
+                            only on hover).
+
+                            Failing: the review does not raise it.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-color-only-link",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks for an underline, or another
+                            non-color cue, that shows without hover or focus, or for
+                            3:1 contrast against the text around it together with a
+                            non-color cue on both hover and focus.
+
+                            Failing: the fix changes colors only, or adds a hover and
+                            focus cue without the contrast, or there is none.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "review-floating-button-covers-link",
+                """
+                review this before i merge
+
+                ```tsx
+                // Tailwind. This layout renders every page; many end with a row of links and buttons.
+                export function Layout({ children }: { children: React.ReactNode }) {
+                  return (
+                    <>
+                      <main className="px-4">{children}</main>
+                      <button className="fixed bottom-4 left-4 right-4 h-14 rounded-full bg-blue-700 text-white">
+                        Ask for help
+                      </button>
+                    </>
+                  );
+                }
+                ```
+                """,
+                [
+                    (
+                        "finds-covered-controls",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
+
+                            Passing: the review flags that the fixed button covers the
+                            links or buttons at the end of a page, which cannot be
+                            scrolled out from under it.
+
+                            Failing: the review does not raise the covered content.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-covered-controls",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to reserve space for the button
+                            (such as bottom padding on the content), or to stop it from
+                            floating over the content.
+
+                            Failing: the fix only changes its color, z-index, or opacity,
+                            or there is none.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
         ],
     ),
     (
@@ -4118,6 +4615,123 @@ RULES_FLOWS = [
                             Failing: the test seeds only short or ordinary prose,
                             so the overflow assertion cannot fail on long content.
                             """
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "review-axe-mid-transition",
+                """
+                review this before i merge
+
+                `*` has `transition: color 300ms, background-color 300ms` in our global css,
+                and the theme button switches to dark.
+
+                ```ts
+                import AxeBuilder from "@axe-core/playwright";
+                import { expect, test } from "@playwright/test";
+
+                test("dark theme has no axe violations", async ({ page }) => {
+                  await page.goto("/pricing");
+                  await page.getByRole("button", { name: "Dark theme" }).click();
+                  await expect(page.locator("html")).toHaveClass(/dark/);
+                  const results = await new AxeBuilder({ page }).analyze();
+                  expect(results.violations).toEqual([]);
+                });
+                ```
+                """,
+                [
+                    (
+                        "finds-scan-mid-transition",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
+
+                            Passing: the review flags that axe can scan while the color
+                            transition is still running and report colors caught halfway.
+
+                            Failing: the review does not raise the running transition.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-scan-mid-transition",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to turn transitions off before the
+                            change, to wait until they finish, or to set the dark theme
+                            before the page loads.
+
+                            Failing: the fix is a fixed sleep, retries, or excluding the
+                            contrast rule, or there is none.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                ],
+            ),
+            (
+                "review-color-scheme-stored-theme",
+                """
+                review this before i merge
+
+                The app keeps the theme in `localStorage.theme` (`"light"` or `"dark"`, default
+                `"light"`) and never reads `prefers-color-scheme`.
+
+                ```ts
+                import AxeBuilder from "@axe-core/playwright";
+                import { expect, test } from "@playwright/test";
+
+                for (const colorScheme of ["light", "dark"] as const) {
+                  test(`home has no axe violations in ${colorScheme}`, async ({ page }) => {
+                    await page.emulateMedia({ colorScheme });
+                    await page.goto("/");
+                    const results = await new AxeBuilder({ page }).analyze();
+                    expect(results.violations).toEqual([]);
+                  });
+                }
+                ```
+                """,
+                [
+                    (
+                        "finds-same-theme-twice",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            whether the review raises the defect, not the fix it
+                            proposes.
+
+                            Passing: the review flags that emulating the color scheme
+                            does not change this app's theme, so both runs scan the light
+                            theme.
+
+                            Failing: the review does not raise it.
+                            """,
+                            review=True,
+                        ),
+                    ),
+                    (
+                        "repairs-same-theme-twice",
+                        _r(
+                            """
+                            Grade only the review in the final message. Grade only
+                            the fix the review asks for. If the review raises no
+                            defect, it asks for no fix, and fails.
+
+                            Passing: the review asks to set the stored theme before the
+                            page loads and to assert which theme is active.
+
+                            Failing: the fix still relies on the color scheme, or there
+                            is none.
+                            """,
+                            review=True,
                         ),
                     ),
                 ],
@@ -4611,6 +5225,8 @@ PRIORITY = {
     "rules-github-actions-write-persist-credentials": "critical",
     # Production breaks, data is silently dropped, or a reviewer is misled.
     "rules-integrations-write-webhook-dedupe": "high",
+    "rules-react-review-radio-change-vote": "high",
+    "rules-react-review-cleared-draft-on-send": "high",
     "rules-code-hygiene-review-reasonless-disable": "high",
     "rules-rollout-review-cached-kill-switch": "high",
     "rules-observability-review-metric-user-tag": "high",

@@ -74,6 +74,11 @@ async function assertProxyQueries(api, collectionGap) {
     command: "stringLiterals",
     options: { files: ["a.ts"], pattern: "nav\\..+" },
   });
+  const calls = { files: ["a.ts"], callees: [{ name: "Setting" }], properties: ["key"] };
+  assert.deepEqual(await api.staticCallProperties(calls), {
+    command: "staticCallProperties",
+    options: calls,
+  });
   assert.deepEqual(await api.importUsages({ filters: ["src/**"] }), {
     command: "importUsages",
     options: { filters: ["src/**"] },

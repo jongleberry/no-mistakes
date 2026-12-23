@@ -80,6 +80,7 @@ fn prepare_import_usage_views(
         views.insert(key, prepared);
     }
     files.extend(string_literal_files(options)?);
+    files.extend(static_call_property_files(options)?);
     files.sort();
     files.dedup();
     Ok((views, files))

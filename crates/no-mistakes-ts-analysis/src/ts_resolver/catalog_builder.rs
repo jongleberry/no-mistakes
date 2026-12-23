@@ -21,8 +21,9 @@ fn visible_real_paths(
 pub struct CatalogBuilder<'a> {
     root: PathBuf,
     root_real: PathBuf,
-    visible: BTreeSet<PathBuf>,
-    visible_real: BTreeSet<PathBuf>,
+    visible: crate::fx::PathSet,
+    visible_paths: &'a [PathBuf],
+    visible_real: std::cell::OnceCell<BTreeSet<PathBuf>>,
     candidate_roots: Vec<PathBuf>,
     sources: Option<&'a dyn crate::source_access::SourceAccess>,
     // Parsed configs retain lexical paths because they define relative TypeScript semantics.
@@ -38,7 +39,7 @@ impl<'a> CatalogBuilder<'a> {
     pub fn new(
         root: &Path,
         candidate_roots: &[PathBuf],
-        visible_paths: &[PathBuf],
+        visible_paths: &'a [PathBuf],
         sources: Option<&'a dyn crate::source_access::SourceAccess>,
         workspace: Option<&'a crate::workspace_resolution::IndexedWorkspaceMap>,
     ) -> Self {
@@ -88,7 +89,8 @@ impl<'a> CatalogBuilder<'a> {
                     .into_iter()
                     .collect()
             },
-            visible_real: visible_real_paths(visible_paths, real_path),
+            visible_paths,
+            visible_real: std::cell::OnceCell::new(),
             candidate_roots,
             sources,
             states: BTreeMap::new(),
@@ -181,6 +183,16 @@ impl<'a> CatalogBuilder<'a> {
     }
 
     fn is_visible(&self, path: &Path) -> bool {
-        self.visible.contains(path) || self.visible_real.contains(path)
+        if self.visible.contains(path) {
+            return true;
+        }
+        // Only a path that is its own real path can be the target of a visible
+        // symlink. Most misses do not exist, so they never canonicalize the inventory.
+        real_path(path).is_some_and(|real| real == path) && self.visible_real().contains(path)
+    }
+
+    fn visible_real(&self) -> &BTreeSet<PathBuf> {
+        self.visible_real
+            .get_or_init(|| visible_real_paths(self.visible_paths, real_path))
     }
 }

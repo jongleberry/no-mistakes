@@ -224,3 +224,17 @@ fn inventory_migrates_only_matching_routine_sites() {
         .contains("bad1913a68467f02790b44f6bfc5fb1b#2"));
     assert!(inventory(root, "1").output().unwrap().status.success());
 }
+
+#[test]
+fn repeated_tests_of_unwritten_values_agree() {
+    for (fixture, snapshot) in [
+        ("correlated-appends", "correlated_appends"),
+        ("correlated-appends-issue", "correlated_appends_issue"),
+    ] {
+        let repo = saved_fixture::materialize("postgres-lock-inventory", fixture);
+        let report = |jobs| inventory(repo.path(), jobs).output().unwrap().stdout;
+        let one = report("1");
+        assert_eq!(one, report("2"));
+        insta::assert_snapshot!(snapshot, String::from_utf8(one).unwrap());
+    }
+}

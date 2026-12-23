@@ -37,11 +37,17 @@ pub fn find_tsconfig(start: &Path) -> Option<PathBuf> {
 /// so automatic config selection does not require a second repository scan.
 #[doc(hidden)]
 pub fn find_tsconfig_from_visible(start: &Path, visible_paths: &[PathBuf]) -> Option<PathBuf> {
-    find_project_config_upward(start, true, |candidate| {
-        visible_paths
-            .iter()
-            .any(|path| normalize_path(path) == candidate)
-    })
+    // A path that ends in another name cannot be a config. One that ends in
+    // `..` has no name of its own.
+    let configs = visible_paths
+        .iter()
+        .filter(|path| {
+            path.file_name()
+                .is_none_or(|name| name == "tsconfig.json" || name == "jsconfig.json")
+        })
+        .map(|path| membership_path(path))
+        .collect();
+    find_tsconfig_from_normalized_visible(start, &configs)
 }
 
 /// Find the nearest visible `tsconfig.json` (or `jsconfig.json` when absent)

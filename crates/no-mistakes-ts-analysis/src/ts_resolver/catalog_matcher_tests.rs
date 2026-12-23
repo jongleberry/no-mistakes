@@ -99,13 +99,8 @@ fn catalog_matcher_accepts_directory_includes_with_trailing_separators() {
     let config = root.join("tsconfig.json");
     let entry = root.join("src/entry.ts");
     let setup = root.join("scripts/setup.ts");
-    let mut builder = CatalogBuilder::new(
-        &root,
-        std::slice::from_ref(&root),
-        &[config.clone(), entry.clone(), setup.clone()],
-        None,
-        None,
-    );
+    let visible = [config.clone(), entry.clone(), setup.clone()];
+    let mut builder = CatalogBuilder::new(&root, std::slice::from_ref(&root), &visible, None, None);
     let matcher = builder.load_effective(&config).unwrap().matcher();
 
     assert!(matcher.owns(&entry));
@@ -118,19 +113,28 @@ fn catalog_matcher_matches_absolute_config_dir_include_and_exclude_globs() {
     let config = root.join("tsconfig.json");
     let included = root.join("src/included.ts");
     let excluded = root.join("src/excluded/value.ts");
-    let mut builder = CatalogBuilder::new(
-        &root,
-        std::slice::from_ref(&root),
-        &[config.clone(), included.clone(), excluded.clone()],
-        None,
-        None,
-    );
+    let visible = [config.clone(), included.clone(), excluded.clone()];
+    let mut builder = CatalogBuilder::new(&root, std::slice::from_ref(&root), &visible, None, None);
     let matcher = builder.load_effective(&config).unwrap().matcher();
 
     // `${configDir}` expands before glob matching, so both rules are absolute.
     assert!(matcher.owns(&included));
     assert!(!matcher.owns(&excluded));
     assert!(!matcher.owns(&root.join("outside.ts")));
+}
+
+#[test]
+fn catalog_builder_canonicalizes_the_inventory_only_for_an_existing_miss() {
+    let root = trailing_directory_include_tsconfig_fixture();
+    let config = root.join("tsconfig.json");
+    let visible = [config.clone()];
+    let builder = CatalogBuilder::new(&root, &[], &visible, None, None);
+
+    assert!(builder.is_visible(&config));
+    assert!(!builder.is_visible(&root.join("missing.json")));
+    assert!(builder.visible_real.get().is_none());
+    assert!(!builder.is_visible(&root.join("src/entry.ts")));
+    assert!(builder.visible_real.get().is_some());
 }
 
 #[test]

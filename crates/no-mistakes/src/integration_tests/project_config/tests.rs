@@ -187,6 +187,28 @@ fn default_vitest_discovery_includes_workspace_and_projects_configs() {
     );
 }
 
+#[cfg(feature = "test-instrumentation")]
+#[test]
+fn a_framework_without_configs_builds_no_resolver() {
+    use crate::codebase::ts_resolver::catalog_membership_work::WORK;
+
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-config/vitest-workspace-export-forms"),
+    );
+    let visible = crate::codebase::ts_source::discover_visible_paths(&root);
+    let tsconfig = super::super::test_support::tsconfig_without_config(&root);
+    // The resolver normalizes every visible path when it is built.
+    let load = |framework| {
+        WORK.with(|work| work.set((0, 0)));
+        let projects =
+            load_projects_from_visible(&root, framework, None, &visible, &tsconfig).unwrap();
+        (projects.len(), WORK.with(|work| work.get().0))
+    };
+    assert_eq!(load(Framework::Playwright), (0, 0));
+    assert_eq!(load(Framework::Vitest), (2, visible.len()));
+}
+
 #[test]
 fn jest_invalid_regex_through_config_loader_preserves_warnings() {
     let root = Path::new("/nm-jest-invalid-regex");

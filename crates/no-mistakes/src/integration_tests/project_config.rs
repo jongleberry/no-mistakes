@@ -94,8 +94,12 @@ pub(crate) fn load_with_directory_policy(
         );
         config_values
     } else {
-        discovered_config_paths(root, framework, visible_paths)
+        discovery::discovered_configs(root, framework, &visible_files)
     };
+    // The resolver canonicalizes every visible path.
+    if config_values.is_empty() {
+        return Ok(Vec::new());
+    }
     let mut projects = Vec::new();
     let resolver = crate::codebase::ts_resolver::ScopedImportResolver::from_visible(
         tsconfig_catalog,

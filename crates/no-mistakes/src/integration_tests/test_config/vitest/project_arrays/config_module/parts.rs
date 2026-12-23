@@ -1,0 +1,152 @@
+use super::super::{function_returns, root_spreads};
+use super::{calls, objects, obscure_deadlines, read, Ctx, Options, ProjectList, Scope, Want};
+use crate::codebase::ts_source::unwrap_ts_wrappers;
+use crate::integration_tests::test_config::vitest::Extends;
+use anyhow::Result;
+use oxc_ast::ast::{CallExpression, Expression, ObjectExpression};
+use oxc_span::{GetSpan, Span};
+
+/// What could be read of one config, and where the first unread part is.
+pub(in crate::integration_tests::test_config::vitest::project_arrays) struct Config {
+    pub(in crate::integration_tests::test_config::vitest::project_arrays) options: Options,
+    pub(in crate::integration_tests::test_config::vitest::project_arrays) projects: ProjectList,
+    /// At least one object of the config was read.
+    pub(in crate::integration_tests::test_config::vitest::project_arrays) read: bool,
+    /// A whole part, such as an argument of `mergeConfig`, was not read.
+    pub(in crate::integration_tests::test_config::vitest::project_arrays) partial: bool,
+    /// Source offset of the first part whose projects are not proven.
+    pub(in crate::integration_tests::test_config::vitest::project_arrays) gap: Option<u32>,
+}
+
+impl Config {
+    pub(super) fn unread(span: Span) -> Self {
+        let mut config = Self {
+            options: Options::default(),
+            projects: ProjectList::default(),
+            read: false,
+            partial: true,
+            gap: None,
+        };
+        config.mark_incomplete(span.start);
+        config
+    }
+
+    pub(super) fn from_object(options: Options, projects: ProjectList, offset: u32) -> Self {
+        let entries = &projects.options;
+        // Projects replace the root's own fields, except where one inherits them.
+        let own_fields = !projects.explicit
+            || entries.is_empty()
+            || entries
+                .iter()
+                .any(|entry| entry.extends == Some(Extends::True));
+        let incomplete = options.incomplete_projects
+            || (options.hidden_fields && own_fields)
+            || entries.iter().any(|entry| {
+                entry.unresolved_entry || entry.incomplete_projects || entry.hidden_fields
+            });
+        Self {
+            options,
+            projects,
+            read: true,
+            partial: false,
+            gap: incomplete.then_some(offset),
+        }
+    }
+
+    pub(super) fn mark_incomplete(&mut self, offset: u32) {
+        self.options.incomplete_projects = true;
+        self.gap.get_or_insert(offset);
+    }
+
+    /// Vite merges nested objects, joins arrays, and lets the later scalar win.
+    fn merge(&mut self, next: Self) {
+        self.read |= next.read;
+        self.partial |= next.partial;
+        self.gap = self.gap.or(next.gap);
+        self.projects.explicit |= next.projects.explicit;
+        self.projects.options.extend(next.projects.options);
+        let base = &mut self.options;
+        let next = next.options;
+        base.deadlines.overlay(next.deadlines);
+        base.concurrent = next.concurrent.or(base.concurrent);
+        base.name = next.name.or(base.name.take());
+        base.root = next.root.or(base.root.take());
+        base.include = joined(base.include.take(), next.include);
+        base.exclude = joined(base.exclude.take(), next.exclude);
+        base.setup_files = joined(base.setup_files.take(), next.setup_files);
+        base.global_setup = joined(base.global_setup.take(), next.global_setup);
+        base.setup_files_cleared = base.setup_files.as_ref().is_some_and(Vec::is_empty);
+        base.global_setup_cleared = base.global_setup.as_ref().is_some_and(Vec::is_empty);
+        base.extends = next.extends.or(base.extends.take());
+        base.deadline_extends = next.deadline_extends.or(base.deadline_extends.take());
+        base.nested_test_scope |= next.nested_test_scope;
+        base.incomplete_projects |= next.incomplete_projects;
+    }
+}
+
+fn joined<T>(base: Option<Vec<T>>, next: Option<Vec<T>>) -> Option<Vec<T>> {
+    match (base, next) {
+        (Some(mut base), Some(next)) => {
+            base.extend(next);
+            Some(base)
+        }
+        (base, next) => base.or(next),
+    }
+}
+
+pub(super) fn read_object(
+    object: &ObjectExpression<'_>,
+    scope: Scope<'_, '_>,
+    ctx: &mut Ctx<'_, '_>,
+) -> Result<Config> {
+    let offset = function_returns::project_offset(object);
+    let unread = || Ok(Config::unread(Span::new(offset, offset)));
+    let parsed = objects::project_options(object, ctx)
+        .and_then(|options| Ok((options, root_spreads::project_options(object, ctx)?)));
+    let (options, projects) = match parsed {
+        Err(_) if scope.lenient => return unread(),
+        parsed => parsed?,
+    };
+    let projects = projects.unwrap_or_default();
+    let mut parts = std::iter::once(&options).chain(&projects.options);
+    if scope.lenient && parts.any(|part| part.replaced_fields) {
+        return unread();
+    }
+    let mut config = Config::from_object(options, projects, offset);
+    if scope.unstable.changes(object, ctx) {
+        config.mark_incomplete(offset);
+    }
+    Ok(config)
+}
+
+pub(super) fn read_merge(
+    call: &CallExpression<'_>,
+    direct: bool,
+    scope: Scope<'_, '_>,
+    ctx: &mut Ctx<'_, '_>,
+) -> Result<Config> {
+    // The public call takes two configs and an optional literal `isRoot`. Other
+    // shapes keep every argument, without proof of the declared deadlines.
+    let proved = direct && calls::is_public_merge(&call.arguments);
+    let count = if proved { 2 } else { call.arguments.len() };
+    let mut merged: Option<Config> = None;
+    for argument in call.arguments.iter().take(count) {
+        let next = match argument.as_expression() {
+            Some(value) => read(value, Want::Object, scope, ctx)?,
+            None => Config::unread(argument.span()),
+        };
+        match &mut merged {
+            Some(base) => base.merge(next),
+            None => merged = Some(next),
+        }
+    }
+    let mut config = merged.unwrap_or_else(|| Config::unread(call.span));
+    if !proved || config.partial {
+        obscure_deadlines(&mut config.options, call.span, ctx);
+    }
+    Ok(config)
+}
+
+pub(super) fn is_boolean(value: &Expression<'_>) -> bool {
+    matches!(unwrap_ts_wrappers(value), Expression::BooleanLiteral(_))
+}

@@ -1796,9 +1796,16 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
         "limit": null
       }
     ],
-    "warnings": [],
-    "fallback_triggered": false,
-    "fallback_reason": null,
+    "warnings": [
+      {
+        "type": "test-config-fallback",
+        "message": "Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+        "file": "vitest.config.mts",
+        "line": 5
+      }
+    ],
+    "fallback_triggered": true,
+    "fallback_reason": "Vitest projects could not be resolved statically",
     "execution_targets": [
       {
         "runner": "vitest",

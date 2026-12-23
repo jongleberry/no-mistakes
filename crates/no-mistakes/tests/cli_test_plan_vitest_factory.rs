@@ -253,7 +253,7 @@ fn vitest_precision_fixtures_match_snapshot_and_strict_mode() {
         (
             "nested-spread-extends",
             "setup.mts",
-            false,
+            true,
             vec!["backend/good.test.mts"],
         ),
     ] {

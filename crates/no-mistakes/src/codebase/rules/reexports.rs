@@ -45,7 +45,7 @@ pub(crate) use super::validate_options::validate_rule_options;
 pub use super::validate_options::validate_rule_options_for_session;
 #[doc(hidden)]
 pub use super::vitest_project_catalog::{
-    prepare_vitest_project_catalog, PreparedVitestProjectCatalog,
+    prepare_vitest_project_catalog, PreparedVitestProjectCatalog, UNRESOLVED_VITEST_PROJECTS,
 };
 
 pub(crate) use super::file_matching::matching_files;

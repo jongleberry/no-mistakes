@@ -1,0 +1,77 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
+use crate::common::{run, stdout};
+use no_mistakes::tests::TestPlan;
+use std::fmt::Write;
+use std::path::PathBuf;
+
+fn fixture() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/vitest-config-forms")
+}
+
+/// One runner config per file in `forms/`, over the same sources.
+fn forms() -> Vec<String> {
+    let mut forms = std::fs::read_dir(fixture().join("forms"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path().file_stem().unwrap().to_owned())
+        .map(|name| name.into_string().unwrap())
+        .collect::<Vec<_>>();
+    forms.sort();
+    forms
+}
+
+fn plan(form: &str, changed: &str, options: &[&str]) -> std::process::Output {
+    let root = fixture();
+    let config = format!("forms/{form}.yml");
+    let mut args = vec!["--jobs", "1", "tests", "plan", "vitest"];
+    args.extend(["--root", root.to_str().unwrap(), "--config", &config]);
+    args.extend(["--changed-file", changed]);
+    args.extend(options);
+    run(&args)
+}
+
+fn describe(form: &str, changed: &str) -> String {
+    let output = plan(form, changed, &["--format", "json"]);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{form}: {stderr}");
+    let report: TestPlan = serde_json::from_str(&stdout(&output)).unwrap();
+    let mut text = format!("{changed}: fallback={}\n", report.fallback_triggered);
+    for test in &report.selected_tests {
+        let args = test
+            .targets
+            .first()
+            .map(|target| target.runner_args.join(" "));
+        writeln!(text, "  {}", args.unwrap_or_default()).unwrap();
+    }
+    for warning in &report.warnings {
+        let line = warning.line.unwrap_or_default();
+        writeln!(text, "  {} {}:{line}", warning.r#type, warning.file).unwrap();
+    }
+    text
+}
+
+#[test]
+fn every_vitest_config_form_is_read_or_reported() {
+    let mut text = String::new();
+    for form in forms() {
+        writeln!(text, "## {form}").unwrap();
+        for changed in ["src/price.ts", "vitest.setup.ts"] {
+            text.push_str(&describe(&form, changed));
+        }
+    }
+    insta::assert_snapshot!("vitest_config_forms_plan", text);
+}
+
+#[test]
+fn an_unread_vitest_config_fails_a_strict_plan() {
+    let strict = ["--unresolved-config", "error"];
+    assert!(plan("merge-imported", "src/price.ts", &strict)
+        .status
+        .success());
+    let output = plan("merge-package", "src/price.ts", &strict);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(!output.status.success(), "{stderr}");
+    assert!(
+        stderr.contains("vitest.merge-package.config.ts:5:"),
+        "{stderr}"
+    );
+}

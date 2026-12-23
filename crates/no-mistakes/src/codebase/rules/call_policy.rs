@@ -59,17 +59,44 @@ pub fn playwright_roots_configured(config: &NoMistakesConfig) -> bool {
     catalog_root_configured(config, "playwright")
 }
 
+/// Report the Vitest configs that a `forbidden-calls` root needs and that were not read.
+pub(crate) fn report_unresolved_vitest(
+    config: &NoMistakesConfig,
+    catalog: Option<&super::PreparedVitestProjectCatalog>,
+    session: &crate::codebase::analysis_session::AnalysisSession,
+) {
+    let Some(catalog) = catalog else {
+        return;
+    };
+    // A project declared in `tests.vitest.projects` does not depend on a config.
+    let declared =
+        |name: &serde_yaml::Value| name.as_str().is_some_and(|name| catalog.declares(name));
+    let needs_configs = catalog_roots(config, "vitest").iter().any(|root| {
+        root.as_sequence()
+            .is_none_or(|names| !names.iter().all(declared))
+    });
+    if needs_configs {
+        super::vitest_project_catalog::record_unresolved_vitest_projects(
+            session,
+            FORBIDDEN_CALLS_RULE_ID,
+            catalog.unresolved(),
+        );
+    }
+}
+
 fn catalog_root_configured(config: &NoMistakesConfig, key: &str) -> bool {
+    !catalog_roots(config, key).is_empty()
+}
+
+/// The value of every catalog root of this kind, such as `true` or a name list.
+fn catalog_roots(config: &NoMistakesConfig, key: &str) -> Vec<serde_yaml::Value> {
     config
         .rule_applications(FORBIDDEN_CALLS_RULE_ID)
         .iter()
-        .any(|application| {
-            application
-                .options
-                .get("roots")
-                .and_then(serde_yaml::Value::as_sequence)
-                .is_some_and(|roots| roots.iter().any(|root| root.get(key).is_some()))
-        })
+        .filter_map(|application| application.options.get("roots")?.as_sequence())
+        .flatten()
+        .filter_map(|root| root.get(key).cloned())
+        .collect()
 }
 
 /// Prepare runner catalogs for declared call roots and integration-suite ownership.

@@ -4,8 +4,7 @@ use crate::codebase::ts_resolver::ImportResolution;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use anyhow::Result;
 use oxc_ast::ast::{
-    ArrayExpression, ArrayExpressionElement, Expression, FunctionBody, ObjectExpression, Program,
-    Statement,
+    ArrayExpression, ArrayExpressionElement, Expression, FunctionBody, Program, Statement,
 };
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -28,6 +27,7 @@ mod calls {
         )
     }
 }
+mod config_module;
 mod exports;
 mod expression_options;
 mod function_returns;
@@ -35,7 +35,7 @@ pub(in crate::integration_tests::test_config::vitest) mod imports;
 use crate::integration_tests::test_config::shared_project_arrays::members;
 mod objects;
 mod project_entries;
-mod root_options;
+mod root_config;
 mod root_spreads;
 mod string_projects;
 
@@ -44,14 +44,14 @@ use crate::integration_tests::test_config::shared_project_arrays::{Context as Ct
 use expression_options::{
     expression_options, helper_expression_options, imported_options, member_ops,
 };
-use function_returns::{body_return_options, finish_project_list, finish_project_options};
-pub(super) use function_returns::{project_line, workspace_project_line};
+use function_returns::{body_return_options, finish_project_options};
+pub(super) use function_returns::{line_for_offset, workspace_project_line};
 use imports::{direct_literal_require_binding, import_bindings, ImportBinding};
 use project_entries::{
     flattened_project_elements, global_excluded_string_projects, selected_string_project_paths,
     selected_string_project_roots,
 };
-pub(super) use root_options::{callback_root_object, root_options};
+pub(super) use root_config::root_config;
 pub(in crate::integration_tests::test_config::vitest) use string_projects::{
     parse_string_project_with_resolver, string_project_paths_with_resolver,
     string_project_roots_with_resolver,
@@ -83,18 +83,6 @@ fn with_program_ctx<T>(
         reassigned: shared::reassigned_program_names(program),
     };
     run(&mut ctx)
-}
-
-pub(super) fn project_options(
-    program: &Program<'_>,
-    object: &ObjectExpression<'_>,
-    source: &str,
-    path: &Path,
-    resolver: &dyn ImportResolution,
-) -> Result<(Vec<Options>, bool, bool)> {
-    with_program_ctx(program, source, path, resolver, |ctx| {
-        root_spreads::project_options(object, ctx).map(finish_project_list)
-    })
 }
 
 /// A `vitest.workspace.*` or `vitest.projects.*` file exports projects directly, rather than nesting
@@ -186,9 +174,10 @@ pub(super) fn array_options(
                     if direct_literal_require_binding(expression).is_some() {
                         options.extend(expression_options(expression, ctx)?);
                     } else if !shared::is_array_expression_reference(expression, &ctx.bindings) {
-                        if let Some(option) = objects::expression_object_options(expression, ctx)? {
-                            options.push(option);
-                        }
+                        options.push(match objects::expression_object_options(expression, ctx)? {
+                            Some(option) => option,
+                            None => config_module::project_entry(expression, ctx)?,
+                        });
                     }
                 }
             }

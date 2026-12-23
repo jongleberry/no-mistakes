@@ -31,6 +31,8 @@ pub(super) fn merge_options(root: &Options, project: Options) -> Options {
             _ => root.concurrent,
         });
     Options {
+        hidden_fields: root.hidden_fields || project.hidden_fields,
+        replaced_fields: root.replaced_fields || project.replaced_fields,
         concurrent,
         deadlines,
         name: project.name.or_else(|| root.name.clone()),

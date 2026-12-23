@@ -305,6 +305,7 @@ fn parsed_runner_configs_filter_analyses_and_return_matching_projects() {
                 (omitted_analysis, FileAnalysis::default()),
             ]),
             has_config_export: false,
+            unresolved_vitest: BTreeMap::new(),
         },
     )]));
     let tsconfig_catalog = Arc::new(crate::codebase::ts_resolver::TsConfigCatalog::forced(

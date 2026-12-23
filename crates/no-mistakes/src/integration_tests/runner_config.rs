@@ -21,7 +21,8 @@ pub(in crate::integration_tests) use cache::{
     record_unresolved_vitest_projects,
 };
 pub(crate) use cache::{
-    take_jest_gaps, take_unresolved_projects, take_unresolved_vitest_projects, with_request_sources,
+    take_jest_gaps, take_unresolved_projects, take_unresolved_vitest_projects,
+    with_request_sources, with_unresolved_vitest_projects,
 };
 pub use prepared::{configured_runner_config_dirs, configured_runner_config_dirs_from_visible};
 pub(crate) use prepared::{prepare, prepare_dynamic_configs, prepare_with_catalog_and_sources};
@@ -41,6 +42,7 @@ impl RunnerConfigFileFacts {
 
     pub(crate) fn merge(&mut self, other: Self) {
         self.has_config_export |= other.has_config_export;
+        self.unresolved_vitest.extend(other.unresolved_vitest);
         for result in other.results {
             if !self.covers_spec(result.framework, &result.raw) {
                 self.results.push(result);

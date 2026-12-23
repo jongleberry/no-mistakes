@@ -1,3 +1,4 @@
+use super::super::config_module;
 use super::{shared, Ctx, Options};
 use crate::integration_tests::test_config::vitest::Extends;
 use crate::integration_tests::types::{VitestSetupDependency, VitestSetupField};
@@ -8,7 +9,6 @@ use std::path::{Path, PathBuf};
 mod deadline_inheritance;
 mod helpers;
 use deadline_inheritance::inherit_unresolved_deadlines;
-pub(super) mod merged;
 use helpers::{combine_excludes, normalize_inherited_root};
 
 pub(super) fn resolve_config_extends(options: &mut Options, ctx: &mut Ctx<'_, '_>) -> Result<()> {
@@ -52,13 +52,15 @@ pub(super) fn resolve_config_extends(options: &mut Options, ctx: &mut Ctx<'_, '_
                     object_seen: &mut object_seen,
                     reassigned: super::super::shared::reassigned_program_names(program),
                 };
-                merged::default_options(program, &mut inherited_ctx)
+                config_module::exported_config(program, &mut inherited_ctx)
             },
         )
         .and_then(|options| options),
     };
     ctx.seen.remove(&path);
-    let Some(inherited) = inherited? else {
+    // A base that is only partly read keeps the conservative setup fallback.
+    let readable = inherited?.filter(|config| config.read && !config.partial);
+    let Some(inherited) = readable.map(|config| config.options) else {
         add_config_extends_provenance(options, &path, candidates.clone(), ctx);
         add_unresolved_config_extends(options, specifier, candidates, ctx);
         return Ok(());
@@ -70,6 +72,9 @@ pub(super) fn resolve_config_extends(options: &mut Options, ctx: &mut Ctx<'_, '_
 
 fn merge_inherited_options(options: &mut Options, mut inherited: Options, path: &Path) {
     deadline_inheritance::inherit_named_deadlines(options, &mut inherited, path);
+    options.incomplete_projects |= inherited.incomplete_projects;
+    options.hidden_fields |= inherited.hidden_fields;
+    options.replaced_fields |= inherited.replaced_fields;
     options.concurrent = options.concurrent.or(inherited.concurrent);
     normalize_inherited_root(&mut inherited, path);
     options.name = options.name.take().or(inherited.name);

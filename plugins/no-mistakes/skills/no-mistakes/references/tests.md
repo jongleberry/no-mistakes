@@ -311,6 +311,38 @@ edits and deletions as owner triggers. Static CommonJS bindings support direct
 members, destructured aliases, and named `module.exports = { ... }` values;
 computed or non-literal forms are not followed.
 
+### Vitest config forms
+
+Configs are read without running them. These forms are read, also through a
+`const`, an import or a re-export, and with `satisfies` or `as`:
+
+- an object, `defineConfig(...)` or `defineProject(...)`;
+- `mergeConfig(a, b)`, nested in any order. As in Vite, `include`, `exclude`,
+  `setupFiles`, `globalSetup` and `projects` are joined, and for other fields the
+  later config wins;
+- a function, async function or arrow function, with or without
+  `({ mode, command })`, that has one `return`;
+- `baseConfig(env)` where `baseConfig` is such a function;
+- a spread of a local or imported object.
+
+`module.exports = ...` accepts the same forms. Anything else that can select
+tests gives the `test-config-fallback` warning "Cannot determine all Vitest
+projects" with the config and line, and `check` lists the config under
+`incomplete` for the rules that need its projects:
+
+- a config from a package outside the repository, or from a call that builds it;
+- a callback with more than one `return`, or whose `include`, `exclude`,
+  `projects`, `setupFiles`, `globalSetup`, `name` or `root` reads `mode` or
+  another parameter;
+- a spread or computed key that is not read and can set one of those fields;
+- a config or array that a later statement may change, such as
+  `config.test.include.push(...)` or `tune(config)`. Writes to fields that do
+  not select tests, such as `config.test.reporters`, and `console` calls are fine.
+
+The parts that were read still apply. A parameter in another field, such as
+`define` or `test.env`, changes nothing. An `exclude` list entry that is not read
+only keeps the selection broader.
+
 For `tests plan`, a fallback caused by an unresolved runner declaration prints
 its location, expression, and a static rewrite on stderr and in
 `--format explain`. Set `testPlan.unresolvedConfig: error` in config or pass

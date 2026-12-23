@@ -70,7 +70,10 @@ pub(super) fn parse(
         if let Some(options) =
             project_arrays::parse_string_project_with_resolver(&project_path, resolver, &mut seen)?
         {
-            projects.push(to_project(config_dir, root, options, resolver));
+            // The unread config is already on record for the diagnostic.
+            if !options.unresolved_entry {
+                projects.push(to_project(config_dir, root, options, resolver));
+            }
         }
     }
     for project_root in included_roots {

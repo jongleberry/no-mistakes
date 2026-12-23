@@ -12,17 +12,16 @@ pub(super) fn unresolved_entry() -> Options {
 }
 
 pub(super) fn finish_project_options(mut options: Vec<Options>) -> (Vec<Options>, bool) {
-    let complete = !options
-        .iter()
-        .any(|option| option.unresolved_entry || option.incomplete_projects);
+    let complete = !options.iter().any(|option| {
+        option.unresolved_entry || option.incomplete_projects || option.hidden_fields
+    });
     options.retain(|option| !option.unresolved_entry);
     (options, complete)
 }
 
 pub(super) fn finish_project_list(
-    list: Option<super::root_spreads::ProjectList>,
+    list: super::root_spreads::ProjectList,
 ) -> (Vec<Options>, bool, bool) {
-    let list = list.unwrap_or_default();
     let (options, complete) = finish_project_options(list.options);
     (options, complete, list.explicit)
 }
@@ -88,11 +87,9 @@ fn body_return_options_without_locals(
     Ok(Vec::new())
 }
 
-pub(in crate::integration_tests::test_config::vitest) fn project_line(
-    root_object: &ObjectExpression<'_>,
-    source: &str,
-) -> u32 {
-    let start = root_object
+/// Where a config declares its projects, or its `test` object when it has none.
+pub(super) fn project_offset(root_object: &ObjectExpression<'_>) -> u32 {
+    root_object
         .properties
         .iter()
         .rev()
@@ -120,8 +117,7 @@ pub(in crate::integration_tests::test_config::vitest) fn project_line(
             }
             _ => None,
         })
-        .unwrap_or(root_object.span().start);
-    line_for_offset(source, start)
+        .unwrap_or(root_object.span().start)
 }
 
 pub(in crate::integration_tests::test_config::vitest) fn workspace_project_line(
@@ -139,7 +135,10 @@ pub(in crate::integration_tests::test_config::vitest) fn workspace_project_line(
     line_for_offset(source, start)
 }
 
-fn line_for_offset(source: &str, offset: u32) -> u32 {
+pub(in crate::integration_tests::test_config::vitest) fn line_for_offset(
+    source: &str,
+    offset: u32,
+) -> u32 {
     source[..offset as usize]
         .bytes()
         .filter(|b| *b == b'\n')

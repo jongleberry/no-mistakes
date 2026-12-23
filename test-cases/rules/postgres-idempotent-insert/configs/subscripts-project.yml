@@ -1,0 +1,11 @@
+version: 2
+projects:
+  app:
+    include: ["src/**/*.ts", "sql/002_accepted.sql", "sql/003_slices_reported.sql"]
+    postgres:
+      sqlInclude: ["sql/**/*.sql"]
+      executors:
+        importSpecifier: "@example/db"
+rules:
+  - rule: postgres-idempotent-insert
+    projects: [app]

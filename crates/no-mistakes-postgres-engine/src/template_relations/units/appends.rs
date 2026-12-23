@@ -1,6 +1,7 @@
 //! What `.append` adds to a trusted builder besides templates.
 use super::receivers::{appended_to, Holds};
-use super::{line, Unit};
+use super::{line, Unit, Units};
+use crate::embedded::decoded_lines;
 use crate::template_relations::tags::Bindings;
 use crate::template_relations::Unresolved;
 use no_mistakes_postgres_sql::template_relations::render_template;
@@ -14,7 +15,7 @@ impl<'a> Bindings<'_, 'a> {
         &self,
         call: &'a ast::CallExpression<'a>,
         source: &str,
-        units: &mut Vec<Unit>,
+        units: &mut Units,
         unresolved: &mut BTreeSet<(u32, Unresolved)>,
     ) {
         let Some(receiver) = appended_to(call) else {
@@ -28,21 +29,30 @@ impl<'a> Bindings<'_, 'a> {
             }
             Holds::Other => return,
         }
+        self.pieces(receiver, &mut units.composed, &mut HashSet::new());
         for argument in &call.arguments {
+            if let Some(expression) = argument.as_expression() {
+                self.pieces(expression, &mut units.composed, &mut HashSet::new());
+            }
             let start = line(source, argument.span().start as usize);
             let expression = argument.as_expression();
             if expression.is_some_and(|expression| self.is_fragment(expression, 0)) {
                 continue;
             }
-            let Some((text, offset)) = expression.and_then(|expression| self.literal(expression))
+            let Some((text, span)) = expression.and_then(|expression| self.literal(expression))
             else {
                 unresolved.insert((start, Unresolved::UnreadAppend));
                 continue;
             };
-            let first = line(source, offset as usize);
-            units.push(Unit {
-                line: first,
-                end_line: first + text.matches('\n').count() as u32,
+            let offset = span.start;
+            units.composed.insert(offset);
+            let raw = &source[offset as usize + 1..span.end as usize - 1];
+            let lines = decoded_lines(raw, &text, line(source, offset as usize));
+            units.texts.push(Unit {
+                line: lines[0],
+                end_line: lines[lines.len() - 1],
+                start: offset,
+                lines,
                 head: text.clone(),
                 rendered: render_template(&[text], &[]),
             });

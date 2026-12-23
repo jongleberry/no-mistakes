@@ -29,3 +29,10 @@ export const limit = (n: number) => sql`SELECT id FROM items LIMIT ${n}`;
 export const called = (id: string) => sql`SELECT lower(${id}) FROM items WHERE id = ANY(${[id]})`;
 export const values = (a: string) => sql`INSERT INTO items (a) VALUES (${a})`;
 export const assigned = (a: string) => sql`UPDATE items SET a = ${a} WHERE id = ${a}`;
+
+export const groupUnion = (cols: Fragment) =>
+  sql`SELECT a FROM items GROUP BY ${cols} UNION SELECT a FROM tags`;
+export const groupIntersect = (cols: Fragment) =>
+  sql`SELECT a FROM items GROUP BY ${cols} INTERSECT SELECT a FROM tags`;
+export const orderExcept = (cols: Fragment) =>
+  sql`SELECT a FROM items ORDER BY ${cols} EXCEPT SELECT a FROM tags`;

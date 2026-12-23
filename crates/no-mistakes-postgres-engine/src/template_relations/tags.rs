@@ -3,6 +3,9 @@ use crate::embedded::{matches_trusted_sql_import, TrustedSqlTag};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::{ast, AstKind};
 use oxc_semantic::{Semantic, SymbolId};
+use std::cell::OnceCell;
+
+mod members;
 
 /// Alias chains longer than this are unknown.
 const MAX_ALIASES: usize = 16;
@@ -19,6 +22,8 @@ pub(super) enum Trust {
 pub(super) struct Bindings<'s, 'a> {
     pub(super) semantic: &'s Semantic<'a>,
     pub(super) tags: &'s [TrustedSqlTag],
+    /// Whether the file imports a tag module, asked once per file.
+    pub(super) imports: OnceCell<bool>,
 }
 
 impl<'a> Bindings<'_, 'a> {
@@ -50,20 +55,28 @@ impl<'a> Bindings<'_, 'a> {
         match unwrap_ts_wrappers(expression) {
             ast::Expression::Identifier(name) => self.identifier(name, depth),
             ast::Expression::StaticMemberExpression(member) => {
+                let name = member.property.name.as_str();
                 match self.namespace(&member.object) {
-                    Some(source) if self.configured(source, member.property.name.as_str()) => {
-                        Trust::Trusted
-                    }
-                    _ if self.exports(&member.object, member.property.name.as_str()) => {
-                        Trust::Unknown
-                    }
+                    Some(source) if self.configured(source, name) => Trust::Trusted,
+                    _ if self.may_hold_tag(&member.object, Some(name)) => Trust::Unknown,
                     _ => self.derived(&member.object, depth),
                 }
             }
             ast::Expression::ComputedMemberExpression(member) => {
-                self.derived(&member.object, depth)
+                let key = match &member.expression {
+                    ast::Expression::StringLiteral(key) => key.value.as_str(),
+                    _ => None,
+                };
+                if self.may_hold_tag(&member.object, key) {
+                    Trust::Unknown
+                } else {
+                    self.derived(&member.object, depth)
+                }
             }
-            ast::Expression::CallExpression(call) => self.derived(&call.callee, depth),
+            ast::Expression::CallExpression(call) => match self.derived(&call.callee, depth) {
+                Trust::Other if !self.builds_tag(&call.callee) => Trust::Other,
+                _ => Trust::Unknown,
+            },
             _ => Trust::Unknown,
         }
     }
@@ -76,12 +89,12 @@ impl<'a> Bindings<'_, 'a> {
         }
     }
 
-    fn configured(&self, source: &str, imported: &str) -> bool {
+    pub(super) fn configured(&self, source: &str, imported: &str) -> bool {
         matches_trusted_sql_import(source, imported, self.tags)
     }
 
     /// The module of a `import * as name` binding.
-    fn namespace(&self, expression: &'a ast::Expression<'a>) -> Option<&'a str> {
+    pub(super) fn namespace(&self, expression: &'a ast::Expression<'a>) -> Option<&'a str> {
         let ast::Expression::Identifier(name) = unwrap_ts_wrappers(expression) else {
             return None;
         };
@@ -95,21 +108,7 @@ impl<'a> Bindings<'_, 'a> {
         }
     }
 
-    /// An export of a configured module may carry the tag as a member.
-    fn exports(&self, object: &'a ast::Expression<'a>, member: &str) -> bool {
-        let ast::Expression::Identifier(name) = unwrap_ts_wrappers(object) else {
-            return false;
-        };
-        self.symbol(name).is_some_and(|symbol| {
-            let declaration = self.semantic.scoping().symbol_declaration(symbol);
-            matches!(
-                self.semantic.nodes().kind(declaration),
-                AstKind::ImportSpecifier(_) | AstKind::ImportDefaultSpecifier(_)
-            ) && (self.module(declaration)).is_some_and(|source| self.configured(source, member))
-        })
-    }
-
-    fn module(&self, specifier: oxc_semantic::NodeId) -> Option<&'a str> {
+    pub(super) fn module(&self, specifier: oxc_semantic::NodeId) -> Option<&'a str> {
         match self.semantic.nodes().parent_kind(specifier) {
             AstKind::ImportDeclaration(import) if !import.import_kind.is_type() => {
                 import.source.value.as_str()

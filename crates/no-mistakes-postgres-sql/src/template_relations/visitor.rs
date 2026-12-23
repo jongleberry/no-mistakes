@@ -36,10 +36,9 @@ pub(super) fn collect(statements: &[Statement]) -> SqlTemplateRelations {
             targets::explained(statement),
             access::ast::statement,
         ));
-        let before = collect.out.relations.len();
         let _ = statement.visit_erased(&mut collect);
-        collect.out.unread_statement |=
-            collect.out.relations.len() == before && !unmarked::is_read_in_full(statement);
+        // Another statement may name what no relation of it shows.
+        collect.out.unread_statement |= !unmarked::is_read_in_full(statement);
     }
     let Collect { mut out, bound, .. } = collect;
     out.qualifiers
@@ -109,7 +108,7 @@ impl Visitor for Collect {
             self.bound.insert(relation_part_key(&ident_key(alias)));
         }
         for (name, access) in unmarked::names(statement) {
-            self.relation(name, access);
+            self.relation(&name, access);
         }
         ControlFlow::Continue(())
     }

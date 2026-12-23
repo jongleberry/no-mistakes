@@ -1,6 +1,5 @@
 //! What an `.append` receiver can hold, over every place its binding gets a
 //! value.
-use crate::embedded::matches_trusted_sql_import;
 use crate::template_relations::tags::{Bindings, Trust};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::{ast, AstKind};
@@ -34,36 +33,15 @@ pub(super) fn appended_to<'a>(
         ast::Expression::StaticMemberExpression(member) => {
             (member.property.name == "append").then_some(&member.object)
         }
-        ast::Expression::ComputedMemberExpression(member) => {
-            matches!(&member.expression, ast::Expression::StringLiteral(name) if name.value == "append")
-                .then_some(&member.object)
-        }
+        ast::Expression::ComputedMemberExpression(member) => member
+            .static_property_name()
+            .is_some_and(|name| name == "append")
+            .then_some(&member.object),
         _ => None,
     }
 }
 
 impl<'a> Bindings<'_, 'a> {
-    /// Whether the file imports from a module of a configured tag. Elsewhere an
-    /// `.append` on an unknown value has nothing to do with SQL.
-    pub(super) fn imports_tag_module(&self) -> bool {
-        let trusted = |source: &str| {
-            let mut names = self.tags.iter().map(|tag| tag.name.as_str());
-            names.any(|name| matches_trusted_sql_import(source, name, self.tags))
-        };
-        self.semantic.nodes().iter().any(|node| match node.kind() {
-            AstKind::ImportDeclaration(import) => import.source.value.as_str().is_some_and(trusted),
-            AstKind::TSExternalModuleReference(module) => {
-                module.expression.value.as_str().is_some_and(trusted)
-            }
-            AstKind::CallExpression(call) => matches!(
-                (&call.callee, call.arguments.first()),
-                (ast::Expression::Identifier(callee), Some(ast::Argument::StringLiteral(source)))
-                    if callee.name == "require" && source.value.as_str().is_some_and(trusted)
-            ),
-            _ => false,
-        })
-    }
-
     pub(super) fn holds(
         &self,
         expression: &'a ast::Expression<'a>,

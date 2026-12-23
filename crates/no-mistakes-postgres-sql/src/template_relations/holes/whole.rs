@@ -33,8 +33,74 @@ const AFTER_CONDITION: &[&str] = &[
 ];
 /// What can follow a whole sort or grouping list.
 const AFTER_SORT: &[&str] = &[
-    "asc", "desc", "fetch", "for", "having", "limit", "offset", "order", "window",
+    "asc",
+    "desc",
+    "except",
+    "fetch",
+    "for",
+    "having",
+    "intersect",
+    "limit",
+    "offset",
+    "order",
+    "union",
+    "window",
 ];
+/// Words that continue a query, so a value before them may be that query.
+const CONTINUES: &[&str] = &[
+    "and",
+    "cross",
+    "except",
+    "fetch",
+    "for",
+    "full",
+    "group",
+    "having",
+    "inner",
+    "intersect",
+    "join",
+    "left",
+    "limit",
+    "natural",
+    "offset",
+    "on",
+    "or",
+    "order",
+    "returning",
+    "right",
+    "union",
+    "where",
+    "window",
+];
+/// Words that only continue the start of a whole statement: inside
+/// parentheses, `FROM` and `SET` follow a value, as in `extract(x FROM y)`.
+const CONTINUES_STATEMENT: &[&str] = &["from", "set", "values"];
+
+/// Whether the interpolation starts a query and the text continues it.
+pub(super) fn leads_query(before: &str, after: &str) -> bool {
+    let (before, inside_quotes) = words(before);
+    let after = words(after).0;
+    let Some(next) = after.first().filter(|_| !inside_quotes) else {
+        return false;
+    };
+    let follows = |list: &[&str]| list.iter().any(|word| is(next, word));
+    let mut rest = before.as_slice();
+    if let Some((last, head)) = rest.split_last() {
+        if is(last, "all") {
+            rest = head;
+        }
+    }
+    match rest.last() {
+        None | Some(Token::SemiColon) => follows(CONTINUES) || follows(CONTINUES_STATEMENT),
+        Some(Token::LParen) => follows(CONTINUES),
+        Some(token) => {
+            ["union", "intersect", "except"]
+                .iter()
+                .any(|word| is(token, word))
+                && (follows(CONTINUES) || follows(CONTINUES_STATEMENT))
+        }
+    }
+}
 
 /// Whether the interpolation between `before` and `after` is a whole clause.
 pub(super) fn is_clause(before: &str, after: &str) -> bool {

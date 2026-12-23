@@ -102,8 +102,10 @@ pub fn render_template(quasis: &[String], holes: &[TemplateHole]) -> RenderedTem
         let glued = glued(quasi.chars().last(), after.chars().next());
         let named = !hole.known_fragment && names_relation(&rendered.sql);
         if glued || named || takes_value(&rendered.sql, after) {
-            rendered.unread |=
-                !glued && !hole.known_fragment && whole::is_clause(&rendered.sql, after);
+            rendered.unread |= !glued
+                && !hole.known_fragment
+                && (whole::is_clause(&rendered.sql, after)
+                    || whole::leads_query(&rendered.sql, after));
             rendered
                 .sql
                 .push_str(&format!("sql_placeholder_{}", index + 1));
@@ -142,20 +144,40 @@ fn names_relation(before: &str) -> bool {
             && NAME_BEFORE.contains(&word.value.to_ascii_lowercase().as_str()))
 }
 
+fn wildcard(tokens: &[Token]) -> bool {
+    match tokens.iter().rev().nth(1) {
+        None | Some(Token::Comma | Token::Period | Token::LParen) => true,
+        Some(Token::Word(word)) => matches!(
+            word.value.to_ascii_lowercase().as_str(),
+            "select" | "distinct" | "all" | "returning"
+        ),
+        _ => false,
+    }
+}
+
 fn takes_value(before: &str, after: &str) -> bool {
     let (tokens, inside_quotes) = words(before);
     if inside_quotes || after.starts_with('.') {
         return true;
     }
     match tokens.last() {
-        None => !matches!(words(after).0.first(), Some(Token::Word(word))
+        None | Some(Token::SemiColon) => !matches!(words(after).0.first(), Some(Token::Word(word))
             if STATEMENT_AFTER.contains(&word.value.to_ascii_lowercase().as_str())),
         Some(Token::Word(word)) => {
             word.quote_style.is_none()
                 && VALUE_AFTER.contains(&word.value.to_ascii_lowercase().as_str())
         }
-        Some(Token::RParen | Token::Number(..) | Token::SingleQuotedString(_)) => false,
-        Some(Token::Placeholder(_)) => false,
+        Some(Token::RParen | Token::RBracket | Token::Number(..)) => false,
+        Some(
+            Token::SingleQuotedString(_)
+            | Token::NationalStringLiteral(_)
+            | Token::EscapedStringLiteral(_)
+            | Token::DollarQuotedString(_)
+            | Token::HexStringLiteral(_)
+            | Token::Placeholder(_),
+        ) => false,
+        // `SELECT *` is a whole list, unlike the `*` of a product.
+        Some(Token::Mul) => !wildcard(&tokens),
         Some(_) => true,
     }
 }

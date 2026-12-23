@@ -27,8 +27,10 @@ relative barrel is matched by the specifier the file imports.
 | Tag bound to | Result |
 | --- | --- |
 | A configured import, namespace member or `const` alias of one | Read. |
-| Another import, a local function or class, the global `String` | Not SQL, nothing reported. |
+| Another import or another export of a tag module, a local function or class, the global `String`, a call of a styling library such as `styled(x)` | Not SQL, nothing reported. |
 | A parameter, a reassigned binding, a call result, a destructured or unbound name, `this`, a member or call of a trusted tag | `unknown-tag`. |
+| A member that may be the tag: `ns["sql"]`, `ns[key]`, `db.helpers.sql`, or one taken through a `const` alias of an import from a tag module | `unknown-tag`. |
+| A call of an imported function, or of a local one in a file that imports a tag module, such as `createSql()` | `unknown-tag`. |
 
 Comments and plain strings are never read, except a string appended to a trusted
 template.
@@ -53,8 +55,9 @@ that starts from a trusted template are also read joined.
 aliases do not matter, and only a name that needs quoting is quoted. `access` is
 `read`, `write` or `unknown` (for example `LOCK TABLE`). A relation read and
 written in one statement has both rows. A common table expression is not a
-relation where it is in scope; the same name outside it is. `line` is the source
-line of the name or qualifier. Some unresolved rows give the template's first line.
+relation where it is in scope; the same name outside it is. `ALTER TABLE a RENAME
+TO b` writes both, with `b` in the schema of `a`. `line` is the source line of the
+name or qualifier; an escaped `\n` starts no new line. Some unresolved rows give the template's first line.
 
 ## `.append()`
 
@@ -85,9 +88,9 @@ exits 0 either way.
 | `parse-error` | The parser reported an error. Templates it recovered are still read. |
 | `unknown-tag` | The tag cannot be traced to a configured import or ruled out. |
 | `unparsed-template` | The template is not SQL the parser reads, for example a lone word. |
-| `unread-statement` | A statement such as `GRANT` or `COMMENT ON` that may name relations this does not collect. |
+| `unread-statement` | A statement such as `GRANT`, `COMMENT ON` or `CREATE POLICY` that may name relations this does not collect. Relations it does show are returned. |
 | `dynamic-relation` | An interpolation is part of a relation or schema name. |
-| `unread-interpolation` | An interpolation may add a clause, or is a whole condition (`WHERE ${cond}`), select list (`SELECT ${columns} FROM`) or sort or grouping list (`ORDER BY ${sort}`), and is not a trusted template of this file. A value compared with something (`id = ${id}`, `BETWEEN ${a} AND ${b}`) is not reported. |
+| `unread-interpolation` | An interpolation may add a clause, or is a query the text continues (`${query} ORDER BY id`), a whole condition (`WHERE ${cond}`), select list (`SELECT ${columns} FROM`) or sort or grouping list (`ORDER BY ${sort}`), and is not a trusted template of this file. A value compared with something (`id = ${id}`, `BETWEEN ${a} AND ${b}`) is not reported. |
 | `unread-append` | `.append()` got a value that cannot be read. |
 
 ## `--relation`

@@ -1,0 +1,98 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "returned_markup": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/helper-led.ts",
+          "line": 4,
+          "message": "src/helper-led.ts:4: builder SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return `${render(document)} FROM t WHERE`;",
+          "target": "correlated-exists-set-operation"
+        },
+        {
+          "file": "src/leading-comment-value.ts",
+          "line": 4,
+          "message": "src/leading-comment-value.ts:4: builder SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return `/* body */ ${render(document)}`;",
+          "target": "correlated-exists-set-operation"
+        },
+        {
+          "file": "src/leading-space-value.ts",
+          "line": 4,
+          "message": "src/leading-space-value.ts:4: builder SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return `  ${render(document)}`;",
+          "target": "correlated-exists-set-operation"
+        },
+        {
+          "file": "src/leading-value.ts",
+          "line": 4,
+          "message": "src/leading-value.ts:4: builder SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return `${render(document)} </p>`;",
+          "target": "correlated-exists-set-operation"
+        },
+        {
+          "file": "src/member-const.ts",
+          "line": 4,
+          "message": "src/member-const.ts:4: builder SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return Q.bad;",
+          "target": "correlated-exists-set-operation"
+        },
+        {
+          "file": "src/member-led-template.ts",
+          "line": 4,
+          "message": "src/member-led-template.ts:4: builder SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return `${Q.sel} * FROM t WHERE`;",
+          "target": "correlated-exists-set-operation"
+        },
+        {
+          "file": "src/method-same-line.ts",
+          "line": 3,
+          "message": "src/method-same-line.ts:3: builder SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "page() { return \"<p></p>\"; } all() { return \"SELECT * FROM t WHERE\"; }",
+          "target": "correlated-exists-set-operation"
+        },
+        {
+          "file": "src/method-sql.ts",
+          "line": 3,
+          "message": "src/method-sql.ts:3: builder SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return \"SELECT * FROM t WHERE\";",
+          "target": "correlated-exists-set-operation"
+        },
+        {
+          "file": "src/unreadable-comment.ts",
+          "line": 4,
+          "message": "src/unreadable-comment.ts:4: builder SQL is not statically recoverable for shape policy",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "return `/* ${render(document)} */`;",
+          "target": "correlated-exists-set-operation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

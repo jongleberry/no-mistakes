@@ -1,7 +1,5 @@
 //! Arbiter columns a conflict update can read from the target row.
-use super::catalog_schema::strip_database_prefix;
-use super::{generated, generated_catalog, Catalog};
-use crate::catalog::{plain_column, ResolvedArbiter};
+use super::{constraint, generated, generated_catalog, temp_shadow, Catalog};
 use no_mistakes_postgres_sql::statement_facts::{
     SqlConflictArbiter, SqlInsertFact, SqlOnConflictFact,
 };
@@ -29,8 +27,22 @@ pub(super) fn of(
         SqlConflictArbiter::Columns(columns) => (columns.clone(), columns.clone()),
         // A column inside an index expression need not match the proposed one.
         SqlConflictArbiter::Expressions { columns, plain, .. } => (columns.clone(), plain.clone()),
+        // The lookup reads no temporary table: it would answer for the one hidden.
+        SqlConflictArbiter::Constraint(_)
+            if temp_shadow::shadowing_key(insert, path, catalog.schema).is_some() =>
+        {
+            return Vec::new()
+        }
         SqlConflictArbiter::Constraint(name) => {
-            let columns = constraint_columns(insert, name, catalog);
+            let columns = constraint::columns(
+                name,
+                insert,
+                path,
+                catalog.schema,
+                catalog.schema_catalog,
+                catalog.replays,
+            )
+            .unwrap_or_default();
             (columns.clone(), columns)
         }
         SqlConflictArbiter::Unknown => return Vec::new(),
@@ -46,12 +58,15 @@ pub(super) fn of(
             path,
             catalog.schema,
             schema,
+            catalog.replays,
         ),
-        None => Ok(generated::arbiter_source_columns(
+        None => generated::arbiter_source_columns(
             insert,
             &resolved,
+            path,
             catalog.schema,
-        )),
+            catalog.replays,
+        ),
     };
     let moved = sources.map_or(true, |sources| {
         sources.iter().any(|source| {
@@ -65,28 +80,5 @@ pub(super) fn of(
         Vec::new()
     } else {
         stable
-    }
-}
-
-/// The columns of a named constraint, known only from a schema catalog.
-fn constraint_columns(insert: &SqlInsertFact, name: &str, catalog: &Catalog<'_>) -> Vec<String> {
-    let table = if insert.catalog_table.is_empty() {
-        &insert.table
-    } else {
-        &insert.catalog_table
-    };
-    let Some(schema) = catalog.schema_catalog else {
-        return Vec::new();
-    };
-    let Some(table) = strip_database_prefix(table, schema) else {
-        return Vec::new();
-    };
-    match schema.resolve_constraint(&table, name) {
-        ResolvedArbiter::Exact(index) => index
-            .keys
-            .iter()
-            .filter_map(|key| plain_column(&key.expression))
-            .collect(),
-        ResolvedArbiter::Ambiguous | ResolvedArbiter::Unresolved => Vec::new(),
     }
 }

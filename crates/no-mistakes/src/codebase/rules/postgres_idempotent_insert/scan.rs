@@ -54,7 +54,8 @@ pub(super) fn scan(
         schema_catalog.as_ref(),
         &triggers,
         opts.fail_unanalyzable,
-    );
+    )
+    .with_declared_schema(opts.declared_schema.as_deref());
     Ok(collect_findings(
         root,
         opts,

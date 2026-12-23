@@ -1,0 +1,2 @@
+DELETE FROM first;
+SELECT a FROM t WHERE b =;

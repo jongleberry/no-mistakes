@@ -76,8 +76,8 @@ fn listed(target: &AssignmentTarget) -> &[ObjectName] {
     }
 }
 
-/// One fact for each assignment. A `(a, b[…]) = (x, y)` list with a subscript
-/// is judged column by column; without one it stays one fact for the whole list.
+/// One fact for each assignment. A `(a, b[…]) = (x, y)` list with a subscript or a
+/// field is judged column by column; without one it stays one fact for the whole list.
 fn from_assignment_at(
     assignment: &Assignment,
     tokens: &[TokenWithSpan],

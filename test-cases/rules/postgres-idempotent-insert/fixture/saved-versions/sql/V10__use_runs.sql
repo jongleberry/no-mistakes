@@ -1,0 +1,2 @@
+INSERT INTO runs (id, a) VALUES (1, 2)
+ON CONFLICT (derived) DO UPDATE SET a = EXCLUDED.a;

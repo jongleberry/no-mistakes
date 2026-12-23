@@ -6,9 +6,14 @@ use oxc_semantic::SymbolId;
 use std::{path::Path, rc::Rc};
 
 mod calls;
+mod effects;
+use effects::Effects;
 mod failures;
 pub use failures::finding;
+mod follow;
 mod frame;
+mod handles;
+mod helpers;
 mod locator;
 mod nav_pass;
 mod policy;
@@ -21,6 +26,13 @@ pub trait Modules<'a> {
     fn expect(&self, importer: &'a Path, import: &ImportRef) -> bool;
     fn class(&self, importer: &'a Path, import: &ImportRef) -> Option<(&'a Path, &'a Class)>;
     fn registrar(&self, importer: &Path, import: &'a ImportRef) -> Result<bool, &'static str>;
+    fn file_facts(&self, _file: &'a Path) -> Option<&'a FileFacts> {
+        None
+    }
+    /// The file and local name an import resolves to.
+    fn export(&self, _importer: &'a Path, _import: &ImportRef) -> Option<(&'a Path, &'a str)> {
+        None
+    }
     fn const_strings(
         &self,
         _file: &'a Path,
@@ -34,6 +46,7 @@ const MAX_OBJECT_EXPANSIONS: usize = 256;
 #[derive(Clone)]
 enum Runtime<'a> {
     Other,
+    Absent,
     Context,
     Page(u32),
     Locator(locator::Location),
@@ -49,6 +62,7 @@ enum Runtime<'a> {
     UnknownEvent,
     Options(Option<bool>),
     ContainerWithFixture { trial: Option<bool> },
+    Record(Rc<helpers::Record<Runtime<'a>>>),
 }
 
 struct Object<'a> {
@@ -58,24 +72,13 @@ struct Object<'a> {
     params: FxHashMap<SymbolId, Runtime<'a>>,
 }
 
-#[derive(Default)]
-struct Effects {
-    cross_file: bool,
-    navigates: bool,
-    acts: bool,
-    uncertain_action: Option<u32>,
-    next_page: u32,
-    object_expansions: usize,
-    pending: FxHashMap<u32, u32>,
-    unchecked: Vec<u32>,
-}
-
 struct Frame<'a> {
     file: &'a Path,
     bindings: FxHashMap<SymbolId, Runtime<'a>>,
     object: Option<Rc<Object<'a>>>,
     call_line: Option<u32>,
     depth: u8,
+    helper: Option<std::sync::Arc<str>>,
 }
 
 pub fn check_tests<'a>(
@@ -140,6 +143,7 @@ pub fn check_tests<'a>(
                 object: None,
                 call_line: None,
                 depth: 0,
+                helper: None,
             };
             if let Some(context) = test.context {
                 frame.bindings.insert(context, Runtime::Context);
@@ -150,15 +154,16 @@ pub fn check_tests<'a>(
                     .unchecked
                     .iter()
                     .chain(effects.pending.values().filter(|_| result.is_ok()));
-                findings
-                    .extend(settled.map(|&line| failures::unchecked_navigation(root, file, line)));
+                findings.extend(settled.map(|(line, helper)| {
+                    failures::unchecked_navigation(root, file, *line, helper.as_deref())
+                }));
             }
             if let Err((statement, reason)) = result {
                 let full = effects.failure_reason(statement, reason);
                 report_failure(test.line, &full, &mut findings);
                 reported_failure = Some(full);
             } else if effects.cross_file
-                && effects.navigates
+                && effects.navigations > 0
                 && !effects.acts
                 && !test.smoke
                 && !test
@@ -166,9 +171,8 @@ pub fn check_tests<'a>(
                     .iter()
                     .any(|suite| modules.registrar(file, suite) == Ok(true))
             {
-                if let Some(line) = effects.uncertain_action {
-                    let full = effects
-                        .failure_reason(line, "could not resolve the Playwright trial option");
+                if let Some((line, reason, call)) = &effects.uncertain_action {
+                    let full = failures::describe(*line, reason, call.as_deref());
                     report_failure(test.line, &full, &mut findings);
                     reported_failure = Some(full);
                 } else {
@@ -184,10 +188,10 @@ pub fn check_tests<'a>(
                 test,
                 body,
             };
-            if let Err((statement, reason)) =
+            if let Err((statement, reason, call)) =
                 nav_pass::run_nav_pass(target, modules, policy, &mut findings)
             {
-                let full = format!("{reason} at the statement on line {statement}");
+                let full = failures::describe(statement, reason, call.as_deref());
                 if reported_failure.as_deref() != Some(full.as_str()) {
                     report_failure(test.line, &full, &mut findings);
                 }

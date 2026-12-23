@@ -64,7 +64,8 @@ fn conditional_declarations_share_fact_ownership_without_widening_ordinary_relat
         collect_ts_facts_with_session_and_context, TsFactContext,
     };
     let fixture = crate::test_support::materialize_saved_fixture(&saved_root());
-    let root = fixture.path().to_path_buf();
+    // Canonical, because the macOS temporary directory is a symlink.
+    let root = fixture.path().canonicalize().unwrap();
     let session = AnalysisSession::new(Some(crate::diagnostics::InvocationObserver::new(true)));
     let visible = session.visible_paths(&root);
     let files = GraphFiles::from_files(visible.paths_for(&root).as_ref().clone());

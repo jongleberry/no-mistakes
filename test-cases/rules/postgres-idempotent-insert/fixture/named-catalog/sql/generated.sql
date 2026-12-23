@@ -1,0 +1,2 @@
+INSERT INTO jobs (id, a) VALUES (1, 2)
+ON CONFLICT ON CONSTRAINT jobs_derived_key DO UPDATE SET a = EXCLUDED.a;

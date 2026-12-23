@@ -58,6 +58,8 @@ fn progress_survives_sigkill_and_sigterm_preserves_default_signal_exit_status() 
     use std::os::unix::process::ExitStatusExt;
     use std::process::Stdio;
     for mode in ["plain", "term", "kill"] {
+        // Another no-mistakes run on this machine holds the shared lock.
+        let lock_directory = tempfile::tempdir().unwrap();
         let mut child = Command::new(std::env::current_exe().unwrap())
             .args([
                 "--exact",
@@ -65,6 +67,7 @@ fn progress_survives_sigkill_and_sigterm_preserves_default_signal_exit_status() 
                 "--nocapture",
             ])
             .env("NO_MISTAKES_PROGRESS_SIGNAL_MODE", mode)
+            .env("NO_MISTAKES_LOCK_DIR", lock_directory.path())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
@@ -177,6 +180,8 @@ fn unread_full_stderr_never_blocks_progress_cleanup_signal_or_internal_timeout()
     use std::os::unix::process::ExitStatusExt;
     use std::process::Stdio;
     for mode in ["normal", "term", "timeout"] {
+        // Another no-mistakes run on this machine holds the shared lock.
+        let lock_directory = tempfile::tempdir().unwrap();
         let mut child = Command::new(std::env::current_exe().unwrap())
             .args([
                 "--exact",
@@ -184,6 +189,7 @@ fn unread_full_stderr_never_blocks_progress_cleanup_signal_or_internal_timeout()
                 "--nocapture",
             ])
             .env("NO_MISTAKES_BLOCKED_PROGRESS_MODE", mode)
+            .env("NO_MISTAKES_LOCK_DIR", lock_directory.path())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()

@@ -31,9 +31,6 @@ ON CONFLICT (id) DO UPDATE SET a[EXCLUDED.id::text::integer] = 2;
 -- outside the composite key
 INSERT INTO c (tenant, id, n, a) VALUES (1, 1, 1, ARRAY[1, 0])
 ON CONFLICT (tenant, id) DO UPDATE SET a[c.n] = 2;
--- outside the named constraint
-INSERT INTO c (tenant, id, n, a) VALUES (1, 1, 1, ARRAY[1, 0])
-ON CONFLICT ON CONSTRAINT c_key DO UPDATE SET a[c.n:c.n] = EXCLUDED.a;
 -- a column inside an index expression
 INSERT INTO e (id, email, a) VALUES (1, 'x', ARRAY[1, 0])
 ON CONFLICT (id, lower(email)) DO UPDATE SET a[length(e.email)] = 2;

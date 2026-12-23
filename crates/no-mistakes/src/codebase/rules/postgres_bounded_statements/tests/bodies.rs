@@ -121,6 +121,18 @@ fn table_bodies_keep_distinct_sites_and_quoted_relation_identity() {
 
 #[test]
 fn deeply_nested_derived_bodies_are_projected_once() {
+    // One level of sqlparser's recursion in a debug build needs more than the
+    // 128 KiB margin its stack growth checks for, so the default 2 MiB test
+    // thread overflows. Release builds do not.
+    std::thread::Builder::new()
+        .stack_size(16 * 1024 * 1024)
+        .spawn(project_deeply_nested_derived_bodies)
+        .unwrap()
+        .join()
+        .unwrap();
+}
+
+fn project_deeply_nested_derived_bodies() {
     let sql = std::fs::read_to_string(fixture_root().join("../materialized-bodies/deep/query.sql"))
         .unwrap();
     let facts = extract_sql_statement_facts_with_json_writes(

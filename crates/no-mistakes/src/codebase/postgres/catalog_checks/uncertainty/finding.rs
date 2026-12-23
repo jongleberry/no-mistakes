@@ -56,7 +56,8 @@ pub(in crate::codebase::postgres::catalog_checks) fn finding(
             .then(|| replay_finding(rule, gap));
     }
     use CatalogCoverageRequirement::{
-        CompleteColumns, CompletePartitions, MigrationObjects, Ordering, QuerySchema, UsableIndexes,
+        CompleteColumns, CompletePartitions, MigrationObjects, Ordering, QuerySchema, Replay,
+        UsableIndexes,
     };
     use Category::{Columns, Constraints, Indexes, Partitions, Triggers};
     // Every rule carrying Complete, LocalColumnsUnlessForeignKeys,
@@ -82,6 +83,8 @@ pub(in crate::codebase::postgres::catalog_checks) fn finding(
             &[Columns, Triggers, Partitions]
         }
         MigrationObjects => &[Columns, Constraints, Indexes, Partitions],
+        // Upsert proofs read relations, their keys, triggers and partition parents.
+        Replay => &[Columns, Constraints, Indexes, Triggers, Partitions],
         _ => &Category::ALL,
     };
     required

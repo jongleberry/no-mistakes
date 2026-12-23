@@ -34,9 +34,6 @@ ON CONFLICT (tenant, id) DO UPDATE SET a[c.id] = 2, n = EXCLUDED.n;
 -- the other key column
 INSERT INTO c (tenant, id, n, a) VALUES (1, 1, 1, ARRAY[1, 0])
 ON CONFLICT (tenant, id) DO UPDATE SET a[c.tenant] = 2;
--- a named constraint
-INSERT INTO c (tenant, id, n, a) VALUES (1, 1, 1, ARRAY[1, 0])
-ON CONFLICT ON CONSTRAINT c_key DO UPDATE SET a[c.id:c.tenant] = EXCLUDED.a;
 -- a plain column beside an index expression
 INSERT INTO e (id, email, a) VALUES (1, 'x', ARRAY[1, 0])
 ON CONFLICT (id, lower(email)) DO UPDATE SET a[e.id] = 2;

@@ -120,6 +120,7 @@ fn catalog_triggers_dedup_partition_copies_and_end_descendants_on_drop_and_repla
         check_triggers: true,
         check_generated: true,
         trigger_writes: &[],
+        replays: None,
     };
     let installed = InstalledTriggers::with_schema_catalog(&triggers, Some(&sc));
     // Before line 2 replace: parent_row (counted once across 3 levels!) + leaf_own = 2 active triggers.

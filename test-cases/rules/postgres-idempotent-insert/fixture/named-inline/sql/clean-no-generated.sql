@@ -1,0 +1,2 @@
+INSERT INTO plain (id, a) VALUES (1, 2)
+ON CONFLICT ON CONSTRAINT plain_other_key DO UPDATE SET id = EXCLUDED.id;

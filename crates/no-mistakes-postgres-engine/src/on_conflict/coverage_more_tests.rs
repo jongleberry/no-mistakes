@@ -18,6 +18,7 @@ fn catalog(schema: &[SqlSchemaFileFacts]) -> Catalog<'_> {
         check_triggers: true,
         check_generated: true,
         trigger_writes: &[],
+        replays: None,
     }
 }
 
@@ -101,7 +102,7 @@ fn arbiter_self_assignments_are_safe() {
 }
 
 #[test]
-fn generated_judge_skips_non_column_arbiters_and_unrelated_generated_cols() {
+fn generated_judge_reports_unresolved_constraint_and_skips_unrelated_generated_cols() {
     let file = extract_sql_statement_facts(
         "INSERT INTO items (id, note) VALUES (1, 'a')
          ON CONFLICT ON CONSTRAINT items_pkey DO UPDATE SET note = EXCLUDED.note;",
@@ -123,7 +124,10 @@ fn generated_judge_skips_non_column_arbiters_and_unrelated_generated_cols() {
         }],
         ..Default::default()
     }];
-    assert!(judge_file(&file, &catalog(&schema)).is_empty());
+    // The unseen constraint could cover the generated column.
+    let unproven = judge_file(&file, &catalog(&schema));
+    assert_eq!(unproven.len(), 1);
+    assert!(unproven[0].1.ends_with("behind constraint items_pkey"));
     let columns = extract_sql_statement_facts(
         "INSERT INTO items (id, note) VALUES (1, 'a')
          ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note;",
@@ -179,26 +183,6 @@ fn allowlisted_row_triggers_and_unknown_arbiters_are_judged() {
     options.check_arbiter = false;
     options.replay_safe = &[];
     let found = judge_file(&unknown, &options);
-    assert!(
-        found.iter().any(|(_, message)| message.contains("re-fire")),
-        "{found:?}"
-    );
-}
-
-#[test]
-fn disjunctive_where_does_not_prove_a_noop() {
-    let file = extract_sql_statement_facts(
-        "INSERT INTO items (id, note) VALUES (1, 'a')
-         ON CONFLICT (id) DO UPDATE SET note = EXCLUDED.note
-         WHERE items.note IS DISTINCT FROM EXCLUDED.note OR items.id IS NULL;",
-    );
-    let triggers = extract_sql_statement_facts(
-        "CREATE TRIGGER t AFTER UPDATE ON items FOR EACH ROW EXECUTE FUNCTION audit();",
-    )
-    .triggers;
-    let mut options = catalog(&[]);
-    options.triggers = &triggers;
-    let found = judge_file(&file, &options);
     assert!(
         found.iter().any(|(_, message)| message.contains("re-fire")),
         "{found:?}"

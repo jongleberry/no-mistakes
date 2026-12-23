@@ -48,6 +48,7 @@ fn a_lock_that_opens_a_branch_is_recorded_instead_of_reported() {
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/postgres-facts/source/regress-utilities/do-conditional-lock.sql");
     let sql = std::fs::read_to_string(path).unwrap();
+    assert_eq!(sql.lines().count(), 2, "{sql}");
     for line in sql.lines() {
         let facts = crate::statements::extract_sql_statement_facts(line);
         assert!(facts.parse_failures.is_empty(), "{line}");

@@ -10,8 +10,9 @@ pub(super) fn judge(_insert: &SqlInsertFact, conflict: &SqlOnConflictFact) -> Op
                 if !assignment.column.eq_ignore_ascii_case(column) {
                     return None;
                 }
-                if form_is_excluded(&assignment.form, column)
-                    || form_is_self(&assignment.form, column)
+                if assignment.part.is_none()
+                    && (form_is_excluded(&assignment.form, column)
+                        || form_is_self(&assignment.form, column))
                 {
                     return None;
                 }
@@ -28,11 +29,13 @@ pub(super) fn judge(_insert: &SqlInsertFact, conflict: &SqlOnConflictFact) -> Op
             ..
         } => {
             conflict.assignments.iter().find_map(|assignment| {
-                if form_is_self(&assignment.form, &assignment.column) {
+                if assignment.part.is_none() && form_is_self(&assignment.form, &assignment.column) {
                     return None;
                 }
                 if columns.iter().any(|column| column.eq_ignore_ascii_case(&assignment.column)) {
-                    if form_is_excluded(&assignment.form, &assignment.column) {
+                    if assignment.part.is_none()
+                        && form_is_excluded(&assignment.form, &assignment.column)
+                    {
                         // A conflict on f(a,b) proves only that the complete
                         // expression matches. Replacing a alone can move the
                         // row's key, so every dependency of f must move too.
@@ -41,6 +44,7 @@ pub(super) fn judge(_insert: &SqlInsertFact, conflict: &SqlOnConflictFact) -> Op
                                 && !group.iter().all(|column| {
                                     conflict.assignments.iter().any(|other| {
                                         other.column.eq_ignore_ascii_case(column)
+                                            && other.part.is_none()
                                             && form_is_excluded(&other.form, column)
                                     })
                                 })
@@ -67,8 +71,9 @@ pub(super) fn judge(_insert: &SqlInsertFact, conflict: &SqlOnConflictFact) -> Op
             })
         }
         SqlConflictArbiter::Constraint(_) => conflict.assignments.iter().find_map(|assignment| {
-            if form_is_excluded(&assignment.form, &assignment.column)
-                || form_is_self(&assignment.form, &assignment.column)
+            if assignment.part.is_none()
+                && (form_is_excluded(&assignment.form, &assignment.column)
+                    || form_is_self(&assignment.form, &assignment.column))
             {
                 None
             } else {

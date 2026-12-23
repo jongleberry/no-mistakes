@@ -70,7 +70,7 @@ pub(super) fn scan(
             ) {
                 fragment_findings.push(fragment, SqlFactSite::Function(index), source, finding);
             }
-            if opts.fail_standalone_unanalyzable && statements.parse_failed {
+            if opts.fail_standalone_unanalyzable && unknown::failed(fragment) {
                 fragment_findings.push(
                     fragment,
                     SqlFactSite::Origin,

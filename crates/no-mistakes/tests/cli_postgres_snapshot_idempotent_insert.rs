@@ -457,12 +457,26 @@ fn postgres_idempotent_insert_replay_proof_check_json_snapshot() {
         ("subscripts_project", "subscript-targets", "subscripts-project.yml"),
         ("stable_subscripts", "stable-subscripts", "sql.yml"),
         ("stable_subscripts_catalog", "stable-subscripts", "replay-catalog.yml"),
+        ("stable_subscripts_no_arbiter", "stable-subscripts", "subscripts-no-arbiter-catalog.yml"),
+        ("constraint_subscripts", "constraint-subscripts", "sql.yml"),
+        ("constraint_subscripts_no_arbiter", "constraint-subscripts", "subscripts-no-arbiter.yml"),
         ("not_exists", "not-exists-polarity", "sql.yml"),
         ("not_exists_catalog", "not-exists-polarity", "replay-catalog.yml"),
         ("atomic", "atomic-declarations", "sql.yml"),
         ("atomic_catalog", "atomic-declarations", "replay-catalog.yml"),
         ("do_lock", "do-lock-table", "sql.yml"),
         ("do_lock_catalog", "do-lock-table", "replay-catalog.yml"),
+        ("partial_excluded", "partial-excluded", "sql.yml"),
+        ("query_order", "query-order", "query-order.yml"),
+        ("query_order_catalog", "query-order", "query-order-catalog.yml"),
+        ("replay_gap", "replay-gap", "replay-gap.yml"),
+        ("history_rename", "history-rename", "history.yml"),
+        ("history_versions", "history-versions", "history.yml"),
+        ("saved_versions", "saved-versions", "catalog.yml"),
+        ("temp_index", "temp-index", "query-order-catalog.yml"),
+        ("declared_schema", "declared-schema", "declared-schema.yml"),
+        ("declared_schema_migrated", "declared-schema-migrated", "declared-schema.yml"),
+        ("shadow_other_file", "shadow-other-file", "query-order-catalog.yml"),
     ]
     .map(|(label, fixture, config)| {
         let rule = "postgres-idempotent-insert";
@@ -470,4 +484,22 @@ fn postgres_idempotent_insert_replay_proof_check_json_snapshot() {
         (label, fixture, rules_path(rule, "configs", config))
     });
     assert_saved_fixture("rule_snapshot_postgres_idempotent_insert_replay_proof", &cases);
+}
+
+#[test]
+fn postgres_idempotent_insert_catalog_facts_check_json_snapshot() {
+    let cases = [
+        ("replayed_catalog", "migration-catalog"),
+        ("replayed_history", "migration-history"),
+        ("replayed_partial", "migration-partial"),
+        ("replayed_unmatched", "migration-unmatched"),
+        ("named_constraint_inline", "named-inline"),
+        ("named_constraint_catalog", "named-catalog"),
+    ]
+    .map(|(label, fixture)| {
+        let root = rules_path("postgres-idempotent-insert", "fixture", fixture);
+        let config = root.join(".no-mistakes.yml");
+        (label, root, config)
+    });
+    assert_saved_fixture("postgres_idempotent_insert_catalog_facts", &cases);
 }

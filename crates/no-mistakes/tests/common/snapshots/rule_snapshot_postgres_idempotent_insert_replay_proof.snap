@@ -188,6 +188,202 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "constraint_subscripts": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001_migration_constraint.sql",
+          "line": 2,
+          "message": "sql/001_migration_constraint.sql:2: named-constraint ON CONFLICT assignment to a must be EXCLUDED or a self-reference",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO m (id, other, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_migration_constraint.sql",
+          "line": 5,
+          "message": "sql/001_migration_constraint.sql:5: named-constraint ON CONFLICT assignment to a must be EXCLUDED or a self-reference",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO m (id, other, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_migration_constraint.sql",
+          "line": 8,
+          "message": "sql/001_migration_constraint.sql:8: named-constraint ON CONFLICT assignment to a must be EXCLUDED or a self-reference",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO m (id, other, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_same_file_constraint.sql",
+          "line": 3,
+          "message": "sql/002_same_file_constraint.sql:3: named-constraint ON CONFLICT assignment to a must be EXCLUDED or a self-reference",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO s (id, other, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_temporary_table.sql",
+          "line": 3,
+          "message": "sql/003_temporary_table.sql:3: named-constraint ON CONFLICT assignment to a must be EXCLUDED or a self-reference",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO h (id, other, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_temporary_table.sql",
+          "line": 6,
+          "message": "sql/003_temporary_table.sql:6: named-constraint ON CONFLICT assignment to a must be EXCLUDED or a self-reference",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO h (id, other, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "constraint_subscripts_no_arbiter": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/001_migration_constraint.sql",
+          "line": 5,
+          "message": "sql/001_migration_constraint.sql:5: a subscript reads other from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO m (id, other, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_migration_constraint.sql",
+          "line": 8,
+          "message": "sql/001_migration_constraint.sql:8: a subscript reads id from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO m (id, other, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_temporary_table.sql",
+          "line": 3,
+          "message": "sql/003_temporary_table.sql:3: a subscript reads id from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO h (id, other, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_temporary_table.sql",
+          "line": 6,
+          "message": "sql/003_temporary_table.sql:6: a subscript reads other from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO h (id, other, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "declared_schema": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/qualified_insert.sql",
+          "line": 7,
+          "message": "sql/qualified_insert.sql:7: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO app.loads (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/qualified_table.sql",
+          "line": 7,
+          "message": "sql/qualified_table.sql:7: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO staging (id, a) VALUES (1, 2)",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "declared_schema_migrated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/qualified_insert.sql",
+          "line": 7,
+          "message": "sql/qualified_insert.sql:7: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO app.loads (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/qualified_table.sql",
+          "line": 7,
+          "message": "sql/qualified_table.sql:7: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO staging (id, a) VALUES (1, 2)",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "do_lock": {
     "exitCode": 1,
     "report": {
@@ -426,6 +622,64 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "sql/012_lock_as_a_name.sql:4: INSERT must include ON CONFLICT or a conjunctive WHERE NOT EXISTS",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "DO $$ DECLARE lock int := 1; BEGIN IF (CASE WHEN true THEN lock ELSE 0 END) = 1 THEN DELETE FROM foo; INSERT INTO foo (id) VALUES (4); END IF; END $$;",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "history_rename": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0002.sql",
+          "line": 5,
+          "message": "migrations/0002.sql:5: cannot prove source columns of generated arbiter behind constraint jobs_new",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id, a) VALUES (1, 2)",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "history_versions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/V3__seed_late.sql",
+          "line": 3,
+          "message": "migrations/V3__seed_late.sql:3: cannot prove source columns of generated arbiter behind constraint late_key",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO late (id, a) VALUES (1, 2)",
           "target": "insert"
         }
       ],
@@ -690,7 +944,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
-  "stable_subscripts": {
+  "partial_excluded": {
     "exitCode": 1,
     "report": {
       "advisories": [],
@@ -700,13 +954,291 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "sql/001_accepted.sql",
-          "line": 38,
-          "message": "sql/001_accepted.sql:38: a subscript reads id from the target row, so a replay can write a different element",
+          "file": "sql/001_reported.sql",
+          "line": 11,
+          "message": "sql/001_reported.sql:11: named-constraint ON CONFLICT assignment to values must be EXCLUDED or a self-reference",
           "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO c (tenant, id, n, a) VALUES (1, 1, 1, ARRAY[1, 0])",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, '{1,2}')",
           "target": "insert"
         },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 14,
+          "message": "sql/001_reported.sql:14: ON CONFLICT DO UPDATE can re-fire trigger touch",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO bar (id, values) VALUES (1, '{1,2}')",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 2,
+          "message": "sql/001_reported.sql:2: ON CONFLICT arbiter column values must be assigned EXCLUDED.values or left unchanged",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, values) VALUES (1, '{1,2}')",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 5,
+          "message": "sql/001_reported.sql:5: ON CONFLICT expression arbiter depends on grid; assign EXCLUDED.grid or leave it unchanged",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, n, grid) VALUES (1, 2, '{1,2}')",
+          "target": "insert"
+        },
+        {
+          "file": "sql/001_reported.sql",
+          "line": 8,
+          "message": "sql/001_reported.sql:8: ON CONFLICT expression arbiter depends on n; assign EXCLUDED values to every column in its expression or leave it unchanged",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO foo (id, n, grid) VALUES (1, 2, '{1,2}')",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "query_order": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/a_constraint.sql",
+          "line": 2,
+          "message": "sql/a_constraint.sql:2: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO items (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/a_table.sql",
+          "line": 2,
+          "message": "sql/a_table.sql:2: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO items (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/z_constraint.sql",
+          "line": 2,
+          "message": "sql/z_constraint.sql:2: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO items (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/z_table.sql",
+          "line": 2,
+          "message": "sql/z_table.sql:2: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO items (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/z_trigger.sql",
+          "line": 1,
+          "message": "sql/z_trigger.sql:1: ON CONFLICT DO UPDATE can re-fire trigger stamp",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO watched (id, note) VALUES (1, 'x')",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "query_order_catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/a_constraint.sql",
+          "line": 2,
+          "message": "sql/a_constraint.sql:2: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO items (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/a_table.sql",
+          "line": 2,
+          "message": "sql/a_table.sql:2: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO items (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/z_constraint.sql",
+          "line": 2,
+          "message": "sql/z_constraint.sql:2: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO items (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/z_table.sql",
+          "line": 2,
+          "message": "sql/z_table.sql:2: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO items (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/z_trigger.sql",
+          "line": 1,
+          "message": "sql/z_trigger.sql:1: ON CONFLICT DO UPDATE can re-fire trigger stamp",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO watched (id, note) VALUES (1, 'x')",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "replay_gap": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0002.sql",
+          "line": 3,
+          "message": "PostgreSQL schema replay could not verify postgres-idempotent-insert: conditional ALTER TABLE statement may execute. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "EXECUTE format('ALTER TABLE %I ADD COLUMN b int', current_setting('app.table'));",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "saved_versions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/V10__use_runs.sql",
+          "line": 1,
+          "message": "sql/V10__use_runs.sql:1: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO runs (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/V3__use_events.sql",
+          "line": 2,
+          "message": "sql/V3__use_events.sql:2: target table events is missing from schema facts; generated-arbiter cannot be proven",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO events (id, a) VALUES (1, 2)",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shadow_other_file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/a_jobs.sql",
+          "line": 7,
+          "message": "sql/a_jobs.sql:7: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/a_notes.sql",
+          "line": 7,
+          "message": "sql/a_notes.sql:7: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO notes (id, a) VALUES (1, 2)",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "stable_subscripts": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
           "file": "sql/002_reported.sql",
           "line": 11,
@@ -782,31 +1314,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/002_reported.sql",
           "line": 35,
-          "message": "sql/002_reported.sql:35: a subscript reads n from the target row, so a replay can write a different element",
-          "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO c (tenant, id, n, a) VALUES (1, 1, 1, ARRAY[1, 0])",
-          "target": "insert"
-        },
-        {
-          "file": "sql/002_reported.sql",
-          "line": 38,
-          "message": "sql/002_reported.sql:38: a subscript depends on `length(e.email)`, which is not proven stable, so a replay can write a different element",
+          "message": "sql/002_reported.sql:35: a subscript depends on `length(e.email)`, which is not proven stable, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO e (id, email, a) VALUES (1, 'x', ARRAY[1, 0])",
           "target": "insert"
         },
         {
           "file": "sql/002_reported.sql",
-          "line": 41,
-          "message": "sql/002_reported.sql:41: a subscript reads slot from the target row, so a replay can write a different element",
+          "line": 38,
+          "message": "sql/002_reported.sql:38: a subscript reads slot from the target row, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO g (n, a) VALUES (0, ARRAY[1, 0])",
           "target": "insert"
         },
         {
           "file": "sql/002_reported.sql",
-          "line": 44,
-          "message": "sql/002_reported.sql:44: a subscript reads id from the target row, so a replay can write a different element",
+          "line": 41,
+          "message": "sql/002_reported.sql:41: a subscript reads id from the target row, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO q (\"Id\", id, a) VALUES (1, 1, ARRAY[1, 0])",
           "target": "insert"
@@ -825,6 +1349,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "sql/002_reported.sql:8: a subscript reads n from the target row, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_named_constraint.sql",
+          "line": 2,
+          "message": "sql/003_named_constraint.sql:2: named-constraint ON CONFLICT assignment to a must be EXCLUDED or a self-reference",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO c (tenant, id, n, a) VALUES (1, 1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_named_constraint.sql",
+          "line": 5,
+          "message": "sql/003_named_constraint.sql:5: named-constraint ON CONFLICT assignment to a must be EXCLUDED or a self-reference",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO c (tenant, id, n, a) VALUES (1, 1, 1, ARRAY[1, 0])",
           "target": "insert"
         }
       ],
@@ -923,31 +1463,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "sql/002_reported.sql",
           "line": 35,
-          "message": "sql/002_reported.sql:35: a subscript reads n from the target row, so a replay can write a different element",
-          "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO c (tenant, id, n, a) VALUES (1, 1, 1, ARRAY[1, 0])",
-          "target": "insert"
-        },
-        {
-          "file": "sql/002_reported.sql",
-          "line": 38,
-          "message": "sql/002_reported.sql:38: a subscript depends on `length(e.email)`, which is not proven stable, so a replay can write a different element",
+          "message": "sql/002_reported.sql:35: a subscript depends on `length(e.email)`, which is not proven stable, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO e (id, email, a) VALUES (1, 'x', ARRAY[1, 0])",
           "target": "insert"
         },
         {
           "file": "sql/002_reported.sql",
-          "line": 41,
-          "message": "sql/002_reported.sql:41: a subscript reads slot from the target row, so a replay can write a different element",
+          "line": 38,
+          "message": "sql/002_reported.sql:38: a subscript reads slot from the target row, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO g (n, a) VALUES (0, ARRAY[1, 0])",
           "target": "insert"
         },
         {
           "file": "sql/002_reported.sql",
-          "line": 44,
-          "message": "sql/002_reported.sql:44: a subscript reads id from the target row, so a replay can write a different element",
+          "line": 41,
+          "message": "sql/002_reported.sql:41: a subscript reads id from the target row, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO q (\"Id\", id, a) VALUES (1, 1, ARRAY[1, 0])",
           "target": "insert"
@@ -966,6 +1498,163 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "sql/002_reported.sql:8: a subscript reads n from the target row, so a replay can write a different element",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_named_constraint.sql",
+          "line": 2,
+          "message": "sql/003_named_constraint.sql:2: named-constraint ON CONFLICT assignment to a must be EXCLUDED or a self-reference",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO c (tenant, id, n, a) VALUES (1, 1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_named_constraint.sql",
+          "line": 5,
+          "message": "sql/003_named_constraint.sql:5: named-constraint ON CONFLICT assignment to a must be EXCLUDED or a self-reference",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO c (tenant, id, n, a) VALUES (1, 1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "stable_subscripts_no_arbiter": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/002_reported.sql",
+          "line": 11,
+          "message": "sql/002_reported.sql:11: a subscript reads a from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 14,
+          "message": "sql/002_reported.sql:14: a subscript reads id from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 17,
+          "message": "sql/002_reported.sql:17: n = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 2,
+          "message": "sql/002_reported.sql:2: a subscript reads a from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 20,
+          "message": "sql/002_reported.sql:20: a subscript calls the volatile random, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 23,
+          "message": "sql/002_reported.sql:23: a subscript calls the volatile nextval, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 26,
+          "message": "sql/002_reported.sql:26: a subscript depends on `abs(EXCLUDED.id)`, which is not proven stable, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 29,
+          "message": "sql/002_reported.sql:29: a subscript depends on `EXCLUDED.id::TEXT`, which is not proven stable, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 32,
+          "message": "sql/002_reported.sql:32: a subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO c (tenant, id, n, a) VALUES (1, 1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 35,
+          "message": "sql/002_reported.sql:35: a subscript depends on `length(e.email)`, which is not proven stable, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO e (id, email, a) VALUES (1, 'x', ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 38,
+          "message": "sql/002_reported.sql:38: a subscript reads slot from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO g (n, a) VALUES (0, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 41,
+          "message": "sql/002_reported.sql:41: a subscript reads id from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO q (\"Id\", id, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 5,
+          "message": "sql/002_reported.sql:5: a subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/002_reported.sql",
+          "line": 8,
+          "message": "sql/002_reported.sql:8: a subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO t (id, n, a) VALUES (1, 1, ARRAY[1, 0])",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_named_constraint.sql",
+          "line": 5,
+          "message": "sql/003_named_constraint.sql:5: a subscript reads n from the target row, so a replay can write a different element",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO c (tenant, id, n, a) VALUES (1, 1, 1, ARRAY[1, 0])",
           "target": "insert"
         }
       ],
@@ -1884,6 +2573,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-idempotent-insert",
           "sourceLine": "return query(`INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[${position}] = 2`);",
           "target": "insert"
+        },
+        {
+          "file": "src/upsert.ts",
+          "line": 8,
+          "message": "src/upsert.ts:8: cannot prove source columns of generated arbiter id",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "return query(`INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[1] = 2`);",
+          "target": "insert"
         }
       ],
       "skills": [
@@ -2201,6 +2898,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/upsert.ts:4: executed INSERT SQL is not statically recoverable",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "return query(`INSERT INTO foo (id) VALUES (1) ON CONFLICT (id) DO UPDATE SET values[${position}] = 2`);",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "temp_index": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/a_temp_only.sql",
+          "line": 6,
+          "message": "sql/a_temp_only.sql:6: ON CONFLICT DO UPDATE assigns a source column of generated arbiter derived",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO items (id, a) VALUES (1, 2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/b_script.sql",
+          "line": 4,
+          "message": "sql/b_script.sql:4: cannot prove source columns of generated arbiter behind constraint items_derived_key",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO items (id, a) VALUES (1, 2)",
           "target": "insert"
         }
       ],

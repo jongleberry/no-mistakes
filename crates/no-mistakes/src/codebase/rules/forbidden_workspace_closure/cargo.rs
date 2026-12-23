@@ -181,12 +181,8 @@ fn audit(
             }
             if policy.check_stale {
                 stale.extend(allowed.difference(&actual).map(|dep| {
-                    let line = input
-                        .anchor
-                        .nested_value_line(&["cargo", "allow", name, kind], dep);
-                    let message =
-                        format!("remove stale {kind} permission for {name} -> {dep}");
-                    scan::config_finding(input.anchor, line, &message)
+                    let line = input.anchor.nested_value_line(&["cargo", "allow", name, kind], dep);
+                    scan::config_finding(input.anchor, line, &format!("remove stale {kind} permission for {name} -> {dep}"))
                 }));
             }
         }

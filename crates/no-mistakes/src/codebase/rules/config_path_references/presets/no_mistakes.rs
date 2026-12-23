@@ -36,7 +36,7 @@ pub(crate) fn extract(config: &NoMistakesConfig, source: &Path) -> Vec<Extracted
     if !reports_reference(None, config, source) {
         return Vec::new();
     }
-    paths::located_references(config)
+    paths::references(config, true)
         .into_iter()
         .map(|reference| Extracted {
             at: local_path(reference.origin.unwrap_or_default(), config, source),

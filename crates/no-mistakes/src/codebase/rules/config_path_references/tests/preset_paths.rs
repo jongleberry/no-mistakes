@@ -70,7 +70,7 @@ rules:
     )
     .unwrap();
 
-    let extracted = crate::codebase::rules::no_mistakes_config::paths::references(&config);
+    let extracted = crate::codebase::rules::no_mistakes_config::paths::references(&config, false);
     let values: Vec<_> = extracted
         .into_iter()
         .map(|reference| reference.value)
@@ -111,7 +111,7 @@ rules:
     )
     .unwrap();
 
-    let extracted = crate::codebase::rules::no_mistakes_config::paths::references(&config);
+    let extracted = crate::codebase::rules::no_mistakes_config::paths::references(&config, false);
     let values: Vec<_> = extracted
         .into_iter()
         .map(|reference| reference.value)
@@ -146,10 +146,11 @@ rules:
     )
     .unwrap();
 
-    let values: Vec<_> = crate::codebase::rules::no_mistakes_config::paths::references(&config)
-        .into_iter()
-        .map(|reference| reference.value)
-        .collect();
+    let values: Vec<_> =
+        crate::codebase::rules::no_mistakes_config::paths::references(&config, false)
+            .into_iter()
+            .map(|reference| reference.value)
+            .collect();
     assert_eq!(values, vec!["Dockerfile ", "!missing/**/Dockerfile"]);
 }
 

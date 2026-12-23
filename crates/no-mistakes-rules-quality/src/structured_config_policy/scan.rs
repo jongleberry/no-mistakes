@@ -2,7 +2,7 @@ use super::ancestor_override_subset::{check_ancestor_override_subset, ParsedAnce
 use super::equals_file::check_equals_file;
 use super::partial;
 use super::paths::CanonicalInventory;
-use super::value_assertions::assert_value_located;
+use super::value_assertions::assert_value;
 use super::when::policy_applies;
 use super::{key_lists, AssertionKind, Options, RULE_ID};
 use anyhow::Result;
@@ -142,7 +142,7 @@ pub(super) fn scan_with_state(
                     }
                     _ => result
                         .findings
-                        .extend(assert_value_located(&rel, value, assertion, &key_line)?),
+                        .extend(assert_value(&rel, value, assertion, &key_line)?),
                 }
             }
         }

@@ -35,13 +35,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
-          "file": ".no-mistakes.yml",
-          "line": 1,
-          "message": ".no-mistakes.yml: contains banned substring \"legacy API\" on line 30",
-          "rule": "doc-consistency",
-          "sourceLine": "version: 2"
-        },
-        {
           "file": "config/app.yml",
           "line": 1,
           "message": "config/app.yml: banned config key `app` is present on line 1",

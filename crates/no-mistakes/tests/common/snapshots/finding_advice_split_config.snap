@@ -117,40 +117,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "suppressed": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
-      "advisories": [
-        {
-          "file": "suppressed.yml",
-          "line": 9,
-          "message": "directive for `postgres-fk-index` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
-          "rule": "unused-disable-directive",
-          "sourceLine": "# no-mistakes-disable-next-line postgres-fk-index: the column returns next week",
-          "target": "postgres-fk-index"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "suppressed.yml",
-          "line": 10,
-          "message": "stale postgres-fk-index allowedColumns entry: comments.suppressed_removed; nothing needs it, so remove the entry",
-          "rule": "postgres-fk-index",
-          "sourceLine": "- comments.suppressed_removed",
-          "target": "comments.suppressed_removed"
-        }
-      ],
-      "skills": [
-        {
-          "name": "postgresql-rules",
-          "rules": [
-            "postgres-fk-index"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   }

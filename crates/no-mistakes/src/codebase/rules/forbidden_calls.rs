@@ -4,6 +4,7 @@ mod arguments;
 pub(in crate::codebase::rules) mod config;
 mod findings;
 mod selection;
+mod text;
 
 pub const RULE_ID: &str = super::call_policy::FORBIDDEN_CALLS_RULE_ID;
 

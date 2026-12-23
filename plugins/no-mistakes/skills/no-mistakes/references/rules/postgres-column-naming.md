@@ -317,10 +317,10 @@ postgres-relational-storage skipped checks with incomplete migration evidence; s
 exit 0
 ```
 
-After #6353
+After #6353 (output of the current version)
 
 ```console
 $ no-mistakes check --root test-cases/codebase-analysis/postgres-catalog-supplement/routine-drop-scope/rollback-relation --config stale.yml --format json
-{"advisories":[],"codebase":[],"integration":[],"queues":[],"react":[],"rules":[{"file":"<postgres-schema>","line":1,"message":"<postgres-schema>: stale postgres-column-naming requireForeignKey exempt entry: ^legacy_id$","rule":"postgres-column-naming","target":"^legacy_id$"},{"file":"<postgres-schema>","line":1,"message":"<postgres-schema>: stale postgres-relational-storage opaqueIds entry: column:items.legacy_id","rule":"postgres-relational-storage","target":"column:items.legacy_id"},{"file":"<postgres-schema>","line":1,"message":"<postgres-schema>: stale postgres-relational-storage opaqueJson entry: column:items.legacy_payload","rule":"postgres-relational-storage","target":"column:items.legacy_payload"}],"warnings":[]}
+{"advisories":[],"codebase":[],"integration":[],"queues":[],"react":[],"rules":[{"file":"stale.yml","line":14,"message":"stale postgres-column-naming foreignKeys.requireForeignKey.exempt entry: ^legacy_id$; nothing needs it, so remove the entry","rule":"postgres-column-naming","target":"^legacy_id$"},{"file":"stale.yml","line":20,"message":"stale postgres-relational-storage opaqueIds entry: column:items.legacy_id; nothing needs it, so remove the entry","rule":"postgres-relational-storage","target":"column:items.legacy_id"},{"file":"stale.yml","line":23,"message":"stale postgres-relational-storage opaqueJson entry: column:items.legacy_payload; nothing needs it, so remove the entry","rule":"postgres-relational-storage","target":"column:items.legacy_payload"}],"skills":[{"name":"postgresql-rules","rules":["postgres-column-naming","postgres-relational-storage"]}],"warnings":[]}
 exit 1
 ```

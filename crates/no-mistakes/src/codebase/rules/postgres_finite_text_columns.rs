@@ -19,11 +19,9 @@ pub(crate) fn check_with_files_sources_and_facts(
         super::PreparedRuleContext::new(root, config, all_files, sources, facts),
         RULE_ID,
         "ignoreTablePatterns",
-        |rule| {
+        |rule, entries| {
             let options: Options = rule.try_rule_options()?;
-            let compiled = compile(&options, rule.message.clone())?.with_config_entries(
-                super::config_diagnostic::config_entries(root, config, sources, rule),
-            );
+            let compiled = compile(&options, rule.message.clone())?.with_config_entries(entries);
             Ok((
                 options.schema_catalog_path().to_string(),
                 compiled,

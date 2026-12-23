@@ -1,5 +1,6 @@
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use super::config::{Options, Target, UnknownArguments, UnknownCalls};
+use super::text::{describe_target, next_step};
 use super::RULE_ID;
 use crate::codebase::dependencies::graph::{DepGraph, KnownCallTargetRef, ResolvedCallSite};
 use crate::codebase::ts_source::relative_slash_path;
@@ -48,14 +49,6 @@ pub(super) fn render(
         message: format!("{message} ({application_label}): {target}{fix}"),
         import: Some(site.source_callee.clone()),
         target: Some(target),
-    }
-}
-/// The rule cannot name the replacement; only a configured `message` can.
-fn next_step(target: &str) -> &'static str {
-    if target.starts_with("unknown") {
-        "; call a statically imported function with literal arguments so the rule can check it"
-    } else {
-        "; use its replacement, or exclude this file in the rule"
     }
 }
 fn target_label(
@@ -165,22 +158,6 @@ fn terminal_name(target: KnownCallTargetRef<'_>) -> &str {
         }
     }
 }
-fn describe_target(selector: &Target) -> String {
-    match selector {
-        Target::Global(selector) => format!("global `{}`", selector.global),
-        Target::Exact(selector) => format!("exact `{}`", selector.exact),
-        Target::Terminal(selector) => format!("terminal `{}`", selector.terminal),
-        Target::ModuleExport(selector) => format!(
-            "module export `{}#{}`",
-            selector.module_export.module, selector.module_export.export
-        ),
-        Target::Function(selector) => format!(
-            "repository function `{}#{}`",
-            selector.function.file, selector.function.symbol
-        ),
-    }
-}
-
 pub(super) fn finish(findings: Vec<(u32, RuleFinding)>) -> Vec<RuleFinding> {
     let mut totals = BTreeMap::new();
     for (_, finding) in &findings {

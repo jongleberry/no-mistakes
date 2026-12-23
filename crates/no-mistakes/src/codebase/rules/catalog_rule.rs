@@ -3,6 +3,7 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::SchemaCatalog;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
+use no_mistakes_rule_kernel::config_entries::ConfigEntries;
 use std::path::Path;
 
 mod offline;
@@ -83,7 +84,7 @@ pub(crate) fn run_audited_catalog_rule<C>(
     context: super::PreparedRuleContext<'_>,
     rule_id: &str,
     option: &str,
-    compile: impl Fn(&RuleDef) -> Result<(String, C, Vec<String>)>,
+    compile: impl Fn(&RuleDef, ConfigEntries) -> Result<(String, C, Vec<String>)>,
     scan: impl Fn(&SchemaCatalog, &C, &str, &super::allow_audit::AllowUsage) -> Vec<RuleFinding>,
 ) -> Result<Vec<RuleFinding>> {
     run_catalog_rule(
@@ -92,7 +93,13 @@ pub(crate) fn run_audited_catalog_rule<C>(
         context.facts,
         rule_id,
         |rule| {
-            let (path, compiled, selectors) = compile(rule)?;
+            let entries = super::config_diagnostic::config_entries(
+                context.root,
+                context.config,
+                context.sources,
+                rule,
+            );
+            let (path, compiled, selectors) = compile(rule, entries)?;
             let audit = super::allow_audit::AllowAudit::new(
                 context.root,
                 context.config,

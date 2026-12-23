@@ -8,6 +8,7 @@ use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
 mod baseline_audit;
+mod missing_test;
 pub(super) use no_mistakes_rules_testing::test_correspondence::Baselines;
 mod profiles;
 mod subject;

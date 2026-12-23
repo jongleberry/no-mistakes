@@ -6,7 +6,7 @@
 use crate::codebase::rules::RuleFinding;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::source_locations::{ConfigLocations, ConfigPath};
-use crate::config::v2::schema::RuleDef;
+use crate::config::v2::schema::{loaded_path::config_slash_path, RuleDef};
 use crate::config::v2::NoMistakesConfig;
 use std::path::Path;
 use std::sync::Arc;
@@ -52,7 +52,7 @@ impl ConfigAnchor {
             .and_then(|path| config.config_provenance.origin(path))
         {
             return Self {
-                file: crate::codebase::ts_source::relative_slash_path(root, path),
+                file: config_slash_path(root, path),
                 locations: sources.and_then(|sources| sources.config_locations(path)),
                 rule_path: Some(local),
             };

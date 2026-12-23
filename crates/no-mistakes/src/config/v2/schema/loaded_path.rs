@@ -18,10 +18,12 @@ impl PartialEq for LoadedConfigPath {
 
 impl LoadedConfigPath {
     pub(crate) fn relative_to(&self, root: &Path) -> Option<String> {
-        // `--config a/../b.yml` must name the same file as a directive scan of `b.yml`.
-        let root = normalize_path(root);
-        self.0.as_deref().map(|path| {
-            crate::codebase::ts_source::relative_slash_path(&root, &normalize_path(path))
-        })
+        self.0.as_deref().map(|path| config_slash_path(root, path))
     }
+}
+
+/// `--config a/../b.yml` names the same file as a directive scan of `b.yml`, so a
+/// comment in the config suppresses a finding on it.
+pub(crate) fn config_slash_path(root: &Path, path: &Path) -> String {
+    crate::codebase::ts_source::relative_slash_path(&normalize_path(root), &normalize_path(path))
 }

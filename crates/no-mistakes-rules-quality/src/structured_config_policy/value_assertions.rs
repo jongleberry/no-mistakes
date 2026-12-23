@@ -18,16 +18,7 @@ pub(super) fn on_line(line: Option<usize>) -> String {
     line.map_or_else(String::new, |line| format!(" on line {line}"))
 }
 
-#[cfg(test)]
 pub(super) fn assert_value(
-    rel: &str,
-    root: &Value,
-    assertion: &ValueAssertion,
-) -> Result<Vec<RuleFinding>> {
-    assert_value_located(rel, root, assertion, &|_| None)
-}
-
-pub(super) fn assert_value_located(
     rel: &str,
     root: &Value,
     assertion: &ValueAssertion,

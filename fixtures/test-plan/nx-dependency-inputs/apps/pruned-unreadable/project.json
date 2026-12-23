@@ -1,0 +1,13 @@
+{
+  "name": "pruned-unreadable",
+  "targets": {
+    "caret": {
+      "inputs": [
+        "^production"
+      ]
+    }
+  },
+  "implicitDependencies": [
+    "!@acme/!(ui)"
+  ]
+}

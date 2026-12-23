@@ -1,0 +1,10 @@
+{
+  "name": "registry-only",
+  "targets": {
+    "caret": {
+      "inputs": [
+        "^production"
+      ]
+    }
+  }
+}

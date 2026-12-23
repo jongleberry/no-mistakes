@@ -1,0 +1,6 @@
+{
+  "name": "missing-workspace",
+  "dependencies": {
+    "@acme/ghost": "workspace:*"
+  }
+}

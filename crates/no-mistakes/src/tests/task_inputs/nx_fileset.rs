@@ -55,7 +55,9 @@ pub(super) fn expand_nx_fileset(
     file: &str,
     warnings: &mut Vec<Warning>,
 ) -> Option<NxEntry> {
-    let (negated, body) = split_entry(raw, file, warnings)?;
+    let Some((negated, body)) = split_entry(raw, file, warnings) else {
+        return ignored_exclusion(raw);
+    };
     let (scope, base, rest) = if let Some(rest) = token_rest(body, "{workspaceRoot}") {
         (NxScope::Workspace, "", rest)
     } else if let Some(rest) = token_rest(body, "{projectRoot}") {
@@ -109,6 +111,16 @@ pub(super) fn expand_nx_fileset(
         ..TaskGlob::new(Tool::Nx, negated, base, &pattern)
     };
     Some((scope, Some(glob)))
+}
+
+/// An exclusion `split_entry` ignored still leaves the rest of its scope selected.
+fn ignored_exclusion(raw: &str) -> Option<NxEntry> {
+    let body = raw.trim().strip_prefix('!')?;
+    let scope = match token_rest(body, "{workspaceRoot}") {
+        Some(_) => NxScope::Workspace,
+        None => NxScope::Project,
+    };
+    Some((scope, None))
 }
 
 fn skipped(file: &str, raw: &str, why: &str, consequence: &str) -> Warning {

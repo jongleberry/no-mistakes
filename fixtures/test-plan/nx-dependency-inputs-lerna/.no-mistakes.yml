@@ -1,0 +1,12 @@
+checks:
+  commands:
+    - name: web-build
+      command: ["echo", "web-build"]
+      fileArgs: none
+      taskInputs:
+        - nx: { target: build, projectRoot: modules/web }
+    - name: consumer-build
+      command: ["echo", "consumer-build"]
+      fileArgs: none
+      taskInputs:
+        - nx: { target: build, projectRoot: modules/consumer }

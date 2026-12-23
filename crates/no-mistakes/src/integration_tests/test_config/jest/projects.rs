@@ -37,8 +37,9 @@ pub(super) fn resolve_project_entries(
             JestProjectEntry::Inline(child) => {
                 let mut merged = (**child).clone();
                 if let Some(root_dir) = merged.root_dir.as_mut() {
-                    let bases = [input.config_dir, input.root, &parent_root_dir];
-                    match resolve_inline_root_dir(root_dir, bases, visible_files) {
+                    let bases = [&parent_root_dir, input.config_dir, input.root];
+                    match resolve_inline_root_dir(root_dir, input.config_dir, bases, visible_files)
+                    {
                         Some(found) => *root_dir = found,
                         None => record_unresolved_jest_config(input.path, 1),
                     }
@@ -106,14 +107,16 @@ pub(super) fn resolve_project_entries(
 /// names no folder under any base.
 ///
 /// Jest reads a plain relative value from the folder it is started in, which a plan cannot
-/// know, so the first base holding the folder wins. `bases` starts with the folder of the
-/// config file, where `<rootDir>` points.
+/// know, so the first of `bases` holding the folder wins. The parent's `rootDir` comes
+/// first: a value such as `.` exists under every base, and plans already read it from there.
+/// `<rootDir>` is `config_dir` whatever the order.
 fn resolve_inline_root_dir(
     raw: &str,
+    config_dir: &Path,
     bases: [&Path; 3],
     visible_files: Option<&PathSet>,
 ) -> Option<String> {
-    let expanded = expand_root_dir_in_value(raw, bases[0]);
+    let expanded = expand_root_dir_in_value(raw, config_dir);
     let Some(visible) = visible_files.filter(|_| !Path::new(&expanded).is_absolute()) else {
         return Some(expanded);
     };

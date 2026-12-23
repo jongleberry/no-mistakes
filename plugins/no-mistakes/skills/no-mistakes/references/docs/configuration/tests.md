@@ -268,8 +268,8 @@ and trigger conservative project-bounded fallback. Jest does not copy Vitest
   config file that lists the project. So is a missing `rootDir`.
 - Jest reads a plain relative inline `rootDir`, such as `'packages/a'`, from the
   folder it is started in. A plan cannot know that folder, so it takes the first
-  of these under which the folder exists: the config file's folder, the plan
-  root, the parent's `rootDir`. If none has it, the plan warns. Write
+  of these under which the folder exists: the parent's `rootDir`, the config
+  file's folder, the plan root. If none has it, the plan warns. Write
   `'<rootDir>/…'` for one meaning everywhere.
 - A config listed as a project is one project: its own `projects` are ignored.
   An entry that names the listing config, such as `'<rootDir>'` or `'.'`, adds

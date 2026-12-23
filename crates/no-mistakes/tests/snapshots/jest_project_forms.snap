@@ -306,6 +306,20 @@ source: crates/no-mistakes/tests/cli_jest_project_forms.rs
     "fallback_triggered": true
   },
   {
+    "case": "dot-root-dir .no-mistakes.yml packages/a/sum.js",
+    "selected": [
+      {
+        "test_file": "packages/a/sum.test.js",
+        "runs": [
+          "--config config/jest.config.js --selectProjects all --runTestsByPath packages/a/sum.test.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
     "case": "mixed .no-mistakes.yml src/sum.js",
     "selected": [
       {

@@ -1,4 +1,4 @@
-<!-- cspell:ignore Sigstore TLOG packument unpromoted ECONNRESET ECONNREFUSED ETIMEDOUT vouchington Zpublish codegen -->
+<!-- cspell:ignore Sigstore TLOG packument unpromoted ECONNRESET ECONNREFUSED ETIMEDOUT vouchington Zpublish codegen cdylib rlib -->
 
 # Release stages
 
@@ -180,9 +180,13 @@ See [the Rust resource budget](ci-builds.md#release-rust-resource-budget) for th
 compilation and test worker limits and memory-pressure diagnostics.
 
 Native distributions use the optimized Cargo release profile. Windows uses
-crate-local ThinLTO, while macOS and Linux use cross-crate ThinLTO. The workflow
-sets the profile overrides before restoring the target cache so Cargo and the
-cache action use the same profile. Local `cargo build --release` uses the
+crate-local ThinLTO. On macOS and Linux the CLI uses cross-crate ThinLTO. The
+N-API addon does not: it is built as `cdylib` and `rlib`, and Cargo passes no LTO
+flag to such a crate. Giving the addon cross-crate ThinLTO was measured on x86_64
+Linux and gained nothing measurable
+([#8608](https://github.com/jongleberry/no-mistakes/issues/8608#issuecomment-7978275617)).
+The workflow sets the profile overrides before restoring the target cache so Cargo
+and the cache action use the same profile. Local `cargo build --release` uses the
 manifest defaults. See [Windows release build timings](ci-builds.md#windows-release-build-timings)
 for the measurement behind the Windows override.
 

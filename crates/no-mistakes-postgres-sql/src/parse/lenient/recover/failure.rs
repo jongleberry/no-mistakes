@@ -113,6 +113,7 @@ pub(super) fn unrecoverable_chunk(
             .flatten(),
         preserves_table_presence: valid_unsupported
             && ddl_metadata::preserves_table_presence(tokens),
+        column_scope: ddl_metadata::column_scope(tokens),
         ..source_failure(
             &sql,
             line,

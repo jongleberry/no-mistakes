@@ -1,0 +1,17 @@
+CREATE TABLE untouched (id bigint PRIMARY KEY, title text, note text);
+CREATE TABLE parents (id bigint PRIMARY KEY, title text, note text) PARTITION BY RANGE (id);
+CREATE TABLE parents_low PARTITION OF parents FOR VALUES FROM (0) TO (100);
+CREATE TABLE guarded (id bigint PRIMARY KEY, title text, note text) PARTITION BY RANGE (id);
+CREATE TABLE guarded_low PARTITION OF guarded FOR VALUES FROM (0) TO (100);
+CREATE TABLE readded (id bigint PRIMARY KEY, title text, note text, slug text UNIQUE);
+CREATE TABLE added (id bigint PRIMARY KEY, title text, note text);
+CREATE TABLE mixed_actions (id bigint PRIMARY KEY, title text, note text);
+CREATE TABLE set_expression (id bigint PRIMARY KEY, title text, note text);
+CREATE TABLE drop_expression (id bigint PRIMARY KEY, title text, note text);
+CREATE TABLE drop_identity (id bigint PRIMARY KEY, title text, note text);
+CREATE TABLE set_identity (id bigint PRIMARY KEY, title text, note text);
+CREATE TABLE restart_identity (id bigint PRIMARY KEY, title text, note text);
+CREATE TABLE clustered (id bigint PRIMARY KEY, title text, note text);
+CREATE TABLE unclustered (id bigint PRIMARY KEY, title text, note text);
+CREATE TABLE tablespaced (id bigint PRIMARY KEY, title text, note text);
+CREATE TABLE deferred (id bigint PRIMARY KEY, title text, note text);

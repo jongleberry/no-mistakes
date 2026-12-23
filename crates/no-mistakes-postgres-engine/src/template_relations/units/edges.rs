@@ -12,6 +12,15 @@ const EMPTY: FragmentEdges = FragmentEdges {
     empty: true,
 };
 
+/// What is left of `edges` once text may have been added at the end.
+fn appended(edges: FragmentEdges) -> FragmentEdges {
+    FragmentEdges {
+        opens_apart: edges.opens_apart && !edges.may_be_empty,
+        may_be_empty: true,
+        ..FragmentEdges::default()
+    }
+}
+
 /// What holds for a value that is either of two.
 fn either(left: FragmentEdges, right: FragmentEdges) -> FragmentEdges {
     FragmentEdges {
@@ -52,10 +61,23 @@ impl<'a> Bindings<'_, 'a> {
                     either(self.edges(&logical.left, depth + 1), right)
                 }
             }
-            ast::Expression::Identifier(name) => self
-                .symbol(name)
-                .and_then(|symbol| self.initializer(symbol))
-                .map_or(unproven, |init| self.edges(init, depth + 1)),
+            ast::Expression::Identifier(name) => {
+                let Some(symbol) = self.symbol(name) else {
+                    return unproven;
+                };
+                let Some(init) = self.initializer(symbol) else {
+                    return unproven;
+                };
+                let edges = self.edges(init, depth + 1);
+                // A string cannot change; a builder can be appended to.
+                if matches!(unwrap_ts_wrappers(init), ast::Expression::StringLiteral(_))
+                    || self.only_copied(symbol)
+                {
+                    edges
+                } else {
+                    appended(edges)
+                }
+            }
             // Appended text can end any way, and starts what an empty one is.
             ast::Expression::CallExpression(call) => {
                 let ast::Expression::StaticMemberExpression(member) =
@@ -63,11 +85,7 @@ impl<'a> Bindings<'_, 'a> {
                 else {
                     return unproven;
                 };
-                let object = self.edges(&member.object, depth + 1);
-                FragmentEdges {
-                    opens_apart: object.opens_apart && !object.may_be_empty,
-                    ..unproven
-                }
+                appended(self.edges(&member.object, depth + 1))
             }
             _ => unproven,
         }

@@ -27,6 +27,8 @@ pub struct TsFactPlan {
     pub string_literals: bool,
     /// Calls and their argument objects, for the `staticCallProperties` query.
     pub static_calls: bool,
+    /// Relations of trusted SQL templates, for the `sqlRelations` query.
+    pub sql_relations: bool,
     pub resources: bool,
     pub symbols: bool,
     pub module_initialization: bool,
@@ -68,6 +70,7 @@ impl TsFactPlan {
         self.call_sites |= other.call_sites;
         self.string_literals |= other.string_literals;
         self.static_calls |= other.static_calls;
+        self.sql_relations |= other.sql_relations;
         self.resources |= other.resources;
         self.symbols |= other.symbols;
         self.module_initialization |= other.module_initialization;

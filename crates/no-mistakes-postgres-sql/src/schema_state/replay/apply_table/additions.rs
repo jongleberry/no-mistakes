@@ -28,12 +28,18 @@ pub(in crate::schema_state::replay) fn add_column(
         return false;
     };
     let (built, seq) = build_column(state, &key.0, &key.1, column, provenance, unknown_path);
+    let rel = &state.relations[&key];
+    let present = rel
+        .columns
+        .iter()
+        .any(|existing| existing.name == built.name);
+    // Below, both leave the recorded columns without this one.
+    if built.generated.is_some() && !rel.coverage.columns.is_proven() && (present || if_not_exists)
+    {
+        resolve::lose_generated_columns(state, &key, provenance);
+    }
     if let Some(rel) = state.relations.get_mut(&key) {
-        if rel
-            .columns
-            .iter()
-            .any(|existing| existing.name == built.name)
-        {
+        if present {
             if if_not_exists {
                 return false;
             }

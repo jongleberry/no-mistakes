@@ -10,7 +10,8 @@ pub(in super::super::super) fn history_event(event: &SqlSchemaEvent) -> bool {
                     ..
                 }
                 | SqlSchemaEventKind::Opaque {
-                    table_presence: OpaqueTablePresence::RenameSchema(..),
+                    table_presence: OpaqueTablePresence::RenameSchema(..)
+                        | OpaqueTablePresence::DroppedSchemas(_),
                     ..
                 }
                 | SqlSchemaEventKind::AlterTable {

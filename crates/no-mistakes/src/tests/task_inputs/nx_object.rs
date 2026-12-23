@@ -67,11 +67,13 @@ impl Expansion<'_> {
     /// `{ "input": …, "projects": …, "dependencies": … }`.
     fn input(&mut self, input: &str, projects: Option<&Value>, dependencies: bool) {
         let Some(projects) = projects else {
-            return if dependencies {
-                self.other_project(CrossInput::Dependencies(DepInput::Named(input.to_string())))
+            if dependencies {
+                let input = DepInput::Named(input.to_string());
+                self.other_project(CrossInput::Dependencies(input));
             } else {
-                self.string(input)
-            };
+                self.string(input);
+            }
+            return;
         };
         let patterns = match projects {
             Value::String(one) => Some(vec![one.as_str()]),

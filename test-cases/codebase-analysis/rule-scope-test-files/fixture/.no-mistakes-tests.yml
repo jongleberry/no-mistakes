@@ -1,0 +1,17 @@
+# A `tests:` selection picks the runner project for this rule only.
+version: 2
+projects:
+  api:
+    root: apps/api
+    type: server
+    routes: ["src/**/*.ts"]
+  web:
+    root: apps/web
+tests:
+  vitest:
+    configs: [vitest.config.ts]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    projects: [api]
+    tests:
+      vitest: [default]

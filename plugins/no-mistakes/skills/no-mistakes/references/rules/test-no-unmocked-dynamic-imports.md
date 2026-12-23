@@ -160,6 +160,16 @@ when another selected test reaches it without that mock.
 There are no rule-local options. The selected `tests.vitest` or `tests.jest`
 project determines the test universe and mock semantics.
 
+`projects: [web]` without `include` or `tests:` checks the test files of that
+project: files that a runner config or a runner project policy matches, and
+files with a default Vitest or Jest test name. Production files of the project
+are not checked. To check a file that neither matches, name it in the rule
+entry's `include`.
+
+A rule entry selects files for this rule only. Its `projects`, `include`,
+`exclude`, and `tests:` never change which files other rules and commands, such
+as `tests plan` or `dependents`, treat as tests.
+
 When multiple Vitest projects are selected, each project's `include` and
 `exclude` patterns describe one execution. A test excluded by one project is
 still checked if another selected project runs it. A test excluded by every

@@ -1,0 +1,37 @@
+# .oxlintrc.json pages-invalid.spec.ts
+eslint
+  4: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  6: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  10: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  12: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+oxlint
+  4: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  6: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  10: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  12: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+
+# .oxlintrc.json variables-invalid.spec.ts
+eslint
+  8: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  12: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  15: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  16: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  17: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  20: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  22: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+oxlint
+  8: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  12: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  15: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  16: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  17: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  20: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  22: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+
+# .oxlintrc.custom.json custom-invalid.spec.ts
+eslint
+  5: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  9: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+oxlint
+  5: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.
+  9: Use ControlOrMeta instead of Meta in portable Playwright shortcuts.

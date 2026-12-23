@@ -6,6 +6,7 @@ mod builder_batch;
 mod builder_scalar;
 mod builder_setters;
 mod control_flow;
+mod filter_setter;
 mod flow;
 mod items;
 mod receivers;

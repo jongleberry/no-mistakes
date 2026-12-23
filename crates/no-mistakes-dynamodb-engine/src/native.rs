@@ -141,7 +141,13 @@ fn apply(op: &mut Op, key: &str, value: Node<'_>, source: &str) {
         "KeyConditionExpression" | "keyConditionExpression" => {
             op.key_condition_expression = string();
         }
-        "FilterExpression" | "filterExpression" => op.filter_expression = string(),
+        "FilterExpression" | "filterExpression" => {
+            op.filter_expression = string();
+            op.filter_expression_present = !match op.language {
+                Lang::CSharp => matches!(raw, "null" | "default"),
+                _ => matches!(raw, "nil" | ".none"),
+            };
+        }
         "ConsistentRead" | "consistentRead" => {
             op.consistent_read = raw.parse().map(StaticValue::Known).unwrap_or_default();
             op.consistent_read_uncertain = op.consistent_read.known().is_none();

@@ -174,7 +174,7 @@ rules:
 - Cap paginator loops (`for` with explicit `maxPages` / `.take(n)`), or set an explicit `Limit: 1` for single-item lookups, or inspect and propagate `LastEvaluatedKey`.
 - Retry only `UnprocessedKeys`/`UnprocessedItems` inside a bounded retry loop with exponential backoff/jitter (`sleep`, `setTimeout`, `backoff`).
 - Chunk static batch requests to fit within `BatchGetItem` (`<= 100`), `BatchWriteItem` (`<= 25`), and `Transact*` (`<= 100`) limits, and deduplicate `(TableName, Key)` targets within a single transaction.
-- For `post-read-filtering` in Python and TypeScript, narrow the query with a sort-key condition, or put the filtered value in a key or index. Any `FilterExpression` counts, including a variable, parameter or call that may be absent. Only `None`, `undefined`, `null`, or a name bound to nothing else counts as no filter.
+- For `post-read-filtering`, narrow the query with a sort-key condition, or put the filtered value in a key or index. Any `FilterExpression` counts, including a variable, parameter or call that may be absent. In Python and TypeScript, only `None`, `undefined`, `null`, or a name bound to nothing else counts as no filter. In Rust, Go, C# and Swift, only a field that is not set, or a literal absent value counts: `None` in Rust, `nil` in Go and Swift, `null` or `default` in C#. There a variable that holds that value still counts. A Go `expr.Filter()` counts. Go inputs held in a variable are not read, so no filter is seen in them.
 
 ## Effort
 

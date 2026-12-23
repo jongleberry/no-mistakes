@@ -217,7 +217,7 @@ jobs:
           serve &
       - name: shell-options
         run: |
-          bash -euo pipefail -c 'timeout 5 curl -f x'
+          timeout 60 bash -euo pipefail -c 'curl -f x'
           timeout 60 bash --noprofile --norc -c 'make x'
       - name: escaped-quotes
         run: |

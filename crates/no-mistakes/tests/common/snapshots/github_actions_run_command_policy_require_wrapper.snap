@@ -143,7 +143,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/bad.yml",
           "line": 130,
-          "message": ".github/workflows/bad.yml:130: job `build` step 30 runs `bash` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "message": ".github/workflows/bad.yml:130: job `build` step 30 runs `bash` outside `timeout`: its script comes from standard input, which is not read. Run it under `timeout`, or list it in `requireWrapper.except`.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "bash <<'EOF'",
           "target": "bash"
@@ -411,6 +411,62 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-run-command-policy",
           "sourceLine": "serve",
           "target": "serve"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 194,
+          "message": ".github/workflows/bad.yml:194: job `build` step 42 runs `curl` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash -euo pipefail -c 'curl -f x'",
+          "target": "curl"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 195,
+          "message": ".github/workflows/bad.yml:195: job `build` step 42 runs `make` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash --noprofile --norc -c 'make x'",
+          "target": "make"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 198,
+          "message": ".github/workflows/bad.yml:198: job `build` step 43 runs `rm` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "trap \"echo \\\"cleaning up\\\"; rm -f lock\" EXIT",
+          "target": "rm"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 199,
+          "message": ".github/workflows/bad.yml:199: job `build` step 43 runs `make` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash -c \"echo \\\"go\\\"; make x\"",
+          "target": "make"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 202,
+          "message": ".github/workflows/bad.yml:202: job `build` step 44 runs `make` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "sudo env \"PATH=$PATH\" make build",
+          "target": "make"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 205,
+          "message": ".github/workflows/bad.yml:205: job `build` step 45 runs `teardown` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "trap 'teardown; exit 1' EXIT",
+          "target": "teardown"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 208,
+          "message": ".github/workflows/bad.yml:208: job `build` step 46 runs `make` outside `timeout`. Run it under `timeout`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "time CI=1 make build",
+          "target": "make"
         },
         {
           "file": ".github/workflows/bad.yml",
@@ -729,6 +785,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "scripts/launchers.sh",
+          "line": 10,
+          "message": "scripts/launchers.sh:10: runs `curl` outside `timeout`. Bound every command with timeout.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash -eo pipefail -c 'curl x'",
+          "target": "curl"
+        },
+        {
+          "file": "scripts/launchers.sh",
+          "line": 11,
+          "message": "scripts/launchers.sh:11: runs `curl` outside `timeout`. Bound every command with timeout.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash --noprofile --norc -c 'curl x'",
+          "target": "curl"
+        },
+        {
+          "file": "scripts/launchers.sh",
+          "line": 12,
+          "message": "scripts/launchers.sh:12: runs `bash` outside `timeout`: its script comes from standard input, which is not read. Bound every command with timeout.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "bash -s <<'EOF'",
+          "target": "bash"
+        },
+        {
+          "file": "scripts/launchers.sh",
+          "line": 15,
+          "message": "scripts/launchers.sh:15: runs `bash` outside `timeout`: its script comes from standard input, which is not read. Bound every command with timeout.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "curl x | bash",
+          "target": "bash"
+        },
+        {
+          "file": "scripts/launchers.sh",
+          "line": 15,
+          "message": "scripts/launchers.sh:15: runs `curl` outside `timeout`. Bound every command with timeout.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "curl x | bash",
+          "target": "curl"
+        },
         {
           "file": "scripts/launchers.sh",
           "line": 2,

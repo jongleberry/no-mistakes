@@ -60,10 +60,12 @@ pub(super) fn lower_all(
 fn insert(
     programs: &mut FxHashMap<String, std::sync::Arc<HelperProgram>>,
     name: &str,
-    lowered: HelperProgram,
+    mut lowered: HelperProgram,
     always_throws: bool,
 ) {
-    if always_throws || lowered.contributes_sql() || !lowered.scalar_fields.is_empty() {
+    let known = always_throws || lowered.contributes_sql() || !lowered.scalar_fields.is_empty();
+    lowered.join_only = !known && lowered.returns_join();
+    if known || lowered.join_only {
         programs.insert(name.to_string(), std::sync::Arc::new(lowered));
     }
 }
@@ -152,7 +154,11 @@ impl crate::embedded::helpers::program::exec::Callees for SameFile<'_> {
         self.depth += 1;
         let outcomes = run(&program, args, None, self);
         self.depth -= 1;
-        outcomes.map_or(Callee::Failed, Callee::Done)
+        match outcomes {
+            Some(outcomes) => Callee::Done(outcomes),
+            None if program.join_only => Callee::Unresolved,
+            None => Callee::Failed,
+        }
     }
 }
 
@@ -160,13 +166,17 @@ impl super::LocalFunctions {
     /// Moves the lowered programs out once the walk is finished.
     pub(crate) fn take_programs(
         &mut self,
+        lists: crate::embedded::helpers::program::Lists,
     ) -> crate::fx::FxHashMap<String, std::sync::Arc<crate::embedded::helpers::program::Program>>
     {
         let mut programs = std::mem::take(&mut self.programs);
-        if !self.joins.is_empty() {
+        if !self.joins.is_empty() || !lists.is_empty() {
             let joins = std::sync::Arc::new(std::mem::take(&mut self.joins));
+            let lists = std::sync::Arc::new(lists);
             for program in programs.values_mut() {
-                std::sync::Arc::make_mut(program).joins = joins.clone();
+                let program = std::sync::Arc::make_mut(program);
+                program.joins = joins.clone();
+                program.lists = lists.clone();
             }
         }
         programs

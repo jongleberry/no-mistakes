@@ -79,12 +79,8 @@ pub(super) fn eval(expr: &Expression<'_>, env: &Env<'_, '_>) -> Eval {
         Expression::CallExpression(call) if derived_call(call) => {
             super::derive_call::derive(call, env.ctx, Some(env)).map(Val::Arr)
         }
-        Expression::CallExpression(call) => {
-            if let Some(result) = super::builtins::array_join(call, env) {
-                return result;
-            }
-            Err("it calls a function".into())
-        }
+        Expression::CallExpression(call) => super::builtins::array_join(call, env)
+            .unwrap_or_else(|| Err("it calls a function".into())),
         Expression::NewExpression(_) => Err("it calls a function".into()),
         _ => Err("it uses syntax that is not a closed value".into()),
     }
@@ -182,7 +178,8 @@ pub(super) fn object_value(object: &ObjectExpression<'_>, env: &Env<'_, '_>) -> 
         if p.key.is_computed() || key == "__proto__" {
             return Err("it has a computed or special key".into());
         }
-        // A later duplicate key replaces the earlier value, as in JavaScript.
+        // A later duplicate key replaces the earlier value and keeps the first
+        // position, as in JavaScript.
         let value = match eval(&p.value, env) {
             Ok(value) => value,
             Err(reason) if reason == super::derive_call::EXHAUSTED => return Err(reason),
@@ -192,8 +189,10 @@ pub(super) fn object_value(object: &ObjectExpression<'_>, env: &Env<'_, '_>) -> 
                 Val::Opaque(reason)
             }
         };
-        fields.retain(|(existing, _)| existing != key.as_ref());
-        fields.push((key.to_string(), value));
+        match fields.iter_mut().find(|(known, _)| *known == key.as_ref()) {
+            Some((_, slot)) => *slot = value,
+            None => fields.push((key.to_string(), value)),
+        }
     }
     Ok(Val::Obj(fields))
 }

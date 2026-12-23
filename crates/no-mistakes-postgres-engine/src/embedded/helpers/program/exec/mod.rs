@@ -7,6 +7,7 @@
 //! builder fails the whole run, so the call stays `Dynamic`.
 
 mod call;
+mod columns;
 mod expr;
 mod forms;
 mod loops;
@@ -66,6 +67,7 @@ pub(super) struct Machine<'a> {
     pub(super) callees: &'a mut dyn Callees,
     pub(super) params: Vec<String>,
     pub(super) joins: &'a crate::fx::FxHashMap<(u32, u32), String>,
+    pub(super) lists: &'a super::Lists,
 }
 
 /// Every alternative outcome of `program` called with `args`, or `None`.
@@ -82,6 +84,7 @@ pub fn run<'a>(
         callees,
         params: program.params.iter().map(|p| p.name.clone()).collect(),
         joins: &program.joins,
+        lists: &program.lists,
     };
     let mut path = Path::new();
     let mut builders = Vec::new();

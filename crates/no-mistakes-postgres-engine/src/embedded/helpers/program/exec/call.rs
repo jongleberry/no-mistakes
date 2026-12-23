@@ -54,7 +54,10 @@ impl Machine<'_> {
         }
         let exprs: Vec<&Expr> = args.iter().collect();
         let mut out = Vec::new();
-        for (path, values) in self.eval_all(&exprs, path)? {
+        for (path, mut values) in self.eval_all(&exprs, path)? {
+            for (value, expr) in values.iter_mut().zip(args) {
+                self.name_list(expr, value);
+            }
             if repeats_builder(&values) {
                 return None;
             }

@@ -7,6 +7,7 @@
 use crate::fx::FxHashMap;
 use crate::syntax_helpers::unwrap_ts_wrappers;
 use bind::bind;
+pub use builtins::object_read;
 pub use ctx::Ctx;
 use derive_call::spread_values;
 use eval::{child_env, eval, root_env, Env};

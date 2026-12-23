@@ -1,6 +1,6 @@
 //! `.map(pure).join(literal)` over closed arrays, evaluated as one string.
 use super::super::unwrap_ts_wrappers;
-use super::{chain, Ctx, Val, Vals};
+use super::{root, Ctx, Val, Vals};
 use crate::fx::FxHashSet;
 use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::derived_arrays::expression_values;
@@ -47,8 +47,10 @@ fn eval_join<'a>(
     let [Argument::StringLiteral(separator)] = call.arguments.as_slice() else {
         return None;
     };
-    if chain::chain_root_name(&member.object).is_none_or(shadowed) {
-        return None;
+    if let root::Root::Name(id) = root::root(&member.object)? {
+        if shadowed(id.name.as_str()) {
+            return None;
+        }
     }
     let ctx = Ctx::new(vals, source)
         .with_const_strings(env.strings)

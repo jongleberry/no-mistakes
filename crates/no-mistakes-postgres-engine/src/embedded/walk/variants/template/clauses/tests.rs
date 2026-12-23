@@ -63,3 +63,42 @@ fn const_array_join_preserves_quoted_columns() {
         r#"SELECT "a", "b" FROM items"#
     );
 }
+
+#[test]
+fn pushed_lists_and_counted_parameters_give_exact_text() {
+    let calls = extract_embedded_sql_from_source(
+        &fixture("local-lists.ts"),
+        &read_fixture("local-lists.ts"),
+        &EmbeddedSqlOptions::configured("@example/db", &[]),
+    )
+    .calls;
+    let texts: Vec<(Vec<&str>, bool)> = calls
+        .iter()
+        .map(|call| {
+            let texts = call
+                .variants
+                .iter()
+                .map(|variant| variant.sql_text.as_str());
+            (texts.collect(), call.variants_truncated())
+        })
+        .collect();
+    assert_eq!(
+        texts,
+        [
+            (
+                vec!["SELECT 1 FROM a WHERE x = $1 AND y = sql_placeholder_1 AND z = sql_placeholder_2::int"],
+                false
+            ),
+            (
+                vec![
+                    "SELECT 1 WHERE a LIMIT 1",
+                    "SELECT 1 WHERE a AND b AND c LIMIT 1"
+                ],
+                false
+            ),
+            (vec!["SELECT 1 WHERE b"], true),
+            (vec!["SELECT a, b"], false),
+            (vec!["SELECT 1 FROM a"], false),
+        ]
+    );
+}

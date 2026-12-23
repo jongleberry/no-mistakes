@@ -2,8 +2,6 @@
 mod check_json_clean;
 #[path = "common/check_json_snapshot.rs"]
 mod check_json_snapshot;
-#[path = "common/saved_fixture.rs"]
-mod saved_fixture;
 #[path = "cli_mrf_snapshot_file_extension_policy.rs"]
 mod cli_mrf_snapshot_file_extension_policy;
 #[path = "cli_mrf_snapshot_markdown_child_links.rs"]
@@ -61,9 +59,9 @@ mod cli_postgres_snapshot_bounded_on;
 mod cli_postgres_snapshot_bounded_statements;
 #[path = "cli_postgres_snapshot_bounded_statements_more.rs"]
 mod cli_postgres_snapshot_bounded_statements_more;
+#[path = "common/saved_fixture.rs"]
+mod saved_fixture;
 
-#[path = "cli_postgres_snapshot_index_evidence.rs"]
-mod cli_postgres_snapshot_index_evidence;
 #[path = "cli_postgres_snapshot_callback_forwarded_literals.rs"]
 mod cli_postgres_snapshot_callback_forwarded_literals;
 #[path = "cli_postgres_snapshot_closed_candidates.rs"]
@@ -86,6 +84,8 @@ mod cli_postgres_snapshot_column_requires_trigger;
 mod cli_postgres_snapshot_conflict_ordering;
 #[path = "cli_postgres_snapshot_constraint_validate.rs"]
 mod cli_postgres_snapshot_constraint_validate;
+#[path = "cli_postgres_snapshot_destructured_guard.rs"]
+mod cli_postgres_snapshot_destructured_guard;
 #[path = "cli_postgres_snapshot_duplicate_function_body.rs"]
 mod cli_postgres_snapshot_duplicate_function_body;
 #[path = "cli_postgres_snapshot_explain_write_rollback.rs"]
@@ -126,6 +126,8 @@ mod cli_postgres_snapshot_identifier_holes;
 mod cli_postgres_snapshot_identifier_length;
 #[path = "cli_postgres_snapshot_identifier_repros.rs"]
 mod cli_postgres_snapshot_identifier_repros;
+#[path = "cli_postgres_snapshot_index_evidence.rs"]
+mod cli_postgres_snapshot_index_evidence;
 #[path = "cli_postgres_snapshot_issue_3030_schema.rs"]
 mod cli_postgres_snapshot_issue_3030_schema;
 #[path = "cli_postgres_snapshot_issue_3037.rs"]
@@ -166,10 +168,6 @@ mod cli_postgres_snapshot_named_constraints;
 mod cli_postgres_snapshot_no_add_column;
 #[path = "cli_postgres_snapshot_no_mutable_sql_registry.rs"]
 mod cli_postgres_snapshot_no_mutable_sql_registry;
-#[path = "cli_postgres_snapshot_sql_fragment_escape.rs"]
-mod cli_postgres_snapshot_sql_fragment_escape;
-#[path = "cli_postgres_snapshot_sql_fragment_escape_import_resolution.rs"]
-mod cli_postgres_snapshot_sql_fragment_escape_import_resolution;
 #[path = "cli_postgres_snapshot_no_offset.rs"]
 mod cli_postgres_snapshot_no_offset;
 #[path = "cli_postgres_snapshot_no_test_state_mutation.rs"]
@@ -188,14 +186,18 @@ mod cli_postgres_snapshot_redundant_index;
 mod cli_postgres_snapshot_reopen_chains;
 #[path = "cli_postgres_snapshot_reopen_shapes.rs"]
 mod cli_postgres_snapshot_reopen_shapes;
-#[path = "cli_postgres_snapshot_destructured_guard.rs"]
-mod cli_postgres_snapshot_destructured_guard;
-#[path = "cli_postgres_snapshot_soundness.rs"]
-mod cli_postgres_snapshot_soundness;
 #[path = "cli_postgres_snapshot_require_query_annotation.rs"]
 mod cli_postgres_snapshot_require_query_annotation;
 #[path = "cli_postgres_snapshot_required_comments.rs"]
 mod cli_postgres_snapshot_required_comments;
+#[path = "cli_postgres_snapshot_shared_columns.rs"]
+mod cli_postgres_snapshot_shared_columns;
+#[path = "cli_postgres_snapshot_soundness.rs"]
+mod cli_postgres_snapshot_soundness;
+#[path = "cli_postgres_snapshot_sql_fragment_escape.rs"]
+mod cli_postgres_snapshot_sql_fragment_escape;
+#[path = "cli_postgres_snapshot_sql_fragment_escape_import_resolution.rs"]
+mod cli_postgres_snapshot_sql_fragment_escape_import_resolution;
 
 #[path = "cli_check_rules_postgres_variants/correlated_member_guards.rs"]
 mod correlated_member_guards;

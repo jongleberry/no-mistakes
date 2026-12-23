@@ -1,75 +1,8 @@
-use super::effects::{chain_has_effects, chain_reaches_receiver, COPYING, IN_PLACE};
+use super::effects::{chain_has_effects, chain_reaches_receiver};
+use super::root::chain_root;
 use no_mistakes_ts_facts::derived_arrays::{array_values_by_element, Ctx, Val, Vals};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{ArrayExpression, ArrayExpressionElement, Expression};
-
-/// The root array of a chain of `.map`, `.flatMap`, `.filter`, `.slice` and
-/// `.concat` calls. Each makes a new array, so none writes to the root. A
-/// no-argument `.sort()` or `.reverse()` is also a link, but only on such a
-/// copy. Any other method (`fill`, `splice`, a sort of the root itself) may
-/// write to the root, so it is not a chain.
-fn chain_root<'a>(spread: &'a Expression<'a>) -> Option<&'a oxc_ast::ast::IdentifierReference<'a>> {
-    let mut current = unwrap_ts_wrappers(spread);
-    if !matches!(current, Expression::CallExpression(_)) {
-        return None;
-    }
-    // Set while an in-place link waits for a copying link below it.
-    let mut needs_copy = false;
-    while let Expression::CallExpression(call) = current {
-        let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
-            return None;
-        };
-        let method = member.property.name.as_str();
-        if COPYING.contains(&method) {
-            needs_copy = false;
-        } else if IN_PLACE.contains(&method) && call.arguments.is_empty() {
-            needs_copy = true;
-        } else {
-            return None;
-        }
-        current = unwrap_ts_wrappers(&member.object);
-    }
-    match current {
-        Expression::Identifier(id) if !needs_copy => Some(id),
-        _ => None,
-    }
-}
-
-/// The array a chain starts from: a bare name, or the root of a chain of
-/// copying calls.
-pub(in super::super) fn chain_root_name<'a>(expr: &'a Expression<'a>) -> Option<&'a str> {
-    match unwrap_ts_wrappers(expr) {
-        Expression::Identifier(id) => Some(id.name.as_str()),
-        other => chain_root(other).map(|id| id.name.as_str()),
-    }
-}
-
-/// Where the root of a `list.map(pure).join('sep')` read starts.
-pub(in super::super) fn join_root_start(call: &oxc_ast::ast::CallExpression<'_>) -> Option<u32> {
-    join_root(call).map(|root| root.span.start)
-}
-
-/// The root of `list.map(pure).join('sep')`: the chain only reads its root and
-/// builds a string, so a join over a chain with no effects keeps the root safe.
-pub(in super::super) fn join_root<'a>(
-    call: &'a oxc_ast::ast::CallExpression<'a>,
-) -> Option<&'a oxc_ast::ast::IdentifierReference<'a>> {
-    let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
-        return None;
-    };
-    if member.property.name != "join"
-        || !matches!(
-            call.arguments.as_slice(),
-            [oxc_ast::ast::Argument::StringLiteral(_)]
-        )
-    {
-        return None;
-    }
-    match unwrap_ts_wrappers(&member.object) {
-        Expression::Identifier(id) => Some(id),
-        receiver => chain_root(receiver).filter(|_| !chain_has_effects(receiver)),
-    }
-}
 
 /// One chain an array spreads: its root, the element it is, and whether a
 /// callback in it can write.

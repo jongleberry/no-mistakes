@@ -1,6 +1,7 @@
 //! Whether a chain's callbacks can write: an assignment, an update, a call or
 //! `new`, `delete`, `throw`, `await` or `yield`, or a callback that is not an arrow.
 //! A rejected chain with none of these only reads, so its root stays closed.
+use no_mistakes_ts_facts::derived_arrays::object_read;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     AssignmentExpression, AwaitExpression, CallExpression, Expression, NewExpression,
@@ -21,6 +22,10 @@ const NO_CALLBACK: [&str; 4] = ["slice", "concat", "sort", "reverse"];
 pub(in super::super) fn chain_has_effects(spread: &Expression<'_>) -> bool {
     let mut current = unwrap_ts_wrappers(spread);
     while let Expression::CallExpression(call) = current {
+        // `Object.keys(o)` and `Object.values(o)` run no callback.
+        if object_read(call).is_some() {
+            return false;
+        }
         if let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) {
             if NO_CALLBACK.contains(&member.property.name.as_str()) {
                 current = unwrap_ts_wrappers(&member.object);

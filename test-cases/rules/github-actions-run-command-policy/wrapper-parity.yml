@@ -101,3 +101,9 @@ differs:
   - script: trap "tar $F" EXIT
     only_wrapped:
       - "runs `trap` under the wrapper, where configured command policies could not be checked: its action cannot be read. Write the command and its script as literal words."
+  # The command pass skips here-document bodies (#8708); `requireWrapper` reads
+  # the substitutions of an unquoted one.
+  - script: "cat <<EOF\n$(tar boom)\nEOF"
+    only_wrapped: ["tar: forbidden"]
+  - script: "cat <<\"EOF\"\n$(tar boom)\nEOF"
+    only_wrapped: []

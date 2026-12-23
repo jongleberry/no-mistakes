@@ -13,14 +13,31 @@ pub(in crate::embedded::walk) struct Find {
     keys: Option<Vec<String>>,
     after: u32,
     projection: String,
+    /// `catalog[key]`: every row answers, whatever its fields hold.
+    keyed: bool,
 }
 
 impl Find {
+    /// Every row of a catalog read by one of its own keys.
+    pub(super) fn keyed() -> Self {
+        Self {
+            predicates: vec![],
+            field: String::new(),
+            keys: None,
+            after: 0,
+            projection: String::new(),
+            keyed: true,
+        }
+    }
+
     pub(super) fn resolve(
         &self,
         rows: &[BTreeMap<String, String>],
         guards: &[DomainGuard],
     ) -> Option<Vec<String>> {
+        if self.keyed {
+            return project(&rows.iter().collect::<Vec<_>>(), guards, &self.projection);
+        }
         let mut seen = BTreeSet::new();
         let mut matches = Vec::new();
         for row in rows {
@@ -39,13 +56,22 @@ impl Find {
         if matches.is_empty() {
             return None;
         }
-        super::column::survivors(&matches, |row| {
-            guards.iter().all(|g| g.accepts(row.get(&g.key)))
-        })
-        .into_iter()
-        .map(|row| row.get(&self.projection).cloned())
-        .collect()
+        project(&matches, guards, &self.projection)
     }
+}
+
+/// One field of each row the guards leave, or `None` when a row lacks it.
+fn project(
+    rows: &[&BTreeMap<String, String>],
+    guards: &[DomainGuard],
+    field: &str,
+) -> Option<Vec<String>> {
+    super::column::survivors(rows, |row| {
+        guards.iter().all(|g| g.accepts(row.get(&g.key)))
+    })
+    .into_iter()
+    .map(|row| row.get(field).cloned())
+    .collect()
 }
 
 impl ScopeVisitor<'_> {
@@ -60,17 +86,8 @@ impl ScopeVisitor<'_> {
     }
 
     pub(super) fn defer_loop(&mut self, id: &BindingIdentifier<'_>, name: &str) {
-        if self.domain_scope(name).is_some_and(|scope| scope != 0)
-            || !self.domains().import_names.contains(name)
-        {
+        let Some(list) = self.imported_list(name) else {
             return;
-        }
-        let list = List {
-            name: name.to_owned(),
-            kind: ImportKind::Filter,
-            guards: vec![],
-            predicates: vec![],
-            find: None,
         };
         if let Some(frame) = self
             .literal_objects
@@ -115,6 +132,7 @@ impl ScopeVisitor<'_> {
                 keys,
                 after,
                 projection: String::new(),
+                keyed: false,
             }),
         };
         if let Some(frame) = self
@@ -137,6 +155,9 @@ impl ScopeVisitor<'_> {
             .bindings
             .get(scope)?
             .get(id.name.as_str())?;
+        if list.kind == ImportKind::Key {
+            return None;
+        }
         match &list.find {
             Some(find) if id.span.start < find.after => return None,
             None if field.is_some() => return None,

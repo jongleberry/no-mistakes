@@ -38,7 +38,7 @@ for (const [file, job, prefix, profile] of [
     assert.ok(timestamps.if.includes(`steps.${id}.outcome == 'success'`));
     assert.ok(timestamps.if.includes(`steps.${id}.outputs.cache-matched-key`));
     const builds = steps.filter((step) => step.run?.includes("cargo build"));
-    assert.equal(builds.length, prefix === "linux" ? 2 : 1);
+    assert.equal(builds.length, 1);
     for (const build of builds) {
       assert.ok(steps.indexOf(build) > index + 2);
       assert.ok(!build.if?.includes(id));

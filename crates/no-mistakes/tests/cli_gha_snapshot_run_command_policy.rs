@@ -72,6 +72,11 @@ fn github_actions_run_command_policy_json_matches_snapshot() {
                 rules_path(RULE, "fixture", "require-env"),
                 rules_path(RULE, "configs", "require-env.yml"),
             ),
+            (
+                "require-env-detached",
+                rules_path(RULE, "fixture", "require-env-detached"),
+                rules_path(RULE, "configs", "require-env.yml"),
+            ),
         ],
     );
 }

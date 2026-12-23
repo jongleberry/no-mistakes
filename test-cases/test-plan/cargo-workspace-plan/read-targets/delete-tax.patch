@@ -1,0 +1,8 @@
+diff --git a/core/src/tax.rs b/core/src/tax.rs
+deleted file mode 100644
+--- a/core/src/tax.rs
++++ /dev/null
+@@ -1,3 +0,0 @@
+-pub fn rate() -> u32 {
+-    2
+-}

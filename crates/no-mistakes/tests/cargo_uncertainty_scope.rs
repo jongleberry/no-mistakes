@@ -321,3 +321,30 @@ fn an_ownerless_file_does_not_trigger_the_unaccounted_fallback() {
     assert!(selected_files(&plan).is_empty(), "{plan:#}");
     assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
 }
+
+// Neither change proves which packages it belongs to, so the macro calls that
+// `tax.rs` alone leaves out stay selected.
+#[test]
+fn a_deleted_file_and_a_rust_fixture_keep_every_uncertain_file() {
+    let root = fixture("read-targets");
+    let patch = root.join("delete-tax.patch");
+    for (arguments, why) in [
+        (
+            ["--diff", patch.to_str().unwrap()],
+            "a changed file was deleted",
+        ),
+        (
+            ["--changed-file", "core/fixtures/sample.rs"],
+            "a changed file was not an owned Rust source",
+        ),
+    ] {
+        let plan = plan_cargo_in(&root, &arguments);
+        let files = selected_files(&plan);
+        assert!(
+            files.contains(&"quiet/print/tests/t.rs"),
+            "{why}: {plan:#}"
+        );
+        let reason = plan["fallback_reason"].as_str().unwrap();
+        assert!(reason.contains(why), "{why}: {reason}");
+    }
+}

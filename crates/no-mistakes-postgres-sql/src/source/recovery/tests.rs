@@ -13,7 +13,8 @@ fn facts(tree: &str, name: &str) -> Value {
     .unwrap()
 }
 
-/// One line per statement and diagnostic, at any depth, in document order.
+/// One line per statement and diagnostic at any depth, diagnostics before
+/// statements at each level.
 fn outline(value: &Value, depth: usize, lines: &mut Vec<String>) {
     match value {
         Value::Array(values) => values.iter().for_each(|value| outline(value, depth, lines)),
@@ -71,6 +72,16 @@ fn every_statement_after_a_failed_one_is_a_fact_or_a_diagnostic() {
         "unclosed-case",
         "names-and-strays",
         "clean",
+        "atomic-procedures",
+        "atomic-procedures-failing",
+        "do-nested-blocks",
+        "do-nested-blocks-failing",
+        "do-nested-handlers",
+        "do-nested-handlers-failing",
+        "do-branch-blocks",
+        "do-nested-mixed",
+        "atomic-procedure-unclosed",
+        "stray-end",
     ] {
         lines.push(format!("== {name}"));
         let facts = facts("postgres-recovery", &format!("{name}.sql"));

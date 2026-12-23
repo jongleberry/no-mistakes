@@ -1,15 +1,18 @@
 //! Structural PL/pgSQL walk. Source occurrences are not executed statements.
+mod blocks;
 mod controls;
 mod cursor;
 pub(crate) use cursor::{plpgsql_label_word, stored_plpgsql_label};
 mod header_execute;
 mod literal;
 mod lock_table;
+mod mismatches;
 mod scan;
 mod select_gate;
 mod statements;
 
 use super::types::{PostgresSqlProceduralOccurrence, PostgresSqlSpan};
+pub(super) use blocks::{unwrap, Block};
 use sqlparser::tokenizer::TokenWithSpan;
 pub(super) use statements::done;
 
@@ -18,6 +21,7 @@ pub(super) struct Classified {
     pub legacy_stop: bool,
     pub walker_only: bool,
     pub empty_headers: Vec<PostgresSqlSpan>,
+    pub blocks: Vec<Block>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -40,6 +44,11 @@ pub(super) struct Ctx<'a> {
     pending_label: cursor::OpenLabel,
     pub(super) span: &'a dyn Fn(usize, usize) -> PostgresSqlSpan,
     pub(super) empty_headers: Vec<(usize, usize)>,
+    /// How many `IF`, `CASE` and loop statements enclose the cursor.
+    pub(super) controls: usize,
+    /// Where the current statement's label, if any, starts.
+    pub(super) statement_start: usize,
+    pub(super) blocks: Vec<Block>,
 }
 pub(super) fn classify(
     tokens: &[TokenWithSpan],
@@ -65,6 +74,9 @@ pub(super) fn classify_at(
         pending_label: cursor::OpenLabel::Absent,
         span,
         empty_headers: Vec::new(),
+        controls: 0,
+        statement_start: 0,
+        blocks: Vec::new(),
     };
     let open = cursor::skip_label(&mut ctx);
     // A decoded command is SQL, not a labeled block. Keep that prefix attached
@@ -84,10 +96,10 @@ pub(super) fn classify_at(
     // Literal commands use the same signal so a skipped prefix cannot fold as DML.
     if ctx.label_invalid && !ctx.legacy_stop {
         if ctx.label_mismatches.is_empty() {
-            occurrences.push(unrecognized_label(&ctx));
+            occurrences.push(mismatches::unrecognized(&ctx));
         } else {
             // Closing labels are recorded in source order during the walk.
-            let mut mismatches = ctx
+            let mut found = ctx
                 .label_mismatches
                 .iter()
                 .map(|index| {
@@ -98,7 +110,7 @@ pub(super) fn classify_at(
                     )
                 })
                 .peekable();
-            insert_mismatches(&mut occurrences, &mut mismatches, usize::MAX);
+            mismatches::insert(&mut occurrences, &mut found, usize::MAX);
         }
     }
     let empty_headers = ctx
@@ -111,49 +123,8 @@ pub(super) fn classify_at(
         legacy_stop: ctx.legacy_stop,
         walker_only: ctx.walker_only,
         empty_headers,
+        blocks: ctx.blocks,
     }
-}
-/// Merge ordered mismatches into their enclosing occurrence without rescanning siblings.
-fn insert_mismatches(
-    occurrences: &mut Vec<PostgresSqlProceduralOccurrence>,
-    mismatches: &mut std::iter::Peekable<impl Iterator<Item = PostgresSqlProceduralOccurrence>>,
-    end: usize,
-) {
-    let mut merged = Vec::with_capacity(occurrences.len());
-    for mut occurrence in std::mem::take(occurrences) {
-        // A closing label follows its block's children. Earlier sibling labels
-        // were consumed by their owning occurrence, so no prefix insertion is needed.
-        if mismatches
-            .peek()
-            .is_some_and(|mismatch| mismatch.span.start.offset < occurrence.span.end.offset)
-        {
-            insert_mismatches(
-                &mut occurrence.occurrences,
-                mismatches,
-                occurrence.span.end.offset,
-            );
-        }
-        merged.push(occurrence);
-    }
-    while mismatches
-        .peek()
-        .is_some_and(|mismatch| mismatch.span.start.offset < end)
-    {
-        merged.push(mismatches.next().unwrap());
-    }
-    *occurrences = merged;
-}
-fn unrecognized_label(ctx: &Ctx<'_>) -> PostgresSqlProceduralOccurrence {
-    let start = ctx
-        .index
-        .saturating_sub(1)
-        .min(ctx.tokens.len().saturating_sub(1));
-    done(
-        ctx,
-        super::types::PostgresSqlProceduralOccurrenceKind::Unknown,
-        start,
-        Vec::new(),
-    )
 }
 fn walk_block(ctx: &mut Ctx<'_>, open: cursor::OpenLabel) -> Vec<PostgresSqlProceduralOccurrence> {
     let mut occurrences = walk_statements(ctx, Stop::Outer);
@@ -187,6 +158,7 @@ pub(super) fn walk_statements(
         // Skip every leading semicolon. One leftover `;` would be an unknown
         // statement whose scan consumes the following statement.
         while cursor::eat_semi(ctx) {}
+        ctx.statement_start = cursor::peek_index(ctx).unwrap_or(ctx.index);
         // Only a label immediately before BEGIN or LOOP belongs to that block.
         let open = cursor::skip_label(ctx);
         if cursor::peek_index(ctx).is_none() || cursor::stopped(ctx, stop) {

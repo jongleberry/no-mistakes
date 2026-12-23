@@ -103,6 +103,11 @@ table hides every other table of the same name for later inserts in its own SQL
 file, because it lives in one session. A redeclaration or `ALTER TABLE` in a
 selected file does not override what the catalog says about its table.
 
+When migrations are configured but prove no table, and no selected file declares
+one, the rule reports once that generated arbiters were not checked. A wrong
+folder name would otherwise give a clean run that checked no upsert target. A
+rule with no `DO UPDATE` upsert stays quiet.
+
 A file that is itself one of the replayed migrations is history: the end state
 does not describe the schema it ran against, so it is checked from the
 statements of the selected files, in order, without the replayed facts.

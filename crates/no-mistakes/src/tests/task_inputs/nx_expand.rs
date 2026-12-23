@@ -1,4 +1,4 @@
-use super::patterns::{join_project_root, normalize_rel_path};
+use super::nx_fileset::{expand_nx_fileset, NxEntry, NxProject};
 use super::unanalyzable_warning;
 use crate::tests::Warning;
 use serde_json::{Map, Value};
@@ -7,24 +7,20 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) fn expand_nx_list(
     items: &[Value],
     named_inputs: &BTreeMap<String, Vec<Value>>,
-    project_root: &str,
+    project: &NxProject<'_>,
     file: &str,
     visited: &mut BTreeSet<String>,
-    out: &mut Vec<String>,
+    out: &mut Vec<NxEntry>,
     warnings: &mut Vec<Warning>,
 ) {
     for item in items {
         match item {
-            Value::String(text) => expand_nx_string(
-                text,
-                named_inputs,
-                project_root,
-                file,
-                visited,
-                out,
-                warnings,
-            ),
-            Value::Object(map) => expand_nx_object(map, project_root, file, out, warnings),
+            Value::String(text) => {
+                expand_nx_string(text, named_inputs, project, file, visited, out, warnings);
+            }
+            Value::Object(map) => {
+                expand_nx_object(map, named_inputs, project, file, visited, out, warnings);
+            }
             _ => warnings.push(unanalyzable_warning(
                 file,
                 format!("unsupported Nx input entry `{item}` in `{file}`"),
@@ -36,10 +32,10 @@ pub(super) fn expand_nx_list(
 fn expand_nx_string(
     raw: &str,
     named_inputs: &BTreeMap<String, Vec<Value>>,
-    project_root: &str,
+    project: &NxProject<'_>,
     file: &str,
     visited: &mut BTreeSet<String>,
-    out: &mut Vec<String>,
+    out: &mut Vec<NxEntry>,
     warnings: &mut Vec<Warning>,
 ) {
     let trimmed = raw.trim();
@@ -58,31 +54,51 @@ fn expand_nx_string(
             ));
             return;
         }
-        expand_nx_list(
-            entries,
-            named_inputs,
-            project_root,
-            file,
-            visited,
-            out,
-            warnings,
-        );
+        expand_nx_list(entries, named_inputs, project, file, visited, out, warnings);
         visited.remove(trimmed);
         return;
     }
-    out.push(expand_nx_fileset(trimmed, project_root));
+    // `default` is every project file unless the workspace redefines it.
+    let fileset = if trimmed == "default" {
+        "{projectRoot}/**/*"
+    } else {
+        raw
+    };
+    out.extend(expand_nx_fileset(fileset, project, file, warnings));
 }
 
 fn expand_nx_object(
     map: &Map<String, Value>,
-    project_root: &str,
+    named_inputs: &BTreeMap<String, Vec<Value>>,
+    project: &NxProject<'_>,
     file: &str,
-    out: &mut Vec<String>,
+    visited: &mut BTreeSet<String>,
+    out: &mut Vec<NxEntry>,
     warnings: &mut Vec<Warning>,
 ) {
-    if map.len() == 1 {
-        if let Some(fileset) = map.get("fileset").and_then(Value::as_str) {
-            out.push(expand_nx_fileset(fileset.trim(), project_root));
+    let text = |key: &str| map.get(key).and_then(Value::as_str);
+    let cross_project =
+        map.get("dependencies") == Some(&Value::Bool(true)) || map.contains_key("projects");
+    if !cross_project {
+        if let Some(fileset) = text("fileset") {
+            out.extend(expand_nx_fileset(fileset, project, file, warnings));
+            return;
+        }
+        if let Some(input) = text("input") {
+            expand_nx_string(input, named_inputs, project, file, visited, out, warnings);
+            return;
+        }
+        if let Some(json) = text("json") {
+            if map.contains_key("fields") || map.contains_key("excludeFields") {
+                warnings.push(unanalyzable_warning(
+                    file,
+                    format!(
+                        "Nx hashes only some fields of `{json}` in `{file}`; selecting on any \
+                         change to it"
+                    ),
+                ));
+            }
+            out.extend(expand_nx_fileset(json, project, file, warnings));
             return;
         }
     }
@@ -94,26 +110,4 @@ fn expand_nx_object(
             keys.join(", ")
         ),
     ));
-}
-
-fn expand_nx_fileset(raw: &str, project_root: &str) -> String {
-    let (negated, body) = raw
-        .strip_prefix('!')
-        .map_or((false, raw), |rest| (true, rest.trim()));
-    let resolved = if let Some(rest) = body.strip_prefix("{workspaceRoot}/") {
-        normalize_rel_path(rest)
-    } else if body == "{workspaceRoot}" {
-        "**".to_string()
-    } else if let Some(rest) = body.strip_prefix("{projectRoot}/") {
-        join_project_root(project_root, rest)
-    } else if body == "{projectRoot}" {
-        join_project_root(project_root, "**")
-    } else {
-        join_project_root(project_root, body)
-    };
-    if negated {
-        format!("!{resolved}")
-    } else {
-        resolved
-    }
 }

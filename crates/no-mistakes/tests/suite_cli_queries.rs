@@ -94,6 +94,8 @@ mod cli_ts_resolution_followups;
 mod cli_ts_resolution_symbols;
 #[path = "cli_typescript_paths_precedence.rs"]
 mod cli_typescript_paths_precedence;
+#[path = "cli_unbuilt_workspace_exports.rs"]
+mod cli_unbuilt_workspace_exports;
 #[path = "cli_unique_exports.rs"]
 mod cli_unique_exports;
 

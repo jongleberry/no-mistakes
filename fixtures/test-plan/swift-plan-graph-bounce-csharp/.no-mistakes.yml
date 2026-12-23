@@ -2,9 +2,10 @@ version: 2
 projects:
   backend:
     type: server
-    root: server
+    root: .
     routes:
-      - routes/*.ts
+      - server/routes/*.ts
+      - dotnet-proxy/*.cs
 tests:
   swift:
     packages:

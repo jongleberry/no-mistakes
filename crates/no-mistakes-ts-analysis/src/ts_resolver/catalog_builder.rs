@@ -190,7 +190,7 @@ impl<'a> CatalogBuilder<'a> {
     pub fn candidates(&self) -> Vec<PathBuf> {
         let mut paths = self.rooted_candidates();
         if self.covering_ownership {
-            paths.extend(visible_project_config_paths(&self.visible));
+            paths.extend(visible_project_config_paths(self.visible.iter()));
         }
         paths.into_iter().collect()
     }

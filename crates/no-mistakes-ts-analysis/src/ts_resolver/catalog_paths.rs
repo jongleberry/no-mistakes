@@ -72,18 +72,28 @@ fn project_config_candidate(root: &Path, is_visible: impl Fn(&Path) -> bool) -> 
     None
 }
 
-fn visible_project_config_paths(visible: &BTreeSet<PathBuf>) -> Vec<PathBuf> {
-    let tsconfig_dirs = visible
-        .iter()
-        .filter(|path| path.file_name() == Some(std::ffi::OsStr::new("tsconfig.json")))
-        .filter_map(|path| path.parent())
-        .collect::<BTreeSet<_>>();
-    visible
-        .iter()
-        .filter(|path| match path.file_name().and_then(|name| name.to_str()) {
-            Some("tsconfig.json") => true,
-            Some("jsconfig.json") => !path.parent().is_some_and(|dir| tsconfig_dirs.contains(dir)),
-            _ => false,
+fn visible_project_config_paths<'a>(visible: impl IntoIterator<Item = &'a PathBuf>) -> Vec<PathBuf> {
+    let mut tsconfig_dirs = BTreeSet::new();
+    let mut configs = BTreeSet::new();
+    for path in visible {
+        match path.file_name().and_then(|name| name.to_str()) {
+            Some("tsconfig.json") => {
+                if let Some(dir) = path.parent() {
+                    tsconfig_dirs.insert(dir);
+                }
+                configs.insert(path);
+            }
+            Some("jsconfig.json") => {
+                configs.insert(path);
+            }
+            _ => {}
+        }
+    }
+    configs
+        .into_iter()
+        .filter(|path| {
+            path.file_name() == Some(std::ffi::OsStr::new("tsconfig.json"))
+                || !path.parent().is_some_and(|dir| tsconfig_dirs.contains(dir))
         })
         .cloned()
         .collect()
@@ -115,7 +125,7 @@ impl CatalogBuilder<'_> {
         }
         let rooted = self.rooted_candidates();
         let rooted_real = rooted.iter().filter_map(|path| real_path(path)).collect::<BTreeSet<_>>();
-        visible_project_config_paths(&self.visible)
+        visible_project_config_paths(self.visible.iter())
             .into_iter()
             .filter(|path| {
                 !rooted.contains(path)

@@ -12,6 +12,7 @@ use crate::codebase::ts_source::facts::{
     collect_ts_facts_with_context_and_sources, TsFactContext, TsFactPlan,
 };
 use crate::codebase::ts_source::VisiblePathSnapshot;
+use no_mistakes::codebase::dependencies::graph::SwiftReverseSeeds;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -113,19 +114,19 @@ pub(super) fn build_dep_graph(
     crate::perf_trace::trace("tests_plan.graph_build", || {
         let (swift_seeds, scan_facts) =
             super::swift_graph_scope::swift_only_seeds(request, graph_files);
-        let no_dotnet = DotnetFactMap::default();
-        let mut plan = request.graph_plan;
-        let mut dotnet_facts = request.prepared_test_projects.dotnet_facts();
-        if swift_seeds.is_some() {
-            plan.dotnet = false;
-            // HTTP and route edges would otherwise collect .NET facts again.
-            dotnet_facts = Some(&no_dotnet);
-        } else if let Some(scan_facts) = scan_facts.as_deref() {
-            // The route scan already extracted these facts; reusing them
-            // saves a second extraction in the whole-graph build.
-            dotnet_facts = Some(scan_facts);
-        }
-        let mut graph =
+        let build = |seeds: Option<&SwiftReverseSeeds>| {
+            let no_dotnet = DotnetFactMap::default();
+            let mut plan = request.graph_plan;
+            let mut dotnet_facts = request.prepared_test_projects.dotnet_facts();
+            if seeds.is_some() {
+                plan.dotnet = false;
+                // HTTP and route edges would otherwise collect .NET facts again.
+                dotnet_facts = Some(&no_dotnet);
+            } else if let Some(scan_facts) = scan_facts.as_deref() {
+                // The route scan already extracted these facts; reusing them
+                // saves a second extraction in the whole-graph build.
+                dotnet_facts = Some(scan_facts);
+            }
             DepGraph::build_with_plan_files_prepared_config_and_all_facts(PreparedGraphBuild {
                 root: &request.root,
                 tsconfig: &request.tsconfig,
@@ -138,10 +139,18 @@ pub(super) fn build_dep_graph(
                 import_resolution_cache,
                 dotnet_facts,
                 swift_facts: request.prepared_test_projects.swift_facts(),
-                swift_reverse_seeds: swift_seeds.as_ref(),
+                swift_reverse_seeds: seeds,
                 visible_paths: Some(graph_visible_paths),
             })
-            .map_err(|error| format!("{error:#}"))?;
+            .map_err(|error| format!("{error:#}"))
+        };
+        let mut graph = build(swift_seeds.as_ref())?;
+        if let (Some(_), Some(scan_facts)) = (&swift_seeds, scan_facts.as_deref()) {
+            if super::swift_graph_scope_dotnet::dotnet_path_is_possible(request, scan_facts, &graph)
+            {
+                graph = build(None)?;
+            }
+        }
         if request.graph_plan.vitest_barrel_runtime {
             if request.prepared_test_projects.plain_vitest_json {
                 graph.classify_json_data(&request.changed_files, &request.sources, facts);

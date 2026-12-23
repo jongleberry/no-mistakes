@@ -136,10 +136,16 @@ fn collect_swift_decl_candidates<'a>(
             }
         }
     }
+    if let Some(helper_callers) = index.reverse_helper_edges.get(curr) {
+        for &from in helper_callers {
+            if !state.visited.contains(from) {
+                out.push((from, EdgeKind::SwiftReference));
+            }
+        }
+    }
     let Some(decls) = index.decls_by_file.get(curr) else {
         return;
     };
-    let test_tids = index.test_targets_by_file.get(curr).map(Vec::as_slice).unwrap_or(&[]);
     for &decl in decls {
         if !state.exhausted_decls.contains(decl) {
             if let Some(referrers) = index.referrers_by_decl.get(decl) {
@@ -161,16 +167,6 @@ fn collect_swift_decl_candidates<'a>(
                 }
             }
         }
-        for &test_tid in test_tids {
-            if let Some(callers) = index.helper_callers.get(&(test_tid, decl)) {
-                for &from in callers {
-                    if from != curr && !state.visited.contains(from) {
-                        out.push((from, EdgeKind::SwiftReference));
-                    }
-                }
-            }
-        }
-
     }
 }
 

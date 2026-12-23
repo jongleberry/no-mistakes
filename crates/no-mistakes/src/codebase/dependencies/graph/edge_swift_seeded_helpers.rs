@@ -1,36 +1,13 @@
-type SwiftHelperMaps<'a> = (
-    FxHashMap<&'a Path, Vec<usize>>,
-    FxHashMap<(usize, &'a str), Vec<&'a Path>>,
-);
-
-fn build_swift_helper_maps<'a>(
+fn build_swift_helper_reverse_map<'a>(
     facts: &'a crate::codebase::swift::SwiftFactMap,
-) -> SwiftHelperMaps<'a> {
-    let mut test_targets_by_file: FxHashMap<&'a Path, Vec<usize>> = fx_map();
-    let mut helper_callers: FxHashMap<(usize, &'a str), Vec<&'a Path>> = fx_map();
-    for (test_idx, target) in facts
-        .packages
-        .iter()
-        .flat_map(|pkg| pkg.targets.values())
-        .filter(|target| target.is_test)
-        .enumerate()
-    {
-        for member in &target.members {
-            let targets = test_targets_by_file.entry(member.as_path()).or_default();
-            if !targets.contains(&test_idx) {
-                targets.push(test_idx);
-            }
-            if let Some(file) = facts.files.get(member) {
-                for call in &file.helper_calls {
-                    helper_callers
-                        .entry((test_idx, call.as_str()))
-                        .or_default()
-                        .push(file.path.as_path());
-                }
-            }
-        }
-    }
-    (test_targets_by_file, helper_callers)
+) -> FxHashMap<&'a Path, Vec<&'a Path>> {
+    // The pairs come straight from the full builder's helper iteration
+    // (`for_each_swift_helper_edge` in edge_swift_collect_imports.rs).
+    let mut reverse: FxHashMap<&'a Path, Vec<&'a Path>> = fx_map();
+    for_each_swift_helper_edge(facts, |from, to| {
+        reverse.entry(to).or_default().push(from);
+    });
+    reverse
 }
 
 fn build_swift_route_reverse_map<'a>(

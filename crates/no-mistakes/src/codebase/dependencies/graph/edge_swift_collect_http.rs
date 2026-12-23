@@ -1,7 +1,6 @@
 /// Swift HTTP clients match typed route definitions collected from the
 /// configured backend pattern, project server routes and Next.js route
-/// handlers. Split from `edge_swift_collect_manifests.rs` under the
-/// 200-code-line file cap.
+/// handlers.
 fn collect_swift_http_edges(
     route_def_inputs: SwiftRouteDefInputs<'_>,
     facts: &crate::codebase::swift::SwiftFactMap,

@@ -1,6 +1,5 @@
 fn build_swift_allowed_roots_map<'a>(
     facts: &'a crate::codebase::swift::SwiftFactMap,
-    owning_packages: &FxHashMap<&'a Path, Vec<usize>>,
 ) -> (Vec<Vec<PathBuf>>, FxHashMap<&'a Path, usize>) {
     // Every file's roots come straight from the full builder's
     // `swift_allowed_roots` (edge_swift_collect_imports.rs); this map only
@@ -9,12 +8,7 @@ fn build_swift_allowed_roots_map<'a>(
     let mut interned: FxHashMap<Vec<PathBuf>, usize> = fx_map();
     let mut file_allowed_roots: FxHashMap<&'a Path, usize> = fx_map();
     for file in facts.files.values() {
-        if !owning_packages.contains_key(file.path.as_path()) {
-            continue;
-        }
-        let mut roots = swift_allowed_roots(facts, file);
-        roots.sort();
-        roots.dedup();
+        let roots = swift_allowed_roots(facts, file);
         let idx = *interned.entry(roots.clone()).or_insert_with(|| {
             root_sets.push(roots.clone());
             root_sets.len() - 1

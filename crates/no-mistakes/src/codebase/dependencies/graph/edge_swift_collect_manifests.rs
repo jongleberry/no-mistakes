@@ -3,8 +3,8 @@
 /// decisions — which files belong to the package, how Package.resolved pairs,
 /// and how local package manifests connect — cannot drift between them. The
 /// full builder pushes each pair as a forward edge; the seeded reverse
-/// builder inverts them. Paths in the callback borrow from local scratch, so
-/// consumers needing retention must look them up in `all_files`.
+/// builder inverts them. Both callback paths borrow for `'a`, so consumers may
+/// retain them.
 fn for_each_swift_manifest_edge<'a>(
     facts: &'a crate::codebase::swift::SwiftFactMap,
     all_files: &'a [PathBuf],
@@ -144,4 +144,34 @@ fn push_swift_file_edges(
     for target in target_files.iter().filter(|target| target.as_path() != source) {
         edges.push((NodeId::file_in(interner, source), NodeId::file_in(interner, target), kind));
     }
+}
+
+/// The targets a target's declared dependencies resolve to, each with its
+/// package. The full builder links their members forward and the seeded reverse
+/// builder inverts the same pairs.
+fn swift_target_dependencies<'a>(
+    facts: &'a crate::codebase::swift::SwiftFactMap,
+    package: &'a crate::codebase::swift::SwiftPackageFacts,
+    target: &'a crate::codebase::swift::SwiftTargetFacts,
+) -> impl Iterator<
+    Item = (
+        &'a crate::codebase::swift::SwiftPackageFacts,
+        &'a crate::codebase::swift::SwiftTargetFacts,
+    ),
+> {
+    target
+        .dependencies
+        .iter()
+        .flat_map(move |dependency| {
+            swift_dependency_targets(facts, package, target, dependency)
+        })
+        .filter_map(move |(key, names)| {
+            let owner = facts.packages.iter().find(|p| p.identity_path() == key)?;
+            Some((owner, names))
+        })
+        .flat_map(|(owner, names)| {
+            names
+                .into_iter()
+                .filter_map(move |name| owner.targets.get(&name).map(|member| (owner, member)))
+        })
 }

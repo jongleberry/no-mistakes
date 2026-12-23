@@ -45,15 +45,10 @@ fn build_swift_reverse_target_deps<'a>(
             if target_members[src_tid].is_empty() {
                 continue;
             }
-            for dependency in &target.dependencies {
-                for (key, names) in swift_dependency_targets(facts, package, target, dependency) {
-                    for name in &names {
-                        if let Some(&dep_tid) =
-                            target_id_by_key.get(&(key.as_path(), name.as_str()))
-                        {
-                            reverse_target_deps[dep_tid].push(src_tid);
-                        }
-                    }
+            for (owner, member) in swift_target_dependencies(facts, package, target) {
+                let key = (owner.identity_path(), member.name.as_str());
+                if let Some(&dep_tid) = target_id_by_key.get(&key) {
+                    reverse_target_deps[dep_tid].push(src_tid);
                 }
             }
         }

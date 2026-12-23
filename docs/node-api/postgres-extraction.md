@@ -122,8 +122,9 @@ and column names decide nothing.
 | `WITH RECURSIVE` with a `SEARCH` or `CYCLE` clause | `unknown` |
 
 Text with several statements is `write` if any writes, `read` only if all are
-reads, and otherwise `unknown`. Incomplete text that ends with `;` can be
-followed by another statement, so it is not `read`.
+reads, and otherwise `unknown`. Incomplete text that ends with `;` is not `read`
+only when more SQL can follow. Text that is missing only bound values
+(`onlyValuePlaceholders`) is not affected.
 
 A CTE list is unresolved when a placeholder stands where a CTE, its name or
 `AS` belongs. A placeholder inside a body that starts with `SELECT`, `TABLE` or

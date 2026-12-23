@@ -14,14 +14,25 @@ pub(super) fn recover(parser: &mut Parser<'_>, markers: &[sqlparser::tokenizer::
     }
 }
 
-/// Recover from a parse error. An empty select list or a `partition` alias lets
-/// the parser read far enough to consume the statement's own `;` before it
-/// fails; skipping on would then drop the next statement.
+/// Recover from a parse error, keeping the statement after a consumed `;`.
 pub(super) fn recover_failed(
     parser: &mut Parser<'_>,
     start: usize,
     markers: &[sqlparser::tokenizer::Location],
 ) {
+    if !consumed_delimiter(parser, start, markers) {
+        recover(parser, markers);
+    }
+}
+
+/// Whether the statement that began at `start` already consumed its own `;`.
+/// An empty select list or a `partition` alias lets the parser read that far
+/// before it fails; skipping on would then drop the next statement.
+pub(super) fn consumed_delimiter(
+    parser: &Parser<'_>,
+    start: usize,
+    markers: &[sqlparser::tokenizer::Location],
+) -> bool {
     let failed: Vec<_> = (start..parser.index())
         .map(|index| parser.token_at(index).clone())
         .filter(|token| !matches!(token.token, Token::Whitespace(_)))
@@ -29,9 +40,7 @@ pub(super) fn recover_failed(
     let ended = failed.last().is_some_and(|last| is_boundary(last, markers));
     let reads_further =
         |at| is_empty_select(&failed[at..]) || keyword(&failed, at) == Keyword::PARTITION;
-    if !(ended && (0..failed.len()).any(reads_further)) {
-        recover(parser, markers);
-    }
+    ended && (0..failed.len()).any(reads_further)
 }
 
 fn is_boundary(token: &TokenWithSpan, markers: &[sqlparser::tokenizer::Location]) -> bool {

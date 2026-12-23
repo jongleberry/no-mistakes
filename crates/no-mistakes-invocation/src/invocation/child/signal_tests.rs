@@ -24,8 +24,8 @@ const CALLS: [(&str, Call); 3] = [
     }),
 ];
 
-/// Still running when the wait starts, also for the streaming call, which
-/// waits only after both the output and this delay have been read.
+/// Still running when the wait starts. The streaming call waits only after
+/// stdout ends, so stdout closes before the delay.
 fn running_child() -> Command {
     let mut command = Command::new("sh");
     command.args(["-c", "printf 'done\\n'; exec 1>&-; sleep 0.2"]);

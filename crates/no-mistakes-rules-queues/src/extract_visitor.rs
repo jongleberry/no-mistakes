@@ -48,6 +48,7 @@ pub(super) struct QueueVisitor<'a> {
     pub worker_factories: HashMap<String, (usize, usize)>,
     pub scheduler_factories: FxHashMap<SymbolId, usize>,
     pub object_bindings: super::object_bindings::ObjectBindings<'a>,
+    pub fields: super::class_fields::FieldQueues<'a>,
     pub job_frames: Vec<JobFrame>,
     pub record_waits: bool,
     pub scoping: Option<&'a oxc_semantic::Scoping>,
@@ -105,7 +106,7 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
     }
 
     fn visit_new_expression(&mut self, new_expr: &NewExpression<'a>) {
-        self.note_constructed_worker(new_expr);
+        self.note_new_expression(new_expr);
         walk::walk_new_expression(self, new_expr);
     }
 

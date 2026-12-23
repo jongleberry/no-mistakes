@@ -40,6 +40,16 @@ still reported even when another required key at the same site is uncertain. Whe
 key on a producer, `unbounded-job-retention` reports it once so the site is not
 duplicated.
 
+## Queues held in a class field
+
+A queue assigned once to a class field, in the initializer or the constructor,
+is judged like a `const` queue. A field that is a queue with no known source,
+such as a constructor parameter typed `Queue`, gets the not-judged warning at a
+producer that omits a required key. The `defaultJobOptions` of a queue are
+checked wherever it is constructed. See
+[class field queues](../docs/cli/queues-check.md#queues-held-in-a-class-field)
+for the forms that resolve, warn, or stay out.
+
 ## Options and defaults
 
 `queues.unboundedJobRetention` is opt-in and disabled by default (`false` or

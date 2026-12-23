@@ -1,6 +1,6 @@
 use super::super::identifier_arg;
 use crate::extract_helpers::{literal_or_import, processor_specifier};
-use crate::extract_model::{EnqueuePriority, ProducerSite, WorkerSite};
+use crate::extract_model::{EnqueuePriority, ProducerBinding, ProducerSite, WorkerSite};
 use crate::extract_visitor::QueueVisitor;
 use crate::source::line_number;
 use oxc_ast::ast::{Argument, CallExpression, Expression};
@@ -16,7 +16,7 @@ pub(super) fn note_enqueue<'a>(
     let Some(binding) = call
         .arguments
         .get(queue_index)
-        .and_then(|arg| queue_binding(visitor, arg))
+        .and_then(|arg| queue_binding(visitor, arg, call.span.start))
     else {
         visitor.facts.diagnostics.push((
             line_number(visitor.source, call.span.start),
@@ -43,11 +43,10 @@ pub(super) fn note_enqueue<'a>(
         ),
         None => EnqueuePriority::Unprioritized,
     };
-    let producer_binding = visitor.producer_binding(&binding, call.span.start);
     visitor.facts.producers.push(ProducerSite {
         file: visitor.path.to_path_buf(),
         line: line_number(visitor.source, call.span.start),
-        binding: producer_binding,
+        binding: binding.clone(),
         job: job.clone(),
         job_import,
         raw_job,
@@ -56,7 +55,7 @@ pub(super) fn note_enqueue<'a>(
         self_dedup: false,
         priority,
     });
-    crate::job_options::note_argument_options(visitor, &binding, &job, call, options);
+    crate::job_options::note_argument_options(visitor, binding, &job, call, options);
     if let Some(index) = options {
         crate::single_flight::note_ordering_key(visitor, call, index, recorded);
         if let Some(expr) = call.arguments.get(index).and_then(Argument::as_expression) {
@@ -126,9 +125,16 @@ pub(super) fn note_worker(
     }
 }
 
-fn queue_binding(visitor: &mut QueueVisitor<'_>, arg: &Argument<'_>) -> Option<String> {
+fn queue_binding(
+    visitor: &mut QueueVisitor<'_>,
+    arg: &Argument<'_>,
+    at: u32,
+) -> Option<ProducerBinding> {
     if let Some(name) = identifier_arg(arg) {
-        return Some(name);
+        return Some(visitor.producer_binding(&name, at));
+    }
+    if let Some(field) = visitor.field_binding(arg.as_expression()?) {
+        return Some(field);
     }
     let Expression::StaticMemberExpression(member) = arg.as_expression()? else {
         return None;
@@ -143,7 +149,7 @@ fn queue_binding(visitor: &mut QueueVisitor<'_>, arg: &Argument<'_>) -> Option<S
         binding.clone(),
         (specifier.clone(), member_name.to_string()),
     );
-    Some(binding)
+    Some(visitor.producer_binding(&binding, at))
 }
 
 fn processor_binding(

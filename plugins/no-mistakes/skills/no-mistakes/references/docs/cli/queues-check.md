@@ -36,6 +36,33 @@ array literal, or a primitive/function literal) is ignored and never produces a
 configured enqueue wrappers whose queue does not resolve, and imported names
 (including an imported `Set`) still emit `dynamic or unresolved queue producer`.
 
+### Queues held in a class field
+
+Every queue check reads `this.<field>` and `this.#field` inside the class that
+holds the field, also through `?.`, `!`, and `as`.
+
+- **Resolved:** the field gets its value in one place, its initializer or one
+  `=` assignment in the constructor, and that value is what a `const` could
+  hold: `new Queue(...)`, a configured queue factory call, or an identifier for
+  a local or imported queue. `new FlowProducer()` works the same way. A `const`
+  copy (`const queue = this.queue`) is the field. A static field is read the
+  same way inside static members.
+- **Warns:** the field is a queue but its source is unknown. Either its type is
+  `Queue` or `TestQueue` from a queue package (also with `null` or
+  `undefined`), such as a constructor parameter or `@InjectQueue`, or one of
+  several assignments constructs a queue. Calls on it emit the unresolved
+  producer and receiver warnings. Assign the queue once to resolve it.
+- **Ignored:** any other field, such as a `Set` or a repository, and `this`
+  inside a nested `function`.
+
+Not followed: fields inherited from a base class, getters, and a
+queue reached from outside its class (`service.queue.add()`, `Holder.queue.add()`).
+`no-mistakes dependents` and `tests plan` do not yet read calls inside classes.
+
+The `defaultJobOptions` of a queue are checked wherever it is constructed, also
+in an object literal, an `export default`, or an argument. Such a queue has no
+name a producer can reach it by, so its defaults never apply to a producer.
+
 Use this before finishing queue edits so every configured enqueue/worker path is
 connected. `check` is empty when the graph is consistent. For explicitly configured enqueue wrappers, object-argument selectors,
 fixed-queue job definitions, and `optionsOnReturnedCall` feed these same

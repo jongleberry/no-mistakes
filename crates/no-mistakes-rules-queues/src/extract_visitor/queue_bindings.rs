@@ -43,10 +43,22 @@ impl QueueVisitor<'_> {
         }
         (None, None)
     }
+    /// The queue field that `this.<field>` reads, if it is one.
+    pub(crate) fn field_binding(&self, object: &Expression<'_>) -> Option<ProducerBinding> {
+        self.fields.receiver(object).map(ProducerBinding::Local)
+    }
+
     pub fn producer_binding(&self, name: &str, at: u32) -> ProducerBinding {
-        self.lexical_binding(name, at)
-            .map(|binding| ProducerBinding::Local(binding.resolve_at))
-            .unwrap_or_else(|| ProducerBinding::Named(name.to_string()))
+        match self.lexical_binding(name, at) {
+            // `const queue = this.queue` is the field itself.
+            Some(binding) => ProducerBinding::Local(
+                binding
+                    .init
+                    .and_then(|init| self.fields.receiver(init))
+                    .unwrap_or(binding.resolve_at),
+            ),
+            None => ProducerBinding::Named(name.to_string()),
+        }
     }
 
     pub(super) fn lexical_binding(&self, name: &str, at: u32) -> Option<&ObjectBinding<'_>> {

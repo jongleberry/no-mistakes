@@ -9,17 +9,23 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &CallExpressio
     let Expression::StaticMemberExpression(member) = &call.callee else {
         return;
     };
+    let at = call.span.start;
     let binding = match &member.object {
-        Expression::Identifier(id) => Some(id.name.to_string()),
-        other => visitor.imported_member_binding(other),
-    };
-    let Some(binding) = binding else {
-        return;
+        Expression::Identifier(id) => visitor.producer_binding(id.name.as_str(), at),
+        other => {
+            if let Some(field) = visitor.field_binding(other) {
+                field
+            } else if let Some(name) = visitor.imported_member_binding(other) {
+                visitor.producer_binding(&name, at)
+            } else {
+                return;
+            }
+        }
     };
     match member.property.name.as_str() {
         "add"
             if matches!(
-                visitor.producer_binding(&binding, call.span.start),
+                binding,
                 ProducerBinding::Local(at) if visitor.flow_bindings.contains(&at)
             ) =>
         {
@@ -36,7 +42,7 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &CallExpressio
     }
 }
 
-fn note_add(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_>, binding: String) {
+fn note_add(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_>, binding: ProducerBinding) {
     let evidence = evidence_at(call, 2, &visitor.object_bindings);
     push_site(
         visitor,
@@ -48,7 +54,7 @@ fn note_add(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_>, binding: 
     );
 }
 
-fn note_bulk(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_>, binding: String) {
+fn note_bulk(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_>, binding: ProducerBinding) {
     let Some(Expression::ArrayExpression(array)) = call
         .arguments
         .first()
@@ -90,7 +96,11 @@ fn note_bulk(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_>, binding:
     }
 }
 
-fn note_bulk_item(visitor: &mut QueueVisitor<'_>, object: &ObjectExpression<'_>, binding: String) {
+fn note_bulk_item(
+    visitor: &mut QueueVisitor<'_>,
+    object: &ObjectExpression<'_>,
+    binding: ProducerBinding,
+) {
     let evidence = read_member(object, "opts", &visitor.object_bindings).unwrap_or_default();
     push_site(
         visitor,

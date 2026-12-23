@@ -1,4 +1,5 @@
 //! Index local processors and scoped bindings using the prepared AST.
+use crate::class_fields::ClassFields;
 use crate::extract_helpers::{binding_name, export_name, is_queue_package};
 use no_mistakes_ts_analysis::ts_queues::object_bindings::{
     Collector as ObjectBindingCollector, ObjectBindings,
@@ -25,6 +26,7 @@ use model::{Binding, Index};
 pub(crate) struct QueueIndex<'a> {
     pub processor_spans: Vec<(u32, u32, usize)>,
     pub object_bindings: ObjectBindings<'a>,
+    pub class_fields: ClassFields<'a>,
 }
 
 pub(crate) fn queue_index<'a>(
@@ -35,11 +37,13 @@ pub(crate) fn queue_index<'a>(
         index: Index::default(),
         roles,
         object_bindings: ObjectBindingCollector::default(),
+        class_fields: ClassFields::default(),
     };
     collector.visit_program(program);
     QueueIndex {
         processor_spans: collector.index.processor_spans(),
         object_bindings: collector.object_bindings.into_bindings(),
+        class_fields: collector.class_fields,
     }
 }
 
@@ -47,6 +51,7 @@ struct Collector<'a, 'r> {
     index: Index,
     roles: &'r no_mistakes_rule_kernel::config::queues::QueueFactoryRoles,
     object_bindings: ObjectBindingCollector<'a>,
+    class_fields: ClassFields<'a>,
 }
 
 impl<'a> Visit<'a> for Collector<'a, '_> {
@@ -56,10 +61,12 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
             test_hook::note_program_visit();
         }
         self.object_bindings.enter_node(kind);
+        self.class_fields.enter_node(kind);
     }
 
     fn leave_node(&mut self, kind: AstKind<'a>) {
         self.object_bindings.leave_node(kind);
+        self.class_fields.leave_node(kind);
     }
 
     fn enter_scope(&mut self, flags: ScopeFlags, scope_id: &Cell<Option<ScopeId>>) {
@@ -146,6 +153,7 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
     }
 
     fn visit_assignment_target(&mut self, target: &AssignmentTarget<'a>) {
+        self.class_fields.write_target(target);
         if let AssignmentTarget::AssignmentTargetIdentifier(id) = target {
             self.index
                 .writes

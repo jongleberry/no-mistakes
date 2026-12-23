@@ -15,6 +15,8 @@ impl<'a> QueueVisitor<'a> {
         }
         let binding = if let Expression::Identifier(object) = &member.object {
             self.producer_binding(object.name.as_str(), call.span.start)
+        } else if let Some(field) = self.field_binding(&member.object) {
+            field
         } else if let Some(binding) = self.imported_member_binding(&member.object) {
             let Some((namespace, _)) = binding.split_once('.') else {
                 return;

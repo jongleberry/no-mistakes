@@ -1,6 +1,8 @@
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
+mod class_fields;
+pub use class_fields::ClassFieldFacts;
 mod job_options;
 mod job_state;
 mod ordering_key;
@@ -174,6 +176,7 @@ pub struct FileFacts {
     pub opaque_priority_queues: Vec<(PathBuf, String)>,
     pub job_option_sites: Vec<JobOptionSite>,
     pub queue_defaults: Vec<QueueDefaultOptions>,
+    pub class_fields: ClassFieldFacts,
     pub job_option_findings: Vec<JobOptionFinding>,
     pub required_job_options: Option<RequiredJobOptions>,
     pub has_queue_package_import: bool,

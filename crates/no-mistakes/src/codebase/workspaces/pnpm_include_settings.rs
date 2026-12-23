@@ -164,7 +164,11 @@ fn rebase_glob(pattern: &str, dir_rel: &str) -> Option<String> {
     if body.is_empty() || body.starts_with('/') || body.starts_with('~') || body.starts_with('$') {
         return None;
     }
-    let combined = no_mistakes_rule_kernel::paths::rebase_glob(Path::new(""), Path::new(dir_rel), body);
+    let combined = if dir_rel.is_empty() {
+        body.to_string()
+    } else {
+        format!("{dir_rel}/{body}")
+    };
     let normalized = glob_normalize::normalize(&combined);
     if normalized.is_empty() || normalized.split('/').any(|part| part == "..") {
         return None;

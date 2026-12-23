@@ -431,6 +431,11 @@ planning reports a source-location warning (`dynamic-resource-path`,
 selected impact path; configured triggers remain the explicit way to widen
 dynamic cases.
 
+Only the pattern that the code spells out is a glob. The folder of the calling
+module, a literal `cwd`, and the repository's own path are names, so a module in
+`app/[slug]/` that reads `./posts/*.md` connects to `app/[slug]/posts/` and never
+to `app/s/posts/`.
+
 A literal glob that cannot be parsed, such as `globSync("templates/[draft*.txt")`
 with its open bracket, may still match files at run time. It also produces no
 edge, and test planning reports `unsupported-resource-pattern` for it on the

@@ -1,4 +1,5 @@
 use super::*;
+use no_mistakes_invocation::RepoPath;
 
 const FOLDERS: [&str; 8] = [
     "plain",
@@ -12,15 +13,21 @@ const FOLDERS: [&str; 8] = [
 ];
 
 fn repository(prefix: &str) -> tempfile::TempDir {
-    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/resource-glob-literal-directories");
+    let source = RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/resource-glob-literal-directories",
+    );
     let destination = tempfile::Builder::new().prefix(prefix).tempdir().unwrap();
     crate::test_support::materialize_saved_fixture_into(&source, destination)
 }
 
 fn importers(graph: &DepGraph, root: &Path, file: &str) -> Vec<String> {
     let mut found: Vec<_> = graph
-        .dependents_of(&[NodeId::file(root.join(file))], None, None)
+        .dependents_of(
+            &[NodeId::file(RepoPath::resolve_os_path(root, file))],
+            None,
+            None,
+        )
         .iter()
         .filter(|entry| entry.via.contains(&EdgeKind::Resource))
         .filter_map(|entry| entry.node.as_file())
@@ -36,8 +43,11 @@ fn folder_names_are_never_glob_syntax() {
     for prefix in ["plain", "[repo]", "{x,y}"] {
         let repository = repository(prefix);
         let root = crate::codebase::ts_resolver::normalize_path(repository.path());
-        let tsconfig =
-            crate::codebase::ts_resolver::load_tsconfig(&root.join("tsconfig.json")).unwrap();
+        let tsconfig = crate::codebase::ts_resolver::load_tsconfig(&RepoPath::resolve_os_path(
+            &root,
+            "tsconfig.json",
+        ))
+        .unwrap();
         let graph = DepGraph::build(&root, &tsconfig).unwrap();
         for folder in FOLDERS {
             let mut expected = vec![
@@ -77,6 +87,12 @@ fn folder_names_are_never_glob_syntax() {
                 "{prefix}: {file}"
             );
         }
+        let unparsed: Vec<_> = graph
+            .resource_diagnostics()
+            .iter()
+            .map(|found| crate::codebase::ts_source::relative_slash_path(&root, &found.consumer))
+            .collect();
+        assert_eq!(unparsed, ["app/[slug]/unparsed.ts"], "{prefix}");
         assert_eq!(
             importers(&graph, &root, "shared/readme.md"),
             ["app/[slug]/authored.ts"],
@@ -104,16 +120,17 @@ fn module_key(consumer: &str, pattern: &str) -> ResourceResolutionKey {
 #[test]
 fn wildcard_folder_names_match_only_themselves() {
     let candidates = ["/r/a*?/x.md", "/r/a/x.md", "/r/abc/x.md"].map(PathBuf::from);
-    let targets = matching_targets(&module_key("/r/a*?/page.ts", "./*.md"), &candidates);
+    let targets = matching_targets(&module_key("/r/a*?/page.ts", "./*.md"), &candidates).unwrap();
     assert_eq!(targets, [PathBuf::from("/r/a*?/x.md")]);
 }
 
 #[test]
 fn a_module_pattern_above_the_filesystem_root_matches_nothing() {
     let candidates = ["/r/x.md", "/x.md"].map(PathBuf::from);
-    let targets = matching_targets(&module_key("/r/page.ts", "../../../*.md"), &candidates);
+    let targets =
+        matching_targets(&module_key("/r/page.ts", "../../../*.md"), &candidates).unwrap();
     assert!(targets.is_empty());
-    let targets = matching_targets(&module_key("/r/[a]/page.ts", "/r/*.md"), &candidates);
+    let targets = matching_targets(&module_key("/r/[a]/page.ts", "/r/*.md"), &candidates).unwrap();
     assert_eq!(targets, [PathBuf::from("/r/x.md")]);
 }
 
@@ -121,10 +138,13 @@ fn a_module_pattern_above_the_filesystem_root_matches_nothing() {
 fn a_bracket_folder_narrows_a_large_inventory() {
     let mut candidates: Vec<_> = (0..20_000)
         .map(|index| PathBuf::from(format!("/r/packages/p{index}/readme.md")))
-        .chain(["a.md", "b.md", "c.txt"].map(|name| Path::new("/r/app/[slug]/posts").join(name)))
+        .chain(
+            ["a.md", "b.md", "c.txt"]
+                .map(|name| PathBuf::from(format!("/r/app/[slug]/posts/{name}"))),
+        )
         .collect();
     crate::codebase::ts_source::sort_os_str_paths(&mut candidates);
     let key = module_key("/r/app/[slug]/page.ts", "./posts/*.md");
     assert_eq!(key_candidates(&key, &candidates).len(), 3);
-    assert_eq!(matching_targets(&key, &candidates).len(), 2);
+    assert_eq!(matching_targets(&key, &candidates).unwrap().len(), 2);
 }

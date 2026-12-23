@@ -695,6 +695,8 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
   const crateEnvs = CRATE_JOBS.filter(({ job }) => job === "crate-tests").map(({ env }) => env);
   const allCrateFalse = Object.fromEntries(crateEnvs.map((name) => [name, "false"]));
   const crateJob = workflow.jobs["crate-tests"];
+  assert.equal(crateJob.strategy["fail-fast"], false);
+  assert.deepEqual(crateJob.strategy.matrix, { group: ["analysis", "rules"] });
   const cacheStep = crateJob.steps.find(({ name }) => name === "Cache Linux runtime artifacts");
   assert.equal(cacheStep?.with?.["shared-key"], "linux-runtime-v1");
   assert.equal(cacheStep?.with?.["cache-workspace-crates"], false);
@@ -737,9 +739,12 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
       );
       const step = crateJob.steps.find(({ id }) => id === stepId);
       assert.ok(step, stepId);
+      // A step naming a group outside the matrix would never run.
+      const group = ["ts-facts", "postgres"].includes(stepId) ? "analysis" : "rules";
+      assert.ok(crateJob.strategy.matrix.group.includes(group), group);
       assert.equal(
         step.if,
-        `\${{ !cancelled() && ${mergeGroupGuard}needs.changes.outputs.${output} == 'true' }}`,
+        `\${{ !cancelled() && matrix.group == '${group}' && ${mergeGroupGuard}needs.changes.outputs.${output} == 'true' }}`,
       );
       const skipped = { changes: { result: "success" }, "crate-tests": { result: "skipped" } };
       assert.equal(runTestsGate(skipped, allCrateFalse).status, 0, stepId);
@@ -968,7 +973,7 @@ test("main and measurement pushes select all Rust jobs", (t) => {
     assert.equal(intRun.env.MERGE_QUEUE_GROUP, "integration");
     assert.match(
       libRun.run,
-      /rust-merge-queue-shards\.mts shard target\/merge-queue-bundle \$\{\{ matrix\.shard \}\} 3/,
+      /rust-merge-queue-shards\.mts shard target\/merge-queue-bundle \$\{\{ matrix\.shard \}\} 4/,
     );
     assert.match(
       intRun.run,
@@ -991,7 +996,7 @@ test("main and measurement pushes select all Rust jobs", (t) => {
       "rust-backstop-${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}', github.run_id) || github.ref }}",
     );
     for (const [buildId, shardsId, queueShardsId, total] of [
-      ["rust-tests-build", "rust-tests", "rust-tests-merge-group", 3],
+      ["rust-tests-build", "rust-tests", "rust-tests-merge-group", 4],
       [
         "rust-tests-build-integration",
         "rust-tests-integration",
@@ -1340,8 +1345,8 @@ const nestedCoverageFixture =
 const entryPath =
   "test-cases/codebase-analysis/value-flow-replacement-scale-16/fixture/src/entry.mts";
 const docsFixturePath = "test-cases/docs/identifier-inventory/fixture/ignored.md";
-// What the CLI prints for each path. Each path gets its own targeted graph, as in the CLI, so one
-// path's needles cannot hide another's miss. One child shares startup and the manifest read.
+// The CLI's crate-selection lines for each path. Each path gets its own targeted graph, as in the CLI,
+// so one path's needles cannot hide another's miss. One child shares startup and the manifest read.
 let targetedOutputs;
 const targetedOutput = (filePath) => {
   if (!targetedOutputs) {

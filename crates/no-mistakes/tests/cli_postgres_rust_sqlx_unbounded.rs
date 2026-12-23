@@ -10,6 +10,8 @@ fn postgres_rust_sqlx_unbounded_identifiers_check_json_snapshot() {
     let counter = root.parent().unwrap().join("rust-sqlx-counter");
     let exclude = root.parent().unwrap().join("rust-sqlx-exclude");
     let projects = root.parent().unwrap().join("rust-sqlx-projects");
+    let chained = root.parent().unwrap().join("rust-sqlx-chained");
+    let typed = root.parent().unwrap().join("rust-sqlx-typed");
     let report = assert_saved_fixture_report(
         "postgres_rust_sqlx_unbounded_identifiers",
         &[
@@ -21,6 +23,8 @@ fn postgres_rust_sqlx_unbounded_identifiers_check_json_snapshot() {
                 projects.clone(),
                 projects.join(".no-mistakes.yml"),
             ),
+            ("chained", chained.clone(), chained.join(".no-mistakes.yml")),
+            ("typed", typed.clone(), typed.join(".no-mistakes.yml")),
         ],
         &[],
         &[],
@@ -39,6 +43,16 @@ fn postgres_rust_sqlx_unbounded_identifiers_check_json_snapshot() {
         .as_array()
         .unwrap()
         .is_empty());
+    let chained_findings = report["chained"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(chained_findings.len(), 5, "{chained_findings:?}");
+    assert!(chained_findings
+        .iter()
+        .all(|finding| finding["file"] == "src/reported.rs"));
+    let typed_findings = report["typed"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(typed_findings.len(), 7, "{typed_findings:?}");
+    assert!(typed_findings
+        .iter()
+        .all(|finding| finding["file"] == "src/reported.rs"));
     let report = &report["identifiers"]["report"];
     assert!(report["incomplete"]
         .as_array()

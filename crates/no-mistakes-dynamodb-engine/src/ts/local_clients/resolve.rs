@@ -79,6 +79,9 @@ pub(super) fn resolve_all(
         captured_mutated: resolver.data.captured_mutated,
         monotonic_client_vars: resolver.monotonic_client_vars,
         reassigned: resolver.data.reassigned,
+        redeclared: (resolver.data.decl_counts.into_iter())
+            .filter_map(|(binding, count)| (count > 1).then_some(binding))
+            .collect(),
         class_fields: resolver.class_fields,
         class_methods: resolver.class_methods,
         evidenced_client_bindings: resolver.data.evidenced_client_bindings,

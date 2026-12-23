@@ -105,7 +105,7 @@ test("the merge-queue Rust matrix runs every partition before the required gate"
   ]);
   assert.equal(libShards.strategy["fail-fast"], false);
   assert.equal(integrationShards.strategy["fail-fast"], false);
-  assert.deepEqual(libShards.strategy.matrix.shard, [1, 2, 3]);
+  assert.deepEqual(libShards.strategy.matrix.shard, [1, 2, 3, 4]);
   assert.deepEqual(integrationShards.strategy.matrix.shard, [1, 2, 3, 4, 5]);
   for (const producer of [libBuild, integrationBuild]) {
     const archive = producer.steps.find(
@@ -142,7 +142,7 @@ test("the merge-queue Rust matrix runs every partition before the required gate"
   assert.equal(intRun.env.MERGE_QUEUE_GROUP, "integration");
   assert.match(
     libRun.run,
-    /rust-merge-queue-shards\.mts shard target\/merge-queue-bundle \$\{\{ matrix\.shard \}\} 3/,
+    /rust-merge-queue-shards\.mts shard target\/merge-queue-bundle \$\{\{ matrix\.shard \}\} 4/,
   );
   assert.match(
     intRun.run,

@@ -3,6 +3,7 @@ use super::scope::{self, Handle};
 use super::text;
 use crate::prepared::rust_sql::{bindings::Bindings, resolve};
 use std::collections::BTreeMap;
+use syn::ext::IdentExt;
 use syn::{Expr, Path};
 
 #[derive(Clone, PartialEq, Eq)]
@@ -94,7 +95,18 @@ pub(super) fn apply_push_chain(
         return;
     };
     let mut builder = builder.clone();
-    for call in &chain.actions {
+    push_onto(&mut builder, scopes, &chain.actions, bindings, locals);
+    scope::replace(scopes, &chain.name, Handle::Builder(builder));
+}
+
+fn push_onto(
+    builder: &mut Builder,
+    scopes: &[BTreeMap<String, Handle>],
+    actions: &[&syn::ExprMethodCall],
+    bindings: &Bindings,
+    locals: &[Bindings],
+) {
+    for call in actions {
         let argument = call.args.first().expect("push methods have one argument");
         if call.method == "push" {
             builder
@@ -105,7 +117,55 @@ pub(super) fn apply_push_chain(
             builder.text.push_bind(identity);
         }
     }
-    scope::replace(scopes, &chain.name, Handle::Builder(builder));
+}
+
+/// The builder that `build()` is called on: a tracked name or a constructor,
+/// optionally followed by a push chain. The chain is applied to a copy.
+///
+/// An execution is proven before the visitor runs its pushes, while a saved
+/// query is classified afterwards. `pushed` says the visitor has already
+/// written a named builder's pushes to its slot, so they are not added twice.
+/// A temporary builder has no slot, so its pushes are always applied here.
+pub(super) fn receiver(
+    scopes: &[BTreeMap<String, Handle>],
+    bindings: &Bindings,
+    locals: &[Bindings],
+    expr: &Expr,
+    pushed: bool,
+) -> Option<Builder> {
+    let mut actions = Vec::new();
+    let mut root = expr;
+    while let Expr::MethodCall(call) = super::place::peel_paren(root) {
+        if !push_method(call) {
+            break;
+        }
+        actions.push(call);
+        root = &call.receiver;
+    }
+    actions.reverse();
+    let named = scope::moved_name(root);
+    let (mut builder, apply) = match scope::place_handle(scopes, root) {
+        // The visitor only writes pushes through a plain name.
+        Some(Handle::Builder(builder)) if actions.is_empty() || named.is_some() => {
+            (builder, !pushed)
+        }
+        Some(_) => return None,
+        None => (new(bindings, locals, scopes, root)?, true),
+    };
+    if apply {
+        push_onto(&mut builder, scopes, &actions, bindings, locals);
+    }
+    Some(builder)
+}
+
+/// The `QueryBuilder` methods that turn the composed text into a query:
+/// `build` and its typed row and scalar forms, with or without a turbofish.
+pub(super) fn finishes(call: &syn::ExprMethodCall) -> bool {
+    call.args.is_empty()
+        && matches!(
+            call.method.unraw().to_string().as_str(),
+            "build" | "build_query_as" | "build_query_scalar"
+        )
 }
 
 fn push_method(call: &syn::ExprMethodCall) -> bool {

@@ -283,7 +283,8 @@ See [the rule](rules/github-actions-no-required-pr-path-filters.md).
 
 For `github-actions-run-command-policy`, declare `options.commands` with the
 exact command tokens, `valueFlags`, `whenAnyArgs`, `requireArgs`,
-`requireAnyArgs`, and `forbidArgPatterns` to enforce. Commands the shared
+`requireAnyArgs`, and `forbidArgPatterns` to enforce, or
+`options.requireWrapper` to require a wrapper around every external command. Commands the shared
 script parser cannot analyze statically include dynamic commands, unterminated
 shell constructs, and bodies beyond the shell nesting limit. The same
 unanalyzable policy handles unreadable selected workflow files and invalid YAML.

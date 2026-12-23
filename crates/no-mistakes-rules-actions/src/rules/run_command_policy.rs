@@ -41,7 +41,7 @@ pub fn diagnostics_with_files_and_sources(
             roots,
         } = host.select_rule_files(rule, files, FileSelection::default())?;
         let unanalyzable = resolve_unanalyzable(host, rule)?;
-        if !compiled.has_commands() {
+        if !compiled.has_checks() {
             continue;
         }
         let workflow_files = if compiled.include.is_empty() {

@@ -358,6 +358,11 @@ fn a_rule_pattern_that_repeats_a_bracket_root_names_the_folder() {
             let expected = format!("options.{key} `{unproven}` is not a proven narrower glob");
             assert!(error.contains(&expected), "{error}");
         }
+        let invalid = format!("apps/[tenant]/{folder}/[");
+        assert_eq!(
+            tenant(invalid.clone()).unwrap_err(),
+            format!("postgres-require-query-annotation options.{key} contains invalid glob `{invalid}`: error parsing glob '{invalid}': unclosed character class; missing ']'")
+        );
     }
     for (pattern, expected) in [
         ("apps/[tenant]", "apps/[[]tenant[]]"),

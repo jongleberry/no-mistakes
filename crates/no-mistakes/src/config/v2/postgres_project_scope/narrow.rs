@@ -3,7 +3,7 @@ use globset::GlobBuilder;
 use no_mistakes_rule_kernel::paths::{after_directory, glob_in_directory, literal_path_glob};
 
 /// Project-root prefix used when a repository-relative pattern is required.
-pub(super) fn root_prefix(root: Option<&str>) -> Option<&str> {
+pub(crate) fn root_prefix(root: Option<&str>) -> Option<&str> {
     let root = root?.trim().trim_matches('/');
     if root.is_empty() || root == "." {
         None
@@ -111,7 +111,9 @@ pub(super) fn prove_patterns(
 ) -> Result<()> {
     for pattern in patterns {
         let literal = literal_project_root(roots, pattern, allowed);
-        validate_glob(&literal, &format!("{rule} {label}"))?;
+        // The message shows the pattern as the author wrote it.
+        validate_glob(&literal, &format!("{rule} {label}"))
+            .map_err(|error| anyhow::anyhow!(error.to_string().replace(&literal, pattern)))?;
         if !narrows_any(&literal, allowed) {
             bail!(
                 "{rule} {label} `{pattern}` is not a proven narrower glob; an unproven pattern is a config error"

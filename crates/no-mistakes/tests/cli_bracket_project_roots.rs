@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-fn report(fixture: &str, args: &[&str], exit: i32) -> serde_json::Value {
+fn output(fixture: &str, args: &[&str], exit: i32) -> std::process::Output {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures")
         .join(fixture);
@@ -20,7 +20,11 @@ fn report(fixture: &str, args: &[&str], exit: i32) -> serde_json::Value {
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
-    serde_json::from_slice(&output.stdout).unwrap()
+    output
+}
+
+fn report(fixture: &str, args: &[&str], exit: i32) -> serde_json::Value {
+    serde_json::from_slice(&output(fixture, args, exit).stdout).unwrap()
 }
 
 fn run(args: &[&str]) -> serde_json::Value {
@@ -142,4 +146,59 @@ fn messages_name_the_folder_as_the_author_wrote_it() {
         queues.contains("queue glob 'apps/[tenant]/src/enqueue/*.ts' matches no files"),
         "{queues}"
     );
+}
+
+#[test]
+fn a_catalog_warning_names_the_folder_as_the_author_wrote_it() {
+    let check = report(
+        "postgres-project-scope/bracket-roots",
+        &["check", "--config", "no-migrations.yml"],
+        1,
+    );
+    let unmatched = "PostgreSQL sqlInclude matched no migration files: ";
+    let warnings = check["warnings"].as_array().unwrap();
+    let texts: Vec<_> = warnings
+        .iter()
+        .filter_map(|warning| warning.as_str().unwrap().strip_prefix(unmatched))
+        .collect();
+    assert_eq!(
+        texts,
+        [
+            r#"["apps/[tenant]/migrations/**"]; the supplement could not be compared with migration evidence"#,
+            r#"["apps/[tenant]/migrations/v1/**"]"#,
+        ]
+    );
+}
+
+#[test]
+fn a_glob_project_root_stops_the_command() {
+    let plan = |config: &str, folder: &str, exit: i32| {
+        let changed = format!("apps/{folder}/config/app.json");
+        let args = ["tests", "plan", "vitest", "--config", config];
+        let output = output(
+            "config/glob-project-roots",
+            &[&args[..], &["--changed-file", &changed]].concat(),
+            exit,
+        );
+        (changed, output)
+    };
+    for config in ["star.yml", "braces.yml", "question.yml", "class.yml"] {
+        let (_, output) = plan(config, "a", 2);
+        let error = String::from_utf8(output.stderr).unwrap();
+        assert!(
+            error.contains("A project root is one folder, not a glob"),
+            "{error}"
+        );
+    }
+    for (config, folder) in [
+        ("existing-brackets.yml", "[tenant]"),
+        ("existing-braces.yml", "{legacy}"),
+    ] {
+        let (changed, output) = plan(config, folder, 0);
+        let plan: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(
+            plan["fallback_reason"],
+            format!("apps project dependency changed: {changed}")
+        );
+    }
 }

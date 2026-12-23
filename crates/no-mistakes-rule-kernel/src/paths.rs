@@ -96,6 +96,22 @@ pub fn after_directory<'a>(directory: &str, pattern: &'a str) -> Option<&'a str>
         .filter(|rest| rest.is_empty() || rest.starts_with('/'))
 }
 
+/// A glob built by [`glob_in_directory`] for a message, with the folder unescaped.
+/// The longest folder in `directories` that the glob starts with is the one it names.
+pub fn authored_glob(directories: &[String], glob: &str) -> String {
+    directories
+        .iter()
+        .filter_map(|directory| {
+            let rest = after_directory(&literal_path_glob(directory), glob)?;
+            Some((directory, rest))
+        })
+        .max_by_key(|(directory, _)| directory.len())
+        .map_or_else(
+            || glob.to_string(),
+            |(directory, rest)| format!("{directory}{rest}"),
+        )
+}
+
 /// Like [`glob_in_directory`], for a pattern that may already repeat `directory`.
 pub fn glob_below_directory(directory: &str, pattern: &str) -> String {
     let below = pattern

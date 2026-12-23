@@ -27,6 +27,19 @@ projects:
 Supported project types include `server`, `nextjs`, `remix`, `vitejs`,
 `library`, `tests`, `rust`, and `cloudflare-workers`.
 
+A `root` is one folder, not a glob. When it contains `*`, `?`, `[`, `]`, `{`, or
+`}` and no folder of exactly that name exists, loading the configuration fails:
+`root: "apps/*"` is an error, and `root: "apps/[tenant]"` is valid when that
+folder exists. Add one project for each folder instead:
+
+```yaml
+projects:
+  admin:
+    root: apps/admin
+  shop:
+    root: apps/shop
+```
+
 `type: remix` infers a project root from `remix.config.*` / Vite+Remix when
 `root` is omitted. That root feeds a thin file-based `server routes` index
 (`app/routes/users.$id.tsx` → `/users/:id`) and `unique-exports` exemptions

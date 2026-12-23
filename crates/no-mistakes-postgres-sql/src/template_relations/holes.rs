@@ -10,7 +10,7 @@ pub use joins::FragmentEdges;
 /// One `${…}` of a template.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct TemplateHole {
-    /// The expression is a trusted template of this file, read on its own.
+    /// Every SQL text the expression can be is read somewhere in this file.
     pub known_fragment: bool,
     /// How a known fragment meets the text around it.
     pub edges: FragmentEdges,

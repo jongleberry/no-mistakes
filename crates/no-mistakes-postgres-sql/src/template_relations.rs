@@ -15,8 +15,10 @@ pub struct SqlTemplateRelation {
     /// The schema as the SQL spells it, folded like PostgreSQL folds names.
     pub schema: Option<String>,
     pub name: String,
-    /// One-based position in the rendered SQL.
+    /// One-based line in the rendered SQL.
     pub line: u32,
+    /// One-based column in that line. For a fragment it is relative to the
+    /// statement completed around it.
     pub column: u32,
     pub access: SqlAccess,
 }

@@ -87,7 +87,9 @@ fn load_tsconfig_inner(
             // without a node_modules lookup. Emit a warning and skip — the caller may
             // have local paths defined, or another entry in the extends array may provide
             // them. If alias resolution is unexpectedly empty, this warning identifies why.
-            if !extends_raw.starts_with('.') && !std::path::Path::new(extends_raw).is_absolute() {
+            // `${configDir}` is a path, so it expands before the package check.
+            let expanded = expand_config_dir(extends_raw, &dir);
+            if !expanded.starts_with('.') && !std::path::Path::new(&expanded).is_absolute() {
                 eprintln!(
                     "warning: {} extends npm package '{}'; \
                      path aliases from that package cannot be resolved without node_modules",
@@ -96,14 +98,8 @@ fn load_tsconfig_inner(
                 );
                 continue;
             }
-            let base_path = normalize_path(&dir.join(extends_raw));
-            let base_path = if base_path.is_dir() {
-                base_path.join("tsconfig.json")
-            } else if base_path.extension().is_none() {
-                base_path.with_extension("json")
-            } else {
-                base_path
-            };
+            // The same reading as a config found without `--tsconfig`.
+            let base_path = resolve_extended_config(&dir, extends_raw);
             let base = load_tsconfig_inner(&base_path, visited, sources, locate_paths)
                 .context(format!("loading extended tsconfig {}", base_path.display()))?;
             if let Some(base_url) = &base.inner.base_url {

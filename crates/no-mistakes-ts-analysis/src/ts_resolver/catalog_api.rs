@@ -58,9 +58,13 @@ impl TsConfigCatalog {
             Some(path) => path,
             None => normalize_path(&config.dir.join("tsconfig.json")),
         };
+        let configs = vec![CatalogConfig::forced(path, config, effective)];
+        let (ownership_by_dir, unrestricted_ownership) = ownership_indexes(&configs);
         Self {
             empty: empty_config(&root),
-            configs: vec![CatalogConfig::forced(path, config, effective)],
+            configs,
+            ownership_by_dir,
+            unrestricted_ownership,
             broken_dirs: Vec::new(),
             forced: true,
             covering_ownership: false,

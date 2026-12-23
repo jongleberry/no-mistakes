@@ -134,6 +134,41 @@ fn catalog_matcher_matches_absolute_config_dir_include_and_exclude_globs() {
 }
 
 #[test]
+fn covering_catalog_indexes_scan_only_configs_by_owning_directory() {
+    let root = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/tsconfig/nested-discovery/shadowed-alias"),
+    );
+    let root_config = root.join("tsconfig.json");
+    let nested_dir = root.join("feature");
+    let nested_config = nested_dir.join("tsconfig.json");
+    let importer = nested_dir.join("importer.ts");
+    let visible = vec![
+        root_config.clone(),
+        nested_config.clone(),
+        importer.clone(),
+        nested_dir.join("local.ts"),
+        root.join("src/root.ts"),
+    ];
+    let catalog =
+        TsConfigCatalog::from_visible_covering(&root, std::slice::from_ref(&root), &visible);
+
+    assert_eq!(catalog.unrestricted_ownership.len(), 1);
+    assert_eq!(
+        catalog.configs[catalog.unrestricted_ownership[0]].path,
+        root_config
+    );
+    assert_eq!(catalog.ownership_by_dir.len(), 1);
+    assert!(catalog
+        .ownership_by_dir
+        .contains_key(&real_path(&nested_dir).unwrap()));
+    assert_eq!(
+        catalog.provenance_for(&importer).config,
+        Some(nested_config)
+    );
+}
+
+#[test]
 fn catalog_builder_helpers_cover_fallback_resolution_shapes() {
     let root = workspace_tsconfig_fixture();
     let builder = CatalogBuilder::new(&root, &[], &[], None, None);

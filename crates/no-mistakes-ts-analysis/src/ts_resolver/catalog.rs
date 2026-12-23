@@ -9,6 +9,7 @@ include!("catalog_covering.rs");
 include!("catalog_projection_key.rs");
 include!("catalog_membership.rs");
 include!("catalog_selection.rs");
+include!("catalog_applicable.rs");
 include!("catalog_paths.rs");
 include!("catalog_builder.rs");
 include!("catalog_loader.rs");

@@ -21,12 +21,7 @@ impl TsConfigCatalog {
             return (!self.configs.is_empty()).then_some(0);
         }
         let importing_file = real_path(importing_file).unwrap_or_else(|| normalize_path(importing_file));
-        let applicable = self
-            .configs
-            .iter()
-            .enumerate()
-            .filter(|(_, config)| config.owns_source(&importing_file))
-            .collect::<Vec<_>>();
+        let applicable = self.applicable_configs(&importing_file);
         let selected = self.deepest_unique(importing_file.as_path(), &applicable);
         match selected {
             Some(index) if !self.blocked_by_broken_boundary(&importing_file, self.configs[index].matcher.ownership_depth()) => {

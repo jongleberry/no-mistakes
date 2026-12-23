@@ -47,6 +47,8 @@ pub struct TsConfigProvenance {
 #[doc(hidden)]
 pub struct TsConfigCatalog {
     configs: Vec<CatalogConfig>,
+    ownership_by_dir: crate::fx::FxHashMap<PathBuf, Vec<usize>>,
+    unrestricted_ownership: Vec<usize>,
     broken_dirs: Vec<PathBuf>,
     empty: TsConfig,
     forced: bool,
@@ -54,6 +56,24 @@ pub struct TsConfigCatalog {
     build_diagnostics: BTreeSet<TsConfigDiagnostic>,
     diagnostics: Mutex<BTreeSet<TsConfigDiagnostic>>,
     runtime_diagnostics_gate: Mutex<()>,
+}
+
+fn ownership_indexes(
+    configs: &[CatalogConfig],
+) -> (crate::fx::FxHashMap<PathBuf, Vec<usize>>, Vec<usize>) {
+    let mut by_dir = crate::fx::fx_map_with_capacity(configs.len());
+    let mut unrestricted = Vec::new();
+    for (index, config) in configs.iter().enumerate() {
+        if config.ancestor_only {
+            by_dir
+                .entry(config.matcher.real_dir.clone())
+                .or_insert_with(Vec::new)
+                .push(index);
+        } else {
+            unrestricted.push(index);
+        }
+    }
+    (by_dir, unrestricted)
 }
 
 struct CatalogConfig {

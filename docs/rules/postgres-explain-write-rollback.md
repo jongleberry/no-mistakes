@@ -31,8 +31,8 @@ or `CREATE TABLE AS` unless the code proves it is rolled back:
 A factory is named by module and export, not by function name, because a
 project's transaction wrapper is the one place that proves the handle started a
 transaction. A handle that is passed on, returned, stored or captured by another
-function can be committed out of sight, so it proves nothing. An unconfigured
-factory proves nothing either.
+function can be committed out of sight, so it proves nothing. A factory that
+is not configured proves nothing either.
 
 Plain `EXPLAIN` without `ANALYZE`, `EXPLAIN (ANALYZE false)`, and
 `EXPLAIN ANALYZE` of a read-only `SELECT` stay quiet.

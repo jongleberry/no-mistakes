@@ -1,0 +1,10 @@
+{
+  "name": "aliased",
+  "targets": {
+    "caret": {
+      "inputs": [
+        "^production"
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "implicit-exact",
+  "implicitDependencies": [
+    "good"
+  ],
+  "targets": {
+    "caret": {
+      "inputs": [
+        "^default"
+      ]
+    }
+  }
+}

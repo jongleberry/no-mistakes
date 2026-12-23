@@ -1,0 +1,35 @@
+---
+source: crates/no-mistakes/tests/cli_task_input_globs.rs
+expression: "selections(\"nx-dependency-inputs-bad-tags\", UNREADABLE_FILES)"
+---
+libs/good/src/a.ts
+  directory-exact
+  directory-glob
+  glob
+  implicit-exact
+  implicit-glob
+  implicit-tag
+  name-exact
+  name-glob
+  plain-exact
+  tag
+libs/two/src/a.ts
+  directory-exclude
+  glob-exclude
+  implicit-exclude
+  implicit-tag
+  name-exclude
+  tag
+  tag-exclude
+libs/part/src/a.ts
+  implicit-partial
+  implicit-tag
+  tag
+libs/bad/src/a.ts
+  implicit-tag
+  tag
+warnings
+  Nx project pattern `!tag:ui` in `apps/web/project.json` may not exclude the project in `libs/bad/project.json`, which cannot be read
+  implicit dependency `tag:ui` in `apps/implicit-tag/project.json` may also name the project in `libs/bad/project.json`, which cannot be read; selecting every file
+  implicit dependency exclusion `!tag:ui` in `apps/implicit-exclude/project.json` may not remove the project in `libs/bad/project.json`, which cannot be read
+  project pattern `tag:ui` may also match the project in `libs/bad/project.json`, which cannot be read; selecting every file

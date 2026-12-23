@@ -1,7 +1,9 @@
 {
   "globalDependencies": [
     "shared/env",
-    "!shared/env/nested"
+    "!shared/env/nested",
+    "",
+    "!"
   ],
   "tasks": {
     "global": {

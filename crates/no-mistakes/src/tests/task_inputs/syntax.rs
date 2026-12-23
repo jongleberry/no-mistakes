@@ -1,5 +1,10 @@
-//! Rewrites each tool's glob syntax into the `globset` syntax that matches the same paths.
-//! `Err` names a construct with no such rewrite.
+//! Rewrites each tool's glob syntax the way the tool does before matching.
+//!
+//! Turbo parses with `wax`, so `compile` hands it the rewritten text. Nx turns its extended
+//! groups into `globset` syntax by rules of its own (`+(a|b)` matches one of them, once), in
+//! native code it does not publish: `globset`, `wax`, `glob` and `fast-glob` read no such
+//! groups, and shell `extglob` crates such as `ferralk-glob` read `+(...)` as a repetition. So
+//! that rewrite is repeated here. `Err` names a construct it does not cover.
 
 use regex::Regex;
 use std::sync::LazyLock;
@@ -14,21 +19,13 @@ static GLOBSTAR_REWRITES: LazyLock<[(Regex, &str); 3]> = LazyLock::new(|| {
     ]
 });
 
-/// Turbo matches with `wax`.
-pub(super) fn turbo_spellings(pattern: &str, negated: bool) -> Result<Vec<String>, String> {
-    if pattern.contains('<') || pattern.contains("(?") {
-        return Err("`wax` repetition and flag syntax is not supported".to_string());
-    }
+/// What Turbo's walker parses: its `**` rewrites applied.
+pub(super) fn turbo_spelling(pattern: &str) -> String {
     let mut rewritten = pattern.to_string();
     for (regex, with) in GLOBSTAR_REWRITES.iter() {
         rewritten = regex.replace(&rewritten, *with).into_owned();
     }
-    // An exclusion is exactly what Turbo reads; an inclusion may also match as written.
-    if negated || rewritten == pattern {
-        Ok(vec![rewritten])
-    } else {
-        Ok(vec![pattern.to_string(), rewritten])
-    }
+    rewritten
 }
 
 /// Nx matches with `globset` after rewriting its extended groups.

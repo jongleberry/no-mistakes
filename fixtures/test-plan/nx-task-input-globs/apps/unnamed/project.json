@@ -4,6 +4,17 @@
       "inputs": [
         "{workspaceRoot}/shared/{projectName}/**"
       ]
+    },
+    "unnamed-excluded": {
+      "inputs": [
+        "{workspaceRoot}/shared/**",
+        "!{workspaceRoot}/shared/{projectName}/**"
+      ]
+    },
+    "unnamed-excluded-only": {
+      "inputs": [
+        "!{workspaceRoot}/shared/{projectName}/**"
+      ]
     }
   }
 }

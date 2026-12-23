@@ -165,6 +165,135 @@
       "inputs": [
         "{projectRoot}"
       ]
+    },
+    "unprefixed-negated": {
+      "inputs": [
+        "{projectRoot}/src/**",
+        "!src/a.ts"
+      ]
+    },
+    "undefined-named": {
+      "inputs": [
+        "production"
+      ]
+    },
+    "builtin-default": {
+      "inputs": [
+        "default"
+      ]
+    },
+    "blank": {
+      "inputs": [
+        "",
+        "{projectRoot}/src/a.ts"
+      ]
+    },
+    "bang-only": {
+      "inputs": [
+        "{projectRoot}/src/a.ts",
+        "!"
+      ]
+    },
+    "blank-only": {
+      "inputs": [
+        ""
+      ]
+    },
+    "padded-exclusion": {
+      "inputs": [
+        "{projectRoot}/src/**",
+        "!{projectRoot}/src/a.ts "
+      ]
+    },
+    "dot-segment": {
+      "inputs": [
+        "{projectRoot}/../web/src/a.ts"
+      ]
+    },
+    "dot-segment-negated": {
+      "inputs": [
+        "{projectRoot}/src/**",
+        "!{projectRoot}/src/../src/a.ts"
+      ]
+    },
+    "at-group-dir": {
+      "inputs": [
+        "{projectRoot}/src/@(one)"
+      ]
+    },
+    "plus-group-dir": {
+      "inputs": [
+        "{projectRoot}/src/+(one)"
+      ]
+    },
+    "at-group-dir-negated": {
+      "inputs": [
+        "{projectRoot}/src/**",
+        "!{projectRoot}/src/@(one)"
+      ]
+    },
+    "escaped-dir": {
+      "inputs": [
+        "{projectRoot}/src/\\(one\\)"
+      ]
+    },
+    "fileset-object": {
+      "inputs": [
+        {
+          "fileset": "{projectRoot}/src/a.ts",
+          "includeIgnored": true
+        }
+      ]
+    },
+    "input-object": {
+      "inputs": [
+        {
+          "input": "sources"
+        }
+      ]
+    },
+    "json-object": {
+      "inputs": [
+        {
+          "json": "{projectRoot}/package.json",
+          "fields": [
+            "version"
+          ]
+        }
+      ]
+    },
+    "runtime-object": {
+      "inputs": [
+        {
+          "runtime": "node -v"
+        },
+        "{projectRoot}/src/a.ts"
+      ]
+    },
+    "padded": {
+      "inputs": [
+        " {projectRoot}/src/a.ts "
+      ]
+    },
+    "cross-project": {
+      "inputs": [
+        "^default",
+        "{projectRoot}/src/a.ts"
+      ]
+    },
+    "cross-project-object": {
+      "inputs": [
+        {
+          "fileset": "{projectRoot}/src/a.ts",
+          "dependencies": true
+        },
+        "{projectRoot}/docs/**"
+      ]
     }
+  },
+  "namedInputs": {
+    "sources": [
+      "{projectRoot}/src/a.ts"
+    ]
   }
 }

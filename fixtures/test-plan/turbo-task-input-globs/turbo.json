@@ -105,12 +105,6 @@
     "empty": {
       "inputs": []
     },
-    "unreadable": {
-      "inputs": [
-        "src/one/<a:1,>.ts",
-        "!src/(?i)a.ts"
-      ]
-    },
     "inherited": {
       "inputs": [
         "$TURBO_ROOT$/shared/web/conf.json"
@@ -153,6 +147,184 @@
     "invalid": {
       "inputs": [
         "src/[a.ts"
+      ]
+    },
+    "paren-file": {
+      "inputs": [
+        "src/(one)/d.ts"
+      ]
+    },
+    "paren-dir": {
+      "inputs": [
+        "src/(one)"
+      ]
+    },
+    "paren-glob": {
+      "inputs": [
+        "src/(one)/*.ts"
+      ]
+    },
+    "paren-excluded": {
+      "inputs": [
+        "src/**",
+        "!src/(one)/**"
+      ]
+    },
+    "default-excluded-dir": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!src/one"
+      ]
+    },
+    "default-excluded-slash": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!src/one/"
+      ]
+    },
+    "default-excluded-star": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!src/*"
+      ]
+    },
+    "default-excluded-joined": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!src/**.ts"
+      ]
+    },
+    "default-excluded-root-dir": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/shared/**",
+        "!$TURBO_ROOT$/shared/env"
+      ]
+    },
+    "negated-group": {
+      "inputs": [
+        "!src/!(a).ts",
+        "src/*.ts"
+      ]
+    },
+    "group": {
+      "inputs": [
+        "src/!(a).ts"
+      ]
+    },
+    "star-group": {
+      "inputs": [
+        "src/*(a).ts"
+      ]
+    },
+    "range": {
+      "inputs": [
+        "src/{1..3}.ts"
+      ]
+    },
+    "posix-class": {
+      "inputs": [
+        "src/[[:alpha:]].ts"
+      ]
+    },
+    "comma": {
+      "inputs": [
+        "src/a,b.ts"
+      ]
+    },
+    "dollar": {
+      "inputs": [
+        "src/a$.ts"
+      ]
+    },
+    "blank-only": {
+      "inputs": [
+        ""
+      ]
+    },
+    "bang-only": {
+      "inputs": [
+        "src/a.ts",
+        "!"
+      ]
+    },
+    "padded-exclusion": {
+      "inputs": [
+        "src/**",
+        "! src/a.ts"
+      ]
+    },
+    "unknown-token": {
+      "inputs": [
+        "$TURBO_NOPE$/a.ts"
+      ]
+    },
+    "unknown-token-excluded": {
+      "inputs": [
+        "src/a.ts",
+        "!$TURBO_NOPE$/a.ts"
+      ]
+    },
+    "absolute": {
+      "inputs": [
+        "/src/a.ts"
+      ]
+    },
+    "structured": {
+      "inputs": [
+        {
+          "mode": "startup",
+          "globs": [
+            "src/a.ts"
+          ]
+        }
+      ]
+    },
+    "wax-syntax": {
+      "inputs": [
+        "src/<a>.ts",
+        "src/<a.>spec.ts",
+        "!src/(?i)A.ts"
+      ]
+    },
+    "extends-false": {
+      "inputs": [
+        "$TURBO_ROOT$/shared/web/conf.json"
+      ]
+    },
+    "extends-false-token": {
+      "inputs": [
+        "$TURBO_ROOT$/shared/web/conf.json"
+      ]
+    },
+    "extends-false-only": {
+      "inputs": [
+        "$TURBO_ROOT$/shared/web/conf.json"
+      ]
+    },
+    "shared-inherited": {
+      "inputs": [
+        "$TURBO_ROOT$/shared/web/conf.json"
+      ]
+    },
+    "shared-own": {
+      "inputs": [
+        "$TURBO_ROOT$/shared/web/conf.json"
+      ]
+    },
+    "repetition-count": {
+      "inputs": [
+        "src/<a:1,>.ts"
+      ]
+    },
+    "at-group": {
+      "inputs": [
+        "src/@(a).ts"
+      ]
+    },
+    "padded": {
+      "inputs": [
+        " src/a.ts "
       ]
     }
   }

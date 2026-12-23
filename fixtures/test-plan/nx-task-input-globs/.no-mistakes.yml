@@ -166,3 +166,113 @@ checks:
       fileArgs: none
       taskInputs:
         - nx: { project: "apps/[id]/project.json", target: bracket-root }
+    - name: unprefixed-negated
+      command: ["echo", "unprefixed-negated"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: unprefixed-negated }
+    - name: undefined-named
+      command: ["echo", "undefined-named"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: undefined-named }
+    - name: builtin-default
+      command: ["echo", "builtin-default"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: builtin-default }
+    - name: blank
+      command: ["echo", "blank"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: blank }
+    - name: bang-only
+      command: ["echo", "bang-only"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: bang-only }
+    - name: blank-only
+      command: ["echo", "blank-only"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: blank-only }
+    - name: padded-exclusion
+      command: ["echo", "padded-exclusion"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: padded-exclusion }
+    - name: dot-segment
+      command: ["echo", "dot-segment"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: dot-segment }
+    - name: dot-segment-negated
+      command: ["echo", "dot-segment-negated"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: dot-segment-negated }
+    - name: at-group-dir
+      command: ["echo", "at-group-dir"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: at-group-dir }
+    - name: plus-group-dir
+      command: ["echo", "plus-group-dir"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: plus-group-dir }
+    - name: at-group-dir-negated
+      command: ["echo", "at-group-dir-negated"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: at-group-dir-negated }
+    - name: escaped-dir
+      command: ["echo", "escaped-dir"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: escaped-dir }
+    - name: fileset-object
+      command: ["echo", "fileset-object"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: fileset-object }
+    - name: input-object
+      command: ["echo", "input-object"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: input-object }
+    - name: json-object
+      command: ["echo", "json-object"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: json-object }
+    - name: runtime-object
+      command: ["echo", "runtime-object"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: runtime-object }
+    - name: unnamed-excluded
+      command: ["echo", "unnamed-excluded"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/unnamed/project.json, target: unnamed-excluded }
+    - name: unnamed-excluded-only
+      command: ["echo", "unnamed-excluded-only"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/unnamed/project.json, target: unnamed-excluded-only }
+    - name: padded
+      command: ["echo", "padded"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: padded }
+    - name: cross-project
+      command: ["echo", "cross-project"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: cross-project }
+    - name: cross-project-object
+      command: ["echo", "cross-project-object"]
+      fileArgs: none
+      taskInputs:
+        - nx: { project: apps/web/project.json, target: cross-project-object }

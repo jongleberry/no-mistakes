@@ -1,4 +1,5 @@
-use super::nx_expand::{compile_scopes, expand_nx_list, NxProject};
+use super::nx_expand::expand_nx_list;
+use super::nx_fileset::{compile_scopes, NxProject};
 use super::patterns::{normalize_project_root, normalize_rel_path, FileSet};
 use super::{unanalyzable_warning, TaskInputView};
 use crate::tests::Warning;

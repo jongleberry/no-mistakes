@@ -1,11 +1,15 @@
 //! Opt-in Turbo (`turbo.json`) and Nx (`nx.json`, `project.json`) task input evaluator.
 
+mod compile;
 mod nx;
 mod nx_expand;
+mod nx_fileset;
 mod patterns;
 mod syntax;
 mod turbo;
 mod turbo_expand;
+mod turbo_list;
+mod turbo_task;
 
 use crate::codebase::ts_source::SourceStore;
 use crate::tests::Warning;

@@ -7,6 +7,7 @@ that invalidate configured commands without scanning the repository unprompted.
 Task inputs are matched the way the tool that owns them matches them, so a check
 runs for the files that would miss that tool's cache. Where a pattern cannot be
 read, the selection widens and a warning says so, because a skipped check costs
-more than an extra one.
+more than an extra one. Inputs from Nx dependency projects are the exception:
+they are not followed, and the warning is the only sign.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/checks.md)

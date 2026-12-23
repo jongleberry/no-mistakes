@@ -1,7 +1,7 @@
-use super::syntax::{nx_spellings, turbo_spellings};
 use super::unanalyzable_warning;
 use crate::tests::Warning;
-use globset::{GlobBuilder, GlobMatcher};
+use globset::GlobMatcher;
+use wax::Pattern as _;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Tool {
@@ -13,152 +13,125 @@ pub(super) enum Tool {
 #[derive(Debug)]
 pub(super) struct TaskGlob {
     pub(super) negated: bool,
-    /// Glob-escaped repository directory the pattern is under; empty for the root.
-    base: String,
-    pattern: String,
+    /// Repository directory the pattern is under; empty for the root.
+    pub(super) base: String,
+    pub(super) pattern: String,
     /// The authored text has no wildcard, so it names a file or a directory.
-    literal: bool,
+    pub(super) literal: bool,
 }
 
 impl TaskGlob {
-    pub(super) fn new(negated: bool, base_dir: &str, pattern: &str) -> Self {
-        Self::with_literal(negated, base_dir, pattern.to_string(), is_literal(pattern))
-    }
-
-    /// For a pattern holding escaped token values, whose `literal` comes from the authored text.
-    pub(super) fn with_literal(
-        negated: bool,
-        base_dir: &str,
-        pattern: String,
-        literal: bool,
-    ) -> Self {
+    pub(super) fn new(tool: Tool, negated: bool, base: &str, pattern: &str) -> Self {
         Self {
             negated,
-            base: globset::escape(base_dir),
-            pattern,
-            literal,
+            base: base.to_string(),
+            pattern: pattern.to_string(),
+            literal: is_literal(tool, pattern),
         }
     }
+
+    /// Selects every file in the repository, for an inclusion that cannot be read.
+    pub(super) fn everything() -> Self {
+        Self::new(Tool::Nx, false, "", "**")
+    }
+}
+
+#[derive(Debug)]
+pub(super) enum Matcher {
+    Nx(GlobMatcher),
+    Turbo(Box<wax::Glob<'static>>),
+    /// A path and everything under it; empty is the whole repository.
+    Under(String),
+}
+
+impl Matcher {
+    fn is_match(&self, path: &str) -> bool {
+        match self {
+            Self::Nx(glob) => glob.is_match(path),
+            Self::Turbo(glob) => glob.is_match(path),
+            Self::Under(dir) => is_under(dir, path),
+        }
+    }
+}
+
+fn is_under(dir: &str, path: &str) -> bool {
+    dir.is_empty()
+        || path
+            .strip_prefix(dir)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
 
 /// A path is selected when an inclusion matches it and no exclusion does, in either order.
 #[derive(Debug, Default)]
 pub(super) struct FileSet {
-    includes: Vec<GlobMatcher>,
-    excludes: Vec<GlobMatcher>,
+    pub(super) includes: Vec<Matcher>,
+    pub(super) excludes: Vec<Matcher>,
+    /// Exclusions that apply only to files outside `package`.
+    pub(super) outside_excludes: Vec<Matcher>,
+    pub(super) package: String,
 }
 
 impl FileSet {
-    pub(super) fn matches(&self, path: &str) -> bool {
-        self.includes.iter().any(|glob| glob.is_match(path))
-            && !self.excludes.iter().any(|glob| glob.is_match(path))
-    }
-}
-
-pub(super) fn is_literal(pattern: &str) -> bool {
-    !pattern.contains(['*', '?', '[', '{'])
-}
-
-pub(super) fn compile_file_set(
-    tool: Tool,
-    globs: &[TaskGlob],
-    source_file: &str,
-    warnings: &mut Vec<Warning>,
-) -> FileSet {
-    let mut set = FileSet::default();
-    for glob in globs {
-        let compiled = spellings(tool, glob).and_then(|spellings| {
-            spellings
-                .iter()
-                .flat_map(|spelling| covered(tool, glob, &join(&glob.base, spelling)))
-                .map(|covered| build(&covered))
-                .collect::<Result<Vec<_>, _>>()
-        });
-        let target = if glob.negated {
-            &mut set.excludes
-        } else {
-            &mut set.includes
-        };
-        match compiled {
-            Ok(matchers) => target.extend(matchers),
-            Err(reason) => {
-                // Selecting too much is the safe direction: widen an inclusion to its
-                // readable directory and drop an exclusion.
-                let consequence = if glob.negated {
-                    "ignoring the exclusion".to_string()
-                } else {
-                    let directory = join(&glob.base, &readable_prefix(&glob.pattern));
-                    target.extend(build(&directory));
-                    format!("matching `{directory}`")
-                };
-                warnings.push(unanalyzable_warning(
-                    source_file,
-                    format!(
-                        "cannot evaluate task input glob `{}`: {reason}; {consequence}",
-                        glob.pattern
-                    ),
-                ));
-            }
+    pub(super) fn everything() -> Self {
+        Self {
+            includes: vec![Matcher::Under(String::new())],
+            ..Self::default()
         }
     }
-    set
-}
 
-fn spellings(tool: Tool, glob: &TaskGlob) -> Result<Vec<String>, String> {
-    match tool {
-        Tool::Turbo => turbo_spellings(&glob.pattern, glob.negated),
-        Tool::Nx => nx_spellings(&glob.pattern, glob.negated),
+    pub(super) fn matches(&self, path: &str) -> bool {
+        self.includes.iter().any(|glob| glob.is_match(path))
+            && !self.excludes(path)
+            && (is_under(&self.package, path)
+                || !self.outside_excludes.iter().any(|glob| glob.is_match(path)))
+    }
+
+    pub(super) fn excludes(&self, path: &str) -> bool {
+        self.excludes.iter().any(|glob| glob.is_match(path))
     }
 }
 
-/// The globs one spelling stands for: itself and, where the tool reads it as a directory,
-/// everything under it.
-fn covered(tool: Tool, glob: &TaskGlob, full: &str) -> Vec<String> {
-    let slash = glob.pattern.ends_with('/');
-    // Turbo also excludes everything under whatever an exclusion matches.
-    let expands = slash || glob.literal || (tool == Tool::Turbo && glob.negated);
-    if !expands || full == "**" || full.ends_with("/**") {
-        return vec![full.to_string()];
-    }
-    let under = format!("{full}/**");
-    // `dir/` excludes the contents only; as an inclusion it may also name `dir` itself.
-    if slash && glob.negated {
-        vec![under]
+/// Splits the `!` off an authored entry. `None` drops the entry, with a warning.
+pub(super) fn split_entry<'a>(
+    entry: &'a str,
+    file: &str,
+    warnings: &mut Vec<Warning>,
+) -> Option<(bool, &'a str)> {
+    let trimmed = entry.trim();
+    let (negated, rest) = trimmed
+        .strip_prefix('!')
+        .map_or((false, trimmed), |rest| (true, rest));
+    let body = rest.trim();
+    let padded = trimmed != entry || body != rest;
+    let (message, kept) = if body.is_empty() {
+        ("ignoring blank task input pattern", false)
+    } else if padded && negated {
+        // The tools keep the whitespace, so trimming it could exclude more than they do.
+        ("ignoring the exclusion with surrounding whitespace", false)
+    } else if padded {
+        ("ignoring the whitespace around task input pattern", true)
     } else {
-        vec![full.to_string(), under]
-    }
-}
-
-/// The leading directories of `pattern` with no glob syntax, then everything under them.
-fn readable_prefix(pattern: &str) -> String {
-    let mut prefix: Vec<&str> = pattern
-        .split('/')
-        .take_while(|segment| !segment.contains(['*', '?', '[', ']', '{', '}', '(', '<', '\\']))
-        .collect();
-    prefix.push("**");
-    prefix.join("/")
-}
-
-fn join(base: &str, pattern: &str) -> String {
-    let joined = if base.is_empty() {
-        pattern.to_string()
-    } else {
-        format!("{base}/{pattern}")
+        return Some((negated, body));
     };
-    match normalize_rel_path(&joined) {
-        root if root == "." => "**".to_string(),
-        path => path,
-    }
+    warnings.push(unanalyzable_warning(file, format!("{message} `{entry}`")));
+    kept.then_some((negated, body))
 }
 
-fn build(glob: &str) -> Result<GlobMatcher, String> {
-    GlobBuilder::new(glob)
-        .literal_separator(true)
-        .backslash_escape(true)
-        .empty_alternates(true)
-        .build()
-        .map(|glob| glob.compile_matcher())
-        .map_err(|err| err.to_string())
+/// Whether `pattern` has no wildcard. An escaped character is text to both tools, and Nx
+/// also reads a `(...)` group as a pattern.
+pub(super) fn is_literal(tool: Tool, pattern: &str) -> bool {
+    let mut chars = pattern.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => {
+                chars.next();
+            }
+            '*' | '?' | '[' | '{' => return false,
+            '}' | '(' if tool == Tool::Nx => return false,
+            _ => {}
+        }
+    }
+    true
 }
 
 pub(super) fn normalize_rel_path(path: &str) -> String {

@@ -7,6 +7,20 @@
       "outputs": [
         "dist/**"
       ]
+    },
+    "extends-false": {
+      "extends": false,
+      "outputs": []
+    },
+    "extends-false-token": {
+      "extends": false,
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "src/a.ts"
+      ]
+    },
+    "extends-false-only": {
+      "extends": false
     }
   }
 }

@@ -307,21 +307,14 @@ fn independent_task_input_views_share_parses_only_within_the_request() {
 
 #[test]
 fn turbo_globstars_sharing_a_segment_are_rewritten_like_turbo() {
-    use super::syntax::turbo_spellings;
+    use super::syntax::turbo_spelling;
     for (pattern, rewritten) in [
         ("src/**.ts", "src/**/*.ts"),
         ("src**", "src*/**"),
         ("src/**/**/a.ts", "src/**/a.ts"),
+        ("src/**", "src/**"),
     ] {
-        assert_eq!(
-            turbo_spellings(pattern, false).unwrap(),
-            [pattern, rewritten]
-        );
-        assert_eq!(turbo_spellings(pattern, true).unwrap(), [rewritten]);
-    }
-    assert_eq!(turbo_spellings("src/**", false).unwrap(), ["src/**"]);
-    for unreadable in ["<a:1,2>", "(?i)a.ts"] {
-        assert!(turbo_spellings(unreadable, false).is_err(), "{unreadable}");
+        assert_eq!(turbo_spelling(pattern), rewritten);
     }
 }
 
@@ -362,21 +355,57 @@ fn nx_extended_groups_become_alternations() {
 
 #[test]
 fn an_unreadable_inclusion_widens_and_an_unreadable_exclusion_is_dropped() {
-    use super::patterns::{compile_file_set, TaskGlob, Tool};
+    use super::compile::compile_file_set;
+    use super::patterns::{TaskGlob, Tool};
+    let turbo = |negated, base, pattern| TaskGlob::new(Tool::Turbo, negated, base, pattern);
     let mut warnings = Vec::new();
     let set = compile_file_set(
         Tool::Turbo,
         &[
-            TaskGlob::new(false, "apps/web", "src/a["),
-            TaskGlob::new(false, "", "{open"),
-            TaskGlob::new(true, "apps/web", "src/b["),
+            turbo(false, "apps/web", "src/a["),
+            turbo(false, "", "{open"),
+            turbo(true, "apps/web", "src/b["),
         ],
+        None,
         "turbo.json",
         &mut warnings,
     );
     assert!(set.matches("apps/web/src/b.ts"));
     assert!(set.matches("anywhere.ts"));
     assert_eq!(warnings.len(), 3, "{warnings:?}");
-    assert!(warnings[0].message.contains("matching `apps/web/src/**`"));
+    assert!(warnings[0]
+        .message
+        .contains("selecting everything under `apps/web/src`"));
+    assert!(warnings[1].message.contains("selecting every file"));
     assert!(warnings[2].message.contains("ignoring the exclusion"));
+}
+
+#[test]
+fn blank_and_padded_entries_never_widen_an_exclusion() {
+    use super::patterns::split_entry;
+    let mut warnings = Vec::new();
+    let mut split = |entry| split_entry(entry, "turbo.json", &mut warnings);
+    assert_eq!(split("src/a.ts"), Some((false, "src/a.ts")));
+    assert_eq!(split("!src/a.ts"), Some((true, "src/a.ts")));
+    assert_eq!(split(" src/a.ts "), Some((false, "src/a.ts")));
+    for dropped in ["", "!", "  ", "! src/a.ts", "!src/a.ts "] {
+        assert_eq!(split(dropped), None, "{dropped:?}");
+    }
+    assert_eq!(warnings.len(), 6, "{warnings:?}");
+}
+
+#[test]
+fn only_an_unescaped_wildcard_makes_a_pattern() {
+    use super::patterns::{is_literal, Tool};
+    for (pattern, turbo, nx) in [
+        ("src/a.ts", true, true),
+        (r"src/a\*b", true, true),
+        ("src/*.ts", false, false),
+        ("src/(one)", true, false),
+        ("src/@(a|b)", true, false),
+        ("src/+(a|b)", true, false),
+    ] {
+        assert_eq!(is_literal(Tool::Turbo, pattern), turbo, "{pattern}");
+        assert_eq!(is_literal(Tool::Nx, pattern), nx, "{pattern}");
+    }
 }

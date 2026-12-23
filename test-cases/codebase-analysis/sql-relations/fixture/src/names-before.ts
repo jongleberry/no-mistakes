@@ -1,0 +1,35 @@
+import { sql } from "@example/db";
+
+const report = sql`SELECT * FROM items`;
+
+export const truncate = (t: Name) => sql`TRUNCATE ${t}`;
+export const truncateCascade = (t: Name) => sql`TRUNCATE ${t} CASCADE`;
+export const truncateOnly = (t: Name) => sql`TRUNCATE ONLY ${t} RESTART IDENTITY`;
+export const truncateTable = (t: Name) => sql`TRUNCATE TABLE ${t} CASCADE`;
+export const lock = (t: Name) => sql`LOCK ${t}`;
+export const lockMode = (t: Name) => sql`LOCK ${t} IN ACCESS EXCLUSIVE MODE`;
+export const lockTable = (t: Name) => sql`LOCK TABLE ${t}`;
+export const copy = (t: Name) => sql`COPY ${t}`;
+export const copyTo = (t: Name) => sql`COPY ${t} TO STDOUT`;
+export const references = (t: Name) => sql`CREATE TABLE c (id int REFERENCES ${t})`;
+export const referencesColumn = (t: Name) => sql`ALTER TABLE c ADD COLUMN n int REFERENCES ${t} (id)`;
+export const only = (t: Name) => sql`UPDATE ONLY ${t} SET a = 1`;
+export const ifExists = (t: Name) => sql`DROP TABLE IF EXISTS ${t}`;
+export const ifExistsCascade = (t: Name) => sql`DROP TABLE IF EXISTS ${t} CASCADE`;
+export const analyze = (t: Name) => sql`ANALYZE ${t}`;
+export const analyzeColumns = (t: Name) => sql`ANALYZE ${t} (id)`;
+export const vacuum = (t: Name) => sql`VACUUM ${t}`;
+export const vacuumFull = (t: Name) => sql`VACUUM (FULL) ${t}`;
+export const vacuumWords = (t: Name) => sql`VACUUM FULL VERBOSE ${t}`;
+export const refresh = (t: Name) => sql`REFRESH MATERIALIZED VIEW ${t}`;
+export const refreshData = (t: Name) => sql`REFRESH MATERIALIZED VIEW CONCURRENTLY ${t} WITH DATA`;
+export const cluster = (t: Name) => sql`CLUSTER ${t}`;
+export const clusterUsing = (t: Name) => sql`CLUSTER ${t} USING items_pkey`;
+export const reindex = (t: Name) => sql`REINDEX TABLE ${t}`;
+export const reindexConcurrently = (t: Name) => sql`REINDEX TABLE CONCURRENTLY ${t}`;
+export const partitionOf = (t: Name) => sql`CREATE TABLE c PARTITION OF ${t} DEFAULT`;
+export const attach = (t: Name) => sql`ALTER TABLE events ATTACH PARTITION ${t} DEFAULT`;
+export const detach = (t: Name) => sql`ALTER TABLE events DETACH PARTITION ${t}`;
+export const inherit = (t: Name) => sql`ALTER TABLE c INHERIT ${t}`;
+export const dropView = (t: Name) => sql`DROP VIEW ${t}`;
+export const explained = sql`EXPLAIN ANALYZE ${report}`;

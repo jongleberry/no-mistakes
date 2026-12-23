@@ -232,6 +232,46 @@ other command covers what that command starts, such as `find -exec`.
 The rule reads every `run` step as Bash, whatever its `shell`. Suppress or
 narrow past steps written for PowerShell, Python or another language.
 
+### With `commands`
+
+With both options, a command under the wrapper is checked exactly as the same
+command without it: `timeout 5 tar -xf a` is checked by a `[tar]` entry, and
+`timeout 5 bash -c 'kill -9 1'` by a `[kill]` entry. Without `requireWrapper`
+the first is a `timeout` command only. An entry for the wrapper (`[timeout]`)
+still reads the wrapper's own arguments.
+
+One command gives one finding. When a wrapped command has a finding, the
+findings of the wrapper's entry for that same command are dropped, and reappear
+once the wrapped command is fixed. The finding names the wrapped command and its
+line. A shell and a command in its script are separate commands, so `[dash]` and
+`[tar]` entries can both report `timeout 5 dash -c 'tar -xf a'`.
+
+The command is found through `timeout`/`gtimeout` options and duration, a
+wrapper in a wrapper, the launchers and `-c` scripts above, and, when the
+wrapper is itself `sudo`, `env`, `nohup`, `xargs` or `time`, that launcher's
+options. `valueFlags`, `unlessAnyArgs` and `requireEnv` work as they do without
+a wrapper.
+
+Under the wrapper the rule also reads what it does not read without one: `trap`
+actions, and `-c` scripts of `dash`, `ksh` or a shell given `-o` options first.
+
+Where the command cannot be found or read, the rule emits an `unanalyzable`
+diagnostic:
+
+- A dynamic command name, `eval`, or a `-c` script that cannot be read or
+  parsed.
+- A `trap` action, or a `mapfile -C` or `compgen -C` command, that cannot be
+  read, or a script nested too deeply.
+- A wrapper other than the ones above, when a later word names a `commands`
+  entry, a shell or a launcher, or is only known at run time. Such a custom
+  wrapper is never assumed to start its first argument.
+- A `timeout` option the rule does not know, or an unquoted expansion as an
+  option value or duration (`timeout $LIMIT tar`), under the same condition.
+  Quote it: `timeout "$LIMIT" tar`.
+
+As without a wrapper, a script file (`bash build.sh`, `. file`), a script on
+standard input, and what `find -exec` starts are not read.
+
 ## Valid example
 
 With the options above, explicit `--method GET` / `-X GET`, `?` inside a flag

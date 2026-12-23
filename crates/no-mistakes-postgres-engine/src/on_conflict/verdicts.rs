@@ -1,5 +1,5 @@
 use super::catalog_schema::{resolve_target, TargetSchema};
-use super::{arbiter, convergence, generated, trigger, Catalog};
+use super::{arbiter, convergence, generated, stable_columns, trigger, Catalog};
 use crate::{SqlBranchJudgment, SqlVerdictStatus};
 use no_mistakes_postgres_sql::statement_facts::{
     SqlFactSite, SqlInsertFact, SqlOnConflictAction, SqlStatementFileFacts,
@@ -125,8 +125,13 @@ fn judge_insert(
     }
     let result = match check {
         "arbiter" => arbiter::judge(insert, conflict),
-        "convergence" => convergence::judge(conflict, true, false),
-        "volatility" => convergence::judge(conflict, false, true),
+        "convergence" => convergence::judge(
+            conflict,
+            &stable_columns::of(insert, conflict, insert_path, catalog),
+            true,
+            false,
+        ),
+        "volatility" => convergence::judge(conflict, &[], false, true),
         "generated-arbiter" => {
             if !known_table(insert, insert_path, catalog, false) {
                 return SqlBranchJudgment::abstain("unknown-schema-table");

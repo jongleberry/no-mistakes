@@ -136,7 +136,7 @@ fn builtin_function_ident(function: &Function) -> Option<&Ident> {
     }
 }
 
-fn function_arg_exprs(function: &Function) -> Vec<&Expr> {
+pub(super) fn function_arg_exprs(function: &Function) -> Vec<&Expr> {
     let FunctionArguments::List(list) = &function.args else {
         return Vec::new();
     };
@@ -196,5 +196,5 @@ pub fn form_is_stable(form: &SqlValueForm) -> bool {
         _ => false,
     }
 }
-mod conflict_assignment;
-pub(super) use conflict_assignment::{column_name, from_assignment_at, overwritten_columns};
+pub(super) mod conflict_assignment;
+pub(super) use conflict_assignment::{column_name, from_assignments_at, overwritten_columns};

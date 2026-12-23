@@ -1,0 +1,29 @@
+const { assert, test, readFileSync, join, packageRoot } = require("./context");
+
+test("SQL relation declarations cover the call and the analyzeProject report", () => {
+  assert.match(
+    readFileSync(join(packageRoot, "analyze-project-types.d.ts"), "utf8"),
+    /type: "sqlRelations"; id\?: string \} & Omit<SqlRelationsOptions, "root">/,
+  );
+  assert.match(
+    readFileSync(join(packageRoot, "sql-relation-types.d.ts"), "utf8"),
+    /options: WithInvocationOptions<SqlRelationsOptions>,\n\): Promise<WithInvocationResult<SqlRelationsResult>>;/,
+  );
+});
+
+test("the reason union holds exactly the reasons the query emits", () => {
+  const source = (path) => readFileSync(join(packageRoot, "../..", path), "utf8");
+  const emitted = [
+    ...source("crates/no-mistakes-postgres-engine/src/template_relations.rs").matchAll(
+      /Self::\w+ => "([^"]+)"/g,
+    ),
+    ...source("crates/no-mistakes/src/codebase/queries/sql_relations/read.rs").matchAll(
+      /return Err\("([^"]+)"\)|map_err\(\|_\| "([^"]+)"\)/g,
+    ),
+  ].map((match) => match[1] ?? match[2]);
+
+  const declarations = readFileSync(join(packageRoot, "sql-relation-types.d.ts"), "utf8");
+  const union = declarations.match(/type SqlRelationsUnresolvedReason =([^;]+);/)[1];
+  const declared = [...union.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(emitted.sort(), declared.sort());
+});

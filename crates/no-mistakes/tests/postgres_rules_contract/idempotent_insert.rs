@@ -27,6 +27,7 @@ fn batch_api_judges_the_saved_replay_proof_fixtures() {
         .join("../../test-cases/rules/postgres-idempotent-insert/fixture");
     for name in [
         "subscript-targets",
+        "stable-subscripts",
         "not-exists-polarity",
         "atomic-declarations",
         "do-lock-table",

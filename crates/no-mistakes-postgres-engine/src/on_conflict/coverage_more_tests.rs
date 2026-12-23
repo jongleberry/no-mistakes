@@ -39,28 +39,28 @@ fn conflict(form: SqlValueForm) -> SqlOnConflictFact {
 #[test]
 fn convergence_judge_covers_disabled_flag_arms() {
     let subquery = conflict(SqlValueForm::Subquery);
-    assert!(super::convergence::judge(&subquery, false, true).is_none());
-    assert!(super::convergence::judge(&subquery, true, false).is_some());
+    assert!(super::convergence::judge(&subquery, &[], false, true).is_none());
+    assert!(super::convergence::judge(&subquery, &[], true, false).is_some());
     let placeholder = conflict(SqlValueForm::Placeholder);
-    assert!(super::convergence::judge(&placeholder, false, true).is_none());
+    assert!(super::convergence::judge(&placeholder, &[], false, true).is_none());
     let volatile = conflict(SqlValueForm::Volatile { name: "now".into() });
-    assert!(super::convergence::judge(&volatile, true, false).is_none());
+    assert!(super::convergence::judge(&volatile, &[], true, false).is_none());
     let self_ref = conflict(SqlValueForm::SelfRef {
         column: "id".into(),
     });
-    assert!(super::convergence::judge(&self_ref, false, true).is_none());
+    assert!(super::convergence::judge(&self_ref, &[], false, true).is_none());
     let other = conflict(SqlValueForm::Other);
-    assert!(super::convergence::judge(&other, false, true).is_none());
+    assert!(super::convergence::judge(&other, &[], false, true).is_none());
     let greatest = conflict(SqlValueForm::Greatest {
         args: vec![SqlValueForm::Placeholder],
     });
-    assert!(super::convergence::judge(&greatest, false, false).is_none());
+    assert!(super::convergence::judge(&greatest, &[], false, false).is_none());
     let coalesce = conflict(SqlValueForm::Coalesce {
         args: vec![SqlValueForm::SelfRef {
             column: "id".into(),
         }],
     });
-    let found = super::convergence::judge(&coalesce, true, false).unwrap();
+    let found = super::convergence::judge(&coalesce, &[], true, false).unwrap();
     assert!(found.contains("different column"), "{found}");
 }
 

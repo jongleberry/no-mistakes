@@ -1,6 +1,6 @@
 use super::{from_expr_at, PlaceholderPositions};
 use crate::idents::{ident_key, object_name_ident};
-use crate::statement_facts::{SqlAssignmentFact, SqlValueForm};
+use crate::statement_facts::{SqlAssignmentFact, SqlSubscriptRead, SqlValueForm};
 use sqlparser::ast::{
     Assignment, AssignmentTarget, Expr, FunctionArg, FunctionArgExpr, FunctionArguments,
     ObjectName, ObjectNamePart,
@@ -8,6 +8,7 @@ use sqlparser::ast::{
 use sqlparser::tokenizer::TokenWithSpan;
 mod target_part;
 use target_part::target_part;
+pub(in crate::statements) use target_part::TargetNames;
 
 pub(in crate::statements) fn overwritten_columns(assignment: &Assignment) -> Vec<String> {
     match (&assignment.target, &assignment.value) {
@@ -41,20 +42,55 @@ fn overwritten_column(column: &sqlparser::ast::ObjectName, value: &Expr) -> Opti
     (ident_key(qualifier) == "excluded" && ident_key(source) == name).then_some(name)
 }
 
+/// The facts of one `SET` list, with each subscript read of a column that the
+/// list assigns marked as such.
+pub(in crate::statements) fn from_assignments_at(
+    assignments: &[Assignment],
+    tokens: &[TokenWithSpan],
+    positions: PlaceholderPositions<'_>,
+    names: &TargetNames,
+) -> Vec<SqlAssignmentFact> {
+    let set: Vec<String> = assignments
+        .iter()
+        .flat_map(|assignment| listed(&assignment.target))
+        .filter_map(|name| name.0.first().and_then(ObjectNamePart::as_ident))
+        .map(ident_key)
+        .collect();
+    let mut facts: Vec<_> = assignments
+        .iter()
+        .flat_map(|assignment| from_assignment_at(assignment, tokens, positions, names))
+        .collect();
+    for read in facts
+        .iter_mut()
+        .flat_map(|fact| fact.part.iter_mut().flatten())
+    {
+        if let SqlSubscriptRead::Target { column, assigned } = read {
+            *assigned = set.contains(column);
+        }
+    }
+    facts
+}
+
+fn listed(target: &AssignmentTarget) -> &[ObjectName] {
+    match target {
+        AssignmentTarget::ColumnName(name) => std::slice::from_ref(name),
+        AssignmentTarget::Tuple(names) => names.as_slice(),
+    }
+}
+
 /// One fact for each assignment. A `(a, b[…]) = (x, y)` list with a subscript or a
 /// field is judged column by column; without one it stays one fact for the whole list.
-pub(in crate::statements) fn from_assignment_at(
+fn from_assignment_at(
     assignment: &Assignment,
     tokens: &[TokenWithSpan],
     positions: PlaceholderPositions<'_>,
+    target: &TargetNames,
 ) -> Vec<SqlAssignmentFact> {
-    let (names, listed) = match &assignment.target {
-        AssignmentTarget::ColumnName(name) => (std::slice::from_ref(name), false),
-        AssignmentTarget::Tuple(names) => (names.as_slice(), true),
-    };
+    let names = listed(&assignment.target);
+    let listed = matches!(assignment.target, AssignmentTarget::Tuple(_));
     let parts: Vec<_> = names
         .iter()
-        .map(|name| target_part(name.0.first(), tokens, positions))
+        .map(|name| target_part(name.0.first(), tokens, positions, target))
         .collect();
     let split = listed && parts.iter().any(Option::is_some);
     names

@@ -23,7 +23,7 @@ pub use bounds::{
 pub use grouping::SqlGroupingQuery;
 pub use insert::{
     SqlAssignmentFact, SqlConflictArbiter, SqlConflictWhereProof, SqlInsertFact,
-    SqlOnConflictAction, SqlOnConflictFact, SqlValueForm,
+    SqlOnConflictAction, SqlOnConflictFact, SqlSubscriptRead, SqlValueForm,
 };
 #[doc(hidden)]
 pub use isolation::{SqlIsolation, SqlIsolationChanges, SqlIsolationEffect};

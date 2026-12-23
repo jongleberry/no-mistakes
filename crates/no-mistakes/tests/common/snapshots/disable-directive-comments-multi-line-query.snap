@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "multi-line-query": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/stale.tsx",
+          "line": 4,
+          "message": "directive for `postgres-no-offset` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "await pool.query( // no-mistakes-disable-line postgres-no-offset: small table",
+          "target": "postgres-no-offset"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

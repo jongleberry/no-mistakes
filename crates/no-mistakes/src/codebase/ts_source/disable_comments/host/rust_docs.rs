@@ -1,12 +1,12 @@
 //! Audit Rust documentation without making it an effective suppression.
-use super::super::{DisableDirective, NamedDisableDirective};
+use super::{DisableDirective, HostDirective, Misplacement};
 use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag};
 use std::ops::Range;
 
 pub(super) fn directives(
     source: &str,
     docs: Vec<(Range<usize>, bool)>,
-) -> Vec<NamedDisableDirective> {
+) -> Vec<HostDirective> {
     let mut found = Vec::new();
     let mut group = Vec::new();
     let mut kind = None;
@@ -45,7 +45,7 @@ pub(super) fn directives(
     found
 }
 
-fn collect(lines: &[(u32, &str)], found: &mut Vec<NamedDisableDirective>) {
+fn collect(lines: &[(u32, &str)], found: &mut Vec<HostDirective>) {
     if !lines
         .iter()
         .any(|(_, body)| body.contains("no-mistakes-disable-"))
@@ -98,9 +98,12 @@ fn collect(lines: &[(u32, &str)], found: &mut Vec<NamedDisableDirective>) {
             "next-line" => DisableDirective::NextLine { line },
             _ => continue,
         };
-        found.push(NamedDisableDirective {
-            rule: rule.to_owned(),
+        found.push(HostDirective {
+            rule: rule.into(),
+            reason: None,
             directive,
+            misplaced: Some(Misplacement::RustDocumentation),
+            audited: true,
         });
     }
 }

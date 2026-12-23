@@ -1,10 +1,14 @@
-use super::super::{named_rule, DisableDirective, NamedDisableDirective};
+use super::{named_rule, DisableDirective, HostDirective, Misplacement};
 use crate::codebase::rules::{disable_directive_audit::known_rule, duplication::RULE_ID};
+use crate::codebase::ts_source::rule_reason;
 use ra_ap_rustc_lexer::{tokenize, FrontmatterAllowed, TokenKind};
+
+#[path = "rust_docs.rs"]
+mod docs;
 
 /// Keep comment boundaries even when several tokens share a physical line.
 /// Only code breaks a rustdoc fence group or ends the file header.
-pub(super) fn directives(source: &str) -> Vec<(NamedDisableDirective, bool)> {
+pub(super) fn directives(source: &str) -> Vec<HostDirective> {
     let mut docs = Vec::new();
     let mut found = Vec::new();
     let preamble = source.trim_start_matches('\u{FEFF}');
@@ -29,16 +33,12 @@ pub(super) fn directives(source: &str) -> Vec<(NamedDisableDirective, bool)> {
                 code_before = false;
             }
             TokenKind::LineComment { .. } => {
-                if let Some(item) = parse(&text[2..], line, header, leading) {
-                    found.push((item, false));
-                }
+                found.extend(parse(&text[2..], line, header, leading));
             }
             TokenKind::BlockComment { terminated, .. } => {
                 let body = &text[2..text.len() - if terminated { 2 } else { 0 }];
                 for (index, part) in body.lines().enumerate() {
-                    if let Some(item) = block_directive(part, index, line, header, leading) {
-                        found.push((item, false));
-                    }
+                    found.extend(block_directive(part, index, line, header, leading));
                 }
             }
             _ => {
@@ -52,11 +52,7 @@ pub(super) fn directives(source: &str) -> Vec<(NamedDisableDirective, bool)> {
         leading = matches!(token.kind, TokenKind::Whitespace) && (leading || breaks > 0);
         offset = end;
     }
-    found.extend(
-        super::rust_docs::directives(source, docs)
-            .into_iter()
-            .map(|item| (item, true)),
-    );
+    found.extend(docs::directives(source, docs));
     found
 }
 
@@ -66,7 +62,7 @@ fn block_directive(
     line: u32,
     header: bool,
     leading: bool,
-) -> Option<NamedDisableDirective> {
+) -> Option<HostDirective> {
     let body = if index == 0 {
         part
     } else {
@@ -80,26 +76,37 @@ fn block_directive(
     };
     let item = parse(body, line + index as u32, header, leading || index > 0)?;
     // Only duplication consumes block directives. Keep unknown names for typo diagnostics.
-    (item.rule == RULE_ID || !known_rule(&item.rule)).then_some(item)
+    (item.misplaced.is_none() && (*item.rule == *RULE_ID || !known_rule(&item.rule)))
+        .then_some(item)
 }
 
-fn parse(body: &str, line: u32, header: bool, leading: bool) -> Option<NamedDisableDirective> {
+fn parse(body: &str, line: u32, header: bool, leading: bool) -> Option<HostDirective> {
     let (suffix, rest) = body
         .trim_start()
         .strip_prefix("no-mistakes-disable-")?
         .split_once(' ')?;
-    let rule = named_rule(rest.trim());
+    let part = rest.trim();
+    let rule = named_rule(part);
     if rule.is_empty() {
         return None;
     }
-    let directive = match suffix {
-        "file" if header => DisableDirective::File { line },
-        "next-line" if leading => DisableDirective::NextLine { line },
-        "line" => DisableDirective::Line { line },
+    let (directive, misplaced) = match suffix {
+        "file" => (
+            DisableDirective::File { line },
+            (!header).then_some(Misplacement::AfterCode),
+        ),
+        "next-line" => (
+            DisableDirective::NextLine { line },
+            (!leading).then_some(Misplacement::NextLineAfterCode),
+        ),
+        "line" => (DisableDirective::Line { line }, None),
         _ => return None,
     };
-    Some(NamedDisableDirective {
-        rule: rule.to_owned(),
+    Some(HostDirective {
+        rule: rule.into(),
+        reason: rule_reason(part, rule).map(Into::into),
         directive,
+        misplaced,
+        audited: true,
     })
 }

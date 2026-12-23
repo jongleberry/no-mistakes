@@ -116,6 +116,37 @@ comma is not a valid separator between the rule ID and an optional reason.
 The result describes this invocation. It does not establish whether an
 exception would be needed under a different configuration.
 
+### Where a directive works
+
+| Directive | Place it |
+| --- | --- |
+| `no-mistakes-disable-file` | In a line comment before the first statement. A shebang, a licence comment, a leading `---`, and Markdown front matter may come first. `"use client"`, a Python docstring, and SQL such as `BEGIN;` are statements, so put the comment above them. |
+| `no-mistakes-disable-next-line` | On its own line, directly above the finding. |
+| `no-mistakes-disable-line` | In a comment at the end of the line with the finding. |
+
+JavaScript and TypeScript also accept `disable-line` and `disable-next-line` in
+a one-line block comment. JSX children have no other comment form:
+
+```tsx
+{/* no-mistakes-disable-next-line playwright-unique-html-ids: only one is shown */}
+<b id="name" />
+```
+
+`invalid-disable-directive` reports a comment that cannot suppress anything
+where it stands: a file directive after the first statement, a next-line
+directive that shares its line with code, a directive in a block comment that
+the language does not accept, and `--no-mistakes-disable-...` in SQL without a
+space after `--`. The message says where to move it. A directive inside a
+longer block comment is treated as documentation and is not reported.
+
+Comments are read with the grammar of the file's language, so an apostrophe in
+JSX text, a Rust lifetime, or a workflow name does not hide a later directive,
+and directive text inside a string is not a directive. This covers JavaScript,
+TypeScript, Rust, Python, Ruby, Bash, C#, Swift, SQL, YAML, TOML, and Markdown.
+Other file types, and files that do not parse, are read line by line. There, an
+unpaired quote on an earlier line can hide a same-line directive; use the
+next-line form. MDX suppression is also read line by line.
+
 Markdown and MDX code fences, indented code, and inline code are examples rather
 than live comments. Only HTML comments outside those code regions participate
 in their audit. Rust strings and raw strings likewise do not create audit
@@ -216,7 +247,18 @@ as used, including when an unsuppressed fetch keeps the component's violation
 visible. An entry-file directive on a Next.js config also counts when it hides
 a finding attributed to a delegated helper.
 
-This audit covers no-mistakes check rules. ESLint uses its own
+This audit covers no-mistakes check rules. `eslint-plugin-no-mistakes` uses the
+same comment keywords for its own rules, so the rule name decides who owns a
+comment:
+
+| Name in the comment | Owner |
+| --- | --- |
+| A check rule, such as `complexity` | This audit, even if the plugin has a rule with the same name. |
+| A rule that only the plugin has, such as `vitest-timeout-cap` | ESLint. This audit does not report it. |
+| A plugin rule with its prefix, `no-mistakes/vitest-timeout-cap` | ESLint. |
+| Anything else, such as a misspelled name or `no-mistakes/complexity` | Reported as `invalid-disable-directive`. |
+
+ESLint reports its own unused comments through its
 `reportUnusedDisableDirectives` setting.
 
 ## Allow-entry hygiene

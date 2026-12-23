@@ -54,7 +54,7 @@ pub fn suppress_domain_findings_with_source_locations<T>(
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-use super::{SuppressionDirective, SuppressionDirectiveKind};
+use no_mistakes_rule_kernel::suppression::{SuppressionDirective, SuppressionDirectiveKind};
 
 /// Auditing can read the lossy projection while strict reads retain their error.
 pub(crate) fn read_directive_source(

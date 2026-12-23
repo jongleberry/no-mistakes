@@ -1684,6 +1684,7 @@ dependencies = [
  "syn 3.0.10",
  "tempfile",
  "toml",
+ "toml_parser",
  "tree-sitter",
  "tree-sitter-bash",
  "tree-sitter-c-sharp",

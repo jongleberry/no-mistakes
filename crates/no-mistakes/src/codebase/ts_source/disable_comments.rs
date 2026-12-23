@@ -1,7 +1,7 @@
 pub use no_mistakes_ts_analysis::text::byte_offset_to_line;
 pub use no_mistakes_rule_kernel::disable_comments::{
     has_disable_comment, has_disable_file_comment, has_disable_line_comment,
-    matching_disable_directive, DisableDirective,
+    matching_disable_directive, written_disable_directive, DisableDirective,
 };
 use no_mistakes_rule_kernel::disable_comments::{
     disable_file_directive_line_at, named_rule, next_line_rule_part, scan_file_directives,
@@ -11,6 +11,8 @@ use no_mistakes_rule_kernel::disable_comments::{
 #[path = "disable_comments/index.rs"]
 mod disable_comment_index;
 pub(crate) use disable_comment_index::DisableCommentIndex;
+use disable_comment_index::rule_reason;
+pub(crate) use disable_comment_index::project_directive;
 
 #[path = "disable_comments/directives.rs"]
 mod directives;
@@ -63,9 +65,14 @@ mod directive_inventory;
 #[doc(hidden)]
 pub use directive_inventory::{disable_directives, NamedDisableDirective};
 
-#[path = "disable_comments/path_inventory.rs"]
-mod path_inventory;
-pub(crate) use path_inventory::audit_directives_for_path;
+use directive_inventory::text_directives;
+
+#[path = "disable_comments/host/mod.rs"]
+mod host;
+pub(crate) use host::{
+    host_directives, host_role, javascript_directives, matching as matching_host_directive,
+    HostDirective, HostRole, Misplacement,
+};
 
 use no_mistakes_ts_analysis::comment_parser::line_comment_and_block_bodies;
 #[path = "disable_comments/host_comments.rs"]

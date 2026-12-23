@@ -3,7 +3,7 @@ use super::super::super::RULE_ID;
 use super::diagnostic;
 use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::rules::PostgresFindings;
-use crate::codebase::ts_source::matching_disable_directive;
+use crate::codebase::ts_source::written_disable_directive;
 
 pub(super) fn apply(
     prepared: &dyn SqlFactContext,
@@ -52,5 +52,5 @@ fn covered(source: Option<&str>, line: usize) -> bool {
     let Ok(line) = u32::try_from(line) else {
         return false;
     };
-    matching_disable_directive(source, Some(line), RULE_ID).is_some()
+    written_disable_directive(source, Some(line), RULE_ID).is_some()
 }

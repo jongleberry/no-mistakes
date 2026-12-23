@@ -1,0 +1,40 @@
+use crate::check_json_snapshot::{assert_saved_fixture, rules_path};
+
+fn assert_case(case: &str) {
+    let root = rules_path("disable-directive-comments", "fixture", case);
+    let config = root.join(".no-mistakes.yml");
+    assert_saved_fixture(
+        &format!("disable-directive-comments-{case}"),
+        &[(case, root, config)],
+    );
+}
+
+#[test]
+fn ordinary_code_before_a_directive_does_not_change_it() {
+    assert_case("ordinary-code");
+}
+
+#[test]
+fn a_directive_that_cannot_work_where_it_stands_is_reported() {
+    assert_case("placement");
+}
+
+#[test]
+fn eslint_plugin_rules_are_left_to_eslint() {
+    assert_case("eslint-plugin");
+}
+
+#[test]
+fn misplaced_directives_follow_the_scope_of_the_rule() {
+    assert_case("scope");
+}
+
+#[test]
+fn files_without_a_usable_grammar_keep_the_line_scanner() {
+    assert_case("unparsed");
+}
+
+#[test]
+fn a_directive_on_the_call_line_covers_a_multi_line_query() {
+    assert_case("multi-line-query");
+}

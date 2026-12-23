@@ -1,7 +1,7 @@
 use super::{once_lock_slot, SourceStore};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::rules::test_no_duplicate_bodies;
-use crate::codebase::ts_source::{DisableCommentIndex, DisableDirective};
+use crate::codebase::ts_source::{project_directive, DisableCommentIndex, DisableDirective};
 use dashmap::DashMap;
 use no_mistakes_rule_kernel::suppression::{
     SuppressionDirective, SuppressionIndex, SuppressionSources,
@@ -9,8 +9,11 @@ use no_mistakes_rule_kernel::suppression::{
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
+#[path = "host_directives.rs"]
+mod host_directives;
 #[path = "javascript_comments.rs"]
 mod javascript_comments;
+use host_directives::HostSlots;
 
 pub(super) type DisableCommentSlots =
     DashMap<PathBuf, Arc<OnceLock<Option<SharedDisableComments>>>>;
@@ -21,6 +24,7 @@ pub struct SourceDisableComments {
     path: PathBuf,
     observer: Option<Arc<crate::diagnostics::InvocationObserver>>,
     physical: DisableCommentIndex<Arc<str>>,
+    host: HostSlots,
     has_javascript_directive: OnceLock<bool>,
     javascript: OnceLock<(Arc<str>, DisableCommentIndex<Arc<str>>)>,
 }
@@ -61,13 +65,12 @@ impl SourceDisableComments {
         (source, index)
     }
 
-    fn index_for_rule(&self, rule: &str) -> &DisableCommentIndex<Arc<str>> {
-        if rule == test_no_duplicate_bodies::RULE_ID {
-            if let Some((_, index)) = self.javascript(None) {
-                return index;
-            }
-        }
-        &self.physical
+    /// The index of a rule that reads its own projection instead of the host comments.
+    fn projected_index(&self, rule: &str) -> Option<&DisableCommentIndex<Arc<str>>> {
+        (rule == test_no_duplicate_bodies::RULE_ID)
+            .then(|| self.javascript(None))
+            .flatten()
+            .map(|(_, index)| index)
     }
 
     pub(crate) fn matching(
@@ -76,7 +79,10 @@ impl SourceDisableComments {
         line: Option<u32>,
         track_quotes: bool,
     ) -> Option<DisableDirective> {
-        self.index_for_rule(rule).matching(rule, line, track_quotes)
+        match self.projected_index(rule) {
+            Some(index) => index.matching(rule, line, track_quotes),
+            None => self.host_matching(rule, line, track_quotes),
+        }
     }
 
     pub(crate) fn line_reason(
@@ -85,8 +91,9 @@ impl SourceDisableComments {
         line: u32,
         track_quotes: bool,
     ) -> Option<(String, SuppressionDirective)> {
-        self.index_for_rule(rule)
-            .line_reason(rule, line, track_quotes)
+        let directive = project_directive(self.matching(rule, Some(line), track_quotes)?);
+        let reason = self.directive_reason(rule, &directive, track_quotes)?;
+        Some((reason, directive))
     }
 
     pub(crate) fn directive_reason(
@@ -95,8 +102,10 @@ impl SourceDisableComments {
         directive: &SuppressionDirective,
         track_quotes: bool,
     ) -> Option<String> {
-        self.index_for_rule(rule)
-            .directive_reason(rule, directive, track_quotes)
+        match self.projected_index(rule) {
+            Some(index) => index.directive_reason(rule, directive, track_quotes),
+            None => self.host_directive_reason(rule, directive, track_quotes),
+        }
     }
 }
 
@@ -155,6 +164,7 @@ impl SourceStore {
                     source,
                     path: normalized,
                     observer: self.observer.clone(),
+                    host: HostSlots::default(),
                     has_javascript_directive: OnceLock::new(),
                     javascript: OnceLock::new(),
                 })

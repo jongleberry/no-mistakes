@@ -2,8 +2,10 @@
 mod format_captures;
 use super::super::rust_use;
 use super::{is_rust_keyword_or_primitive, template_index};
+use crate::fx::FxHashSet;
 use proc_macro2::{Ident, TokenStream, TokenTree};
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write;
 use syn::visit::{self, Visit};
 use syn::{Attribute, ExprMethodCall, File, Macro, Path, UseTree};
 
@@ -13,51 +15,61 @@ pub(super) fn collect_references(
     capture_lines: &mut BTreeMap<String, u32>,
 ) -> (Vec<String>, Vec<String>) {
     let mut visitor = RefVisitor {
-        module,
         capture_lines,
-        references: BTreeSet::new(),
-        path_modules: BTreeSet::new(),
+        references: crate::fx::fx_set(),
+        paths: crate::fx::fx_set(),
+        path: String::new(),
     };
     visitor.visit_file(file);
-    (
-        visitor.references.into_iter().collect(),
-        visitor.path_modules.into_iter().collect(),
-    )
+    let mut references: Vec<_> = visitor.references.into_iter().collect();
+    references.sort_unstable();
+    (references, path_modules(&visitor.paths, module))
+}
+
+/// Every module that a dotted path runs through.
+fn path_modules(paths: &FxHashSet<String>, module: Option<&str>) -> Vec<String> {
+    let mut modules = BTreeSet::new();
+    for path in paths {
+        let (kind, rest) = match path.split_once('.') {
+            Some((kind @ ("crate" | "super" | "self"), rest)) => (kind, rest),
+            _ => ("self", path.as_str()),
+        };
+        let qualified = rust_use::qualify_rust_use(kind, rest, module);
+        modules.extend(rust_use::rust_path_prefixes(&qualified));
+    }
+    modules.into_iter().collect()
 }
 
 struct RefVisitor<'a> {
-    module: Option<&'a str>,
     capture_lines: &'a mut BTreeMap<String, u32>,
-    references: BTreeSet<String>,
-    path_modules: BTreeSet<String>,
+    references: FxHashSet<String>,
+    paths: FxHashSet<String>,
+    /// The dotted path being read. Most names repeat, so only a new one is copied.
+    path: String,
 }
 
 impl RefVisitor<'_> {
     fn record_name(&mut self, name: &str) {
-        if !is_rust_keyword_or_primitive(name) {
-            self.references.insert(name.to_string());
-        }
+        record_new(&mut self.references, name);
     }
 
     fn record_ident(&mut self, ident: &Ident) {
-        self.record_name(&ident.to_string());
+        self.path.clear();
+        self.push_segment(ident);
     }
 
-    fn record_path_segments(&mut self, segments: &[String]) {
-        if segments.len() < 2 {
-            return;
+    fn push_segment(&mut self, ident: &Ident) {
+        if !self.path.is_empty() {
+            self.path.push('.');
         }
-        let (kind, rest) = match segments[0].as_str() {
-            "crate" | "super" | "self" => (segments[0].as_str(), &segments[1..]),
-            _ => ("self", segments),
-        };
-        if rest.is_empty() {
-            return;
-        }
-        let joined = rest.join(".");
-        let qualified = rust_use::qualify_rust_use(kind, &joined, self.module);
-        for prefix in rust_use::rust_path_prefixes(&qualified) {
-            self.path_modules.insert(prefix);
+        let start = self.path.len();
+        let _ = write!(self.path, "{ident}");
+        record_new(&mut self.references, &self.path[start..]);
+    }
+
+    fn finish_path(&mut self) {
+        if self.path.contains('.') && !self.paths.contains(&self.path) {
+            self.paths.insert(self.path.clone());
         }
     }
 
@@ -67,22 +79,19 @@ impl RefVisitor<'_> {
         while idx < trees.len() {
             match &trees[idx] {
                 TokenTree::Ident(ident) => {
-                    let mut segments = vec![ident.to_string()];
-                    self.record_name(&segments[0]);
+                    self.record_ident(ident);
                     while idx + 3 < trees.len()
                         && is_colon(&trees[idx + 1])
                         && is_colon(&trees[idx + 2])
                     {
                         if let TokenTree::Ident(next) = &trees[idx + 3] {
-                            let name = next.to_string();
-                            self.record_name(&name);
-                            segments.push(name);
+                            self.push_segment(next);
                             idx += 3;
                         } else {
                             break;
                         }
                     }
-                    self.record_path_segments(&segments);
+                    self.finish_path();
                 }
                 TokenTree::Group(group) => {
                     self.record_token_idents(group.stream(), None);
@@ -114,14 +123,12 @@ impl RefVisitor<'_> {
 
 impl<'ast> Visit<'ast> for RefVisitor<'_> {
     fn visit_path(&mut self, node: &'ast Path) {
-        let segments: Vec<String> = node
-            .segments
-            .iter()
-            .map(|seg| seg.ident.to_string())
-            .collect();
-        self.record_path_segments(&segments);
-        for (segment, name) in node.segments.iter().zip(segments) {
-            self.record_name(&name);
+        self.path.clear();
+        for segment in &node.segments {
+            self.push_segment(&segment.ident);
+        }
+        self.finish_path();
+        for segment in &node.segments {
             visit::visit_path_arguments(self, &segment.arguments);
         }
     }
@@ -164,6 +171,12 @@ impl<'ast> Visit<'ast> for RefVisitor<'_> {
             self.visit_path(&list.path);
             self.record_token_idents(list.tokens.clone(), None);
         }
+    }
+}
+
+fn record_new(references: &mut FxHashSet<String>, name: &str) {
+    if !references.contains(name) && !is_rust_keyword_or_primitive(name) {
+        references.insert(name.to_owned());
     }
 }
 

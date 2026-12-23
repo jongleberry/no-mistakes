@@ -3,7 +3,12 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
     let cwd_early = std::env::current_dir().context("reading current directory")?;
     let mut timings = crate::codebase::timing::PhaseTimings::start();
 
-    let result = collect_and_filter_entries(&args, direction, &cwd_early, &mut timings)?;
+    let (result, shared) = collect_with_context(&args, direction, &cwd_early, &mut timings)?;
+    #[expect(
+        clippy::mem_forget,
+        reason = "the CLI exits after the output; freeing millions of facts one by one only delays it"
+    )]
+    std::mem::forget(shared);
     for diagnostic in &result.diagnostics {
         if diagnostic.kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::DotnetMsbuildFallback {
             crate::diagnostics::print_stderr(format_args!("warning: {}", diagnostic.detail));

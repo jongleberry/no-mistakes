@@ -93,12 +93,17 @@ pub(super) fn swift_only_seeds(
     // recall. The extraction is returned for the whole-graph build to reuse.
     let dotnet_extracted = extract_dotnet_route_scan(request, graph_files, facts);
     if let Some(extracted) = &dotnet_extracted {
-        if extracted.files.values().any(|file| {
-            !file.routes.is_empty()
-                && request
-                    .prepared_graph_config
-                    .route_file_may_serve(&request.root, &file.path)
-        }) {
+        let may_serve = |path: &Path| {
+            request
+                .prepared_graph_config
+                .route_file_may_serve(&request.root, path)
+        };
+        // A file the parser error-recovered over, or one that could not be
+        // read at all, cannot prove it serves no routes.
+        let uncertain = extracted.files.values().any(|file| {
+            (!file.routes.is_empty() || file.has_parse_error) && may_serve(&file.path)
+        }) || extracted.unread_files.iter().any(|path| may_serve(path));
+        if uncertain {
             return (None, dotnet_extracted);
         }
     }

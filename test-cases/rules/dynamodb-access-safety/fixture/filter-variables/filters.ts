@@ -1,4 +1,4 @@
-import { DynamoDBClient, QueryCommand } from "@aws-sdk/client-dynamodb";
+import { DynamoDBClient, paginateQuery, QueryCommand, ScanCommand } from "@aws-sdk/client-dynamodb";
 
 const client = new DynamoDBClient({});
 
@@ -105,4 +105,38 @@ export function cleanSortKey(filter: string) {
 
 export function hiddenBySpread(filter: string, rest: object) {
   return client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: filter, ...rest }));
+}
+
+export function localLiteral() {
+  const filter = "amount > :min";
+  return client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: filter }));
+}
+
+export function templateWithValue(field: string) {
+  return client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: `${field} > :min` }));
+}
+
+export function joined(parts: string[]) {
+  return client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: parts.join(" AND ") }));
+}
+
+export async function paginator(filter: string) {
+  const pages = paginateQuery({ client, pageSize: 25 }, { TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: filter });
+  for await (const page of pages) {
+    return page.Items;
+  }
+}
+
+export function cleanDeleted(filter: string) {
+  const input = { TableName: "orders", KeyConditionExpression: "pk = :pk", FilterExpression: filter };
+  delete input.FilterExpression;
+  return client.send(new QueryCommand(input));
+}
+
+export function cleanUnknownKeyCondition(condition: string, filter: string) {
+  return client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: condition, FilterExpression: filter }));
+}
+
+export function cleanScan(filter: string) {
+  return client.send(new ScanCommand({ TableName: "orders", FilterExpression: filter }));
 }

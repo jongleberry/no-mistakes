@@ -107,3 +107,19 @@ def clean_paginator_none(pk):
         FilterExpression=None,
         PaginationConfig={"MaxItems": 25},
     )
+
+
+def formatted(pk, field):
+    return table.query(KeyConditionExpression=Key("pk").eq(pk), FilterExpression=f"{field} > :min")
+
+
+def joined(pk, parts):
+    return table.query(KeyConditionExpression=Key("pk").eq(pk), FilterExpression=" AND ".join(parts))
+
+
+def clean_unknown_key_condition(condition, filter_expr):
+    return table.query(KeyConditionExpression=condition, FilterExpression=filter_expr)
+
+
+def clean_scan(filter_expr):
+    return table.scan(FilterExpression=filter_expr)

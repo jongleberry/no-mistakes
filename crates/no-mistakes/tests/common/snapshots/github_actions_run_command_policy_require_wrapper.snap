@@ -1002,6 +1002,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/actions/probe/action.yml",
+          "line": 8,
+          "message": ".github/actions/probe/action.yml:8: composite step 1 passes forbidden argument `-cf` to `tar` (matched `/./`). Rewrite the `tar` invocation without that argument pattern.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 tar -cf out.tar dist",
+          "target": "tar"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 8,
+          "message": ".github/actions/probe/action.yml:8: composite step 1 passes forbidden argument `dist` to `tar` (matched `/./`). Rewrite the `tar` invocation without that argument pattern.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 tar -cf out.tar dist",
+          "target": "tar"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
+          "line": 8,
+          "message": ".github/actions/probe/action.yml:8: composite step 1 passes forbidden argument `out.tar` to `tar` (matched `/./`). Rewrite the `tar` invocation without that argument pattern.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "timeout 5 tar -cf out.tar dist",
+          "target": "tar"
+        },
+        {
+          "file": ".github/actions/probe/action.yml",
           "line": 9,
           "message": ".github/actions/probe/action.yml:9: composite step 1 passes forbidden argument `-xf` to `tar` (matched `/./`). Rewrite the `tar` invocation without that argument pattern.",
           "rule": "github-actions-run-command-policy",

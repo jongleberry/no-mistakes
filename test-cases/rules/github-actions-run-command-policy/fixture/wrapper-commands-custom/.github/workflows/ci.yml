@@ -1,0 +1,16 @@
+name: ci
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: policy-command-after-the-wrapper
+        run: with-limit 5 tar -xf a.tar
+      - name: shell-after-the-wrapper
+        run: with-limit 5 bash -c 'make build'
+      - name: dynamic-word-after-the-wrapper
+        run: with-limit 5 "$TOOL"
+      - name: nothing-an-entry-names
+        run: with-limit 5 make build
+      - name: the-wrapper-alone
+        run: with-limit

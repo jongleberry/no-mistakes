@@ -1,10 +1,10 @@
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub(in crate::run_command_policy) struct Hit {
     pub(in crate::run_command_policy) line: usize,
     pub(in crate::run_command_policy) kind: HitKind,
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub(in crate::run_command_policy) enum HitKind {
     MissingRequired {
         command: String,

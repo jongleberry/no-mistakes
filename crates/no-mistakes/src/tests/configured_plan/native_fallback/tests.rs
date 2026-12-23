@@ -1,5 +1,6 @@
 use super::*;
 use crate::tests::{Confidence, ImpactReason};
+use std::slice::from_ref;
 
 #[test]
 fn unscoped_native_full_suite_fallback_requires_explicit_opt_in() {
@@ -144,7 +145,7 @@ fn native_changes_include_deleted_paths() {
             allow_full_suite_fallback: false,
             unknown_users: None,
         },
-        [&[changed.clone()], &[deleted.clone()]],
+        [from_ref(&changed), from_ref(&deleted)],
         &BTreeMap::new(),
         &HashSet::new(),
     );

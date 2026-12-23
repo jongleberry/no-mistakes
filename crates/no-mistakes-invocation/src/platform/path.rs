@@ -73,6 +73,10 @@ pub fn os_path_to_slash_string(path: &Path) -> String {
 /// Resolve `.` and `..` components without touching the filesystem or reinterpreting
 /// an interior component as a Windows drive prefix.
 pub fn normalize_os_path(path: &Path) -> PathBuf {
+    // Inventory paths are already normal, and rebuilding one costs far more.
+    if !is_windows_host() && is_plain_slash_path(path.as_os_str().as_encoded_bytes()) {
+        return path.to_path_buf();
+    }
     let mut normalized = PathBuf::with_capacity(path.as_os_str().len());
     for component in path.components() {
         match component {
@@ -100,6 +104,14 @@ pub fn normalize_os_path(path: &Path) -> PathBuf {
         }
     }
     normalized
+}
+
+/// Whether every component is an ordinary name between single slashes.
+fn is_plain_slash_path(path: &[u8]) -> bool {
+    path.strip_prefix(b"/")
+        .unwrap_or(path)
+        .split(|byte| *byte == b'/')
+        .all(|name| !matches!(name, b"" | b"." | b".."))
 }
 
 fn push_without_prefix_reset(path: &mut PathBuf, component: &OsStr) {

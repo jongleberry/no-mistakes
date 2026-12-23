@@ -48,9 +48,9 @@
       {
         "column": 12,
         "endColumn": 42,
-        "endLine": 80,
+        "endLine": 98,
         "file": "users.ts",
-        "line": 80,
+        "line": 98,
         "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
         "messageId": "exactLimit",
         "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
@@ -63,14 +63,14 @@
         "10 report",
         "16 report",
         "21 report",
-        "80 report"
+        "98 report"
       ],
       "oxlint": [
         "5 report",
         "10 report",
         "16 report",
         "21 report",
-        "80 report"
+        "98 report"
       ]
     },
     "file": "users.ts",
@@ -80,14 +80,14 @@
         "10 report",
         "16 report",
         "21 report",
-        "80 report"
+        "98 report"
       ],
       "oxlint": [
         "5 report",
         "10 report",
         "16 report",
         "21 report",
-        "80 report"
+        "98 report"
       ]
     }
   }

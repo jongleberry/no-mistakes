@@ -105,8 +105,9 @@ function destructuredListCall(rows, context, bounds) {
   if (def?.parent?.kind !== "const" || def.node.id.type !== "ObjectPattern") return null;
   const property = def.node.id.properties.find((item) => item.value === def.name);
   if (!property || property.computed || !bounds.rows.has(property.key.name)) return null;
+  // A `for...of` variable has no initializer, and `listCall` finds no fetch for it.
   const source = unwrapExpression(def.node.init);
-  if (source.type !== "Identifier") return listCall(source);
+  if (source?.type !== "Identifier") return listCall(source);
   // `result.rows = cached` before this line replaces the fetched rows.
   const path = `${source.name}.${property.key.name}`;
   const replaced = memberWrites(resolveVariable(source, context)).some(

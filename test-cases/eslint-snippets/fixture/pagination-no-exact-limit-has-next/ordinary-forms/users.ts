@@ -58,6 +58,24 @@ export function argument({ rows }: { rows: string[] }, limit: number) {
   return { hasNext: rows.length === limit };
 }
 
+export function eachPage(pages: { rows: string[] }[], limit: number) {
+  const full = [];
+  for (const { rows } of pages) {
+    const hasMore = rows.length === limit;
+    full.push(hasMore);
+  }
+  return full;
+}
+
+export async function eachStreamedPage(pages: AsyncIterable<{ rows: string[] }>, limit: number) {
+  const full = [];
+  for await (const { rows } of pages) {
+    const hasMore = rows.length === limit;
+    full.push(hasMore);
+  }
+  return full;
+}
+
 export async function overwritten(limit: number, cached: string[]) {
   const result = await listUsers({ limit });
   result.rows = cached;

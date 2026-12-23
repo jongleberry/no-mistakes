@@ -100,3 +100,53 @@ export function callbackAfterThrow(sort: string) {
   if (!SORTABLE.includes(sort)) throw new Error('bad sort');
   return [1].map(() => query(`SELECT id FROM users ORDER BY ${sort}`));
 }
+
+export function writtenInTest(sort: string, other: string) {
+  if (SORTABLE.includes(sort) && (sort = other)) {
+    return query(`SELECT id FROM users ORDER BY ${sort}`);
+  }
+}
+
+export function writtenByHoistedFunction(sort: string, other: string) {
+  if (SORTABLE.includes(sort)) {
+    replace();
+    return query(`SELECT id FROM users ORDER BY ${sort}`);
+    function replace() {
+      sort = other;
+    }
+  }
+}
+
+export function afterTry(sort: string) {
+  try {
+    if (!SORTABLE.includes(sort)) throw new Error('bad sort');
+  } catch {
+    query('SELECT 1');
+  }
+  return query(`SELECT id FROM users ORDER BY ${sort}`);
+}
+
+export function positiveThrow(sort: string) {
+  if (SORTABLE.includes(sort)) throw new Error('bad sort');
+  return query(`SELECT id FROM users ORDER BY ${sort}`);
+}
+
+export function lowered(sort: string) {
+  const column = SORTABLE.includes(sort.toLowerCase()) ? sort : 'name';
+  return query(`SELECT id FROM users ORDER BY ${column}`);
+}
+
+export function shadowedList(sort: string, SORTABLE: string[]) {
+  const column = SORTABLE.includes(sort) ? sort : 'name';
+  return query(`SELECT id FROM users ORDER BY ${column}`);
+}
+
+export function defaulted(sort: string) {
+  if (!SORTABLE.includes(sort)) sort = 'name';
+  return query(`SELECT id FROM users ORDER BY ${sort}`);
+}
+
+export function reassignedByTernary(sort: string) {
+  sort = SORTABLE.includes(sort) ? sort : 'name';
+  return query(`SELECT id FROM users ORDER BY ${sort}`);
+}

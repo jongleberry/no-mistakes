@@ -1,5 +1,5 @@
 use crate::extract::{SetMethod, ValueExpression};
-use oxc_ast::ast::{Expression, Statement};
+use oxc_ast::ast::Expression;
 use oxc_syntax::operator::{LogicalOperator, UnaryOperator};
 
 #[path = "closed_identifier_some_guard.rs"]
@@ -34,22 +34,6 @@ pub(super) fn expression(expr: &Expression<'_>) -> Option<()> {
         }
         _ => None,
     }
-}
-
-pub(super) fn closed_set_guards<'a>(
-    statement: &'a Statement<'a>,
-    mut visit: impl FnMut(&'a oxc_ast::ast::CallExpression<'a>),
-) {
-    let Statement::IfStatement(branch) = statement else {
-        return;
-    };
-    if branch.alternate.is_some()
-        || super::super::super::completion::statement_completes(&branch.consequent)
-    {
-        return;
-    }
-    // Execution goes on past the `if` only when its test is false.
-    implied_memberships(&branch.test, false, &mut visit);
 }
 
 /// Visits each membership test that must have passed when `expr` is `outcome`:

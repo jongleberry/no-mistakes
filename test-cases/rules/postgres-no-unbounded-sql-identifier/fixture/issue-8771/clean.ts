@@ -80,6 +80,78 @@ export const arrow = (sort: string) =>
     : query('SELECT id FROM users ORDER BY name');
 
 export function member(options: { sort: string }) {
-  const column = SORTABLE.includes(options.sort) ? options.sort : 'name';
+  if (SORTABLE.includes(options.sort)) {
+    return query(`SELECT id FROM users ORDER BY ${options.sort}`);
+  }
+}
+
+export const arrowInTemplate = (sort: string) =>
+  query(`SELECT id FROM users ORDER BY ${SORT_SET.has(sort) ? sort : 'name'}`);
+
+export function elseThrows(sort: string) {
+  if (SORTABLE.includes(sort)) {
+    query('SELECT 1');
+  } else {
+    throw new Error('bad sort');
+  }
+  return query(`SELECT id FROM users ORDER BY ${sort}`);
+}
+
+export function returnElse(sort: string) {
+  if (!SORTABLE.includes(sort)) {
+    return null;
+  } else {
+    query(`SELECT id FROM users ORDER BY ${sort}`);
+  }
+  return query(`SELECT id FROM accounts ORDER BY ${sort}`);
+}
+
+export function throwInTry(sort: string) {
+  try {
+    if (!SORTABLE.includes(sort)) throw new Error('bad sort');
+    return query(`SELECT id FROM users ORDER BY ${sort}`);
+  } catch {
+    return null;
+  }
+}
+
+export function throwInLoop(sort: string, ids: string[]) {
+  for (const id of ids) {
+    if (!SORTABLE.includes(sort)) throw new Error('bad sort');
+    query(`SELECT id FROM users ORDER BY ${sort}`);
+  }
+}
+
+export function branchInLoop(sort: string, ids: string[]) {
+  for (const id of ids) {
+    if (SORTABLE.includes(sort)) query(`SELECT id FROM users ORDER BY ${sort}`);
+  }
+}
+
+export function branchInTry(sort: string) {
+  try {
+    return SORT_SET.has(sort) ? query(`SELECT id FROM users ORDER BY ${sort}`) : null;
+  } finally {
+    query('SELECT 1');
+  }
+}
+
+export function throwInSwitch(sort: string, kind: string) {
+  switch (kind) {
+    case 'users':
+      if (!SORTABLE.includes(sort)) throw new Error('bad sort');
+      return query(`SELECT id FROM users ORDER BY ${sort}`);
+    default:
+      return null;
+  }
+}
+
+export function nestedTernary(sort: string, other: string) {
+  const column = SORTABLE.includes(sort) ? sort : SORT_SET.has(other) ? other : 'name';
+  return query(`SELECT id FROM users ORDER BY ${column}`);
+}
+
+export function templateArm(sort: string) {
+  const column = SORTABLE.includes(sort) ? `${sort}` : 'name';
   return query(`SELECT id FROM users ORDER BY ${column}`);
 }

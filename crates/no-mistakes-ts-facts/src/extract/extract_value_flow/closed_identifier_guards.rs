@@ -2,7 +2,7 @@ use super::super::super::simple_callee_name;
 use super::plain_call;
 use super::{
     BranchGuard, FiniteIdentifierGuard, GuardCall, GuardKind, GuardSubject, ImportCollector,
-    SetMethod, ValueExpression,
+    ValueExpression,
 };
 use crate::extract::CallableId;
 use oxc_ast::ast::{Argument, Expression, Statement};
@@ -31,23 +31,6 @@ impl ImportCollector {
     }
 
     fn record_identifier_guard(&mut self, statement: &Statement<'_>, until: u32) {
-        reference::closed_set_guards(statement, |call| {
-            let Some((collection, method)) = reference::collection(call) else {
-                return;
-            };
-            let Some(kind) = self.closed_set_kind(call.span.start, collection, method) else {
-                return;
-            };
-            let context = self.current_function_id();
-            self.push_call_guard(
-                call.span.start,
-                0,
-                context,
-                statement.span().end,
-                until,
-                kind,
-            );
-        });
         self.note_assertion_guard(statement, until);
         super::metadata::note_guard(self, statement, until);
         match statement {
@@ -62,19 +45,6 @@ impl ImportCollector {
             }
             _ => {}
         }
-    }
-
-    fn closed_set_kind(
-        &self,
-        call: u32,
-        collection: String,
-        method: SetMethod,
-    ) -> Option<GuardKind> {
-        Some(GuardKind::ClosedSet {
-            collection,
-            method,
-            scope: self.finite_guard_calls.get(&call)?.collection_scope,
-        })
     }
 
     fn note_assertion_guard(&mut self, statement: &Statement<'_>, until: u32) {

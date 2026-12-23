@@ -22,6 +22,7 @@ fn visit_switch_statement_with_scope(
     let pushed = collector.push_lexical_scope();
     for case in &switch.cases {
         predeclare_function_declarations(collector, &case.consequent);
+        collector.note_exit_guards(&case.consequent);
     }
     let mut previous_test_may_match = false;
     for case in &switch.cases {

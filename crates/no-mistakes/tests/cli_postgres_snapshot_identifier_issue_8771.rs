@@ -26,10 +26,13 @@ fn postgres_identifier_issue_8771_check_json_snapshot() {
         .into_iter()
         .collect();
     // A membership test proves nothing outside the branch it selects.
-    let expected: Vec<_> = [14, 21, 28, 34, 42, 48, 53, 58, 64, 69, 74, 83, 89, 95, 101]
-        .into_iter()
-        .map(|line| ("reported.ts", line))
-        .collect();
+    let expected: Vec<_> = [
+        14, 21, 28, 34, 42, 48, 53, 58, 64, 69, 74, 83, 89, 95, 101, 106, 113, 126, 131, 136, 141,
+        146, 151,
+    ]
+    .into_iter()
+    .map(|line| ("reported.ts", line))
+    .collect();
     assert_eq!(actual, expected);
     assert_eq!(findings.len(), actual.len());
     for category in ["warnings", "advisories"] {

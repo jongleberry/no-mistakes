@@ -57,6 +57,7 @@ impl Run<'_, '_> {
                     script,
                     Context {
                         under: self.under,
+                        read: self.script_is_read(name, index),
                         env,
                         ..self.script.context.clone()
                     },

@@ -201,3 +201,6 @@ jobs:
           REGION: eu
         run: |
           sudo timeout 5 deploy
+      - name: same-finding-on-the-line-of-a-trap-action
+        run: |
+          trap 'timeout --preserve-status 5 tar -xf a.tar' EXIT; timeout --preserve-status 5 ls

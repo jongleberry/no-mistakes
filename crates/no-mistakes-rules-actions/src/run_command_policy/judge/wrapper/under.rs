@@ -31,7 +31,7 @@ pub(super) fn is_diagnostic(hit: &Hit) -> bool {
     matches!(hit.kind, HitKind::Unanalyzable { .. })
 }
 
-fn is_shell(name: &str) -> bool {
+pub(super) fn is_shell(name: &str) -> bool {
     matches!(name, "bash" | "sh" | "zsh" | "dash" | "ksh")
 }
 
@@ -85,8 +85,9 @@ impl Run<'_, '_> {
     /// The command at `index` is judged only when nothing it starts has a
     /// finding, so one command gives one finding.
     pub(super) fn own(&self, index: usize, before: usize, hits: &mut Vec<Hit>) {
-        let name = basename(&self.words.words[index].text);
-        if findings(hits) == before && !looked_through(&name) {
+        // The command pass reads past a bare word only, not one written by path.
+        let word = &self.words.lexed[self.words.prefix + index].text;
+        if findings(hits) == before && !looked_through(word) {
             self.judge(index, hits);
         }
     }

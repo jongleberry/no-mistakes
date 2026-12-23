@@ -7,6 +7,11 @@ use crate::run_command_policy::options::tests::compile_yaml;
 use crate::run_command_policy::options::CompiledOptions;
 use serde::Deserialize;
 
+/// `timeout`, and the wrappers the command pass reads through.
+const WRAPPERS: [&str; 8] = [
+    "timeout", "sudo", "env", "nohup", "time", "xargs", "command", "exec",
+];
+
 const SAVED: &str = include_str!(
     "../../../../../../../test-cases/rules/github-actions-run-command-policy/wrapper-parity.yml"
 );
@@ -16,6 +21,7 @@ const SAVED: &str = include_str!(
 struct Saved {
     options: String,
     same: Vec<String>,
+    started: Vec<String>,
     differs: Vec<Difference>,
 }
 
@@ -23,6 +29,9 @@ struct Saved {
 #[serde(deny_unknown_fields)]
 struct Difference {
     script: String,
+    /// The wrappers this holds for; all of them when empty.
+    #[serde(default)]
+    wrappers: Vec<String>,
     /// What only the wrapped form reports.
     only_wrapped: Vec<String>,
     #[serde(default)]
@@ -38,7 +47,15 @@ fn hits(script: &str, compiled: &CompiledOptions) -> Vec<String> {
             HitKind::MissingRequired { command, .. } => format!("{command}: required"),
             HitKind::MissingEnv { command, name, .. } => format!("{command}: env {name}"),
             HitKind::ForbiddenArg { command, .. } => format!("{command}: forbidden"),
-            HitKind::Unanalyzable { detail, .. } => detail.clone(),
+            HitKind::Unanalyzable { detail, .. } => {
+                let name = |wrapper: &&str| format!("under `{wrapper}`");
+                WRAPPERS
+                    .iter()
+                    .map(name)
+                    .fold(detail.clone(), |text, name| {
+                        text.replace(&name, "under the wrapper")
+                    })
+            }
             other => format!("{other:?}"),
         })
         .collect();
@@ -55,20 +72,21 @@ fn about_the_wrapper(hit: &Hit) -> bool {
 }
 
 /// `options` plus one entry for each builtin, each forbidding `boom`.
-fn compiled(options: &str) -> CompiledOptions {
+fn compiled(wrapper: &str, options: &str) -> CompiledOptions {
     let entries: String = BUILTINS
         .iter()
         .map(|name| {
             format!("- {{ command: ['{name}'], forbidArgPatterns: [{{ pattern: boom }}] }}\n")
         })
         .collect();
-    compile_yaml(&format!("{options}{entries}"))
+    let required = format!("requireWrapper: {{ command: {wrapper} }}\n");
+    compile_yaml(&format!("{required}{options}{entries}"))
 }
 
-fn forms(script: &str, compiled: &CompiledOptions) -> (Vec<String>, Vec<String>) {
-    let bare = format!("bash -c '{script}'");
-    let wrapped = format!("timeout 5 {bare}");
-    (hits(&bare, compiled), hits(&wrapped, compiled))
+/// `timeout` takes a duration before its command.
+fn under(wrapper: &str, script: &str) -> String {
+    let duration = if wrapper == "timeout" { " 5" } else { "" };
+    format!("{wrapper}{duration} {script}")
 }
 
 /// `left` without what `right` also holds, counting repeats.
@@ -83,39 +101,58 @@ fn without(left: &[String], right: &[String]) -> Vec<String> {
 }
 
 #[test]
-fn a_wrapped_shell_gives_what_the_same_shell_gives_bare() {
+fn a_wrapped_command_gives_what_the_same_command_gives_bare() {
     let saved: Saved = serde_yaml::from_str(SAVED).expect("saved comparison");
-    let compiled = compiled(&saved.options);
-    let builtins = BUILTINS.iter().map(|name| format!("{name} boom"));
-    for script in builtins.chain(saved.same) {
-        let (bare, wrapped) = forms(&script, &compiled);
-        assert_eq!(wrapped, bare, "{script}");
-    }
-    for case in saved.differs {
-        let (bare, wrapped) = forms(&case.script, &compiled);
-        assert_eq!(
-            without(&wrapped, &bare),
-            case.only_wrapped,
-            "{}",
-            case.script
-        );
-        assert_eq!(without(&bare, &wrapped), case.only_bare, "{}", case.script);
+    for wrapper in WRAPPERS {
+        let compiled = compiled(wrapper, &saved.options);
+        let holds = |case: &&Difference| {
+            case.wrappers.is_empty() || case.wrappers.iter().any(|name| name == wrapper)
+        };
+        let differs: Vec<&Difference> = saved.differs.iter().filter(holds).collect();
+        let builtins = BUILTINS.iter().map(|name| format!("{name} boom"));
+        let same = builtins
+            .chain(saved.same.clone())
+            .filter(|script| differs.iter().all(|case| case.script != *script))
+            .map(|script| (format!("bash -c '{script}'"), Vec::new(), Vec::new()));
+        let started = saved.started.iter();
+        let started = started.map(|script| (script.clone(), Vec::new(), Vec::new()));
+        let differs = differs.iter().map(|case| {
+            let bare = format!("bash -c '{}'", case.script);
+            (bare, case.only_wrapped.clone(), case.only_bare.clone())
+        });
+        for (bare, only_wrapped, only_bare) in same.chain(started).chain(differs) {
+            let wrapped = under(wrapper, &bare);
+            let (found, wrapped_found) = (hits(&bare, &compiled), hits(&wrapped, &compiled));
+            assert_eq!(without(&wrapped_found, &found), only_wrapped, "{wrapped}");
+            assert_eq!(without(&found, &wrapped_found), only_bare, "{wrapped}");
+        }
     }
 }
 
+/// The wrapper is written inside text the command pass may not read, so the
+/// entries are applied there, and only there.
 #[test]
-fn a_wrapper_the_command_pass_reads_through_reports_once() {
-    for wrapper in ["sudo", "env", "nohup", "time", "xargs", "command", "exec"] {
-        let compiled = compile_yaml(&format!(
+fn a_command_under_the_wrapper_is_reported_once_wherever_it_is_written() {
+    for wrapper in WRAPPERS {
+        let options = format!(
             "requireWrapper: {{ command: {wrapper} }}\ncommands:\n- {{ command: [tar], forbidArgPatterns: [{{ pattern: boom }}] }}\n"
-        ));
+        );
+        let compiled = compile_yaml(&options);
+        let command = under(wrapper, "tar boom");
         for script in [
-            "tar boom",
-            "bash -c 'tar boom'",
-            "bash -c \"bash -c 'tar boom'\"",
+            command.clone(),
+            under(wrapper, "bash -c 'tar boom'"),
+            under(wrapper, "bash -c \"bash -c 'tar boom'\""),
+            format!("bash -c '{command}'"),
+            format!("trap '{command}' EXIT"),
+            format!("dash -c '{command}'"),
+            format!("ksh -c '{command}'"),
+            format!("bash -euo pipefail -c '{command}'"),
+            format!("cat <<EOF\n$({command})\nEOF"),
+            format!("trap \"bash -c '{command}'\" EXIT"),
+            format!("dash -c \"bash -c '{command}'\""),
         ] {
-            let found = hits(&format!("{wrapper} {script}"), &compiled);
-            assert_eq!(found, ["tar: forbidden"], "{wrapper} {script}");
+            assert_eq!(hits(&script, &compiled), ["tar: forbidden"], "{script}");
         }
     }
 }

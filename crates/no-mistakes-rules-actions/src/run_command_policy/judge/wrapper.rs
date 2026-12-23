@@ -39,6 +39,8 @@ struct Context<'a> {
     env: EnvState,
     /// The wrapper started the shell that reads this text.
     under: bool,
+    /// The command pass's routine reads this text, so it judges its commands.
+    read: bool,
 }
 
 /// One text to check: the step's own, or one it runs: a literal `bash -c`
@@ -84,6 +86,7 @@ pub(super) fn scan(
         replaced: &replaced,
         env: env.clone(),
         under: false,
+        read: true,
     };
     let mut found = Vec::new();
     scan_at(script, context, BTreeSet::new(), 0, 0, &mut found);

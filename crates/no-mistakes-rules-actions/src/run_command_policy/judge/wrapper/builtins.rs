@@ -71,6 +71,8 @@ impl Run<'_, '_> {
             script,
             Context {
                 under: self.under,
+                // The command pass reads no action; wrapped, it is read above.
+                read: self.under,
                 env,
                 ..self.script.context.clone()
             },

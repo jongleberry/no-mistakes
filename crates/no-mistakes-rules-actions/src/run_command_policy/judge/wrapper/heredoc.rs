@@ -54,6 +54,8 @@ pub(super) fn scan(script: &Script<'_>, body: Node<'_>, hits: &mut Vec<Hit>) {
             &inner,
             Context {
                 env: script.env_before(body.start_byte()),
+                // The command pass skips here-document bodies.
+                read: false,
                 ..script.context.clone()
             },
             inherited,

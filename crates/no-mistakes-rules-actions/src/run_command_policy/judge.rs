@@ -14,7 +14,7 @@ pub(in crate::run_command_policy) use env::EnvState;
 pub(super) use hit::{Hit, HitKind};
 
 pub(super) use abstain::unanalyzable;
-use command::judge_command;
+use command::{judge_command, Scan};
 use shell_c::script_operand;
 
 const MAX_NESTED_DEPTH: usize = 4;
@@ -52,46 +52,40 @@ fn scan_nested(
         hits.push(unanalyzable(1 + line_offset, String::new(), detail));
         return;
     }
-    let mut current_env = env.clone();
-    let mut mutation_lines = std::collections::BTreeSet::new();
-    for command in &parsed.commands {
+    let change = env::first_change(&parsed.commands, compiled);
+    let mut mutated = env.clone();
+    mutated.mark_mutated();
+    for (index, command) in parsed.commands.iter().enumerate() {
         let Some((name, at)) = words::command_at(&command.words) else {
             continue;
         };
-        let cmd_line = command.words[at].line + line_offset;
-        let dynamic = command.dynamic;
-        let judged = judge_command(
-            &name,
-            &command.words,
-            at,
-            dynamic,
+        let scan = Scan {
+            compiled,
+            env: if change.is_some_and(|first| index > first) {
+                &mutated
+            } else {
+                env
+            },
             line_offset,
             depth,
-            compiled,
-            &current_env,
-            hits,
-        );
-        if !judged {
-            continue;
-        }
-        if env::shell_env_may_change(&name, &command.words, at, compiled) {
-            current_env.mark_mutated();
-            mutation_lines.insert(cmd_line);
-        }
+        };
+        judge_command(&name, &command.words, at, command.dynamic, &scan, hits);
     }
+    let changed_line = change.and_then(|first| {
+        let words = &parsed.commands[first].words;
+        words::command_at(words).map(|(_, at)| words[at].line + line_offset)
+    });
     for (sub_line, _, body) in &parsed.substitutions {
         let absolute_line = line_offset + sub_line;
-        let mut substitution_env = env.clone();
-        if mutation_lines.range(..=absolute_line).next().is_some() {
-            substitution_env.mark_mutated();
-        }
+        let changed = changed_line.is_some_and(|line| line <= absolute_line);
+        let substitution_env = if changed { &mutated } else { env };
         scan_nested_body(
             body,
             absolute_line,
             "a command substitution",
             depth,
             compiled,
-            &substitution_env,
+            substitution_env,
             hits,
         );
     }

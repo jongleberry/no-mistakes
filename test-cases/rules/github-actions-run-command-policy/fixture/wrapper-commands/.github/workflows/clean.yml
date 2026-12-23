@@ -201,3 +201,6 @@ jobs:
           REGION: eu
         run: |
           timeout 5 deploy
+      - name: same-finding-on-the-line-of-a-trap-action
+        run: |
+          trap 'timeout 5 tar --verbose -xf a.tar' EXIT; timeout 5 ls

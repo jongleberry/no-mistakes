@@ -334,6 +334,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/bad.yml",
+          "line": 206,
+          "message": ".github/workflows/bad.yml:206: job `build` step 60 passes forbidden argument `--preserve-status` to `timeout` (matched `/^--preserve-status$/`). Rewrite the `timeout` invocation without that argument pattern.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "trap 'timeout --preserve-status 5 tar -xf a.tar' EXIT; timeout --preserve-status 5 ls",
+          "target": "timeout"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 206,
+          "message": ".github/workflows/bad.yml:206: job `build` step 60 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "trap 'timeout --preserve-status 5 tar -xf a.tar' EXIT; timeout --preserve-status 5 ls",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
           "line": 21,
           "message": ".github/workflows/bad.yml:21: job `build` step 5 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
           "rule": "github-actions-run-command-policy",
@@ -822,6 +838,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/ci.yml:18: job `build` step 6 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "run: sudo bash -c \"bash -c 'tar -xf f.tar'\"",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 20,
+          "message": ".github/workflows/ci.yml:20: job `build` step 7 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: trap 'sudo tar -xf g.tar' EXIT",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 23,
+          "message": ".github/workflows/ci.yml:23: job `build` step 8 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "sudo dash -c 'sudo tar -xf h.tar'",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 24,
+          "message": ".github/workflows/ci.yml:24: job `build` step 8 runs `dash` outside `sudo`. Run it under `sudo`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "dash -c 'sudo tar -xf i.tar'",
+          "target": "dash"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 24,
+          "message": ".github/workflows/ci.yml:24: job `build` step 8 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "dash -c 'sudo tar -xf i.tar'",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 26,
+          "message": ".github/workflows/ci.yml:26: job `build` step 9 runs `bash` outside `sudo`. Run it under `sudo`, or list it in `requireWrapper.except`.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: bash -euo pipefail -c 'sudo tar -xf j.tar'",
+          "target": "bash"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 26,
+          "message": ".github/workflows/ci.yml:26: job `build` step 9 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: bash -euo pipefail -c 'sudo tar -xf j.tar'",
           "target": "tar"
         },
         {

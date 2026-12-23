@@ -164,10 +164,8 @@ function collectDefaultExport(statement, definitions, defaultExports, components
   }
   const declaration = unwrapExpression(statement.declaration);
   const name = wrappedComponentName(declaration, opts);
-  if (name) {
-    defaultExports.add(name);
-    return;
-  }
+  // A name that is no component of this file adds nothing.
+  if (name) defaultExports.add(name);
   if (declaration.type === "FunctionDeclaration") {
     const name = declaration.id?.name || "default";
     if (declaration.id || opts.checkAnonymousDefault) {

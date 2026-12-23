@@ -14,15 +14,13 @@ function collectTopLevelDefinition(statement, definitions, opts, aliases, export
     if (declaration.id.type !== "Identifier") {
       continue;
     }
-    // In `memo(Inner, areEqual)` the component is the name, not the comparison function.
-    const target = wrappedComponentName(declaration.init, opts);
-    if (target) {
-      if (declaration.parent?.kind === "const")
-        aliases.push({ name: declaration.id.name, target, exported });
-      continue;
-    }
     const fn = functionFromExpression(declaration.init, opts);
     if (fn) definitions.set(declaration.id.name, { name: declaration.id.name, fn });
+    // `memo(Inner, areEqual)` also has an inline function; a component named `Inner` in this
+    // file replaces it. In `withOptions(settings, () => <a />)` the name is no component.
+    const target = wrappedComponentName(declaration.init, opts);
+    if (target && declaration.parent?.kind === "const")
+      aliases.push({ name: declaration.id.name, target, exported });
   }
 }
 

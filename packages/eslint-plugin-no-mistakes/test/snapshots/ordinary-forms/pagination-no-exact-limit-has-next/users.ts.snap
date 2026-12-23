@@ -44,6 +44,17 @@
         "messageId": "exactLimit",
         "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
         "severity": 2
+      },
+      {
+        "column": 12,
+        "endColumn": 42,
+        "endLine": 80,
+        "file": "users.ts",
+        "line": 80,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
       }
     ],
     "expected": {
@@ -51,13 +62,15 @@
         "5 report",
         "10 report",
         "16 report",
-        "21 report"
+        "21 report",
+        "80 report"
       ],
       "oxlint": [
         "5 report",
         "10 report",
         "16 report",
-        "21 report"
+        "21 report",
+        "80 report"
       ]
     },
     "file": "users.ts",
@@ -66,13 +79,15 @@
         "5 report",
         "10 report",
         "16 report",
-        "21 report"
+        "21 report",
+        "80 report"
       ],
       "oxlint": [
         "5 report",
         "10 report",
         "16 report",
-        "21 report"
+        "21 report",
+        "80 report"
       ]
     }
   }

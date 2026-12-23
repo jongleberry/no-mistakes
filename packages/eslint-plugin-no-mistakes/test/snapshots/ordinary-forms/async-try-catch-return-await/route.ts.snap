@@ -88,6 +88,17 @@
         "messageId": "awaitReturn",
         "ruleId": "no-mistakes/async-try-catch-return-await",
         "severity": 2
+      },
+      {
+        "column": 5,
+        "endColumn": 74,
+        "endLine": 68,
+        "file": "route.ts",
+        "line": 68,
+        "message": "Use return await inside this try block so rejections are handled by the configured catch handler.",
+        "messageId": "awaitReturn",
+        "ruleId": "no-mistakes/async-try-catch-return-await",
+        "severity": 2
       }
     ],
     "expected": {
@@ -99,7 +110,8 @@
         "49 report",
         "50 report",
         "51 report",
-        "59 report"
+        "59 report",
+        "68 report"
       ],
       "oxlint": [
         "45 report",
@@ -109,7 +121,8 @@
         "49 report",
         "50 report",
         "51 report",
-        "59 report"
+        "59 report",
+        "68 report"
       ]
     },
     "file": "route.ts",
@@ -122,7 +135,8 @@
         "49 report",
         "50 report",
         "51 report",
-        "59 report"
+        "59 report",
+        "68 report"
       ],
       "oxlint": [
         "45 report",
@@ -132,7 +146,8 @@
         "49 report",
         "50 report",
         "51 report",
-        "59 report"
+        "59 report",
+        "68 report"
       ]
     }
   }

@@ -83,7 +83,7 @@ return enqueueEmail(user.id);
 Directive-looking string literals do not.
 
 These calls return a value and never a promise, so returning them from a `try` is not
-reported: `JSON.parse` and `JSON.stringify`, `Boolean`, `Number` and `String`, the static
+reported: `JSON.parse` without a reviver, `JSON.stringify`, `Boolean`, `Number` and `String`, the static
 `Response.json`, `Response.redirect` and `Response.error`, and the static `NextResponse`
 methods imported from `next/server`. A local binding named `Response` or `JSON` is not the
 built-in one. Any other returned call is reported, because it may return a promise.

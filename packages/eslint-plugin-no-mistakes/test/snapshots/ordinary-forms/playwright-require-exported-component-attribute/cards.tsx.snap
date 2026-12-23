@@ -44,6 +44,17 @@
         "messageId": "missing",
         "ruleId": "no-mistakes/playwright-require-exported-component-attribute",
         "severity": 2
+      },
+      {
+        "column": 55,
+        "endColumn": 84,
+        "endLine": 51,
+        "file": "cards.tsx",
+        "line": 51,
+        "message": "Exported component 'Configured' must return JSX containing one of: data-pw.",
+        "messageId": "missing",
+        "ruleId": "no-mistakes/playwright-require-exported-component-attribute",
+        "severity": 2
       }
     ],
     "expected": {
@@ -51,13 +62,15 @@
         "7 report",
         "11 report",
         "15 report",
-        "31 report"
+        "31 report",
+        "51 report"
       ],
       "oxlint": [
         "7 report",
         "11 report",
         "15 report",
-        "31 report"
+        "31 report",
+        "51 report"
       ]
     },
     "file": "cards.tsx",
@@ -66,13 +79,15 @@
         "7 report",
         "11 report",
         "15 report",
-        "31 report"
+        "31 report",
+        "51 report"
       ],
       "oxlint": [
         "7 report",
         "11 report",
         "15 report",
-        "31 report"
+        "31 report",
+        "51 report"
       ]
     }
   }

@@ -57,3 +57,25 @@ export async function replaced(limit: number) {
 export function argument({ rows }: { rows: string[] }, limit: number) {
   return { hasNext: rows.length === limit };
 }
+
+export async function overwritten(limit: number, cached: string[]) {
+  const result = await listUsers({ limit });
+  result.rows = cached;
+  const { rows } = result;
+  return { hasNext: rows.length === limit };
+}
+
+export async function filtered(limit: number) {
+  const result = await listUsers({ limit });
+  result.rows = result.rows.filter((row) => row.active);
+  const { rows } = result;
+  return { hasNext: rows.length === limit };
+}
+
+export async function otherWrite(limit: number) {
+  const result = await listUsers({ limit });
+  result.warnings = [];
+  const { rows } = result;
+  result.rows = [];
+  return { hasNext: rows.length === limit }; // report
+}

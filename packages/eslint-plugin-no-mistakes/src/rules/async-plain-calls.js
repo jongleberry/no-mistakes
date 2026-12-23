@@ -19,6 +19,8 @@ function returnsPlainValue(call, context) {
   const isGlobal = !resolveVariable(object, context)?.defs.length;
   if (object === callee) return isGlobal && PLAIN_FUNCTIONS.has(callee.name);
   const method = memberPropertyName(callee);
+  // `JSON.parse` returns what its reviver returns.
+  if (method === "parse" && call.arguments.length !== 1) return false;
   if (isGlobal)
     return Object.hasOwn(PLAIN_METHODS, object.name) && PLAIN_METHODS[object.name].has(method);
   const fact = importFact(object, context);

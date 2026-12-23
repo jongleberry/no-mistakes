@@ -1,7 +1,7 @@
 import { forwardRef, memo } from "react";
 import { Imported } from "./imported";
 import { observer } from "mobx-react-lite";
-import { withTheme } from "./theme";
+import { withOptions, withTheme } from "./theme";
 
 function OrderCard() {
   return <article>Order</article>; // report
@@ -46,3 +46,7 @@ export function Page() {
     </main>
   );
 }
+
+const settings = { theme: "dark" };
+export const Configured = withOptions(settings, () => <article>Configured</article>); // report
+export const ConfiguredTagged = withOptions(settings, () => <article data-pw="configured" />);

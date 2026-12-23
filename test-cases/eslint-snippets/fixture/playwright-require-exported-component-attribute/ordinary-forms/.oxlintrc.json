@@ -1,4 +1,9 @@
 {
   "jsPlugins": [{ "name": "no-mistakes", "specifier": "../../../../../packages/eslint-plugin-no-mistakes/src/index.js" }],
-  "rules": { "no-mistakes/playwright-require-exported-component-attribute": "error" }
+  "rules": {
+    "no-mistakes/playwright-require-exported-component-attribute": [
+      "error",
+      { "wrappers": ["memo", "forwardRef", "observer", "withOptions"] }
+    ]
+  }
 }

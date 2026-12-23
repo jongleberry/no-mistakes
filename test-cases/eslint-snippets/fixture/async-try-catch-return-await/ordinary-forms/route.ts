@@ -61,3 +61,12 @@ export async function shadowed(Response: { json(value: unknown): Promise<unknown
     return handleRateLimit(error);
   }
 }
+
+export async function revived(text: string) {
+  try {
+    if (!text) return JSON.parse("[]");
+    return JSON.parse(text, (key, value) => (key ? value : loadUsers())); // report
+  } catch (error) {
+    return handleRateLimit(error);
+  }
+}

@@ -155,3 +155,8 @@ export function templateArm(sort: string) {
   const column = SORTABLE.includes(sort) ? `${sort}` : 'name';
   return query(`SELECT id FROM users ORDER BY ${column}`);
 }
+
+export function exitWithoutSemicolon(sort: string) {
+  if (!SORTABLE.includes(sort)) throw new Error('unknown sort')
+  return query(`SELECT id FROM users ORDER BY ${sort}`)
+}

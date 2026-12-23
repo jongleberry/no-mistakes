@@ -113,6 +113,10 @@ opt-level = 2
 [profile.dev.package.cpd-core]
 opt-level = 2
 
+# The PostgreSQL CLI tests tokenize and walk SQL through this crate on every run.
+[profile.dev.package.sqlparser]
+opt-level = 2
+
 [profile.test]
 debug = 0
 

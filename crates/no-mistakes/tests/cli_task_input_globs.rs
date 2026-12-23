@@ -55,7 +55,23 @@ const UNREADABLE_FILES: &[&str] = &[
 
 const ROOT_FILES: &[&str] = &["src/a.ts", "libs/lib/src/a.ts", "libs/other/src/a.ts"];
 
+/// Libraries `apps/web` imports, one it has a file of but no import, and one it never names.
+const IMPORTED_FILES: &[&str] = &[
+    "apps/web/src/main.ts",
+    "libs/ui/src/index.ts",
+    "libs/core/src/index.ts",
+    "libs/types/src/index.ts",
+    "libs/lazy/src/index.ts",
+    "libs/spec-only/src/index.ts",
+    "libs/core/src/unused.ts",
+    "libs/unrelated/src/index.ts",
+];
+
 fn selections(fixture: &str, files: &[&str]) -> String {
+    selections_with(fixture, None, files)
+}
+
+fn selections_with(fixture: &str, config: Option<&str>, files: &[&str]) -> String {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan")
         .join(fixture);
@@ -63,11 +79,16 @@ fn selections(fixture: &str, files: &[&str]) -> String {
     let mut warnings = std::collections::BTreeSet::new();
     for file in files {
         assert!(root.join(file).is_file(), "missing fixture file {file}");
-        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        let mut command = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
+        command
             .args(["impacted-checks", "--format", "json", "--lock-timeout", "0"])
             .arg("--root")
             .arg(&root)
-            .args(["--changed-file", file])
+            .args(["--changed-file", file]);
+        if let Some(config) = config {
+            command.arg("--config").arg(root.join(config));
+        }
+        let output = command
             .output()
             .expect("no-mistakes binary should run");
         assert!(
@@ -119,6 +140,35 @@ fn nx_patterns_widen_over_an_unreadable_project() {
 #[test]
 fn nx_tag_patterns_widen_over_a_bad_tags_list() {
     insta::assert_snapshot!(selections("nx-dependency-inputs-bad-tags", UNREADABLE_FILES));
+}
+
+#[test]
+fn nx_entrypoints_select_what_task_inputs_leave_to_imports() {
+    insta::assert_snapshot!(selections("nx-import-dependencies", IMPORTED_FILES));
+}
+
+#[test]
+fn nx_import_warning_needs_analysis_a_walk_and_a_partial_selection() {
+    let file = &["libs/core/src/index.ts"];
+    let mut table = String::new();
+    for (fixture, config) in [
+        ("nx-import-dependencies", "configs/source-analysis-off.yml"),
+        ("nx-import-dependencies", "configs/named-only.yml"),
+        ("nx-import-dependencies", "configs/no-such-project.yml"),
+        ("nx-import-dependencies", "configs/whole-workspace.yml"),
+        ("nx-import-dependencies-no-plugin", ".no-mistakes.yml"),
+        ("nx-import-dependencies-no-plugin", "configs/plugins-config.yml"),
+    ] {
+        // The no-plugin fixture has no library of its own to change.
+        let file: &[&str] = if fixture == "nx-import-dependencies" {
+            file
+        } else {
+            &["apps/web/project.json"]
+        };
+        writeln!(table, "== {config}").unwrap();
+        table.push_str(&selections_with(fixture, Some(config), file));
+    }
+    insta::assert_snapshot!(table);
 }
 
 #[test]

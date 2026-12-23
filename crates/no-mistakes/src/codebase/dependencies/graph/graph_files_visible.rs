@@ -125,3 +125,15 @@ impl crate::codebase::ts_resolver::VisiblePathLookup for GraphFiles {
         GraphFiles::visible_path(self, path).map(Path::to_path_buf)
     }
 }
+
+/// The paths in byte-ordered `paths` whose text begins with `prefix`. That is
+/// everything at or below a directory, and siblings such as `prefix-other`.
+fn paths_with_prefix<'a>(paths: &'a [PathBuf], prefix: &Path) -> &'a [PathBuf] {
+    let prefix = prefix.as_os_str();
+    let paths = &paths[paths.partition_point(|path| path.as_os_str() < prefix)..];
+    let prefix = prefix.as_encoded_bytes();
+    let end = paths.partition_point(|path| {
+        path.as_os_str().as_encoded_bytes().starts_with(prefix)
+    });
+    &paths[..end]
+}

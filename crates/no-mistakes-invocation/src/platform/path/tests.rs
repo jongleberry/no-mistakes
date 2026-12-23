@@ -115,6 +115,26 @@ fn windows_drive_prefixed_components_use_lexical_append() {
     assert_eq!(trailing, PathBuf::from(format!("foo{separator}D:")));
 }
 
+#[test]
+fn normalize_os_path_spells_equal_paths_the_same() {
+    for (spelled, normal) in [
+        ("/repo/src/index.ts", "/repo/src/index.ts"),
+        ("src/.hidden/..name", "src/.hidden/..name"),
+        ("/repo//src/", "/repo/src"),
+        ("/repo/src/.", "/repo/src"),
+        ("src/", "src"),
+        ("./src", "src"),
+        ("/", "/"),
+        (".", ""),
+        ("", ""),
+    ] {
+        let actual = normalize_os_path(Path::new(spelled));
+        // `Path` equality ignores repeated and trailing slashes.
+        let actual = os_path_to_slash_string(&actual);
+        assert_eq!(actual, normal, "{spelled:?}");
+    }
+}
+
 #[cfg(windows)]
 #[test]
 fn normalize_os_path_keeps_interior_windows_drive_prefixes_contained() {

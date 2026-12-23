@@ -101,7 +101,7 @@ fn parallel_catalog_preserves_symlink_extends_and_visible_universe() {
     let expected_visible = paths
         .iter()
         .map(|path| normalize_path(path))
-        .collect::<BTreeSet<_>>();
+        .collect::<crate::fx::PathSet>();
     let expected_real = paths
         .iter()
         .filter_map(|path| real_path(path))
@@ -121,7 +121,7 @@ fn parallel_catalog_preserves_symlink_extends_and_visible_universe() {
         snapshots.push(pool.install(|| {
             let builder = CatalogBuilder::new(&root, &candidate_roots, &visible_paths, None, None);
             assert_eq!(builder.visible, expected_visible);
-            assert_eq!(builder.visible_real, expected_real);
+            assert_eq!(*builder.visible_real(), expected_real);
             let catalog = builder.build();
             (
                 paths

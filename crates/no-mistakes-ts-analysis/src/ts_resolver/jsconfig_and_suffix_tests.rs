@@ -163,3 +163,20 @@ fn query_suffix_and_static_asset_candidates_resolve_cleanly() {
         .iter()
         .any(|p| p.to_string_lossy().contains("?url")));
 }
+
+#[test]
+fn tsconfig_search_normalizes_only_config_files() {
+    use super::catalog_membership_work::WORK;
+
+    let visible = [
+        "/r/a.ts",
+        "/r/package.json",
+        "/r/src/b.ts",
+        "/r/tsconfig.json",
+    ]
+    .map(PathBuf::from);
+    WORK.with(|work| work.set((0, 0)));
+    let found = find_tsconfig_from_visible(Path::new("/r/src/b.ts"), &visible);
+    assert_eq!(found, Some(PathBuf::from("/r/tsconfig.json")));
+    assert_eq!(WORK.with(|work| work.get().0), 1);
+}

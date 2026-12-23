@@ -113,7 +113,6 @@ fn collect_timed_resource_edges(
         return ((Vec::new(), fx_map(), diagnostics), fx_set());
     }
     let candidates = safe_resource_candidates(root, resource_candidates);
-    let candidate_set: HashSet<PathBuf> = candidates.iter().cloned().collect();
 
     // Expand each unique static resource once.  This is intentionally derived
     // from the prepared candidate list rather than walking the filesystem from
@@ -127,7 +126,7 @@ fn collect_timed_resource_edges(
     let expansion_cache: HashMap<ResourceResolutionKey, Vec<PathBuf>> = unique_keys
         .into_par_iter()
         .map(|key| {
-            let targets = expand_resource_key(&key, &candidates, &candidate_set);
+            let targets = expand_resource_key(&key, &candidates);
             (key, targets)
         })
         .collect();

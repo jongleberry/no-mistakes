@@ -2,7 +2,8 @@ use super::{
     expr::{carries_fixture, check_unknown_args, nav_locator_chain, nav_user_action},
     BlockOutcome, NavCount, NavFrame, NavObject, NavPass, NavValue, ReturnValue,
 };
-use crate::test_flow::evaluate::handles::{page_event, untracked, Handle, PageEvent, UNTRACKED};
+use crate::test_flow::evaluate::handles::{page_event, untracked, PageEvent, UNTRACKED};
+use crate::test_flow::evaluate::helpers::HelperValue;
 use crate::test_flow::Value;
 use std::rc::Rc;
 
@@ -50,15 +51,7 @@ impl<'a> NavPass<'a, '_, '_> {
         awaited: bool,
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
-        let handle = match &receiver {
-            NavValue::Page(_) => Some(Handle::Page),
-            NavValue::Context => Some(Handle::Context),
-            NavValue::Locator(_) => Some(Handle::Locator),
-            NavValue::FrameLocator(_) => Some(Handle::FrameLocator),
-            NavValue::Other => Some(Handle::Unknown),
-            _ => None,
-        };
-        if frame.helper.is_some() && handle.is_some_and(|handle| untracked(handle, method)) {
+        if frame.helper.is_some() && untracked(receiver.handle(), method) {
             return Err(UNTRACKED);
         }
         if awaited && nav_user_action(&receiver, method) {

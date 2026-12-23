@@ -1,5 +1,6 @@
 mod values;
-use super::handles::{page_event, untracked, Handle, PageEvent, UNTRACKED};
+use super::handles::{page_event, untracked, PageEvent, UNTRACKED};
+use super::helpers::HelperValue;
 use super::trial::trial_action;
 use super::{Effects, Frame, Modules, Runtime};
 use crate::test_flow::Value;
@@ -50,15 +51,7 @@ impl<'a> Frame<'a> {
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
         let (args, awaited) = invocation;
-        let handle = match &receiver {
-            Runtime::Page(_) => Some(Handle::Page),
-            Runtime::Context => Some(Handle::Context),
-            Runtime::Locator(_) => Some(Handle::Locator),
-            Runtime::FrameLocator(_) => Some(Handle::FrameLocator),
-            Runtime::Other => Some(Handle::Unknown),
-            _ => None,
-        };
-        if self.helper.is_some() && handle.is_some_and(|handle| untracked(handle, method)) {
+        if self.helper.is_some() && untracked(receiver.handle(), method) {
             return Err(UNTRACKED);
         }
         if awaited && user_action(&receiver, method) {

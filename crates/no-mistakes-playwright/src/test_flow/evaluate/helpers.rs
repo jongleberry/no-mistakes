@@ -48,6 +48,8 @@ pub(super) trait HelperValue: Clone {
     fn record(record: Rc<Record<Self>>) -> Self;
     fn as_record(&self) -> Option<&Record<Self>>;
     fn carries(&self) -> bool;
+    /// What a method called on this value is called on.
+    fn handle(&self) -> Option<super::handles::Handle>;
 }
 
 /// The arguments of one call, as written and as evaluated.
@@ -91,6 +93,17 @@ macro_rules! impl_helper_value {
             }
             fn carries(&self) -> bool {
                 $carries(self)
+            }
+            fn handle(&self) -> Option<$crate::test_flow::evaluate::handles::Handle> {
+                use $crate::test_flow::evaluate::handles::Handle;
+                match self {
+                    Self::Page(_) => Some(Handle::Page),
+                    Self::Context => Some(Handle::Context),
+                    Self::Locator(_) => Some(Handle::Locator),
+                    Self::FrameLocator(_) => Some(Handle::FrameLocator),
+                    Self::Other => Some(Handle::Unknown),
+                    _ => None,
+                }
             }
         }
     };

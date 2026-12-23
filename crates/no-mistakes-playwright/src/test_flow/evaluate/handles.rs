@@ -130,9 +130,9 @@ const ROUTES: &[(Handle, &[&str], Route)] = &[
 pub(super) const UNTRACKED: &str =
     "the helper takes a page, frame, or locator the check does not track";
 
-pub(super) fn untracked(handle: Handle, method: &str) -> bool {
+pub(super) fn untracked(handle: Option<Handle>, method: &str) -> bool {
     ROUTES.iter().any(|(receiver, methods, route)| {
-        *receiver == handle && *route == Route::Untracked && methods.contains(&method)
+        Some(*receiver) == handle && *route == Route::Untracked && methods.contains(&method)
     })
 }
 

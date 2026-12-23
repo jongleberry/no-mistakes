@@ -107,7 +107,7 @@ pub(super) fn extract_from_parsed_and_sources(
             );
             collect_one(
                 sql,
-                location_tokens,
+                (location_tokens, sources.parsed_tokens(index, tokens.all())),
                 statement,
                 positions,
                 table_cursor.as_mut(),
@@ -179,7 +179,7 @@ pub(super) fn extract_from_parsed_and_sources(
         query_shapes: query_shapes::collect(statements, &sources, tokens.all(), positions),
         parse_failed,
         parse_failures: sources.parse_failures.to_vec(),
-        insert_keyword_count: fallback::insert_keyword_count(&masked),
+        insert_keyword_count: fallback::replayable_inserts(&masked, statements, tokens.all()),
         has_top_level_not_exists: not_exists::has_top_level_conjunctive_not_exists(&masked),
         ..Default::default()
     };

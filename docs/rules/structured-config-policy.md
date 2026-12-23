@@ -28,6 +28,12 @@ non-empty string. A `when` condition can also name an explicit literal key path
 so keys containing `.` or wildcard characters such as `./*` are matched
 literally, and can require that the value is an object.
 
+Keys that contain a dot, such as the subpaths in `package.json` `exports`, can
+be asserted as literal key lists. A dotted string keeps meaning a path, because
+a file with a literal `"a.b"` key does not satisfy a rule that asks for `b`
+inside `a`. Only a name that cannot be a useful path, such as `./a`, is also
+looked up as one key.
+
 `ancestor-override-subset` follows local `extends` chains (a string or an array
 of strings) relative to the declaring file, including dot-prefixed same-directory
 configs such as `.oxlintrc.base.json`. Package specifiers are skipped; blank,

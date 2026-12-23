@@ -52,6 +52,14 @@ INSERT INTO foo (id) VALUES ('00000000-0000-0000-0000-000000000001')
   ON CONFLICT (id) DO NOTHING;
 ```
 
+SQL assembled from another module's constants, catalogs, types or builders is
+read like locally declared text when those values cannot change, so splitting a
+query across files does not hide it from the policy.
+
+The same holds for SQL that picks one value from a closed set, by index, `find`,
+ternary or `filter`: every value it can take is checked, and fields read from one
+row stay paired.
+
 ## Plan evidence for expensive shapes
 
 A change to a query can invalidate the plan a reviewer approved. Standalone

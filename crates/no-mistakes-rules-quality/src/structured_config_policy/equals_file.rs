@@ -1,3 +1,4 @@
+use super::keys::Selector;
 use super::paths::contained_in_root;
 use super::value_assertions::selector::{any_groups, values_at_selector};
 use super::{MatchMode, ValueAssertion, RULE_ID};
@@ -16,13 +17,15 @@ pub(super) fn check_equals_file(
     assertion: &ValueAssertion,
     uncertainty: &mut Vec<RuleFinding>,
 ) -> Vec<RuleFinding> {
-    if assertion.key.is_empty() {
+    let (Some(selector), Some(from)) = (assertion.selector(), assertion.comparison_selector())
+    else {
         return vec![finding(
             rel,
             assertion,
             format!("{rel}: equals-file assertion is missing `key`"),
         )];
-    }
+    };
+    let (label, from_label) = (selector.label(), from.label());
     if assertion.file.is_empty() {
         return vec![finding(
             rel,
@@ -30,11 +33,6 @@ pub(super) fn check_equals_file(
             format!("{rel}: equals-file assertion is missing `file`"),
         )];
     }
-    let from_key = if assertion.from_key.is_empty() {
-        assertion.key.as_str()
-    } else {
-        assertion.from_key.as_str()
-    };
     let other_path = normalize_path(&no_mistakes_rule_kernel::paths::resolve(
         root,
         Path::new(&assertion.file),
@@ -67,7 +65,7 @@ pub(super) fn check_equals_file(
             let Some(partial) = error.partial.as_deref() else {
                 return Vec::new();
             };
-            if !super::partial::selector_known(partial, from_key) {
+            if !super::partial::selector_known(partial, from) {
                 return Vec::new();
             }
             partial.value()
@@ -80,7 +78,7 @@ pub(super) fn check_equals_file(
             )];
         }
     };
-    if values_match(value, other, assertion, from_key) {
+    if values_match(value, other, assertion.match_mode, selector, from) {
         return Vec::new();
     }
     vec![finding(
@@ -88,24 +86,30 @@ pub(super) fn check_equals_file(
         assertion,
         assertion.message.clone().unwrap_or_else(|| {
             format!(
-                "{rel}: config value `{}` must equal `{}` from `{}`",
-                assertion.key, from_key, assertion.file
+                "{rel}: config value `{label}` must equal `{from_label}` from `{}`",
+                assertion.file
             )
         }),
     )]
 }
 
-fn values_match(left: &Value, right: &Value, assertion: &ValueAssertion, from_key: &str) -> bool {
-    let expected = values_at_selector(right, from_key);
+fn values_match(
+    left: &Value,
+    right: &Value,
+    match_mode: MatchMode,
+    selector: Selector<'_>,
+    from: Selector<'_>,
+) -> bool {
+    let expected = values_at_selector(right, from);
     if expected.has_missing {
         return false;
     }
-    if assertion.match_mode == MatchMode::Any {
-        return !any_groups(left, &assertion.key)
+    if match_mode == MatchMode::Any {
+        return !any_groups(left, selector)
             .into_iter()
             .any(|group| !group.iter().any(|value| expected.values.contains(value)));
     }
-    let actual = values_at_selector(left, &assertion.key);
+    let actual = values_at_selector(left, selector);
     !actual.has_missing && actual.values == expected.values
 }
 
@@ -118,6 +122,11 @@ fn finding(file: &str, assertion: &ValueAssertion, message: String) -> RuleFindi
         line: 1,
         message,
         import: None,
-        target: Some(assertion.key.clone()),
+        target: Some(
+            assertion
+                .selector()
+                .map(Selector::label)
+                .unwrap_or_default(),
+        ),
     }
 }

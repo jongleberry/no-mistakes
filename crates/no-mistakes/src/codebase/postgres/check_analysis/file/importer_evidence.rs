@@ -27,6 +27,8 @@ pub(crate) struct Hazard {
     /// Whether it also may write a list that holds only strings.
     pub(crate) strings_too: bool,
     pub(crate) observed: bool,
+    /// The name an `export { .. } from` re-exports it as.
+    pub(crate) forwards_as: Option<String>,
 }
 
 /// What the joins after the fact pass need from one module.
@@ -96,6 +98,7 @@ fn static_edges(program: &Program<'_>, hazards: &mut Vec<Hazard>) {
                         name,
                         strings_too,
                         observed,
+                        forwards_as: None,
                     });
                 }
             }
@@ -107,6 +110,7 @@ fn static_edges(program: &Program<'_>, hazards: &mut Vec<Hazard>) {
                             name: Some(module_export_name(&specifier.local).into_owned()),
                             strings_too: true,
                             observed: false,
+                            forwards_as: Some(module_export_name(&specifier.exported).into_owned()),
                         });
                     }
                 }
@@ -117,6 +121,7 @@ fn static_edges(program: &Program<'_>, hazards: &mut Vec<Hazard>) {
                     name: None,
                     strings_too: true,
                     observed: false,
+                    forwards_as: None,
                 });
             }
             _ => {}
@@ -151,6 +156,7 @@ impl Loads {
             name: None,
             strings_too: true,
             observed: false,
+            forwards_as: None,
         });
     }
 }

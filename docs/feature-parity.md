@@ -683,6 +683,8 @@ these edges. Do not reuse queue virtual nodes or `--relationship queue`.
 
 Rust v1 is a language frontend for configured `tests.rust.packages`: `use
 crate/super/self` and `pub` declarations emit `rust-use` / `rust-mod` edges.
+Names lead through re-exports, globs and included fragments to the declaring
+file, see [Rust names](graph-edges.md#rust-names).
 `#[path]` mods emit `rust-mod`. Static Cargo `path =` deps and `tests/`
 integration files emit `rust-package` from the crate root (not an n² clique).
 The existing `rust-*` filesystem rules, `--test cargo` globs, and `ci` Cargo

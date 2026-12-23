@@ -34,12 +34,24 @@ fn row(value: &Val, opaque_fields: &mut FxHashMap<String, String>) -> Option<Row
                     Val::DeferredStr(parts) => {
                         row.deferred.insert(key.clone(), parts.clone());
                     }
+                    Val::Bool(flag) => {
+                        row.flags.insert(key.clone(), *flag);
+                    }
+                    Val::Num(number) => {
+                        let truthy = *number != 0.0 && !number.is_nan();
+                        row.flags.insert(key.clone(), truthy);
+                    }
+                    Val::Null => {
+                        row.flags.insert(key.clone(), false);
+                    }
+                    Val::Obj(_) | Val::Arr(_) => {
+                        row.flags.insert(key.clone(), true);
+                    }
                     Val::Opaque(reason) => {
                         opaque_fields
                             .entry(key.clone())
                             .or_insert_with(|| reason.clone());
                     }
-                    _ => {}
                 }
             }
             Some(row)

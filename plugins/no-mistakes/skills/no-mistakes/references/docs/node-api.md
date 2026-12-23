@@ -739,6 +739,7 @@ and `importers` stay TypeScript.
 | `dead-exports`                             | `deadExports(options)`                                                                                                                                                                                                                                                     |
 | `call-sites`                               | `callSites(options)`                                                                                                                                                                                                                                                       |
 | `resolve-check`                            | `resolveCheck(options)`                                                                                                                                                                                                                                                    |
+| `string-literals`                          | `stringLiterals(options)`                                                                                                                                                                                                                                                  |
 | `fetches`                                  | `fetches(options)`                                                                                                                                                                                                                                                         |
 | `postgres lock-inventory` | `postgresLockInventory(options)` |
 | `dynamodb analyze` | `analyzeDynamodb(options)` extracts static Rust and TypeScript AWS SDK DynamoDB facts into `DynamodbAnalyzeReport`. |
@@ -910,6 +911,7 @@ TypeScript `@deprecated` annotation.
 | `registryExtension` | `registryExtension(options)` |
 | `related` | `related(options)`; deprecated, use `dependents(options)` |
 | `resolveCheck` | `resolveCheck(options)` |
+| `stringLiterals` | `stringLiterals(options)` returns a `StringLiteralsResult`: `StringLiteral[]` rows of `file`, `line` and `value` for `StringLiteralsOptions.files`, filtered by `pattern` or `prefixes`. See [string-literals](cli/string-literals.md). |
 | `resolveConfig` | `resolveConfig(options)` returns a resolved report with optional `playwright.httpClientHelpers` (`HttpClientHelper[]`); `resolveConfig({ view: "declared" })` returns `DeclaredConfig` through the same async `resolveConfigJson` binding. |
 | `lockStatus` | `lockStatus()` |
 | `listSkills` | `listSkills()` |

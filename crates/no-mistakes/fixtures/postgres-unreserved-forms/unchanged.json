@@ -1,0 +1,15 @@
+[
+  {"sql": "SELECT , a FROM t;", "source": false, "strict": false},
+  {"sql": "SELECT a, , b FROM t;", "source": false, "strict": false},
+  {"sql": "SELECT a, FROM t;", "source": false, "strict": false},
+  {"sql": "SELECT EXISTS(SELECT , id FROM t);", "source": false, "strict": false},
+  {"sql": "SELECT 1 FROM t PARTITION (p0);", "source": false, "strict": false},
+  {"sql": "SELECT 1 FROM t partition BY id;", "source": false, "strict": false},
+  {"sql": "SELECT 1 FROM t PARTITION OF u;", "source": false, "strict": false},
+  {"sql": "SELECT sum(id) OVER (PARTITION BY a ORDER BY b) FROM t;", "source": true, "strict": true},
+  {"sql": "SELECT sum(id) OVER w FROM t WINDOW w AS (PARTITION BY a);", "source": true, "strict": true},
+  {"sql": "CREATE TABLE t (id int, at date) PARTITION BY RANGE (at);", "source": true, "strict": true},
+  {"sql": "CREATE TABLE t_2026 PARTITION OF t FOR VALUES FROM ('2026-01-01') TO ('2027-01-01');", "source": true, "strict": true},
+  {"sql": "ALTER TABLE t ATTACH PARTITION t_2026 DEFAULT;", "source": false, "strict": true},
+  {"sql": "ALTER TABLE t DETACH PARTITION t_2026;", "source": false, "strict": true}
+]

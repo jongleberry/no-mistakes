@@ -49,6 +49,7 @@ fn national_now_qualified_coalesce_quoted_placeholder_and_scoped_overriding() {
         &first,
         1,
         false,
+        &[],
         None
     )
     .assignments
@@ -58,6 +59,7 @@ fn national_now_qualified_coalesce_quoted_placeholder_and_scoped_overriding() {
         &second,
         2,
         false,
+        &[],
         None
     )
     .assignments
@@ -78,7 +80,7 @@ fn prepared_insert_ranges_preserve_quoted_decoys_and_scoped_overriding() {
     };
     let sources = super::lines::InsertSources::new(sql);
     let facts = (1..=3)
-        .map(|n| super::insert::from_insert_prepared(&sources, insert, n, true, None))
+        .map(|n| super::insert::from_insert_prepared(&sources, insert, n, true, &[], None))
         .collect::<Vec<_>>();
     assert_eq!(
         facts.iter().map(|fact| fact.line).collect::<Vec<_>>(),

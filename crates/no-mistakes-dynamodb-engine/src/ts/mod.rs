@@ -31,6 +31,7 @@ mod send;
 mod try_flow;
 mod visit;
 mod visit_calls;
+mod wrapper_calls;
 use crate::facts::{DynamoFileFacts, DynamoLanguage, DynamoOpKind};
 pub use file::{extract_ts_file_facts, extract_ts_program_facts};
 use imports::TsDynamoImports;
@@ -38,7 +39,6 @@ use literals::{capture_static_expr, ConstBindings, StaticExpr};
 use local_clients::{ClientSlot, LocalClientIndex};
 use oxc_ast::ast::{BindingPattern, Declaration, Expression, Program, Statement};
 use oxc_ast_visit::Visit;
-use oxc_span::Span;
 use rustc_hash::FxHashMap;
 use send::is_client_init;
 use visit::TsCollector;
@@ -91,6 +91,7 @@ pub fn extract_ts_program_facts_with_bindings(
         scope_stack: Vec::new(),
         wrapper_ops: FxHashMap::default(),
         current_fn: None,
+        judged: Default::default(),
         current_class: None,
         operations: operations::Operations::default(),
         factory_pairs: Vec::new(),
@@ -187,7 +188,7 @@ fn record_var_decl(
     }
 }
 
-pub(super) type LocalPaginatorEntry = (DynamoOpKind, Span, Option<StaticExpr>);
+pub(super) type LocalPaginatorEntry = (DynamoOpKind, oxc_span::Span, Option<StaticExpr>);
 
 fn index(program: &Program<'_>, timers: delay::Timers) -> crate::flow_index::FlowIndex {
     let mut flow = crate::flow_index::FlowIndex::default();

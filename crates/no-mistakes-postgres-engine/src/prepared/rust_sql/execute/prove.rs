@@ -60,6 +60,7 @@ pub(super) fn origins(
     scopes: &[BTreeMap<String, Handle>],
     helpers: &BTreeMap<String, helpers::Returned>,
     chain: &Built<'_>,
+    pushed: bool,
 ) -> Option<Query> {
     match &chain.root {
         Root::Sql {
@@ -131,9 +132,7 @@ pub(super) fn origins(
             line,
             receiver,
         } => {
-            let Some(Handle::Builder(builder)) = scope::place_handle(scopes, receiver) else {
-                return None;
-            };
+            let builder = super::builder::receiver(scopes, bindings, locals, receiver, pushed)?;
             let mut binds = builder.text.bind_identities();
             binds.extend(idents(scopes, &chain.binds));
             let mut query = single(

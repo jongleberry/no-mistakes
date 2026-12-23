@@ -1,0 +1,53 @@
+{
+  "coverage": "complete",
+  "currentDatabase": "app",
+  "enums": {},
+  "extensions": {
+    "plpgsql": {
+      "schema": "pg_catalog",
+      "version": "1.0"
+    }
+  },
+  "formatVersion": 2,
+  "functions": {},
+  "schema": "public",
+  "tables": {
+    "prompts": {
+      "checkConstraints": {},
+      "columns": {
+        "body": {
+          "collation": null,
+          "comment": null,
+          "dataType": "text",
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null,
+          "identity": null,
+          "nullable": true,
+          "ordinalPosition": 1
+        }
+      },
+      "comment": null,
+      "foreignKeys": {},
+      "hasDescendants": false,
+      "implicitVarcharToIntegerCast": false,
+      "indexes": {},
+      "physicalPartition": null,
+      "primaryKey": null,
+      "relationKind": "table",
+      "rowSecurity": {
+        "enabled": false,
+        "forced": false,
+        "policies": {},
+        "policyDetails": {}
+      },
+      "triggers": {},
+      "uniqueConstraints": {},
+      "varcharComparisonCompetitors": [],
+      "varcharComparisonOverloads": [],
+      "varcharOperators": {},
+      "visibleVarcharComparison": false
+    }
+  },
+  "views": {}
+}

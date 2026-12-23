@@ -16,15 +16,22 @@ pub(super) struct WorkspaceHit {
 
 #[derive(Debug)]
 pub(super) enum WorkspaceHitKind {
-    MissingUser { source: String },
-    Unanalyzable { token: String, detail: String },
+    /// `spec` is the whole flag value; `source` is the host path parsed from it.
+    MissingUser {
+        spec: String,
+        source: String,
+    },
+    Unanalyzable {
+        token: String,
+        detail: String,
+    },
 }
 
 impl WorkspaceHit {
-    fn missing(source: String, line: usize) -> Self {
+    fn missing(spec: String, source: String, line: usize) -> Self {
         Self {
             line,
-            kind: WorkspaceHitKind::MissingUser { source },
+            kind: WorkspaceHitKind::MissingUser { spec, source },
         }
     }
     fn unknown(line: usize, token: impl Into<String>, detail: impl Into<String>) -> Self {
@@ -45,11 +52,11 @@ pub(super) fn workspace_hits(script: &str, custom_working_dir: bool) -> Vec<Work
     for command in commands_with_substitutions(&script) {
         for mut hit in command_hits(&command.words, custom_working_dir) {
             if directory_changed || custom_working_dir {
-                if let WorkspaceHitKind::MissingUser { source } = &hit.kind {
+                if let WorkspaceHitKind::MissingUser { spec, source } = &hit.kind {
                     if !fixed_workspace_source(source) {
                         hit = WorkspaceHit::unknown(
                             hit.line,
-                            source.clone(),
+                            spec.clone(),
                             "uses a current-directory bind mount where the step working directory is custom or may have changed, so whether the source is the workspace cannot be proven. Use `$GITHUB_WORKSPACE` or `${{ github.workspace }}` explicitly.".to_string(),
                         );
                     }

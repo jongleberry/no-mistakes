@@ -1,0 +1,34 @@
+on: push
+jobs:
+  step-directory:
+    steps:
+      - working-directory: deploy
+        run: docker run --mount type=bind,source=$GITHUB_WORKSPACE,target=/work image
+      - working-directory: deploy
+        run: docker run --mount=type=bind,src=${{ github.workspace }},target=/work image
+      - working-directory: deploy
+        run: docker run --mount "type=bind,source=${GITHUB_WORKSPACE}/dist,target=/work" image
+  after-cd:
+    steps:
+      - run: |
+          cd deploy
+          docker run --mount type=bind,source=$GITHUB_WORKSPACE,target=/work image
+  with-user:
+    steps:
+      - working-directory: deploy
+        run: docker run --user 1000 --mount type=bind,source=$GITHUB_WORKSPACE,target=/work image
+  read-only:
+    steps:
+      - working-directory: deploy
+        run: docker run --mount type=bind,source=$GITHUB_WORKSPACE,target=/work,readonly image
+  escaping-source:
+    steps:
+      - working-directory: deploy
+        run: docker run --mount type=bind,source=$GITHUB_WORKSPACE/../cache,target=/cache image
+  current-directory-source:
+    steps:
+      - working-directory: deploy
+        run: docker run --mount type=bind,source=$PWD,target=$GITHUB_WORKSPACE image
+      - run: |
+          cd deploy
+          docker run --mount type=bind,source=$PWD,target=/work image

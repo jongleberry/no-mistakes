@@ -1,6 +1,8 @@
 use super::super::Expr;
 use super::val::{Path, Text, Val};
 use super::{Machine, MAX_EMBEDDED_SQL_VARIANTS};
+use crate::embedded::helpers::program::Mark;
+use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 
 type Forks = Vec<(Path, Val)>;
 
@@ -9,6 +11,7 @@ impl Machine<'_> {
     pub(super) fn eval(&mut self, expr: &Expr, path: Path) -> Option<Forks> {
         let forks = match expr {
             Expr::Lit(_)
+            | Expr::Join(..)
             | Expr::Bool(_)
             | Expr::Null
             | Expr::Undefined
@@ -53,6 +56,23 @@ impl Machine<'_> {
         (forks.len() <= MAX_EMBEDDED_SQL_VARIANTS).then_some(forks)
     }
 
+    /// `None` for a join that is not a recorded constant: its receiver was not
+    /// lowered, so what evaluating it does is unknown.
+    fn joined(&self, mark: Mark, end: u32) -> Option<Val> {
+        let text = self.joins.get(&(mark.origin, end))?;
+        let text_at_call = RecoveredSql {
+            origins: vec![mark.origin; text.len()],
+            sql: text.clone(),
+            line: mark.line,
+            positions: Vec::new(),
+            invocations: Default::default(),
+        };
+        Some(Val::Str(Text {
+            value: text.clone(),
+            prov: Some(self.stamped(&text_at_call)),
+        }))
+    }
+
     /// Literals and identifiers: exactly one fork, never capped.
     fn eval_leaf(&mut self, expr: &Expr, path: Path) -> Option<Forks> {
         let single = |path: Path, value: Val| Some(vec![(path, value)]);
@@ -62,6 +82,10 @@ impl Machine<'_> {
                     value: text.sql.clone(),
                     prov: Some(self.stamped(text)),
                 });
+                single(path, value)
+            }
+            Expr::Join(mark, end) => {
+                let value = self.joined(*mark, *end)?;
                 single(path, value)
             }
             Expr::Bool(value) => single(path, Val::Bool(*value)),

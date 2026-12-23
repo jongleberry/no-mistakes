@@ -1,10 +1,6 @@
 #[path = "main/changes.rs"]
 mod changes_cmd;
 mod check;
-mod check_discovery;
-mod check_parallel;
-mod check_runner;
-mod check_tasks;
 #[path = "main/common_graph_args.rs"]
 mod common_graph_args;
 mod config_cmd;
@@ -37,6 +33,7 @@ mod test_support;
 
 use anyhow::Result;
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
+use no_mistakes::check_runner;
 use no_mistakes::cli::JobsArg;
 use no_mistakes::codebase::dependencies::{self, Direction, TraverseArgs};
 use no_mistakes::codebase::import_usages::{self, ImportUsagesArgs};
@@ -90,6 +87,8 @@ enum Command {
     DeadExports(queries::DeadExportsArgs),
     /// List call sites with argument shapes for TS/JS or reference-only rows for native symbols.
     CallSites(queries::CallSitesArgs),
+    /// List the static string values in TS/JS files.
+    StringLiterals(queries::StringLiteralsArgs),
     /// Check whether all imports in a file resolve (non-zero if any do not).
     ResolveCheck(queries::ResolveCheckArgs),
     /// Map Next.js App Router routes to static fetch API calls.

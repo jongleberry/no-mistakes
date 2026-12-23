@@ -1,5 +1,6 @@
 pub(super) enum MountClass {
-    Workspace,
+    /// A writable workspace bind mount, with its parsed host source.
+    Workspace(String),
     Quiet,
     Unknown(String),
 }
@@ -55,11 +56,11 @@ fn classify_source(source: &str, readonly: bool) -> MountClass {
                 "uses a workspace-prefixed bind-mount source with `..`, so whether it resolves inside the workspace cannot be proven. Use an explicit workspace path without parent segments.".to_string(),
             )
         } else {
-            MountClass::Workspace
+            MountClass::Workspace(source.to_string())
         };
     }
     if is_workspace_source(source) {
-        return MountClass::Workspace;
+        return MountClass::Workspace(source.to_string());
     }
     if source.starts_with(['/', '~']) {
         return MountClass::Unknown(

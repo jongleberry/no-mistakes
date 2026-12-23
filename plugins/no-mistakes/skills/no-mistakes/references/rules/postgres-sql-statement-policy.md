@@ -249,6 +249,54 @@ Use `no-mistakes-disable-next-line postgres-sql-statement-policy` or
 `no-mistakes-disable-line` for a one-off, or `no-mistakes-disable-file`
 when a whole file is an intentional exception.
 
+## SQL built from imported constants
+
+Executed SQL stays readable when its parts come from another module, by name,
+alias or one `export … from` re-export:
+
+- `list.map((item) => `…${item}…`).join(sep)` directly in the template, over an
+  exported `as const` string tuple. The callback may only paste its one item.
+- `const target = catalog[key]` then `${target.table}`, over an exported
+  `{ key: { … } } as const` catalog, with a parameter typed
+  `key: keyof typeof catalog`. Fields of one row stay paired.
+- `flag ? `…${name}…` : `…`` where `name` has a type made from an imported
+  `as const` tuple. Both arms must be templates and the test a plain flag or
+  its negation.
+- A builder that returns `{ text, values }` with a constant `.map().join()`,
+  as the whole `text` or part of it. The joined list must be declared in the
+  builder's own module. Any other `.join()` a query helper evaluates leaves the
+  statement unanalyzable.
+
+- `const enabled = tables.filter(row => row.enabled)` then a guarded `.find`,
+  over an exported list, including one built with `map` from an `as const`
+  object. Fields may be tested and negated; the filtered list must be a `const`
+  that is only read.
+- A top-level `const targets = [CAT, DOG] as const` of exported object literals,
+  or of `{ table: CAT.table }` rows, read through a guarded `.find`. Only paste
+  or compare the found row's fields.
+
+The statement stays unanalyzable when the value is `let`, written by any module,
+spread or computed, has no `as const` (for string lists and catalogs), is
+missing, sits behind a cycle or `export *`, or is used in a form not listed here.
+One write to any export of a module keeps all of that module's lists and catalogs
+unproven, so move a list that code writes into its own module. A barrel that no
+query imports through is ignored only when it is written `export … from`: an
+`export *`, or an `import` followed by `export`, still counts as a write.
+
+## SQL built from a closed set of values
+
+These are read whether the list is declared here or imported:
+
+- `const row = tuple[position]` with a `position: number` parameter, followed by
+  `if (!row) return`/`throw`, or used inside `if (row) …`.
+- A same-file helper that returns SQL, called with a `const` ternary of strings
+  or a parameter typed as a string union, through an alias or not.
+- A local list filtered by a parameter typed as one of its members, then
+  `selected.map(paste).join(sep)`, where `paste` is `(item) => `…${item}…``.
+  Declare the parameter's type: with a plain `string` the filter may keep
+  nothing, and the statement stays unanalyzable when that is not valid SQL.
+  The filtered list may only be mapped and joined.
+
 ## Clause policy example
 
 A development database may already have an extension version that a fresh

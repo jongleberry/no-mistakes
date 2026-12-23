@@ -9,12 +9,14 @@ pub(crate) mod invocations;
 mod manifest_files;
 mod manifests;
 mod modules;
+mod name_links;
 mod ordinary;
 mod ordinary_workspace;
 mod owners;
 mod resolution;
 mod syntax;
-pub(crate) use ordinary::{ordinary_links, target_files, ExternalPaths, RustProjection};
+pub(crate) use ordinary::{ordinary_links, resolve_names, target_files};
+pub(crate) use ordinary::{ExternalPaths, RustProjection};
 pub(crate) use ordinary_workspace::{ordinary_workspace, OrdinaryWorkspace};
 mod target_roots;
 mod test_modules;
@@ -46,6 +48,7 @@ pub struct RustTestFacts {
     pub harness_containers: PathSet,
     pub test_module_targets: FxHashMap<PathBuf, Vec<RustTestModuleTarget>>,
     include_parents: FxHashMap<PathBuf, Vec<PathBuf>>,
+    name_links: FxHashMap<PathBuf, PathSet>,
 }
 
 pub(crate) struct InlineTest {
@@ -115,10 +118,8 @@ pub(super) fn collect(
     let mut crate_names: FxHashMap<&str, Vec<&Path>> = fx_map();
     for pkg in prep.crates.values() {
         if let Some(library) = &pkg.library {
-            crate_names
-                .entry(pkg.library_name.as_str())
-                .or_default()
-                .push(library.as_path());
+            let libraries = crate_names.entry(pkg.library_name.as_str());
+            libraries.or_default().push(library.as_path());
         }
     }
     let workspace_deps = prep.dependencies(root, sources);

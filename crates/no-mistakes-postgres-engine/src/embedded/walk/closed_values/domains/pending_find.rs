@@ -1,5 +1,6 @@
 //! A guarded find selects rows before projecting a field. All fields of the
 //! same result share the binding id, so paired columns cannot cross rows.
+use super::imported::truthiness_key;
 use super::{
     deferred::List, imported::ImportKind, BindingIdentifier, DomainGuard, Expression, ScopeVisitor,
     Statement,
@@ -11,24 +12,48 @@ pub(in crate::embedded::walk) struct Find {
     predicates: Vec<super::filters::Predicate>,
     field: String,
     keys: Option<Vec<String>>,
-    after: u32,
+    within: std::ops::Range<u32>,
     projection: String,
+    /// `catalog[key]` or `tuple[position]`: every row answers, whatever its
+    /// fields hold.
+    keyed: bool,
 }
 
 impl Find {
+    /// Every row of a catalog read by one of its own keys, or of a tuple read
+    /// by a `number` position.
+    pub(super) fn keyed(within: std::ops::Range<u32>) -> Self {
+        Self {
+            predicates: vec![],
+            field: String::new(),
+            keys: None,
+            within,
+            projection: String::new(),
+            keyed: true,
+        }
+    }
+
     pub(super) fn resolve(
         &self,
         rows: &[BTreeMap<String, String>],
         guards: &[DomainGuard],
     ) -> Option<Vec<String>> {
+        if self.keyed {
+            return project(&rows.iter().collect::<Vec<_>>(), guards, &self.projection);
+        }
         let mut seen = BTreeSet::new();
         let mut matches = Vec::new();
         for row in rows {
             let value = row.get(&self.field)?;
+            // A field of a string item is not a known value.
+            if row.contains_key("") && self.predicates.iter().any(|p| p.reads_field()) {
+                return None;
+            }
+            let item = |field: &str| row_item(row, field);
             if !self
                 .predicates
                 .iter()
-                .all(|predicate| predicate.matches(value))
+                .all(|predicate| predicate.keeps(&item))
             {
                 continue;
             }
@@ -39,49 +64,51 @@ impl Find {
         if matches.is_empty() {
             return None;
         }
-        super::column::survivors(&matches, |row| {
-            guards.iter().all(|g| g.accepts(row.get(&g.key)))
-        })
-        .into_iter()
-        .map(|row| row.get(&self.projection).cloned())
-        .collect()
+        project(&matches, guards, &self.projection)
     }
 }
 
+/// What a filter reads from a row: a field's string or truthiness, or for `""`
+/// the row itself.
+fn row_item<'a>(row: &'a BTreeMap<String, String>, field: &str) -> Option<&'a str> {
+    if field.is_empty() && !row.contains_key("") {
+        return Some(super::filters::OBJECT);
+    }
+    let flag = || row.get(&truthiness_key(field));
+    row.get(field).or_else(flag).map(String::as_str)
+}
+
+/// One field of each row the guards leave, or `None` when a row lacks it.
+fn project(
+    rows: &[&BTreeMap<String, String>],
+    guards: &[DomainGuard],
+    field: &str,
+) -> Option<Vec<String>> {
+    super::column::survivors(rows, |row| {
+        guards.iter().all(|g| g.accepts(row.get(&g.key)))
+    })
+    .into_iter()
+    .map(|row| row.get(field).cloned())
+    .collect()
+}
+
 impl ScopeVisitor<'_> {
-    // The local array use scan can be skipped when no local list exists.
+    // The use scan is skipped when the module has no local list, no filtered
+    // root and no imported name.
     pub(in crate::embedded::walk) fn record_find_guards(&mut self, statements: &[Statement<'_>]) {
         let domains = &mut self.literal_objects.closed.domains;
         for pair in statements.windows(2) {
-            if let Some((id, _, after)) = super::find::guard(&pair[0], &pair[1]) {
-                domains.guards.insert(id, after);
+            if let Some((id, _, range)) = super::find::guard(&pair[0], &pair[1]) {
+                domains.guards.insert(id, range);
             }
         }
     }
 
     pub(super) fn defer_loop(&mut self, id: &BindingIdentifier<'_>, name: &str) {
-        if self.domain_scope(name).is_some_and(|scope| scope != 0)
-            || !self.domains().import_names.contains(name)
-        {
+        let Some(list) = self.imported_list(name) else {
             return;
-        }
-        let list = List {
-            name: name.to_owned(),
-            kind: ImportKind::Filter,
-            guards: vec![],
-            predicates: vec![],
-            find: None,
         };
-        if let Some(frame) = self
-            .literal_objects
-            .closed
-            .domains
-            .deferred
-            .bindings
-            .last_mut()
-        {
-            frame.insert(id.name.to_string(), (id.span.start, list));
-        }
+        self.defer_row(id, list);
     }
 
     pub(super) fn defer_find(
@@ -90,43 +117,41 @@ impl ScopeVisitor<'_> {
         name: &str,
         field: &str,
         keys: Option<Vec<String>>,
-        after: u32,
+        within: std::ops::Range<u32>,
     ) {
         if self.domain_scope(name).is_some_and(|scope| scope != 0) {
             return;
         }
-        // Only scalar finds can consume a filtered string list. Resolve the
-        // original import so the project-wide mutation checks still apply.
+        let find = |predicates| {
+            Some(Find {
+                predicates,
+                field: field.to_owned(),
+                keys: keys.clone(),
+                within: within.clone(),
+                projection: String::new(),
+                keyed: false,
+            })
+        };
+        if let Some(records) = self.domains().record_lists.get(name) {
+            let list = List {
+                find: find(Vec::new()),
+                records: records.clone(),
+                ..List::of(name, ImportKind::Record)
+            };
+            return self.defer_row(id, list);
+        }
+        // Resolve the original import behind a filtered list, so the
+        // project-wide mutation checks still apply.
         let filtered = self.domains().deferred.filtered.get(name);
         let source = filtered.map_or(name, |list| list.name.as_str());
-        if !self.domains().import_names.contains(source)
-            || (filtered.is_some() && !field.is_empty())
-        {
+        if !self.domains().import_names.contains(source) {
             return;
         }
         let list = List {
-            name: source.to_owned(),
-            kind: ImportKind::Find,
-            guards: vec![],
-            predicates: vec![],
-            find: Some(Find {
-                predicates: filtered.map_or_else(Vec::new, |list| list.predicates.clone()),
-                field: field.to_owned(),
-                keys,
-                after,
-                projection: String::new(),
-            }),
+            find: find(filtered.map_or_else(Vec::new, |list| list.predicates.clone())),
+            ..List::of(source, ImportKind::Find)
         };
-        if let Some(frame) = self
-            .literal_objects
-            .closed
-            .domains
-            .deferred
-            .bindings
-            .last_mut()
-        {
-            frame.insert(id.name.to_string(), (id.span.start, list));
-        }
+        self.defer_row(id, list);
     }
 
     fn pending_projection<'a>(&self, expr: &'a Expression<'_>) -> Option<(u32, &List, &'a str)> {
@@ -137,8 +162,11 @@ impl ScopeVisitor<'_> {
             .bindings
             .get(scope)?
             .get(id.name.as_str())?;
+        if list.kind == ImportKind::Key {
+            return None;
+        }
         match &list.find {
-            Some(find) if id.span.start < find.after => return None,
+            Some(find) if !find.within.contains(&id.span.start) => return None,
             None if field.is_some() => return None,
             _ => {}
         }
@@ -169,3 +197,6 @@ impl ScopeVisitor<'_> {
         Some((id, column))
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,9 @@
+rules:
+  - name: statements
+    rule: postgres-sql-statement-policy
+    scope: repository
+    include: ['issue-*/*.mts']
+    options:
+      importSpecifier: 'db'
+      executorTypeNames: [QueryExecutor]
+      bannedStatements: [ALTER SYSTEM]

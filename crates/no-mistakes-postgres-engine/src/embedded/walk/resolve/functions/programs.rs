@@ -162,6 +162,13 @@ impl super::LocalFunctions {
         &mut self,
     ) -> crate::fx::FxHashMap<String, std::sync::Arc<crate::embedded::helpers::program::Program>>
     {
-        std::mem::take(&mut self.programs)
+        let mut programs = std::mem::take(&mut self.programs);
+        if !self.joins.is_empty() {
+            let joins = std::sync::Arc::new(std::mem::take(&mut self.joins));
+            for program in programs.values_mut() {
+                std::sync::Arc::make_mut(program).joins = joins.clone();
+            }
+        }
+        programs
     }
 }

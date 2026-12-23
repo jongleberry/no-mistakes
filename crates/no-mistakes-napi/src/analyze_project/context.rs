@@ -32,6 +32,7 @@ include!("context/scope_cached_reports.rs");
 include!("context/command_reports.rs");
 include!("context/api.rs");
 include!("context/api_reports.rs");
+include!("context/string_literals.rs");
 include!("context/scope_helpers.rs");
 include!("context/plan_helpers.rs");
 include!("context/target_helpers.rs");
@@ -61,3 +62,7 @@ mod deadline_evidence_tests;
 mod mixed_catalog_batch_tests;
 
 use super::report_adapter::{json_raw_report, json_raw_text};
+
+#[cfg(test)]
+#[path = "context/string_literals_tests.rs"]
+mod string_literals_tests;

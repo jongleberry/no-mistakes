@@ -83,6 +83,11 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
     }
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         self.record_opaque_callback(call.span.start);
+        if let Some(text) = self.closed_join(call) {
+            self.functions
+                .joins
+                .insert((call.span.start, call.span.end), text);
+        }
         self.walk_closed_call(call);
     }
     fn visit_simple_assignment_target(&mut self, target: &ast::SimpleAssignmentTarget<'a>) {

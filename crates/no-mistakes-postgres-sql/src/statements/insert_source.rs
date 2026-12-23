@@ -57,6 +57,7 @@ fn from_values(
                 })
                 .collect();
             SqlAssignmentFact {
+                part: None,
                 column: column.clone(),
                 form: merge_forms(&forms),
             }
@@ -76,6 +77,7 @@ fn from_select(
         .iter()
         .enumerate()
         .map(|(index, column)| SqlAssignmentFact {
+            part: None,
             column: column.clone(),
             form: exprs
                 .get(index)

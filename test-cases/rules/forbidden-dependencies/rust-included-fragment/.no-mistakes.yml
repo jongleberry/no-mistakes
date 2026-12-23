@@ -1,0 +1,10 @@
+version: 2
+tests:
+  rust:
+    packages: ["."]
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: [src/views/fragments/account.rs, src/views/fragments/banner.rs]
+      forbiddenFiles: [src/server/session.rs]

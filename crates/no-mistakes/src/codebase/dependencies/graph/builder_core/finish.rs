@@ -87,7 +87,7 @@
                 root, graph_files.all(), &sources, &edge_inputs.interner, plan.rust_test_plan,
             );
             merge_edges(&mut forward, &mut reverse, edges);
-            facts
+            facts.with_name_links(&edge_inputs, &session, &sources, &forward)
         } else {
             Default::default()
         };

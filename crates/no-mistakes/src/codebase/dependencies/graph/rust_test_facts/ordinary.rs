@@ -12,7 +12,6 @@ pub(crate) struct OrdinaryRustLinks {
 }
 
 pub(crate) fn ordinary_links(
-    sources: &crate::codebase::ts_source::SourceStore,
     file: &syn::File,
     module: Option<&str>,
     source: &Path,
@@ -98,17 +97,13 @@ pub(crate) fn ordinary_links(
             includes.push(target);
         }
     }
-    let unknown_include = parsed.unjudgeable_include;
-    let modules = Some(parsed.modules.clone());
-    sources.save_rust_projection(source, Some(RustProjection(parsed)));
     OrdinaryRustLinks {
         imports: imports.into_iter().collect(),
         mods: mods.into_iter().collect(),
         external_paths: ExternalPaths {
             paths: external_paths.into_iter().collect(),
-            modules,
             includes,
-            unknown_include,
+            projection: Some(RustProjection(parsed)),
         },
     }
 }
@@ -150,9 +145,22 @@ fn expand_external_binding(
 pub(crate) struct ExternalPaths {
     pub(crate) paths: Vec<(Vec<String>, bool)>,
     includes: Vec<std::path::PathBuf>,
-    unknown_include: bool,
-    modules: Option<Vec<syntax::Module>>,
+    projection: Option<RustProjection>,
 }
 
+impl ExternalPaths {
+    /// Hand the projection to Cargo ownership, which must not parse again.
+    pub(crate) fn into_projection(self) -> Option<RustProjection> {
+        self.projection
+    }
+
+    fn parsed(&self) -> Option<&syntax::Parsed> {
+        self.projection.as_ref().map(|projection| &projection.0)
+    }
+}
+
+mod names;
+mod resolve;
 mod targets;
+pub(crate) use resolve::resolve_names;
 pub(crate) use targets::target_files;

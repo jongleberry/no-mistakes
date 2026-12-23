@@ -1,0 +1,166 @@
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+use std::process::Command;
+
+fn rust_use(subcommand: &str, file: &str) -> BTreeSet<String> {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/rust-name-resolution"),
+    );
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([subcommand, "--relationship", "rust", "--depth", "1"])
+        .args(["--format", "json", "--root"])
+        .args([root.as_os_str(), format!("crates/{file}").as_ref()])
+        .output()
+        .expect("no-mistakes should run");
+    assert!(output.status.success(), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).expect("JSON report");
+    let files = report["files"].as_array().expect("files").iter();
+    files
+        .filter(|file| {
+            let via = file["via"].as_array().expect("via");
+            via.iter().any(|kind| kind == "rust-use")
+        })
+        .map(|file| {
+            let path = file["path"].as_str().expect("path").replace('\\', "/");
+            path.trim_start_matches("crates/").to_owned()
+        })
+        .collect()
+}
+
+fn assert_uses(file: &str, expected: &[&str]) {
+    let expected: BTreeSet<_> = expected.iter().map(|path| (*path).to_owned()).collect();
+    assert_eq!(rust_use("dependencies", file), expected, "{file}");
+}
+
+const CATALOG: &str = "shop/src/catalog.rs";
+const ITEM: &str = "shop/src/catalog/item.rs";
+const PRICES: &str = "shop/src/catalog/prices.rs";
+const STOCK: &str = "shop/src/stock_level.rs";
+const SHADOWED: &str = "shop/src/shadowed.rs";
+const LIMITS: &str = "shop/src/limits.rs";
+
+#[test]
+fn re_exports_lead_to_the_declaring_file() {
+    assert_uses("shop/src/checkout.rs", &[CATALOG, ITEM, PRICES, STOCK]);
+    assert_uses(
+        "shop/src/cart/lines.rs",
+        &["shop/src/cart.rs", CATALOG, ITEM],
+    );
+    assert_uses(
+        "shop/src/receipt.rs",
+        &[
+            "shop/src/currency.rs",
+            "money/src/lib.rs",
+            "money/src/amount.rs",
+            "money/src/format.rs",
+            "money/src/rounding.rs",
+        ],
+    );
+}
+
+#[test]
+fn conditional_modules_lead_to_every_declaring_file() {
+    assert_uses(
+        "shop/src/discounts.rs",
+        &[
+            "shop/src/platform.rs",
+            "shop/src/platform_other.rs",
+            "shop/src/platform_unix.rs",
+        ],
+    );
+}
+
+#[test]
+fn unqualified_names_follow_the_glob_that_imports_them() {
+    assert_uses(
+        "shop/src/checkout/tests.rs",
+        &["shop/src/checkout.rs", CATALOG, PRICES, STOCK],
+    );
+    assert_uses("shop/src/shadowed/inherited.rs", &[SHADOWED, LIMITS]);
+}
+
+#[test]
+fn local_and_private_names_do_not_follow_a_glob() {
+    for child in ["variables", "items", "explicit"] {
+        assert_uses(&format!("shop/src/shadowed/{child}.rs"), &[SHADOWED]);
+    }
+    assert_uses("shop/src/private_names.rs", &[CATALOG]);
+}
+
+#[test]
+fn included_fragments_share_the_names_of_their_module() {
+    let registry = "shop/src/registry.rs";
+    assert_uses("shop/src/registry_entries.rs", &[registry, CATALOG, ITEM]);
+    assert_uses(
+        "shop/src/registry_lookup.rs",
+        &[registry, "shop/src/registry_entries.rs", CATALOG, ITEM],
+    );
+}
+
+#[test]
+fn unresolved_names_keep_only_the_edges_of_their_written_path() {
+    // `price_of` and `Item` match by name in the reference index, as before.
+    assert_uses("shop/src/unresolved.rs", &[CATALOG, ITEM, PRICES]);
+}
+
+#[test]
+fn a_crate_outside_the_configuration_adds_no_edge() {
+    assert_uses("shop/src/unconfigured.rs", &[]);
+}
+
+#[test]
+fn modules_that_import_each_other_resolve_both_ways() {
+    let (left, right) = ("shop/src/mutual/left.rs", "shop/src/mutual/right.rs");
+    assert_uses(left, &["shop/src/mutual.rs", right]);
+    assert_uses(right, &["shop/src/mutual.rs", left]);
+}
+
+#[test]
+fn block_imports_and_fragments_stay_in_their_function() {
+    assert_uses("shop/src/scoped/by_block.rs", &[CATALOG, PRICES]);
+    assert_uses("shop/src/scoped/fragment.rs", &[]);
+}
+
+#[test]
+fn restricted_re_exports_reach_the_modules_that_can_see_them() {
+    assert_uses(
+        "shop/src/scoped/outer/sibling.rs",
+        &[
+            "shop/src/scoped.rs",
+            "shop/src/scoped/outer.rs",
+            "shop/src/scoped/outer/tools.rs",
+            "shop/src/scoped/outer/vault.rs",
+            "shop/src/scoped/outer/vault/keys.rs",
+        ],
+    );
+}
+
+#[test]
+fn foreign_functions_are_declared_by_their_extern_block() {
+    let native = ["shop/src/native.rs", "shop/src/native/bindings.rs"];
+    assert_uses("shop/src/printer.rs", &native);
+}
+
+#[test]
+fn a_bare_name_in_a_pattern_keeps_only_the_written_import() {
+    assert_uses("shop/src/scoped/patterns.rs", &[LIMITS]);
+}
+
+#[test]
+fn exported_macros_are_found_at_the_crate_root() {
+    assert_uses(
+        "shop/tests/checkout.rs",
+        &["shop/src/lib.rs", CATALOG, ITEM],
+    );
+}
+
+#[test]
+fn dependents_include_callers_behind_two_crates_of_re_exports() {
+    let callers = rust_use("dependents", "money/src/amount.rs");
+    let expected = [
+        "money/src/lib.rs",
+        "shop/src/currency.rs",
+        "shop/src/receipt.rs",
+    ];
+    assert_eq!(callers, expected.map(str::to_owned).into());
+}

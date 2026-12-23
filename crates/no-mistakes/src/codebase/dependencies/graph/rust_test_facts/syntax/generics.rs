@@ -43,6 +43,12 @@ impl Parsed {
                     .type_params()
                     .map(|param| param.ident.unraw().to_string()),
             );
+            // A constant parameter hides an imported value of the same name.
+            self.locals.extend(
+                generics
+                    .const_params()
+                    .map(|param| param.ident.unraw().to_string()),
+            );
         }
     }
 
@@ -52,8 +58,10 @@ impl Parsed {
         visit: impl FnOnce(&mut Self),
     ) {
         let count = self.generic_types.len();
-        self.add_generic_types(generics);
-        visit(self);
+        self.with_locals(|p| {
+            p.add_generic_types(generics);
+            visit(p);
+        });
         self.generic_types.truncate(count);
     }
 }

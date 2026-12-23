@@ -1,0 +1,6 @@
+[workspace]
+resolver = "2"
+members = ["crates/shop", "crates/money", "crates/legacy"]
+
+[workspace.package]
+edition = "2021"

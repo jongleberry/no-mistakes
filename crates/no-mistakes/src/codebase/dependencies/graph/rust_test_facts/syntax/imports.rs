@@ -1,22 +1,26 @@
-use super::ScopedPath;
+use super::names::visibility;
+use super::{GlobUse, ScopedPath};
 use syn::ext::IdentExt;
 
 pub(in super::super) struct Binding {
     pub(in super::super) name: String,
     pub(in super::super) path: ScopedPath,
+    pub(in super::super) visible: super::Visible,
 }
 
-pub(super) fn collect_use(tree: &syn::UseTree) -> Vec<(Vec<String>, Option<String>)> {
+pub(super) enum Alias {
+    Name(String),
+    Glob,
+    Hidden,
+}
+
+pub(super) fn collect_use(tree: &syn::UseTree) -> Vec<(Vec<String>, Alias)> {
     let mut paths = Vec::new();
     collect(tree, &mut Vec::new(), &mut paths);
     paths
 }
 
-fn collect(
-    tree: &syn::UseTree,
-    prefix: &mut Vec<String>,
-    paths: &mut Vec<(Vec<String>, Option<String>)>,
-) {
+fn collect(tree: &syn::UseTree, prefix: &mut Vec<String>, paths: &mut Vec<(Vec<String>, Alias)>) {
     match tree {
         syn::UseTree::Path(path) => {
             prefix.push(path.ident.unraw().to_string());
@@ -31,13 +35,16 @@ fn collect(
         syn::UseTree::Name(name) => {
             let path = record(prefix, &name.ident);
             let binding = path.last().filter(|_| path.len() > 1).cloned();
-            paths.push((path, binding));
+            paths.push((path, binding.map_or(Alias::Hidden, Alias::Name)));
         }
         syn::UseTree::Rename(rename) => {
-            let alias = (rename.rename != "_").then(|| rename.rename.unraw().to_string());
+            let alias = match rename.rename.unraw().to_string() {
+                name if name == "_" => Alias::Hidden,
+                name => Alias::Name(name),
+            };
             paths.push((record(prefix, &rename.ident), alias));
         }
-        syn::UseTree::Glob(_) => paths.push((prefix.clone(), None)),
+        syn::UseTree::Glob(_) => paths.push((prefix.clone(), Alias::Glob)),
     }
 }
 
@@ -91,13 +98,15 @@ pub(super) fn extern_crate(parsed: &mut super::Parsed, item: &syn::ItemExternCra
     };
     if let Some((_, alias)) = &item.rename {
         if *alias != "_" {
-            parsed.add_binding(alias.unraw().to_string(), &path);
+            let visible = visibility(&item.vis);
+            parsed.add_binding(alias.unraw().to_string(), &path, visible);
         }
     }
     parsed.paths.push(path);
 }
 
 pub(super) fn record_use(parsed: &mut super::Parsed, usage: &syn::ItemUse) {
+    let visible = visibility(&usage.vis);
     for (segments, alias) in collect_use(&usage.tree) {
         let path = ScopedPath {
             block: parsed.block,
@@ -106,8 +115,13 @@ pub(super) fn record_use(parsed: &mut super::Parsed, usage: &syn::ItemUse) {
             absolute: usage.leading_colon.is_some(),
             import: Some(true),
         };
-        if let Some(name) = alias {
-            parsed.add_binding(name, &path);
+        match alias {
+            Alias::Name(name) => parsed.add_binding(name, &path, visible),
+            Alias::Glob => parsed.add_glob(GlobUse {
+                path: path.clone(),
+                visible,
+            }),
+            Alias::Hidden => {}
         }
         parsed.paths.push(path);
     }
@@ -156,6 +170,8 @@ pub(super) fn visit_block(parsed: &mut super::Parsed, block: &syn::Block) {
         parent,
         bindings: Vec::new(),
         type_names: Vec::new(),
+        decls: Vec::new(),
+        globs: Vec::new(),
     });
     let enclosing_glob = parsed.glob;
     let items = block.stmts.iter().filter_map(|stmt| match stmt {
@@ -163,7 +179,7 @@ pub(super) fn visit_block(parsed: &mut super::Parsed, block: &syn::Block) {
         _ => None,
     });
     parsed.glob = enclosing_glob.max(globs(items));
-    syn::visit::visit_block(parsed, block);
+    parsed.with_locals(|p| syn::visit::visit_block(p, block));
     parsed.glob = enclosing_glob;
     parsed.block = parent;
 }

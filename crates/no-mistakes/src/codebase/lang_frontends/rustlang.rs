@@ -82,6 +82,9 @@ pub(crate) fn collect_rust_facts(
         .unread_files
         .extend(workspace.failed_manifests.iter().cloned());
     apply_workspace_facts(&workspace, &external_by_file, &mut facts);
+    for (path, external) in external_by_file {
+        sources.save_rust_projection(&path, external.into_projection());
+    }
     facts
 }
 
@@ -136,7 +139,6 @@ fn parse_rust_file(
     let (imports, mods, external_paths) = match parsed_rs {
         Some(file) => {
             let links = ordinary_links(
-                sources,
                 &file,
                 module.as_deref(),
                 path,
@@ -146,7 +148,6 @@ fn parse_rust_file(
             (links.imports, links.mods, links.external_paths)
         }
         None => {
-            sources.save_rust_projection(path, None);
             let text = strip_comments_keep_strings_rust(&source);
             (
                 rust_imports(&text, module.as_deref()),

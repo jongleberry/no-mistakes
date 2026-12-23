@@ -1,0 +1,8 @@
+[package]
+name = "shop"
+version = "0.1.0"
+edition.workspace = true
+
+[dependencies]
+money = { path = "../money" }
+legacy = { path = "../legacy" }

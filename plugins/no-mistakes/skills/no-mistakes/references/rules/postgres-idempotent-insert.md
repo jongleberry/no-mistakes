@@ -202,8 +202,10 @@ table means `public` unless `postgresCatalog.schema` says otherwise; with a
 schema set, `app.t` and `t` name one table. A temporary table hides every other
 table of its name for later inserts in the same file.
 
-A query file finds tables and constraints declared in any selected file,
-whatever their paths. A `.sql` file that creates or alters a table that is not
+When the facts come from migrations, a query file finds tables and constraints
+declared in any selected file, whatever their paths; with a saved catalog, a
+table must come from the catalog or from a file that sorts earlier.
+A `.sql` file that creates or alters a table that is not
 temporary is a schema script: it sees constraints from itself (above the insert)
 and from files that sort before it, as a migration does. Indexing or altering a
 temporary table does not make a file a schema script. Files sort by directory

@@ -7,6 +7,7 @@ mod env;
 mod hit;
 mod operands;
 mod shell_c;
+mod wrapper;
 
 pub(in crate::run_command_policy) use env::EnvState;
 pub(super) use hit::{Hit, HitKind};
@@ -19,7 +20,13 @@ pub(in crate::run_command_policy) fn scan_script_with_env(
     env: &EnvState,
 ) -> Vec<Hit> {
     let mut hits = Vec::new();
-    scan_nested(script, compiled, 0, 0, env, &mut hits);
+    // Without `commands`, this pass would name policies that do not exist.
+    if !compiled.commands.is_empty() {
+        scan_nested(script, compiled, 0, 0, env, &mut hits);
+    }
+    if let Some(required) = &compiled.require_wrapper {
+        wrapper::scan(script, required, &mut hits);
+    }
     hits.sort_by_key(|hit| hit.line);
     hits
 }

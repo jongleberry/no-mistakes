@@ -246,9 +246,19 @@ from the statements of the selected files. Keep query files out of
   table has generated columns (or unknown columns) and `c` is not a unique,
   primary key or index-backed constraint the facts name. Declare `c` with an
   explicit name in the migrations, or name the columns: `ON CONFLICT (a, b)`.
-- `cannot prove source columns of generated arbiter id`: the migrations hold an
-  `ALTER TABLE` form the replay cannot read. Use a saved catalog
+- `cannot prove source columns of generated arbiter id; its columns are unknown
+  since migrations/0002.sql:3`: the statement at that line may have changed the
+  table's generated columns, and the replay cannot read it. Use a saved catalog
   (`schemaCatalogPath`) or suppress with a reason.
+
+| Migration statement the replay cannot read | Tables it makes unproven |
+| --- | --- |
+| `ALTER TABLE t ALTER COLUMN c SET STATISTICS`, `SET STORAGE`, `SET COMPRESSION`, `SET (...)`, `RESET (...)` | none |
+| `ALTER SEQUENCE`, `ALTER TYPE`, `ALTER DOMAIN` | none |
+| `DROP EXTENSION ... CASCADE` | none |
+| `DROP SCHEMA s CASCADE` | tables in `s` and tables that inherit from them |
+| `ALTER TABLE t` with another `ADD`, `ALTER`, `CLUSTER`, `DROP`, `RESET` or `SET` action | `t`, its partitions and tables that inherit from it |
+| Anything else, or a table the replay does not know | all |
 
 A `CREATE TEMP TABLE` hides the catalog table of the same name for unqualified
 or `pg_temp.` inserts later in the same SQL file, until `DROP TABLE` or

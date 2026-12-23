@@ -1,3 +1,4 @@
+import type { WithInvocationOptions, WithInvocationResult } from "./invocation-types";
 import type { QueryDiagnostics } from "./query-types";
 
 export interface StringLiteralsOptions {
@@ -31,3 +32,8 @@ export interface StringLiteral {
 export interface StringLiteralsResult extends QueryDiagnostics {
   literals: StringLiteral[];
 }
+
+/** Return the static string values in the given TS/JS files asynchronously. */
+export function stringLiterals(
+  options: WithInvocationOptions<StringLiteralsOptions>,
+): Promise<WithInvocationResult<StringLiteralsResult>>;

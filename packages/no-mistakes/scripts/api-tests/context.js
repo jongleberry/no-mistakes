@@ -77,6 +77,7 @@ function declarationExportNames() {
     "executed-postgres-sql-types.d.ts",
     "postgres-idempotent-insert-types.d.ts",
     "changes-types.d.ts",
+    "string-literal-types.d.ts",
   ]
     .map((file) => readFileSync(join(packageRoot, file), "utf8"))
     .join("\n");

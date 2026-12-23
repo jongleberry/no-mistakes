@@ -10,6 +10,7 @@ require("./api-tests/invocation-errors");
 require("./api-tests/declarations-core");
 require("./api-tests/declarations-finite-set");
 require("./api-tests/declarations-lockfile");
+require("./api-tests/declarations-string-literals");
 require("./api-tests/declarations-unbounded");
 require("./api-tests/declarations-export-invariants");
 require("./api-tests/declarations-mutable");

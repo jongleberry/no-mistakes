@@ -55,7 +55,6 @@ test("analyzeProject declarations mirror report-specific runtime requirements", 
   assert.match(
     analyzeProjectDeclarations,
     /type: "importUsages"; id\?: string } & Omit<ImportUsagesOptions, "root">/,
-    /type: "stringLiterals"; id\?: string } & Omit<StringLiteralsOptions, "root">/,
   );
   assert.match(
     analyzeProjectDeclarations,
@@ -80,7 +79,6 @@ test("analyzeProject declarations mirror report-specific runtime requirements", 
   assert.match(
     readFileSync(join(packageRoot, "index.d.ts"), "utf8"),
     /options\?: WithInvocationOptions<ImportUsagesOptions>,\n\): Promise<WithInvocationResult<ImportUsagesResult>>;/,
-    /options: WithInvocationOptions<StringLiteralsOptions>,\n\): Promise<WithInvocationResult<StringLiteralsResult>>;/,
   );
   assert.match(
     analyzeProjectDeclarations,

@@ -6,7 +6,10 @@ use std::path::{Path, PathBuf};
 mod emit;
 mod groups;
 mod judge;
+mod replay;
 mod verdicts;
+
+pub(super) use replay::needs_table_facts;
 use no_mistakes_postgres_rules::bounded_statements::messages::finding;
 
 pub(super) fn scan(

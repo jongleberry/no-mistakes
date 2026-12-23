@@ -121,6 +121,13 @@ A file that is itself one of the replayed migrations is history: the end state
 does not describe the schema it ran against, so it is checked from the
 statements of the selected files, in order, without the replayed facts.
 
+A migration statement that the replay cannot read makes only the tables whose
+generated columns it can change unproven, because applied migrations cannot be
+edited and one of them must not fail every upsert. `ALTER TABLE orders ...`
+leaves `products` proven, and `ALTER SEQUENCE` or `SET STATISTICS` changes no
+table. A statement that names no table the replay knows may have changed any of
+them.
+
 With `unanalyzable: error`, a migration statement that the replay cannot read
 fails the check, because the facts above would be incomplete.
 

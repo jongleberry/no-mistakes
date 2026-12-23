@@ -38,7 +38,7 @@ pub(super) fn apply(
     }
 }
 
-pub(super) fn clears(source: Option<&str>, anchor: usize, gate: &Gate) -> bool {
+pub(in crate::codebase::rules::postgres_bounded_statements::scan) fn clears(source: Option<&str>, anchor: usize, gate: &Gate) -> bool {
     let Gate::Valid { line, .. } = gate else {
         return false;
     };

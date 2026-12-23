@@ -140,6 +140,9 @@ impl FileScanner<'_> {
         } else if let Some(detail) =
             fragment_uncertainty(self.catalog, relation, self.opts.max_columns, kind)
         {
+            // A star narrowed by unseen SQL stays advice even with the table known.
+            self.needs_table_facts |=
+                !self.advise_only && crate::relations::unknown_user_table(self.catalog, relation);
             self.emit_advisory(
                 origin,
                 line,

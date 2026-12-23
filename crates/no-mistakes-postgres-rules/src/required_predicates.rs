@@ -8,7 +8,9 @@ use serde::Deserialize;
 mod tests;
 mod scan;
 mod validate;
-pub use scan::{catalog_findings, sql_finding, statement_findings, Finding, Obligations};
+pub use scan::{
+    catalog_findings, needs_partition_facts, sql_finding, statement_findings, Finding, Obligations,
+};
 pub const RULE_ID: &str = "postgres-required-predicates";
 
 #[derive(Deserialize, Default, Clone)]

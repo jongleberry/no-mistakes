@@ -13,6 +13,9 @@ use no_mistakes_postgres_rules::explicit_columns::{
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
+mod replay;
+pub(crate) use replay::replay_probe;
+
 pub(crate) use no_mistakes_postgres_rules::explicit_columns::CompiledOptions;
 pub use no_mistakes_postgres_rules::explicit_columns::RULE_ID;
 pub(in crate::codebase::rules) use no_mistakes_postgres_rules::explicit_columns::{

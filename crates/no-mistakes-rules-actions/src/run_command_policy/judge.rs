@@ -8,6 +8,7 @@ mod env;
 mod hit;
 mod operands;
 mod shell_c;
+mod shell_options;
 mod wrapper;
 
 pub(in crate::run_command_policy) use env::EnvState;
@@ -51,6 +52,14 @@ fn scan_nested(
         );
         hits.push(unanalyzable(1 + line_offset, String::new(), detail));
         return;
+    }
+    if let Some(line) = parsed.unread_heredoc_substitution {
+        let detail = "contains an unterminated command substitution in a here-document, so configured command policies could not be checked there. Close it, or escape the `$` or backtick.";
+        hits.push(unanalyzable(
+            line + line_offset,
+            String::new(),
+            detail.into(),
+        ));
     }
     let change = env::first_change(&parsed.commands, compiled);
     let mut mutated = env.clone();
@@ -127,6 +136,8 @@ fn syntax_abstention(parsed: &words::Parse) -> Option<&'static str> {
 mod core_tests;
 #[cfg(test)]
 mod dynamic_command_tests;
+#[cfg(test)]
+mod form_tests;
 #[cfg(test)]
 mod shell_tests;
 #[cfg(test)]

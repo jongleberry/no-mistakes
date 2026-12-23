@@ -184,7 +184,7 @@ pub(in crate::schema_state::replay::auxiliary) fn invalidate_categories(
                 .get_mut(key)
                 .expect("existing view")
                 .coverage
-                .force_unknown(Cat::Columns, reason, at);
+                .force_columns_unknown(reason, at);
         }
     }
     if cascade {

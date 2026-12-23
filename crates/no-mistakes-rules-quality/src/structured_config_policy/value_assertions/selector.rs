@@ -70,9 +70,10 @@ fn step_part<'a>(
             }
             None
         }
-        Part::Index(index) => selected
-            .and_then(Value::as_sequence)
-            .and_then(|items| items.get(*index)),
+        Part::Index(index) => match selected {
+            Some(Value::Sequence(items)) => items.get(*index),
+            _ => None,
+        },
         Part::Name(name) => selected.and_then(|selected| selected.get(name)),
     };
     match child {

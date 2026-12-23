@@ -103,17 +103,13 @@ pub(super) fn assertion_known(partial: &PartialYaml, assertion: &ValueAssertion)
                 | AssertionKind::NotSingleFile
         )
     );
-    assertion
-        .selector()
-        .is_none_or(|selector| walk_selector(partial, selector, shape_only))
+    // No selector walks the whole document, so a partial one is not judged.
+    let parts = assertion.selector().map_or_else(Vec::new, Selector::parts);
+    walk_known(partial, partial.value(), &parts, shape_only)
 }
 
 pub(super) fn selector_known(partial: &PartialYaml, selector: Selector<'_>) -> bool {
-    walk_selector(partial, selector, false)
-}
-
-fn walk_selector(partial: &PartialYaml, selector: Selector<'_>, shape_only: bool) -> bool {
-    walk_known(partial, partial.value(), &selector.parts(), shape_only)
+    walk_known(partial, partial.value(), &selector.parts(), false)
 }
 
 fn walk_known(partial: &PartialYaml, value: &Value, path: &[Part<'_>], shape_only: bool) -> bool {
@@ -122,13 +118,14 @@ fn walk_known(partial: &PartialYaml, value: &Value, path: &[Part<'_>], shape_onl
     };
     let known = |item| walk_known(partial, item, rest, shape_only);
     match part {
-        Part::Each => value
-            .as_sequence()
-            .is_none_or(|items| items.iter().all(known)),
-        Part::Index(index) => value
-            .as_sequence()
-            .and_then(|items| items.get(*index))
-            .is_none_or(known),
+        Part::Each => match value {
+            Value::Sequence(items) => items.iter().all(known),
+            _ => true,
+        },
+        Part::Index(index) => match value {
+            Value::Sequence(items) => items.get(*index).is_none_or(known),
+            _ => true,
+        },
         Part::Name(name) => child(partial, value, name).is_some_and(|item| item.is_none_or(known)),
     }
 }

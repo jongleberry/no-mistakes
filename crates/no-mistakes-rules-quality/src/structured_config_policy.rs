@@ -59,7 +59,7 @@ pub(crate) enum WhenKind {
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct ValueAssertion {
     pub(crate) key: String,
-    pub(crate) key_path: Vec<String>,
+    pub(crate) key_path: Option<Vec<String>>,
     #[serde(default, deserialize_with = "deserialize_assertion_kind")]
     pub(crate) kind: Option<AssertionKind>,
     pub(crate) prefix: String,
@@ -74,7 +74,7 @@ pub(crate) struct ValueAssertion {
     pub(crate) message: Option<String>,
     pub(crate) file: String,
     pub(crate) from_key: String,
-    pub(crate) from_key_path: Vec<String>,
+    pub(crate) from_key_path: Option<Vec<String>>,
     pub(crate) extends_key: String,
     pub(crate) overrides_key: String,
     pub(crate) files_key: String,

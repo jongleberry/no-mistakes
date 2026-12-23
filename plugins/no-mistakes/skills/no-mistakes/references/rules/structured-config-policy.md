@@ -70,11 +70,14 @@ To name a key that contains `.`, list the literal keys. Each entry is one key:
 | policy | `requiredKeys` | `requiredKeyPaths: [[exports, "./a"]]` |
 | policy | `bannedKeys` | `bannedKeyPaths: [[exports, "a.b"]]` |
 
-Every assertion needs exactly one of `key` or a non-empty `keyPath`;
-`ancestor-override-subset` needs neither and rejects `keyPath`. Setting both
-`fromKey` and `fromKeyPath`, listing an empty literal path, or omitting `value`
-from a `requiredValuePaths` entry is a configuration error. `value: null` asks
-for a null value. Findings print a literal path as `["exports", "./a"]`.
+Setting both `key` and `keyPath` or both `fromKey` and `fromKeyPath`, setting
+`keyPath` on `ancestor-override-subset`, listing an empty literal path, or
+omitting `value` from a `requiredValuePaths` entry is a configuration error.
+`value: null` asks for a null value. Findings print a literal path as
+`["exports", "./a"]`.
+
+An assertion with neither `key` nor `keyPath` checks nothing, except that
+`equals-file` reports the missing key. So does an assertion with no `kind`.
 
 In `requiredKeys`, `forbiddenKeys`, `requiredValues`, and `bannedKeys`, a name
 with an empty segment (`./a`, `.`, `a..b`) is read as a dotted path first and,

@@ -131,7 +131,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   },
   "error-empty-key-path": {
     "exitCode": 2,
-    "stderr": "error: ../configs/literal-error-empty-key-path.yml:9: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n"
+    "stderr": "error: ../configs/literal-error-empty-key-path.yml:9: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0].keyPath: must list at least one key\n"
   },
   "error-empty-required-path": {
     "exitCode": 2,
@@ -144,10 +144,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "error-missing-value": {
     "exitCode": 2,
     "stderr": "error: ../configs/literal-error-missing-value.yml:12: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0].requiredValuePaths[0]: missing field `value`\n"
-  },
-  "error-neither": {
-    "exitCode": 2,
-    "stderr": "error: ../configs/literal-error-neither.yml:9: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n"
   },
   "issue": {
     "exitCode": 1,
@@ -348,6 +344,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "keyless": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "dotted/path.json",
+          "line": 1,
+          "message": "dotted/path.json: equals-file assertion is missing `key`",
+          "rule": "structured-config-policy",
+          "sourceLine": "{\"settings\":{\"a\":{\"b\":1}}}",
+          "target": ""
+        },
+        {
+          "file": "partial/unknown.yml",
+          "line": 1,
+          "message": "partial/unknown.yml: failed to apply YAML merge keys (could not match a YAML `<<` key to its source location). Write the merged keys explicitly so the policy can check them.",
+          "rule": "structured-config-policy",
+          "sourceLine": "./there: 1",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "partial": {
     "exitCode": 1,
     "report": {
@@ -505,6 +530,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "structured-config-policy",
           "sourceLine": ".legacy: 1",
           "target": "[\"exports\", \"./a\"]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "tagged": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tagged/custom.yml",
+          "line": 1,
+          "message": "tagged/custom.yml: config value `items.0` required by assertion is missing",
+          "rule": "structured-config-policy",
+          "sourceLine": "items: !custom [\"no\"]",
+          "target": "items.0"
+        },
+        {
+          "file": "tagged/plain.yml",
+          "line": 1,
+          "message": "tagged/plain.yml: config value `items.0` must be a strict boolean",
+          "rule": "structured-config-policy",
+          "sourceLine": "items: [\"no\"]",
+          "target": "items.0"
+        },
+        {
+          "file": "tagged/plain.yml",
+          "line": 1,
+          "message": "tagged/plain.yml: config value `items.0` must match at least one array entry",
+          "rule": "structured-config-policy",
+          "sourceLine": "items: [\"no\"]",
+          "target": "items.0"
         }
       ],
       "warnings": []

@@ -17,8 +17,8 @@ pub(crate) enum Part<'a> {
 }
 
 impl<'a> Selector<'a> {
-    fn new(dotted: &'a str, literal: &'a [String]) -> Option<Self> {
-        if !literal.is_empty() {
+    fn new(dotted: &'a str, literal: Option<&'a [String]>) -> Option<Self> {
+        if let Some(literal) = literal.filter(|keys| !keys.is_empty()) {
             Some(Self::Literal(literal))
         } else {
             (!dotted.is_empty()).then_some(Self::Dotted(dotted))
@@ -49,12 +49,12 @@ impl<'a> Selector<'a> {
 
 impl ValueAssertion {
     pub(crate) fn selector(&self) -> Option<Selector<'_>> {
-        Selector::new(&self.key, &self.key_path)
+        Selector::new(&self.key, self.key_path.as_deref())
     }
 
     /// The selector read from the `equals-file` comparison file.
     pub(crate) fn comparison_selector(&self) -> Option<Selector<'_>> {
-        Selector::new(&self.from_key, &self.from_key_path).or_else(|| self.selector())
+        Selector::new(&self.from_key, self.from_key_path.as_deref()).or_else(|| self.selector())
     }
 }
 

@@ -19,7 +19,11 @@ pub(super) fn check_equals_file(
 ) -> Vec<RuleFinding> {
     let (Some(selector), Some(from)) = (assertion.selector(), assertion.comparison_selector())
     else {
-        return Vec::new();
+        return vec![finding(
+            rel,
+            assertion,
+            format!("{rel}: equals-file assertion is missing `key`"),
+        )];
     };
     let (label, from_label) = (selector.label(), from.label());
     if assertion.file.is_empty() {
@@ -118,6 +122,11 @@ fn finding(file: &str, assertion: &ValueAssertion, message: String) -> RuleFindi
         line: 1,
         message,
         import: None,
-        target: assertion.selector().map(Selector::label),
+        target: Some(
+            assertion
+                .selector()
+                .map(Selector::label)
+                .unwrap_or_default(),
+        ),
     }
 }

@@ -512,8 +512,25 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "equals_missing_key": {
-    "exitCode": 2,
-    "stderr": "error: ../configs/equals-missing-key.yml:9: invalid options for rule `structured-config-policy` at options.policies[0].valueAssertions[0]: requires `key` or a non-empty `keyPath`\n"
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "pkg/.oxlintrc.json",
+          "line": 1,
+          "message": "pkg/.oxlintrc.json: equals-file assertion is missing `key`",
+          "rule": "structured-config-policy",
+          "sourceLine": "{",
+          "target": ""
+        }
+      ],
+      "warnings": []
+    }
   },
   "equals_parse_custom": {
     "exitCode": 1,

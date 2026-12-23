@@ -18,17 +18,26 @@ pub(super) fn policies(policies: &[Policy]) -> Result<()> {
     Ok(())
 }
 
+/// Rejects only what the literal forms added. An assertion with no selector or
+/// no `kind` is accepted, as it was before them.
 fn validate_assertion(assertion: &ValueAssertion, path: impl Fn() -> ConfigPath) -> Result<()> {
-    // `ancestor-override-subset` selects no value, so it needs neither form.
-    if assertion.kind != Some(AssertionKind::AncestorOverrideSubset) {
-        one_of_key(&assertion.key, &assertion.key_path, path())?;
-    } else if !assertion.key_path.is_empty() {
-        let detail = "`ancestor-override-subset` does not take `keyPath`";
-        return Err(invalid(RULE_ID, path(), detail));
+    if let Some(key_path) = &assertion.key_path {
+        if assertion.kind == Some(AssertionKind::AncestorOverrideSubset) {
+            let detail = "`ancestor-override-subset` does not take `keyPath`";
+            return Err(invalid(RULE_ID, path(), detail));
+        }
+        if !assertion.key.is_empty() {
+            let detail = "specify either `key` or `keyPath`, not both";
+            return Err(invalid(RULE_ID, path(), detail));
+        }
+        non_empty(key_path, path().key("keyPath"))?;
     }
-    if !assertion.from_key.is_empty() && !assertion.from_key_path.is_empty() {
-        let detail = "specify either `fromKey` or `fromKeyPath`, not both";
-        return Err(invalid(RULE_ID, path(), detail));
+    if let Some(from_key_path) = &assertion.from_key_path {
+        if !assertion.from_key.is_empty() {
+            let detail = "specify either `fromKey` or `fromKeyPath`, not both";
+            return Err(invalid(RULE_ID, path(), detail));
+        }
+        non_empty(from_key_path, path().key("fromKeyPath"))?;
     }
     literal_paths(
         &assertion.required_key_paths,

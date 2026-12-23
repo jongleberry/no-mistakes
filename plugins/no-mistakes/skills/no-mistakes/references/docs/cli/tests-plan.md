@@ -439,7 +439,7 @@ is intentionally bounded to changed files and one reverse canonical graph edge;
 use `no-mistakes tests impact <FILE>` for explicit entrypoint
 traversal. Its result contains one `direct-test-owner` group and never reports
 a fallback. It still reports canonical graph warnings for dynamic resource calls
-in changed files, because they can make reverse owner selection incomplete.
+and globs that cannot be parsed in changed files, because they can make reverse owner selection incomplete.
 
 Configured `fullSuiteTriggers.projects` entries may use `{ paths, targets }` to
 select only the named Vitest or Playwright runner projects. These selections

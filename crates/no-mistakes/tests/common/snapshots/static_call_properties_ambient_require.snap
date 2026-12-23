@@ -2,6 +2,7 @@
 source: crates/no-mistakes/tests/cli_static_call_properties.rs
 expression: "stable.join(\"\\n\")"
 ---
+src/ambient-require/argument.ts:3 Setting key [imported-value]
 src/ambient-require/common.cts:3 Setting key "cts"
 src/ambient-require/const.ts:3 Setting key "declare-const"
 src/ambient-require/created.mts:6 Setting key "declared-and-created"

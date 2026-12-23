@@ -1,0 +1,18 @@
+---
+source: crates/no-mistakes/tests/cli_postgres_lock_inventory_catalog.rs
+expression: "String::from_utf8(one).unwrap()"
+---
+{
+  "sites": [],
+  "counts": {},
+  "unanalyzed": [],
+  "unanalyzedByReason": {},
+  "unanalyzedByDirectory": {},
+  "baselineFile": ".no-mistakes/postgres-locks.json",
+  "baselineUnanalyzed": false,
+  "added": [],
+  "removed": [],
+  "unanalyzedAdded": [],
+  "unanalyzedRemoved": [],
+  "baselineUpdated": false
+}

@@ -105,8 +105,8 @@ fn coverage_gap_clauses_guards_and_literals() {
     let mut problems = Vec::new();
     for (name, expected) in [
         ("numericHole", "n=1 SELECT 1"),
-        ("nestedFlag", "n=1 SELECT a|SELECT b|SELECT c|SELECT d"),
-        ("constrainedPiece", "n=1 SELECT a|SELECT b|SELECT c"),
+        ("nestedFlag", "n=1 SELECT a|SELECT d"),
+        ("constrainedPiece", "n=1 SELECT a|SELECT c"),
         ("plainHole", "n=1 SELECT orders"),
         ("literalRead", "n=1 SELECT 1"),
         ("stringKey", "n=1 SELECT orders"),

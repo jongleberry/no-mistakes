@@ -146,8 +146,10 @@ pub(super) fn begin_stmt(ctx: &mut Ctx<'_>, label: OpenLabel) -> PostgresSqlProc
         eat_word(ctx, "END");
         let close = cursor::eat_label(ctx);
         cursor::note_label(ctx, &label, close.as_ref());
-        cursor::eat_semi(ctx);
-        block.close(ctx, closing);
+        // PostgreSQL requires the `;`; without it the block stays whole.
+        if cursor::eat_semi(ctx) {
+            block.close(ctx, closing);
+        }
         done(ctx, Kind::ControlFlow, start, nested)
     } else {
         done(ctx, Kind::Unknown, start, nested)

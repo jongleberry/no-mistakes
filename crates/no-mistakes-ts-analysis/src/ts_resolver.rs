@@ -82,6 +82,10 @@ mod normalize_path_tests;
 mod catalog_effective_config_tests;
 
 #[cfg(test)]
+#[path = "ts_resolver/catalog_membership_tests.rs"]
+mod catalog_membership_tests;
+
+#[cfg(test)]
 #[path = "ts_resolver/catalog_matcher_tests.rs"]
 mod catalog_matcher_tests;
 

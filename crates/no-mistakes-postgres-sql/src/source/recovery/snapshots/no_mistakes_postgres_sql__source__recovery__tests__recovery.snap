@@ -36,6 +36,15 @@ diagnostic 6: sql parser error: Expected: FROM or TO, found: stdin at Line: 6, C
   statement 1: COPY t (a) FROM stdin;
   statement 5: DELETE FROM next_one;
   statement 9: DELETE FROM last_one;
+== copy-atomic-procedure
+  statement 1: COPY orders (id) FROM stdin;
+  statement 4: CREATE PROCEDURE add_order(order_id int) LANGUAGE sql BEGIN ATOMIC
+      statement 5: INSERT INTO orders VALUES (order_id);
+  statement 7: SELECT 1;
+  statement 8: COPY orders (id) FROM stdin;
+  statement 11: CREATE OR REPLACE PROCEDURE purge_carts() LANGUAGE sql BEGIN ATOMIC
+      statement 12: INSERT INTO carts VALUES (1);
+  statement 14: SELECT 2;
 == begin-atomic
   statement 1: CREATE FUNCTION f() RETURNS void LANGUAGE sql BEGIN ATOMIC
     diagnostic 1: sql parser error: Expected: an expression, found: ; at Line: 2, Column: 28
@@ -241,8 +250,8 @@ diagnostic 24: sql parser error: Expected: an SQL statement, found: $body$ SELEC
   statement 26: DO 'BEGIN BEGIN DELETE FROM quoted; END; END';
     diagnostic 26: Unsupported nested procedural statement; this source occurrence has no supported typed SQL facts
       statement 26: DELETE FROM quoted;
-  statement 27: DO $$ BEGIN BEGIN INSERT INTO unterminated VALUES (1); END END $$;
-      statement 27: INSERT INTO unterminated VALUES (1);
+  statement 27: DO $$ BEGIN BEGIN INSERT INTO commented VALUES (1); END /* done */; END $$;
+      statement 27: INSERT INTO commented VALUES (1);
   statement 28: DO $$ BEGIN
       statement 30: INSERT INTO beside_raise VALUES (1);
   statement 34: SELECT 1;
@@ -256,7 +265,20 @@ diagnostic 24: sql parser error: Expected: an SQL statement, found: $body$ SELEC
   statement 15: DO $$ BEGIN
     diagnostic 16: sql parser error: Expected: an SQL statement, found: << at Line: 16, Column: 3
     diagnostic 19: Expected statement delimiter, found closing
-  statement 21: SELECT 1;
+  statement 21: DO $$ BEGIN BEGIN INSERT INTO unterminated VALUES (1); END END $$;
+    diagnostic 21: Expected statement delimiter, found INSERT
+    diagnostic 21: Unsupported nested procedural statement; this source occurrence has no supported typed SQL facts
+      statement 21: END
+  statement 22: DO $$ BEGIN
+    diagnostic 22: Procedural control flow is unsupported; no nested DDL execution or occurrence is inferred
+  statement 28: DO $$ BEGIN
+    diagnostic 28: Unsupported procedural occurrence; no execution is inferred
+    diagnostic 28: Static DML is a source occurrence, not an executed statement
+  statement 34: DO $$ BEGIN
+    diagnostic 36: Expected statement delimiter, found INSERT
+    diagnostic 38: Unsupported nested procedural statement; this source occurrence has no supported typed SQL facts
+      statement 38: END
+  statement 41: SELECT 1;
 == do-nested-handlers
   statement 1: DO $$ BEGIN
     diagnostic 1: Static DML is a source occurrence, not an executed statement

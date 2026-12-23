@@ -62,20 +62,10 @@ pub(crate) fn discovered_config_paths(
     framework: Framework,
     visible_paths: &[PathBuf],
 ) -> Vec<String> {
-    // Normalize each path once, not once for every name.
-    let mut candidates: crate::fx::PathSet = config_names(framework)
+    let candidates = config_names(framework)
         .iter()
-        .map(|name| resolve_config_path(root, name))
-        .collect();
-    let known = candidates.len();
-    let mut visible = crate::fx::PathSet::default();
-    for path in visible_paths {
-        if visible.len() == known {
-            break;
-        }
-        let path = crate::codebase::ts_resolver::normalize_path(path);
-        visible.extend(candidates.take(&path));
-    }
+        .map(|name| resolve_config_path(root, name));
+    let visible = crate::codebase::ts_resolver::visible_candidates(candidates, visible_paths);
     discovered_configs(root, framework, &visible)
 }
 

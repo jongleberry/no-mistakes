@@ -431,6 +431,11 @@ planning reports a source-location warning (`dynamic-resource-path`,
 selected impact path; configured triggers remain the explicit way to widen
 dynamic cases.
 
+A literal glob that cannot be parsed, such as `globSync("templates/[draft*.txt")`
+with its open bracket, may still match files at run time. It also produces no
+edge, and test planning reports `unsupported-resource-pattern` for it on the
+same paths.
+
 Playwright navigation paths are an exception. An unresolved interpolation in a
 navigated path stands in for "any single value", so it is treated as a wildcard
 matching one dynamic route segment and still produces a `route-test` edge:

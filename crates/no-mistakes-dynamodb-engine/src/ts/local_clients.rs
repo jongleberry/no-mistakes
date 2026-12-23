@@ -80,14 +80,15 @@ pub(in crate::ts) struct LocalClientIndex {
     resolved: FxHashMap<u32, ResolvedBinding>,
     captured_mutated: FxHashSet<u32>,
     monotonic_client_vars: FxHashSet<u32>,
-    reassigned: FxHashSet<u32>,
+    pub(super) reassigned: FxHashSet<u32>,
+    pub(super) redeclared: FxHashSet<u32>,
     class_fields: FxHashMap<(u32, bool, String), ClientSlot>,
     class_methods: FxHashMap<(u32, bool, String), ResolvedBinding>,
     evidenced_client_bindings: FxHashSet<u32>,
     evidenced_client_factories: FxHashSet<u32>,
     typed_client_arrays: FxHashSet<u32>,
     cast_client_spans: FxHashSet<u32>,
-    has_eval_or_with: bool,
+    pub(super) has_eval_or_with: bool,
 }
 
 impl LocalClientIndex {
@@ -117,9 +118,6 @@ impl LocalClientIndex {
         self.has_eval_or_with
             || (self.captured_mutated.contains(&binding)
                 && !self.monotonic_client_vars.contains(&binding))
-    }
-    pub(in crate::ts) fn is_stable_key(&self, binding: u32) -> bool {
-        !self.has_eval_or_with && !self.reassigned.contains(&binding)
     }
     pub(in crate::ts) fn class_field_slot(
         &self,

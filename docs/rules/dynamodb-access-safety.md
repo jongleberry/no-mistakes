@@ -176,6 +176,11 @@ of it. A type that is merely named `Client`, a local that hides the static, a
 macro-generated static and every other way of reaching the value stay
 unresolved.
 
+A function that makes a DynamoDB call is judged where the call is written. A
+caller in the same file is not asked again for the table, key or item, which it
+does not supply. It is still judged for what calling adds, such as a scan or a
+read repeated in a loop.
+
 A dynamic table, item, key, index or query condition can prevent a configured
 tenant, TTL or schema check. The rule identifies the missing evidence so that
 an unchecked request is distinguishable from one that passed. A known table

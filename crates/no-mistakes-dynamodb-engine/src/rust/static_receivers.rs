@@ -77,13 +77,26 @@ impl RustCollector<'_> {
                 },
                 _ => return false,
             },
-            Expr::Call(call) => (
-                self.named_item(&call.func) == Some(Res::Accessor),
-                &steps[..],
-            ),
+            Expr::Call(call) => {
+                let found = self.named_item(&call.func);
+                (
+                    matches!(found, Some(Res::Function { accessor: true, .. })),
+                    &steps[..],
+                )
+            }
             _ => return false,
         };
         found && rest.iter().all(|(m, args)| m == "clone" && *args == 0)
+    }
+
+    /// Whether the callee can only be a function whose own call was recorded.
+    /// A configured wrapper forwards what it is given, so it never is.
+    pub(super) fn calls_judged_fn(&self, name: &str, callee: &Expr) -> bool {
+        !self.custom_wrappers.contains(name)
+            && matches!(
+                self.named_item(callee),
+                Some(Res::Function { id: Some(id), .. }) if self.judged_fns.contains(&id)
+            )
     }
 
     /// The same-file item a path expression names, unless a local hides it.

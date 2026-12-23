@@ -87,6 +87,10 @@ pub struct DynamoOperationFact {
     pub retry_exhaustion: Option<DynamoBatchUnprocessedState>,
     pub retry: DynamoRetryState,
     pub via_wrapper: Option<String>,
+    /// A call to a same-file function whose own DynamoDB call was recorded,
+    /// and so judged, where it is written.
+    #[serde(skip)]
+    pub judged_at_definition: bool,
     pub unresolved_builder: bool,
 }
 

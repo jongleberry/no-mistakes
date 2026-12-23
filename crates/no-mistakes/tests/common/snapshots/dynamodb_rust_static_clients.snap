@@ -1004,5 +1004,202 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": []
     }
+  },
+  "wrapper-callers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/callers.rs",
+          "line": 16,
+          "message": "DynamoDB item/key on table `t` omits required tenant key attribute `tenantId`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.get_item().table_name(\"t\").key(\"id\", AttributeValue::S(tenant())).send().await; // report: missing-tenant-key",
+          "target": "missing-tenant-key"
+        },
+        {
+          "file": "src/callers.rs",
+          "line": 19,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let _ = LAZY.scan().table_name(\"t\").send().await; // report: scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/callers.rs",
+          "line": 33,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "scan_all().await; // report: scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/callers.rs",
+          "line": 38,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "read_param(client).await; // report: per-row-read",
+          "target": "per-row-read"
+        },
+        {
+          "file": "src/callers.rs",
+          "line": 41,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "audited().await; // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callers.ts",
+          "line": 14,
+          "message": "DynamoDB item/key on table `t` omits required tenant key attribute `tenantId`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new GetItemCommand({ TableName: 't', Key: { id: { S: id } } })) // report: missing-tenant-key",
+          "target": "missing-tenant-key"
+        },
+        {
+          "file": "src/callers.ts",
+          "line": 17,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "return client.send(new ScanCommand({ TableName: 't' })) // report: scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/callers.ts",
+          "line": 31,
+          "message": "Avoid DynamoDB Scan in application code; use Query with an indexed key condition or add a scoped allowScans exception.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await scanAll() // report: scan",
+          "target": "scan"
+        },
+        {
+          "file": "src/callers.ts",
+          "line": 34,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await read(each) // report: per-row-read",
+          "target": "per-row-read"
+        },
+        {
+          "file": "src/callers.ts",
+          "line": 36,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await audited(id) // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/callers.ts",
+          "line": 37,
+          "message": "DynamoDB item/key on table `t` omits required tenant key attribute `tenantId`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await forward(new GetItemCommand({ TableName: 't', Key: { id: { S: id } } })) // report: missing-tenant-key",
+          "target": "missing-tenant-key"
+        },
+        {
+          "file": "src/callers.ts",
+          "line": 38,
+          "message": "DynamoDB item/key on table `t` omits required tenant key attribute `tenantId`.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await read(new GetItemCommand({ TableName: 't', Key: { id: { S: id } } })) // report: missing-tenant-key",
+          "target": "missing-tenant-key"
+        },
+        {
+          "file": "src/names.rs",
+          "line": 27,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fetch().await; // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/names.rs",
+          "line": 35,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fetch().await; // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/names.rs",
+          "line": 40,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fetch().await; // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/names.rs",
+          "line": 45,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fetch().await; // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/names.rs",
+          "line": 50,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "fetch().await; // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/names.rs",
+          "line": 55,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "load().await; // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/names.rs",
+          "line": 59,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "pick(client).await; // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/names.ts",
+          "line": 16,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await fetch(id) // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/names.ts",
+          "line": 20,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await fetch(id) // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/names.ts",
+          "line": 23,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await swapped(id) // report: unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/names.ts",
+          "line": 24,
+          "message": "Cannot verify dynamodb-access-safety: unresolved table name. Use explicit SDK bindings and statically known inputs.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "await twice(id) // report: unanalyzable",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

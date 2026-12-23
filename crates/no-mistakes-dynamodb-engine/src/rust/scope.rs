@@ -182,7 +182,8 @@ impl RustCollector<'_> {
         let prev_structs =
             std::mem::replace(&mut self.var_struct_scopes, vec![FxHashMap::default()]);
         self.block_use_scopes.push(super::ImportScope::default());
-        self.current_fn = Some(sig.ident.to_string());
+        let id = sig.ident.span().byte_range().start;
+        self.current_fn = Some((sig.ident.to_string(), id));
         self.bind_fn_params(sig);
         self.fn_bodies
             .push((block_span.start().line, block_span.end().line));

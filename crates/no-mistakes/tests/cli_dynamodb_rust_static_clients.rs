@@ -5,6 +5,7 @@ fn dynamodb_rust_static_clients_check_json_snapshot() {
     let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/dynamodb-access-safety/fixture/rust-static-clients");
     let repro = base.join("repro-8614");
+    let callers = base.join("../wrapper-callers");
     let reports = crate::check_json_snapshot::assert_saved_fixture_report(
         "dynamodb_rust_static_clients",
         &[
@@ -19,6 +20,11 @@ fn dynamodb_rust_static_clients_check_json_snapshot() {
                 "typescript-only",
                 base.clone(),
                 base.join("typescript-only.yml"),
+            ),
+            (
+                "wrapper-callers",
+                callers.clone(),
+                callers.join(".no-mistakes.yml"),
             ),
         ],
         &[],

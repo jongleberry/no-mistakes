@@ -12,8 +12,9 @@ use syn::{Block, Item, ReturnType, Stmt, UseTree};
 
 enum Def {
     Static(Option<Named>),
-    /// The return type and the names of the generic parameters.
-    Function(Option<Named>, Vec<String>),
+    /// The return type, the names of the generic parameters and the offset
+    /// that identifies the function.
+    Function(Option<Named>, Vec<String>, usize),
     Module,
     Import(Vec<String>),
     Other,
@@ -85,7 +86,8 @@ impl ItemScope {
                     ReturnType::Default => None,
                 };
                 let generics = generics.map(|p| p.ident.to_string()).collect();
-                self.define(&item.sig.ident, Def::Function(returned, generics));
+                let id = item.sig.ident.span().byte_range().start;
+                self.define(&item.sig.ident, Def::Function(returned, generics, id));
             }
             Item::Mod(item) => self.define(&item.ident, Def::Module),
             Item::Use(item) => self.add_use(&item.tree, &mut Vec::new()),

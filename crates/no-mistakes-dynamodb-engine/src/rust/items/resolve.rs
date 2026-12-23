@@ -15,8 +15,12 @@ pub(in crate::rust) enum Access {
 #[derive(Clone, PartialEq)]
 pub(in crate::rust) enum Res {
     Static(Access),
-    /// A function returning the client or a reference to it.
-    Accessor,
+    /// A function of this file. `accessor` when it returns the client or a
+    /// reference to it; `id` only when there is just one such function.
+    Function {
+        accessor: bool,
+        id: Option<usize>,
+    },
     Module(Vec<String>),
     /// A path that leaves the file.
     External(Vec<String>),
@@ -152,7 +156,7 @@ impl ModuleItems {
             }
         }
         let first = candidates.first()?.clone();
-        Some(first.filter(|first| candidates.iter().all(|c| c.as_ref() == Some(first))))
+        Some(first.and_then(|first| candidates.iter().try_fold(first, agree)))
     }
 
     fn definition(&self, def: &Def, name: &str, at: At<'_>) -> Option<Res> {
@@ -161,10 +165,12 @@ impl ModuleItems {
                 let access = self.static_access(ty.as_ref()?, at);
                 access.map(Res::Static)
             }
-            Def::Function(returned, generics) => returned
-                .as_ref()
-                .is_some_and(|ty| self.is_client(ty, at, generics))
-                .then_some(Res::Accessor),
+            Def::Function(returned, generics, id) => Some(Res::Function {
+                accessor: returned
+                    .as_ref()
+                    .is_some_and(|ty| self.is_client(ty, at, generics)),
+                id: Some(*id),
+            }),
             Def::Module => {
                 let module = [at.module, &[name.to_owned()]].concat();
                 at.blocks.is_empty().then_some(Res::Module(module))
@@ -176,5 +182,18 @@ impl ModuleItems {
             Def::Import(path) => self.path(path, at, false),
             Def::Other => None,
         }
+    }
+}
+
+/// What two candidates of one name agree on.
+fn agree(first: Res, other: &Option<Res>) -> Option<Res> {
+    match (first, other.as_ref()?) {
+        (first, other) if first == *other => Some(first),
+        (Res::Function { accessor, .. }, Res::Function { accessor: same, .. })
+            if accessor == *same =>
+        {
+            Some(Res::Function { accessor, id: None })
+        }
+        _ => None,
     }
 }

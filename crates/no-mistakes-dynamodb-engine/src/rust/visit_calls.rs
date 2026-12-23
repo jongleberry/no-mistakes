@@ -85,6 +85,8 @@ impl RustCollector<'_> {
             ident.span().start().line,
             op,
         );
+        fact.judged_at_definition = self.calls_judged_fn(&name, &call.func);
+        fact.in_loop = self.loop_depth > 0;
         fact.via_wrapper = Some(name);
         self.finish_fact(fact, &[], false, None);
         let prev_ret = self.in_return_position;

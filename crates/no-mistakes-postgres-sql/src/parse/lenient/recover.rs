@@ -15,6 +15,7 @@ mod queries;
 mod query_locks;
 mod schema;
 mod select_into;
+mod whole_chunk;
 pub(super) use bodies::concatenated_strings;
 use bodies::{peel_do_body, recover_chr_encoded};
 use partition::recover_partition_change;
@@ -148,16 +149,10 @@ fn parse_chunk(
         }
         _ if !create_valid => Vec::new(),
         _ => {
-            if let Some(tokens) = original {
-                if let Some((statement, functions, arbiter)) =
-                    crate::source::recover_conflict_calls(tokens)
-                {
-                    let mut located = LocatedStatement::plain(statement);
-                    located.complete = true;
-                    located.recovered_functions = functions;
-                    located.policy_arbiter = arbiter;
-                    return vec![located];
-                }
+            if let Some(located) =
+                original.and_then(|tokens| whole_chunk::recover(tokens, allow_concurrent_detach))
+            {
+                return located;
             }
             if let Some((partition_change, named)) =
                 recover_partition_change(&chunk, original, allow_concurrent_detach)

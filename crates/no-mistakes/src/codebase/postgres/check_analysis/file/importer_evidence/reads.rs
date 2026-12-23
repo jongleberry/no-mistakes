@@ -15,7 +15,6 @@ mod records;
 /// Methods whose result holds only what the callback returns, or nothing.
 const METHODS: [&str; 5] = ["every", "findIndex", "forEach", "map", "some"];
 
-///
 /// `strings` says the list holds only strings, which nothing can write through,
 /// so any one-parameter callback over them is a read.
 pub(super) fn only_reads(
@@ -34,30 +33,12 @@ pub(super) fn only_reads_symbol(semantic: &Semantic<'_>, symbol: SymbolId, strin
         let (id, parent) = parent(semantic, node);
         match parent {
             AstKind::StaticMemberExpression(member) => {
-                let method = member.property.name.as_str();
-                (method == "length" && only_evaluated(semantic, id))
-                    || (strings && method == "includes" && called(semantic, id))
-                    || ((METHODS.contains(&method) || (strings && method == "filter"))
-                        && field_callback(semantic, id, strings))
-                    // A filtered list shares the rows, so it must be read the
-                    // same way as the list itself.
-                    || (method == "filter"
-                        && field_callback(semantic, id, strings)
-                        && find_read::safe_filtered_binding(semantic, id))
-                    || (method == "find"
-                        && field_callback(semantic, id, strings)
-                        && (strings || find_read::safe_found_row_binding(semantic, id)))
-                    || (!strings && records::copies_field(semantic, id))
+                reads_member(semantic, id, member.property.name.as_str(), strings)
             }
             AstKind::ArrayExpression(_) => !strings && records::listed(semantic, id),
             AstKind::ComputedMemberExpression(member) => {
                 member.object.span() == semantic.nodes().kind(node).span()
-                    && (reads_field(semantic, id)
-                        || (!strings && find_read::safe_row_binding(semantic, id))
-                        || (strings && find_read::safe_string_binding(semantic, id))
-                        || (strings
-                            && numeric_index(&member.expression)
-                            && only_evaluated(semantic, id)))
+                    && reads_element(semantic, id, &member.expression, strings)
             }
             AstKind::ForOfStatement(stmt) => {
                 let span = semantic.nodes().kind(node).span();
@@ -69,6 +50,37 @@ pub(super) fn only_reads_symbol(semantic: &Semantic<'_>, symbol: SymbolId, strin
             _ => false,
         }
     })
+}
+
+/// `list.method`, at `member`.
+fn reads_member(semantic: &Semantic<'_>, member: NodeId, method: &str, strings: bool) -> bool {
+    let callback = || field_callback(semantic, member, strings);
+    (method == "length" && only_evaluated(semantic, member))
+        || (strings && method == "includes" && called(semantic, member))
+        || ((METHODS.contains(&method) || (strings && method == "filter")) && callback())
+        // A filtered list shares the rows, so it must be read the same way as
+        // the list itself.
+        || (method == "filter" && callback() && find_read::safe_filtered_binding(semantic, member))
+        || (method == "find"
+            && callback()
+            && (strings || find_read::safe_found_row_binding(semantic, member)))
+        || (!strings && records::copies_field(semantic, member))
+}
+
+/// `list[index]`, at `element`.
+fn reads_element(
+    semantic: &Semantic<'_>,
+    element: NodeId,
+    index: &Expression<'_>,
+    strings: bool,
+) -> bool {
+    if strings {
+        reads_field(semantic, element)
+            || find_read::safe_string_binding(semantic, element)
+            || (numeric_index(index) && only_evaluated(semantic, element))
+    } else {
+        reads_field(semantic, element) || find_read::safe_row_binding(semantic, element)
+    }
 }
 
 fn numeric_index(mut expr: &Expression<'_>) -> bool {

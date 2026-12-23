@@ -3,6 +3,10 @@
 use super::unwrap_ts_wrappers;
 use oxc_ast::ast::{BinaryOperator, Expression, LogicalOperator, UnaryOperator};
 
+/// What an item closure answers for `""` when the item is an object: truthy,
+/// and equal to no source string.
+pub(in super::super) const OBJECT: &str = "\u{1}";
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(in crate::embedded::walk) enum Predicate {
     /// The item against a literal.
@@ -45,6 +49,17 @@ impl Predicate {
             Self::And(l, r) => l.matches(item, variables) && r.matches(item, variables),
             Self::Or(l, r) => l.matches(item, variables) || r.matches(item, variables),
             Self::Not(inner) => !inner.matches(item, variables),
+        }
+    }
+
+    /// Whether a field of the item is read; a string item has none that is
+    /// known here.
+    pub(in super::super) fn reads_field(&self) -> bool {
+        match self {
+            Self::Truthy(field) => !field.is_empty(),
+            Self::And(l, r) | Self::Or(l, r) => l.reads_field() || r.reads_field(),
+            Self::Not(inner) => inner.reads_field(),
+            Self::Compare { .. } | Self::Same { .. } | Self::Set(_) => false,
         }
     }
 

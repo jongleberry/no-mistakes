@@ -12,6 +12,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "issue-8565/imported-names.mts",
+          "line": 5,
+          "message": "issue-8565/imported-names.mts:5: queries against cats must include `probe IS NULL` (table = 'cats')",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "if (table) await query(`SELECT id FROM ${table} WHERE id = $1::uuid`, [id])",
+          "target": "cats"
+        },
+        {
+          "file": "issue-8565/imported-names.mts",
+          "line": 5,
+          "message": "issue-8565/imported-names.mts:5: queries against dogs must include `probe IS NULL` (table = 'dogs')",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "if (table) await query(`SELECT id FROM ${table} WHERE id = $1::uuid`, [id])",
+          "target": "dogs"
+        },
+        {
+          "file": "issue-8565/names.mts",
+          "line": 5,
+          "message": "issue-8565/names.mts:5: queries against cats must include `probe IS NULL` (table = 'cats')",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "if (table) await query(`SELECT id FROM ${table} WHERE id = $1::uuid`, [id])",
+          "target": "cats"
+        },
+        {
+          "file": "issue-8565/names.mts",
+          "line": 5,
+          "message": "issue-8565/names.mts:5: queries against dogs must include `probe IS NULL` (table = 'dogs')",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "if (table) await query(`SELECT id FROM ${table} WHERE id = $1::uuid`, [id])",
+          "target": "dogs"
+        },
+        {
           "file": "issue-8565/records.mts",
           "line": 6,
           "message": "issue-8565/records.mts:6: queries against cats must include `probe IS NULL` (page.key = 'cat_id', page.table = 'cats')",
@@ -174,9 +206,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "span": [
             231,
-            286
+            289
           ],
-          "status": "proven-clear",
+          "status": "violation",
           "subcheck": "relation:cats:predicate:probe IS NULL"
         },
         {
@@ -203,9 +235,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "span": [
             231,
-            286
+            289
           ],
-          "status": "proven-clear",
+          "status": "violation",
           "subcheck": "relation:dogs:predicate:probe IS NULL"
         },
         {
@@ -232,9 +264,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "span": [
             234,
-            289
+            292
           ],
-          "status": "proven-clear",
+          "status": "violation",
           "subcheck": "relation:cats:predicate:probe IS NULL"
         },
         {
@@ -261,9 +293,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-required-predicates",
           "span": [
             234,
-            289
+            292
           ],
-          "status": "proven-clear",
+          "status": "violation",
           "subcheck": "relation:dogs:predicate:probe IS NULL"
         },
         {
@@ -663,6 +695,2013 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "status": "violation",
           "subcheck": "relation:b_items:predicate:probe IS NULL"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "truthy": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "truthy/derived-bare-and.mts",
+          "line": 7,
+          "message": "truthy/derived-bare-and.mts:7: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM derived_bare_and_${target.name}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "truthy/derived-bare.mts",
+          "line": 7,
+          "message": "truthy/derived-bare.mts:7: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM derived_bare_${target.name}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "truthy/derived-set.mts",
+          "line": 7,
+          "message": "truthy/derived-set.mts:7: queries against derived_set_a must include `probe IS NULL` (target.name = 'a')",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM derived_set_${target.name}`)",
+          "target": "derived_set_a"
+        },
+        {
+          "file": "truthy/derived-set.mts",
+          "line": 7,
+          "message": "truthy/derived-set.mts:7: queries against derived_set_e must include `probe IS NULL` (target.name = 'e')",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM derived_set_${target.name}`)",
+          "target": "derived_set_e"
+        },
+        {
+          "file": "truthy/derived-unset.mts",
+          "line": 7,
+          "message": "truthy/derived-unset.mts:7: queries against derived_unset_b must include `probe IS NULL` (target.name = 'b')",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM derived_unset_${target.name}`)",
+          "target": "derived_unset_b"
+        },
+        {
+          "file": "truthy/derived-unset.mts",
+          "line": 7,
+          "message": "truthy/derived-unset.mts:7: queries against derived_unset_c must include `probe IS NULL` (target.name = 'c')",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM derived_unset_${target.name}`)",
+          "target": "derived_unset_c"
+        },
+        {
+          "file": "truthy/lacking-set.mts",
+          "line": 7,
+          "message": "truthy/lacking-set.mts:7: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM lacking_set_${target.name}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "truthy/lacking-unset.mts",
+          "line": 7,
+          "message": "truthy/lacking-unset.mts:7: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM lacking_unset_${target.name}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "truthy/literal-bare-and.mts",
+          "line": 7,
+          "message": "truthy/literal-bare-and.mts:7: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM literal_bare_and_${target.name}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "truthy/literal-bare.mts",
+          "line": 7,
+          "message": "truthy/literal-bare.mts:7: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM literal_bare_${target.name}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "truthy/literal-set.mts",
+          "line": 7,
+          "message": "truthy/literal-set.mts:7: queries against literal_set_a must include `probe IS NULL` (target.name = 'a')",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM literal_set_${target.name}`)",
+          "target": "literal_set_a"
+        },
+        {
+          "file": "truthy/literal-unset.mts",
+          "line": 7,
+          "message": "truthy/literal-unset.mts:7: queries against literal_unset_b must include `probe IS NULL` (target.name = 'b')",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM literal_unset_${target.name}`)",
+          "target": "literal_unset_b"
+        },
+        {
+          "file": "truthy/literal-unset.mts",
+          "line": 7,
+          "message": "truthy/literal-unset.mts:7: queries against literal_unset_c must include `probe IS NULL` (target.name = 'c')",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM literal_unset_${target.name}`)",
+          "target": "literal_unset_c"
+        },
+        {
+          "file": "truthy/literal-unset.mts",
+          "line": 7,
+          "message": "truthy/literal-unset.mts:7: queries against literal_unset_d must include `probe IS NULL` (target.name = 'd')",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM literal_unset_${target.name}`)",
+          "target": "literal_unset_d"
+        },
+        {
+          "file": "truthy/local-bare-and.mts",
+          "line": 7,
+          "message": "truthy/local-bare-and.mts:7: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM local_bare_and_${target.name}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "truthy/local-bare.mts",
+          "line": 7,
+          "message": "truthy/local-bare.mts:7: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM local_bare_${target.name}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "truthy/local-bool.mts",
+          "line": 7,
+          "message": "truthy/local-bool.mts:7: queries against local_bool_a must include `probe IS NULL` (target.name = 'a')",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM local_bool_${target.name}`)",
+          "target": "local_bool_a"
+        },
+        {
+          "file": "truthy/local-set.mts",
+          "line": 7,
+          "message": "truthy/local-set.mts:7: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM local_set_${target.name}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "truthy/local-text.mts",
+          "line": 7,
+          "message": "truthy/local-text.mts:7: queries against local_text_a must include `probe IS NULL` (target.name = 'a')",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM local_text_${target.name}`)",
+          "target": "local_text_a"
+        },
+        {
+          "file": "truthy/local-unset.mts",
+          "line": 7,
+          "message": "truthy/local-unset.mts:7: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM local_unset_${target.name}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "truthy/object-set.mts",
+          "line": 7,
+          "message": "truthy/object-set.mts:7: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM object_set_${target.name}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "truthy/object-unset.mts",
+          "line": 7,
+          "message": "truthy/object-unset.mts:7: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM object_unset_${target.name}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "truthy/strings-field.mts",
+          "line": 7,
+          "message": "truthy/strings-field.mts:7: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(`SELECT id FROM strings_${target}`)",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "derived-bare-and"
+          },
+          "file": "truthy/derived-bare-and.mts",
+          "knownPrefix": "SELECT id FROM derived_bare_and_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            273,
+            327
+          ],
+          "status": "abstain",
+          "subcheck": "relation:derived_bare_and_a:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "derived-bare-and"
+          },
+          "file": "truthy/derived-bare-and.mts",
+          "knownPrefix": "SELECT id FROM derived_bare_and_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            273,
+            327
+          ],
+          "status": "abstain",
+          "subcheck": "relation:derived_bare_and_b:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "derived-bare-and"
+          },
+          "file": "truthy/derived-bare-and.mts",
+          "knownPrefix": "SELECT id FROM derived_bare_and_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            273,
+            327
+          ],
+          "status": "abstain",
+          "subcheck": "relation:derived_bare_and_c:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "derived-bare-and"
+          },
+          "file": "truthy/derived-bare-and.mts",
+          "knownPrefix": "SELECT id FROM derived_bare_and_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            273,
+            327
+          ],
+          "status": "abstain",
+          "subcheck": "relation:derived_bare_and_e:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 1,
+            "name": "derived-bare"
+          },
+          "file": "truthy/derived-bare.mts",
+          "knownPrefix": "SELECT id FROM derived_bare_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            253,
+            303
+          ],
+          "status": "abstain",
+          "subcheck": "relation:derived_bare_a:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 1,
+            "name": "derived-bare"
+          },
+          "file": "truthy/derived-bare.mts",
+          "knownPrefix": "SELECT id FROM derived_bare_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            253,
+            303
+          ],
+          "status": "abstain",
+          "subcheck": "relation:derived_bare_b:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 1,
+            "name": "derived-bare"
+          },
+          "file": "truthy/derived-bare.mts",
+          "knownPrefix": "SELECT id FROM derived_bare_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            253,
+            303
+          ],
+          "status": "abstain",
+          "subcheck": "relation:derived_bare_c:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 1,
+            "name": "derived-bare"
+          },
+          "file": "truthy/derived-bare.mts",
+          "knownPrefix": "SELECT id FROM derived_bare_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            253,
+            303
+          ],
+          "status": "abstain",
+          "subcheck": "relation:derived_bare_e:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 10,
+            "name": "local-bare-and"
+          },
+          "file": "truthy/local-bare-and.mts",
+          "knownPrefix": "SELECT id FROM local_bare_and_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            336,
+            388
+          ],
+          "status": "abstain",
+          "subcheck": "relation:local_bare_and_a:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 10,
+            "name": "local-bare-and"
+          },
+          "file": "truthy/local-bare-and.mts",
+          "knownPrefix": "SELECT id FROM local_bare_and_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            336,
+            388
+          ],
+          "status": "abstain",
+          "subcheck": "relation:local_bare_and_b:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 10,
+            "name": "local-bare-and"
+          },
+          "file": "truthy/local-bare-and.mts",
+          "knownPrefix": "SELECT id FROM local_bare_and_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            336,
+            388
+          ],
+          "status": "abstain",
+          "subcheck": "relation:local_bare_and_c:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 10,
+            "name": "local-bare-and"
+          },
+          "file": "truthy/local-bare-and.mts",
+          "knownPrefix": "SELECT id FROM local_bare_and_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            336,
+            388
+          ],
+          "status": "abstain",
+          "subcheck": "relation:local_bare_and_d:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 11,
+            "name": "local-bare"
+          },
+          "file": "truthy/local-bare.mts",
+          "knownPrefix": "SELECT id FROM local_bare_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            320,
+            368
+          ],
+          "status": "abstain",
+          "subcheck": "relation:local_bare_a:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 11,
+            "name": "local-bare"
+          },
+          "file": "truthy/local-bare.mts",
+          "knownPrefix": "SELECT id FROM local_bare_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            320,
+            368
+          ],
+          "status": "abstain",
+          "subcheck": "relation:local_bare_b:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 11,
+            "name": "local-bare"
+          },
+          "file": "truthy/local-bare.mts",
+          "knownPrefix": "SELECT id FROM local_bare_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            320,
+            368
+          ],
+          "status": "abstain",
+          "subcheck": "relation:local_bare_c:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 11,
+            "name": "local-bare"
+          },
+          "file": "truthy/local-bare.mts",
+          "knownPrefix": "SELECT id FROM local_bare_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            320,
+            368
+          ],
+          "status": "abstain",
+          "subcheck": "relation:local_bare_d:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 12,
+            "name": "local-bool"
+          },
+          "evidence": "exhaustive-union",
+          "file": "truthy/local-bool.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            289,
+            337
+          ],
+          "status": "proven-clear",
+          "subcheck": "relation:local_bool_b:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 12,
+            "name": "local-bool"
+          },
+          "evidence": "exhaustive-union",
+          "file": "truthy/local-bool.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            289,
+            337
+          ],
+          "status": "violation",
+          "subcheck": "relation:local_bool_a:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 13,
+            "name": "local-set"
+          },
+          "file": "truthy/local-set.mts",
+          "knownPrefix": "SELECT id FROM local_set_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            325,
+            372
+          ],
+          "status": "abstain",
+          "subcheck": "relation:local_set_a:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 13,
+            "name": "local-set"
+          },
+          "file": "truthy/local-set.mts",
+          "knownPrefix": "SELECT id FROM local_set_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            325,
+            372
+          ],
+          "status": "abstain",
+          "subcheck": "relation:local_set_b:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 13,
+            "name": "local-set"
+          },
+          "file": "truthy/local-set.mts",
+          "knownPrefix": "SELECT id FROM local_set_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            325,
+            372
+          ],
+          "status": "abstain",
+          "subcheck": "relation:local_set_c:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 13,
+            "name": "local-set"
+          },
+          "file": "truthy/local-set.mts",
+          "knownPrefix": "SELECT id FROM local_set_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            325,
+            372
+          ],
+          "status": "abstain",
+          "subcheck": "relation:local_set_d:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 14,
+            "name": "local-text"
+          },
+          "evidence": "exhaustive-union",
+          "file": "truthy/local-text.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            285,
+            333
+          ],
+          "status": "proven-clear",
+          "subcheck": "relation:local_text_b:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 14,
+            "name": "local-text"
+          },
+          "evidence": "exhaustive-union",
+          "file": "truthy/local-text.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            285,
+            333
+          ],
+          "status": "violation",
+          "subcheck": "relation:local_text_a:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 15,
+            "name": "local-unset"
+          },
+          "file": "truthy/local-unset.mts",
+          "knownPrefix": "SELECT id FROM local_unset_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            326,
+            375
+          ],
+          "status": "abstain",
+          "subcheck": "relation:local_unset_a:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 15,
+            "name": "local-unset"
+          },
+          "file": "truthy/local-unset.mts",
+          "knownPrefix": "SELECT id FROM local_unset_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            326,
+            375
+          ],
+          "status": "abstain",
+          "subcheck": "relation:local_unset_b:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 15,
+            "name": "local-unset"
+          },
+          "file": "truthy/local-unset.mts",
+          "knownPrefix": "SELECT id FROM local_unset_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            326,
+            375
+          ],
+          "status": "abstain",
+          "subcheck": "relation:local_unset_c:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 15,
+            "name": "local-unset"
+          },
+          "file": "truthy/local-unset.mts",
+          "knownPrefix": "SELECT id FROM local_unset_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            326,
+            375
+          ],
+          "status": "abstain",
+          "subcheck": "relation:local_unset_d:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 16,
+            "name": "object-set"
+          },
+          "file": "truthy/object-set.mts",
+          "knownPrefix": "SELECT id FROM object_set_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            256,
+            304
+          ],
+          "status": "abstain",
+          "subcheck": "relation:object_set_a:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 16,
+            "name": "object-set"
+          },
+          "file": "truthy/object-set.mts",
+          "knownPrefix": "SELECT id FROM object_set_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            256,
+            304
+          ],
+          "status": "abstain",
+          "subcheck": "relation:object_set_b:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 17,
+            "name": "object-unset"
+          },
+          "file": "truthy/object-unset.mts",
+          "knownPrefix": "SELECT id FROM object_unset_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            259,
+            309
+          ],
+          "status": "abstain",
+          "subcheck": "relation:object_unset_a:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 17,
+            "name": "object-unset"
+          },
+          "file": "truthy/object-unset.mts",
+          "knownPrefix": "SELECT id FROM object_unset_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            259,
+            309
+          ],
+          "status": "abstain",
+          "subcheck": "relation:object_unset_b:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 18,
+            "name": "strings-field"
+          },
+          "file": "truthy/strings-field.mts",
+          "knownPrefix": "SELECT id FROM strings_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            258,
+            298
+          ],
+          "status": "abstain",
+          "subcheck": "relation:strings_a:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 18,
+            "name": "strings-field"
+          },
+          "file": "truthy/strings-field.mts",
+          "knownPrefix": "SELECT id FROM strings_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            258,
+            298
+          ],
+          "status": "abstain",
+          "subcheck": "relation:strings_b:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 2,
+            "name": "derived-set"
+          },
+          "evidence": "exhaustive-union",
+          "file": "truthy/derived-set.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            257,
+            306
+          ],
+          "status": "proven-clear",
+          "subcheck": "relation:derived_set_b:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 2,
+            "name": "derived-set"
+          },
+          "evidence": "exhaustive-union",
+          "file": "truthy/derived-set.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            257,
+            306
+          ],
+          "status": "proven-clear",
+          "subcheck": "relation:derived_set_c:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 2,
+            "name": "derived-set"
+          },
+          "evidence": "exhaustive-union",
+          "file": "truthy/derived-set.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            257,
+            306
+          ],
+          "status": "violation",
+          "subcheck": "relation:derived_set_a:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 2,
+            "name": "derived-set"
+          },
+          "evidence": "exhaustive-union",
+          "file": "truthy/derived-set.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            257,
+            306
+          ],
+          "status": "violation",
+          "subcheck": "relation:derived_set_e:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 3,
+            "name": "derived-unset"
+          },
+          "evidence": "exhaustive-union",
+          "file": "truthy/derived-unset.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            260,
+            311
+          ],
+          "status": "proven-clear",
+          "subcheck": "relation:derived_unset_a:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 3,
+            "name": "derived-unset"
+          },
+          "evidence": "exhaustive-union",
+          "file": "truthy/derived-unset.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            260,
+            311
+          ],
+          "status": "proven-clear",
+          "subcheck": "relation:derived_unset_e:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 3,
+            "name": "derived-unset"
+          },
+          "evidence": "exhaustive-union",
+          "file": "truthy/derived-unset.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            260,
+            311
+          ],
+          "status": "violation",
+          "subcheck": "relation:derived_unset_b:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 3,
+            "name": "derived-unset"
+          },
+          "evidence": "exhaustive-union",
+          "file": "truthy/derived-unset.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            260,
+            311
+          ],
+          "status": "violation",
+          "subcheck": "relation:derived_unset_c:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 4,
+            "name": "lacking-set"
+          },
+          "file": "truthy/lacking-set.mts",
+          "knownPrefix": "SELECT id FROM lacking_set_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            257,
+            306
+          ],
+          "status": "abstain",
+          "subcheck": "relation:lacking_set_a:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 4,
+            "name": "lacking-set"
+          },
+          "file": "truthy/lacking-set.mts",
+          "knownPrefix": "SELECT id FROM lacking_set_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            257,
+            306
+          ],
+          "status": "abstain",
+          "subcheck": "relation:lacking_set_d:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 5,
+            "name": "lacking-unset"
+          },
+          "file": "truthy/lacking-unset.mts",
+          "knownPrefix": "SELECT id FROM lacking_unset_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            260,
+            311
+          ],
+          "status": "abstain",
+          "subcheck": "relation:lacking_unset_a:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 5,
+            "name": "lacking-unset"
+          },
+          "file": "truthy/lacking-unset.mts",
+          "knownPrefix": "SELECT id FROM lacking_unset_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            260,
+            311
+          ],
+          "status": "abstain",
+          "subcheck": "relation:lacking_unset_d:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 6,
+            "name": "literal-bare-and"
+          },
+          "file": "truthy/literal-bare-and.mts",
+          "knownPrefix": "SELECT id FROM literal_bare_and_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            273,
+            327
+          ],
+          "status": "abstain",
+          "subcheck": "relation:literal_bare_and_a:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 6,
+            "name": "literal-bare-and"
+          },
+          "file": "truthy/literal-bare-and.mts",
+          "knownPrefix": "SELECT id FROM literal_bare_and_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            273,
+            327
+          ],
+          "status": "abstain",
+          "subcheck": "relation:literal_bare_and_b:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 6,
+            "name": "literal-bare-and"
+          },
+          "file": "truthy/literal-bare-and.mts",
+          "knownPrefix": "SELECT id FROM literal_bare_and_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            273,
+            327
+          ],
+          "status": "abstain",
+          "subcheck": "relation:literal_bare_and_c:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 6,
+            "name": "literal-bare-and"
+          },
+          "file": "truthy/literal-bare-and.mts",
+          "knownPrefix": "SELECT id FROM literal_bare_and_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            273,
+            327
+          ],
+          "status": "abstain",
+          "subcheck": "relation:literal_bare_and_d:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 7,
+            "name": "literal-bare"
+          },
+          "file": "truthy/literal-bare.mts",
+          "knownPrefix": "SELECT id FROM literal_bare_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            253,
+            303
+          ],
+          "status": "abstain",
+          "subcheck": "relation:literal_bare_a:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 7,
+            "name": "literal-bare"
+          },
+          "file": "truthy/literal-bare.mts",
+          "knownPrefix": "SELECT id FROM literal_bare_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            253,
+            303
+          ],
+          "status": "abstain",
+          "subcheck": "relation:literal_bare_b:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 7,
+            "name": "literal-bare"
+          },
+          "file": "truthy/literal-bare.mts",
+          "knownPrefix": "SELECT id FROM literal_bare_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            253,
+            303
+          ],
+          "status": "abstain",
+          "subcheck": "relation:literal_bare_c:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 7,
+            "name": "literal-bare"
+          },
+          "file": "truthy/literal-bare.mts",
+          "knownPrefix": "SELECT id FROM literal_bare_sql_placeholder_1",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            253,
+            303
+          ],
+          "status": "abstain",
+          "subcheck": "relation:literal_bare_d:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 8,
+            "name": "literal-set"
+          },
+          "evidence": "exhaustive-union",
+          "file": "truthy/literal-set.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            257,
+            306
+          ],
+          "status": "proven-clear",
+          "subcheck": "relation:literal_set_b:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 8,
+            "name": "literal-set"
+          },
+          "evidence": "exhaustive-union",
+          "file": "truthy/literal-set.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            257,
+            306
+          ],
+          "status": "proven-clear",
+          "subcheck": "relation:literal_set_c:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 8,
+            "name": "literal-set"
+          },
+          "evidence": "exhaustive-union",
+          "file": "truthy/literal-set.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            257,
+            306
+          ],
+          "status": "proven-clear",
+          "subcheck": "relation:literal_set_d:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 8,
+            "name": "literal-set"
+          },
+          "evidence": "exhaustive-union",
+          "file": "truthy/literal-set.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            257,
+            306
+          ],
+          "status": "violation",
+          "subcheck": "relation:literal_set_a:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 9,
+            "name": "literal-unset"
+          },
+          "evidence": "exhaustive-union",
+          "file": "truthy/literal-unset.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            260,
+            311
+          ],
+          "status": "proven-clear",
+          "subcheck": "relation:literal_unset_a:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 9,
+            "name": "literal-unset"
+          },
+          "evidence": "exhaustive-union",
+          "file": "truthy/literal-unset.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            260,
+            311
+          ],
+          "status": "violation",
+          "subcheck": "relation:literal_unset_b:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 9,
+            "name": "literal-unset"
+          },
+          "evidence": "exhaustive-union",
+          "file": "truthy/literal-unset.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            260,
+            311
+          ],
+          "status": "violation",
+          "subcheck": "relation:literal_unset_c:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 9,
+            "name": "literal-unset"
+          },
+          "evidence": "exhaustive-union",
+          "file": "truthy/literal-unset.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            260,
+            311
+          ],
+          "status": "violation",
+          "subcheck": "relation:literal_unset_d:predicate:probe IS NULL"
         }
       ],
       "warnings": []
@@ -1102,11 +3141,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable-sql"
         },
         {
+          "file": "issue-8594/forms.mts",
+          "line": 74,
+          "message": "issue-8594/forms.mts:74: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(`SELECT (${selected.map(exists).join(' OR ')}) AS pending`)",
+          "target": "unanalyzable-sql"
+        },
+        {
           "file": "issue-8594/indexed-filter.mts",
           "line": 6,
           "message": "issue-8594/indexed-filter.mts:6: executed SQL is not statically recoverable for statement policy",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return read(`SELECT (${selected.map(exists).join(' OR ')}) AS pending`)",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8594/long-list.mts",
+          "line": 7,
+          "message": "issue-8594/long-list.mts:7: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(`SELECT (${selected.map(name => `EXISTS (SELECT 1 FROM ${name}_items)`).join(' OR ')}) AS pending`)",
           "target": "unanalyzable-sql"
         },
         {
@@ -3419,6 +5474,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
             "name": "statements"
           },
           "file": "issue-8594/forms.mts",
+          "knownPrefix": "SELECT (sql_placeholder_1) AS pending",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            4189,
+            4253
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "file": "issue-8594/forms.mts",
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -3471,6 +5558,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             295,
             359
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "file": "issue-8594/long-list.mts",
+          "knownPrefix": "SELECT (sql_placeholder_1) AS pending",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            798,
+            902
           ],
           "status": "abstain",
           "subcheck": "statement:ALTER SYSTEM"

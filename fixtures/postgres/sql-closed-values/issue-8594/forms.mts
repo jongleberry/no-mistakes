@@ -68,3 +68,8 @@ export async function separator(scope?: (typeof names)[number]) {
   const exists = (name: (typeof names)[number]) => `EXISTS (SELECT 1 FROM ${name}_items)`
   return read(`SELECT (${selected.map(exists).join(separator)}) AS pending`)
 }
+export async function fieldOfItem(scope?: (typeof names)[number]) {
+  const selected = names.filter(name => !scope || !name.length)
+  const exists = (name: (typeof names)[number]) => `EXISTS (SELECT 1 FROM ${name}_items)`
+  return read(`SELECT (${selected.map(exists).join(' OR ')}) AS pending`)
+}

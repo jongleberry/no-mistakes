@@ -84,8 +84,14 @@ impl ScopeVisitor<'_> {
             return None;
         }
         let predicate = Predicate::capture(callback.get_expression()?, &item.name, 64)?;
-        let members = self
-            .array_rows(&list.name)?
+        if predicate.reads_field() {
+            return None;
+        }
+        // A list past the member cap keeps fewer rows than it counts.
+        let rows = self
+            .array_rows(&list.name)
+            .filter(|rows| rows.count == rows.items.len())?;
+        let members = rows
             .items
             .iter()
             .map(|row| row.get("").filter(|_| row.len() == 1).cloned())

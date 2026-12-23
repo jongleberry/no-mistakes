@@ -43,10 +43,11 @@ impl Find {
         let mut matches = Vec::new();
         for row in rows {
             let value = row.get(&self.field)?;
-            let item = |field: &str| {
-                let flag = || row.get(&truthiness_key(field));
-                row.get(field).or_else(flag).map(String::as_str)
-            };
+            // A field of a string item is not a known value.
+            if row.contains_key("") && self.predicates.iter().any(|p| p.reads_field()) {
+                return None;
+            }
+            let item = |field: &str| row_item(row, field);
             if !self
                 .predicates
                 .iter()
@@ -63,6 +64,16 @@ impl Find {
         }
         project(&matches, guards, &self.projection)
     }
+}
+
+/// What a filter reads from a row: a field's string or truthiness, or for `""`
+/// the row itself.
+fn row_item<'a>(row: &'a BTreeMap<String, String>, field: &str) -> Option<&'a str> {
+    if field.is_empty() && !row.contains_key("") {
+        return Some(super::filters::OBJECT);
+    }
+    let flag = || row.get(&truthiness_key(field));
+    row.get(field).or_else(flag).map(String::as_str)
 }
 
 /// One field of each row the guards leave, or `None` when a row lacks it.
@@ -183,3 +194,6 @@ impl ScopeVisitor<'_> {
         Some((id, column))
     }
 }
+
+#[cfg(test)]
+mod tests;

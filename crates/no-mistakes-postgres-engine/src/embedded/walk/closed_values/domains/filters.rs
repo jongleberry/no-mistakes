@@ -6,6 +6,7 @@ use crate::fx::{FxHashMap, FxHashSet};
 
 mod predicate;
 pub(in crate::embedded::walk) use predicate::Predicate;
+pub(super) use predicate::OBJECT;
 
 // Save the comparison, never the callback or the parsed file.
 fn chain(mut expr: &Expression<'_>) -> Option<List> {

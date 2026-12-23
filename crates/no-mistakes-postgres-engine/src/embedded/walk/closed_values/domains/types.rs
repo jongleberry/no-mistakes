@@ -45,7 +45,10 @@ impl ScopeVisitor<'_> {
     /// The strings an optional parameter's type names, `undefined` aside.
     fn optional_strings(&self, ty: &TSType<'_>) -> Option<Vec<String>> {
         if let Some((rows, None)) = self.indexed_domain(ty) {
-            return rows.items.iter().map(|row| row.get("").cloned()).collect();
+            // A list past the member cap keeps fewer rows than it counts.
+            let complete = rows.count == rows.items.len();
+            let strings = rows.items.iter().map(|row| row.get("").cloned());
+            return complete.then(|| strings.collect()).flatten();
         }
         self.identifier_strings(ty)
     }

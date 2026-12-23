@@ -44,6 +44,9 @@ impl List {
                 .collect::<Option<_>>()?;
             return find.resolve(&rows, &self.guards);
         }
+        if self.predicates.iter().any(|p| p.reads_field()) {
+            return None;
+        }
         let mut values = imports.get(&self.name, self.kind)?.to_vec();
         values.retain(|v| {
             let item = |field: &str| field.is_empty().then_some(v.as_str());

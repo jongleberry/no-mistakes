@@ -16,6 +16,8 @@ fn postgres_sql_closed_values_check_json_snapshot() {
             ("verdicts", root.clone(), root.join(".no-mistakes.yml")),
             // The five issues' own files, with the rules that show each row.
             ("demos", root.clone(), root.join("demos.yml")),
+            // The rows a truthiness filter keeps, named by table.
+            ("truthy", root.clone(), root.join("truthy.yml")),
         ],
         &[],
         &["--include-sql-verdicts"],
@@ -77,8 +79,9 @@ fn postgres_sql_closed_values_check_json_snapshot() {
         ("issue-8585/third-party.mts", (0, 1)),
         ("issue-8585/unbound.mts", (0, 1)),
         ("issue-8594/demo.mts", (1, 0)),
-        ("issue-8594/forms.mts", (3, 10)),
+        ("issue-8594/forms.mts", (3, 11)),
         ("issue-8594/indexed-filter.mts", (0, 1)),
+        ("issue-8594/long-list.mts", (0, 1)),
         ("issue-8594/written.mts", (0, 1)),
         ("issue-8616/bare-join-imported.mts", (1, 0)),
         ("issue-8616/bare-join.mts", (1, 0)),

@@ -28,7 +28,60 @@ fn every_integration_source_is_registered_once() {
         ));
     }
     let registrations = integration_registration::collect(&tests, &sources).unwrap();
-    let expected: BTreeMap<_, _> = std::fs::read_dir(&tests)
+    // New root sources must join a suite; duplicates and missing files fail too.
+    assert_eq!(registrations, root_sources(&tests));
+}
+
+#[test]
+fn every_sibling_crate_suite_registers_each_integration_source_once() {
+    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let mut checked = Vec::new();
+    for entry in std::fs::read_dir(&crates).unwrap() {
+        let crate_root = entry.unwrap().path();
+        let Ok(text) = std::fs::read_to_string(crate_root.join("Cargo.toml")) else {
+            continue;
+        };
+        let manifest: toml::Value = toml::from_str(&text).unwrap();
+        if manifest["package"]
+            .get("autotests")
+            .and_then(toml::Value::as_bool)
+            != Some(false)
+        {
+            continue;
+        }
+        let name = manifest["package"]["name"].as_str().unwrap().to_string();
+        // `no-mistakes` has its own stricter check above.
+        if name == "no-mistakes" {
+            continue;
+        }
+        let tests = crate_root.join("tests");
+        let sources: Vec<_> = manifest["test"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|target| {
+                assert!(target.get("required-features").is_none(), "{name}");
+                (crate_root.join(target["path"].as_str().unwrap()), true)
+            })
+            .collect();
+        let registrations = integration_registration::collect(&tests, &sources).unwrap();
+        assert_eq!(
+            registrations,
+            root_sources(&tests),
+            "{name}: every tests/*.rs file must be declared once, as a [[test]] target or a \
+             `#[path]` module of one (tests/suite/mod.rs)"
+        );
+        checked.push(name);
+    }
+    // Guard the guard: these crates link their integration tests as one suite.
+    for suite in ["no-mistakes-dynamodb-engine", "no-mistakes-postgres-rules"] {
+        assert!(checked.iter().any(|name| name == suite), "{checked:?}");
+    }
+}
+
+/// The files Cargo would auto-discover in `tests`, each expected once.
+fn root_sources(tests: &Path) -> BTreeMap<String, usize> {
+    std::fs::read_dir(tests)
         .unwrap()
         .map(|entry| entry.unwrap().path())
         .filter_map(|path| {
@@ -43,7 +96,7 @@ fn every_integration_source_is_registered_once() {
         })
         .map(|path| {
             (
-                path.strip_prefix(&tests)
+                path.strip_prefix(tests)
                     .unwrap()
                     .to_str()
                     .unwrap()
@@ -51,9 +104,7 @@ fn every_integration_source_is_registered_once() {
                 1,
             )
         })
-        .collect();
-    // New root sources must join a suite; duplicates and missing files fail too.
-    assert_eq!(registrations, expected);
+        .collect()
 }
 
 #[test]

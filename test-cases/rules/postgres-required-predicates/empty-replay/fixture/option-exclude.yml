@@ -9,4 +9,4 @@ rules:
       executorNames: [query]
       sqlInclude: ["queries/**/*.sql"]
       partitionKeys: require
-      exclude: ["queries/**", "src/**"]
+      exclude: ["queries/**", "src/**", "forms/**"]

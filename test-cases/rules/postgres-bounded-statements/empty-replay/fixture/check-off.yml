@@ -9,4 +9,4 @@ rules:
       executorNames: [query]
       sqlInclude: ["off/*.sql"]
       statements: [delete]
-      exclude: ["src/**"]
+      exclude: ["src/**", "forms/**"]

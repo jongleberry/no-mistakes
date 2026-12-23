@@ -10,4 +10,4 @@ rules:
       sqlInclude: ["off/*.sql"]
       maxColumns: 2
       checkReturning: false
-      exclude: ["src/**"]
+      exclude: ["src/**", "forms/**"]

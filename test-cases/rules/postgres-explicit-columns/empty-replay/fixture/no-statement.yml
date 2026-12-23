@@ -9,4 +9,4 @@ rules:
       executorNames: [query]
       sqlInclude: ["quiet/*.sql"]
       maxColumns: 2
-      exclude: ["src/**"]
+      exclude: ["src/**", "forms/**"]

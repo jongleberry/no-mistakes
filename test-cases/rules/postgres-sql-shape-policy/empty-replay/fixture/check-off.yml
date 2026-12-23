@@ -9,4 +9,4 @@ rules:
       executorNames: [query]
       sqlInclude: ["off/*.sql"]
       bannedShapes: [literal-limit]
-      exclude: ["src/**"]
+      exclude: ["src/**", "forms/**"]

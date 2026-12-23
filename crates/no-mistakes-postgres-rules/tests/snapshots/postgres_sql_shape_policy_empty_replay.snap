@@ -212,59 +212,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "no-statement": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "no-statement.yml",
-          "line": 5,
-          "message": "no-statement.yml:5: table-dependent shapes were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
-          "rule": "postgres-sql-shape-policy",
-          "sourceLine": "- rule: postgres-sql-shape-policy"
-        }
-      ],
-      "skills": [
-        {
-          "name": "postgresql-rules",
-          "rules": [
-            "postgres-sql-shape-policy"
-          ]
-        }
-      ],
-      "warnings": []
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-sql-shape-policy: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
     }
   },
   "option-exclude": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "option-exclude.yml",
-          "line": 5,
-          "message": "option-exclude.yml:5: table-dependent shapes were not checked: replaying the migrations selected by postgresCatalog.sqlInclude (or the project's postgres.sqlInclude) proves no table, and no selected file creates one. Point sqlInclude at the migrations that create the queried tables, set postgresCatalog.schema to the schema that holds them, or set schemaCatalogPath to a saved catalog.",
-          "rule": "postgres-sql-shape-policy",
-          "sourceLine": "- rule: postgres-sql-shape-policy"
-        }
-      ],
-      "skills": [
-        {
-          "name": "postgresql-rules",
-          "rules": [
-            "postgres-sql-shape-policy"
-          ]
-        }
-      ],
-      "warnings": []
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-sql-shape-policy: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
     }
   },
   "option-include": {

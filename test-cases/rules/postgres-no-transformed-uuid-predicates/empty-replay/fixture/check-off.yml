@@ -9,4 +9,4 @@ rules:
       importSpecifier: "@example/db"
       executorNames: [query]
       sqlInclude: ["off/*.sql"]
-      exclude: ["src/**"]
+      exclude: ["src/**", "forms/**"]

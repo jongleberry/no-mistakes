@@ -516,9 +516,9 @@ dependencies = [
 
 [[package]]
 name = "ctor"
-version = "1.0.14"
+version = "1.0.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ea691ed9f36489d087419b8b2ba3ef27d89621380b4178c73e2445a379e4e0f4"
+checksum = "634fddd2efdd9320b175eef51a91fa8c787e76f8f848024daf372cf4fd286392"
 dependencies = [
  "link-section",
 ]
@@ -1277,9 +1277,9 @@ dependencies = [
 
 [[package]]
 name = "link-section"
-version = "0.19.4"
+version = "0.19.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4d9aae57673c1a235149777a74d152f3210ebd3e3b13346d2cdb6809e566bd3c"
+checksum = "91d3c7928816ab9ebef4682f0ade7e64c74f0ecd50428cef4eeaa5aa62155307"
 
 [[package]]
 name = "linux-raw-sys"
@@ -2999,9 +2999,9 @@ dependencies = [
 
 [[package]]
 name = "rustc-hash"
-version = "2.1.4"
+version = "2.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ca420ddf5554e546a707e0ecb8bd311d505ee00b40982a7064b8bdc48aa59336"
+checksum = "2af34bff64b5830c0d8e220b4e63492bc310b6abc7a97cd7dd4e28899b98ffbf"
 
 [[package]]
 name = "rustix"
@@ -3751,9 +3751,9 @@ checksum = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821"
 
 [[package]]
 name = "uv-cache-key"
-version = "0.0.107"
+version = "0.0.108"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d2e87dcad8463ee340a7754ef3feedee8774a424503da72d082cd5451f72c382"
+checksum = "15d4b4a906b7bc65ded9754033a1640530e9e07d753f1d8c8550519fac7b9f61"
 dependencies = [
  "hex",
  "memchr",
@@ -3764,9 +3764,9 @@ dependencies = [
 
 [[package]]
 name = "uv-pep440"
-version = "0.0.107"
+version = "0.0.108"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "91da1ce952c5818d3409d91a0a1e3ac2e41cc5b5ce2fa3b26dd1be671c17c5b6"
+checksum = "6ae90ff064437d5d34bee75fec402fc4ffd5db8b8b506d7ea5d38a737987ce78"
 dependencies = [
  "serde",
  "unicode-width",
@@ -3776,9 +3776,9 @@ dependencies = [
 
 [[package]]
 name = "uv-redacted"
-version = "0.0.107"
+version = "0.0.108"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "172ebcba4c08df86bab1219c68b770f8c3af131c0af33dde8fa753868802d6fa"
+checksum = "c7af20625fe3a39e0f1515a7fe0beb31a25197715a7815954a00cd1df24aefcc"
 dependencies = [
  "ref-cast",
  "serde",

@@ -2602,6 +2602,108 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "factory_held": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/handle/suppressed.ts",
+          "line": 5,
+          "message": "directive for `postgres-explain-write-rollback` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line postgres-explain-write-rollback",
+          "target": "postgres-explain-write-rollback"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/handle/clean-disposal.ts",
+          "line": 11,
+          "message": "src/handle/clean-disposal.ts:11: EXPLAIN ANALYZE executes DELETE without a guaranteed ROLLBACK on every path. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await transaction(\"EXPLAIN ANALYZE DELETE FROM users\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/handle/clean-disposal.ts",
+          "line": 17,
+          "message": "src/handle/clean-disposal.ts:17: EXPLAIN ANALYZE executes DELETE without a guaranteed ROLLBACK on every path. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await transaction(\"EXPLAIN ANALYZE DELETE FROM users\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/handle/clean-disposal.ts",
+          "line": 26,
+          "message": "src/handle/clean-disposal.ts:26: EXPLAIN ANALYZE executes DELETE without a guaranteed ROLLBACK on every path. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await transaction(\"EXPLAIN ANALYZE DELETE FROM users\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/handle/clean-disposal.ts",
+          "line": 35,
+          "message": "src/handle/clean-disposal.ts:35: EXPLAIN ANALYZE executes DELETE without a guaranteed ROLLBACK on every path. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await transaction(\"EXPLAIN ANALYZE DELETE FROM users\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/handle/clean-disposal.ts",
+          "line": 39,
+          "message": "src/handle/clean-disposal.ts:39: EXPLAIN ANALYZE executes DELETE without a guaranteed ROLLBACK on every path. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await transaction(\"EXPLAIN ANALYZE DELETE FROM users WHERE id = $1\", [row]);",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/handle/clean-disposal.ts",
+          "line": 47,
+          "message": "src/handle/clean-disposal.ts:47: EXPLAIN ANALYZE executes DELETE without a guaranteed ROLLBACK on every path. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await transaction(\"EXPLAIN ANALYZE DELETE FROM users\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/handle/clean-disposal.ts",
+          "line": 5,
+          "message": "src/handle/clean-disposal.ts:5: EXPLAIN ANALYZE executes DELETE without a guaranteed ROLLBACK on every path. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await transaction(\"EXPLAIN ANALYZE DELETE FROM users\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/handle/clean-disposal.ts",
+          "line": 54,
+          "message": "src/handle/clean-disposal.ts:54: EXPLAIN ANALYZE executes DELETE without a guaranteed ROLLBACK on every path. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await first(\"EXPLAIN ANALYZE DELETE FROM users\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/handle/clean-disposal.ts",
+          "line": 55,
+          "message": "src/handle/clean-disposal.ts:55: EXPLAIN ANALYZE executes UPDATE without a guaranteed ROLLBACK on every path. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await second(\"EXPLAIN ANALYZE UPDATE users SET seen = true\");",
+          "target": "UPDATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explain-write-rollback"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "factory_issue": {
     "exitCode": 1,
     "report": {

@@ -68,6 +68,7 @@ pub(super) fn attach(
     program: &Program<'_>,
     call_map: &FxHashMap<(u32, u32), &EmbeddedSqlCall>,
     results: &mut [EmbeddedExplainRollback],
+    dispose: bool,
 ) {
     let handles = handles::collect(program);
     if handles.by_binding.is_empty() {
@@ -86,7 +87,8 @@ pub(super) fn attach(
         analyzer.handles.map(HandleMode::finish).unwrap_or_default()
     };
     let explicit = run(false);
-    let on_dispose = run(true);
+    // Without a disposing factory the second verdict is never read.
+    let on_dispose = if dispose { run(true) } else { explicit.clone() };
     for result in results {
         let (Some(&(binding, explicit)), Some(&(_, on_dispose))) = (
             explicit.get(&result.call_span),

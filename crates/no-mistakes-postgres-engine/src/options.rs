@@ -76,6 +76,12 @@ pub struct EmbeddedSqlOptions {
     pub track_redundant_prelocks: bool,
     #[serde(skip)]
     pub track_explain_write_rollback: bool,
+    /// A transaction factory is configured, so handle verdicts can matter.
+    #[serde(skip)]
+    pub track_explain_factory_handles: bool,
+    /// Some configured factory's disposal rolls back.
+    #[serde(skip)]
+    pub track_explain_factory_disposal: bool,
     #[doc(hidden)]
     #[serde(skip)]
     pub exact_constant_origins: bool,

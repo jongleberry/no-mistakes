@@ -21,6 +21,7 @@ mod program;
 pub mod sql;
 mod state;
 
+use crate::embedded::EmbeddedSqlCall;
 use crate::embedded::EmbeddedSqlFileFacts;
 use crate::fx::FxHashMap;
 use oxc_ast::ast::Program;
@@ -78,9 +79,20 @@ pub struct EmbeddedExplainRollback {
     pub factory_handle: Option<FactoryHandleRollback>,
 }
 
+/// Whether `analyze_sql` can read a write in this call, the only verdict a
+/// factory changes. An unreadable call is unanalyzable whatever its handle does.
+fn may_explain(call: &EmbeddedSqlCall) -> bool {
+    let mentions = |sql: &str| sql.to_ascii_uppercase().contains("EXPLAIN");
+    call.variants
+        .iter()
+        .any(|variant| mentions(&variant.sql_text))
+        || call.sql_text.as_deref().is_some_and(mentions)
+}
+
 pub fn collect(
     program: &Program<'_>,
     facts: &EmbeddedSqlFileFacts,
+    options: &crate::EmbeddedSqlOptions,
 ) -> Vec<EmbeddedExplainRollback> {
     let mut call_map = FxHashMap::default();
     for (&span, call) in facts.call_spans.iter().zip(&facts.calls) {
@@ -90,6 +102,11 @@ pub fn collect(
         return Vec::new();
     }
     let mut results = flow::analyze_program(program, &call_map);
-    handle_flow::attach(program, &call_map, &mut results);
+    // The handle passes cost two more flow analyses, so run them only when a
+    // configured factory could change a verdict.
+    if options.track_explain_factory_handles && facts.calls.iter().any(may_explain) {
+        let dispose = options.track_explain_factory_disposal;
+        handle_flow::attach(program, &call_map, &mut results, dispose);
+    }
     results
 }

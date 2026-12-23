@@ -1,5 +1,6 @@
 //! The files each rule application reads.
 use super::{validate_options, CompiledOptions, Options, RULE_ID};
+use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::rules::selected_rule_files_matching_with_sources;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
@@ -60,4 +61,36 @@ pub fn required_files(
         )?);
     }
     Ok(Arc::new(selected))
+}
+
+/// Facts for a caller that has not prepared them.
+pub(super) fn collect_facts(
+    root: &Path,
+    config: &NoMistakesConfig,
+    files: &[PathBuf],
+    sources: &Arc<SourceStore>,
+) -> Result<CheckFactMap> {
+    let paths = required_files(root, config, files, sources)?;
+    let mut plan = CheckFactPlan {
+        postgres_explain_write_rollback_paths: paths.clone(),
+        ..Default::default()
+    };
+    let mut scoped = config.clone();
+    scoped.rules.retain(|r| r.rule == RULE_ID);
+    crate::codebase::postgres::assign_prepared_embedded_sql_options(&scoped, &mut plan)?;
+    let fact_files = if plan.embedded_sql {
+        files.to_vec()
+    } else {
+        paths.iter().cloned().collect()
+    };
+    Ok(
+        crate::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
+            root,
+            fact_files,
+            Vec::new(),
+            plan,
+            None,
+            Arc::clone(sources),
+        ),
+    )
 }

@@ -76,6 +76,7 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
                 factory.join("issue-unconfigured.yml"),
             ),
             ("factory_scoped", factory.clone(), factory.join("scoped.yml")),
+            ("factory_held", factory.clone(), factory.join("held.yml")),
         ],
         &[],
         &[],
@@ -89,6 +90,9 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
             assert!(file.contains("/reported"), "{file}:{}", finding["line"]);
         }
     }
+    // No factory rolls back on dispose here, so scope exit proves nothing.
+    let held = reports["factory_held"]["report"]["rules"].as_array();
+    assert!(!held.unwrap().is_empty());
     // A second application without factories still reports its own file.
     let scoped = reports["factory_scoped"]["report"]["rules"]
         .as_array()

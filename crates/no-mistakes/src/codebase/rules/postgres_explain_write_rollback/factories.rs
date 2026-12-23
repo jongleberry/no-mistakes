@@ -8,6 +8,7 @@ use std::path::Path;
 
 use crate::codebase::rules::postgres_held_client::project::ProjectedGraph;
 use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::ts_source::SourceStore;
 use no_mistakes_postgres_rules::held_client::options::CompiledTransactionFactory;
 use no_mistakes_postgres_rules::held_client::FactoryCalls;
 use rustc_hash::FxHashMap;
@@ -38,15 +39,15 @@ pub(in crate::codebase::rules) fn diagnostics_with_graph(
     root: &Path,
     config: &NoMistakesConfig,
     facts: &CheckFactMap,
+    sources: &SourceStore,
     graph: &DepGraph,
 ) -> Result<AnalysisDiagnostics> {
-    let sources = crate::codebase::rules::source_store_for_files(facts.files());
     super::diagnostics(
         root,
         config,
         facts.files(),
-        &sources,
-        Some(facts),
+        sources,
+        facts,
         Some(graph),
         true,
     )

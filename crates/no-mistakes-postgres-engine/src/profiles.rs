@@ -65,6 +65,8 @@ pub struct EmbeddedSqlRuleOptions {
     pub banned_shapes: Vec<String>,
     pub report_raw_sql_literals: bool,
     pub exclude: Vec<String>,
+    /// Read only by `postgres-explain-write-rollback`, which validates it.
+    pub transaction_factories: serde_json::Value,
 }
 
 pub fn load_schema_catalogs(

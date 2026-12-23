@@ -77,6 +77,11 @@ pub fn validate_options(options: &Options) -> Result<CompiledOptions> {
             .with_executor_options(&options.executor_options)
             .with_trusted_sql_tags(&options.trusted_sql_tags);
     embedded.track_explain_write_rollback = true;
+    embedded.track_explain_factory_handles = !options.transaction_factories.is_empty();
+    embedded.track_explain_factory_disposal = options
+        .transaction_factories
+        .iter()
+        .any(|factory| factory.rollback_on_dispose);
 
     if options.sql_include.is_empty() && !embedded.selects_executors() {
         bail!(

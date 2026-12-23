@@ -13,12 +13,17 @@ pub(super) fn collect(
     if graph_plan(request.config).is_none() {
         return Ok(());
     }
+    let sources = request
+        .sources
+        .expect("prepared rules provide the request source store");
     super::collect_diagnostics_rule(
         request,
         session,
         RULE_ID,
         "analysis.rules.postgres-explain-write-rollback",
-        |graph| diagnostics_with_graph(request.root, request.config, request.shared, graph),
+        |graph| {
+            diagnostics_with_graph(request.root, request.config, request.shared, sources, graph)
+        },
         findings,
         advisories,
     )

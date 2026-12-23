@@ -2,6 +2,1439 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "capped": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "issue-8663/branches-interpolated.mts",
+          "line": 7,
+          "message": "issue-8663/branches-interpolated.mts:7: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(selectSql(page, all))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "issue-8663/branches-unused.mts",
+          "line": 6,
+          "message": "issue-8663/branches-unused.mts:6: queries against cats must include `probe IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return all ? 'SELECT id FROM cats' : 'SELECT id FROM dogs'",
+          "target": "cats"
+        },
+        {
+          "file": "issue-8663/branches-unused.mts",
+          "line": 6,
+          "message": "issue-8663/branches-unused.mts:6: queries against dogs must include `probe IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return all ? 'SELECT id FROM cats' : 'SELECT id FROM dogs'",
+          "target": "dogs"
+        },
+        {
+          "file": "issue-8663/interpolated.mts",
+          "line": 7,
+          "message": "issue-8663/interpolated.mts:7: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(selectSql(region))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "issue-8663/literal-arms-over-interpolated.mts",
+          "line": 11,
+          "message": "issue-8663/literal-arms-over-interpolated.mts:11: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(selectSql(color, size))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "issue-8663/literal-arms-over.mts",
+          "line": 6,
+          "message": "issue-8663/literal-arms-over.mts:6: queries against cats must include `probe IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return `SELECT id FROM cats`",
+          "target": "cats"
+        },
+        {
+          "file": "issue-8663/literal-arms.mts",
+          "line": 11,
+          "message": "issue-8663/literal-arms.mts:11: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(selectSql(table, page))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "issue-8663/narrow-kept.mts",
+          "line": 11,
+          "message": "issue-8663/narrow-kept.mts:11: queries against cats must include `probe IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return `SELECT name FROM ${table}`",
+          "target": "cats"
+        },
+        {
+          "file": "issue-8663/narrow-kept.mts",
+          "line": 11,
+          "message": "issue-8663/narrow-kept.mts:11: queries against dogs must include `probe IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return `SELECT name FROM ${table}`",
+          "target": "dogs"
+        },
+        {
+          "file": "issue-8663/narrow-kept.mts",
+          "line": 7,
+          "message": "issue-8663/narrow-kept.mts:7: queries against cats must include `probe IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return `SELECT id FROM ${table}`",
+          "target": "cats"
+        },
+        {
+          "file": "issue-8663/narrow-kept.mts",
+          "line": 7,
+          "message": "issue-8663/narrow-kept.mts:7: queries against dogs must include `probe IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return `SELECT id FROM ${table}`",
+          "target": "dogs"
+        },
+        {
+          "file": "issue-8663/ternary-interpolated.mts",
+          "line": 10,
+          "message": "issue-8663/ternary-interpolated.mts:10: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(selectSql(color, size))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "issue-8663/ternary-table.mts",
+          "line": 6,
+          "message": "issue-8663/ternary-table.mts:6: queries against cats must include `probe IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return `SELECT id FROM ${table}`",
+          "target": "cats"
+        },
+        {
+          "file": "issue-8663/ternary-table.mts",
+          "line": 6,
+          "message": "issue-8663/ternary-table.mts:6: queries against dogs must include `probe IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return `SELECT id FROM ${table}`",
+          "target": "dogs"
+        },
+        {
+          "file": "issue-8663/ternary-unused.mts",
+          "line": 5,
+          "message": "issue-8663/ternary-unused.mts:5: queries against cats must include `probe IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return 'SELECT id FROM cats'",
+          "target": "cats"
+        },
+        {
+          "file": "issue-8663/together-interpolated.mts",
+          "line": 10,
+          "message": "issue-8663/together-interpolated.mts:10: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(selectSql(color, size))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "issue-8663/together-unused.mts",
+          "line": 7,
+          "message": "issue-8663/together-unused.mts:7: queries against cats must include `probe IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return 'SELECT id FROM cats'",
+          "target": "cats"
+        },
+        {
+          "file": "issue-8663/typed-table-interpolated.mts",
+          "line": 9,
+          "message": "issue-8663/typed-table-interpolated.mts:9: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(selectSql(table, region))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "issue-8663/typed-table.mts",
+          "line": 6,
+          "message": "issue-8663/typed-table.mts:6: queries against cats must include `probe IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return `SELECT id FROM ${table}`",
+          "target": "cats"
+        },
+        {
+          "file": "issue-8663/typed-table.mts",
+          "line": 6,
+          "message": "issue-8663/typed-table.mts:6: queries against dogs must include `probe IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return `SELECT id FROM ${table}`",
+          "target": "dogs"
+        },
+        {
+          "file": "issue-8663/unrecognized.mts",
+          "line": 10,
+          "message": "issue-8663/unrecognized.mts:10: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(selectSql(current(), region))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "issue-8663/unrecognized.mts",
+          "line": 13,
+          "message": "issue-8663/unrecognized.mts:13: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(selectSql(admin ? 'cats' : 'dogs', region))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "issue-8663/unrecognized.mts",
+          "line": 16,
+          "message": "issue-8663/unrecognized.mts:16: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(selectSql(table, region))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "issue-8663/unused.mts",
+          "line": 6,
+          "message": "issue-8663/unused.mts:6: queries against cats must include `probe IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return `SELECT id FROM ${table}`",
+          "target": "cats"
+        },
+        {
+          "file": "issue-8663/wide-dropped.mts",
+          "line": 10,
+          "message": "issue-8663/wide-dropped.mts:10: executed SQL is not statically recoverable for required predicates",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "return read(selectSql(page, table))",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/at-limit.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            279,
+            301
+          ],
+          "status": "proven-clear",
+          "subcheck": "relation:cats:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/at-limit.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            279,
+            301
+          ],
+          "status": "proven-clear",
+          "subcheck": "relation:dogs:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/branches-unused.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            321,
+            347
+          ],
+          "status": "violation",
+          "subcheck": "relation:cats:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/branches-unused.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            321,
+            347
+          ],
+          "status": "violation",
+          "subcheck": "relation:dogs:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/literal-arms-over.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            376,
+            404
+          ],
+          "status": "proven-clear",
+          "subcheck": "relation:dogs:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/literal-arms-over.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            376,
+            404
+          ],
+          "status": "violation",
+          "subcheck": "relation:cats:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/narrow-kept.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            429,
+            457
+          ],
+          "status": "violation",
+          "subcheck": "relation:cats:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/narrow-kept.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            429,
+            457
+          ],
+          "status": "violation",
+          "subcheck": "relation:dogs:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/narrow-kept.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            519,
+            546
+          ],
+          "status": "violation",
+          "subcheck": "relation:cats:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/narrow-kept.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            519,
+            546
+          ],
+          "status": "violation",
+          "subcheck": "relation:dogs:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/same-binding.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            237,
+            266
+          ],
+          "status": "proven-clear",
+          "subcheck": "relation:cats:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/same-binding.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            237,
+            266
+          ],
+          "status": "proven-clear",
+          "subcheck": "relation:dogs:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/ternary-table.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            414,
+            444
+          ],
+          "status": "violation",
+          "subcheck": "relation:cats:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/ternary-table.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            414,
+            444
+          ],
+          "status": "violation",
+          "subcheck": "relation:dogs:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/ternary-unused.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            397,
+            425
+          ],
+          "status": "proven-clear",
+          "subcheck": "relation:dogs:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/ternary-unused.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            397,
+            425
+          ],
+          "status": "violation",
+          "subcheck": "relation:cats:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/together-unused.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            323,
+            351
+          ],
+          "status": "proven-clear",
+          "subcheck": "relation:dogs:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/together-unused.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            323,
+            351
+          ],
+          "status": "violation",
+          "subcheck": "relation:cats:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/typed-table.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            391,
+            421
+          ],
+          "status": "violation",
+          "subcheck": "relation:cats:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/typed-table.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            391,
+            421
+          ],
+          "status": "violation",
+          "subcheck": "relation:dogs:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/unused.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            367,
+            398
+          ],
+          "status": "proven-clear",
+          "subcheck": "relation:dogs:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/unused.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-required-predicates",
+          "span": [
+            367,
+            398
+          ],
+          "status": "violation",
+          "subcheck": "relation:cats:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/branches-interpolated.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            283,
+            309
+          ],
+          "status": "abstain",
+          "subcheck": "relation:cats:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/branches-interpolated.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            283,
+            309
+          ],
+          "status": "abstain",
+          "subcheck": "relation:dogs:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/interpolated.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            293,
+            316
+          ],
+          "status": "abstain",
+          "subcheck": "relation:cats:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/interpolated.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            293,
+            316
+          ],
+          "status": "abstain",
+          "subcheck": "relation:dogs:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/literal-arms-over-interpolated.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            385,
+            413
+          ],
+          "status": "abstain",
+          "subcheck": "relation:cats:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/literal-arms-over-interpolated.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            385,
+            413
+          ],
+          "status": "abstain",
+          "subcheck": "relation:dogs:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/literal-arms.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            375,
+            403
+          ],
+          "status": "abstain",
+          "subcheck": "relation:cats:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/literal-arms.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            375,
+            403
+          ],
+          "status": "abstain",
+          "subcheck": "relation:dogs:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/ternary-interpolated.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            392,
+            420
+          ],
+          "status": "abstain",
+          "subcheck": "relation:cats:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/ternary-interpolated.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            392,
+            420
+          ],
+          "status": "abstain",
+          "subcheck": "relation:dogs:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/together-interpolated.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            318,
+            346
+          ],
+          "status": "abstain",
+          "subcheck": "relation:cats:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/together-interpolated.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            318,
+            346
+          ],
+          "status": "abstain",
+          "subcheck": "relation:dogs:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/typed-table-interpolated.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            401,
+            431
+          ],
+          "status": "abstain",
+          "subcheck": "relation:cats:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/typed-table-interpolated.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            401,
+            431
+          ],
+          "status": "abstain",
+          "subcheck": "relation:dogs:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/unrecognized.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            395,
+            429
+          ],
+          "status": "abstain",
+          "subcheck": "relation:cats:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/unrecognized.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            395,
+            429
+          ],
+          "status": "abstain",
+          "subcheck": "relation:dogs:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/unrecognized.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            498,
+            546
+          ],
+          "status": "abstain",
+          "subcheck": "relation:cats:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/unrecognized.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            498,
+            546
+          ],
+          "status": "abstain",
+          "subcheck": "relation:dogs:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/unrecognized.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            612,
+            642
+          ],
+          "status": "abstain",
+          "subcheck": "relation:cats:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/unrecognized.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            612,
+            642
+          ],
+          "status": "abstain",
+          "subcheck": "relation:dogs:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/wide-dropped.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            337,
+            365
+          ],
+          "status": "abstain",
+          "subcheck": "relation:cats:predicate:probe IS NULL"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/wide-dropped.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-required-predicates",
+          "span": [
+            337,
+            365
+          ],
+          "status": "abstain",
+          "subcheck": "relation:dogs:predicate:probe IS NULL"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "demos": {
     "exitCode": 1,
     "report": {
@@ -695,6 +2128,356 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ],
           "status": "violation",
           "subcheck": "relation:b_items:predicate:probe IS NULL"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "literal-arms": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "issue-8663/literal-arms-over-interpolated.mts",
+          "line": 11,
+          "message": "issue-8663/literal-arms-over-interpolated.mts:11: executed SQL is not statically recoverable for bounded statements",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return read(selectSql(color, size))",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "issue-8663/literal-arms-over.mts",
+          "helperLines": [
+            11
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "sqlIdentifierAssertions": [
+              {
+                "allowlistArgument": 1,
+                "module": "guards",
+                "name": "oneOf"
+              }
+            ],
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-bounded-statements",
+          "span": [
+            376,
+            404
+          ],
+          "status": "proven-clear",
+          "subcheck": "delete"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exact",
+          "file": "issue-8663/literal-arms-over.mts",
+          "helperLines": [
+            11
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "sqlIdentifierAssertions": [
+              {
+                "allowlistArgument": 1,
+                "module": "guards",
+                "name": "oneOf"
+              }
+            ],
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-bounded-statements",
+          "span": [
+            376,
+            404
+          ],
+          "status": "proven-clear",
+          "subcheck": "update"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/literal-arms.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "sqlIdentifierAssertions": [
+              {
+                "allowlistArgument": 1,
+                "module": "guards",
+                "name": "oneOf"
+              }
+            ],
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-bounded-statements",
+          "span": [
+            375,
+            403
+          ],
+          "status": "proven-clear",
+          "subcheck": "delete"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/literal-arms.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "sqlIdentifierAssertions": [
+              {
+                "allowlistArgument": 1,
+                "module": "guards",
+                "name": "oneOf"
+              }
+            ],
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-bounded-statements",
+          "span": [
+            375,
+            403
+          ],
+          "status": "proven-clear",
+          "subcheck": "update"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/literal-arms-over-interpolated.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "sqlIdentifierAssertions": [
+              {
+                "allowlistArgument": 1,
+                "module": "guards",
+                "name": "oneOf"
+              }
+            ],
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-bounded-statements",
+          "span": [
+            385,
+            413
+          ],
+          "status": "abstain",
+          "subcheck": "delete"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/literal-arms-over-interpolated.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "sqlIdentifierAssertions": [
+              {
+                "allowlistArgument": 1,
+                "module": "guards",
+                "name": "oneOf"
+              }
+            ],
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-bounded-statements",
+          "span": [
+            385,
+            413
+          ],
+          "status": "abstain",
+          "subcheck": "select"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/literal-arms-over-interpolated.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "sqlIdentifierAssertions": [
+              {
+                "allowlistArgument": 1,
+                "module": "guards",
+                "name": "oneOf"
+              }
+            ],
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-bounded-statements",
+          "span": [
+            385,
+            413
+          ],
+          "status": "abstain",
+          "subcheck": "update"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/literal-arms-over.mts",
+          "helperLines": [
+            11
+          ],
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "sqlIdentifierAssertions": [
+              {
+                "allowlistArgument": 1,
+                "module": "guards",
+                "name": "oneOf"
+              }
+            ],
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "unknown-relation"
+          ],
+          "rule": "postgres-bounded-statements",
+          "span": [
+            376,
+            404
+          ],
+          "status": "abstain",
+          "subcheck": "select"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "issue-8663/literal-arms.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "db",
+            "sqlIdentifierAssertions": [
+              {
+                "allowlistArgument": 1,
+                "module": "guards",
+                "name": "oneOf"
+              }
+            ],
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "unknown-relation"
+          ],
+          "rule": "postgres-bounded-statements",
+          "span": [
+            375,
+            403
+          ],
+          "status": "abstain",
+          "subcheck": "select"
         }
       ],
       "warnings": []
@@ -3259,6 +5042,94 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "read(`SELECT * FROM (${names.map((t) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])",
           "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8663/branches-interpolated.mts",
+          "line": 7,
+          "message": "issue-8663/branches-interpolated.mts:7: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(selectSql(page, all))",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8663/interpolated.mts",
+          "line": 7,
+          "message": "issue-8663/interpolated.mts:7: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(selectSql(region))",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8663/literal-arms-over-interpolated.mts",
+          "line": 11,
+          "message": "issue-8663/literal-arms-over-interpolated.mts:11: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(selectSql(color, size))",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8663/literal-arms.mts",
+          "line": 11,
+          "message": "issue-8663/literal-arms.mts:11: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(selectSql(table, page))",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8663/ternary-interpolated.mts",
+          "line": 10,
+          "message": "issue-8663/ternary-interpolated.mts:10: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(selectSql(color, size))",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8663/together-interpolated.mts",
+          "line": 10,
+          "message": "issue-8663/together-interpolated.mts:10: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(selectSql(color, size))",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8663/typed-table-interpolated.mts",
+          "line": 9,
+          "message": "issue-8663/typed-table-interpolated.mts:9: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(selectSql(table, region))",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8663/unrecognized.mts",
+          "line": 10,
+          "message": "issue-8663/unrecognized.mts:10: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(selectSql(current(), region))",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8663/unrecognized.mts",
+          "line": 13,
+          "message": "issue-8663/unrecognized.mts:13: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(selectSql(admin ? 'cats' : 'dogs', region))",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8663/unrecognized.mts",
+          "line": 16,
+          "message": "issue-8663/unrecognized.mts:16: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(selectSql(table, region))",
+          "target": "unanalyzable-sql"
+        },
+        {
+          "file": "issue-8663/wide-dropped.mts",
+          "line": 10,
+          "message": "issue-8663/wide-dropped.mts:10: executed SQL is not statically recoverable for statement policy",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return read(selectSql(page, table))",
+          "target": "unanalyzable-sql"
         }
       ],
       "skills": [
@@ -4203,6 +6074,325 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             191,
             99
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/at-limit.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            279,
+            301
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/branches-unused.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            321,
+            347
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/literal-arms-over.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            376,
+            404
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/narrow-kept.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            429,
+            457
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/narrow-kept.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            519,
+            546
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/same-binding.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            237,
+            266
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/ternary-table.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            414,
+            444
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/ternary-unused.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            397,
+            425
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/together-unused.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            323,
+            351
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/typed-table.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            391,
+            421
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8663/unused.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            367,
+            398
           ],
           "status": "proven-clear",
           "subcheck": "statement:ALTER SYSTEM"
@@ -6378,6 +8568,358 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "span": [
             101,
             193
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "file": "issue-8663/branches-interpolated.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            283,
+            309
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "file": "issue-8663/interpolated.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            293,
+            316
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "file": "issue-8663/literal-arms-over-interpolated.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            385,
+            413
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "file": "issue-8663/literal-arms.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            375,
+            403
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "file": "issue-8663/ternary-interpolated.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            392,
+            420
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "file": "issue-8663/together-interpolated.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            318,
+            346
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "file": "issue-8663/typed-table-interpolated.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            401,
+            431
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "file": "issue-8663/unrecognized.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            395,
+            429
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "file": "issue-8663/unrecognized.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            498,
+            546
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "file": "issue-8663/unrecognized.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            612,
+            642
+          ],
+          "status": "abstain",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "statements"
+          },
+          "file": "issue-8663/wide-dropped.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            337,
+            365
           ],
           "status": "abstain",
           "subcheck": "statement:ALTER SYSTEM"

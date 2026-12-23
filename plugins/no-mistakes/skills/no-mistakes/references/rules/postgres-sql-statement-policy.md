@@ -290,7 +290,10 @@ These are read whether the list is declared here or imported:
 - `const row = tuple[position]` with a `position: number` parameter, followed by
   `if (!row) return`/`throw`, or used inside `if (row) …`.
 - A same-file helper that returns SQL, called with a `const` ternary of strings
-  or a parameter typed as a string union, through an alias or not.
+  or a parameter typed as a string union, through an alias or not. When the
+  call would pass 16 alternatives, the arguments with the most values are left
+  unexpanded: the statement is read if the helper never pastes them, and is
+  unanalyzable if it does. Narrow the type to fix that.
 - A local list filtered by a parameter typed as one of its members, then
   `selected.map(paste).join(sep)`, where `paste` is `(item) => `…${item}…``.
   Declare the parameter's type: with a plain `string` the filter may keep

@@ -65,7 +65,7 @@ impl Findings {
             {
                 let identity = key(&finding, offset);
                 let disabled = source.is_some_and(|source| {
-                    crate::codebase::ts_source::matching_disable_directive(
+                    crate::codebase::ts_source::written_disable_directive(
                         source,
                         Some(locations.original_call_line),
                         &finding.rule,
@@ -95,7 +95,7 @@ impl Findings {
         let offset = fragment.fragment_source_position(source, site);
         let disabled_host = fragment.enumerated
             && source.is_some_and(|source| {
-                crate::codebase::ts_source::matching_disable_directive(
+                crate::codebase::ts_source::written_disable_directive(
                     source,
                     Some(fragment.original_line),
                     &finding.rule,

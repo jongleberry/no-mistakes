@@ -5,12 +5,27 @@ use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 pub(crate) use no_mistakes_postgres_rules::idempotent_insert::Options;
 pub use no_mistakes_postgres_rules::idempotent_insert::{
-    evaluate_sql_batch, BatchPolicyOptions, BatchReport, SqlInput, SqlParseDiagnostic, RULE_ID,
+    BatchPolicyOptions, BatchReport, SqlInput, SqlParseDiagnostic, RULE_ID,
 };
 pub(crate) use no_mistakes_postgres_rules::idempotent_insert::{compile_options, CompiledOptions};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 mod scan;
+
+/// Judges SQL texts without a repository. Disable comments work as they do in a file.
+pub fn evaluate_sql_batch(
+    inputs: &[SqlInput],
+    catalog: &crate::codebase::postgres::SchemaCatalog,
+    options: &BatchPolicyOptions,
+) -> Result<BatchReport> {
+    no_mistakes_postgres_rules::idempotent_insert::evaluate_sql_batch(
+        inputs,
+        catalog,
+        options,
+        crate::codebase::ts_source::SourceDisableComments::for_sql,
+    )
+}
+
 pub(crate) fn check_with_files(
     root: &Path,
     config: &NoMistakesConfig,

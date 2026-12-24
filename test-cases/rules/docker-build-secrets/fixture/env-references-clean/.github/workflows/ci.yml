@@ -1,0 +1,127 @@
+on: push
+env:
+  REGISTRY_KEY: ${{ secrets.REGISTRY_KEY }}
+  NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      NPM_TOKEN: placeholder
+      NPM_TOKEN_FILE: /run/secrets/npm
+      VERSION: ${{ github.sha }}
+    steps:
+      - run: docker build --build-arg TOKEN=$NPM_TOKEN .
+      - run: docker build --build-arg TOKEN=${{ env.NPM_TOKEN }} .
+      - run: docker build --build-arg TOKEN='$REGISTRY_KEY' .
+      - run: docker build --build-arg TOKEN=\$REGISTRY_KEY .
+      - run: docker build --build-arg FILE=$NPM_TOKEN_FILE .
+      - run: docker build --build-arg VERSION=$VERSION --build-arg SHA=${{ env.VERSION }} .
+      - run: docker build --build-arg LENGTH=${#REGISTRY_KEY} --build-arg SET=${REGISTRY_KEY:+yes} .
+      - env:
+          REGISTRY_KEY: public
+        run: docker build --build-arg TOKEN=$REGISTRY_KEY .
+      - run: |
+          REGISTRY_KEY=public
+          docker build --build-arg TOKEN=$REGISTRY_KEY .
+      - env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          export NPM_TOKEN=dummy
+          docker build --build-arg TOKEN=$NPM_TOKEN .
+      - env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: docker build --secret id=NPM_TOKEN,env=NPM_TOKEN --build-arg NODE_ENV=$NODE_ENV .
+      - uses: docker/build-push-action@v6
+        with:
+          build-args: |
+            TOKEN=${{ env.NPM_TOKEN }}
+            LITERAL=$REGISTRY_KEY
+      - run: bash scripts/from-here.sh
+      - run: bash "$RUNNER_TEMP/push.sh"
+  tests-of-secrets:
+    runs-on: ubuntu-latest
+    env:
+      HAS_DSN: ${{ secrets.SENTRY_DSN != '' }}
+      NO_DSN: ${{ !secrets.SENTRY_DSN }}
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN == '' }}
+      SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+      MODE: release
+    steps:
+      - run: docker build --build-arg HAS_DSN=$HAS_DSN --build-arg NONE=${{ env.NO_DSN }} .
+      - run: docker build --build-arg UNSET_TOKEN_FLAG=$NPM_TOKEN .
+      - run: docker build --build-arg HAS_DSN --build-arg MODE --build-arg UNSET .
+      - run: SENTRY_DSN=local docker build --build-arg SENTRY_DSN .
+      - run: |
+          DSN=$SENTRY_DSN
+          docker build --build-arg DSN .
+      - run: |
+          copy=${{ secrets.SENTRY_DSN == '' }}
+          docker build --build-arg COPY=$copy .
+      - run: |
+          VERSION=$(curl -H "Authorization: Bearer ${{ secrets.API_TOKEN }}" https://example.com/version)
+          docker build --build-arg VERSION=$VERSION .
+      - run: |
+          feed=<(curl -H "Authorization: Bearer ${{ secrets.API_TOKEN }}" https://example.com/feed)
+          docker build --build-arg FEED=$feed .
+      - env:
+          CHOSEN: ${{ secrets.SENTRY_DSN && 'yes' || 'no' }}
+          HAS_HOST: ${{ contains(secrets.SENTRY_DSN, 'example') }}
+          SECURE: ${{ startsWith(secrets.SENTRY_DSN, 'https') || endsWith(secrets.SENTRY_DSN, '/1') }}
+          NPM_TOKEN: ${{ (secrets.NPM_TOKEN && 'set') || 'unset' }}
+        run: docker build --build-arg A=$CHOSEN --build-arg B=$HAS_HOST --build-arg C=$SECURE --build-arg D=$NPM_TOKEN .
+  grouped-tests:
+    runs-on: ubuntu-latest
+    env:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      EITHER: ${{ (secrets.NPM_TOKEN || secrets.SENTRY_DSN) != '' }}
+      NEITHER: ${{ !(secrets.NPM_TOKEN || secrets.SENTRY_DSN) }}
+    steps:
+      - run: docker build --build-arg A=$EITHER --build-arg B=$NEITHER .
+      - run: |
+          h="${{ (secrets.NPM_TOKEN || secrets.SENTRY_DSN) != '' }}"
+          docker build --build-arg A=$h .
+      - run: docker build --build-arg A="${{ (env.NPM_TOKEN || env.OTHER) != '' }}" .
+      - uses: docker/build-push-action@v6
+        with:
+          build-args: |
+            A=${{ !(env.NPM_TOKEN || env.OTHER) }}
+  spellings:
+    runs-on: ubuntu-latest
+    env:
+      NPM_TOKEN: placeholder
+      VERSION: ${{ github.sha }}
+    steps:
+      - run: |
+          copy=${{ env.VERSION }}
+          docker build --build-arg A=$copy .
+      - env:
+          ALIAS_OF_LITERAL: ${{ env.NPM_TOKEN }}
+        run: docker build --build-arg A=$ALIAS_OF_LITERAL .
+      - run: |
+          grown=1.0
+          grown+=-suffix
+          docker build --build-arg A=$grown .
+      - run: |
+          id=$(REGISTRY_KEY=public; docker build -q --build-arg A=$REGISTRY_KEY .)
+      - env:
+          APP_KEY: placeholder
+        run: |
+          APP_KEY=$VERSION
+          docker build --build-arg APP_KEY .
+          local_key=$NPM_TOKEN
+          docker build --build-arg local_key .
+      # What a subshell, pipeline or background job sets stays in it.
+      - run: |
+          T=ok
+          id=$(T=$REGISTRY_KEY; curl -s "https://example.com/?t=$T")
+          docker build --build-arg T=$T .
+      - run: |
+          X=$REGISTRY_KEY
+          (export X)
+          docker build --build-arg X .
+      - run: |
+          Y=ok
+          (Y=$REGISTRY_KEY)
+          Y=$REGISTRY_KEY | cat
+          Y=$REGISTRY_KEY &
+          docker build --build-arg Y=$Y .

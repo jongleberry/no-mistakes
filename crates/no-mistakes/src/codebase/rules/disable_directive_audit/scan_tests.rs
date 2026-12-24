@@ -117,7 +117,7 @@ fn duplicate_body_audit_stops_before_parsing_files_after_timeout() {
 
     let _deadline = crate::invocation::install_test_deadline(std::time::Duration::ZERO).unwrap();
     let error = audit
-        .complete_duplicate_body_audit(&sources, &session)
+        .complete_deferred_audit(&sources, &session)
         .unwrap_err();
     assert!(error.to_string().contains("timed out"), "{error:#}");
     assert!(session.work_snapshot().parse_attempts.is_empty());

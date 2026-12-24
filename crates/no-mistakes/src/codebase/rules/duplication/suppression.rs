@@ -1,5 +1,5 @@
 use super::{Input, RULE_ID};
-use crate::codebase::ts_source::{audit_directives_for_path, DisableDirective};
+use crate::codebase::ts_source::{DisableDirective, SourceStore};
 use no_mistakes_metrics::duplication::CloneSpan;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::suppression::{
@@ -15,10 +15,16 @@ pub(super) struct DirectiveRanges {
 }
 
 impl DirectiveRanges {
-    pub(super) fn from_source_for_path(source: &str, path: &Path) -> Self {
+    pub(super) fn for_file(sources: &SourceStore, path: &Path) -> Self {
         let mut result = Self::default();
-        for (item, is_doc) in audit_directives_for_path(source, path, None) {
-            if is_doc || item.rule != RULE_ID {
+        let Some(comments) = sources.suppressions_for_path(path) else {
+            return result;
+        };
+        if !comments.names_rule(RULE_ID) {
+            return result;
+        }
+        for item in comments.audit_directives(None) {
+            if item.misplaced.is_some() || *item.rule != *RULE_ID {
                 continue;
             }
             let (line, kind, range) = match item.directive {

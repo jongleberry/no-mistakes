@@ -43,3 +43,7 @@ EOF
 ssh $SSH_OPTS $EXTRA_OPTS "$DEPLOY_HOST" <<'EOF'
 git config --global user.email bot@example.com
 EOF
+# The value of a long option is not the command.
+sudo --user deploy -s <<'EOF'
+git config user.name bot
+EOF

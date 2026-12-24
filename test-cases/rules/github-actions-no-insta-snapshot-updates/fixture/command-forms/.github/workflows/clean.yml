@@ -29,3 +29,7 @@ jobs:
           cat <<-'EOF'
           	$(cargo insta test --accept)
           	EOF
+      - name: sudo-user
+        run: sudo --other-user ci cargo insta test --check
+      - name: env-unset
+        run: env -u cargo echo insta test --accept

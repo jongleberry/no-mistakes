@@ -67,6 +67,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "dependabot_include_empty_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/dependabot.yml",
+          "line": 1,
+          "message": ".github/dependabot.yml: \"@acme/core\" is not covered by npm cooldown.exclude",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "updates:",
+          "target": "@acme/core"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "dependabot_include_fail": {
     "exitCode": 1,
     "report": {

@@ -55,7 +55,8 @@ read. An entry with `open-pull-requests-limit: 0` turns version updates off
 and is not compared. A root entry without `cooldown` is reported because
 GitHub delays version updates by three days by default, so a first-party
 package is delayed unless the cooldown excludes it. `cooldown.include` is
-read: only the listed names are delayed at all, so a registered package
+read. An empty or absent `include` list delays every package. When the list
+has entries, only the listed names are delayed at all, so a registered package
 outside `include` needs no exclusion, while one named by `include` must still
 appear in `exclude`.
 

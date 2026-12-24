@@ -105,6 +105,11 @@ fn pnpm_release_age_policy_json_matches_snapshot() {
             "registered.yml",
         ),
         case(
+            "dependabot_include_empty_fail",
+            "dependabot-include-empty-fail",
+            "registered.yml",
+        ),
+        case(
             "dependabot_multiple_fail",
             "dependabot-multiple-fail",
             "registered.yml",

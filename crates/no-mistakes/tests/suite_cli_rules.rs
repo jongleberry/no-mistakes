@@ -160,6 +160,8 @@ mod cli_check_rules_unconstructed_error_class;
 mod cli_check_rules_version_pin;
 #[path = "cli_check_rules_workflow_topology.rs"]
 mod cli_check_rules_workflow_topology;
+#[path = "cli_check_skip_directory_paths.rs"]
+mod cli_check_skip_directory_paths;
 #[path = "cli_check_storybook_effort.rs"]
 mod cli_check_storybook_effort;
 #[path = "cli_check_test_reliability.rs"]

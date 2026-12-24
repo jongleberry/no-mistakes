@@ -102,6 +102,7 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
     let empty_mocks = HashSet::new();
 
     let dependency_cache: DashMap<PathBuf, Arc<Vec<PathBuf>>> = DashMap::new();
+    let skip = super::reachable::DependencySkip::new(root, config, &files);
 
     let per_test =
         crate::perf_trace::trace("test_no_unmocked_dynamic_imports.per_test_analysis", || {
@@ -123,7 +124,6 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
                             per_test::analyze(
                                 per_test::Request {
                                     root,
-                                    config,
                                     resolver: &resolver,
                                     graph,
                                     graph_files: &graph_files,
@@ -132,6 +132,7 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
                                     setup_mocks,
                                     shared,
                                     dependency_cache: &dependency_cache,
+                                    skip: &skip,
                                     defer_suppression,
                                 },
                                 test.file.clone(),

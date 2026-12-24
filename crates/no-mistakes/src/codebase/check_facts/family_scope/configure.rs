@@ -1,5 +1,5 @@
 use super::closure::with_import_closure;
-use super::rules::from_rule_ids;
+use super::rules::{from_rule_ids, with_unique_exports_reopened};
 use super::FamilyPathScope;
 use crate::codebase::check_facts::CheckFactPlan;
 use crate::codebase::rules::{REQUIRE_STORYBOOK_STORIES, SERVER_ROUTE_CLIENT_BOUNDARY};
@@ -69,11 +69,12 @@ fn symbols_scope(
     storybook: bool,
 ) -> Result<FamilyPathScope> {
     // unique-exports follows reexport origins that can sit outside projects.
+    let seeds = from_rule_ids(root, files, config, &[UNIQUE_EXPORTS])?;
     let unique = scoped_or_closure(
         root,
         files,
         sources,
-        from_rule_ids(root, files, config, &[UNIQUE_EXPORTS])?,
+        with_unique_exports_reopened(root, files, config, seeds)?,
     );
     if !storybook {
         return Ok(unique);

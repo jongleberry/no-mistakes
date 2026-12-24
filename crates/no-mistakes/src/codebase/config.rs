@@ -34,6 +34,9 @@ pub use rule_application::RuleApplicationConfig;
 pub struct FilesystemConfig {
     #[serde(default)]
     pub skip_directories: Vec<String>,
+    /// The entries of `skip_directories` that came from `.gitignore`.
+    #[serde(skip)]
+    pub gitignore_directories: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Default, PartialEq, Eq)]
@@ -178,6 +181,9 @@ impl Config {
 
             let directory = trimmed.to_string();
             if !self.filesystem.skip_directories.contains(&directory) {
+                self.filesystem
+                    .gitignore_directories
+                    .push(directory.clone());
                 self.filesystem.skip_directories.push(directory);
             }
         }

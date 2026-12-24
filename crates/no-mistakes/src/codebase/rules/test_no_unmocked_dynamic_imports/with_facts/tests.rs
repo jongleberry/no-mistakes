@@ -51,7 +51,6 @@ fn per_test_requires_a_prepared_test_fact_entry() {
     let error = per_test::analyze(
         per_test::Request {
             root: &root,
-            config: &config,
             resolver: &resolver,
             graph: &graph,
             graph_files: &graph_files,
@@ -61,6 +60,7 @@ fn per_test_requires_a_prepared_test_fact_entry() {
             shared: &shared,
             dependency_cache: &dependency_cache,
             defer_suppression: false,
+            skip: &crate::codebase::rules::test_no_unmocked_dynamic_imports::reachable::DependencySkip::new(&root, &config, &[]),
         },
         test,
     )
@@ -94,7 +94,6 @@ fn per_test_analyzes_empty_prepared_dynamic_facts() {
     let result = per_test::analyze(
         per_test::Request {
             root: &root,
-            config: &config,
             resolver: &resolver,
             graph: &graph,
             graph_files: &graph_files,
@@ -104,6 +103,7 @@ fn per_test_analyzes_empty_prepared_dynamic_facts() {
             shared: &shared,
             dependency_cache: &dependency_cache,
             defer_suppression: false,
+            skip: &crate::codebase::rules::test_no_unmocked_dynamic_imports::reachable::DependencySkip::new(&root, &config, &[]),
         },
         test,
     )
@@ -165,7 +165,6 @@ fn prepared_reachability_skips_unavailable_facts_and_keeps_disabled_origin() {
         let result = per_test::analyze(
             per_test::Request {
                 root: &root,
-                config: &config,
                 resolver: &resolver,
                 graph: &graph,
                 graph_files: &graph_files,
@@ -175,6 +174,7 @@ fn prepared_reachability_skips_unavailable_facts_and_keeps_disabled_origin() {
                 shared: &shared,
                 dependency_cache: &dependency_cache,
                 defer_suppression: true,
+                skip: &crate::codebase::rules::test_no_unmocked_dynamic_imports::reachable::DependencySkip::new(&root, &config, &[]),
             },
             test.clone(),
         )

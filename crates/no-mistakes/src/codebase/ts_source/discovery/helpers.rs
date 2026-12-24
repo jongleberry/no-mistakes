@@ -24,24 +24,7 @@ pub(crate) fn is_under_skipped_dir_within_preserved(
 }
 
 pub(crate) fn is_under_skipped_dir(root: &Path, path: &Path, extra_skip: &HashSet<&str>) -> bool {
-    let Ok(rel) = path.strip_prefix(root) else {
-        return false;
-    };
-    if rel.components().any(|component| {
-        component
-            .as_os_str()
-            .to_str()
-            .is_some_and(|name| SKIP_DIRS.contains(&name) || extra_skip.contains(name))
-    }) {
-        return true;
-    }
-    let Ok(repo_rel) = no_mistakes_invocation::RepoPath::from_relative_os_path(rel) else {
-        return false;
-    };
-    extra_skip.iter().any(|entry| {
-        no_mistakes_invocation::RepoPath::parse(entry)
-            .is_ok_and(|prefix| !prefix.is_root() && prefix.contains(&repo_rel))
-    })
+    SkipDirMatcher::from_iter(extra_skip.iter().copied()).matches(root, path, true)
 }
 
 pub fn is_under_configured_skip_directories(

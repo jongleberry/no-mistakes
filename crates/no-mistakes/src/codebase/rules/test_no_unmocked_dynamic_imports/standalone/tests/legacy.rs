@@ -106,13 +106,13 @@ pub(crate) fn check_inner(
             let reachable = reachable::test_api::collect(
                 reachable::ReachableContext {
                     root,
-                    config,
                     resolver: &resolver,
                     graph,
                     graph_files: None,
                     file_universe: Some(&visible_files),
                     shared: None,
                     file_cache: Some(&file_cache),
+                    skip: &crate::codebase::rules::test_no_unmocked_dynamic_imports::reachable::DependencySkip::new(&root, &config, &[]),
                 },
                 &file,
                 &mocks,

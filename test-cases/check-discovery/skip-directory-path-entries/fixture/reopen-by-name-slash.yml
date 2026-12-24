@@ -1,0 +1,13 @@
+filesystem:
+  skipDirectories:
+    - gen/
+    - vendor
+
+rules:
+  - rule: unique-exports
+    scope: repository
+  - rule: complexity
+    scope: repository
+    include: ["web/gen/**"]
+    options:
+      max: 1

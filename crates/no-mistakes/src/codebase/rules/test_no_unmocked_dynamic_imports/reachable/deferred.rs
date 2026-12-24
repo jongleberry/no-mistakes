@@ -1,7 +1,7 @@
 use super::super::checker::{evaluate_dynamic_import, DynamicCheckContext};
 use super::super::runtime::runtime_deps_excluding_mocks;
 use super::super::{runtime_deps, RULE_ID};
-use super::{get_or_cache_file, is_under_skipped_dir};
+use super::get_or_cache_file;
 use super::{ReachableContext, ReachableResult};
 use crate::codebase::ts_source::{has_disable_comment, has_disable_file_comment};
 use anyhow::Result;
@@ -56,7 +56,7 @@ impl reachable::Host for Adapter<'_> {
     }
     fn selected(&self, file: &Path) -> bool {
         crate::codebase::dependencies::extract::is_indexable(file)
-            && !is_under_skipped_dir(self.ctx.root, self.ctx.config, file)
+            && !self.ctx.skip.skips(self.ctx.root, file)
     }
     fn with_imports(
         &self,

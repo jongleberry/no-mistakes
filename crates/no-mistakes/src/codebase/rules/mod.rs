@@ -17,6 +17,7 @@ mod finding;
 mod github_actions_host;
 mod graph_source_prerequisites;
 mod ids;
+pub(crate) mod include_reopen;
 mod lexical_mask;
 pub(crate) use lexical_mask::{csharp_code_mask, swift_code_mask, swift_declaration_mask};
 mod manifest_analysis;

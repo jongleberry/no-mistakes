@@ -1,6 +1,9 @@
 use super::filter_source_files;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::config::{Config, InferredRoots, RuleApplicationConfig};
+use crate::codebase::rules::include_reopen::{
+    file_allowed_by_roots_skip_or_include, include_reopened_roots,
+};
 use crate::codebase::rules::path_filter::GlobMatcher;
 use crate::codebase::ts_resolver::normalize_path;
 use anyhow::Result;
@@ -100,4 +103,40 @@ pub(super) fn filter_application_files(
             })
         })
         .collect())
+}
+
+/// The files of the target projects, selected like the symbol fact scope so
+/// that each one has facts.
+pub(super) fn project_analysis_files(
+    root: &Path,
+    config: &Config,
+    application: Option<&RuleApplicationConfig>,
+    project_roots: &[PathBuf],
+    files: &[PathBuf],
+) -> Vec<PathBuf> {
+    // `.gitignore` names are not part of the rule scope that selects facts.
+    let configured: Vec<String> = config
+        .filesystem
+        .skip_directories
+        .iter()
+        .filter(|entry| !config.filesystem.gitignore_directories.contains(entry))
+        .cloned()
+        .collect();
+    let skip = configured.iter().map(String::as_str).collect();
+    let reopened = application.map_or_else(Vec::new, |application| {
+        include_reopened_roots(
+            root,
+            &configured,
+            &application.include,
+            project_roots,
+            files,
+        )
+    });
+    files
+        .iter()
+        .filter(|path| {
+            file_allowed_by_roots_skip_or_include(root, &skip, path, project_roots, &reopened)
+        })
+        .cloned()
+        .collect()
 }

@@ -52,13 +52,13 @@ fn reachable_dependency_cache_does_not_cross_mock_sets() {
             let result = reachable::test_api::collect(
                 reachable::ReachableContext {
                     root: &root,
-                    config: &config,
                     resolver: &resolver,
                     graph: &graph,
                     graph_files: None,
                     file_universe: None,
                     shared: None,
                     file_cache: None,
+                    skip: &crate::codebase::rules::test_no_unmocked_dynamic_imports::reachable::DependencySkip::new(&root, &config, &[]),
                 },
                 &test_file,
                 mocks,

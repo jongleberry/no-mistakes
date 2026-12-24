@@ -1,0 +1,98 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  ".no-mistakes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "src/b.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from src/a.ts:3; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const total = 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "web/gen/c.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from src/a.ts:3; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export function total(value: boolean) {"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "by-name": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "src/b.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from src/a.ts:3; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const total = 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "web/gen/c.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from src/a.ts:3; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export function total(value: boolean) {"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "other-rule-include": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "src/b.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from src/a.ts:3; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const total = 2;"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/gen/c.ts",
+          "line": 1,
+          "message": "function `total` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function total(value: boolean) {",
+          "target": "total"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -1,0 +1,12 @@
+filesystem:
+  skipDirectories:
+    - generated
+
+tests:
+  vitest:
+    configs: "**/vitest.config.ts"
+
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository
+    include: ["tests/**", "src/generated/**"]

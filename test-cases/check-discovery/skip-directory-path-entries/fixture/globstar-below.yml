@@ -1,0 +1,10 @@
+filesystem:
+  skipDirectories:
+    - web/gen
+
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["**/fixtures/**"]
+    options:
+      max: 1

@@ -130,19 +130,13 @@ fn reopened_comment_files(
 ) -> Result<Vec<PathBuf>> {
     use super::super::target_roots::{file_allowed_by_roots_and_skip, skip_dir_set, target_roots};
     let mut roots = target_roots(root, config, rule);
-    let mut preserved = Vec::new();
-    for base in std::iter::once(root).chain(roots.iter().map(PathBuf::as_path)) {
-        for include in &rule.include {
-            crate::check_discovery::preserved_roots::push_include_preserved_roots_from_files(
-                &mut preserved,
-                base,
-                include,
-                &config.filesystem.skip_directories,
-                candidates,
-            );
-        }
-    }
-    roots.extend(preserved);
+    roots.extend(super::super::include_reopen::include_reopened_roots(
+        root,
+        &config.filesystem.skip_directories,
+        &rule.include,
+        &roots,
+        candidates,
+    ));
     let skip = skip_dir_set(config);
     let filter = super::super::path_filter::RulePathFilter::new(root, config, rule)?;
     Ok(candidates

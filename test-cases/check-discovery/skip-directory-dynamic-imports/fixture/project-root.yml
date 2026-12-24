@@ -1,0 +1,17 @@
+filesystem:
+  skipDirectories:
+    - generated
+
+tests:
+  vitest:
+    configs: "**/vitest.config.ts"
+
+projects:
+  app:
+    root: "."
+  tool:
+    root: tools/generated
+
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    projects: [app, tool]

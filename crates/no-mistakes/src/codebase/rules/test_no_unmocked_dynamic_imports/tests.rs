@@ -195,13 +195,13 @@ fn reachable_dependencies_respect_skips_and_disable_comments() {
         let findings = collect_reachable_findings(
             reachable::ReachableContext {
                 root: &root,
-                config: &config,
                 resolver: &resolver,
                 graph: &graph,
                 graph_files: None,
                 file_universe: None,
                 shared: None,
                 file_cache: None,
+                skip: &crate::codebase::rules::test_no_unmocked_dynamic_imports::reachable::DependencySkip::new(&root, &config, &[]),
             },
             &test_file,
             &mocks,
@@ -250,13 +250,13 @@ fn reachable_check_shared_skips_dep_with_disable_file_comment() {
     let findings = collect_reachable_findings(
         reachable::ReachableContext {
             root: &root,
-            config: &config,
             resolver: &resolver,
             graph: &graph,
             graph_files: None,
             file_universe: None,
             shared: Some(&shared),
             file_cache: None,
+            skip: &crate::codebase::rules::test_no_unmocked_dynamic_imports::reachable::DependencySkip::new(&root, &config, &[]),
         },
         &test_file,
         &mocks,
@@ -304,13 +304,13 @@ fn reachable_check_uses_shared_facts_without_disk_read() {
     collect_reachable_findings(
         reachable::ReachableContext {
             root: &root,
-            config: &config,
             resolver: &resolver,
             graph: &graph,
             graph_files: None,
             file_universe: None,
             shared: Some(&shared),
             file_cache: None,
+            skip: &crate::codebase::rules::test_no_unmocked_dynamic_imports::reachable::DependencySkip::new(&root, &config, &[]),
         },
         &test_file,
         &mocks,
@@ -362,13 +362,13 @@ fn reachable_check_does_not_fall_back_to_disk_when_shared_facts_incomplete() {
     let findings = collect_reachable_findings(
         reachable::ReachableContext {
             root: &root,
-            config: &config,
             resolver: &resolver,
             graph: &graph,
             graph_files: None,
             file_universe: None,
             shared: Some(&shared),
             file_cache: None,
+            skip: &crate::codebase::rules::test_no_unmocked_dynamic_imports::reachable::DependencySkip::new(&root, &config, &[]),
         },
         &test_file,
         &mocks,

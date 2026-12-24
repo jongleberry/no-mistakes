@@ -1,0 +1,10 @@
+filesystem:
+  skipDirectories:
+    - web/gen
+
+rules:
+  - rule: agents-md-max-size
+    scope: repository
+    include: ["web/gen/**"]
+    options:
+      maxLines: 1

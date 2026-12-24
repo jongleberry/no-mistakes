@@ -79,7 +79,7 @@ fn descendant_dirs_matching_suffix_from_files(
         base,
         suffix,
         files.iter().map(Path::new),
-        skip_directories,
+        &no_mistakes::codebase::ts_source::SkipDirMatcher::from_slice(skip_directories),
     )
 }
 
@@ -199,7 +199,7 @@ fn descendant_dirs_matching_suffix_handles_empty_relative_path() {
         Path::new("/repo"),
         Path::new("fixtures"),
         files.into_iter(),
-        &[],
+        &no_mistakes::codebase::ts_source::SkipDirMatcher::from_slice(&[]),
     );
 
     assert!(roots.is_empty());

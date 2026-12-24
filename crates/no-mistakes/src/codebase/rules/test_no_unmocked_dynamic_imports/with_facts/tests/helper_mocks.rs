@@ -63,7 +63,6 @@ fn imported_helper_mock_is_scoped_to_each_test_even_with_shared_dependency_cache
         let result = per_test::analyze(
             per_test::Request {
                 root: &root,
-                config: &config,
                 resolver: &resolver,
                 graph: &graph,
                 graph_files: &graph_files,
@@ -73,6 +72,7 @@ fn imported_helper_mock_is_scoped_to_each_test_even_with_shared_dependency_cache
                 shared: &shared,
                 dependency_cache: &cache,
                 defer_suppression: false,
+                skip: &crate::codebase::rules::test_no_unmocked_dynamic_imports::reachable::DependencySkip::new(&root, &config, &[]),
             },
             root.join(test_name),
         )

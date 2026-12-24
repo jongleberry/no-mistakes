@@ -1,10 +1,11 @@
+use no_mistakes::codebase::ts_source::SkipDirMatcher;
 use std::path::{Path, PathBuf};
 
 pub(super) fn descendant_dirs_matching_suffix_from_paths<'a>(
     base: &Path,
     suffix: &Path,
     files: impl Iterator<Item = &'a Path>,
-    skip_directories: &[String],
+    skip: &SkipDirMatcher,
 ) -> Vec<PathBuf> {
     let mut roots = Vec::new();
     for rel in files {
@@ -18,10 +19,7 @@ pub(super) fn descendant_dirs_matching_suffix_from_paths<'a>(
             if accumulated.ends_with(suffix) {
                 roots.push(base.join(&accumulated));
             }
-            let name = component.as_os_str().to_str().unwrap_or_default();
-            let skipped = no_mistakes::codebase::ts_source::is_skipped_dir(name)
-                || skip_directories.iter().any(|skip| skip == name);
-            if skipped {
+            if skip.matches(base, &base.join(&accumulated), true) {
                 break;
             }
         }

@@ -1,0 +1,548 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  ".no-mistakes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "src/a.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from other/web/gen/f.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const total = 1;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "src/b.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from other/web/gen/f.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const total = 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "web/generated/e.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from other/web/gen/f.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export function total(value: boolean) {"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "other/web/gen/f.ts",
+          "line": 1,
+          "message": "function `total` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function total(value: boolean) {",
+          "target": "total"
+        },
+        {
+          "file": "web/generated/AGENTS.md",
+          "line": 1,
+          "message": "3 lines (max 1) - trim to keep agent context lean",
+          "rule": "agents-md-max-size",
+          "sourceLine": "# Instructions",
+          "target": "max-lines"
+        },
+        {
+          "file": "web/generated/e.ts",
+          "line": 1,
+          "message": "function `total` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function total(value: boolean) {",
+          "target": "total"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "filesystem-include": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "filesystem-project-root": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "globstar-at": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "other/web/gen/f.ts",
+          "line": 1,
+          "message": "function `total` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function total(value: boolean) {",
+          "target": "total"
+        },
+        {
+          "file": "web/gen/c.ts",
+          "line": 1,
+          "message": "function `total` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function total(value: boolean) {",
+          "target": "total"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "globstar-below": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "names": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "src/b.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from src/a.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const total = 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "web/generated/e.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from src/a.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export function total(value: boolean) {"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/generated/AGENTS.md",
+          "line": 1,
+          "message": "3 lines (max 1) - trim to keep agent context lean",
+          "rule": "agents-md-max-size",
+          "sourceLine": "# Instructions",
+          "target": "max-lines"
+        },
+        {
+          "file": "web/generated/e.ts",
+          "line": 1,
+          "message": "function `total` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function total(value: boolean) {",
+          "target": "total"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "nested-project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/generated/AGENTS.md",
+          "line": 1,
+          "message": "3 lines (max 1) - trim to keep agent context lean",
+          "rule": "agents-md-max-size",
+          "sourceLine": "# Instructions",
+          "target": "max-lines"
+        },
+        {
+          "file": "web/generated/e.ts",
+          "line": 1,
+          "message": "function `total` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function total(value: boolean) {",
+          "target": "total"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "own-include-by-name": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "src/b.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from src/a.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const total = 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "web/gen/c.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from src/a.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export function total(value: boolean) {"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "web/gen/g.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from src/a.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const total = 3;"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "own-include-by-path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "src/b.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from src/a.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const total = 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "web/gen/c.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from src/a.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export function total(value: boolean) {"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "web/gen/g.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from src/a.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const total = 3;"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "project-at-name": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "web/gen/g.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from web/gen/c.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const total = 3;"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/gen/c.ts",
+          "line": 1,
+          "message": "function `total` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function total(value: boolean) {",
+          "target": "total"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project-at-path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "web/gen/g.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from web/gen/c.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const total = 3;"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/gen/c.ts",
+          "line": 1,
+          "message": "function `total` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function total(value: boolean) {",
+          "target": "total"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "reopen-by-name": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "src/b.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from src/a.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const total = 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "web/generated/e.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from src/a.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export function total(value: boolean) {"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/gen/c.ts",
+          "line": 1,
+          "message": "function `total` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function total(value: boolean) {",
+          "target": "total"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "reopen-by-name-slash": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "src/b.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from src/a.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const total = 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "web/generated/e.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from src/a.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export function total(value: boolean) {"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/gen/c.ts",
+          "line": 1,
+          "message": "function `total` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function total(value: boolean) {",
+          "target": "total"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "reopen-by-path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "src/a.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from other/web/gen/f.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const total = 1;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "src/b.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from other/web/gen/f.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const total = 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "web/generated/e.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from other/web/gen/f.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export function total(value: boolean) {"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/gen/c.ts",
+          "line": 1,
+          "message": "function `total` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function total(value: boolean) {",
+          "target": "total"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "trailing-slash": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "src/a.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from other/web/gen/f.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const total = 1;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "src/b.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from other/web/gen/f.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const total = 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "web/generated/e.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from other/web/gen/f.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export function total(value: boolean) {"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "other/web/gen/f.ts",
+          "line": 1,
+          "message": "function `total` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function total(value: boolean) {",
+          "target": "total"
+        },
+        {
+          "file": "web/generated/AGENTS.md",
+          "line": 1,
+          "message": "3 lines (max 1) - trim to keep agent context lean",
+          "rule": "agents-md-max-size",
+          "sourceLine": "# Instructions",
+          "target": "max-lines"
+        },
+        {
+          "file": "web/generated/e.ts",
+          "line": 1,
+          "message": "function `total` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "export function total(value: boolean) {",
+          "target": "total"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

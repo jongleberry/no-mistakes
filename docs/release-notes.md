@@ -402,6 +402,20 @@ exits 2. A plan reports these gaps:
   `EXCLUDED.due + 7`. Three values that used to pass are now findings: a negated
   column of the stored row, a negated conflict column, and any negated `EXCLUDED`
   column under `ON CONFLICT ON CONSTRAINT`.
+- A path entry such as `web/gen` in
+  [`filesystem.skipDirectories`](configuration/filesystem.md) now applies in
+  `check` as a name entry does. **A finding can go away**: `complexity` and other
+  rules that read source files no longer report the folder. This includes a
+  project whose root is that folder, which `complexity` reported before and a
+  name entry did not. Add an `include` or remove the entry to check it.
+  [`unique-exports`](rules/unique-exports.md) used to stop with
+  `missing symbol facts` and now reports its duplicates, so `check` can report
+  new findings. A rule that expects a file, such as a story for a component, no
+  longer finds it in a skipped folder. A plain name now also matches a nested
+  folder for `test-no-unmocked-dynamic-imports`, and `gen/` with a trailing slash
+  is the name `gen`. The
+  [saved example](../test-cases/check-discovery/skip-directory-path-entries/fixture/.no-mistakes.yml)
+  holds three rules.
 
 ## Migration notes
 

@@ -6,7 +6,6 @@ use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, GraphFiles};
 use crate::codebase::ts_resolver::ScopedImportResolver;
 use crate::codebase::ts_source::{has_disable_comment, has_disable_file_comment};
-use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use dashmap::DashMap;
 use std::collections::HashSet;
@@ -17,7 +16,6 @@ pub(super) mod helper_mocks;
 
 pub(super) struct Request<'a> {
     pub(super) root: &'a Path,
-    pub(super) config: &'a NoMistakesConfig,
     pub(super) resolver: &'a ScopedImportResolver<'a>,
     pub(super) graph: &'a DepGraph,
     pub(super) graph_files: &'a GraphFiles,
@@ -27,12 +25,12 @@ pub(super) struct Request<'a> {
     pub(super) shared: &'a CheckFactMap,
     pub(super) dependency_cache: &'a DashMap<PathBuf, Arc<Vec<PathBuf>>>,
     pub(super) defer_suppression: bool,
+    pub(super) skip: &'a reachable::DependencySkip,
 }
 
 pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResult> {
     let Request {
         root,
-        config,
         resolver,
         graph,
         graph_files,
@@ -42,6 +40,7 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         shared,
         dependency_cache,
         defer_suppression,
+        skip,
     } = request;
     let Some(file_facts) = shared.ts.get(&file) else {
         anyhow::bail!("missing shared facts for {}", file.display());
@@ -100,13 +99,13 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
     let reachable = reachable::collect_with_deferred_suppression(
         reachable::ReachableContext {
             root,
-            config,
             resolver,
             graph,
             graph_files: Some(graph_files),
             file_universe: Some(visible_files),
             shared: Some(shared),
             file_cache: None,
+            skip,
         },
         &file,
         &mocks,

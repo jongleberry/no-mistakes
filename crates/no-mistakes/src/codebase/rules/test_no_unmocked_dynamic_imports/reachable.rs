@@ -3,7 +3,6 @@ use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::report::{collec
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, GraphFiles};
 use crate::codebase::ts_resolver::ImportResolution;
-use crate::config::v2::NoMistakesConfig;
 use anyhow::{Context, Result};
 use dashmap::DashMap;
 use std::collections::HashSet;
@@ -11,6 +10,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod deferred;
+mod skip;
+pub(super) use skip::DependencySkip;
 #[cfg(test)]
 pub(super) mod test_api;
 
@@ -31,13 +32,13 @@ pub(super) fn collect_with_deferred_suppression(
 
 pub(super) struct ReachableContext<'a> {
     pub(super) root: &'a Path,
-    pub(super) config: &'a NoMistakesConfig,
     pub(super) resolver: &'a dyn ImportResolution,
     pub(super) graph: &'a DepGraph,
     pub(super) graph_files: Option<&'a GraphFiles>,
     pub(super) file_universe: Option<&'a crate::fx::PathSet>,
     pub(super) shared: Option<&'a CheckFactMap>,
     pub(super) file_cache: Option<&'a DashMap<PathBuf, Arc<CachedFileFacts>>>,
+    pub(super) skip: &'a DependencySkip,
 }
 
 pub(super) fn get_or_cache_file(
@@ -61,22 +62,3 @@ pub(super) fn get_or_cache_file(
     Ok(Arc::new(CachedFileFacts { source, facts }))
 }
 
-fn is_under_skipped_dir(root: &Path, config: &NoMistakesConfig, file: &Path) -> bool {
-    file.strip_prefix(root).ok().is_some_and(|rel| {
-        if config
-            .filesystem
-            .skip_directories
-            .iter()
-            .map(Path::new)
-            .any(|skip| rel == skip || rel.starts_with(skip))
-        {
-            return true;
-        }
-        rel.components().any(|component| {
-            component
-                .as_os_str()
-                .to_str()
-                .is_some_and(|name| crate::codebase::ts_source::SKIP_DIRS.contains(&name))
-        })
-    })
-}

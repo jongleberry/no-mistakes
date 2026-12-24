@@ -40,6 +40,7 @@ fn augment_from_gitignore_adds_plain_directory_names_once() {
     let mut config = Config {
         filesystem: FilesystemConfig {
             skip_directories: vec!["dist".to_string()],
+            gitignore_directories: Vec::new(),
         },
         projects: HashMap::new(),
         repository_rules: HashSet::new(),
@@ -53,6 +54,7 @@ fn augment_from_gitignore_adds_plain_directory_names_once() {
         config.filesystem.skip_directories,
         vec!["dist".to_string(), "node_modules".to_string()]
     );
+    assert_eq!(config.filesystem.gitignore_directories, ["node_modules"]);
 }
 
 #[test]

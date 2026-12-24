@@ -1,3 +1,4 @@
+use no_mistakes::codebase::ts_source::SkipDirMatcher;
 use no_mistakes::config::v2::NoMistakesConfig;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -61,8 +62,9 @@ pub(super) fn include_preserved_roots_from_files_with_inferred(
     files: &[PathBuf],
     inferred_roots: &mut no_mistakes::codebase::config::InferredRoots,
 ) -> Vec<PathBuf> {
+    let skip = SkipDirMatcher::from_slice(skip_directories);
     collect_preserved_roots(root, config, inferred_roots, |roots, base, include| {
-        push_include_preserved_roots_from_files(roots, base, include, skip_directories, files);
+        push_include_preserved_roots_from_files(roots, root, base, include, &skip, files);
     })
 }
 
@@ -114,9 +116,10 @@ fn normalized_project_root(
 
 pub(crate) fn push_include_preserved_roots_from_files(
     roots: &mut Vec<PathBuf>,
+    root: &Path,
     base: &Path,
     include: &str,
-    skip_directories: &[String],
+    skip: &SkipDirMatcher,
     files: &[PathBuf],
 ) {
     if let Some(prefix) = literal_include_prefix(include) {
@@ -128,7 +131,7 @@ pub(crate) fn push_include_preserved_roots_from_files(
             base,
             &suffix,
             relative_files,
-            skip_directories,
+            &skip.anchored_at(root, base),
         ));
     }
 }

@@ -1,0 +1,13 @@
+filesystem:
+  skipDirectories:
+    - web/gen
+
+projects:
+  gen:
+    root: web/gen
+
+rules:
+  - rule: agents-md-max-size
+    projects: [gen]
+    options:
+      maxLines: 1

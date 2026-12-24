@@ -10,7 +10,7 @@ use std::path::Path;
 
 mod helpers;
 mod prepared;
-use helpers::{filter_application_files, shared_symbol_files};
+use helpers::{filter_application_files, project_analysis_files, shared_symbol_files};
 pub use prepared::{
     analyze_project_with_config_and_facts, analyze_project_with_prepared_facts,
     analyze_project_with_prepared_facts_and_inferred,
@@ -66,15 +66,13 @@ fn analyze_project_roots_with_facts(
         return Ok(Vec::new());
     }
     let workspace_files = shared.files().to_vec();
-    let mut analysis_files = workspace_files
-        .iter()
-        .filter(|path| {
-            project_roots
-                .iter()
-                .any(|project_root| path.starts_with(project_root))
-        })
-        .cloned()
-        .collect::<Vec<_>>();
+    let mut analysis_files = project_analysis_files(
+        root,
+        config,
+        application_filter.map(|(_, application)| application),
+        &project_roots,
+        &workspace_files,
+    );
     if let Some((config, application)) = application_filter {
         analysis_files =
             filter_application_files(root, config, application, analysis_files, inferred_roots)?;

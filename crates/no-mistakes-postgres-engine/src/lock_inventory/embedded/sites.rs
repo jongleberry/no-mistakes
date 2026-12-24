@@ -118,7 +118,9 @@ fn add_locks(
     }
 }
 
-/// Helper calls are told apart and given reasons as locks are.
+/// Helper calls are given places and reasons as locks are. They keep their SQL
+/// column, not the offset of their text, so a call behind an optional part
+/// counts once per column. Saved baselines hold that number.
 fn add_helpers(
     sites: &mut Sites,
     helpers: &LockHelperNames,
@@ -138,10 +140,6 @@ fn add_helpers(
             helper.column = position.source_offset.unwrap_or(0);
             (helper.column == 0).then_some(position.source_line)
         });
-        if imported.is_none() {
-            let offset = positions.origin(sql_line, sql_column).2;
-            helper.column = offset.unwrap_or(helper.column);
-        }
         let source_file = imported.and_then(|position| position.source_path.clone());
         let later_line = positions.inserted_row(sql_line, sql_column) != 0;
         found.push((source_file, source_line, helper, sql_line, later_line));

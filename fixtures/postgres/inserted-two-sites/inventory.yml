@@ -3,6 +3,7 @@ rules:
     scope: repository
     severity: error
     include:
+      - 'src/helperopt.mts'
       - 'src/helpertwo.mts'
       - 'src/hreason.mts'
       - 'src/optbetween.mts'

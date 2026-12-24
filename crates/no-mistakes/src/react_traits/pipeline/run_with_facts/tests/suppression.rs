@@ -16,7 +16,7 @@ fn file_disabled_parse_errors_remain_prerequisite_failures() {
         .into(),
     );
 
-    let analysis_error = run_analyze_inner_with_facts(
+    let analysis_error = analyze(
         &root,
         &FileConfig {
             frontend_root: Some("app".to_string()),
@@ -30,7 +30,7 @@ fn file_disabled_parse_errors_remain_prerequisite_failures() {
         .to_string()
         .contains("synthetic disabled parse error"));
 
-    let error = run_with_session(
+    let error = with_session(
         &root,
         &FileConfig {
             frontend_root: Some("app".to_string()),
@@ -67,7 +67,7 @@ fn failed_used_child_marks_parent_incomplete_and_keeps_independent_component() {
         frontend_root: Some("app".into()),
         assert_no_fetch: Some(true),
     };
-    let results = run_with_session(
+    let results = with_session(
         &root,
         &file_config,
         &[
@@ -82,14 +82,14 @@ fn failed_used_child_marks_parent_incomplete_and_keeps_independent_component() {
     assert!(!results[0].facts.fetches.is_empty());
     assert_eq!(results[0].facts.name, "Independent");
     assert_eq!(session.check_failures().len(), 1);
-    assert!(run_analyze_inner_with_facts(
+    assert!(analyze(
         &root,
         &file_config,
         &["app/components/Parent.tsx".into()],
         &shared
     )
     .is_err());
-    let unaffected = run_analyze_inner_with_facts(
+    let unaffected = analyze(
         &root,
         &file_config,
         &["app/components/Independent.tsx".into()],

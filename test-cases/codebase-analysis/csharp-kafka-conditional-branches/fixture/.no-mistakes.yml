@@ -1,0 +1,11 @@
+projects:
+  orders:
+    type: server
+    root: .
+    queues:
+      cluster: orders
+      enqueues:
+        - SplitBody.cs
+        - SplitArgument.cs
+      workers:
+        - Consumer.cs

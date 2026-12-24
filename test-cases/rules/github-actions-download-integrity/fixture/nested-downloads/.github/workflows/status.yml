@@ -1,0 +1,14 @@
+name: Ignored status
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # The shell ignores the status of a process substitution, so a check
+      # inside one covers nothing outside it.
+      - run: curl https://example.invalid/tee | tee >(sha256sum -c a.sha256) | tar xz
+      - run: curl -O https://example.invalid/cat; cat <(sha256sum -c cat.sha256)
+      - run: curl -O https://example.invalid/diff; diff <(sha256sum -c diff.sha256) ok.txt
+      - run: curl -O https://example.invalid/bash-c; cat <(bash -c 'sha256sum -c bash-c.sha256')
+      - run: curl -O https://example.invalid/inner; cat <(echo "$(sha256sum -c inner.sha256)")
+      - run: curl -O https://example.invalid/second; cat <(true; sha256sum -c second.sha256)

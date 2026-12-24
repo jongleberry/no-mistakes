@@ -1,0 +1,8 @@
+{
+  "name": "web",
+  "private": true,
+  "workspaces": ["."],
+  "dependencies": {
+    "@shared/text": "workspace:*"
+  }
+}

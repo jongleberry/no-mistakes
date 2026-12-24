@@ -2,6 +2,44 @@
 
 ## Breaking
 
+### React, fetch and Playwright reports can fail on a file that does not parse
+
+`fetches`, `react analyze`, `react check`, the Playwright route index and the
+React results of `check` now follow imports through tsconfig `paths`, `baseUrl`
+and workspace package names. A file reached that way which does not parse now
+fails the command, where it was ignored before. Fix the file named in the error.
+
+- **Exit 2 where it was 0:** `fetches`, `playwright check`, `playwright edges`,
+  `playwright tests` and `playwright related`. The same applies to `fetches()`,
+  `playwrightCheck()`, `playwrightEdges()`, `playwrightTests()`,
+  `playwrightRelated()` and their `analyzeProject()` reports.
+- **Exit 1 where it was 0:** `check` with the `playwright-coverage`,
+  `playwright-unique-test-ids`, `playwright-unique-html-ids` or
+  `playwright-prefer-test-id-locators` rule. It reports Playwright as
+  incomplete.
+- `react analyze`, `react check`, `reactAnalyze()` and `reactCheck()` also fail
+  on a file that does not parse two or more components below an explicit target.
+- `react usages`, `reactUsages()` and its `analyzeProject()` report now fail on
+  a scanned file, or a barrel that an import reaches, which cannot be read or
+  parsed. They left such a file out before, with its callers.
+
+### Node React calls use `tsconfig` and reject a missing or invalid file
+
+`reactAnalyze()`, `reactCheck()` and `reactUsages()` ignored the `tsconfig`
+option before. Each now resolves imports with it, which can change results. Pass
+an existing, valid tsconfig, or remove the option.
+
+### Imports through aliases and packages can change results
+
+`react usages` lists callsites, stories and tests it missed before.
+`react check --assert-no-fetch` and the `assert-no-fetch` rule follow aliased
+and packaged components, so they can report new violations. `fetches` lists
+more calls. `./Button.client` is no longer read as `Button.tsx`, so
+`require-storybook-stories` can newly report a `Button.tsx` that only that
+import had covered. New
+`react-render` edges can widen `dependents` and test plans. Barrel files are
+still not followed by `fetches`, `react analyze` and `react check`.
+
 ### `resolve-check` can exit 1 for a missing worker script
 
 `resolve-check` now checks each literal `new URL("./file", import.meta.url)`.
@@ -78,6 +116,36 @@ is `note` in `{ module: "@example/db", name: "sql", note: "x" }`. Keep only
 `tests.vitest` or `tests.playwright`, so it can report findings for the first
 time. An `assert-no-fetch` entry gives a warning while
 `reactTraits.assertNoFetch` is off; the exit code does not change.
+
+### `check` finds more unused and misplaced disable comments
+
+`check` now reads disable comments with the grammar of the file's language. A
+comment behind an apostrophe in JSX text, a Rust lifetime or a private method
+now works. The audit reports a comment that suppresses nothing, or that cannot
+work where it stands, in places it could not read before. `check` can then exit
+1 where it exited 0:
+
+- With `reportUnusedDisableDirectives: report`, each such comment is a blocking
+  finding.
+- With `baselineRatchet`, each new advisory is missing from the baseline. A
+  baseline row also fails as stale when its advisory is no longer reported: a
+  finding that a comment now hides, an unused-comment report for a comment that
+  now works, or an "unknown rule" report for an `eslint-plugin-no-mistakes`
+  rule, whose comments ESLint owns.
+- With `reportUnusedDisableDirectives: ignore`, `check` still reports a
+  misspelled rule name in a comment that it could not read before. This is an
+  advisory, so it fails only with `baselineRatchet`.
+- `github-actions-job-timeouts` at effort `low` relies on
+  `github-actions-step-timeouts`. If a comment that `check` could not read before
+  suppresses the second rule in a workflow, the first now runs at effort `max`
+  and can report steps that it left to the second.
+
+Move, correct or remove the comments that `check` names, and fix the reported
+steps. Then run `no-mistakes check --write-baseline` to drop the stale rows, and
+commit the reviewed baseline.
+
+The Node API `postgresIdempotentInsert()` reads the disable comments in the SQL
+that it is given in the same way, so its findings can change too.
 
 ### `${configDir}` in `baseUrl` is read
 
@@ -225,6 +293,14 @@ configuration:
   `test-no-retries` or `playwright-no-serial` whose file was deleted. These fail
   with `reportUnusedAllowEntries: report`, and with `baselineRatchet`, because
   the new advisory is not in its baseline.
+- A `duplication` row in `baselineFile` is also reported when its clone still
+  exists but a disable comment hides it. Remove the row or the comment.
+- An inline `duplication` `exceptions` entry for a deleted file is reported even
+  when a source file outside `include` keeps the scan incomplete.
+
+The file of a `complexity`, `crap` or `duplication` row, and of an inline
+`coverage-patch` exception, is a path and not a glob. An entry for a deleted
+`app/users/[id]/page.tsx` is therefore reported too.
 
 Each finding names the file and the line of the row. Delete that row, or correct
 its path if the file was renamed. The
@@ -239,8 +315,17 @@ archive or a container image, run `check` on a full copy and keep the row. Two
 `baselineRatchet` rows written by an earlier version stay valid. Run
 `no-mistakes check --write-baseline` once, and commit the reviewed file, so that
 a row notices when the SQL in a variable changes, or when a finding about a whole
-file is about something else. An earlier version does not read the new rows, so
+file is about something else. For example, a refreshed row for an unapproved Cargo
+dependency on `mail` no longer covers one on `queue`. This also holds for the job
+edges, secrets and events of `workflow-topology-policy` and the entries of
+`package-json-nested-workspace-coverage`, whose findings now have a `target`. An
+earlier version does not read the new rows, so
 upgrade every machine and CI job first.
+
+Some of these findings list several entries, such as `missing nested workspace
+entries: a, b`. With a refreshed row, a change of the list is a new finding, also
+when you fix only `a`. Accept the shorter list with
+`no-mistakes check --write-baseline --allow-growth`, and review the change.
 
 ### Batched queue reports return `empty-glob`
 
@@ -299,10 +384,29 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   caller that fails on findings can fail after an upgrade: remove the read, or
   allow the file under `exceptions`. Files that Git ignores stay quiet, and the
   CLI `check` does not change.
+- [`github-actions-download-integrity`](rules/github-actions-download-integrity.md)
+  now judges `curl`, `wget` and `downloadHelpers` inside `$(...)`, backticks,
+  `<(...)`, `>(...)` and `-c` scripts. A common new finding is
+  `VERSION=$(curl …)` on a host that is not trusted.
+- `github-actions-run-command-policy`, `github-actions-workflow-script-paths`,
+  `github-actions-env-policy` and `github-actions-no-insta-snapshot-updates` now
+  judge commands behind an option value of `env`, `sudo` or `xargs`, such as
+  `xargs -n 1`, `sudo -Eu ci` and `env -u CI`.
+- `docker-build-secrets` now follows secrets through shell and `env` variables,
+  `github-actions-vitest-project-selection` reads past the options of `nice`,
+  `env`, `sudo` and `time` to `vitest`, and `shellcheck-runner` selects a script
+  by the interpreter its shebang runs, such as `#!/usr/bin/bash`.
 - `forbidden-dependencies` can newly report a Go import. A configured folder
   below a parent `go.mod` and a vendored package now have an import path, and a
   blank or other import now reaches a folder without `go.mod` by the end of its
   path, as a use of its names already did.
+- [`require-storybook-stories`](rules/require-storybook-stories.md) can now
+  follow a `.stories.` or `.story.` file outside the `stories` globs for the
+  first time, when a story loads it with one of the newly counted `import()`
+  forms. A finding in that file, such as an ambiguous namespace import, then
+  appears. The
+  [saved example](../test-cases/rules/require-storybook-stories/fixture/story-import-forms)
+  holds such a file.
 - [Git identity writes](rules/no-git-identity-mutation.md) after `&&`, `||`,
   `;` or `|`, inside `$(…)` and in folded `run` steps can now be reported.
   `echo "x" && git config user.name bot` used to pass. Fix the script or
@@ -475,6 +579,14 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 - [Playwright reports](cli/playwright.md) now warn when an opaque spread
   or an accessor can change `testMatch` or `testIgnore`. Files that might
   match remain candidates until the matcher is known.
+- [Cargo test plans](cli/tests-plan.md) now follow every file behind a
+  conditional module: same-name `mod` declarations with different `#[path]`
+  files, and `#[cfg_attr(…, path = "…")]`. A change to any of them selects the
+  tests that use the module, also in other packages. A plan can select more when
+  a test mounts such a file, and it gives a `fallback_reason`. An `include!` in
+  a `#[cfg(test)]` method no longer widens a plan. A test-only module without a
+  test no longer narrows a plan to a filter that runs nothing: the package's
+  tests run instead, with a `fallback_reason`.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) can
   now report an external call that a transaction callback returns, or one that
   is awaited through `.then`. `return fetch(url)`, `() => fetch(url)`,
@@ -552,6 +664,14 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Migration notes
 
+- [`require-storybook-stories`](rules/require-storybook-stories.md) now counts
+  more `import()` forms in a story, so some findings go away. Where the rule is
+  advisory and uses `baselineRatchet`, the rows for those findings are stale and
+  `check` exits 1 until `--write-baseline` prunes them. A disable comment that
+  hid such a finding is no longer needed, and with
+  `reportUnusedDisableDirectives: report` it makes `check` exit 1. The
+  [saved example](../test-cases/rules/require-storybook-stories/fixture/story-import-forms)
+  shows each form.
 - [`unique-exports`](rules/unique-exports.md) no longer reports an import that is
   exported again unchanged, nor a CommonJS name that no checked file reads. Delete a
   `unique-exports` disable comment if the audit flags it. With

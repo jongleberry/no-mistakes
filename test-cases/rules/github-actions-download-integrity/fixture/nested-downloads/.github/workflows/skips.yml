@@ -1,0 +1,13 @@
+name: Skips
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -o a https://example.invalid/skip-a
+          bash -c '
+            sha256sum -c a.sha256
+            curl https://example.invalid/skip-b # integrity-check: skip reason=fixture
+            curl https://example.invalid/skip-c
+          '

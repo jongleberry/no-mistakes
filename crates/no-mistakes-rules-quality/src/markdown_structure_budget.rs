@@ -120,6 +120,6 @@ fn stale(file: &str, message: &str) -> RuleFinding {
         line: 1,
         message: format!("stale baseline entry: {message}"),
         import: None,
-        target: None,
+        target: Some("stale-baseline".to_string()),
     }
 }

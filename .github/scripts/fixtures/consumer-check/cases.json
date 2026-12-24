@@ -70,6 +70,34 @@
         "message": "stale baseline entry for `old` in `src/a.ts`: CRAP score 2.50 is within threshold 3; remove the entry"
       }
     },
+    "complexity deleted file": {
+      "finding": {
+        "rule": "complexity",
+        "target": "stale-baseline",
+        "message": "stale baseline entry for `old` in `src/a.ts`: the file no longer exists; remove the entry from `baselines/complexity.json`"
+      }
+    },
+    "complexity deleted file total": {
+      "finding": {
+        "rule": "complexity",
+        "target": "stale-baseline",
+        "message": "stale baseline entry for file `src/a.ts`: the file no longer exists; remove the entry from `baselines/complexity.json`"
+      }
+    },
+    "crap deleted file with a custom message": {
+      "finding": {
+        "rule": "crap",
+        "target": "stale-baseline",
+        "message": "Test the function first: stale baseline entry for `old` in `src/app/[id]/page.ts`: the file no longer exists; remove the entry from `baselines/crap.json`"
+      }
+    },
+    "deleted file of another rule": {
+      "finding": {
+        "rule": "coverage-patch",
+        "target": "stale-baseline",
+        "message": "stale baseline entry for `old` in `src/a.ts`: the file no longer exists; remove the entry from `baselines/coverage.json`"
+      }
+    },
     "multiple reports": {
       "raw": "{\"advisories\": [], \"codebase\": [], \"integration\": [], \"queues\": [], \"react\": [], \"warnings\": [], \"rules\": [{\"rule\": \"postgres-lock-inventory\", \"file\": \"locks.json\", \"line\": 1, \"target\": \"stale-baseline\", \"message\": \"stale PostgreSQL lock baseline contains 2 fewer unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites\"}]} {}"
     },

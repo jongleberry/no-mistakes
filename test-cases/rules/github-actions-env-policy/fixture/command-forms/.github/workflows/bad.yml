@@ -22,6 +22,18 @@ jobs:
       - name: subshell-body
         run: |
           run_it() (echo "$USED")
+  unset-with-program:
+    runs-on: ubuntu-latest
+    env:
+      NOT_DUMPED: one
+    steps:
+      - run: env -u CI printf ok
+  moved-script:
+    runs-on: ubuntu-latest
+    env:
+      NOT_FOLLOWED: one
+    steps:
+      - run: env -C tools ./read.sh
   package-preload:
     runs-on: ubuntu-latest
     env:

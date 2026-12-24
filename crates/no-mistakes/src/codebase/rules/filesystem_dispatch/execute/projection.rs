@@ -62,7 +62,7 @@ pub(super) fn run(
             alternate,
             &alternate_config,
         );
-        finalize::findings(&mut findings);
+        crate::codebase::rules::analysis_policy::dedup_findings(&mut findings);
     }
     Ok(findings)
 }

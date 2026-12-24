@@ -232,7 +232,8 @@ fn native_parse_failures_verdict_checks_and_foreign_source_are_handled() {
             sql_column: 1,
             source_line: 1,
             source_offset: Some(0),
-            source_path: Some(origin), inserted_row: 0,
+            source_path: Some(origin),
+            inserted_row: 0,
         },
     );
     foreign.variant_locations = Some(locations);

@@ -49,11 +49,7 @@ pub fn sql_markers(source: &str, marker: &str) -> Vec<(usize, usize, Reason)> {
 
 /// The OXC comment spans matching `marker`, keyed as `FileInventory::reason_lines`
 /// is: a 1-based physical line, on no row of inserted text.
-pub fn ts_lines(
-    source: &str,
-    spans: &[(u32, u32)],
-    marker: &str,
-) -> Vec<((usize, usize), Reason)> {
+pub fn ts_lines(source: &str, spans: &[(u32, u32)], marker: &str) -> Vec<((usize, usize), Reason)> {
     let mut starts = vec![0];
     starts.extend(source.match_indices('\n').map(|(index, _)| index + 1));
     spans

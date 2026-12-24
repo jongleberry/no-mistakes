@@ -66,7 +66,8 @@ fn bound_relations_rebase_by_their_sql_column() {
         sql_line: 1,
         sql_column,
         source_line,
-        source_path: None, inserted: false,
+        source_path: None,
+        inserted: false,
     };
     let call = EmbeddedSqlCall {
         variants: Vec::new(),

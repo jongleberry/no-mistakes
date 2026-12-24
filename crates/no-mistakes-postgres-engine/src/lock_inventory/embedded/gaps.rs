@@ -1,4 +1,4 @@
-use super::super::ADVISORY_GAP;
+use super::super::sql::ADVISORY_GAP;
 use super::super::{Gap, PARSE_GAP, ROUTINE_GAP};
 use super::{EmbeddedSqlCall, Positions, SqlFactSite, SqlStatementFileFacts};
 use std::collections::{BTreeMap, BTreeSet};

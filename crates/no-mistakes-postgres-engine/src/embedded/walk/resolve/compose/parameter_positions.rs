@@ -114,7 +114,8 @@ fn recovered_positions(
                 sql_line: 1,
                 sql_column: 1,
                 source_line: recovered.line,
-                source_path: None, inserted: false,
+                source_path: None,
+                inserted: false,
             },
         );
     }

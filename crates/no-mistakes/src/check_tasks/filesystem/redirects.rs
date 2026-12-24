@@ -169,8 +169,7 @@ pub(super) fn run(
                 .advisories,
         );
     }
-    diagnostics.findings.sort();
-    diagnostics.findings.dedup();
+    no_mistakes::codebase::rules::analysis_policy::dedup_findings(&mut diagnostics.findings);
     diagnostics.advisories.sort();
     diagnostics.advisories.dedup();
     diagnostics.findings.extend(findings);

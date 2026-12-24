@@ -91,6 +91,11 @@ pub struct LockInventoryReport {
     pub baseline_updated: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub failed_scans: Vec<UnanalyzedLockSite>,
+    /// The row of each unmarked site on a later line of inserted text, by file
+    /// and key. Those rows share a source line, so this keeps their findings
+    /// apart.
+    #[serde(skip)]
+    pub inserted_rows: BTreeMap<(String, String), usize>,
     #[serde(skip)]
     pub(super) legacy_sites: BTreeMap<String, OriginalKey>,
     #[serde(skip)]

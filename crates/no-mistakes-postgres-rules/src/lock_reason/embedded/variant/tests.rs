@@ -63,7 +63,8 @@ fn lock_helpers_keep_variant_offsets_when_legacy_embedded_offsets_are_sparse() {
                 sql_line: 1,
                 sql_column: 1,
                 source_line: 20,
-                source_path: mapped.map(PathBuf::from), inserted: false,
+                source_path: mapped.map(PathBuf::from),
+                inserted: false,
             }],
             ..Default::default()
         };
@@ -76,7 +77,8 @@ fn lock_helpers_keep_variant_offsets_when_legacy_embedded_offsets_are_sparse() {
                     sql_column: function_column,
                     source_line: 20,
                     source_offset: None,
-                    source_path: Some(reported.into()), inserted_row: 0,
+                    source_path: Some(reported.into()),
+                    inserted_row: 0,
                 },
             );
             locations

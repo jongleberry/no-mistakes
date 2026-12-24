@@ -149,5 +149,6 @@ fn place(findings: &mut Vec<RuleFinding>, mut placed: Vec<(usize, RuleFinding)>)
         seen.insert((*row, finding.file.clone(), finding.line, finding.message.clone()))
     });
     findings.extend(placed.into_iter().map(|(_, finding)| finding));
-    super::sort_findings(findings);
+    // `sort_findings` would merge the rows again.
+    findings.sort();
 }

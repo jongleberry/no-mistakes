@@ -331,8 +331,8 @@ fn baseline_unanalyzed_ratchets_counts_and_default_mode_prunes_stale_entries() {
     assert_eq!(default_clean.unanalyzed_removed.len(), 1);
     let stale_findings = findings::report_findings(default_clean);
     assert_eq!(stale_findings.len(), 1);
-    assert_eq!(stale_findings[0].target.as_deref(), Some("stale-baseline"));
-    assert!(stale_findings[0].message.contains("2 fewer unanalyzed"));
+    assert_eq!(stale_findings[0].1.target.as_deref(), Some("stale-baseline"));
+    assert!(stale_findings[0].1.message.contains("2 fewer unanalyzed"));
 }
 
 #[test]

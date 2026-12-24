@@ -70,7 +70,8 @@ fn entry(sql_line: u32, source_line: u32, path: Option<&Path>) -> EmbeddedSqlSou
         sql_line,
         sql_column: 1,
         source_line,
-        source_path: path.map(Path::to_path_buf), inserted: true,
+        source_path: path.map(Path::to_path_buf),
+        inserted: true,
     }
 }
 

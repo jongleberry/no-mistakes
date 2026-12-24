@@ -1,0 +1,265 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "max-one": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "max-one.yml",
+          "line": 1,
+          "message": "ctes found 2 unmarked PostgreSQL lock sites exceeding options.maxUnmarked (1). Add reasons to the unmarked locks.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "rules:",
+          "target": "max-unmarked"
+        },
+        {
+          "file": "max-one.yml",
+          "line": 1,
+          "message": "statements found 2 unmarked PostgreSQL lock sites exceeding options.maxUnmarked (1). Add reasons to the unmarked locks.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "rules:",
+          "target": "max-unmarked"
+        },
+        {
+          "file": "src/ctes.mts",
+          "line": 13,
+          "message": "src/ctes.mts:13: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${LOCKED} SELECT 1`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/ctes.mts",
+          "line": 13,
+          "message": "src/ctes.mts:13: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${LOCKED} SELECT 1`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/statements.mts",
+          "line": 9,
+          "message": "src/statements.mts:9: PostgreSQL advisory-lock lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${LOCKS}`)",
+          "target": "advisory-lock"
+        },
+        {
+          "file": "src/statements.mts",
+          "line": 9,
+          "message": "src/statements.mts:9: PostgreSQL advisory-lock lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${LOCKS}`)",
+          "target": "advisory-lock"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "max-zero": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "max-zero.yml",
+          "line": 1,
+          "message": "postgres-lock-reason found 5 unmarked PostgreSQL lock sites exceeding options.maxUnmarked (0). Add reasons to the unmarked locks.",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "rules:",
+          "target": "max-unmarked"
+        },
+        {
+          "file": "src/ctes.mts",
+          "line": 13,
+          "message": "PostgreSQL lock site (for-update) is missing the configured reason marker; explain why the lock is needed beside the query",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`${LOCKED} SELECT 1`)",
+          "target": "missing-reason-comment"
+        },
+        {
+          "file": "src/ctes.mts",
+          "line": 13,
+          "message": "PostgreSQL lock site (for-update) is missing the configured reason marker; explain why the lock is needed beside the query",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`${LOCKED} SELECT 1`)",
+          "target": "missing-reason-comment"
+        },
+        {
+          "file": "src/ctes.mts",
+          "line": 13,
+          "message": "new PostgreSQL lock site (for-update, ab689b97302bc56e5f32695927075e82#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`${LOCKED} SELECT 1`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/ctes.mts",
+          "line": 13,
+          "message": "new PostgreSQL lock site (for-update, ab689b97302bc56e5f32695927075e82#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`${LOCKED} SELECT 1`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/ctes.mts",
+          "line": 13,
+          "message": "src/ctes.mts:13: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${LOCKED} SELECT 1`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/ctes.mts",
+          "line": 13,
+          "message": "src/ctes.mts:13: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${LOCKED} SELECT 1`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/marked.mts",
+          "line": 11,
+          "message": "new PostgreSQL lock site (for-update, 0ca8a1111e3602df8a107e4afc07275e#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`${MARKED}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/marked.mts",
+          "line": 11,
+          "message": "new PostgreSQL lock site (for-update, d7ba0f33699f366258d60d2bd80c6f06#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`${MARKED}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/partly-marked.mts",
+          "line": 10,
+          "message": "PostgreSQL lock site (for-update) is missing the configured reason marker; explain why the lock is needed beside the query",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`${PARTLY}`)",
+          "target": "missing-reason-comment"
+        },
+        {
+          "file": "src/partly-marked.mts",
+          "line": 10,
+          "message": "new PostgreSQL lock site (for-update, f50732cc823d895da71f35de933c476f#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`${PARTLY}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/partly-marked.mts",
+          "line": 10,
+          "message": "new PostgreSQL lock site (for-update, f80b88f53e3e421b95340b04d10c9ef8#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`${PARTLY}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/partly-marked.mts",
+          "line": 10,
+          "message": "src/partly-marked.mts:10: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${PARTLY}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/statements.mts",
+          "line": 9,
+          "message": "PostgreSQL lock site (advisory-lock) is missing the configured reason marker; explain why the lock is needed beside the query",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`${LOCKS}`)",
+          "target": "missing-reason-comment"
+        },
+        {
+          "file": "src/statements.mts",
+          "line": 9,
+          "message": "PostgreSQL lock site (advisory-lock) is missing the configured reason marker; explain why the lock is needed beside the query",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`${LOCKS}`)",
+          "target": "missing-reason-comment"
+        },
+        {
+          "file": "src/statements.mts",
+          "line": 9,
+          "message": "new PostgreSQL lock site (advisory-lock, d352a357bcddedd5f16e1af1641d3874#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`${LOCKS}`)",
+          "target": "advisory-lock"
+        },
+        {
+          "file": "src/statements.mts",
+          "line": 9,
+          "message": "new PostgreSQL lock site (advisory-lock, d352a357bcddedd5f16e1af1641d3874#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`${LOCKS}`)",
+          "target": "advisory-lock"
+        },
+        {
+          "file": "src/statements.mts",
+          "line": 9,
+          "message": "src/statements.mts:9: PostgreSQL advisory-lock lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${LOCKS}`)",
+          "target": "advisory-lock"
+        },
+        {
+          "file": "src/statements.mts",
+          "line": 9,
+          "message": "src/statements.mts:9: PostgreSQL advisory-lock lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${LOCKS}`)",
+          "target": "advisory-lock"
+        },
+        {
+          "file": "src/truncate.mts",
+          "line": 8,
+          "message": "src/truncate.mts:8: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`${EMPTY}`)",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "src/truncate.mts",
+          "line": 8,
+          "message": "src/truncate.mts:8: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "return query(`${EMPTY}`)",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory",
+            "postgres-lock-reason",
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

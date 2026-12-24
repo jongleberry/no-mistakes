@@ -1,6 +1,8 @@
-use super::{FileInventory, Gap, LockHelperNames, Occurrence, ADVISORY_GAP, PARSE_GAP, ROUTINE_GAP};
+use super::{FileInventory, Gap, LockHelperNames, Occurrence, PARSE_GAP, ROUTINE_GAP};
 use crate::statements::SqlStatementFileFacts;
-use no_mistakes_postgres_sql::SqlFunctionCallFact;
+mod helper;
+pub use helper::sql_helper;
+pub(super) const ADVISORY_GAP: &str = "advisory lock call could not be matched to its SQL source";
 pub fn record_sql_statement(
     row: &mut FileInventory,
     statement: &SqlStatementFileFacts,
@@ -184,17 +186,4 @@ fn sql_sites<'a>(
             .filter_map(|c| sql_helper(c, helpers)),
     );
     sites
-}
-
-pub fn sql_helper(call: &SqlFunctionCallFact, helpers: &LockHelperNames) -> Option<Occurrence> {
-    let name = call.name_parts.join(".");
-    helpers.matches_sql(&name, call.name_parts.last()?).then(|| Occurrence {
-        line: call.line,
-        inserted_row: 0,
-        column: call.column,
-        category: "helper".into(),
-        fingerprint: format!("sql:{:?}", call.name_parts),
-        legacy_fingerprint: None,
-        routine_reason: None,
-    })
 }

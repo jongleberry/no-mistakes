@@ -45,13 +45,15 @@ fn private_bind_identity_stays_with_the_rendered_placeholder_and_its_source_file
             sql_line: first.0,
             sql_column: first.1,
             source_line: call.line,
-            source_path: Some(path.clone()), inserted: false,
+            source_path: Some(path.clone()),
+            inserted: false,
         },
         crate::EmbeddedSqlSourcePosition {
             sql_line: second.0,
             sql_column: second.1,
             source_line: call.line,
-            source_path: Some(path.with_file_name("imported.ts")), inserted: false,
+            source_path: Some(path.with_file_name("imported.ts")),
+            inserted: false,
         },
     ];
     assert_eq!(super::collect(&call, &path).as_ref(), &[(first, id)].into());

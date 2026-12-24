@@ -39,7 +39,6 @@ pub struct Gap {
 
 const PARSE_GAP: &str = "SQL could not be parsed completely";
 const ROUTINE_GAP: &str = "stored routine body could not be resolved";
-const ADVISORY_GAP: &str = "advisory lock call could not be matched to its SQL source";
 
 pub(crate) fn normalize_whitespace(text: &str) -> String {
     let mut out = String::with_capacity(text.len());

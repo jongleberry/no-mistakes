@@ -54,7 +54,8 @@ pub fn plain(sql: String, marker: Marker) -> RecoveredSql {
             sql_line: 1,
             sql_column: 1,
             source_line: line,
-            source_path: path, inserted: false,
+            source_path: path,
+            inserted: false,
         }],
     }
 }
@@ -110,7 +111,8 @@ fn piece(recovered: &RecoveredSql, range: &Range<usize>) -> RecoveredSql {
                 position.sql_column
             },
             source_line: position.source_line,
-            source_path: position.source_path.clone(), inserted: position.inserted,
+            source_path: position.source_path.clone(),
+            inserted: position.inserted,
         })
         .collect();
     if positions
@@ -123,7 +125,8 @@ fn piece(recovered: &RecoveredSql, range: &Range<usize>) -> RecoveredSql {
                 sql_line: 1,
                 sql_column: 1,
                 source_line: line,
-                source_path: path, inserted: governing,
+                source_path: path,
+                inserted: governing,
             },
         );
     }
@@ -156,7 +159,8 @@ pub fn with_origin_entry(mut recovered: RecoveredSql) -> RecoveredSql {
                 sql_line: 1,
                 sql_column: 1,
                 source_line: recovered.line,
-                source_path: None, inserted: false,
+                source_path: None,
+                inserted: false,
             },
         );
     }

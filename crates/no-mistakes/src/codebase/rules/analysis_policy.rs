@@ -8,6 +8,18 @@ use std::path::{Path, PathBuf};
 pub use support::RuleEffortSupport;
 use support::SUPPORT;
 
+/// Sort findings and merge repeated ones. A prepared-SQL rule keeps its
+/// repeats: two places in one inserted text read alike, and the rule has
+/// already merged the readings of one place.
+pub fn dedup_findings(findings: &mut Vec<super::RuleFinding>) {
+    findings.sort();
+    findings.dedup_by(|left, right| {
+        left == right
+            && !crate::codebase::postgres::PREPARED_EMBEDDED_SQL_RULE_IDS
+                .contains(&left.rule.as_str())
+    });
+}
+
 pub fn prepare_rule_analysis(
     root: &Path,
     config: &mut NoMistakesConfig,

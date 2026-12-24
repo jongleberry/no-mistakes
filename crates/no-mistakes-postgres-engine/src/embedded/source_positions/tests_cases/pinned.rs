@@ -30,7 +30,8 @@ fn replacing_a_marker_moves_the_positions_after_it() {
             sql_line: 1,
             sql_column: 9,
             source_line: 5,
-            source_path: None, inserted: false,
+            source_path: None,
+            inserted: false,
         },
     );
 

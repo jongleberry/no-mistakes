@@ -1,3 +1,4 @@
+use crate::playwright::analysis::browser_setting_warnings::one_per_config_line;
 use crate::playwright::analysis::context::TestAnalysisContext;
 pub use crate::playwright::analysis::pipeline_entrypoints::analyze_with_policy_and_facts_from_snapshot;
 pub(crate) use crate::playwright::analysis::pipeline_entrypoints::analyze_with_policy_from_snapshot;
@@ -32,7 +33,6 @@ use crate::playwright::{config, playwright_tests, selectors};
 use anyhow::Result;
 use std::path::Path;
 
-mod browser_warnings;
 #[cfg(test)]
 pub mod test_support;
 
@@ -178,8 +178,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
     });
     test_analysis.helper_references.sort();
     test_analysis.helper_references.dedup();
-    let mut browser_warnings =
-        browser_warnings::test_analysis_browser_warnings(&test_analysis, root);
+    let lost = one_per_config_line(std::mem::take(&mut test_analysis.browser_setting_warnings));
     let mut analysis = super::pipeline_finish::finish_analysis(
         root,
         settings,
@@ -190,8 +189,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
         snapshot,
     )?;
     analysis.coverage.warnings = std::sync::Arc::unwrap_or_clone(matcher_warnings);
-    analysis.coverage.warnings.append(&mut browser_warnings);
-    analysis.coverage.warnings.sort();
-    analysis.coverage.warnings.dedup();
+    analysis.coverage.browser_setting_warnings =
+        lost.iter().map(|warning| warning.message(root)).collect();
     Ok(analysis)
 }

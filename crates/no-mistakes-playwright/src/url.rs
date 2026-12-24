@@ -24,6 +24,17 @@ pub fn normalize_url(raw: &str, base_urls: &[String]) -> Option<String> {
     None
 }
 
+/// The path of an `http(s)` URL without its origin: `/cart` for
+/// `http://localhost:3000/cart`. `None` for any other text.
+pub fn absolute_url_path(raw: &str) -> Option<&str> {
+    let rest = raw
+        .strip_prefix("http://")
+        .or_else(|| raw.strip_prefix("https://"))?;
+    let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let path = &rest[end..];
+    Some(if path.starts_with('/') { path } else { "/" })
+}
+
 pub fn is_dynamic_pattern_segment(segment: &str) -> bool {
     segment.starts_with(':') || segment == "*" || segment == "**"
 }
@@ -42,3 +53,6 @@ pub fn absolutize(path: &std::path::Path) -> anyhow::Result<std::path::PathBuf> 
         Ok(cwd.join(path))
     }
 }
+
+#[cfg(test)]
+mod tests;

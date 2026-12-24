@@ -1,3 +1,4 @@
+use super::browser_setting_warnings::{BrowserSettingWarning, LostUse};
 use super::context::{DiscoveredTestFile, TestAnalysisContext};
 use super::routes_index::route_specificity;
 use super::types::{
@@ -5,9 +6,8 @@ use super::types::{
 };
 use crate::facts::paths::relative_string;
 use crate::facts::test_file_occurrences::TestFileOccurrences;
-use crate::matcher;
 use crate::playwright_tests::{TestOccurrence, TestOccurrenceScope};
-use crate::url::normalize_url;
+use crate::url::{absolute_url_path, normalize_url};
 use std::sync::Arc;
 
 pub fn analyze_prepared_test_occurrences(
@@ -76,11 +76,10 @@ fn route_edges(
     context: &TestAnalysisContext<'_>,
     rel_test_file: &Arc<String>,
     urls: &[TestOccurrence<String>],
-    warnings: &mut Vec<super::helper_references::BrowserSettingWarning>,
+    warnings: &mut Vec<BrowserSettingWarning>,
 ) -> Vec<Edge> {
     let base_urls = test_file.base_urls();
-    let unreadable_base = test_file.unreadable_browser_settings("baseURL");
-    let mut warned = std::collections::BTreeSet::new();
+    let mut lost = LostUse::new(test_file, "baseURL");
     let mut edges = Vec::new();
     for raw_url in urls {
         if !context.test_policy.allows(raw_url.status)
@@ -89,31 +88,15 @@ fn route_edges(
             continue;
         }
         let Some(url) = normalize_url(&raw_url.value, &base_urls) else {
-            // An absolute URL matched nothing. When the project's `baseURL`
-            // could not be read it may hold the matching prefix, so the miss
-            // is not certainly benign and the unreadable setting matters.
-            if (raw_url.value.starts_with("http://") || raw_url.value.starts_with("https://"))
-                && !unreadable_base.is_empty()
-            {
-                super::helper_references::push_browser_setting_warnings(
-                    warnings,
-                    &mut warned,
-                    &unreadable_base,
-                    "baseURL",
-                    rel_test_file,
-                    raw_url.line,
-                    &raw_url.value,
-                );
-            }
+            // The unread `baseURL` may be the origin of this URL. A path that
+            // is no route of the app belongs to another site.
+            lost.record(raw_url.line, &raw_url.value, || {
+                absolute_url_path(&raw_url.value)
+                    .is_some_and(|path| !context.route_index.matching(path).is_empty())
+            });
             continue;
         };
-        let ref_segments = matcher::reference_segments(&url);
-        let matching_routes: Vec<_> = context
-            .route_index
-            .candidates(&ref_segments)
-            .into_iter()
-            .filter(|route| matcher::matches_segments(&ref_segments, &route.segments))
-            .collect();
+        let matching_routes = context.route_index.matching(&url);
         let Some(best_specificity) = matching_routes
             .iter()
             .map(|route| route_specificity(&route.segments))
@@ -141,6 +124,7 @@ fn route_edges(
                 }),
         );
     }
+    warnings.extend(lost.into_warnings(rel_test_file));
     edges
 }
 
@@ -149,10 +133,9 @@ fn selector_edges(
     context: &TestAnalysisContext<'_>,
     rel_test_file: &Arc<String>,
     selectors: &[TestOccurrence<crate::selectors::PlaywrightSelector>],
-    warnings: &mut Vec<super::helper_references::BrowserSettingWarning>,
+    warnings: &mut Vec<BrowserSettingWarning>,
 ) -> Vec<Edge> {
-    let unreadable_attribute = test_file.unreadable_browser_settings("testIdAttribute");
-    let mut warned = std::collections::BTreeSet::new();
+    let mut lost = LostUse::new(test_file, "testIdAttribute");
     let mut edges = Vec::new();
     for selector in selectors {
         if !context.test_policy.allows(selector.status)
@@ -160,37 +143,31 @@ fn selector_edges(
         {
             continue;
         }
-        // `getByTestId` extraction writes the call text as the selector. With
-        // no readable attribute the extraction fell back, so the use matters.
-        if selector.value.selector.starts_with("getByTestId(") && !unreadable_attribute.is_empty() {
-            super::helper_references::push_browser_setting_warnings(
-                warnings,
-                &mut warned,
-                &unreadable_attribute,
-                "testIdAttribute",
-                rel_test_file,
-                selector.line,
-                &selector.value.selector,
-            );
-        }
+        let matches = context.selector_index.matches(&selector.value);
+        lost.record(selector.line, &selector.value.selector, || {
+            // One call has an occurrence for each attribute it can stand for.
+            selector.value.selector.starts_with("getByTestId(")
+                && selectors
+                    .iter()
+                    .filter(|other| {
+                        other.line == selector.line
+                            && other.value.selector == selector.value.selector
+                    })
+                    .all(|other| context.selector_index.matches(&other.value).is_empty())
+        });
         let test_name = selector.test_name.clone().map(Arc::new);
         let describe_path = Arc::new(selector.describe_path.clone());
-        edges.extend(
-            context
-                .selector_index
-                .matches(&selector.value)
-                .into_iter()
-                .map(|app_selector| Edge::Selector {
-                    test_file: rel_test_file.clone(),
-                    test_name: test_name.clone(),
-                    describe_path: describe_path.clone(),
-                    app_file: app_selector.app_file.clone(),
-                    attribute: app_selector.selector.attribute.clone(),
-                    value: app_selector.value.clone(),
-                    selector: selector.value.selector.clone(),
-                    line: selector.line,
-                }),
-        );
+        edges.extend(matches.into_iter().map(|app_selector| Edge::Selector {
+            test_file: rel_test_file.clone(),
+            test_name: test_name.clone(),
+            describe_path: describe_path.clone(),
+            app_file: app_selector.app_file.clone(),
+            attribute: app_selector.selector.attribute.clone(),
+            value: app_selector.value.clone(),
+            selector: selector.value.selector.clone(),
+            line: selector.line,
+        }));
     }
+    warnings.extend(lost.into_warnings(rel_test_file));
     edges
 }

@@ -13,7 +13,7 @@ impl DepGraph {
     /// mattered during edge construction, collected across every app.
     pub fn browser_setting_warnings(
         &self,
-    ) -> &[no_mistakes_playwright::analysis::helper_references::BrowserSettingWarning] {
+    ) -> &[no_mistakes_playwright::analysis::browser_setting_warnings::BrowserSettingWarning] {
         &self.browser_setting_warnings
     }
 

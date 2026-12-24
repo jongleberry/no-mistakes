@@ -26,6 +26,21 @@ Every interpolation must resolve to such a binding. Parameters, imports,
 `let`/`var`, non-string initializers, writes, and reads before initialization
 retain the unresolved template, preserving dynamic-route matching.
 
+`browserSettingWarnings` in the JSON report, and `Warning:` lines in the text
+output, name a `baseURL` or `testIdAttribute` that cannot be read statically and
+cost a match. They do not change the exit code. There is one entry for each
+config line, with one affected spec and the number of others.
+
+- `baseURL`: a spec opens an absolute URL that matches nothing, and its path is a
+  known route. Use a literal value, or open the path without the origin:
+  `page.goto("/cart")` needs no `baseURL`.
+- `testIdAttribute`: a `getByTestId` call matches no selector in the app. Use a
+  literal value, or set `tests.playwright.testIdAttribute` in
+  `.no-mistakes.yml`. `selectors.testIds` (`data-testid` and `data-pw` by default)
+  lists the attributes to try, so a call that matches one of them never warns.
+
+An absolute URL that a page object opens gives no warning.
+
 Shared Playwright options are documented in [`playwright`](playwright.md).
 
 Node API: `playwrightCheck(options)`.

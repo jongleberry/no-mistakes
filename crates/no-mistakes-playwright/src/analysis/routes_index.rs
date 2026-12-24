@@ -60,4 +60,13 @@ impl RouteIndex {
         }
         candidates
     }
+
+    /// Every route whose pattern accepts the path of `url`.
+    pub fn matching(&self, url: &str) -> Vec<&RouteTarget> {
+        let segments = matcher::reference_segments(url);
+        self.candidates(&segments)
+            .into_iter()
+            .filter(|route| matcher::matches_segments(&segments, &route.segments))
+            .collect()
+    }
 }

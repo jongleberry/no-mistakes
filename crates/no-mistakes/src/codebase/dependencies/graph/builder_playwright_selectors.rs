@@ -29,8 +29,8 @@ fn append_playwright_selector_edges(
         )
     })?;
     graph.browser_setting_warnings =
-        crate::codebase::playwright_hooks::sorted_browser_setting_warnings(
-            browser_setting_warnings,
+        no_mistakes_playwright::analysis::browser_setting_warnings::one_per_config_line(
+            browser_setting_warnings.into_inner().unwrap_or_default(),
         );
     // Route-import selector analysis reads the partial graph, so keep
     // its historical reconstruction path. Direct selectors can append

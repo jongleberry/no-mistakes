@@ -1,12 +1,13 @@
 use super::collect_playwright_selector_edges_with_graph;
 use crate::codebase::analysis_session::PathInterner;
-use crate::codebase::dependencies::graph::EdgeKind;
+use crate::codebase::dependencies::graph::{Edge, EdgeKind};
 use crate::codebase::playwright_hooks::PlaywrightGraphScope;
 use crate::codebase::playwright_hooks::PlaywrightSelectorEdgeInputs;
 use crate::codebase::ts_resolver::{normalize_path, TsConfig};
 use crate::codebase::ts_source::{discover_files, VisiblePathSnapshot};
 use crate::playwright::config::test_support::load_settings;
 use crate::playwright::graph::collect_playwright_route_edges_from_snapshot;
+use no_mistakes_playwright::analysis::browser_setting_warnings::BrowserSettingWarning;
 use std::path::{Path, PathBuf};
 
 fn overrides_fixture_root() -> PathBuf {
@@ -17,25 +18,29 @@ fn overrides_fixture_root() -> PathBuf {
     )
 }
 
-#[test]
-fn obscured_projects_lose_route_and_selector_attribution_without_evaluating_helpers() {
-    let root = overrides_fixture_root();
-    let all_files = discover_files(&root, &[]);
-    let snapshot = VisiblePathSnapshot::from_paths(&root, &all_files);
+struct Collected {
+    routes: Vec<Edge>,
+    selectors: Vec<Edge>,
+    warnings: Vec<BrowserSettingWarning>,
+}
+
+fn collect(root: &Path) -> Collected {
+    let all_files = discover_files(root, &[]);
+    let snapshot = VisiblePathSnapshot::from_paths(root, &all_files);
     let tsconfig = TsConfig::default();
-    let settings = load_settings(&root, None, &[], None).unwrap();
+    let settings = load_settings(root, None, &[], None).unwrap();
     let interner = PathInterner::new();
     let scope = PlaywrightGraphScope {
         settings: std::slice::from_ref(&settings),
         unresolved: None,
     };
 
-    let routes = crate::playwright::analysis::pipeline_routes::shared_playwright_routes(
-        &root, &settings, None, &snapshot,
+    let app_routes = crate::playwright::analysis::pipeline_routes::shared_playwright_routes(
+        root, &settings, None, &snapshot,
     );
-    assert!(!routes.is_empty(), "expected /orders route under app/");
+    assert!(!app_routes.is_empty(), "expected /orders route under app/");
     let (discovered, _) = crate::playwright::analysis::pipeline_setup::discover_graph_tests(
-        &root,
+        root,
         &settings,
         None,
         &snapshot,
@@ -44,8 +49,8 @@ fn obscured_projects_lose_route_and_selector_attribution_without_evaluating_help
     .unwrap();
     assert_eq!(discovered.len(), 9);
 
-    let route_edges = collect_playwright_route_edges_from_snapshot(
-        &root,
+    let routes = collect_playwright_route_edges_from_snapshot(
+        root,
         None,
         &all_files,
         None,
@@ -54,8 +59,8 @@ fn obscured_projects_lose_route_and_selector_attribution_without_evaluating_help
         &interner,
     );
     let browser_setting_warnings = std::sync::Mutex::new(Vec::new());
-    let selector_edges = collect_playwright_selector_edges_with_graph(
-        &root,
+    let selectors = collect_playwright_selector_edges_with_graph(
+        root,
         None,
         PlaywrightSelectorEdgeInputs {
             all_files: &all_files,
@@ -70,8 +75,23 @@ fn obscured_projects_lose_route_and_selector_attribution_without_evaluating_help
         },
     )
     .unwrap();
+    Collected {
+        routes,
+        selectors,
+        warnings: browser_setting_warnings.into_inner().unwrap(),
+    }
+}
 
-    let route_paths = |edges: &[crate::codebase::dependencies::graph::Edge]| {
+#[test]
+fn obscured_projects_lose_route_and_selector_attribution_without_evaluating_helpers() {
+    let root = overrides_fixture_root();
+    let Collected {
+        routes: route_edges,
+        selectors: selector_edges,
+        ..
+    } = collect(&root);
+
+    let route_paths = |edges: &[Edge]| {
         let mut paths: Vec<String> = edges
             .iter()
             .filter(|edge| edge.2 == EdgeKind::RouteTest)
@@ -156,8 +176,11 @@ fn obscured_projects_lose_route_and_selector_attribution_without_evaluating_help
             "obscured spec {obscured_spec} must use configured fallback rather than stale/root override"
         );
     }
+}
 
-    let warnings = browser_setting_warnings.lock().unwrap();
+#[test]
+fn only_the_specs_of_obscured_projects_report_a_lost_base_url() {
+    let warnings = collect(&overrides_fixture_root()).warnings;
     let base_warnings: Vec<_> = warnings
         .iter()
         .filter(|warning| warning.key == "baseURL")
@@ -188,6 +211,6 @@ fn obscured_projects_lose_route_and_selector_attribution_without_evaluating_help
     }
     assert!(
         warnings.iter().all(|warning| warning.key == "baseURL"),
-        "configured selectors.testIds suppress the testIdAttribute warning: {warnings:?}"
+        "every getByTestId call matches a configured attribute: {warnings:?}"
     );
 }

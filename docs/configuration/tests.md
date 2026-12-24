@@ -26,14 +26,11 @@ Playwright `baseURL` and `testIdAttribute` decide route and selector
 attribution, so they are read statically. A spread only hides a setting when
 it can hold that setting's key: a conditional or static object spread whose
 keys are all foreign, such as `...(process.env.CI ? { launchOptions: { slowMo:
-50 } } : {})`, never hides the root value, however opaque its values are. A
-spread that calls a helper, an imported or computed object, or a conditional
-branch that holds the key itself stays unknown. When the effective setting is
-unreadable, `tests plan playwright` and `playwright check` warn with the file,
-line and key — but only when the setting matters: a spec opens an absolute URL
-that matched nothing, or uses `getByTestId` with no readable attribute.
-Configured `selectors.testIds` decide attribute matching instead, so they
-suppress the `testIdAttribute` warning.
+50 } } : {})`, keeps the root value, however opaque its values are. A spread
+that calls a helper, a conditional spread whose condition is a call, a computed
+key, or a branch that holds the key itself leaves the setting unknown.
+[`playwright check`](../cli/playwright-check.md#settings-that-cannot-be-read)
+and test plans warn about an unknown setting only when it costs a match.
 
 Playwright discovery rejects an effective `testDir` getter, setter, method
 or unresolved expression such as `getDirectory()`. A later opaque spread

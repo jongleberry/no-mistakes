@@ -69,28 +69,17 @@ pub(crate) fn for_plan(
             line: None,
         });
     }
-    warnings.extend(graph.browser_setting_warnings().iter().map(|warning| {
-        let file = relative_path(root, &warning.config_file);
-        let evidence = match warning.key {
-            "baseURL" => format!(
-                "spec `{}` opens the absolute URL `{}`, which matched nothing",
-                warning.test_file, warning.usage
-            ),
-            _ => format!(
-                "spec `{}` uses `{}` with no readable attribute",
-                warning.test_file, warning.usage
-            ),
-        };
-        Warning {
-            r#type: "playwright-browser-setting-unreadable".into(),
-            message: format!(
-                "`{}` in `{file}` at line {} cannot be read statically, and {evidence}; test selection may miss affected tests. Use a literal value.",
-                warning.key, warning.config_line
-            ),
-            file,
-            line: Some(warning.config_line),
-        }
-    }));
+    warnings.extend(
+        graph
+            .browser_setting_warnings()
+            .iter()
+            .map(|warning| Warning {
+                r#type: "playwright-browser-setting-unreadable".into(),
+                message: warning.message(root),
+                file: relative_path(root, &warning.config_file),
+                line: Some(warning.config_line),
+            }),
+    );
     Ok(warnings)
 }
 

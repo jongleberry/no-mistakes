@@ -108,7 +108,18 @@ fn copy_missing_browser_settings(project: &mut TestProject, rec: &TestProject) {
     if project.test_id_attribute.is_none() {
         project.test_id_attribute = rec.test_id_attribute.clone();
     }
-    if project.unreadable_browser_settings.is_empty() {
-        project.unreadable_browser_settings = rec.unreadable_browser_settings.clone();
-    }
+    // The graph reader follows imports, so it decides what is still unread.
+    let (base_known, id_known) = (
+        project.base_url.is_some(),
+        project.test_id_attribute.is_some(),
+    );
+    project.unreadable_browser_settings = rec
+        .unreadable_browser_settings
+        .iter()
+        .filter(|reading| match reading.key {
+            "baseURL" => !base_known,
+            _ => !id_known,
+        })
+        .cloned()
+        .collect();
 }

@@ -257,6 +257,34 @@ fn property_order_and_inline_browser_recovery_and_trace_spreads() {
 }
 
 #[test]
+fn settings_that_the_graph_reader_resolves_are_no_longer_unread() {
+    let root = normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/playwright-unread-browser-settings/fixture"),
+    );
+    let path = root.join("playwright.shared.config.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let standalone = parse_from_path(&source, &path, &root).unwrap();
+    let unread: Vec<_> = standalone.projects[0]
+        .unreadable_browser_settings
+        .iter()
+        .map(|reading| (reading.key, reading.line))
+        .collect();
+    assert_eq!(unread, [("baseURL", 7), ("testIdAttribute", 7)]);
+
+    let tsconfig = TsConfig::default();
+    let store = VisiblePathSnapshot::new(&root).source_store_for(&root);
+    let graph = GraphProjects::new(&tsconfig, store);
+    let file = "playwright.shared.config.ts".into();
+    let resolved = load_selected(&root, &[file], None, Some(&graph.sources), Some(&graph));
+    let project = &resolved.unwrap().projects[0];
+    assert_eq!(project.base_url.as_deref(), Some("http://localhost:3000"));
+    // The followed import proves that no attribute is set at all.
+    assert_eq!(project.test_id_attribute, None);
+    assert!(project.unreadable_browser_settings.is_empty());
+}
+
+#[test]
 fn non_pure_or_key_bearing_conditional_spreads_remain_unknown() {
     let source = r#"
 const cyc = { ...cyc };

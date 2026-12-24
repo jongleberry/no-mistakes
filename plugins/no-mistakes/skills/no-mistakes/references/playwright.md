@@ -243,4 +243,4 @@ Related-test queries and plans retain possible candidates.
 Configure static client calls with [HTTP client helpers](docs/configuration/tests.md#http-client-helpers) so Playwright impact can follow backend route dependencies.
 When a plan reports `playwright-http-helper-skipped`, check the call's file and line for its URL extraction reason.
 
-When a plan or `playwright check` reports `playwright-browser-setting-unreadable`, the named `baseURL` or `testIdAttribute` could not be read statically and a spec evidences the loss (an unmatched absolute URL or a `getByTestId` call). Replace the opaque spread or accessor with a literal value at the named file and line.
+When a plan reports `playwright-browser-setting-unreadable`, or `playwright check --json` returns `browserSettingWarnings`, a spec lost a match because `baseURL` or `testIdAttribute` cannot be read statically. Open the path without the origin (`/cart`), set `tests.playwright.testIdAttribute`, or use a literal value at the named line. The exit code does not change.

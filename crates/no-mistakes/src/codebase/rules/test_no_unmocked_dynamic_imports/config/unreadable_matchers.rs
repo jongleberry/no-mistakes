@@ -11,8 +11,10 @@ use oxc_ast::ast::{Expression, ObjectExpression, ObjectProperty, ObjectPropertyK
 use oxc_ast_visit::{walk, Visit};
 use std::path::{Path, PathBuf};
 
-/// One finding for each Jest config that an entry reads, at its first such
-/// matcher that is not a literal pattern or a list of literal patterns.
+/// One finding for each Jest config that an entry reads, at its first
+/// matcher that is not a literal pattern or a list of literal patterns. `check`
+/// runs each entry by itself and merges equal findings, so one config has two
+/// only where entries lose different things.
 pub(super) fn findings(
     root: &Path,
     config: &NoMistakesConfig,

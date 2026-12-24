@@ -266,7 +266,9 @@ below controls low-effort setup diagnostics and unreadable Jest matchers.
 
 - A Jest `testMatch` or `testRegex` that is not a literal pattern or a list of
   literal patterns, such as `testMatch: patterns`, follows
-  `options.unanalyzable` at any effort, once for each config:
+  `options.unanalyzable` at any effort, once for each config. Two rule entries give
+  one config two findings only when they lose different things, such as one with
+  `include` next to one without:
   `jest.config.js:3: Jest `testMatch` is unanalyzable`. Fix: write the patterns
   as a literal list. An entry with `tests:` does not read Jest matchers.
 - An entry with `projects` reads a config when its literal `rootDir`, or without

@@ -32,8 +32,10 @@ fn check_json_snapshot_rule_scope_keeps_findings_of_other_rules() {
     );
 }
 
-/// A computed Jest matcher follows `unanalyzable`, once for each config. A
-/// literal list, no matcher and a selection by runner project stay quiet.
+/// A computed Jest matcher follows `unanalyzable`, once for each config. Of
+/// three entries that read one config, the one with `include` loses something
+/// else, so there are two findings. A literal list, no matcher and a selection by
+/// runner project stay quiet.
 #[test]
 fn check_json_snapshot_computed_jest_matcher_follows_unanalyzable() {
     assert_configs(
@@ -53,6 +55,11 @@ fn check_json_snapshot_computed_jest_matcher_follows_unanalyzable() {
                 "include-with-setups",
                 "computed-matcher-setup",
                 ".no-mistakes.yml",
+            ),
+            (
+                "several-entries",
+                "computed-matcher-setup",
+                "several-entries.yml",
             ),
             ("other-project", "other-project-matcher", ".no-mistakes.yml"),
             ("own-project", "other-project-matcher", "mobile.yml"),

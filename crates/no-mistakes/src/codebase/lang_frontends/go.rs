@@ -5,7 +5,11 @@ use super::strip::strip_comments_keep_strings_go;
 mod declarations;
 #[path = "go_http.rs"]
 mod http;
+#[path = "go_module_paths.rs"]
+mod module_paths;
 use crate::codebase::ts_source::SourceStore;
+use module_paths::{folder_import_path, folder_only_modules, go_import_path};
+use module_paths::{vendored_module, vendored_modules};
 use regex::Regex;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -19,6 +23,7 @@ fn parse_go_file(
     roots: &[PathBuf],
     modules: &[String],
     manifests: &HashMap<PathBuf, Option<String>>,
+    repository: &Path,
     sources: &SourceStore,
 ) -> Option<LangFileFacts> {
     let source = sources.read_path(path).ok()?;
@@ -26,7 +31,8 @@ fn parse_go_file(
     let in_code = http_clients::go_in_code(&text);
     let symbols = super::strip::mask_strings(&text);
     let package = owning_package(path, roots, modules);
-    let module = go_import_path(path, roots, manifests);
+    let module =
+        vendored_module(path, repository).or_else(|| go_import_path(path, roots, manifests));
     let declaration_lines = declarations::extract_go_declarations(&symbols);
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     #[cfg(any(test, feature = "test-support"))]
@@ -97,40 +103,6 @@ fn exclude_nested_go_modules(
             })
         })
         .collect()
-}
-
-fn read_go_module(root: &Path, sources: &SourceStore) -> Option<String> {
-    sources
-        .read_path(&crate::config::resolve(root, Path::new("go.mod")))
-        .ok()
-        .and_then(|source| {
-            source.lines().find_map(|line| {
-                line.strip_prefix("module ")
-                    .map(|value| value.split("//").next().unwrap_or(value).trim().to_string())
-            })
-        })
-}
-
-fn go_import_path(
-    path: &Path,
-    roots: &[PathBuf],
-    manifests: &HashMap<PathBuf, Option<String>>,
-) -> Option<String> {
-    let root = roots
-        .iter()
-        .filter(|candidate| path.starts_with(candidate))
-        .max_by_key(|candidate| candidate.components().count())?;
-    let module = manifests.get(root).cloned().flatten();
-    let rel = path.parent()?.strip_prefix(root).ok()?;
-    let suffix = no_mistakes_invocation::RepoPath::slash_os_display(rel);
-    match (module, suffix.as_str()) {
-        (Some(module), "") => Some(module),
-        (Some(module), suffix) => Some(format!("{module}/{suffix}")),
-        (None, "") => root
-            .file_name()
-            .map(|name| no_mistakes_invocation::RepoPath::slash_os_display(Path::new(name))),
-        (None, suffix) => Some(suffix.to_string()),
-    }
 }
 
 fn extract_go_imports(source: &str, in_code: &dyn Fn(usize) -> bool) -> Vec<String> {

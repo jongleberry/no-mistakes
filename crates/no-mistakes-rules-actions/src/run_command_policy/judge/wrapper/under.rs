@@ -46,6 +46,7 @@ fn looked_through(name: &str) -> bool {
         bare_expansion: None,
         parameter_expansions: Vec::new(),
         header: false,
+        quotes: Default::default(),
     };
     words::command_at(&[word(name), word("command-under-test")]).is_none_or(|(_, at)| at > 0)
 }

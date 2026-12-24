@@ -54,6 +54,7 @@ fn resource_edges_keep_dynamic_diagnostics_but_never_invent_untracked_targets() 
             consumer,
             kind: ResourceDiagnosticKind::DynamicPath,
             line: 9,
+            module_closure: false,
         }]
     );
 }
@@ -99,6 +100,7 @@ fn resource_edges_keep_reachable_dynamic_diagnostics_without_literal_calls() {
             consumer,
             kind: ResourceDiagnosticKind::DynamicPath,
             line: 7,
+            module_closure: false,
         }]
     );
 }

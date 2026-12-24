@@ -43,6 +43,11 @@ fn package_json_registry_only_json_matches_snapshot() {
                 lockfile.clone(),
             ),
             (
+                "lockfile_registry_tarball",
+                fixture("lockfile-registry-tarball"),
+                lockfile.clone(),
+            ),
+            (
                 "lockfile_tarball_disable_line",
                 fixture("lockfile-tarball-disable-line"),
                 lockfile.clone(),

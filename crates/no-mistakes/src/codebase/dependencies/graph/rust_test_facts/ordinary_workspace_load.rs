@@ -1,6 +1,7 @@
 use super::super::manifests::Manifest;
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, PathSet};
+use rayon::prelude::*;
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -66,4 +67,93 @@ pub(super) fn load_manifests(
         }
     }
     (manifests, raw, failed)
+}
+
+/// The manifests that no listed package loaded, parsed, and those that could
+/// not be.
+pub(super) type OtherManifests = (FxHashMap<PathBuf, toml::Value>, PathSet);
+
+pub(super) fn other_manifests(
+    all_files: &[PathBuf],
+    loaded: &FxHashMap<PathBuf, toml::Value>,
+    failed: &PathSet,
+    sources: &SourceStore,
+) -> OtherManifests {
+    let read: Vec<_> = all_files
+        .par_iter()
+        .filter(|path| path.ends_with("Cargo.toml") && !failed.contains(*path))
+        .filter_map(|path| Some((path, path.parent()?)))
+        .filter(|(_, dir)| !loaded.contains_key(*dir))
+        .map(|(path, dir)| {
+            // A failed read is kept with the manifests that do not parse.
+            // ast-grep-ignore: no-discarded-source-read
+            let source = sources.read_path(path).ok();
+            let value = source.and_then(|text| toml::from_str::<toml::Value>(&text).ok());
+            (path, dir, value)
+        })
+        .collect();
+    let mut others = OtherManifests::default();
+    for (path, dir, value) in read {
+        match value {
+            Some(value) => {
+                others.0.insert(dir.to_path_buf(), value);
+            }
+            None => {
+                others.1.insert(path.clone());
+            }
+        }
+    }
+    others
+}
+
+/// The folders whose manifest declares a package, listed or not.
+pub(super) fn package_dirs<'a>(
+    manifests: impl Iterator<Item = (&'a PathBuf, &'a toml::Value)>,
+) -> PathSet {
+    manifests
+        .filter(|(_, value)| value.get("package").is_some())
+        .map(|(dir, _)| dir.clone())
+        .collect()
+}
+
+/// The nearest of `dirs` at or above `path`.
+pub(super) fn nearest<'a>(dirs: &PathSet, path: &'a Path) -> Option<&'a Path> {
+    path.ancestors().find(|dir| dirs.contains(*dir))
+}
+
+/// Targets that a manifest takes from another package, or from no package.
+pub(super) fn borrowed_targets<'a>(
+    manifests: impl Iterator<Item = (&'a PathBuf, &'a toml::Value)>,
+    package_dirs: &PathSet,
+) -> PathSet {
+    manifests
+        .filter_map(|(dir, value)| {
+            let manifest = Manifest::deserialize(value.clone()).ok()?;
+            let mut targets = manifest.declared_paths(dir);
+            targets.retain(|path| nearest(package_dirs, path) != Some(dir.as_path()));
+            Some(targets)
+        })
+        .flatten()
+        .collect()
+}
+
+pub(super) fn package_display_name(
+    root: &Path,
+    dir: &Path,
+    configured_roots: &[PathBuf],
+    configured_names: &[String],
+) -> String {
+    if let Some((_, name)) = configured_roots
+        .iter()
+        .zip(configured_names.iter())
+        .find(|(cfg_root, _)| cfg_root.as_path() == dir)
+    {
+        return name.trim_end_matches('/').to_string();
+    }
+    let rel = dir.strip_prefix(root).unwrap_or(dir);
+    if rel.as_os_str().is_empty() {
+        ".".to_string()
+    } else {
+        no_mistakes_invocation::RepoPath::slash_os_display(rel)
+    }
 }

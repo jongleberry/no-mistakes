@@ -3,16 +3,17 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 use std::path::Path;
 
-pub(super) fn finding(path: &str, line: usize, message: String) -> RuleFinding {
+/// The target is the fact without the advice, so that a baseline row covers one secret.
+pub(super) fn finding(path: &str, line: usize, fact: String, advice: &str) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
         file: path.to_owned(),
         line,
-        message,
+        message: format!("{fact}{advice}"),
         rule: super::super::RULE_ID.to_string(),
         import: None,
-        target: None,
+        target: Some(fact),
     }
 }
 
@@ -20,9 +21,8 @@ pub(super) fn incomplete(findings: &mut Vec<RuleFinding>, path: &str, line: usiz
     findings.push(finding(
         path,
         line,
-        format!(
-            "secret inventory analysis incomplete: {reason}; declarations cannot be proven unused"
-        ),
+        format!("secret inventory analysis incomplete: {reason}"),
+        "; declarations cannot be proven unused",
     ));
 }
 
@@ -87,6 +87,11 @@ pub(super) fn unused(
         return;
     };
     for ((_, scope, _, name), line) in unused.into_iter().zip(lines) {
-        findings.push(finding(&path, line, format!("unused declared secret {name} in {scope}; remove its name or add a statically resolved reference")));
+        findings.push(finding(
+            &path,
+            line,
+            format!("unused declared secret {name} in {scope}"),
+            "; remove its name or add a statically resolved reference",
+        ));
     }
 }

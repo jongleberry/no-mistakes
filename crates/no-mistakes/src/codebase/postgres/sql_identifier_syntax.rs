@@ -105,6 +105,7 @@ pub(crate) mod helper_recovery;
 mod input;
 mod template_binds;
 use input::input;
+pub(crate) use input::{literal_sql, non_string_literal};
 mod metadata;
 mod syntax_walk;
 

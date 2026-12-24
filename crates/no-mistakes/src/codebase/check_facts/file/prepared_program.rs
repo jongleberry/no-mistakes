@@ -149,16 +149,8 @@ pub(super) fn collect<'a>(
                 .collect()
         })
         .unwrap_or_default();
-    let playwright_fetch = playwright.filter(|p| p.contains_source(path)).map(|p| {
-        let mut import_cache = std::collections::HashMap::new();
-        crate::fetch::file_facts::ParsedFileFacts::from_program(
-            path,
-            root,
-            source,
-            program,
-            &mut import_cache,
-            p.source_file_set(),
-        )
+    let playwright_fetch = playwright.filter(|p| p.contains_source(path)).map(|_| {
+        crate::fetch::file_facts::ParsedFileFacts::from_program(path, root, source, program)
     });
     PreparedProgramFacts {
         ts,

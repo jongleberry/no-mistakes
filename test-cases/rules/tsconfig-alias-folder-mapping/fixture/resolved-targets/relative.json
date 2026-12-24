@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@api": ["./src/api/index.ts"],
+      "@api/*": ["./src/api/*"],
+      "@api/users": ["./src/web/../api/users.ts"]
+    }
+  }
+}

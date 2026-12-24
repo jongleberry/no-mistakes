@@ -1,0 +1,5 @@
+{
+  "name": "@acme/ui",
+  "exports": "./src/index.ts",
+  "devDependencies": { "clsx": "^2.1.0" }
+}

@@ -23,6 +23,8 @@ fn make_facts(name: &str, file: &str) -> ComponentFacts {
         dependencies: vec![],
         children: vec![],
         returns_only_null: false,
+        rendered: Vec::new(),
+        import_specifiers: Default::default(),
         inherited_from_children: None,
     }
 }

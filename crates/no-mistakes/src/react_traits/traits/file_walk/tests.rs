@@ -10,8 +10,8 @@ fn hits_for(source: &str) -> super::FileTraitHits {
     ast::with_program(path, source, |program, _| {
         let defs = extract_components(program);
         let dynamic_names = vec![HashSet::new(); defs.len()];
-        let import_table = build_import_table(path, program);
-        collect_file_trait_hits(program, &defs, &dynamic_names, &import_table, path)
+        let imports = build_import_table(program);
+        collect_file_trait_hits(program, &defs, &dynamic_names, &imports, path)
     })
     .expect("source should parse")
 }

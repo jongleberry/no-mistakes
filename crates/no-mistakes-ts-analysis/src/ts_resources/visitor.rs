@@ -24,6 +24,10 @@ pub(super) struct ResourceVisitor<'a> {
     /// evaluated eagerly rather than through a class callable wrapper.
     pub(super) aggregate_id_stack: Vec<Option<CallableId>>,
     pub(super) anonymous_scopes: usize,
+    /// The path argument of the last recognized file read or glob.
+    pub(super) read_argument: Option<oxc_span::Span>,
+    /// Start of the URL that the last worker constructor takes as its script.
+    pub(super) worker_url: Option<u32>,
     pub(super) facts: ResourceFacts,
 }
 
@@ -38,6 +42,8 @@ impl Default for ResourceVisitor<'_> {
             aggregate_stack: Vec::new(),
             aggregate_id_stack: Vec::new(),
             anonymous_scopes: 0,
+            read_argument: None,
+            worker_url: None,
             facts: ResourceFacts::default(),
         }
     }

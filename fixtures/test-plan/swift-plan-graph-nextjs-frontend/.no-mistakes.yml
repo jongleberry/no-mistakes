@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: route-consistency
+    scope: repository
+    options:
+      frontendRoot: web/app
+tests:
+  swift:
+    packages:
+      - swift-packages/isolated
+      - swift-packages/clients

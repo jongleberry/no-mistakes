@@ -128,7 +128,7 @@ fn add_key_finding(
     scan: &mut super::evidence::Scan,
 ) {
     let covered = match key_kind {
-        KeyKind::Primary(_) => None,
+        KeyKind::Primary(_) => catalog.covered_primary_columns(&table.name),
         KeyKind::Foreign { name, .. } => catalog.covered_key_columns(&table.name, name),
     };
     let mut unresolved = false;

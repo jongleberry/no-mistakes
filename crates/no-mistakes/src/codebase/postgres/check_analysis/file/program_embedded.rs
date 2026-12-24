@@ -1,7 +1,9 @@
 use super::{CheckFactPlan, Path};
+mod suppressed;
 use crate::codebase::postgres::embedded::{
     extract_with_scope_demand, scoped_bindings, SqlProjectionDemand,
 };
+use suppressed::Comments;
 
 pub(crate) fn prepared_embedded_sql(
     root: &Path,
@@ -35,6 +37,7 @@ pub(super) fn prepared_with_scopes(
     profiles.sort();
     profiles.dedup();
     let rel = crate::codebase::ts_source::relative_slash_path(root, path);
+    let comments = Comments::new(source, program);
     profiles
         .into_iter()
         .map(|options| {
@@ -57,9 +60,9 @@ pub(super) fn prepared_with_scopes(
                 scopes.get_mut(&options).expect("scope was just collected"),
             );
             let scans = plan.embedded_sql_rule_ids.get(&options).map(Vec::as_slice);
-            assign_unproven_rules(&mut facts, scans, &rel, source);
+            assign_unproven_rules(&mut facts, scans, &rel, &comments);
             if let Some(trust) = &mut facts.pending_relative.export_trust {
-                assign_unproven_rules(&mut trust.facts, scans, &rel, source);
+                assign_unproven_rules(&mut trust.facts, scans, &rel, &comments);
             }
             (options, facts)
         })
@@ -70,10 +73,10 @@ fn assign_unproven_rules(
     facts: &mut crate::codebase::postgres::EmbeddedSqlFileFacts,
     scans: Option<&[crate::codebase::postgres::EmbeddedSqlRuleScan]>,
     rel: &str,
-    source: &str,
+    comments: &Comments<'_, '_>,
 ) {
     let Some(scans) = scans else {
-        crate::codebase::postgres::retain_unproven_spans(facts, source);
+        crate::codebase::postgres::retain_unproven_spans(facts);
         return;
     };
     let mut ids = Vec::new();
@@ -88,5 +91,6 @@ fn assign_unproven_rules(
         return;
     }
     facts.postgres_rule_ids = ids;
-    crate::codebase::postgres::retain_unproven_spans(facts, source);
+    comments.mark_suppressed(facts);
+    crate::codebase::postgres::retain_unproven_spans(facts);
 }

@@ -10,6 +10,8 @@ mod effects;
 mod graph;
 #[path = "cli_codebase_acceptance/graph_import_dynamic.rs"]
 mod graph_import_dynamic;
+#[path = "cli_codebase_acceptance/graph_literal_references.rs"]
+mod graph_literal_references;
 #[path = "cli_codebase_acceptance/registry_extension.rs"]
 mod registry_extension;
 #[path = "cli_codebase_acceptance/rsc_callers.rs"]
@@ -19,5 +21,7 @@ mod workspace;
 #[path = "cli_codebase_acceptance/workspace_resolve.rs"]
 mod workspace_resolve;
 
+#[path = "cli_codebase_acceptance/invalid_utf8.rs"]
+mod invalid_utf8;
 #[path = "cli_codebase_acceptance/queue_virtual.rs"]
 mod queue_virtual;

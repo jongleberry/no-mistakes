@@ -31,6 +31,7 @@ fn runner_projects_lossy(
 fn config_project(config: &str, policy_name: &str, include: &str) -> ConfigProject {
     ConfigProject {
         config: Some(config.to_string()),
+        run_config: None,
         workspace: false,
         policy_name: Some(policy_name.to_string()),
         runner_project_arg: Some(policy_name.to_string()),

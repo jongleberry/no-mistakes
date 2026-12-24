@@ -30,7 +30,8 @@ impl GoGraphFacts {
     ) {
         for (path, file) in &facts.files {
             let imports = file.imports.iter();
-            let imported = imports.filter_map(|import| facts.files_by_module.get(import));
+            let modules = imports.flat_map(|import| facts.go_modules(path, import));
+            let imported = modules.filter_map(|module| facts.files_by_module.get(module));
             let beside = imported
                 .flatten()
                 .filter(|target| target.parent() == path.parent());

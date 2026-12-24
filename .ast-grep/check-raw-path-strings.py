@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Gate raw path string handling outside no-mistakes-invocation (#5824).
+"""Gate the ast-grep rules that have a shrink-only `<path> <count>` baseline.
 
-ast-grep scan runs with `no-raw-path-string-outside-platform-crate` turned off so
-the shrink-only baseline does not fail raw scans. This script enforces:
-- current violation counts per file equal `.ast-grep/raw-path-string-baseline.txt`
+It checks more than raw path strings: older branches and hooks call this name.
+
+ast-grep scan runs with these rules turned off so their known violations do not
+fail raw scans. For each rule in `GUARDS` this script enforces:
+- current violation counts per file equal the rule's baseline
 - when `--base <sha>` already has a baseline file, no new paths are introduced
   and no file's count increases relative to `--base`
 - once the baseline reaches empty, no new paths may be added again
@@ -18,13 +20,49 @@ import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
-BASELINE = ROOT / ".ast-grep" / "raw-path-string-baseline.txt"
-RULE_PATH = ".ast-grep/rules/no-raw-path-string-outside-platform-crate.yml"
-BASELINE_HEADER = (
-    "# Shrink-only baseline for no-raw-path-string-outside-platform-crate (#5824).\n"
-    "# Each entry is `<repo-relative-path> <count>`; entries and counts can only shrink.\n"
+
+
+class Guard(NamedTuple):
+    rule: str
+    baseline: str
+    issue: str
+    subject: str
+    fix: str
+
+    @property
+    def rule_path(self) -> str:
+        return f".ast-grep/rules/{self.rule}.yml"
+
+    @property
+    def baseline_path(self) -> str:
+        return f".ast-grep/{self.baseline}"
+
+    @property
+    def header(self) -> str:
+        return (
+            f"# Shrink-only baseline for {self.rule} ({self.issue}).\n"
+            "# Each entry is `<repo-relative-path> <count>`; entries and counts can only shrink.\n"
+        )
+
+
+GUARDS = (
+    Guard(
+        rule="no-raw-path-string-outside-platform-crate",
+        baseline="raw-path-string-baseline.txt",
+        issue="#5824",
+        subject="raw path string",
+        fix="use RepoPath instead",
+    ),
+    Guard(
+        rule="no-discarded-source-read",
+        baseline="discarded-source-read-baseline.txt",
+        issue="#8770",
+        subject="discarded source read error",
+        fix="report the unread file or return the error",
+    ),
 )
 
 
@@ -50,15 +88,15 @@ def fail(message: str) -> None:
     raise SystemExit(1)
 
 
-def scan_counts() -> dict[str, int]:
-    proc = run(["ast-grep", "scan", "--rule", RULE_PATH, "--json=stream"])
+def scan_counts(guard: Guard) -> dict[str, int]:
+    proc = run(["ast-grep", "scan", "--rule", guard.rule_path, "--json=stream"])
     if proc.returncode not in (0, 1):
         sys.stderr.write(proc.stderr)
         sys.stderr.write(proc.stdout)
         raise SystemExit(proc.returncode or 1)
     rows = [line for line in proc.stdout.splitlines() if line.strip()]
     if proc.returncode == 1 and not rows and proc.stderr.strip():
-        fail(f"ast-grep raw-path scan failed before producing findings: {proc.stderr.strip()}")
+        fail(f"ast-grep {guard.rule} scan failed before producing findings: {proc.stderr.strip()}")
     counts: Counter[str] = Counter()
     for line in rows:
         row = json.loads(line)
@@ -83,8 +121,8 @@ def parse_baseline_text(text: str, source: str) -> dict[str, int]:
     return entries
 
 
-def read_baseline_at_base(base_sha: str) -> dict[str, int] | None:
-    rel = BASELINE.relative_to(ROOT).as_posix()
+def read_baseline_at_base(guard: Guard, base_sha: str) -> dict[str, int] | None:
+    rel = guard.baseline_path
     verify = run(["git", "rev-parse", "--verify", "--quiet", f"{base_sha}^{{commit}}"])
     if verify.returncode != 0:
         fail(f"invalid --base revision '{base_sha}': {verify.stderr.strip() or 'commit not found'}")
@@ -97,62 +135,41 @@ def read_baseline_at_base(base_sha: str) -> dict[str, int] | None:
     return parse_baseline_text(proc.stdout, f"{base_sha}:{rel}")
 
 
-def write_baseline(counts: dict[str, int]) -> None:
-    lines = [BASELINE_HEADER]
+def write_baseline(guard: Guard, counts: dict[str, int]) -> None:
+    lines = [guard.header]
     for path, count in sorted(counts.items()):
         lines.append(f"{path} {count}\n")
-    BASELINE.write_text("".join(lines), encoding="utf-8")
+    (ROOT / guard.baseline_path).write_text("".join(lines), encoding="utf-8")
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--base", help="Git commit to enforce shrink-only against")
-    parser.add_argument(
-        "--update-baseline",
-        action="store_true",
-        help="Rewrite .ast-grep/raw-path-string-baseline.txt from current scan",
-    )
-    args = parser.parse_args()
+def check(guard: Guard, base: str | None) -> None:
+    current = scan_counts(guard)
+    baseline = ROOT / guard.baseline_path
+    if not baseline.exists():
+        fail(f"missing {guard.baseline_path}")
+    recorded = parse_baseline_text(baseline.read_text(encoding="utf-8"), guard.baseline_path)
 
-    current = scan_counts()
-    if args.update_baseline:
-        write_baseline(current)
-        return 0
-
-    if not BASELINE.exists():
-        fail(f"missing {BASELINE.relative_to(ROOT)}")
-
-    recorded = parse_baseline_text(
-        BASELINE.read_text(encoding="utf-8"),
-        BASELINE.relative_to(ROOT).as_posix(),
-    )
-
-    if args.base:
-        base_entries = read_baseline_at_base(args.base)
-        if base_entries is not None:
-            if not base_entries and current:
-                added = ", ".join(sorted(current))
+    base_entries = read_baseline_at_base(guard, base) if base else None
+    if base_entries is not None:
+        if not base_entries and current:
+            fail(
+                f"{guard.baseline} is already empty at --base; "
+                f"no new violations allowed: {', '.join(current)}"
+            )
+        for path, count in current.items():
+            prev = base_entries.get(path)
+            if prev is None:
+                fail(f"{path}: new {guard.subject} violation ({count}); {guard.fix}")
+            if count > prev:
                 fail(
-                    "raw-path-string-baseline.txt is already empty at --base; "
-                    f"no new violations allowed: {added}"
+                    f"{path}: {guard.subject} violations grew from {prev} to {count}; "
+                    f"counts can only shrink; {guard.fix}"
                 )
-            for path, count in sorted(current.items()):
-                prev = base_entries.get(path)
-                if prev is None:
-                    fail(
-                        f"{path}: new raw path string violation outside platform crate "
-                        f"({count}); use RepoPath instead"
-                    )
-                if count > prev:
-                    fail(
-                        f"{path}: raw path string violations grew from {prev} to {count}; "
-                        "counts can only shrink"
-                    )
 
     if current != recorded:
         added_or_higher = [
             f"  +{path} (current={count}, baseline={recorded.get(path, 0)})"
-            for path, count in sorted(current.items())
+            for path, count in current.items()
             if count > recorded.get(path, 0)
         ]
         stale_or_lower = [
@@ -162,11 +179,26 @@ def main() -> int:
         ]
         details = "\n".join(added_or_higher + stale_or_lower)
         fail(
-            "raw-path-string-baseline.txt disagrees with current scan "
-            "(run `python3 .ast-grep/check-raw-path-strings.py --update-baseline` "
-            f"after shrinking violations):\n{details}"
+            f"{guard.baseline} disagrees with the current scan. For a `+` entry, {guard.fix}. "
+            "For a `-` entry, run `python3 .ast-grep/check-raw-path-strings.py "
+            f"--update-baseline`:\n{details}"
         )
 
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--base", help="Git commit to enforce shrink-only against")
+    parser.add_argument(
+        "--update-baseline",
+        action="store_true",
+        help="Rewrite every baseline from the current scan",
+    )
+    args = parser.parse_args()
+    for guard in GUARDS:
+        if args.update_baseline:
+            write_baseline(guard, scan_counts(guard))
+        else:
+            check(guard, args.base)
     return 0
 
 

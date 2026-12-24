@@ -34,12 +34,20 @@ mod cli_test_plan_scope;
 mod cli_test_plan_scope_manifests;
 #[path = "cli_test_plan_scope_playwright.rs"]
 mod cli_test_plan_scope_playwright;
+#[path = "cli_test_plan_playwright_devices.rs"]
+mod cli_test_plan_playwright_devices;
 #[path = "cli_test_plan_playwright_computed_accessors.rs"]
 mod cli_test_plan_playwright_computed_accessors;
 #[path = "cli_test_plan_scope_workflow_devdeps.rs"]
 mod cli_test_plan_scope_workflow_devdeps;
 #[path = "cli_test_plan_selector_grouping.rs"]
 mod cli_test_plan_selector_grouping;
+#[path = "cli_test_plan_swift_graph_bounce.rs"]
+mod cli_test_plan_swift_graph_bounce;
+#[path = "cli_test_plan_swift_graph_scope.rs"]
+mod cli_test_plan_swift_graph_scope;
+#[path = "cli_test_plan_swift_graph_scope_cases.rs"]
+mod cli_test_plan_swift_graph_scope_cases;
 #[path = "cli_test_plan_swift_native_fallback.rs"]
 mod cli_test_plan_swift_native_fallback;
 #[path = "cli_test_plan_swift_native_source.rs"]
@@ -96,6 +104,8 @@ mod cli_tests_plan_timings;
 mod cli_tests_targets_json_workspace;
 #[path = "cli_jest_projects.rs"]
 mod cli_jest_projects;
+#[path = "cli_jest_project_forms.rs"]
+mod cli_jest_project_forms;
 #[path = "cli_jest_precision.rs"]
 mod cli_jest_precision;
 #[path = "cli_vitest_config_extends.rs"]
@@ -111,3 +121,9 @@ mod cli_config_strict_workflow;
 mod cli_test_plan_playwright_helpers;
 #[path = "cargo_live_why.rs"]
 mod cargo_live_why;
+#[path = "cargo_plan_snapshot.rs"]
+mod cargo_plan_snapshot;
+#[path = "cargo_unproven_traces.rs"]
+mod cargo_unproven_traces;
+#[path = "cli_native_plan_tsconfig.rs"]
+mod cli_native_plan_tsconfig;

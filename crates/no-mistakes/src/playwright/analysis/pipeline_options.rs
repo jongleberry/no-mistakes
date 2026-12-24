@@ -1,4 +1,6 @@
 pub(crate) struct AnalysisOptions<'a> {
+    /// The request's session, when the caller has one.
+    pub(crate) session: Option<&'a crate::codebase::analysis_session::AnalysisSession>,
     pub(crate) require_routes: bool,
     pub(crate) skip_test_file_errors: bool,
     pub(crate) facts: Option<&'a dyn crate::codebase::dependencies::graph::TsFactLookup>,

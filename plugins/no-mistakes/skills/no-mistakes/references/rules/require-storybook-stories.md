@@ -14,6 +14,9 @@ The rule keeps expressions it cannot prove are null, such as `return render()`.
 
 
 ```yaml
+projects:
+  web:
+    root: web
 rules:
   - rule: require-storybook-stories
     projects: [web]
@@ -25,6 +28,33 @@ rules:
 
 Counterexample: exporting `UserCard` without a reachable story importing it or a
 parent that renders it.
+
+A story's own import and a rendered child are followed to the file that defines
+the component, through a relative import, a tsconfig `paths` alias, a workspace
+package, or a barrel file that re-exports it. A component from an installed
+library is ignored.
+
+`import()` in a story counts like a static import when the code shows which
+name it takes:
+
+- `const { Badge } = await import('@acme/ui')`
+- `(await import('@acme/ui')).Badge`
+- `import('@acme/ui').then((ui) => <ui.Badge />)`, or `ui.Badge`
+- `const ui = await import('@acme/ui')`, then `ui.Badge` or `<ui.Badge />`
+- React's `lazy`, which takes the default export, with a callback that returns
+  the `import()`: `() => import(…)`, `async () => await import(…)`, or a block
+  whose only statement is that `return`
+
+These cover nothing: a bare `import('@acme/ui')`, a module object that is only
+passed on or destructured later (`const { Badge } = ui`), a computed read
+(`ui['Badge']`), a `lazy` callback that does more than return,
+`vi.mock('@acme/ui')`, and a name that the package does not export. To fix a
+finding for a component loaded that way, import it by name in the story.
+
+A story that another story loads with `import()`, and takes a name from, is
+followed like one in an `import` statement. That includes a `.stories.` or
+`.story.` file outside the `stories` globs, and findings in that file, such as
+an ambiguous namespace import, are then reported.
 
 Fix: add a story, render through a covered parent, allow colocated tests where
 configured, or exclude the component.
@@ -77,6 +107,11 @@ projects, repeat the application with the same generic include and a different
 project; a single `projects: [web, admin]` application is a configuration error:
 
 ```yaml
+projects:
+  web:
+    root: web
+  admin:
+    root: admin
 rules:
   - rule: require-storybook-stories
     projects: [web]
@@ -139,6 +174,9 @@ story coverage without building the component render graph or resolving the
 project's dynamic and mock boundary imports:
 
 ```yaml
+projects:
+  web:
+    root: web
 rules:
   - rule: require-storybook-stories
     projects: [web]

@@ -1,0 +1,8 @@
+# yarn lockfile v1
+
+
+"@fixture/is-number@^7.0.0":
+  version "7.0.0"
+
+"@fixture/schema@^3.25.0":
+  version "3.25.0"

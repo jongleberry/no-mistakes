@@ -72,7 +72,7 @@ pub fn count_code_lines(source: &str) -> usize {
                 in_string = true;
                 is_code = true;
                 i += 1;
-            } else if b == b'\'' {
+            } else if b == b'\'' && starts_char_literal(&trimmed[i + 1..]) {
                 in_char = true;
                 is_code = true;
                 i += 1;
@@ -97,6 +97,17 @@ pub fn count_code_lines(source: &str) -> usize {
         }
     }
     count
+}
+
+/// Whether the text after a `'` makes it a character literal. Otherwise the `'`
+/// belongs to a lifetime or a loop label, which has no closing quote.
+fn starts_char_literal(after_quote: &str) -> bool {
+    let mut chars = after_quote.chars();
+    match chars.next() {
+        Some('\\') => true,
+        Some(_) => chars.next() == Some('\''),
+        None => false,
+    }
 }
 
 fn raw_string_starts_at(bytes: &[u8], i: usize) -> Option<(usize, usize)> {

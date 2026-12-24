@@ -3,8 +3,8 @@ use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BlockStatement, CallExpression, CatchClause,
     Class, ExportDeclaration, ExportDefaultDeclaration, ExportNamedDeclaration, ForInStatement,
     ForOfStatement, ForStatement, Function, FunctionBody, IdentifierReference, ImportDeclaration,
-    ImportExpression, StaticBlock, SwitchStatement, TSImportEqualsDeclaration, VariableDeclaration,
-    VariableDeclarator,
+    ImportExpression, StaticBlock, StaticMemberExpression, SwitchStatement,
+    TSImportEqualsDeclaration, VariableDeclaration, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
@@ -38,7 +38,17 @@ impl<'a> Visit<'a> for CheckProgramVisitor<'a> {
         if let Some(dynamic) = &mut self.dynamic {
             dynamic.record_variable_declarator(declarator);
         }
+        if let Some(story) = &mut self.storybook_dynamic {
+            story.record_declarator(declarator);
+        }
         walk::walk_variable_declarator(self, declarator);
+    }
+
+    fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
+        if let Some(story) = &mut self.storybook_dynamic {
+            story.record_member(member);
+        }
+        walk::walk_static_member_expression(self, member);
     }
 
     fn visit_ts_import_equals_declaration(&mut self, declaration: &TSImportEqualsDeclaration<'a>) {
@@ -51,6 +61,9 @@ impl<'a> Visit<'a> for CheckProgramVisitor<'a> {
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         if let Some(dynamic) = &mut self.dynamic {
             dynamic.record_call_expression(call);
+        }
+        if let Some(story) = &mut self.storybook_dynamic {
+            story.record_call(call);
         }
         if let Some(nextjs) = &mut self.nextjs {
             nextjs.check_call(call);

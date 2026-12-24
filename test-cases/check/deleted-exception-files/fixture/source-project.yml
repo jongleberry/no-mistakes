@@ -1,0 +1,11 @@
+version: 2
+reportUnusedAllowEntries: report
+projects:
+  lib: { root: src }
+rules:
+  - rule: duplication
+    projects: [lib]
+    options:
+      minLines: 5
+      minTokens: 40
+      baselineFile: duplication.json

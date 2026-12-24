@@ -1,22 +1,13 @@
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::Expression;
+
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum BunCallee {
+pub(super) enum BunCallee {
     Spawn,
     Shell,
 }
 
-fn bun_semantic<'a>(program: &'a Program<'a>, source: &str) -> Option<oxc_semantic::Semantic<'a>> {
-    if !source.contains("Bun") && !source.contains("bun") {
-        return None;
-    }
-    Some(
-        oxc_semantic::SemanticBuilder::new()
-            .with_build_nodes(true)
-            .build(program)
-            .semantic,
-    )
-}
-
-fn resolve_bun_callee(
+pub(super) fn resolve_bun_callee(
     semantic: Option<&oxc_semantic::Semantic<'_>>,
     expr: &Expression<'_>,
     depth: usize,
@@ -91,7 +82,11 @@ fn is_bun_import_decl(nodes: &oxc_semantic::AstNodes<'_>, decl: oxc_syntax::node
     )
 }
 
-fn is_bun_receiver(semantic: &oxc_semantic::Semantic<'_>, expr: &Expression<'_>, depth: usize) -> bool {
+fn is_bun_receiver(
+    semantic: &oxc_semantic::Semantic<'_>,
+    expr: &Expression<'_>,
+    depth: usize,
+) -> bool {
     if depth >= 4 {
         return false;
     }
@@ -116,7 +111,10 @@ fn is_bun_receiver(semantic: &oxc_semantic::Semantic<'_>, expr: &Expression<'_>,
                 }
                 oxc_ast::AstKind::VariableDeclarator(var) => {
                     matches!(var.id, oxc_ast::ast::BindingPattern::BindingIdentifier(_))
-                        && var.init.as_ref().is_some_and(|i| is_bun_receiver(semantic, i, depth + 1))
+                        && var
+                            .init
+                            .as_ref()
+                            .is_some_and(|i| is_bun_receiver(semantic, i, depth + 1))
                 }
                 _ => false,
             }
@@ -128,13 +126,18 @@ fn is_bun_receiver(semantic: &oxc_semantic::Semantic<'_>, expr: &Expression<'_>,
     }
 }
 
-fn is_unshadowed_global_object(semantic: &oxc_semantic::Semantic<'_>, expr: &Expression<'_>) -> bool {
+fn is_unshadowed_global_object(
+    semantic: &oxc_semantic::Semantic<'_>,
+    expr: &Expression<'_>,
+) -> bool {
     let Expression::Identifier(ident) = unwrap_ts_wrappers(expr) else {
         return false;
     };
-    matches!(ident.name.as_str(), "globalThis" | "global" | "self" | "window")
-        && ident
-            .reference_id
-            .get()
-            .is_some_and(|r| semantic.scoping().get_reference(r).symbol_id().is_none())
+    matches!(
+        ident.name.as_str(),
+        "globalThis" | "global" | "self" | "window"
+    ) && ident
+        .reference_id
+        .get()
+        .is_some_and(|r| semantic.scoping().get_reference(r).symbol_id().is_none())
 }

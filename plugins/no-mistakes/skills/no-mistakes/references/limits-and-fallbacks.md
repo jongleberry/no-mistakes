@@ -18,6 +18,19 @@ shared across workspace packages.
 }
 ```
 
+## Source encodings
+
+A Markdown, C# or MSBuild file does not have to be UTF-8 to be in the graph:
+
+| File                                       | A byte that is not UTF-8                                     |
+| ------------------------------------------ | ------------------------------------------------------------ |
+| Markdown, C#, MSBuild                      | Replaced with U+FFFD, and the rest of the file is analyzed   |
+| The same, in UTF-16 with a byte order mark | Decoded                                                      |
+| Swift, `Cargo.toml`                        | Unread, because the Swift compiler and Cargo reject the file |
+
+A rule that reads C# source itself does not decode UTF-16. Save such a file as
+UTF-8 when a rule has to check it.
+
 ## Dynamic import()
 
 String-literal `import("...")` expressions are tracked as `dynamic-import` edges under `--relationship import`. Non-literal expressions are not graph edges.
@@ -39,10 +52,25 @@ functions even when the ordinary import graph cannot prove that the function
 is called. It also includes runtime static imports/re-exports and excludes
 type-only imports and `require()`.
 
+## `new URL("./file", import.meta.url)`
+
+A literal relative URL with a direct `import.meta.url` base is a `resource` edge to the
+file it names, for example a worker script or an image. `--relationship resource`
+selects it, and an unfiltered traversal includes it. Write the URL in this form:
+`new globalThis.URL(...)`, a base stored in a variable, a computed path, and a worker
+path without its extension give no edge.
+
 ## CJS require()
 
 String-literal `require("...")` calls, including expression-free templates such
-as ``require(`./mod`)``, are tracked as `require` edges under `--relationship import`.
+as ``require(`./mod`)``, are tracked under `--relationship import` and
+`--relationship import-require`. The edge is `require` when the call graph proves that
+the call runs, and `conditional-require` in a test or hook callback, a `module.exports`
+function, a class method, or another scope that only an outside caller runs. An
+unproven `require()` of a workspace package or a JSON file has only the
+`conditional-require` edge, not `workspace` or `asset`. TypeScript
+`import x = require("./mod")` is a `require` edge. `module.require()`, a `createRequire`
+loader, and a local function named `require` give no edge.
 Non-literal calls are not graph edges. `resolve-check` reports them as unresolved
 computed imports.
 
@@ -163,6 +191,41 @@ spawn(scriptName, []);
 page.locator(`[data-testid="${id}"]`).click();
 ```
 
+### Process launch forms
+
+A launch anywhere in a file is a `process` edge to the script it starts:
+
+- `exec`, `execSync`, Playwright `webServer.command` and `` Bun.$`...` ``: the
+  first file in the literal command, whatever program it names.
+- `fork("worker.mjs")`, and `spawn`, `spawnSync`, `execFile`, `execFileSync`,
+  `Bun.spawn`, `Bun.spawnSync` with a script path as the command or a runtime
+  followed by a literal argument array.
+- Runtimes: `node`, `process.execPath`, `electron`, `zx`, `babel-node`,
+  `nodemon`, `tsx`, `esno`, `jiti`, `ts-node`, `ts-node-dev`, `vite-node`, `bun`,
+  `bash`, `sh`, `zsh`, `dash`, `ash`, `ksh`, `deno`, `python`, `python3`,
+  `ruby`, `perl`, `vitest`, `jest`, `mocha`, `playwright test`, also behind
+  `npx`, `bunx`, `pnpm`, `yarn`, `npm exec`, `uv run` or `env`.
+- In a `Bun.spawn` array `process.execPath` is Bun. A program that is none of
+  the above and stands in front of a runtime (`cross-env A=1 node x.ts`,
+  `timeout 10 node x.ts`, `c8`, `dotenv --`, `bundle exec ruby`) runs it, and an
+  unknown value after a flag (`"--timeout", String(ms)`) is that flag's value.
+  `spawn` and `execFile` arrays read neither.
+- Modules named by `--import`, `--require`, `--loader` or `--preload`, and test
+  runner configs, get an edge too. `cwd` is read from the options object.
+- A launcher passed in as a parameter counts, as in `({ exec }) => exec(...)`.
+
+No edge: a script that is not a literal, inline code (`-e`, `-p`, shell `-c`,
+Python `-c`), a Python `-m` module and what follows it, a package script or
+task (`bun run build`, `deno task build`), or another program in an array
+(`git`, `eslint`). An unreadable command or a spread before the script also
+gives none for `spawn` and `execFile`; `Bun.spawn` keeps the edge. A script
+behind a program that takes it directly and is not listed, or behind a wrapper
+with no runtime after it (`timeout 10 ./x.sh`), has no edge in an array; name
+the runtime to get one.
+
+Only the first file of a run that names several is linked, so
+`node --test a.test.mjs b.test.mjs` and `vitest run a b` link `a` alone.
+
 Use `rg` for dynamic call-site discovery and prefer static literals when the
 relationship should be visible to agents. Supported Kafka static topic literal
 forms in TypeScript, Python, Go, Rust, Ruby, PHP, Java, Kotlin, Elixir, and
@@ -173,6 +236,15 @@ Swift, .NET, Java, Kotlin, Elixir, Dart, and Rust frontends record no
 language-specific queue jobs. The shared Kafka scanner checks configured
 globs for supported literal shapes; language-specific shapes apply only to files with that language's extension.
 The language-specific status cells are declined.
+
+For TypeScript and JavaScript queue edges, `<name>.add(...)`,
+`<name>.addBulk([{ name }])`, and `new Worker("queue", handler)` are read from
+any expression or statement, including an optional call `<name>?.add(...)`. A
+local declaration or parameter that hides an imported name gives no producer.
+Not read: a receiver that is not a plain name (`this.queue.add()`,
+`queues.email.add()`), `new ns.Worker(...)`, an `addBulk` argument that is not an
+array literal (`addBulk(ids.map(...))`), and a queue or job name that is not a
+string literal.
 
 Text-based Playwright selector edges are approximate. Prefer exact configured
 test ID attributes and literal locator values for strong route/component

@@ -14,7 +14,10 @@ plan warns, because the tests that only those projects name are not planned. One
 value Jest reads from the folder it is started in, a relative inline `rootDir`, is found
 by looking for the folder, because a plan cannot know where Jest will start. The
 parent's `rootDir` is tried first, so a value that exists everywhere, such as `.`,
-keeps the meaning plans have always given it.
+keeps the meaning plans have always given it. The plan also warns when an inline
+`rootDir` names no folder with a file, and when a selected config's printed
+command cannot run it from the plan root, so neither is mistaken for a complete
+plan.
 
 A supported Playwright matcher can confirm inclusion in a mixed list. An
 unknown exclusion makes the remaining selection provisional.

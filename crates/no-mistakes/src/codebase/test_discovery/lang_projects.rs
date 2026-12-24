@@ -68,6 +68,7 @@ fn project_for(
     };
     ConfigProject {
         config: Some(slash.to_string()),
+        run_config: None,
         workspace: false,
         policy_name: Some(slash.to_string()),
         runner_project_arg,

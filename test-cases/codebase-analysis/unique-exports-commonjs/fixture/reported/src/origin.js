@@ -1,0 +1,15 @@
+exports.assigned = () => 1;
+exports.asserted = () => 1;
+exports.captured = () => 1;
+exports.computed = () => 1;
+exports.conditional = () => 1;
+exports.defaulted = () => 1;
+exports.destructured = () => 1;
+exports.duplicated = () => 1;
+exports.iterated = () => 1;
+exports.member = () => 1;
+exports.redeclared = () => 1;
+exports.repeated = () => 1;
+exports.rest = () => 1;
+exports.spreadOver = () => 1;
+exports.wrapped = () => 1;

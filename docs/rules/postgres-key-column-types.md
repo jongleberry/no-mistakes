@@ -33,10 +33,10 @@ checked. A handwritten formatVersion 2 snapshot's explicit key facts on a leaf
 are checked as that leaf's own constraints; omit inherited clones to avoid
 duplicate findings. `partitionOf` records the immediate parent, including its
 schema when the parent is outside the catalog's schema.
-Migration-backed checks skip a copied key on an ordinary leaf when an
+Migration-backed checks skip a copied primary or foreign key on an ordinary leaf when an
 ancestor in the selected schema supplies the key and its column types. This applies even
 across intermediate partitions in other schemas. The leaf keeps local keys
-and inherited keys with no visible source. For a composite foreign key, each
+and inherited keys with no visible source. For a composite key, each
 column is checked on the leaf only if no visible ancestor can check it.
 Unresolved column types still produce a warning.
 An uncertain parent primary index name leaves independently declared foreign

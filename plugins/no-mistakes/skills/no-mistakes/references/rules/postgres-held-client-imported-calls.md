@@ -72,7 +72,8 @@ reports a call whose resolved callee is a repository function when:
     new Pool(...)` imported by both modules).
 - **External call (`target: "external-call"`)**:
   - The call is awaited (including inside `Promise.all`, `Promise.allSettled`,
-    `Promise.any`, or `Promise.race` array literals) and the imported helper
+    `Promise.any`, or `Promise.race` array literals), or a transaction callback
+    returns it, and the imported helper
     (directly or transitively) calls global `fetch` / `globalThis.fetch`,
     `Bun.redis` / `globalThis.Bun.redis`, `new Bun.RedisClient(...)`, an export
     from an external module (or `redis` / `RedisClient` from `"bun"`), or a
@@ -143,6 +144,20 @@ The same applies when a handler returns the saved promise, as in
 `finally` runs before the function adopts its return value. An `await`
 before that release still lets the query run.
 
+A call written in the returned value counts like a saved one. In a transaction
+callback, `return fetch(url)` and `async () => fetch(url)` are reported, because
+the helper waits for that promise before it releases the client. So are
+`return fetch(url).then(parse)`, `.catch` and `.finally` chains, both arms of
+`?:`, the operands of `&&`, `||` and `??`, the last comma operand, and the
+elements of an array passed to `Promise.all`, `allSettled`, `race` or `any`.
+`await fetch(url).then(parse)` reports `fetch` too.
+
+A call written inside an object or array literal, inside the arguments of an
+ordinary call, or in a condition is not treated as returned. A function that
+releases its own client in `finally` stays quiet when it returns a call, because
+the release runs before the promise settles.
+`return fetch(url).finally(() => client.release())` is reported.
+
 For `return Promise.all([pending])`, the transaction can stay open while
 the query runs. The rule follows saved inputs, including array spreads, to
 `Promise.all`, `allSettled`, `race`, and `any` because the saved query can
@@ -208,8 +223,8 @@ releases the shadow, so the outer checkout stays held.
 - Helpers given the transaction callback's client parameter (`tx`).
 - Calls after the transaction callback finishes or after `client.release()`.
 - Calls in later comma operands after an earlier operand released the client.
-- Calls to imported external helpers that are not awaited (for example `notify(id)` without
-  `await`).
+- Calls to imported external helpers that are neither awaited nor returned (for
+  example a `notify(id);` statement).
 - A promise saved in a `const` when every path releases the client before this function suspends
   (`const pending = schedule(); client.release(); await pending`).
 - External modules listed in `allowModules` (as well as `pg` and
@@ -484,6 +499,7 @@ and run the check again.
 ## Additional pool shapes
 
 ```yaml
+# Partial: under the rule's `options`
 extraModules: ["@example/driver"]
 poolConstructors: [SQL]
 globalPools: [Runtime.sql]

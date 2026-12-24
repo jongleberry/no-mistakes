@@ -15,6 +15,8 @@ pub(super) struct ModuleContext<'a> {
 
     pub imported_namespaces: &'a crate::fx::FxHashSet<String>,
     pub library: &'a crate::fx::FxHashSet<String>,
+    pub unused_results: &'a crate::fx::FxHashSet<(u32, u32)>,
+    pub sql_names: &'a super::SqlNames,
 }
 
 #[derive(Clone)]
@@ -87,7 +89,10 @@ pub(super) fn summarize_function<'a>(
         }
     }
     match body {
-        BodySource::Expression(expr) => walker.visit_quiet(expr),
+        BodySource::Expression(expr) => {
+            walker.record_returned(expr);
+            walker.visit_quiet(expr);
+        }
         BodySource::Block(stmts) => walker.walk_statements(stmts),
     }
     walker.helper

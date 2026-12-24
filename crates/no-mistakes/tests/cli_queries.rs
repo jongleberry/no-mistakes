@@ -214,3 +214,21 @@ fn human_output_is_readable() {
     ]);
     assert!(stdout(&output).contains("dead: DEAD"));
 }
+
+#[test]
+fn dependents_of_a_worker_include_producers_wherever_they_stand() {
+    let root = fixture("queue-producer-forms");
+    let output = run(&[
+        "dependents",
+        "worker.ts",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success());
+    insta::assert_snapshot!(
+        "dependents_queue_producer_forms",
+        serde_json::to_string_pretty(&json(&output)).unwrap()
+    );
+}

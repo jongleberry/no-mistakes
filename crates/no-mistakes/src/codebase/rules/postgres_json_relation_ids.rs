@@ -3,10 +3,11 @@ use crate::codebase::postgres::statements::SqlFactSite;
 use crate::codebase::postgres::AllowList;
 use crate::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
-use crate::config::v2::NoMistakesConfig;
+use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
 use no_mistakes_postgres_rules::json_relation_ids::{
-    bind_allow_list, json_finding, scan_fingerprints, suppress_allowed, CompiledOptions,
+    bind_allow_list, json_finding, scan_fingerprints, suppress_allowed, unread_findings,
+    CompiledOptions,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
@@ -73,6 +74,18 @@ pub(crate) fn check_with_files_sources_and_facts(
                 compiled.allow.clone(),
                 &audit.usage,
             )?;
+            let unread = config.effective_rule_analysis(rule)?.unanalyzable;
+            if compiled.id_key_pattern.is_some() && unread != Unanalyzable::Ignore {
+                for path in &files {
+                    let rel = relative_slash_path(root, path);
+                    // SQL files and Rust sources have no TypeScript call to report.
+                    if crate::codebase::dependencies::extract::is_indexable(Path::new(&rel)) {
+                        let embedded = facts.embedded_sql(path, &compiled.embedded)?;
+                        findings.extend(unread_findings(&rel, embedded));
+                    }
+                }
+                findings.sort();
+            }
             findings.extend(audit.finish(
                 |index| {
                     bound_allow.column_selector_is_ambiguous(index)

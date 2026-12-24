@@ -27,7 +27,7 @@ use crate::fx::FxHashMap;
 use oxc_ast::ast::Program;
 
 pub use handle_flow::FactoryHandleRollback;
-pub use sql::{analyze_sql, starts_with_explain, EmbeddedSqlExplainOutcome};
+pub use sql::{analyze_sql, unread_may_explain, EmbeddedSqlExplainOutcome};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RollbackStatus {
@@ -82,7 +82,7 @@ pub struct EmbeddedExplainRollback {
 /// Whether `analyze_sql` can read a write in this call, the only verdict a
 /// factory changes. An unreadable call is unanalyzable whatever its handle does.
 fn may_explain(call: &EmbeddedSqlCall) -> bool {
-    let mentions = |sql: &str| sql.to_ascii_uppercase().contains("EXPLAIN");
+    let mentions = no_mistakes_postgres_sql::statement_start::explain_may_start;
     call.variants
         .iter()
         .any(|variant| mentions(&variant.sql_text))

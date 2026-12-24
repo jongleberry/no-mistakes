@@ -1,5 +1,9 @@
 //! Whether text could be the start of a PostgreSQL statement.
 
+mod explain;
+
+pub use explain::{explain_may_start, script_explain_may_start};
+
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::tokenizer::{Token, Tokenizer, Whitespace};
 

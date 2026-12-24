@@ -106,6 +106,18 @@ fn postgres_json_relation_ids_check_json_snapshot() {
 }
 
 #[test]
+fn postgres_json_relation_ids_unread_queries_check_json_snapshot() {
+    let root = rules_path("postgres-json-relation-ids", "fixture", "unread");
+    assert_saved_fixture(
+        "postgres_json_relation_ids_unread",
+        &[
+            ("unread", root.clone(), root.join(".no-mistakes.yml")),
+            ("ignored", root.clone(), root.join("ignore.yml")),
+        ],
+    );
+}
+
+#[test]
 fn postgres_json_relation_ids_runtime_table_check_json_snapshot() {
     let root = rules_path("postgres-json-relation-ids", "fixture", "runtime-tables");
     assert_saved_fixture(

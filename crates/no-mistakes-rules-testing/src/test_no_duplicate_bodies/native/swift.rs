@@ -1,5 +1,6 @@
 use super::super::extract::TestBody;
 use super::push_block_body;
+use no_mistakes_rule_kernel::syntax::{has_syntax_error, SWIFT_PARSE_FAILURE};
 use tree_sitter::{Node, Parser};
 
 pub(super) fn collect(source: &str) -> Result<Vec<TestBody>, String> {
@@ -10,8 +11,8 @@ pub(super) fn collect(source: &str) -> Result<Vec<TestBody>, String> {
     let tree = parser
         .parse(source, None)
         .ok_or_else(|| "failed to parse Swift file".to_string())?;
-    if tree.root_node().has_error() {
-        return Err("incomplete or invalid Swift syntax tree".to_string());
+    if has_syntax_error(tree.root_node()) {
+        return Err(SWIFT_PARSE_FAILURE.to_string());
     }
     let mut tests = Vec::new();
     walk(tree.root_node(), source, None, false, &mut tests);

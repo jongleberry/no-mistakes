@@ -158,8 +158,8 @@ pub(super) fn expect_count(label: &str, actual: usize, expected: usize) {
 }
 
 /// Every populated edge kind in this fixture. Zero-count kinds such as
-/// `ReactRender` and `Layout` are omitted so a later fixture change that
-/// starts emitting them is not frozen at zero.
+/// `Layout` are omitted so a later fixture change that starts emitting them
+/// is not frozen at zero.
 pub(super) const EXPECTED_KIND_COUNTS: &[(EdgeKind, usize)] = &[
     (EdgeKind::Import, 439),
     (EdgeKind::TypeImport, 58),

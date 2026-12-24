@@ -182,7 +182,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Broken.swift",
           "line": 1,
-          "message": "cannot verify swift-max-lines-per-file: cannot parse Swift: syntax error in Swift source; repair source syntax so this check can verify the file",
+          "message": "cannot verify swift-max-lines-per-file: no-mistakes could not parse this Swift file. If it does not compile, repair it so this check can verify the file. If it compiles, its syntax is not supported yet.",
           "rule": "swift-max-lines-per-file",
           "sourceLine": "/* outer /* inner */",
           "target": "unanalyzable"
@@ -245,7 +245,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "Broken.swift",
           "line": 1,
-          "message": "cannot verify swift-max-lines-per-file: cannot parse Swift: syntax error in Swift source; repair source syntax so this check can verify the file",
+          "message": "cannot verify swift-max-lines-per-file: no-mistakes could not parse this Swift file. If it does not compile, repair it so this check can verify the file. If it compiles, its syntax is not supported yet.",
           "rule": "swift-max-lines-per-file",
           "sourceLine": "/* outer /* inner */",
           "target": "unanalyzable"

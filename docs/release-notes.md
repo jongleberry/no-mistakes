@@ -375,6 +375,22 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Checks that can start reporting
 
+- Rules that read Swift no longer refuse a valid file that uses `()` as a
+  value, such as `completion(.success(()))`, `promise.succeed(())` or
+  `return ()`. They used to call it a syntax error and check nothing in it, so
+  its real findings, for example from [`complexity`](rules/complexity.md),
+  [`test-no-skips`](rules/test-no-skips.md) or
+  [held PostgreSQL clients](rules/postgres-held-client-imported-calls.md), can
+  now appear. Disable directives in these files are found by the Swift grammar,
+  so one after a string such as `#"C:\"#` works. A `swift` test plan for such a test file now selects its test classes instead of
+  the whole target. The
+  [saved example](../test-cases/rules/swift-unit-value/unit/Sources/Demo/Saver.swift)
+  shows the forms.
+- When a rule still cannot parse a Swift file, most messages now say
+  `no-mistakes could not parse this Swift file` instead of naming a syntax
+  error, because the file may be valid. Update a baseline or script that matches
+  the old text. See
+  [what to do with such a file](../plugins/no-mistakes/skills/no-mistakes/references/limits-and-fallbacks.md#swift-files-that-cannot-be-parsed).
 - [`github-actions-docker-host-ports`](rules/github-actions-docker-host-ports.md)
   now judges a `-p` written after a redirect, such as
   `docker run -d 2>&1 -p 8081:80 nginx`. An unquoted `<name>` placeholder is read
@@ -649,7 +665,11 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   a test mounts such a file, and it gives a `fallback_reason`. An `include!` in
   a `#[cfg(test)]` method no longer widens a plan. A test-only module without a
   test no longer narrows a plan to a filter that runs nothing: the package's
-  tests run instead, with a `fallback_reason`.
+  tests run instead, with a `fallback_reason`. An attribute such as
+  `#[rustfmt::skip]` or `#[cfg_attr(unix, allow(dead_code))]` does not count as
+  a test. A change to a file that replaces a module in unit tests runs the
+  package's tests also when an integration test mounts that file. A module that
+  an `include!`d file declares again keeps the tests that use it.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) can
   now report an external call that a transaction callback returns, or one that
   is awaited through `.then`. `return fetch(url)`, `() => fetch(url)`,
@@ -671,6 +691,23 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   relative `root` such as `.`. The
   [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
   holds two such pages.
+- The PostgreSQL rules now read more SQL that they skipped or reported as
+  `unanalyzable`, so they can report true findings in it, such as a lock without
+  a `lock-reason:` comment or a `SELECT *`. They read
+  [filters that a function collects](postgres-facts/finite-sql-alternatives.md#local-lists)
+  in its own array and joins,
+  [counted parameters](postgres-facts/finite-sql-alternatives.md#counted-parameters)
+  such as `$${values.push(id)}`,
+  [shared column lists](postgres-facts/closed-identifiers.md#column-lists) such
+  as `NAMES.join(', ')`, and text built before an `if` that returns or throws.
+  With `baselineRatchet`, the `unanalyzable` entry of a statement that is now
+  read is stale, and the check exits 1 until you prune it with
+  `--write-baseline`. A `no-mistakes-disable` comment for that report is unused:
+  remove it, because it fails a run with `reportUnusedDisableDirectives: report`.
+  The saved examples for
+  [filters](../test-cases/rules/postgres-lock-reason/issue-8755/fixture) and
+  [column lists](../test-cases/rules/postgres-lock-reason/issue-8756/fixture)
+  also show the forms that stay unread.
 - [Locks on written rows](rules/postgres-lock-written-rows-only.md) now
   follows a helper that calls the transaction directly, as in
   `await saveOrder(id, query)` with `query` from a transaction factory. `check`
@@ -691,7 +728,8 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   configuration:
   - A later `DROP INDEX`, `DROP CONSTRAINT` or `DROP COLUMN` that removes the last
     index of a foreign key is a finding at that statement. A drop that may not
-    run gives an `unanalyzable` advisory.
+    run, or whose name a template fills in, such as
+    `EXECUTE format('DROP INDEX %I', name)`, gives an `unanalyzable` advisory.
   - An `allowedColumns` or `allowedTables` entry is stale when a later migration
     drops the foreign key, its column or its table. An `allowedColumns` entry is
     also stale when the rule now finds an index for the key, for example one
@@ -705,11 +743,20 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `-- migrate:down`, no longer counts for an add that a deployment runs. The
   [saved example](../test-cases/rules/postgres-constraint-validate/fixture/rollback-validate/migrations/002_checks.sql)
   used to pass. Validate the constraint in a forward migration.
+- The PostgreSQL rules now read `EXECUTE format('...', a || b)` in a `DO` block. A
+  joined argument used to hide the whole statement, so a rule that already judges
+  `EXECUTE format('...', a)` can report one more statement.
 - [Idempotent inserts](rules/postgres-idempotent-insert.md) accept values computed
   from constants and `EXCLUDED` columns, such as `trim(EXCLUDED.name)` and
   `EXCLUDED.due + 7`. Three values that used to pass are now findings: a negated
   column of the stored row, a negated conflict column, and any negated `EXCLUDED`
   column under `ON CONFLICT ON CONSTRAINT`.
+- The ESLint rule
+  [`postgres-no-unbounded-query-fanout`](eslint-rules/postgres-no-unbounded-query-fanout.md)
+  reports two more forms of a mapped batch: one that is spread into the array of
+  `Promise.all`, as in `Promise.all([first, ...ids.map((id) => query(sql, [id]))])`,
+  and one that is stored in a `const` before `Promise.all(tasks)`. Pass the queries
+  through a limiter, or await them in order.
 - [`postgres-lock-reason`](rules/postgres-lock-reason.md) can now report two
   kinds of lock that it missed. A reason above a statement no longer covers an
   arrow inside a larger value, such as an object property: move the reason
@@ -721,6 +768,27 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   [object](../test-cases/rules/postgres-lock-reason/fixture/statement-above/src/object-arrow.ts)
   and the
   [casts](../test-cases/rules/postgres-lock-reason/fixture/followed-helpers/src/arguments-reported.mts).
+
+- [`test-no-retries`](rules/test-no-retries.md) now reads a Vitest `retry`
+  written through `each`, `for`, `skipIf`, `runIf`, `extend`, `suite` or a local
+  constant, and in `mergeConfig` layers. It and
+  [`playwright-no-serial`](rules/playwright-no-serial.md) read every
+  `defineConfig` argument, so a setting in a later one is reported and a later
+  reset is quiet. The
+  [saved example](../test-cases/rules/test-no-retries/fixture/layers)
+  shows these forms.
+- [`test-no-live-repository-scan`](rules/test-no-live-repository-scan.md) can
+  report more:
+  - Rust: `glob`, `glob_with`, `read_dir`, `fs` and `WalkDir` under a name that
+    `use` imports or renames. Add the new findings to a `baselineFile` to keep
+    them.
+  - C#: `Directory`, `DirectoryInfo` and `Path` without `using System.IO;`.
+  - Swift: a file that imports `XCTest` without `Foundation`.
+
+  It is quiet where the name is your own: a Rust function that the file declares,
+  or a C# type, alias, or value in scope with that name. The
+  [saved C# and Swift examples](../test-cases/rules/test-no-live-repository-scan/native/names)
+  show both.
 
 ## Comments that are now read
 
@@ -739,6 +807,23 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Migration notes
 
+- [`production-dependency-declarations`](rules/production-dependency-declarations.md)
+  now applies `include` and `exclude`, which it ignored before. Some findings go
+  away, and a `check` can exit 0 where it exited 1:
+  - findings in files that the entry's `include` or `exclude` leaves out;
+  - findings in files that the `include` or `exclude` of the entry's project
+    leaves out, also when the entry has no filter of its own;
+  - findings in files outside the entry's `projects`. They were reported when
+    another entry of this rule selected those files.
+
+  To keep such a finding, change the filter or add the project. A file that is
+  left out is still followed, so the files that it imports are still checked. A
+  disable comment for this rule in such a file is no longer needed. When another
+  rule covers the file, `check` reports the comment as
+  `invalid-disable-directive`. With `reportUnusedDisableDirectives: report`, a
+  `check` that passed then exits 1. Delete the comment. The
+  [saved example](../test-cases/rules/production-dependency-declarations/filtered-suppression)
+  has one.
 - `dead-exports` now counts `import()` and whole-module `require()`, so it can
   exit 0 where it exited 1, and `exports-of` lists more importers.
 - `dead-exports` now counts `import.meta.glob` as a load of every export of
@@ -768,6 +853,14 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `reportUnusedDisableDirectives: report` it makes `check` exit 1. The
   [saved example](../test-cases/rules/require-storybook-stories/fixture/story-import-forms)
   shows each form.
+- The ESLint rule
+  [`postgres-no-unbounded-query-fanout`](eslint-rules/postgres-no-unbounded-query-fanout.md#limiters)
+  no longer reports a query inside a function that is handed to a call that can be
+  a limiter, such as `limit(() => query(sql))`. It cannot tell a limiter of another
+  file from a wrapper without one, so findings inside an imported `retry(fn)` or
+  `withTx(fn)` go away too, and so do those inside most methods, such as
+  `this.timed(fn)`. Add transaction wrappers to `transactionCallbackNames` to keep
+  their findings.
 - [`unique-exports`](rules/unique-exports.md) no longer reports an import that is
   exported again unchanged, nor a CommonJS name that no checked file reads. Delete a
   `unique-exports` disable comment if the audit flags it. With
@@ -782,6 +875,11 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   can make a suppression unnecessary. Four covered lines and one uncovered
   line meet an 80% pooled threshold. Delete the unused directive if the audit
   flags it, even if the per-file check previously needed it.
+- [`github-actions-run-command-policy`](rules/github-actions-run-command-policy.md)
+  now applies a `requireWrapper.except` entry to a script in a variable folder, such
+  as `"$GITHUB_ACTION_PATH/local.sh"`. Delete a disable comment that covered one if
+  the audit flags it. The default advice names `except` only where an entry can
+  excuse the command.
 - [Migration replay](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md#postgresql-schema-supplements) can leave
   a domain cast unresolved after an unqualified call that could invoke an
   overload. Use the `pg_catalog.` qualifier for intended built-ins.

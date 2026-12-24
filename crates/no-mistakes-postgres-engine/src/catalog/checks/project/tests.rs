@@ -36,6 +36,7 @@ fn saved_live_payload_prefers_database_conflicts_and_rejects_wrong_scope() {
     let facts = extract_migration_facts(&std::fs::read_to_string(repo_join(&root, file)).unwrap());
     let state = SchemaState::from_named_files(&[(file, &facts)]);
     let scope = Scope {
+        escaped_roots: vec![],
         shape: false,
         migrations: vec![file.into()],
         path: "old.json".into(),
@@ -100,6 +101,7 @@ fn strict_gap_collection_resolves_through_every_catalog_treatment() {
         };
         for shape in [false, true] {
             let scope = Scope {
+                escaped_roots: vec![],
                 shape,
                 migrations: vec![file.into()],
                 path: "old.json".into(),
@@ -150,6 +152,7 @@ fn the_default_live_observation_keeps_replay_facts_from_other_schemas() {
         collect_gaps: false,
     };
     let scope = Scope {
+        escaped_roots: vec![],
         shape: false,
         migrations: vec![file.into()],
         path: String::new(),

@@ -28,9 +28,10 @@ pub(crate) fn extract(config: &NoMistakesConfig, source: &Path) -> Vec<Extracted
         .map(|reference| Extracted {
             field: reference.field,
             value: reference.value,
-            matching: match reference.kind {
-                Kind::Glob => PathMatch::PathOrGlob,
-                Kind::RepositoryFileGlob => PathMatch::RepositoryFileGlob,
+            matching: match (reference.kind, reference.glob) {
+                (_, Some(glob)) => PathMatch::Glob(glob),
+                (Kind::Glob, None) => PathMatch::PathOrGlob,
+                (Kind::RepositoryFileGlob, None) => PathMatch::RepositoryFileGlob,
                 _ => PathMatch::Path,
             },
             base_dir: BaseDir::Root,

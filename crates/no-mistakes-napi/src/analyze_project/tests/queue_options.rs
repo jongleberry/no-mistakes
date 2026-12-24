@@ -252,3 +252,36 @@ fn queue_empty_globs_match_in_prepared_reports() {
         );
     }
 }
+
+#[test]
+fn queue_glob_that_does_not_compile_rejects_every_queue_report() {
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/queue-ast-hop");
+    for (directory, expected) in [
+        (
+            "invalid-glob-typescript",
+            ".no-mistakes.yml:9: projects.jobs.queues.workers[1]: contains invalid glob",
+        ),
+        (
+            "invalid-glob-python",
+            ".no-mistakes.yml:6: projects.jobs.queues.enqueues[0]: contains invalid glob",
+        ),
+    ] {
+        let root = fixtures.join(directory).join("fixture");
+        let options = || crate::options::test_json_arg(json!({ "root": root }).to_string());
+        let batch = |kind: &str| {
+            analyze_project_json_impl(crate::options::test_json_arg(
+                json!({ "root": root, "reports": [{ "type": kind }] }).to_string(),
+            ))
+        };
+        for (call, result) in [
+            ("queueCheck()", crate::queue_check_json_impl(options())),
+            ("queues()", crate::queues_json_impl(options())),
+            ("queueEdges()", crate::queue_edges_json_impl(options())),
+            ("batched queueCheck", batch("queueCheck")),
+            ("batched check", batch("check")),
+        ] {
+            let error = result.unwrap_err().reason;
+            assert!(error.contains(expected), "{directory} {call}: {error}");
+        }
+    }
+}

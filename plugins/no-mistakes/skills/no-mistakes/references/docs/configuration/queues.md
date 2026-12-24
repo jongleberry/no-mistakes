@@ -115,7 +115,10 @@ indexes are a configuration error.
 Empty lists disable that side of the relationship. A non-empty glob that
 matches no file is reported by [`queues check`](../cli/queues-check.md). Files
 of any language count, `--filter` has no effect on this finding, and a glob that
-matches only built-in skipped directories counts as non-empty.
+matches only built-in skipped directories counts as non-empty. A glob in
+`enqueues`, `workers`, or `waitScopes` that does not compile, such as
+`tasks/[*.py`, is a configuration error: the command exits 2 and names the file,
+line, and option. Every `queues` command exits 2 on an invalid configuration.
 A producer whose queue and job both failed to resolve is listed on every
 unmatched worker, so that finding can be broader than the handler's own queue.
 Language test/graph frontends likewise

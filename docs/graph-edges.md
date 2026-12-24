@@ -224,7 +224,8 @@ their configured roots, mounts, test exclusions, and any explicit filter.
 
 A `.feature` file of a .NET test project with no step definitions of its own has
 `dotnet-project` edges to the C# files of that project and of the projects it
-references, because its scenarios name no class or method.
+references, because its scenarios name no class or method. It also has one to its
+project file, so the project's packages, lockfile and central files lead to it.
 
 ## Relationship Filters
 

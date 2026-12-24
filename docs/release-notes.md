@@ -426,6 +426,21 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   error, because the file may be valid. Update a baseline or script that matches
   the old text. See
   [what to do with such a file](../plugins/no-mistakes/skills/no-mistakes/references/limits-and-fallbacks.md#swift-files-that-cannot-be-parsed).
+- [Forbidden dependencies](rules/forbidden-dependencies.md) in a batched
+  `analyzeProject()` check can now report a read of an untracked file that Git
+  does not ignore, as `check()` and the CLI already did. In the
+  [saved example](../fixtures/gitignore/forbidden-dependencies-untracked-resource),
+  a rule forbids `data/**` and `src/api.ts` reads the untracked
+  `data/route.json`. The batch returned no finding and now returns one. A Node
+  caller that fails on findings can fail after an upgrade: remove the read, or
+  allow the file under `exceptions`. Files that Git ignores stay quiet.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) with `resource` in
+  its relationships can now report a TypeScript file behind a `.js` URL, also in
+  the CLI `check`. `new URL("./resize.worker.js", import.meta.url)` led only to
+  `resize.worker.js` when that file existed. It now leads to
+  `resize.worker.ts` too, which emits it. Remove the reference, or allow the
+  file under `exceptions`. The
+  [saved example](../fixtures/test-plan/module-url-beside-source) has both files.
 - [`github-actions-docker-host-ports`](rules/github-actions-docker-host-ports.md)
   now judges a `-p` written after a redirect, such as
   `docker run -d 2>&1 -p 8081:80 nginx`. An unquoted `<name>` placeholder is read
@@ -929,6 +944,19 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   builder. Before, only a marker at the executor call counted. The
   [saved example](../test-cases/rules/postgres-lock-ordering/fixture/directive-builders-ts/src/waived.ts)
   shows the accepted places.
+
+## Test plans
+
+- [Resource impact](../plugins/no-mistakes/skills/no-mistakes/references/docs/graph-edges.md)
+  now includes untracked files that Git does not ignore, exactly as import
+  resolution already does. Adding a case file to a folder a test reads and
+  planning with it as a changed file selects the test before the file is
+  staged; previously the plan selected nothing and printed no warning. Ignored
+  files stay out of resource edges. A `.js` file in a literal
+  `new URL("./file.js", import.meta.url)` no longer hides the TypeScript source
+  that emits it: a change to either one selects the tests.
+  `dependencies`, `dependents` and `tests impact` show the same files on
+  `resource` edges.
 
 ## Migration notes
 

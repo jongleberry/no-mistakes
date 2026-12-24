@@ -251,7 +251,7 @@ For an initialization path, look for static runtime imports, workspace
 re-exports, or a module-scope `await import()` or `require()` of a local
 file or workspace package. Check both the TypeScript alias and the
 workspace entry when they resolve to different files. Check for imported
-assets, tracked file reads and immediately invoked functions, including
+assets, file reads and immediately invoked functions, including
 `.call` and `.apply`. An immediate call inside a deferred loader runs
 when the loader is called.
 Supply a unified diff to compare the previous initializer and the order

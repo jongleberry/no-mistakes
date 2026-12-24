@@ -1,0 +1,14 @@
+tests:
+  vitest:
+    configs: vitest.package.config.ts
+rules:
+  - rule: vitest-ci-path-coverage
+    scope: repository
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      roots:
+        - vitest: true
+      targets:
+        - global: setTimeout
+      unknownCalls: ignore

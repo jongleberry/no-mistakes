@@ -165,6 +165,12 @@ pub struct TypeScriptModuleFacts {
     /// Start offsets of `import()` and `require()` calls whose module is unused.
     #[serde(skip)]
     pub discarded_loads: crate::fx::FxHashSet<u32>,
+    /// Start offsets of `import()` calls that only name a module to Vitest.
+    #[serde(skip)]
+    pub mocked_loads: crate::fx::FxHashSet<u32>,
+    /// Start offsets of `typeof import("x")` types that only type a mocked module.
+    #[serde(skip)]
+    pub mocked_types: crate::fx::FxHashSet<u32>,
     /// Names an `import()` destructures and never uses, by its start offset.
     #[serde(skip)]
     pub unread_dynamic_names: crate::fx::FxHashMap<u32, Vec<String>>,

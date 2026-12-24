@@ -4,12 +4,21 @@ fn roots_with_existing_queue_jobs(
     graph: &graph::DepGraph,
     interner: &PathInterner,
 ) -> Vec<NodeId> {
-    roots_with_existing_queue_jobs_by(
+    let mut roots = roots_with_existing_queue_jobs_by(
         roots,
         entrypoints,
         |node| graph.has_reverse_node(node),
         interner,
-    )
+    );
+    for entrypoint in entrypoints {
+        match &entrypoint.symbol {
+            Some(label) if !matches!(entrypoint.node, NodeId::Module(_)) => {
+                roots.extend(graph.named_queue_jobs(&entrypoint.file, label));
+            }
+            _ => {}
+        }
+    }
+    roots
 }
 
 fn roots_with_exported_symbol_roots(roots: &[NodeId], graph: &graph::DepGraph) -> Vec<NodeId> {

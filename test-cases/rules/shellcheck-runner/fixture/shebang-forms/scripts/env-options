@@ -1,0 +1,2 @@
+#!/bin/env -vS -u BASH_ENV LANG=C bash
+echo ok

@@ -1,4 +1,5 @@
 use crate::codebase::check_facts::CheckFactMap;
+use crate::codebase::import_lookup::ImportLookup;
 use crate::react_traits::report::types::{AggregatedFacts, ComponentFacts, FileConfig};
 use anyhow::Result;
 use std::collections::{HashMap, HashSet};
@@ -12,6 +13,7 @@ pub(super) fn run(
     file_config: &FileConfig,
     targets: &[String],
     shared: &CheckFactMap,
+    lookup: &ImportLookup<'_>,
 ) -> Result<Vec<ComponentFacts>> {
     let root = crate::codebase::ts_source::normalize_discovery_path(root);
     let files = super::target_files(&root, file_config, targets, shared.files())?;
@@ -20,15 +22,14 @@ pub(super) fn run(
     for (path, facts) in &shared.ts {
         let path = crate::codebase::ts_source::normalize_discovery_path(path);
         if let Some(analysis) = &facts.react {
-            file_cache.insert(path.clone(), analysis.components.clone());
+            let linked = super::linked(&analysis.components, &root, &path, lookup);
+            file_cache.insert(path.clone(), linked);
         }
         if let Some(error) = &facts.parse_error {
             parse_errors.insert(path, error);
         }
     }
     let child_path_index = super::child_path_index(&root, &file_cache);
-    let source_index =
-        (!parse_errors.is_empty()).then(|| super::prerequisites::source_index(shared));
     let mut all_results = Vec::new();
     for file in files {
         if let Some(error) = parse_errors.get(&file) {
@@ -38,11 +39,15 @@ pub(super) fn run(
             continue;
         };
         for mut facts in components.iter().cloned() {
-            if let Some(source_index) = &source_index {
-                super::prerequisites::accept(
-                    None,
-                    &super::prerequisites::child_failures(&facts, &root, source_index),
-                )?;
+            if !parse_errors.is_empty() {
+                let failures = super::prerequisites::child_failures(
+                    &facts,
+                    &root,
+                    &file_cache,
+                    &child_path_index,
+                    &parse_errors,
+                );
+                super::prerequisites::accept(None, &failures)?;
             }
             let agg =
                 aggregate_children(&facts, &file_cache, &child_path_index, &mut HashSet::new());

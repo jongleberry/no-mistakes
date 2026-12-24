@@ -85,6 +85,7 @@ impl PreparedDisableDirectives {
             comments,
             read_failures,
             deferred_duplicate_bodies,
+            deferred_javascript,
         } = scan_scopes(
             root,
             &exclusions,
@@ -118,22 +119,34 @@ impl PreparedDisableDirectives {
             root: root.to_path_buf(),
             comments,
             deferred_duplicate_bodies,
+            deferred_javascript,
             read_failures,
             baseline_paths,
             selector_skipped,
         })
     }
 
-    /// Complete the audit during preparation, after the shared fact pass has
-    /// projected lexical comments for selected duplicate-body test files.
+    /// Complete the audit during preparation, after the shared fact pass has read
+    /// the comments of the JavaScript files that it parsed.
     #[doc(hidden)]
-    pub fn complete_duplicate_body_audit(
+    pub fn complete_deferred_audit(
         &mut self,
         sources: &SourceStore,
         session: &AnalysisSession,
     ) -> Result<()> {
+        sources.adopt_javascript_directives(session);
+        let duplicate_bodies = std::mem::take(&mut self.deferred_duplicate_bodies);
+        self.complete_pending(duplicate_bodies, |item| item.complete(sources, session))?;
+        let javascript = std::mem::take(&mut self.deferred_javascript);
+        self.complete_pending(javascript, |item| item.complete(sources, Some(session)))
+    }
+
+    fn complete_pending<T: Send>(
+        &mut self,
+        pending: Vec<T>,
+        complete: impl Fn(T) -> Vec<super::PreparedComment> + Sync,
+    ) -> Result<()> {
         crate::invocation::check_timeout()?;
-        let pending = std::mem::take(&mut self.deferred_duplicate_bodies);
         if pending.is_empty() {
             return Ok(());
         }
@@ -143,7 +156,7 @@ impl PreparedDisableDirectives {
                 .map(|item| {
                     crate::invocation::check_timeout()
                         .ok()
-                        .map(|()| item.complete(sources, session))
+                        .map(|()| complete(item))
                 })
                 .while_some()
                 .flatten(),

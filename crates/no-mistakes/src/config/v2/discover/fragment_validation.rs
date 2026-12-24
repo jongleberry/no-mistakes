@@ -44,15 +44,22 @@ pub(super) fn validate(
     documents: &[ConfigDocument],
     path: &Path,
 ) -> Result<()> {
-    super::validate_v2_config(config, path).map_err(|error| {
-        super::path_globs::annotate_with_origin(error, |key| {
-            let (path, local) = provenance.origin(key)?;
-            let doc = documents.iter().find(|doc| doc.path == path)?;
-            let line = ConfigLocations::parse(&doc.source, path)?
-                .line(&local)
-                .unwrap_or(1);
-            Some((path.to_path_buf(), line))
-        })
+    super::validate_v2_config(config, path).map_err(|error| locate(error, provenance, documents))
+}
+
+/// Put the file and line of the invalid field in front of its error.
+pub(super) fn locate(
+    error: anyhow::Error,
+    provenance: &super::super::schema::ConfigProvenance,
+    documents: &[ConfigDocument],
+) -> anyhow::Error {
+    super::path_globs::annotate_with_origin(error, |key| {
+        let (path, local) = provenance.origin(key)?;
+        let doc = documents.iter().find(|doc| doc.path == path)?;
+        let line = ConfigLocations::parse(&doc.source, path)?
+            .line(&local)
+            .unwrap_or(1);
+        Some((path.to_path_buf(), line))
     })
 }
 

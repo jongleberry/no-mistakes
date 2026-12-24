@@ -49,10 +49,8 @@ describe("helpers coverage", () => {
     expect(isFetchCall(node, notShadowed)).toBe(true);
     expect(callMethodName({ callee: { type: "Identifier", name: "click" } })).toEqual("click");
     expect(callMethodName({ callee: { type: "MemberExpression", computed: true } })).toBeNull();
-    expect(helpers.cssSelectorValues("[data-pw=unquoted]", ["data-pw"])).toEqual([
-      { attribute: "data-pw", operator: "=", value: "unquoted" },
-    ]);
-    expect(helpers.cssSelectorValues('[data-pw="x" i]', ["data-pw"])[0].value).toEqual("x");
+    expect(helpers.exactAttributeValue("[data-pw=unquoted]", ["data-pw"])).toEqual("unquoted");
+    expect(helpers.exactAttributeValue('[data-pw="x" i]', ["data-pw"])).toEqual("x");
     expect(helpers.isSelectorCall({ callee: { type: "Identifier", name: "click" } })).toBe(true);
     expect(helpers.options({ options: [] })).toEqual({});
     expect(helpers.canonicalAttribute({})).toEqual("data-pw");
@@ -65,9 +63,9 @@ describe("helpers coverage", () => {
       }),
     ).toBe(true);
     expect(helpers.selectorLiteral({ value: { type: "Literal", value: "id" } })).toEqual("id");
-    expect(helpers.cssSelectorValues("[data-pw='quoted']", ["data-pw"])[0].value).toEqual("quoted");
-    expect(helpers.cssSelectorValues('[data-pw="x" s]', ["data-pw"])[0].value).toEqual("x");
-    expect(helpers.cssSelectorValues('[data-pw*="part"]', ["data-pw"])[0].operator).toEqual("*=");
+    expect(helpers.exactAttributeValue("[data-pw='quoted']", ["data-pw"])).toEqual("quoted");
+    expect(helpers.exactAttributeValue('[data-pw="x" s]', ["data-pw"])).toEqual("x");
+    expect(helpers.exactAttributeValue('[data-pw*="part"]', ["data-pw"])).toBeNull();
     expect(helpers.isSelectorCall({ callee: { type: "Identifier", name: "notAMethod" } })).toBe(
       false,
     );

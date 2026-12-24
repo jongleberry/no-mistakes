@@ -1,0 +1,9 @@
+filesystem:
+  skipDirectories:
+    - web/gen
+    - vendor
+
+rules:
+  - rule: unique-exports
+    scope: repository
+    include: ["src/**", "web/gen/**"]

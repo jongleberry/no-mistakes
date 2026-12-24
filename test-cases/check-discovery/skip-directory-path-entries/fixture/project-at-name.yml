@@ -1,0 +1,15 @@
+filesystem:
+  skipDirectories:
+    - gen
+
+projects:
+  gen:
+    root: web/gen
+
+rules:
+  - rule: unique-exports
+    projects: [gen]
+  - rule: complexity
+    projects: [gen]
+    options:
+      max: 1

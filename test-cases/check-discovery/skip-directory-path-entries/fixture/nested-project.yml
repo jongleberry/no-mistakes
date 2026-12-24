@@ -1,0 +1,20 @@
+filesystem:
+  skipDirectories:
+    - web/gen
+    - vendor
+
+projects:
+  web:
+    root: web
+
+rules:
+  - rule: unique-exports
+    projects: [web]
+  - rule: complexity
+    projects: [web]
+    options:
+      max: 1
+  - rule: agents-md-max-size
+    projects: [web]
+    options:
+      maxLines: 1

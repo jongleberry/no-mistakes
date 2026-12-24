@@ -107,8 +107,13 @@ a variable built with `+=`, a member of a constant record, or a declared object,
 also after `request.text += …` and in each arm of a ternary. Only the start of
 the `text` decides when a part is unknown, or when the object can change out of
 order: under a second name, in other code that gets it, in another function, or
-in a loop that also runs the query. An object that is imported or returned by a
-function is unread. To fix a finding, make the query text static and bind the
+in a loop that also runs the query.
+
+These are unread: an object that is imported or returned by a function, and a
+text that is only an imported constant, `query(GET_JOB)` or
+`query({ text: GET_JOB })`. An imported constant inside a template is read.
+
+To fix a finding, write the query text in the file that runs it and bind the
 values. To turn these advisories off, set `options.unanalyzable: ignore`;
 suppress one with
 `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`. Unread

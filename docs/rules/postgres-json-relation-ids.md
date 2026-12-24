@@ -34,10 +34,11 @@ A column list is checked in each form PostgreSQL accepts, in `UPDATE` and in
 finding names the table. `MERGE` and a sub-`SELECT` used as one value, such as
 `SET payload = (SELECT …)`, are skipped.
 
-An executed query that cannot be read is an advisory, so that a clean run does
-not hide a query that was never checked. It is one only when its start is unknown
-or can write a column. A `SELECT`, a `DELETE` or a `TRUNCATE` cannot. A
-`{ text, values }` query is checked like the same text passed plainly.
+With `idKeyPattern` set, an executed query that cannot be read is an advisory, so
+that a clean run does not hide a query that was never checked. It is one only
+when its start is unknown or can write a column. A `SELECT`, a `DELETE` or a
+`TRUNCATE` cannot. A `{ text, values }` query is checked like the same text
+passed plainly.
 
 Nested keys and non-literal dynamic keys are out of scope and skipped. This rule
 does not infer a JSON document format. Only `jsonb_build_object` and literal objects

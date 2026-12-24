@@ -206,6 +206,7 @@ is known already starts another statement:
 | Query | Reported |
 | --- | --- |
 | `query(buildPlan(id))`, `` query(`/* plan */ ${statement}`) ``, `` query(`${verb} FROM events`) `` | yes, the start is unknown |
+| `query(GET_JOB)`, `query({ text: GET_JOB })` with an imported constant | yes, its text is in another file |
 | `` query(`EXPLAIN ANALYZE SELECT id FROM events ${tail}`) `` | yes, the rest may add a statement |
 | `` query(`EXPLAIN (${options}) DELETE FROM events`) `` | yes, the options may hold `ANALYZE` |
 | `` query(`EXPLAIN (FORMAT JSON) SELECT id FROM events WHERE ${filter}`) `` | no, it runs nothing |

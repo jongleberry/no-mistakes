@@ -126,22 +126,3 @@ pub(super) fn extract_scope(container: Node<'_>, ctx: &mut SwiftCtx<'_>) -> Vec<
         propagates_return: true,
     }]
 }
-
-/// Whether a `catch` clause takes every error: no `where`, and no pattern, `let error` or `_`.
-pub(super) fn catches_everything(clause: Node<'_>) -> bool {
-    if find_child(clause, "where_clause").is_some() {
-        return false;
-    }
-    let Some(pattern) = clause.child_by_field_name("error") else {
-        return true;
-    };
-    let mut cursor = pattern.walk();
-    let parts: Vec<_> = pattern
-        .named_children(&mut cursor)
-        .map(|n| n.kind())
-        .collect();
-    matches!(
-        parts[..],
-        ["wildcard_pattern"] | ["value_binding_pattern", "simple_identifier"]
-    )
-}

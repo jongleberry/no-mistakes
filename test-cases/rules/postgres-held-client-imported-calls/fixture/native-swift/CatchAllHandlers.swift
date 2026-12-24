@@ -172,3 +172,56 @@ func throwsInsideClosure(pool: PostgresClient, stream: OrderStream) async throws
     }
     conn.close()
 }
+
+func sameTypeClean(pool: PostgresClient, ids: [Int]) async throws {
+    do {
+        for _ in ids {
+            let conn = try await pool.leaseConnection()
+            do {
+                try await conn.query("select 1")
+            } catch let error as PSQLError {
+                conn.close()
+                throw OrderError.failed
+            }
+            conn.close()
+        }
+    } catch is PSQLError {
+        try await Courier.send()
+    }
+}
+
+func sameCaseThenEveryError(pool: PostgresClient, ids: [Int]) async throws {
+    do {
+        for _ in ids {
+            let conn = try await pool.leaseConnection()
+            do {
+                try await conn.query("select 1")
+            } catch OrderError.failed {
+                conn.close()
+                throw OrderError.failed
+            }
+            conn.close()
+        }
+    } catch OrderError.failed {
+        try await Courier.send()
+    } catch {
+        try await Courier.send() // reported: external-call
+    }
+}
+
+func innerWhereClause(pool: PostgresClient, ids: [Int]) async throws {
+    do {
+        for _ in ids {
+            let conn = try await pool.leaseConnection()
+            do {
+                try await conn.query("select 1")
+            } catch let error as PSQLError where error.isRetryable {
+                conn.close()
+                throw OrderError.failed
+            }
+            conn.close()
+        }
+    } catch let error as PSQLError {
+        try await Courier.send() // reported: external-call
+    }
+}

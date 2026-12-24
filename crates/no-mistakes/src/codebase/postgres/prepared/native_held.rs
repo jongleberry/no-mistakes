@@ -1,5 +1,6 @@
 //! Shared native held-client projection for Go, C#, Swift, and Python.
 mod csharp;
+mod effect;
 mod flow;
 mod go;
 pub(crate) mod model;

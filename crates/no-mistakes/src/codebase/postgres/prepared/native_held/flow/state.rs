@@ -1,6 +1,7 @@
 //! Shared state lattice for native held-client flow.
 use super::control::FlowState;
-use super::exits::{join_deferred, join_handles, Deferrals};
+use super::deferrals::{join_deferrals, Deferrals};
+use super::exits::join_handles;
 use super::pool_target::{join_pool, pools_overlap, PoolTarget};
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -52,7 +53,8 @@ pub(super) struct State {
     pub(super) pools: BTreeMap<String, PoolTarget>,
     pub(super) non_pools: BTreeSet<String>,
     pub(super) handles: BTreeMap<String, HandleTarget>,
-    pub(super) closed_conns: BTreeMap<String, (String, bool)>,
+    /// The pool of each connection that is not open yet, and the checkout that opening it makes.
+    pub(super) closed_conns: BTreeMap<String, (String, usize)>,
     pub(super) held: BTreeMap<usize, HeldCheckout>,
     pub(super) helpers: BTreeMap<String, HelperSummary>,
     pub(super) deferred: Deferrals,
@@ -77,8 +79,7 @@ impl State {
         requires_pool_release: bool,
         requires_await_release: bool,
     ) -> usize {
-        let id = self.next_checkout.get();
-        self.next_checkout.set(id + 1);
+        let id = self.reserve_checkout();
         let checkout = HeldCheckout {
             pool,
             requires_pool_release,
@@ -86,6 +87,10 @@ impl State {
         };
         self.held.insert(id, checkout);
         id
+    }
+
+    pub(super) fn reserve_checkout(&self) -> usize {
+        self.next_checkout.replace(self.next_checkout.get() + 1)
     }
 
     pub(super) fn pool_conflicts(&self, target: &PoolTarget) -> Option<bool> {
@@ -139,11 +144,7 @@ impl State {
     }
 
     pub(super) fn join(mut a: Self, b: Self) -> Self {
-        a.deferred.pending = join_deferred(
-            (&a.deferred.pending, &a.held),
-            (&b.deferred.pending, &b.held),
-        );
-        a.deferred.released.extend(&b.deferred.released);
+        a.deferred = join_deferrals((a.deferred, &a.held), (&b.deferred, &b.held));
         a.handles = join_handles((&a.handles, &a.held), (&b.handles, &b.held));
         for (id, target) in b.held {
             a.held

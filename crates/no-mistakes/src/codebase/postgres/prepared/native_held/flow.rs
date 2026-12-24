@@ -5,8 +5,11 @@ use std::collections::BTreeSet;
 mod branch;
 mod calls;
 mod control;
+mod deferrals;
 mod exits;
+mod outcome;
 mod pool_target;
+mod raised;
 mod scoped;
 mod state;
 mod summary;
@@ -104,6 +107,8 @@ impl Engine for Direct<'_> {
                         if *scoped_to_block {
                             scoped_checkouts.push(id);
                         }
+                    } else {
+                        st.deferred.unsure.insert(id);
                     }
                 } else if st.handles.contains_key(pool) {
                     if let Some(name) = binding {
@@ -116,12 +121,15 @@ impl Engine for Direct<'_> {
                 binding,
                 pool,
                 scoped_to_block,
-            } => eval_create_closed(binding, pool, *scoped_to_block, st),
+            } => {
+                let id = eval_create_closed(binding, pool, st);
+                scoped_checkouts.extend(scoped_to_block.then_some(id));
+            }
             StmtIr::OpenClosed {
                 line,
                 callee,
                 handle,
-            } => eval_open_closed(lang, *line, callee, handle, st, sites, scoped_checkouts),
+            } => eval_open_closed(lang, *line, callee, handle, st, sites),
             StmtIr::PoolQuery { line, callee, pool } => {
                 eval_pool_query(lang, *line, callee, pool, st, sites);
             }

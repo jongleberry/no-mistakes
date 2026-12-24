@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::{Node, Parser};
 
 mod control;
+mod do_stmt;
 mod exprs;
 mod helpers;
 mod stmts;

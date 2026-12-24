@@ -97,3 +97,29 @@ func closesUnderConditionClean(pool: PostgresClient, keep: Bool) async throws {
     defer { if !keep { conn.close() } }
     try await conn.query("select 1")
 }
+
+func helperCleansUpClean(pool: PostgresClient) async throws {
+    defer { Courier.flush() }
+    let conn = try await pool.leaseConnection()
+    defer { cleanup(conn) }
+    try await conn.query("select 1")
+}
+
+func methodCleansUpClean(pool: PostgresClient, cleaner: Cleaner) async throws {
+    defer { Courier.flush() }
+    let conn = try await pool.leaseConnection()
+    defer { cleaner.release(connection: conn) }
+    try await conn.query("select 1")
+}
+
+func optionalLeaseClean(pool: PostgresClient) async throws {
+    defer { Courier.flush() }
+    guard let conn = try? await pool.leaseConnection() else { return }
+    defer { conn.close() }
+}
+
+func helperOutsideDefer(pool: PostgresClient) async throws {
+    let conn = try await pool.leaseConnection()
+    cleanup(conn)
+    try await Courier.send() // reported: external-call
+}

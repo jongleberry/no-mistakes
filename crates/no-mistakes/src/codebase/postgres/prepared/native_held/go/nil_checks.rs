@@ -1,14 +1,32 @@
 //! Go conditions that settle whether a connection was checked out.
+use super::super::model::StmtIr;
 use super::super::null_check::NullCheck;
-use super::paths::{ident_target, named_children, selector_call, selector_path};
-use super::types::is_acquire_method;
+use super::failed_checkouts::{checkout_failing_with, Failing};
+use super::paths::{named_children, selector_path};
 use super::GoCtx;
 use tree_sitter::Node;
 
-/// Recognizes `conn != nil` and `conn == nil`, and `err != nil` right after the checkout that
-/// sets `err`, which leaves the connection nil.
+/// Recognizes `conn != nil` and `conn == nil`, and `err != nil` while `err` still comes from the
+/// checkout, which leaves the connection nil.
 pub(super) fn null_check(node: Node<'_>, ctx: &GoCtx<'_>) -> Option<NullCheck> {
-    let condition = node.child_by_field_name("condition")?;
+    let (name, not_nil) = nil_comparison(node.child_by_field_name("condition")?, ctx)?;
+    Some(match checkout_failing_with(&name, node, ctx) {
+        Some(Failing {
+            conn,
+            certain: true,
+        }) => NullCheck {
+            name: conn,
+            true_when_set: !not_nil,
+        },
+        _ => NullCheck {
+            name,
+            true_when_set: not_nil,
+        },
+    })
+}
+
+/// Reads `name != nil` or `name == nil`.
+fn nil_comparison(condition: Node<'_>, ctx: &GoCtx<'_>) -> Option<(String, bool)> {
     let right = condition.child_by_field_name("right")?;
     let name = selector_path(condition.child_by_field_name("left")?, ctx)?;
     let not_nil = match ctx.text(condition.child_by_field_name("operator")?) {
@@ -16,35 +34,32 @@ pub(super) fn null_check(node: Node<'_>, ctx: &GoCtx<'_>) -> Option<NullCheck> {
         "==" => false,
         _ => return None,
     };
-    if right.kind() != "nil" {
-        return None;
-    }
-    Some(match checkout_failing_with(&name, node, ctx) {
-        Some(conn) => NullCheck {
-            name: conn,
-            true_when_set: !not_nil,
-        },
-        None => NullCheck {
-            name,
-            true_when_set: not_nil,
-        },
-    })
+    (right.kind() == "nil").then_some((name, not_nil))
 }
 
-/// The connection of the checkout just before `node`, or in its initializer, that sets `err`.
-fn checkout_failing_with(err: &str, node: Node<'_>, ctx: &GoCtx<'_>) -> Option<String> {
-    let assign = node.child_by_field_name("initializer").or_else(|| {
-        std::iter::successors(node.prev_named_sibling(), Node::prev_named_sibling)
-            .find(|sibling| sibling.kind() != "comment")
-    })?;
-    let [conn, error] = named_children(assign.child_by_field_name("left")?)[..] else {
-        return None;
+/// Marks an arm that a failed checkout may reach, where `null_check` cannot tell: another test of
+/// its error, such as `err != nil || conn == nil`, or an error that may come from elsewhere.
+pub(super) fn mark_failed_checkout(
+    condition: Option<Node<'_>>,
+    node: Node<'_>,
+    ctx: &GoCtx<'_>,
+    arm: &mut Vec<StmtIr>,
+) {
+    let Some(condition) = condition else {
+        return;
     };
-    let [call] = named_children(assign.child_by_field_name("right")?)[..] else {
-        return None;
-    };
-    let (_, method) = selector_call(call, ctx)?;
-    (is_acquire_method(&method) && ctx.text(error) == err)
-        .then(|| ident_target(conn, ctx))
-        .flatten()
+    let is_if = node.kind() == "if_statement";
+    let settles = is_if && nil_comparison(condition, ctx).is_some();
+    let mut stack = vec![condition];
+    while let Some(part) = stack.pop() {
+        if part.kind() == "identifier" {
+            let failing = checkout_failing_with(ctx.text(part), node, ctx);
+            if let Some(failing) = failing.filter(|f| !(f.certain && settles)) {
+                let handle = failing.conn;
+                arm.insert(0, StmtIr::MaybeAbsent { handle });
+                return;
+            }
+        }
+        stack.extend(named_children(part));
+    }
 }

@@ -2,7 +2,8 @@
 use super::super::model::CallIr;
 use super::calls::resolve_call_arg;
 use super::control::FlowState;
-use super::exits::{join_deferred, join_handles, Deferrals};
+use super::deferrals::{join_deferrals, Deferrals};
+use super::exits::join_handles;
 use super::state::{HandleTarget, HelperSummary, ParamKey};
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -94,11 +95,7 @@ impl SummaryState {
     }
 
     pub(super) fn join(mut a: Self, b: Self) -> Self {
-        a.deferred.pending = join_deferred(
-            (&a.deferred.pending, &a.held),
-            (&b.deferred.pending, &b.held),
-        );
-        a.deferred.released.extend(&b.deferred.released);
+        a.deferred = join_deferrals((a.deferred, &a.held), (&b.deferred, &b.held));
         a.handles = join_handles((&a.handles, &a.held), (&b.handles, &b.held));
         for (id, c) in b.held {
             a.held

@@ -1,77 +1,9 @@
 //! Scope exits: bodies deferred to the end of a scope and the states that reach it.
 use super::super::model::StmtIr;
 use super::control::{eval_block, finish_scope, Engine, FlowState};
+use super::deferrals::Deferred;
 use super::state::HandleTarget;
-use std::collections::{BTreeMap, BTreeSet};
-use std::rc::Rc;
-
-/// A body that runs when its scope exits.
-#[derive(Clone)]
-pub(super) struct Deferred {
-    body: Rc<[StmtIr]>,
-    /// The checkouts it can end when only some paths registered it. `None` means every path did.
-    ends: Option<BTreeSet<usize>>,
-}
-
-impl Deferred {
-    pub(super) fn new(body: &Rc<[StmtIr]>) -> Self {
-        Self {
-            body: Rc::clone(body),
-            ends: None,
-        }
-    }
-
-    fn can_end(&self, id: usize) -> bool {
-        self.ends.as_ref().is_none_or(|ids| ids.contains(&id))
-    }
-}
-
-/// The deferred bodies of the current scope.
-#[derive(Clone, Default)]
-pub(super) struct Deferrals {
-    pub(super) pending: Vec<Deferred>,
-    /// Whether one of them is running. There an undeclared name is no evidence of a pool.
-    pub(super) running: bool,
-    /// Names that the return leaving the scope leaves nil, such as Go's `err`.
-    pub(super) returns_nil: BTreeSet<String>,
-    /// The checkouts that a deferred body released on some path.
-    pub(super) released: BTreeSet<usize>,
-}
-
-/// The deferred bodies and held checkouts of one path into a join.
-pub(super) type Path<'a, H> = (&'a [Deferred], &'a BTreeMap<usize, H>);
-
-/// Keeps a body that only one path registered, limited to the checkouts it ends on every path
-/// that holds them.
-pub(super) fn join_deferred<H>(a: Path<'_, H>, b: Path<'_, H>) -> Vec<Deferred> {
-    let shared =
-        a.0.iter()
-            .zip(b.0)
-            .take_while(|(x, y)| Rc::ptr_eq(&x.body, &y.body))
-            .count();
-    let pairs = a.0[..shared].iter().zip(&b.0[..shared]);
-    let both = pairs.map(|(x, y)| (Some(x), Some(y)));
-    let only_a = a.0[shared..].iter().map(|x| (Some(x), None));
-    let only_b = b.0[shared..].iter().map(|y| (None, Some(y)));
-    both.chain(only_a)
-        .chain(only_b)
-        .filter_map(|(x, y)| {
-            let body = Rc::clone(&x.or(y)?.body);
-            let ends_on = |entry: Option<&Deferred>, held: &BTreeMap<usize, H>, id: usize| {
-                !held.contains_key(&id) || entry.is_some_and(|e| e.can_end(id))
-            };
-            let on_every_path = [x, y]
-                .iter()
-                .all(|entry| entry.is_some_and(|e| e.ends.is_none()));
-            let ids = a.1.keys().chain(b.1.keys()).copied();
-            let ends = (!on_every_path).then(|| {
-                ids.filter(|&id| ends_on(x, a.1, id) && ends_on(y, b.1, id))
-                    .collect()
-            });
-            Some(Deferred { body, ends })
-        })
-        .collect()
-}
+use std::collections::BTreeMap;
 
 type Handles<'a, H> = (&'a BTreeMap<String, HandleTarget>, &'a BTreeMap<usize, H>);
 
@@ -101,26 +33,42 @@ pub(super) fn join_handles<H>(
         .collect()
 }
 
-/// Evaluates a release in a deferred body, and notes the checkouts that it ends.
-pub(super) fn note_release<S: FlowState, T>(st: &mut S, step: impl FnOnce(&mut S) -> T) -> T {
-    let before: Vec<_> = st.held_mut().keys().copied().collect();
-    let out = step(st);
-    for id in before {
-        if !st.held_mut().contains_key(&id) {
-            st.deferred_mut().released.insert(id);
+/// Notes the checkouts that a statement may release. A call that receives a connection may release
+/// it. Only the deferred bodies that follow depend on that: a direct call after it is reported.
+pub(super) fn note_release<S: FlowState>(st: &mut S, stmt: &StmtIr) {
+    match stmt {
+        StmtIr::Release { handle, .. } if st.deferred_mut().running => {
+            let ids = targets(st, handle);
+            st.deferred_mut().released.extend(ids);
         }
+        StmtIr::Call(call) => {
+            for name in call.passed_names() {
+                let ids = targets(st, name);
+                st.deferred_mut().unsure.extend(ids);
+            }
+        }
+        _ => {}
     }
-    out
 }
 
-/// Runs the pending bodies of the current scope, last registered first. A release that depends on
-/// a condition is taken to run before the bodies that follow, but not before the code after the
-/// scope.
+/// The checkouts that `handle` can stand for.
+pub(super) fn targets<S: FlowState>(st: &mut S, handle: &str) -> Vec<usize> {
+    match st.handles_mut().get(handle).copied() {
+        Some(HandleTarget::Exact(id)) => vec![id],
+        Some(HandleTarget::Ambiguous) => st.held_mut().keys().copied().collect(),
+        None => Vec::new(),
+    }
+}
+
+/// Runs the pending bodies of the current scope, last registered first. A checkout that may have
+/// failed, or that a body may have released, counts as ended for the bodies that follow, but not
+/// for the code after the scope.
 pub(super) fn run_deferred<E: Engine>(engine: &mut E, st: &mut E::S) {
     let outer = std::mem::replace(&mut st.deferred_mut().running, true);
     let pending = std::mem::take(&mut st.deferred_mut().pending);
     let nil = std::mem::take(&mut st.deferred_mut().returns_nil);
     let mut undecided = BTreeMap::new();
+    set_aside(st, &mut undecided);
     for entry in pending.into_iter().rev() {
         st.deferred_mut().returns_nil.clone_from(&nil);
         if matches!(entry.body[..], [StmtIr::Release { .. }]) {
@@ -135,15 +83,21 @@ pub(super) fn run_deferred<E: Engine>(engine: &mut E, st: &mut E::S) {
             }
         }
         if !outer {
-            for id in std::mem::take(&mut st.deferred_mut().released) {
-                let held = entry.can_end(id).then(|| st.held_mut().remove(&id));
-                undecided.extend(held.flatten().map(|checkout| (id, checkout)));
-            }
+            let mut ids = std::mem::take(&mut st.deferred_mut().released);
+            ids.retain(|&id| entry.can_end(id));
+            st.deferred_mut().unsure.extend(ids);
         }
+        set_aside(st, &mut undecided);
     }
     st.held_mut().append(&mut undecided);
     st.deferred_mut().returns_nil.clear();
     st.deferred_mut().running = outer;
+}
+
+fn set_aside<S: FlowState>(st: &mut S, undecided: &mut BTreeMap<usize, S::Checkout>) {
+    for id in st.deferred_mut().unsure.clone() {
+        undecided.extend(st.held_mut().remove(&id).map(|checkout| (id, checkout)));
+    }
 }
 
 /// Ends the checkouts scoped to a block, then its deferred bodies when it is a `defer` scope.

@@ -1,10 +1,12 @@
 //! C# statement lowering for held-client analysis.
+use super::super::effect::note_effect;
 use super::super::model::StmtIr;
 use super::super::null_check::push_branch;
-use super::super::try_body::lower_try_body;
-use super::control::{extract_do, extract_lock, extract_switch, extract_try};
+use super::control::{extract_do, extract_lock, extract_switch};
+use super::effects::stmt_effect;
 use super::exprs::extract_expr;
 use super::helpers::extract_var_decl;
+use super::try_stmt::extract_try;
 use super::types::null_check;
 use super::using_stmt::{extract_fallback_stmt, extract_using};
 use super::{find_child, CsCtx};
@@ -17,31 +19,6 @@ pub(super) fn extract_block(block: Node<'_>, ctx: &mut CsCtx<'_>) -> Vec<StmtIr>
         extract_stmt(child, ctx, &mut out);
     }
     out
-}
-
-/// Lowers the body of a `try` statement, and whether an error can leave the state from its end.
-pub(super) fn extract_try_body(node: Node<'_>, ctx: &mut CsCtx<'_>) -> (Vec<StmtIr>, bool) {
-    let Some(block) = node.child_by_field_name("body") else {
-        return (Vec::new(), true);
-    };
-    let mut cur = block.walk();
-    lower_try_body(
-        block.named_children(&mut cur),
-        cannot_throw,
-        |stmt, body| {
-            extract_stmt(stmt, ctx, body);
-        },
-    )
-}
-
-fn cannot_throw(stmt: &Node<'_>) -> bool {
-    match stmt.kind() {
-        "comment" => true,
-        "return_statement" => stmt
-            .named_child(0)
-            .is_none_or(|value| value.kind() == "identifier"),
-        _ => false,
-    }
 }
 
 pub(super) fn extract_stmt(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {
@@ -62,9 +39,11 @@ pub(super) fn extract_stmt(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<St
         "if_statement" => extract_if(node, ctx, out),
         "for_statement" => extract_for(node, ctx, out),
         "foreach_statement" => {
+            let start = out.len();
             if let Some(right) = node.child_by_field_name("right") {
                 extract_expr(right, None, false, None, ctx, out);
             }
+            note_effect(stmt_effect(node), start, out);
             if let Some(body) = node.child_by_field_name("body") {
                 out.push(StmtIr::Loop {
                     body: extract_stmt_or_block(body, ctx),
@@ -74,7 +53,10 @@ pub(super) fn extract_stmt(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<St
         "while_statement" => extract_while(node, ctx, out),
         "switch_statement" => extract_switch(node, ctx, out),
         "do_statement" => extract_do(node, ctx, out),
-        "lock_statement" => extract_lock(node, ctx, out),
+        "lock_statement" => {
+            out.push(StmtIr::Undecided);
+            extract_lock(node, ctx, out);
+        }
         "try_statement" => extract_try(node, ctx, out),
         "block" => out.push(StmtIr::Block {
             body: extract_block(node, ctx),
@@ -90,7 +72,11 @@ pub(super) fn extract_stmt(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<St
                 _ => StmtIr::Return,
             });
         }
-        _ => extract_fallback_stmt(node, ctx, out),
+        _ => {
+            let start = out.len();
+            extract_fallback_stmt(node, ctx, out);
+            note_effect(stmt_effect(node), start, out);
+        }
     }
 }
 

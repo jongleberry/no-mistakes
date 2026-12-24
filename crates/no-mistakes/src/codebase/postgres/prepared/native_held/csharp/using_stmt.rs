@@ -1,9 +1,10 @@
 //! C# `using` statement and fallback statement lowering.
 use super::super::model::{BindingKind, StmtIr};
-use super::exprs::{extract_expr, lower_arg_effects};
+use super::exprs::extract_expr;
 use super::helpers::{
     extract_acquire_decl, extract_var_decl, member_call, member_path, unwrap_await,
 };
+use super::invocations::lower_arg_effects;
 use super::stmts::{extract_block, extract_stmt, extract_stmt_or_block};
 use super::{find_child, CsCtx};
 use tree_sitter::Node;
@@ -143,8 +144,6 @@ fn extract_using_expr(
         out.push(StmtIr::Try {
             body: body_stmts,
             handlers: Vec::new(),
-            catches_all: false,
-            cancel_handlers: Vec::new(),
             end_can_throw: true,
             else_body: Vec::new(),
             finally_body: vec![StmtIr::Release {

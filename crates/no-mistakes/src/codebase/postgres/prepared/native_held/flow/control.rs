@@ -1,9 +1,11 @@
 //! Control-flow evaluation shared by direct and helper-summary flow.
 use super::super::model::{NativeLang, StmtIr};
 use super::branch::eval_branch;
-use super::exits::{leave_scope, merge_opt_state, note_release, run_deferred, Deferrals, Deferred};
+use super::deferrals::{Deferrals, Deferred};
+use super::exits::{leave_scope, merge_opt_state, note_release, run_deferred, targets};
+pub(super) use super::outcome::{fall_through, finish_scope, FlowOut};
+use super::raised::raised_before;
 use super::state::HandleTarget;
-use super::try_stmt::raised_before;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) trait FlowState: Clone {
@@ -22,6 +24,10 @@ pub(super) struct Mode {
     /// The checkouts held when the running handlers and `finally` bodies began. A call there is
     /// taken to succeed until it has released them.
     pub(super) settled: BTreeSet<usize>,
+    /// The settled checkouts that were still held at such a call.
+    pub(super) assumed: BTreeSet<usize>,
+    /// The checkouts held at a point where nothing shows whether an error can leave.
+    pub(super) undecided: BTreeSet<usize>,
     /// Whether the error being followed is one that Python's `except Exception` does not take.
     pub(super) cancelled: bool,
 }
@@ -31,6 +37,8 @@ impl Mode {
         Self {
             lang,
             settled: BTreeSet::new(),
+            assumed: BTreeSet::new(),
+            undecided: BTreeSet::new(),
             cancelled: false,
         }
     }
@@ -49,38 +57,6 @@ pub(super) trait Engine {
     ) -> FlowOut<Self::S>;
 }
 
-pub(super) struct FlowOut<S> {
-    pub(super) fell_through: bool,
-    pub(super) returns: Option<S>,
-}
-
-impl<S: FlowState> FlowOut<S> {
-    pub(super) fn normal() -> Self {
-        Self {
-            fell_through: true,
-            returns: None,
-        }
-    }
-}
-
-pub(super) fn finish_scope<S: FlowState>(
-    out: FlowOut<S>,
-    propagates_return: bool,
-    st: &mut S,
-) -> FlowOut<S> {
-    if propagates_return || (!out.fell_through && out.returns.is_none()) {
-        return out;
-    }
-    if let Some(ret) = out.returns {
-        *st = if out.fell_through {
-            S::join_states(st.clone(), ret)
-        } else {
-            ret
-        };
-    }
-    FlowOut::normal()
-}
-
 pub(super) fn eval_block<E: Engine>(
     engine: &mut E,
     stmts: &[StmtIr],
@@ -96,16 +72,25 @@ pub(super) fn eval_block<E: Engine>(
         let mut raised = track
             .then(|| raised_before(engine.mode(), stmt, st))
             .flatten();
-        let step = eval_stmt(engine, stmt, st, &mut scoped, track.then_some(&mut raised));
+        let mut step = eval_stmt(engine, stmt, st, &mut scoped, track.then_some(&mut raised));
         if let (Some(acc), Some(mut state)) = (throws.as_deref_mut(), raised) {
             leave_scope(engine, &mut state, &scoped, outer_deferred.as_ref());
             merge_opt_state(acc, Some(state));
+        }
+        if track {
+            for state in std::iter::once(&mut *st).chain(&mut step.returns) {
+                out.see(engine.mode(), state);
+            }
         }
         merge_opt_state(&mut out.returns, step.returns);
         if !step.fell_through {
             out.fell_through = false;
             break;
         }
+    }
+    out.seen.retain(|id| !scoped.contains(id));
+    if let Some(state) = &mut out.undecided {
+        state.held_mut().retain(|id, _| !scoped.contains(id));
     }
     if out.fell_through {
         leave_scope(engine, st, &scoped, outer_deferred.as_ref());
@@ -124,7 +109,12 @@ fn eval_stmt<E: Engine>(
     throws: Throws<'_, E::S>,
 ) -> FlowOut<E::S> {
     match stmt {
-        StmtIr::MayThrow => FlowOut::normal(),
+        StmtIr::MayThrow | StmtIr::Undecided => FlowOut::normal(),
+        StmtIr::MaybeAbsent { handle } => {
+            let ids = targets(st, handle);
+            st.deferred_mut().unsure.extend(ids);
+            FlowOut::normal()
+        }
         StmtIr::Absent { handle } => {
             if let Some(HandleTarget::Exact(id)) = st.handles_mut().get(handle).copied() {
                 st.held_mut().remove(&id);
@@ -140,17 +130,11 @@ fn eval_stmt<E: Engine>(
             FlowOut::normal()
         }
         // The enclosing `try` already has the state that the error carries.
-        StmtIr::Throw if throws.is_some() => FlowOut {
-            fell_through: false,
-            returns: None,
-        },
+        StmtIr::Throw if throws.is_some() => fall_through(None, None, st),
         StmtIr::Throw | StmtIr::Return => {
             let mut returned = st.clone();
             run_deferred(engine, &mut returned);
-            FlowOut {
-                fell_through: false,
-                returns: Some(returned),
-            }
+            fall_through(None, Some(returned), st)
         }
         StmtIr::Block {
             body,
@@ -170,24 +154,9 @@ fn eval_stmt<E: Engine>(
         }
         StmtIr::Branch { arms, exhaustive } => eval_branch(engine, arms, *exhaustive, st, throws),
         StmtIr::Try { .. } => super::try_stmt::eval_try(engine, stmt, st, throws),
-        StmtIr::Release { .. } if st.deferred_mut().running => {
-            note_release(st, |st| engine.step(stmt, st, scoped_checkouts, throws))
+        _ => {
+            note_release(st, stmt);
+            engine.step(stmt, st, scoped_checkouts, throws)
         }
-        _ => engine.step(stmt, st, scoped_checkouts, throws),
-    }
-}
-
-pub(super) fn fall_through<S: FlowState>(
-    next: Option<S>,
-    returns: Option<S>,
-    st: &mut S,
-) -> FlowOut<S> {
-    let fell_through = next.is_some();
-    if let Some(next) = next {
-        *st = next;
-    }
-    FlowOut {
-        fell_through,
-        returns,
     }
 }

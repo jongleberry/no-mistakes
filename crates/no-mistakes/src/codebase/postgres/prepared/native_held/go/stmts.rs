@@ -4,7 +4,7 @@ use super::super::null_check::push_branch;
 use super::decls::extract_var_decl;
 use super::defers::extract_defer_stmt;
 use super::exprs::extract_expr_effects;
-use super::nil_checks::null_check;
+use super::nil_checks::{mark_failed_checkout, null_check};
 use super::paths::extract_assign_stmt;
 use super::returns::nil_on_return;
 use super::switches::{extract_select, extract_switch};
@@ -117,6 +117,10 @@ fn extract_if(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
             extract_stmt(alt, ctx, &mut arm);
             arms.push(arm);
         }
+    }
+    let condition = node.child_by_field_name("condition");
+    for arm in &mut arms {
+        mark_failed_checkout(condition, node, ctx, arm);
     }
     push_branch(null_check(node, ctx), arms, exhaustive, dest);
     if has_init {

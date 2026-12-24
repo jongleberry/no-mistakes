@@ -1,8 +1,7 @@
 //! C# control-statement and type-field helpers for held-client analysis.
 use super::super::model::{BindingKind, StmtIr};
 use super::exprs::extract_expr;
-use super::stmts::{extract_block, extract_stmt, extract_stmt_or_block, extract_try_body};
-use super::types::catches_everything;
+use super::stmts::{extract_stmt, extract_stmt_or_block};
 use super::{find_child, CsCtx};
 use tree_sitter::Node;
 
@@ -159,42 +158,6 @@ pub(super) fn extract_lock(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<St
             body: extract_stmt_or_block(body, ctx),
             runs_defers: false,
             propagates_return: true,
-        });
-    }
-}
-
-pub(super) fn extract_try(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {
-    let (body, end_can_throw) = extract_try_body(node, ctx);
-    let mut handlers = Vec::new();
-    let mut catches_all = false;
-    let mut cur = node.walk();
-    for child in node.named_children(&mut cur) {
-        if child.kind() == "catch_clause" {
-            catches_all |= catches_everything(child, ctx);
-            if let Some(block) = child.child_by_field_name("body") {
-                handlers.push(extract_block(block, ctx));
-            }
-        }
-    }
-    let finally_body = find_child(node, "finally_clause")
-        .and_then(|f| find_child(f, "block"))
-        .map(|b| extract_block(b, ctx))
-        .unwrap_or_default();
-    if handlers.is_empty() && finally_body.is_empty() {
-        out.push(StmtIr::Block {
-            body,
-            runs_defers: false,
-            propagates_return: true,
-        });
-    } else {
-        out.push(StmtIr::Try {
-            body,
-            handlers,
-            catches_all,
-            cancel_handlers: Vec::new(),
-            end_can_throw,
-            else_body: Vec::new(),
-            finally_body,
         });
     }
 }

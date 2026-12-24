@@ -5,10 +5,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod class_attrs;
 mod conditional;
+mod effects;
 mod exprs;
+mod method_calls;
 mod module_pools;
 mod nested;
 mod stmts;
+mod try_stmt;
 mod types;
 mod with_stmt;
 

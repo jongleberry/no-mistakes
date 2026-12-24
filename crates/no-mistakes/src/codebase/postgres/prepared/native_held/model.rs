@@ -3,7 +3,9 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 
 mod binding;
+mod handler;
 pub(super) use binding::{push_binding_fallback, BindingKind};
+pub(crate) use handler::Handler;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum NativeLang {
@@ -136,6 +138,10 @@ pub(crate) enum StmtIr {
     Absent {
         handle: String,
     },
+    /// The path may be one where the checkout of `handle` failed.
+    MaybeAbsent {
+        handle: String,
+    },
     /// The return that follows leaves these names nil, which the deferred bodies can see.
     ReturnsNil {
         names: BTreeSet<String>,
@@ -167,11 +173,7 @@ pub(crate) enum StmtIr {
     },
     Try {
         body: Vec<StmtIr>,
-        handlers: Vec<Vec<StmtIr>>,
-        /// Whether some handler accepts every error, so none leaves the statement uncaught.
-        catches_all: bool,
-        /// The handlers that a Python cancellation, interrupt or exit reaches.
-        cancel_handlers: Vec<usize>,
+        handlers: Vec<Handler>,
         /// Whether an error can leave the state from the end of `body`.
         end_can_throw: bool,
         else_body: Vec<StmtIr>,
@@ -183,6 +185,8 @@ pub(crate) enum StmtIr {
     },
     /// An error can leave the state from before this point.
     MayThrow,
+    /// Nothing shows whether an error can leave here, such as a property read.
+    Undecided,
     /// A `raise` or `throw`: an error always leaves here.
     Throw,
     Return,

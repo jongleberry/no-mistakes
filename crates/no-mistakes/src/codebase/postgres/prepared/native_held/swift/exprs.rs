@@ -112,6 +112,9 @@ fn extract_unwrapped(
                 return;
             }
             if releases {
+                // `cleaner.release(conn)` may release its argument.
+                let args = arg_names.into_iter().flatten();
+                out.extend(args.map(|handle| StmtIr::MaybeAbsent { handle }));
                 out.push(StmtIr::Release {
                     handle: recv,
                     pool: None,

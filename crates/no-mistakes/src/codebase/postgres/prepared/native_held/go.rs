@@ -6,6 +6,7 @@ use tree_sitter::{Node, Parser};
 mod decls;
 mod defers;
 mod exprs;
+mod failed_checkouts;
 mod nil_checks;
 mod paths;
 mod receivers;
@@ -22,6 +23,8 @@ pub(super) struct GoCtx<'a> {
     pub(super) structs: BTreeMap<String, Vec<(String, String)>>,
     pub(super) concrete_structs: BTreeSet<String>,
     pub(super) results: BTreeMap<String, Vec<BindingKind>>,
+    /// The names that some checkout in the file sets to its error.
+    pub(super) checkout_errors: BTreeSet<String>,
 }
 
 impl<'a> GoCtx<'a> {
@@ -85,10 +88,12 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
         structs: BTreeMap::new(),
         concrete_structs: BTreeSet::new(),
         results: BTreeMap::new(),
+        checkout_errors: BTreeSet::new(),
     };
     types::collect_imports(tree.root_node(), &mut ctx);
     decls::collect_structs(tree.root_node(), &mut ctx);
     receivers::collect_results(tree.root_node(), &mut ctx);
+    ctx.checkout_errors = failed_checkouts::collect_errors(tree.root_node(), &ctx);
     let init = decls::collect_package_vars(tree.root_node(), &ctx);
     let mut funcs = Vec::new();
     let mut cursor = tree.root_node().walk();

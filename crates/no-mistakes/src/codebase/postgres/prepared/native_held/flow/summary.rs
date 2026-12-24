@@ -125,8 +125,8 @@ impl Engine for Summary<'_> {
                     *st = SummaryState::join(st.clone(), iteration);
                 }
                 return FlowOut {
-                    fell_through: true,
                     returns: out.returns,
+                    ..FlowOut::normal()
                 };
             }
             StmtIr::Call(call) => summarize_call(call, st, self.known, self.out),

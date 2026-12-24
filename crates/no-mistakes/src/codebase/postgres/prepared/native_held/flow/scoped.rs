@@ -4,7 +4,7 @@ use super::calls::record_pool_conflict;
 use super::control::{eval_block, finish_scope, FlowOut, Throws};
 use super::exits::{merge_opt_state, release_scoped};
 use super::pool_target::PoolTarget;
-use super::state::{HandleTarget, State};
+use super::state::{HandleTarget, HeldCheckout, State};
 use super::Direct;
 
 pub(super) fn eval_copy(binding: &str, source: &str, st: &mut State) {
@@ -69,11 +69,15 @@ pub(super) fn unproven_acquisition(
     }
 }
 
-pub(super) fn eval_create_closed(binding: &str, pool: &str, scoped_to_block: bool, st: &mut State) {
+/// Reserves the checkout that opening the connection makes, and returns it: `using` ends it with
+/// the block that declares the connection, wherever that block opens it.
+pub(super) fn eval_create_closed(binding: &str, pool: &str, st: &mut State) -> usize {
     st.clear_binding(binding);
+    let id = st.reserve_checkout();
     st.closed_conns
-        .insert(binding.to_owned(), (pool.to_owned(), scoped_to_block));
+        .insert(binding.to_owned(), (pool.to_owned(), id));
     st.non_pools.insert(binding.to_owned());
+    id
 }
 
 pub(super) fn eval_open_closed(
@@ -83,20 +87,21 @@ pub(super) fn eval_open_closed(
     handle: &str,
     st: &mut State,
     sites: &mut Vec<Site>,
-    scoped_checkouts: &mut Vec<usize>,
 ) {
-    let Some((pool, scoped_to_block)) = st.closed_conns.remove(handle) else {
+    let Some((pool, id)) = st.closed_conns.remove(handle) else {
         return;
     };
     if let Some(target) = resolve_acquire_pool(lang, line, callee, &pool, st, sites) {
         record_pool_conflict(lang, line, callee, &target, st, sites);
-        let id = st.alloc_checkout(target, false, false);
+        let checkout = HeldCheckout {
+            pool: target,
+            requires_pool_release: false,
+            requires_await_release: false,
+        };
+        st.held.insert(id, checkout);
         st.non_pools.remove(handle);
         st.handles
             .insert(handle.to_owned(), HandleTarget::Exact(id));
-        if scoped_to_block {
-            scoped_checkouts.push(id);
-        }
     }
 }
 

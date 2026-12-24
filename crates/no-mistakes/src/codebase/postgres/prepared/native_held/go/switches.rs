@@ -1,6 +1,7 @@
 //! Go `switch` and `select` lowering.
 use super::super::model::StmtIr;
 use super::exprs::extract_expr_effects;
+use super::nil_checks::mark_failed_checkout;
 use super::stmts::{extract_block, extract_stmt};
 use super::GoCtx;
 use tree_sitter::Node;
@@ -12,7 +13,8 @@ pub(super) fn extract_switch(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<Stmt
     if let Some(init) = node.child_by_field_name("initializer") {
         extract_stmt(init, ctx, dest);
     }
-    if let Some(val) = node.child_by_field_name("value") {
+    let switched = node.child_by_field_name("value");
+    if let Some(val) = switched {
         extract_expr_effects(val, ctx, dest);
     }
     let mut cur = node.walk();
@@ -46,6 +48,7 @@ pub(super) fn extract_switch(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<Stmt
         }
         arm.extend(body.iter().cloned());
         next_body = body;
+        mark_failed_checkout(value.or(switched), node, ctx, &mut arm);
         arms.push(arm);
     }
     arms.reverse();

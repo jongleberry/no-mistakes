@@ -1,12 +1,14 @@
 //! Python statement lowering for held-client analysis.
+use super::super::effect::note_effect;
 use super::super::model::{push_binding_fallback, BindingKind, StmtIr};
 use super::super::null_check::push_branch;
-use super::super::try_body::lower_try_body;
-use super::conditional::{catches_everything, null_check, takes_cancellation};
+use super::conditional::null_check;
+use super::effects::{stmt_is_undecided, target_effect};
 use super::exprs::{extract_expr, recv_name};
+use super::try_stmt::extract_try;
 use super::with_stmt::extract_with;
 use super::PyCtx;
-use ruff_python_ast::{ExceptHandler, Expr, Pattern, Stmt};
+use ruff_python_ast::{Expr, Pattern, Stmt};
 
 pub(super) fn extract_stmts(stmts: &[Stmt], ctx: &PyCtx, out: &mut Vec<StmtIr>) {
     for stmt in stmts {
@@ -14,10 +16,14 @@ pub(super) fn extract_stmts(stmts: &[Stmt], ctx: &PyCtx, out: &mut Vec<StmtIr>) 
     }
 }
 
-fn extract_stmt(stmt: &Stmt, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
+pub(super) fn extract_stmt(stmt: &Stmt, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
     let u = BindingKind::Unknown;
+    if stmt_is_undecided(stmt) {
+        out.push(StmtIr::Undecided);
+    }
     match stmt {
         Stmt::Assign(a) => {
+            let start = out.len();
             let mut targets = a.targets.iter().filter_map(|t| recv_name(t, ctx));
             let first = targets.next();
             extract_expr(&a.value, first.clone(), u, ctx, out);
@@ -29,6 +35,8 @@ fn extract_stmt(stmt: &Stmt, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
                         source: source.clone(),
                     }),
             );
+            let effect = target_effect(&a.targets, &out[start..], ctx);
+            note_effect(effect, start, out);
         }
         Stmt::AnnAssign(a) => extract_ann_assign(a, ctx, out),
         Stmt::AugAssign(a) => {
@@ -73,16 +81,15 @@ fn extract_ann_assign(a: &ruff_python_ast::StmtAnnAssign, ctx: &PyCtx, out: &mut
     }
 }
 
+/// The error of `assert conn is not None` leaves where nothing was checked out.
 fn extract_assert(a: &ruff_python_ast::StmtAssert, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
     extract_expr(&a.test, None, BindingKind::Unknown, ctx, out);
+    let mut fails = Vec::new();
     if let Some(msg) = &a.msg {
-        let mut arm = Vec::new();
-        extract_expr(msg, None, BindingKind::Unknown, ctx, &mut arm);
-        out.push(StmtIr::Branch {
-            arms: vec![arm],
-            exhaustive: false,
-        });
+        extract_expr(msg, None, BindingKind::Unknown, ctx, &mut fails);
     }
+    fails.push(StmtIr::MayThrow);
+    push_branch(null_check(&a.test, ctx), vec![Vec::new(), fails], true, out);
 }
 
 fn extract_exit(expr: Option<&Expr>, exit: StmtIr, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
@@ -158,41 +165,5 @@ fn extract_loop_else(orelse: &[Stmt], ctx: &PyCtx, out: &mut Vec<StmtIr>) {
     out.push(StmtIr::Branch {
         arms: vec![arm],
         exhaustive: false,
-    });
-}
-
-fn cannot_throw(stmt: &&Stmt) -> bool {
-    matches!(stmt, Stmt::Return(r) if r.value.as_deref().is_none_or(Expr::is_name_expr))
-}
-
-fn extract_try(t: &ruff_python_ast::StmtTry, ctx: &PyCtx, out: &mut Vec<StmtIr>) {
-    let (body, end_can_throw) = lower_try_body(&t.body, cannot_throw, |stmt, body| {
-        extract_stmt(stmt, ctx, body);
-    });
-    let mut handlers = Vec::new();
-    let mut catches_all = false;
-    let mut cancel_handlers = Vec::new();
-    for handler in &t.handlers {
-        let ExceptHandler::ExceptHandler(h) = handler;
-        let mut hbody = Vec::new();
-        extract_stmts(&h.body, ctx, &mut hbody);
-        if takes_cancellation(h.type_.as_deref()) {
-            cancel_handlers.push(handlers.len());
-        }
-        handlers.push(hbody);
-        catches_all |= catches_everything(h.type_.as_deref());
-    }
-    let mut else_body = Vec::new();
-    extract_stmts(&t.orelse, ctx, &mut else_body);
-    let mut finally_body = Vec::new();
-    extract_stmts(&t.finalbody, ctx, &mut finally_body);
-    out.push(StmtIr::Try {
-        body,
-        handlers,
-        catches_all,
-        cancel_handlers,
-        end_can_throw,
-        else_body,
-        finally_body,
     });
 }

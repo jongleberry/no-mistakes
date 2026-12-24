@@ -28,7 +28,7 @@ pub(super) fn nil_on_return(node: Node<'_>, ctx: &GoCtx<'_>) -> BTreeSet<String>
     nil
 }
 
-fn is_func(node: Node<'_>) -> bool {
+pub(super) fn is_func(node: Node<'_>) -> bool {
     matches!(
         node.kind(),
         "function_declaration" | "method_declaration" | "func_literal"

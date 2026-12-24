@@ -97,7 +97,7 @@ may name the queried file sets `partial: true` with the reason `computed-import`
 a template that starts with `./` or `../` may name files under that fixed start,
 and any other computed path may name any file. An `import.meta.glob` call that cannot be read
 (a non-literal argument or option, an extglob group, or a pattern that starts with `**`) does the
-same, with its own message. A literal pattern that ends in another extension, such as `**/*.md`
+same, with its own message. A literal pattern that ends in another extension, such as a `**` pattern over Markdown files
 for a `.ts` file, leaves the report certain. `importActual` and `requireActual` calls
 are not counted either; outside a factory, a `typeof import("./x")` type argument
 on one counts for every export.

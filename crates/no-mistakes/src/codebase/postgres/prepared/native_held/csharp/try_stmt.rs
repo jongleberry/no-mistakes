@@ -15,6 +15,7 @@ pub(super) fn extract_try(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<Stm
                 handlers.push(Handler {
                     body: extract_block(block, ctx),
                     types: caught_types(child, ctx),
+                    wider: Vec::new(),
                     filtered: find_child(child, "catch_filter_clause").is_some(),
                     takes_cancellation: false,
                 });

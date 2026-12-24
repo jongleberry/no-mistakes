@@ -286,3 +286,123 @@ func otherTypeInLoopClean(pool: PostgresClient, ids: [Int]) async throws {
         try await Courier.send()
     }
 }
+
+func caseOfTakenTypeClean(pool: PostgresClient) async throws {
+    do {
+        let conn = try await pool.leaseConnection()
+        do {
+            try await conn.query("select 1")
+        } catch let error as OrderError {
+            conn.close()
+            throw error
+        }
+        conn.close()
+    } catch OrderError.failed {
+        try await Courier.send()
+    }
+}
+
+func sameCaseOtherPayloadNameClean(pool: PostgresClient) async throws {
+    do {
+        let conn = try await pool.leaseConnection()
+        do {
+            try await conn.query("select 1")
+        } catch OrderError.failed(let reason) {
+            conn.close()
+            throw OrderError.failed(reason)
+        }
+        conn.close()
+    } catch OrderError.failed(let message) {
+        try await Courier.send()
+    }
+}
+
+func sameCaseLeadingLetClean(pool: PostgresClient) async throws {
+    do {
+        let conn = try await pool.leaseConnection()
+        do {
+            try await conn.query("select 1")
+        } catch let OrderError.failed(reason) {
+            conn.close()
+            throw OrderError.failed(reason)
+        }
+        conn.close()
+    } catch OrderError.failed(404) {
+        try await Courier.send()
+    }
+}
+
+func everyErrorAsNSErrorClean(pool: PostgresClient) async throws {
+    do {
+        let conn = try await pool.leaseConnection()
+        do {
+            try await conn.query("select 1")
+        } catch let error as NSError {
+            conn.close()
+            throw error
+        }
+        conn.close()
+    } catch is ValidationError {
+        try await Courier.send()
+    }
+}
+
+func typeOfTakenCase(pool: PostgresClient) async throws {
+    do {
+        let conn = try await pool.leaseConnection()
+        do {
+            try await conn.query("select 1")
+        } catch OrderError.failed {
+            conn.close()
+            throw OrderError.failed
+        }
+        conn.close()
+    } catch is OrderError {
+        try await Courier.send() // reported: external-call
+    }
+}
+
+func caseWithTestedPayload(pool: PostgresClient) async throws {
+    do {
+        let conn = try await pool.leaseConnection()
+        do {
+            try await conn.query("select 1")
+        } catch OrderError.failed(404) {
+            conn.close()
+            throw OrderError.failed(404)
+        }
+        conn.close()
+    } catch OrderError.failed(let code) {
+        try await Courier.send() // reported: external-call
+    }
+}
+
+func typeNestedInTakenType(pool: PostgresClient) async throws {
+    do {
+        let conn = try await pool.leaseConnection()
+        do {
+            try await conn.query("select 1")
+        } catch let error as Shop {
+            conn.close()
+            throw error
+        }
+        conn.close()
+    } catch is Shop.OrderError {
+        try await Courier.send() // reported: external-call
+    }
+}
+
+func wrappedError(pool: PostgresClient) async throws {
+    do {
+        let conn = try await pool.leaseConnection()
+        do {
+            try await conn.query("select 1")
+        } catch let error as PSQLError {
+            conn.close()
+            throw OrderError.failed
+        }
+        conn.close()
+    } catch OrderError.failed {
+        try await Courier.send() // reported: external-call
+    }
+}

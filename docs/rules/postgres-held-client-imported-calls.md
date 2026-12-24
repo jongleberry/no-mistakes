@@ -405,9 +405,14 @@ branch or loop. A `finally` that an uncaught error reaches starts the same way, 
 external call in it is reported if it runs before the release. A `defer`, `using`,
 `with` or `finally` that releases on the way out keeps the handler clean. So does an
 inner handler that releases, if it takes every error (`except Exception`,
-`catch (Exception)`, `catch let error`); one for a single error type lets the others
-past with the connection held. An outer handler for the same type stays clean, because
-no such error gets past the inner one. Whether two different types are related cannot be
+`catch (Exception)`, `catch let error`, `catch let error as NSError`); one for a single
+error type lets the others past with the connection held. An outer handler for the same
+type stays clean when the checkout is inside its `try` or `do` body and nothing between
+the checkout and the inner `try` can fail, because no such error gets past the inner one.
+In Swift, an outer `catch OrderError.failed` counts as the same type after an inner
+`catch let error as OrderError`, but not the other way round. A payload that tests a
+value, such as `failed(404)`, lets the rest of its case past.
+Whether two different types are related cannot be
 told from one file, so an outer handler for another type is reported only when the
 checkout is a direct statement of its `try` or `do` body, not inside a loop or branch.
 Python's `except Exception` does not take `CancelledError`, `KeyboardInterrupt` or

@@ -153,13 +153,11 @@ fn go_past<S: FlowState>(
 /// statement of the `try` body itself left it held.
 fn enter<S: FlowState>(state: &mut S, handler: &Handler, seen: &BTreeSet<usize>) {
     let passed = std::mem::take(&mut state.deferred_mut().passed);
-    let Some(types) = &handler.types else {
+    if handler.types.is_none() {
         return;
-    };
+    }
     state.held_mut().retain(|id, _| match passed.get(id) {
-        Some(taken) if !taken.is_empty() => {
-            seen.contains(id) && !types.iter().all(|name| taken.contains(name))
-        }
+        Some(taken) if !taken.is_empty() => seen.contains(id) && !handler.is_covered_by(taken),
         _ => true,
     });
 }

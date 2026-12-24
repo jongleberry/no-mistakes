@@ -24,6 +24,7 @@ pub(super) fn extract_try(t: &ruff_python_ast::StmtTry, ctx: &PyCtx, out: &mut V
         Handler {
             body: lower(&h.body),
             types: caught_types(h.type_.as_deref()),
+            wider: Vec::new(),
             filtered: false,
             takes_cancellation: takes_cancellation(h.type_.as_deref()),
         }

@@ -712,7 +712,8 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   configuration:
   - A later `DROP INDEX`, `DROP CONSTRAINT` or `DROP COLUMN` that removes the last
     index of a foreign key is a finding at that statement. A drop that may not
-    run gives an `unanalyzable` advisory.
+    run, or whose name a template fills in, such as
+    `EXECUTE format('DROP INDEX %I', name)`, gives an `unanalyzable` advisory.
   - An `allowedColumns` or `allowedTables` entry is stale when a later migration
     drops the foreign key, its column or its table. An `allowedColumns` entry is
     also stale when the rule now finds an index for the key, for example one
@@ -726,6 +727,9 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `-- migrate:down`, no longer counts for an add that a deployment runs. The
   [saved example](../test-cases/rules/postgres-constraint-validate/fixture/rollback-validate/migrations/002_checks.sql)
   used to pass. Validate the constraint in a forward migration.
+- The PostgreSQL rules now read `EXECUTE format('...', a || b)` in a `DO` block. A
+  joined argument used to hide the whole statement, so a rule that already judges
+  `EXECUTE format('...', a)` can report one more statement.
 - [Idempotent inserts](rules/postgres-idempotent-insert.md) accept values computed
   from constants and `EXCLUDED` columns, such as `trim(EXCLUDED.name)` and
   `EXCLUDED.due + 7`. Three values that used to pass are now findings: a negated

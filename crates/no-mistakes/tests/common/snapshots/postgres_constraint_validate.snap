@@ -181,16 +181,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "history_rollbacks": {
     "exitCode": 1,
     "report": {
-      "advisories": [
-        {
-          "file": "migrations/002_order_state.sql",
-          "line": 7,
-          "message": "cannot prove after this statement that `orders.orders_state_check` is validated; run a VALIDATE CONSTRAINT after it unconditionally, or suppress this diagnostic with a reason",
-          "rule": "postgres-constraint-validate",
-          "sourceLine": "ALTER TABLE orders ADD CONSTRAINT orders_state_check CHECK (state IN ('open')) NOT VALID;",
-          "target": "unanalyzable"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -347,6 +338,44 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "inline_rollback": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/003_guarded.sql",
+          "line": 4,
+          "message": "cannot prove after this statement that `comments.comments_body_check` is validated; run a VALIDATE CONSTRAINT after it unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE comments VALIDATE CONSTRAINT comments_body_check;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002_states.sql",
+          "line": 3,
+          "message": "ALTER TABLE ADD CONSTRAINT comments_state_check NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE comments ADD CONSTRAINT comments_state_check CHECK (state IN ('open', 'closed')) NOT VALID;",
+          "target": "comments.comments_state_check"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "not_valid_without_validate": {
     "exitCode": 1,
     "report": {
@@ -477,6 +506,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "rename_around_drop": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002_change.sql",
+          "line": 10,
+          "message": "ALTER TABLE ADD CONSTRAINT notes_body_check NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE notes ADD CONSTRAINT notes_body_check CHECK (length(body) > 2) NOT VALID;",
+          "target": "notes.notes_body_check"
+        },
+        {
+          "file": "migrations/002_change.sql",
+          "line": 13,
+          "message": "ALTER TABLE ADD CONSTRAINT votes_score_check NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE votes ADD CONSTRAINT votes_score_check CHECK (score > 1) NOT VALID;",
+          "target": "votes.votes_score_check"
+        },
+        {
+          "file": "migrations/002_change.sql",
+          "line": 16,
+          "message": "VALIDATE CONSTRAINT posts_slug_check has no matching named NOT VALID add",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE posts VALIDATE CONSTRAINT posts_slug_check;",
+          "target": "posts.posts_slug_check"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "rollback_deploy_revert": {
     "exitCode": 1,
     "report": {
@@ -530,6 +604,102 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-constraint-validate",
           "sourceLine": "ALTER TABLE votes ADD CONSTRAINT votes_post_fk FOREIGN KEY (post_id) REFERENCES posts (id) NOT VALID, ADD CONSTRAINT votes_score_check CHECK (score > 0) NOT VALID;",
           "target": "votes.votes_post_fk"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rollback_pairs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002.do.sql",
+          "line": 2,
+          "message": "ALTER TABLE ADD CONSTRAINT comments_state_check NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE comments ADD CONSTRAINT comments_state_check CHECK (state IN ('open', 'closed')) NOT VALID;",
+          "target": "comments.comments_state_check"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rollback_unmarked": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/002_states.sql",
+          "line": 6,
+          "message": "cannot prove after this statement that `orders.orders_state_check` is validated; run a VALIDATE CONSTRAINT after it unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE orders ADD CONSTRAINT orders_state_check CHECK (state IN ('open')) NOT VALID;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/apply/b_check.sql",
+          "line": 1,
+          "message": "ALTER TABLE ADD CONSTRAINT carts_total_check NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE carts ADD CONSTRAINT carts_total_check CHECK (total > 0) NOT VALID;",
+          "target": "carts.carts_total_check"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "same_date": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/2026-01-31-new-checks.sql",
+          "line": 1,
+          "message": "ALTER TABLE ADD CONSTRAINT comments_state_check NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE comments ADD CONSTRAINT comments_state_check CHECK (state IN ('open', 'closed')) NOT VALID;",
+          "target": "comments.comments_state_check"
         }
       ],
       "skills": [

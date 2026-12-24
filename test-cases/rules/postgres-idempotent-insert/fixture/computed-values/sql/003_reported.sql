@@ -94,3 +94,6 @@ ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.labels[users.visits];
 -- a field of the stored composite
 INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (id) DO UPDATE SET name = (users.home).city;
+-- trimmed characters from the stored row
+INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (id) DO UPDATE SET name = trim(EXCLUDED.name, users.state);

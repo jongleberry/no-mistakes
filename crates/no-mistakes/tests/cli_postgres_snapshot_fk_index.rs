@@ -49,6 +49,18 @@ fn postgres_fk_index_check_json_snapshot() {
         ("rollback_cascade", "rollback-cascade", migrations),
         ("other_cascade", "other-cascade", migrations),
         ("reversible_files", "reversible-files", migrations),
+        // Rollbacks that the replay leaves out, and ones that it only suspects.
+        ("inline_rollback", "inline-rollback", migrations),
+        ("rollback_pairs", "rollback-pairs", migrations),
+        ("rollback_folders", "rollback-folders", migrations),
+        ("rollback_unmarked", "rollback-unmarked", migrations),
+        ("same_date", "same-date", migrations),
+        ("drop_then_change", "drop-then-change", migrations),
+        (
+            "allowed_dropped_key",
+            "allowed-dropped-key",
+            "allowed-dropped-key.yml",
+        ),
         ("history_unproven_report", "history-unproven", "history-report.yml"),
         ("history_first_file_only", "history-reported", "first-file.yml"),
         ("history_change_excluded", "history-reported", "exclude-change.yml"),

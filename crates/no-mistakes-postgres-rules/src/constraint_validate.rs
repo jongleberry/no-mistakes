@@ -52,11 +52,11 @@ fn judge(
         )
     };
     let added: BTreeSet<_> = adds.iter().map(|add| key(add.constraint)).collect();
-    // The first and the last statement about one constraint.
+    // The first and the last statement about one constraint that a deployment runs.
     let ends = |of: &[Declared<'_>], wanted: &str| {
         let mut places: Vec<_> = of
             .iter()
-            .filter(|declared| key(declared.constraint) == wanted)
+            .filter(|declared| !declared.rollback && key(declared.constraint) == wanted)
             .map(|declared| (declared.order, declared.file.clone()))
             .collect();
         places.sort();
@@ -67,7 +67,8 @@ fn judge(
             file, constraint, ..
         } = add;
         let object = key(constraint);
-        let Some((_, last_check)) = ends(&validates, &object) else {
+        let is_checked = |validate: &Declared<'_>| key(validate.constraint) == object;
+        if !validates.iter().any(is_checked) {
             // A validate after a rename has another written name.
             let settled = match live(&history, &adds, add) {
                 Fate::Removed => true,
@@ -78,25 +79,37 @@ fn judge(
                 missing(&mut findings, add, object);
             }
             continue;
-        };
+        }
+        if add.rollback {
+            continue;
+        }
         let (relation, record) = match live(&history, &adds, add) {
             Fate::Removed => continue,
             Fate::Live(_, record) if record.validated => continue,
             Fate::Live(relation, record) => (Some(relation), Some(record)),
             Fate::Unknown => (None, None),
         };
-        let proven = relation.is_some_and(|it| it.coverage.constraints.is_proven());
+        // An uncertain statement may name the constraint as it was before a rename.
+        let proven = relation.zip(record).is_some_and(|(relation, record)| {
+            [&constraint.name, record.name]
+                .iter()
+                .all(|name| history.constraint_is_proven(relation, name))
+        });
         // A migration that validates and then adds again may add in its rollback.
         let put_back = validates.iter().any(|validate| {
             validate.order < add.order
                 && same_migration(&validate.file, file)
-                && key(validate.constraint) == object
+                && is_checked(validate)
         });
-        if proven && !put_back && record.is_some_and(|it| history.lost_validation(&it)) {
+        let written = (constraint.table_name.as_str(), constraint.name.as_str());
+        let lost = record.is_some_and(|it| history.lost_validation(&it, written));
+        if proven && !put_back && lost {
             missing(&mut findings, add, object);
             continue;
         }
-        let Some((first_add, last_add)) = ends(&adds, &object) else {
+        let (Some((first_add, last_add)), Some((_, last_check))) =
+            (ends(&adds, &object), ends(&validates, &object))
+        else {
             continue;
         };
         // A validate before the only add says nothing about the order in which they run.

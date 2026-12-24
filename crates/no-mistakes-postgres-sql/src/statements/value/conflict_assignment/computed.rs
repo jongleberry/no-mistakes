@@ -87,9 +87,13 @@ fn is_computed(expr: &Expr, positions: PlaceholderPositions<'_>, names: &TargetN
         Expr::Trim {
             expr: inner,
             trim_what,
-            trim_characters: None,
+            trim_characters,
             ..
-        } => of(inner) && trim_what.as_deref().is_none_or(of),
+        } => {
+            of(inner)
+                && trim_what.as_deref().is_none_or(of)
+                && trim_characters.iter().flatten().all(of)
+        }
         Expr::Substring {
             expr: inner,
             substring_from,

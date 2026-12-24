@@ -5,7 +5,7 @@ use no_mistakes_postgres_sql::{
     OpaqueSchemaStatement, SchemaProvenance, SqlQualifiedName, SqlSchemaEvent,
     SqlSchemaEventKind as Kind, SqlSchemaFileFacts, SqlSchemaTableMutation as Mutation,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Names by file and line. An empty name stands for any object.
 type Names = BTreeMap<(String, usize), Vec<String>>;
@@ -14,6 +14,11 @@ type Names = BTreeMap<(String, usize), Vec<String>>;
 pub(super) struct StatementNames {
     dropped_indexes: Names,
     dropped_columns: Names,
+    /// Lines with a statement that is no `DROP INDEX`, so that it may create an index.
+    beside_drops: BTreeSet<(String, usize)>,
+    validated: Names,
+    /// How many statements the replay runs on a line.
+    steps: BTreeMap<(String, usize), usize>,
     /// The table that an `ALTER` or `DROP TABLE` names.
     changed: Names,
     additions: Vec<Addition>,
@@ -44,6 +49,24 @@ impl StatementNames {
             for event in &facts.schema_events {
                 names.collect_event(file, event);
             }
+            for validate in &facts.validated_constraints {
+                add(&mut names.validated, file, validate.line, &validate.name);
+            }
+            let unread = || facts.unanalyzable_statements.iter().map(|it| it.line);
+            for line in facts.schema_events.iter().map(|it| it.line).chain(unread()) {
+                let at = ((*file).to_owned(), line.max(1));
+                *names.steps.entry(at).or_default() += 1;
+            }
+            let others = facts.schema_events.iter().filter(|event| {
+                !matches!(
+                    event.kind,
+                    Kind::DropIndex { .. } | Kind::ConditionalDropIndex { .. }
+                )
+            });
+            let lines = others.map(|event| event.line).chain(unread());
+            names
+                .beside_drops
+                .extend(lines.map(|line| ((*file).to_owned(), line.max(1))));
         }
         names
     }
@@ -122,6 +145,18 @@ impl StatementNames {
 
     pub(super) fn drop_other_index(&self, statement: &OpaqueSchemaStatement, index: &str) -> bool {
         only_others(&self.dropped_indexes, statement, index)
+    }
+
+    /// Whether a statement does nothing but validate constraints of other names.
+    pub(super) fn validate_others(&self, statement: &OpaqueSchemaStatement, name: &str) -> bool {
+        let at = (statement.file.clone(), statement.line);
+        let validates = self.validated.get(&at).map(Vec::len);
+        validates == self.steps.get(&at).copied() && only_others(&self.validated, statement, name)
+    }
+
+    pub(super) fn only_drop_indexes(&self, statement: &OpaqueSchemaStatement) -> bool {
+        let at = (statement.file.clone(), statement.line);
+        self.dropped_indexes.contains_key(&at) && !self.beside_drops.contains(&at)
     }
 
     /// Replay doubts every table when it does not know the one that a statement names.

@@ -33,17 +33,24 @@ The files run in migration order, and the rule judges the schema they leave:
   inside an `IF` in a `DO` block, or at a second add that has no validate after
   it when the rule cannot prove what happened to the first one, or when the same
   migration validated the constraint before.
-- A drop counts only when a later migration runs it. A drop in the migration that
-  creates the object may be its rollback, so it changes nothing. One migration is
-  one file (`-- migrate:down`, `-- +goose Down`), files with the same version
-  (`001.do.sql`, `001.undo.sql`), or files with the same name in folders without a
-  version (`deploy/users.sql`, `revert/users.sql`). A drop also changes nothing
-  when its migration adds the same table, column or constraint before it, which
-  is how a rollback in a separate file reads.
-- Within one file, `DROP CONSTRAINT` and then `ADD CONSTRAINT … NOT VALID` of a
-  validated constraint count as a real second add, also when the add is the
-  rollback half of a file that does not validate the constraint itself. Leave
-  rollback files out of `sqlInclude` when you can.
+- Statements that only undo a migration are left out of the order. These are the
+  part of a file after `-- migrate:down`, `-- +goose Down`, `-- +migrate Down` or
+  `-- Down Migration`; a file with `down`, `undo`, `revert` or `rollback` in its
+  name that has a forward file in the same folder (`001.do.sql` and
+  `001.undo.sql`, `002_x.up.sql` and `002_x.down.sql`, `x.sql` and `x_down.sql`);
+  and a folder with one of these names inside the folder of the migrations or
+  beside `up/`, `do/` or `deploy/`.
+- Any other drop may still be a rollback. It changes nothing when the migration
+  that creates the object also drops it, or when its own migration adds the same
+  table, column or constraint before it. Two files are one migration when they are in
+  the same folder and share a version (`001_add.sql`, `001_remove.sql`), or when
+  they share a name and neither folder has a version (`apply/users.sql`,
+  `backout/users.sql`). A date alone is not a version, so `2026-01-31-create.sql`
+  and `2026-01-31-drop-index.sql` are two migrations.
+- Known limit: in a file without one of the comments above, `DROP CONSTRAINT` and
+  then `ADD CONSTRAINT … NOT VALID` of a validated constraint count as a real
+  second add, also when they are the rollback half. Leave such files out of
+  `sqlInclude`.
 - A table that no included file creates before the statement, or that two
   statements create, is paired by name alone. Give each database its own project
   or rule entry with its own `sqlInclude`.
@@ -110,7 +117,8 @@ installed without scanning old rows and must later become fully validated.
 ## What it catches/requires
 
 Every named `NOT VALID` constraint add in the included SQL must have a matching
-`VALIDATE CONSTRAINT`; a validate for a missing add is also suspicious.
+`VALIDATE CONSTRAINT`, unless a later migration drops the constraint, its column
+or its table. A validate for a missing add is also suspicious.
 
 ## Options and defaults
 

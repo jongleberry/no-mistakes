@@ -454,6 +454,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "insert"
         },
         {
+          "file": "sql/003_reported.sql",
+          "line": 98,
+          "message": "sql/003_reported.sql:98: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
           "file": "src/upsert.ts",
           "line": 12,
           "message": "src/upsert.ts:12: name = a non-convergent expression",
@@ -829,6 +837,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "insert"
         },
         {
+          "file": "sql/003_reported.sql",
+          "line": 98,
+          "message": "sql/003_reported.sql:98: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
           "file": "src/upsert.ts",
           "line": 12,
           "message": "src/upsert.ts:12: name = a non-convergent expression",
@@ -1154,6 +1170,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "sql/003_reported.sql",
           "line": 95,
           "message": "sql/003_reported.sql:95: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 98,
+          "message": "sql/003_reported.sql:98: name = a non-convergent expression",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
           "target": "insert"
@@ -2105,6 +2129,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "named_computed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/002_refunds.sql",
+          "line": 1,
+          "message": "sql/002_refunds.sql:1: named-constraint ON CONFLICT assignment to cents must be EXCLUDED or a self-reference",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO refunds (id, cents) VALUES ($1, $2)",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
       "warnings": []
     }
   },

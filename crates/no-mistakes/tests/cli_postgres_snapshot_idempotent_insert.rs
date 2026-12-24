@@ -478,6 +478,7 @@ fn postgres_idempotent_insert_replay_proof_check_json_snapshot() {
         ("computed", "computed-values", "sql.yml"), ("computed_excluded", "computed-values", "subscripts-exclude.yml"),
         ("computed_project", "computed-values", "subscripts-project.yml"), ("computed_no_arbiter", "computed-values", "subscripts-no-arbiter.yml"),
         ("computed_convergence_off", "computed-values", "subscripts-no-convergence.yml"), ("computed_volatility_off", "computed-values", "subscripts-no-volatility.yml"),
+        ("named_computed", "named-computed", "sql.yml"),
     ]
     .map(|(label, fixture, config)| {
         let rule = "postgres-idempotent-insert";

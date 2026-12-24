@@ -9,10 +9,12 @@ use std::path::Path;
 
 mod cache;
 mod recorded;
+mod rollbacks;
 mod statements;
 mod steps;
 pub use cache::HistoryCache;
 pub(crate) use recorded::{Fate, Recorded, Statement};
+use rollbacks::Rollbacks;
 use statements::StatementNames;
 pub(crate) use steps::same_migration;
 
@@ -20,6 +22,7 @@ pub(crate) struct MigrationHistory {
     state: SchemaState,
     default_search_path: bool,
     statements: StatementNames,
+    rollbacks: Rollbacks,
 }
 
 /// A statement whose effect the replay cannot prove, with the declaration it leaves undecided.
@@ -41,15 +44,31 @@ impl MigrationHistory {
             .map(String::as_str)
             .zip(files.iter().copied())
             .collect();
+        let rollbacks = Rollbacks::find(&named);
+        let forward: Vec<_> = named
+            .iter()
+            .map(|(file, facts)| rollbacks.forward(file, facts))
+            .collect();
+        let forward: Vec<_> = relative
+            .iter()
+            .map(String::as_str)
+            .zip(forward.iter().map(AsRef::as_ref))
+            .collect();
         Self {
-            statements: StatementNames::collect(&named),
-            state: SchemaState::from_named_files(&named),
+            statements: StatementNames::collect(&forward),
+            state: SchemaState::from_named_files(&forward),
+            rollbacks,
             default_search_path: files.iter().all(|file| file.search_path_changes.is_empty()),
         }
     }
 
     pub(crate) fn relations(&self) -> impl Iterator<Item = &SchemaRelation> {
         self.state.relations.values()
+    }
+
+    /// Whether a statement only undoes its migration. The replay left it out.
+    pub(crate) fn only_undoes(&self, file: &str, line: usize) -> bool {
+        self.rollbacks.contains(file, line)
     }
 
     /// Whether a removal may be the rollback of the migration that made the object, or come
@@ -75,14 +94,29 @@ impl MigrationHistory {
         if relation.coverage.indexes.is_proven() {
             return Vec::new();
         }
+        self.doubts(relation, SchemaCoverageCategory::Indexes)
+    }
+
+    /// Whether no uncertain statement can have validated or replaced the constraint `name`.
+    pub(crate) fn constraint_is_proven(&self, relation: &SchemaRelation, name: &str) -> bool {
+        relation.coverage.constraints.is_proven()
+            || self
+                .doubts(relation, SchemaCoverageCategory::Constraints)
+                .into_iter()
+                .all(|doubt| doubt.is_some_and(|it| self.statements.validate_others(it, name)))
+    }
+
+    fn doubts(
+        &self,
+        relation: &SchemaRelation,
+        category: SchemaCoverageCategory,
+    ) -> Vec<Option<&OpaqueSchemaStatement>> {
         let mut recorded = self
             .state
             .opaque_statements
             .iter()
             .filter(|statement| {
-                statement
-                    .categories
-                    .contains(&SchemaCoverageCategory::Indexes)
+                statement.categories.contains(&category)
                     && statement.target.as_ref().is_none_or(|(schema, name)| {
                         *schema == relation.schema && *name == relation.name
                     })
@@ -100,6 +134,11 @@ impl MigrationHistory {
     /// Whether a statement only drops indexes of other names.
     pub(crate) fn drops_other(&self, statement: &OpaqueSchemaStatement, index: &str) -> bool {
         self.statements.drop_other_index(statement, index)
+    }
+
+    /// Whether a statement can only take indexes away.
+    pub(crate) fn only_drops(&self, statement: &OpaqueSchemaStatement) -> bool {
+        self.statements.only_drop_indexes(statement)
     }
 
     /// The place of a file in the order of the replay.

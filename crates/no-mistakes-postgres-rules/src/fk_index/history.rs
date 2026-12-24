@@ -133,10 +133,12 @@ fn judge(history: &MigrationHistory, relation: &SchemaRelation, fk: &Recorded<'_
         });
         // Without a drop on record, the replay may never have applied the index.
         return match dropped().next_back() {
-            Some((_, at)) if !doubtful => match history.index_doubts(relation).first() {
-                Some(statement) => undecided(*statement),
-                None => IndexVerdict::Missing(Some(at.clone())),
-            },
+            // A statement that only drops indexes cannot bring one back.
+            Some((_, at)) if !doubtful => history
+                .index_doubts(relation)
+                .into_iter()
+                .find(|doubt| !doubt.is_some_and(|it| history.only_drops(it)))
+                .map_or_else(|| IndexVerdict::Missing(Some(at.clone())), undecided),
             _ => IndexVerdict::Undecided(None),
         };
     }

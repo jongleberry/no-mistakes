@@ -14,6 +14,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "allowed_dropped_key": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "reports.post_id",
+          "line": 1,
+          "message": "stale postgres-fk-index allowedColumns entry: reports.post_id",
+          "rule": "postgres-fk-index",
+          "target": "reports.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "allowed_table": {
     "exitCode": 0,
     "report": {
@@ -78,6 +106,52 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-fk-index",
           "sourceLine": "post_id uuid REFERENCES posts -- fk-index-allow: legacy dual-write",
           "target": "comments.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "drop_then_change": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/002_change.sql",
+          "line": 15,
+          "message": "cannot prove after this statement that `reads.post_id` still has a leading btree/hash index; create the replacement index, run the statement unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX reads_state_idx; CREATE INDEX reads_post_state_idx ON reads (post_id, state);",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002_change.sql",
+          "line": 2,
+          "message": "comments.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001_create.sql:2",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX comments_post_id_idx;",
+          "target": "comments.post_id"
+        },
+        {
+          "file": "migrations/002_change.sql",
+          "line": 5,
+          "message": "votes.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001_create.sql:4",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX votes_post_id_idx;",
+          "target": "votes.post_id"
         }
       ],
       "skills": [
@@ -626,6 +700,52 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "inline_rollback": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/003_guarded.sql",
+          "line": 4,
+          "message": "cannot prove after this statement that `votes.post_id` still has a leading btree/hash index; create the replacement index, run the statement unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX votes_post_id_idx;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002_drop_index.sql",
+          "line": 2,
+          "message": "comments.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001_comments.sql:3",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX comments_post_id_idx;",
+          "target": "comments.post_id"
+        },
+        {
+          "file": "migrations/004_down_first.sql",
+          "line": 5,
+          "message": "reads.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001_comments.sql:7",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX reads_post_id_idx;",
+          "target": "reads.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "leading_column_mismatch": {
     "exitCode": 1,
     "report": {
@@ -767,14 +887,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "reversible_files": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "migrations/002_r.up.sql",
+          "line": 2,
+          "message": "comments.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001.up.sql:2",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX comments_post_id_idx;",
+          "target": "comments.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },
@@ -881,6 +1018,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "rollback_folders": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/deploy/b_drop_index.sql",
+          "line": 1,
+          "message": "reviews.user_id: this statement drops the last leading btree/hash index of the foreign key at migrations/deploy/a_reviews.sql:2",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX reviews_user_id_idx;",
+          "target": "reviews.user_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "rollback_goose_column": {
     "exitCode": 0,
     "report": {
@@ -890,6 +1056,133 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "rollback_pairs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002.do.sql",
+          "line": 1,
+          "message": "comments.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001.do.sql:2",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX comments_post_id_idx;",
+          "target": "comments.post_id"
+        },
+        {
+          "file": "migrations/004_drop_index.sql",
+          "line": 1,
+          "message": "votes.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/003_votes.sql:1",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX votes_post_id_idx;",
+          "target": "votes.post_id"
+        },
+        {
+          "file": "migrations/005_scale_down.sql",
+          "line": 2,
+          "message": "pins.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001.do.sql:4",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX pins_post_id_idx;",
+          "target": "pins.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rollback_unmarked": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/apply/c_keys.sql",
+          "line": 1,
+          "message": "comments.user_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE user_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "ALTER TABLE comments ADD FOREIGN KEY (user_id) REFERENCES users (id);",
+          "target": "comments.user_id"
+        },
+        {
+          "file": "migrations/apply/c_keys.sql",
+          "line": 2,
+          "message": "votes.user_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE user_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "ALTER TABLE votes ADD FOREIGN KEY (user_id) REFERENCES users (id);",
+          "target": "votes.user_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "same_date": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/2026-01-31-drop-index.sql",
+          "line": 1,
+          "message": "comments.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/2026-01-31-comments.sql:2",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX comments_post_id_idx;",
+          "target": "comments.post_id"
+        },
+        {
+          "file": "migrations/20260201_a_votes.sql",
+          "line": 3,
+          "message": "reads.post_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE post_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "CREATE TABLE reads (id uuid PRIMARY KEY, post_id uuid REFERENCES posts (id));",
+          "target": "reads.post_id"
+        },
+        {
+          "file": "migrations/20260201_b_drop_index.sql",
+          "line": 1,
+          "message": "votes.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/20260201_a_votes.sql:1",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX votes_post_id_idx;",
+          "target": "votes.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
       "warnings": []
     }
   },

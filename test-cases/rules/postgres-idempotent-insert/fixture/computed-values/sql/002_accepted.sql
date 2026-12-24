@@ -103,3 +103,6 @@ ON CONFLICT (id) DO UPDATE SET labels[1:1] = EXCLUDED.labels[1:1];
 -- a field of a proposed composite
 INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (id) DO UPDATE SET name = (EXCLUDED.home).city;
+-- trimmed characters as a second argument
+INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (id) DO UPDATE SET name = trim(EXCLUDED.name, '-');

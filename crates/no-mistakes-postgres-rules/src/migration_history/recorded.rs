@@ -1,5 +1,5 @@
 //! What the replay recorded for the constraints that one statement declares.
-use super::MigrationHistory;
+use super::{names_table, same_name, MigrationHistory};
 use no_mistakes_postgres_sql::{
     RemovedConstraint, SchemaProvenance, SchemaRelation, SqlSchemaConstraintDef, SqlSchemaFileFacts,
 };
@@ -83,7 +83,7 @@ impl Statement {
 }
 
 impl<'a> Recorded<'a> {
-    pub(crate) fn live(relation: &'a SchemaRelation) -> impl Iterator<Item = Self> {
+    fn live(relation: &'a SchemaRelation) -> impl Iterator<Item = Self> {
         let of = move |name, columns, validated, declared| Self {
             table: (relation.schema.as_str(), relation.name.as_str()),
             name,
@@ -116,6 +116,12 @@ impl<'a> Recorded<'a> {
 }
 
 impl MigrationHistory {
+    /// Every foreign key and check that the replay applied, live or removed.
+    pub(crate) fn recorded(&self) -> impl Iterator<Item = Recorded<'_>> {
+        let live = self.relations().flat_map(Recorded::live);
+        live.chain(self.state.removed_constraints.iter().map(Recorded::removed))
+    }
+
     /// What became of one declaration of `statement`. `is` finds it by its written name, and
     /// `written` tells whether a record has the written name of any declaration there.
     pub(crate) fn fate(
@@ -124,10 +130,8 @@ impl MigrationHistory {
         is: impl Fn(&Recorded<'_>) -> bool,
         written: impl Fn(&Recorded<'_>) -> bool,
     ) -> Fate<'_> {
-        let live = self.relations().flat_map(Recorded::live);
-        let removed = self.state.removed_constraints.iter().map(Recorded::removed);
-        let found: Vec<_> = live
-            .chain(removed)
+        let found: Vec<_> = self
+            .recorded()
             .filter(|record| statement.declares(record.declared))
             .collect();
         // A rename leaves one record without its written name. That is certain only when every
@@ -150,15 +154,21 @@ impl MigrationHistory {
         self.is_rollback(record.declared, at, record.table, record.name)
     }
 
-    /// Whether a later migration dropped a validated constraint of this table and name, so that
-    /// no earlier validate counts for the one that `added` declares.
-    pub(crate) fn lost_validation(&self, added: &Recorded<'_>) -> bool {
+    /// Whether a migration dropped a validated constraint of the table and name that `added` is
+    /// written with, so that no earlier validate counts for it. A later rename changes the
+    /// names of `added`, not the written ones.
+    pub(crate) fn lost_validation(
+        &self,
+        added: &Recorded<'_>,
+        (table, name): (&str, &str),
+    ) -> bool {
         self.state.removed_constraints.iter().any(|gone| {
             let record = Recorded::removed(gone);
             // `revert/x.sql` can put back what `deploy/x.sql` drops.
             let put_back = gone.removed.file != added.declared.file
                 && super::same_migration(&gone.removed.file, &added.declared.file);
-            (record.table, record.name) == (added.table, added.name)
+            names_table(table, record.table.0, record.table.1)
+                && same_name(name, record.name)
                 && record.validated
                 && !put_back
                 && !self.may_roll_back(&record, &gone.removed)

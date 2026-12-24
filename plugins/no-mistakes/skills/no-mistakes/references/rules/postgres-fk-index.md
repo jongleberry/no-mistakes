@@ -41,16 +41,22 @@ The files run in migration order, and the rule judges the schema they leave:
   statement gives one diagnostic, however many foreign keys it affects. An
   `allowedColumns` or `allowedTables` entry silences it; an allow directive
   silences only findings.
-- A drop counts only when a later migration runs it. A drop in the migration that
-  creates the object may be its rollback, so it changes nothing. One migration is
-  one file (`-- migrate:down`, `-- +goose Down`), files with the same version
-  (`001.do.sql`, `001.undo.sql`), or files with the same name in folders without a
-  version (`deploy/users.sql`, `revert/users.sql`). A drop also changes nothing
-  when its migration adds the same table, column or index before it, which is how
-  a rollback in a separate file reads.
-- Known limit: a dropped index is missed when its migration has a rollback file
-  that sorts first and creates the index again, as `002.down.sql` does before
-  `002.up.sql`. Leave rollback files out of `sqlInclude` to have it reported.
+- Statements that only undo a migration are left out of the order. These are the
+  part of a file after `-- migrate:down`, `-- +goose Down`, `-- +migrate Down` or
+  `-- Down Migration`; a file with `down`, `undo`, `revert` or `rollback` in its
+  name that has a forward file in the same folder (`001.do.sql` and
+  `001.undo.sql`, `002_x.up.sql` and `002_x.down.sql`, `x.sql` and `x_down.sql`);
+  and a folder with one of these names inside the folder of the migrations or
+  beside `up/`, `do/` or `deploy/`.
+- Any other drop may still be a rollback. It changes nothing when the migration
+  that creates the object also drops it, or when its own migration adds the same
+  table, column or index before it. Two files are one migration when they are in
+  the same folder and share a version (`001_add.sql`, `001_remove.sql`), or when
+  they share a name and neither folder has a version (`apply/users.sql`,
+  `backout/users.sql`). A date alone is not a version, so `2026-01-31-create.sql`
+  and `2026-01-31-drop-index.sql` are two migrations.
+- Known limit: a rollback under another comment or name than these can hide a
+  later drop. Leave such files out of `sqlInclude`.
 - A table that no included file creates before the statement, or that two
   statements create, is judged from the statements alone, without the order.
   Give each database its own project or rule entry with its own `sqlInclude`.

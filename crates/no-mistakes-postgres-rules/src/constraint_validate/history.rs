@@ -1,7 +1,5 @@
 //! Which `NOT VALID` constraints are left once every selected migration has run.
-use crate::migration_history::{
-    names_table, same_name, Fate, MigrationHistory, Recorded, Statement,
-};
+use crate::migration_history::{names_table, same_name, Fate, MigrationHistory, Statement};
 use no_mistakes_postgres_sql::{SqlNamedConstraint, SqlSchemaFileFacts};
 use no_mistakes_rule_kernel::paths::relative_slash_path;
 use std::path::Path;
@@ -10,6 +8,8 @@ pub(super) struct Declared<'a> {
     /// The file's place in the replay, then the line.
     pub(super) order: (Option<usize>, usize),
     pub(super) file: String,
+    /// It only undoes its migration.
+    pub(super) rollback: bool,
     statement: Statement,
     pub(super) constraint: &'a SqlNamedConstraint,
 }
@@ -26,6 +26,7 @@ pub(super) fn declared<'a>(
         found.extend(of(file).iter().map(|constraint| Declared {
             order: (history.place(&rel), constraint.line.max(1)),
             file: rel.clone(),
+            rollback: history.only_undoes(&rel, constraint.line.max(1)),
             statement: Statement::at(&rel, file, constraint.line),
             constraint,
         }));
@@ -56,14 +57,12 @@ pub(super) fn validates_renamed(
     adds: &[Declared<'_>],
     constraint: &SqlNamedConstraint,
 ) -> bool {
-    history.relations().any(|relation| {
-        names_table(&constraint.table_name, &relation.schema, &relation.name)
-            && Recorded::live(relation).any(|record| {
-                record.validated
-                    && same_name(&constraint.name, record.name)
-                    && adds
-                        .iter()
-                        .any(|add| add.statement.declares(record.declared))
-            })
+    history.recorded().any(|record| {
+        record.validated
+            && names_table(&constraint.table_name, record.table.0, record.table.1)
+            && same_name(&constraint.name, record.name)
+            && adds
+                .iter()
+                .any(|add| add.statement.declares(record.declared))
     })
 }

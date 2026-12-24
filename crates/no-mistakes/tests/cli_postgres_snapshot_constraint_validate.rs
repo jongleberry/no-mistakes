@@ -59,6 +59,12 @@ fn postgres_constraint_validate_check_json_snapshot() {
         ("unapplied_search_path", "unapplied-search-path", "migrations.yml"),
         ("rollback_deploy_revert", "rollback-deploy-revert", "migrations.yml"),
         ("rollback_down_folder", "rollback-down-folder", "migrations.yml"),
+        // Rollbacks that the replay leaves out, and ones that it only suspects.
+        ("inline_rollback", "inline-rollback", "migrations.yml"),
+        ("rollback_pairs", "rollback-pairs", "migrations.yml"),
+        ("rollback_unmarked", "rollback-unmarked", "migrations.yml"),
+        ("same_date", "same-date", "migrations.yml"),
+        ("rename_around_drop", "rename-around-drop", "migrations.yml"),
         ("number_order", "number-order", "migrations.yml"),
         ("history_unproven_ignore", "history-unproven", "history-ignore.yml"),
         ("history_change_excluded", "history-reported", "exclude-change.yml"),

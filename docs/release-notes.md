@@ -605,7 +605,12 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `transactionHelpers` entry now also counts as held when the rule does not know
   the pool argument, as in `withTransaction(getPool(), async () => fetch(url))`.
   Query on the checked-out client, move the external call, or release the client
-  first.
+  first. A write to a property of the parameter, such as `db.options.max = 1`,
+  does not stop these reports. A `Pool` type that comes through
+  `export * from "pg"` counts too; `new Pool()` imported that way is still not
+  read. A configured helper is still not reported where it runs its own callback,
+  also when the entry names its package or the helper reassigns its pool
+  parameter.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) now
   treat a class field that holds a `pg` pool, such as `this.pool` or
   `this.#pool`, as a pool. A method that runs `await this.pool.connect()` and

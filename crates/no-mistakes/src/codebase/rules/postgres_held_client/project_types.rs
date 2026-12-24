@@ -3,7 +3,7 @@
 use crate::codebase::dependencies::extract::{
     ExportedBinding, ImportedBinding, ImportedBindingKind, ValueFlowFacts, ValueType,
 };
-use crate::fx::FxHashMap;
+use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_postgres_rules::held_client::model::{
     ExportBinding, FileId, ImportBinding, ImportKind, TypedParameter,
 };
@@ -56,6 +56,13 @@ pub(super) fn project_exports(
 /// Plain parameters annotated with a type name. Which of those names a pool is the
 /// rule's question.
 pub(super) fn project_typed_parameters(flow: &ValueFlowFacts) -> Vec<TypedParameter> {
+    // A write to a property leaves the name on the same pool.
+    let assigned: FxHashSet<(usize, &str)> = flow
+        .identifier_writes
+        .iter()
+        .filter(|write| write.members.is_empty())
+        .map(|write| (write.scope, write.name.as_str()))
+        .collect();
     flow.parameters
         .iter()
         .filter(|p| p.projection.is_empty())
@@ -67,7 +74,7 @@ pub(super) fn project_typed_parameters(flow: &ValueFlowFacts) -> Vec<TypedParame
                 scope: p.scope,
                 name: p.name.clone(),
                 type_name: type_name.clone(),
-                reassigned: p.invalidated_at.is_some(),
+                reassigned: assigned.contains(&(p.scope, p.name.as_str())),
             })
         })
         .collect()

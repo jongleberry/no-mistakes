@@ -196,16 +196,23 @@ such as `ids.map((id) => db.query(sql, [id]))`.
 A configured `transactionHelpers` entry holds its callback even when the pool
 argument is not known: external calls are reported, pool queries are not. A
 parameter that the function reassigns is the same: its checkout is a hold on no
-particular pool.
+particular pool. A write to a property, such as `db.options.max = 1`, is no
+reassignment.
 
 A configured helper that takes its pool as a typed parameter is not reported
 where it runs its own callback, because each caller's callback is already held.
-A callback passed by name, as in `withTransaction(db, publish)`, is not looked
+The same holds when the entry names a package whose source is among the checked
+files, and when the helper reassigns that parameter. A callback passed by name, as in `withTransaction(db, publish)`, is not looked
 into there.
 
 These are not followed: a type alias (`type Db = Pool`), a union such as
 `Pool | null`, a property of an object type or a destructured parameter,
 and a fallback such as `const target = db ?? pool`.
+
+`export * from "pg"` passes the `Pool` type on. `new Pool()` imported from such
+a module is not followed; write `export { Pool } from "pg"` there instead. A
+module that declares its own `interface Pool` beside `export * from "pg"` is
+still read as passing on the `pg` one.
 
 A field of a class instance is a pool too: `this.pool` or `this.#pool` with a
 pool type, a constructor parameter property such as

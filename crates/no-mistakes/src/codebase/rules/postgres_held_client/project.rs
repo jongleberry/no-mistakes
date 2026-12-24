@@ -89,6 +89,12 @@ fn project_file(
         .iter()
         .filter_map(|s| resolve_spec(s))
         .collect();
+    let star_packages = tf
+        .star_reexport_specifiers
+        .iter()
+        .filter(|s| resolve_spec(s).is_none())
+        .cloned()
+        .collect();
     let mut module_callables = FxHashMap::default();
     let mut scoped_callables = FxHashMap::default();
     for (scope, name, id) in &tf.callable_bindings {
@@ -145,6 +151,7 @@ fn project_file(
         imports,
         exports,
         star_reexports,
+        star_packages,
         scoped_callables,
         module_callables,
         binding_constructs,

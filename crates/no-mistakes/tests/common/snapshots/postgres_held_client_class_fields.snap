@@ -156,6 +156,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "held-pool-query"
         },
         {
+          "file": "src/property-write.ts",
+          "import": "this.db.query",
+          "line": 15,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.db.query(\"SELECT 1\");",
+          "target": "held-pool-query"
+        },
+        {
           "file": "src/replaced.ts",
           "import": "this.db.query",
           "line": 114,

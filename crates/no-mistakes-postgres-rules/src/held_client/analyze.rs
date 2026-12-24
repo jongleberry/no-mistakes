@@ -60,8 +60,7 @@ pub(super) fn collect_findings(
             // A configured helper's callers already hold their callbacks, so its own
             // typed pool would report the same calls a second time.
             if helpers.runs_own_callback(project, file_id, site)
-                && !held_pools.is_empty()
-                && held_pools.iter().all(|&pool| pools.is_typed_pool(pool))
+                && pools.only_typed_hold(site, &held_pools, &held_callbacks, &held_checkouts)
             {
                 continue;
             }

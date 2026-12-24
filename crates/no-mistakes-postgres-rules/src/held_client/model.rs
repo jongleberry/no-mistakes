@@ -163,6 +163,8 @@ pub struct FileProjection {
     pub imports: FxHashMap<String, ImportBinding>,
     pub exports: Vec<ExportBinding>,
     pub star_reexports: Vec<FileId>,
+    /// `export * from` specifiers that lead to no checked file, such as `"pg"`.
+    pub star_packages: Vec<String>,
     pub scoped_callables: FxHashMap<usize, FxHashMap<String, u32>>,
     pub module_callables: FxHashMap<String, u32>,
     pub binding_constructs: Vec<BindingConstruct>,

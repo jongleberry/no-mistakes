@@ -8,9 +8,9 @@ fn read(case: &str) -> (ManifestProducts, bool) {
         .join(case)
         .join("Package.swift");
     let source = std::fs::read_to_string(path).expect("read manifest");
-    let source = expand_manifest(&source).text;
-    let products = parse_manifest_products(&source);
-    let unread = has_unread_products(&source, &products);
+    let expanded = expand_manifest(&source);
+    let products = parse_manifest_products(&expanded.text);
+    let unread = has_unread_products(&expanded.tree, &expanded.text, &products);
     (products, unread)
 }
 

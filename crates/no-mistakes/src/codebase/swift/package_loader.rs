@@ -121,7 +121,7 @@ fn parse_package_at_root(
         return None;
     };
     let expanded = expand_manifest(&source);
-    let (source, gaps) = (expanded.text, expanded.gaps);
+    let (source, tree, gaps) = (expanded.text, expanded.tree, expanded.gaps);
     let gaps = gaps
         .into_iter()
         .map(|gap| (manifest.clone(), gap))
@@ -142,7 +142,7 @@ fn parse_package_at_root(
         manifest_paths,
         local_package_paths: parse_local_package_paths(&source),
         local_package_bindings: parse_local_package_bindings(&source),
-        has_unread_products: has_unread_products(&source, &products),
+        has_unread_products: has_unread_products(&tree, &source, &products),
         products: products.targets,
         partial_products: products.partial,
         manifest_gaps: gaps,

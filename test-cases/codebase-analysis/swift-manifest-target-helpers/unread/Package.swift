@@ -23,7 +23,7 @@ func mapped(_ names: [String]) -> [Target] {
 }
 
 func many(_ names: String...) -> [Target] {
-    [.target(name: "Many")]
+    [.target(name: "Many"), .target(name: names[0])]
 }
 
 func twice(_ name: String) -> Target {

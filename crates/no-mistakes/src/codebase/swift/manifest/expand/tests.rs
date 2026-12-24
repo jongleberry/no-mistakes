@@ -8,6 +8,8 @@ const CONSTANTS: &str = "swift-manifest-constant-names/fixture";
 const HELPERS: &str = "swift-manifest-target-helpers/fixture";
 const LITERAL: &str = "swift-manifest-target-helpers/literal";
 const UNREAD: &str = "swift-manifest-target-helpers/unread";
+const QUIET: &str = "swift-manifest-target-helpers/quiet";
+const UNREAD_TYPES: &str = "swift-manifest-target-helpers/unread-types";
 
 fn root(case: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -182,4 +184,65 @@ fn unread_helper_forms_are_reported_with_their_line() {
         ),
     ];
     assert_eq!(gap_lines(&source), expected);
+}
+
+#[test]
+fn helpers_with_only_literal_targets_are_quiet() {
+    assert_eq!(gap_lines(&manifest(QUIET)), []);
+    let covering = [
+        "AllTests",
+        "AppleTests",
+        "CoreTests",
+        "DarwinTests",
+        "GlibcTests",
+        "LintTests",
+        "LinuxTests",
+        "NightlyTests",
+        "RemoteTests",
+        "SlowTests",
+        "SmokeTests",
+        "SuiteTests",
+        "ToolTests",
+    ];
+    assert_test_targets(QUIET, &[("Sources/Core/Core.swift", &covering)]);
+}
+
+#[test]
+fn a_literal_target_does_not_hide_an_unread_one() {
+    let source = manifest(UNREAD_TYPES);
+    let lines: Vec<_> = gap_lines(&source)
+        .into_iter()
+        .map(|(_, text)| text)
+        .collect();
+    let expected = [
+        "let extra: [Target] = names.map { .target(name: $0) }",
+        ".target(name: name)",
+        r#"let test: (String, [Target.Dependency]) -> Target = { .testTarget(name: $0 + "Tests", dependencies: $1) }"#,
+        "let made = { (name: String, uses: [Target.Dependency]) -> Target in .target(name: name, dependencies: uses) }",
+        "] + looped()",
+        "+ appended()",
+        "+ called()",
+        "+ passed()",
+        "+ mapped()",
+        "+ nested()",
+        "+ platform()",
+        "+ computed()",
+        "+ closure()",
+        "+ renamed()",
+        "+ outside()",
+        "+ local()",
+        "+ partly(names[0])",
+        "+ shadowed()",
+    ];
+    assert_eq!(lines, expected);
+}
+
+#[test]
+fn the_tree_belongs_to_the_expanded_text() {
+    for case in [HELPERS, LITERAL] {
+        let source = manifest(case);
+        let expanded = expand_manifest(&source);
+        let end = expanded.tree.root_node().end_byte();
+        assert_eq!(end, expanded.text.len(), "{case}");
+    }
 }

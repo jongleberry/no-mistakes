@@ -1,6 +1,5 @@
 use super::constants::read_declaration;
 use std::collections::HashMap;
-use std::ops::Range;
 use tree_sitter::Node;
 
 /// A top-level function that only returns targets.
@@ -29,7 +28,7 @@ pub(super) struct Helpers<'t> {
     /// `None` when the body or the parameters have a form that is not read, or
     /// when the name has several declarations.
     by_name: HashMap<&'t str, Option<Helper<'t>>>,
-    pub(super) declarations: Vec<(&'t str, Range<usize>)>,
+    pub(super) declarations: Vec<(&'t str, Node<'t>)>,
 }
 
 impl<'t> Helpers<'t> {
@@ -51,7 +50,7 @@ impl<'t> Helpers<'t> {
                 continue;
             }
             let name = &source[name.byte_range()];
-            helpers.declarations.push((name, declaration.byte_range()));
+            helpers.declarations.push((name, declaration));
             helpers
                 .by_name
                 .entry(name)

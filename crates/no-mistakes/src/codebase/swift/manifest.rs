@@ -4,6 +4,7 @@ mod constants;
 mod expand;
 mod gaps;
 mod helpers;
+mod literal_helpers;
 mod names;
 mod parser;
 mod products;

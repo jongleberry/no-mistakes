@@ -564,11 +564,19 @@ let package = Package(name: "Shop", targets: [.target(name: "Core")] + feature("
 
 The function may have `let` constants before its result, default values, and
 calls to other such functions. Arguments must be string literals, string
-constants, or lists of literal dependencies. Anything else that adds a target
-(a loop, `map`, an `if` in the function, a `var`, an environment value, a
-`static func` on `Target`, an overloaded function, a name declared twice) gives a
-`swift-manifest-incomplete` warning with the file and line, because the tests of
-that target can be missing from the plan. Write those targets as literals.
+constants, or lists of literal dependencies.
+
+A function whose targets are all literals is always read, also when it collects
+them in a `var` with `append` or `+=`, has an `if`, `guard`, `switch` or `#if`,
+or is declared once in each branch of `#if`. All its targets count, whichever
+branch runs.
+
+Anything else that adds a target (a loop, `map`, a name or dependency list that
+is computed or comes from an environment value, a parameter used in a function
+with a `var` or a declaration in each `#if` branch, a `static func` on `Target`
+with a parameter as the name) gives a `swift-manifest-incomplete` warning with
+the file and line, because the tests of that target can be missing from the
+plan. Write those targets as literals.
 
 `tests.swift.xcode` opts in to Xcode projects (`.xcodeproj/project.pbxproj`,
 parsed as an OpenStep property list), workspaces

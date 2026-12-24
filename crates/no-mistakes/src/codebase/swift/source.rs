@@ -54,8 +54,9 @@ pub(super) fn parse_swift_file_with_sources(
 pub(super) use aliases::retain_shadowed_tests;
 
 /// Source files are parsed once: route, test-declaration and export extraction
-/// all read this tree. The manifest reader also parses with it, a manifest first
-/// as written and then with its names and helper calls written out.
+/// all read this tree. The manifest reader also parses with it: a manifest as
+/// written, the targets of each helper call that was written out, and the whole
+/// manifest again only when something in it was written out.
 pub(super) fn parse_tree(source: &str) -> tree_sitter::Tree {
     let mut parser = tree_sitter::Parser::new();
     parser

@@ -6,7 +6,7 @@ use crate::codebase::swift::source::parse_tree;
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
-use tree_sitter::Node;
+use tree_sitter::{Node, Tree};
 
 /// Helpers that call helpers, and calls in all, before the rest stays unread.
 /// Both stop helpers that call themselves or multiply each other.
@@ -15,6 +15,8 @@ const MAX_CALLS: usize = 1000;
 
 pub(crate) struct ExpandedManifest<'a> {
     pub(crate) text: Cow<'a, str>,
+    /// The syntax tree of `text`.
+    pub(crate) tree: Tree,
     /// Places in the original source that can add targets the text does not show.
     pub(crate) gaps: Vec<ManifestGap>,
 }
@@ -45,22 +47,22 @@ pub(crate) fn expand_manifest(source: &str) -> ExpandedManifest<'_> {
     let mut edits = Vec::new();
     expander.collect(root, &expander.top_level(0), &mut edits);
     // The calls now hold the targets of these functions.
-    for (name, range) in &helpers.declarations {
-        if expander.used.contains(name) {
-            edits.push(Edit {
-                range: range.clone(),
-                text: String::new(),
-                is_call: false,
-            });
-        }
-    }
+    let declarations = helpers.declarations.iter();
+    let used = declarations.filter(|(name, _)| expander.used.contains(name));
+    edits.extend(used.map(|(_, declaration)| Edit {
+        range: declaration.byte_range(),
+        text: String::new(),
+        is_call: false,
+    }));
     edits.sort_by_key(|edit| edit.range.start);
-    let text = match edits.is_empty() {
-        true => Cow::Borrowed(source),
-        false => Cow::Owned(apply(source, 0..source.len(), &edits)),
-    };
+    let written = (!edits.is_empty()).then(|| apply(source, 0..source.len(), &edits));
+    let text = written.map_or(Cow::Borrowed(source), Cow::Owned);
     let gaps = find_gaps(root, source, &helpers, &edits, &text);
-    ExpandedManifest { text, gaps }
+    let tree = match &text {
+        Cow::Borrowed(_) => tree,
+        Cow::Owned(text) => parse_tree(text),
+    };
+    ExpandedManifest { text, tree, gaps }
 }
 
 fn apply(source: &str, range: Range<usize>, edits: &[Edit]) -> String {

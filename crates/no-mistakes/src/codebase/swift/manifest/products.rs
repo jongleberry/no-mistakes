@@ -1,8 +1,8 @@
 use super::super::scanner::{find_matching_delimiter, Scanner};
-use super::super::source::parse_tree;
 use super::arguments::{complete_argument, is_literal_list, literal_name};
 use super::parser::{list_body, manifest_dependencies};
 use std::collections::{BTreeMap, BTreeSet};
+use tree_sitter::Tree;
 
 /// The products of a manifest with the targets of each.
 #[derive(Default)]
@@ -48,9 +48,8 @@ pub(crate) fn parse_manifest_products(source: &str) -> ManifestProducts {
 
 /// Whether the manifest can offer more than the products that were read
 /// completely: an item or a list that is not a literal, or a use of `products`
-/// outside `Package(...)`.
-pub(crate) fn has_unread_products(source: &str, read: &ManifestProducts) -> bool {
-    let tree = parse_tree(source);
+/// outside `Package(...)`. `tree` is the syntax tree of `source`.
+pub(crate) fn has_unread_products(tree: &Tree, source: &str, read: &ManifestProducts) -> bool {
     let text = |node: tree_sitter::Node<'_>| &source[node.byte_range()];
     let mut declared = 0;
     let mut pending = vec![tree.root_node()];

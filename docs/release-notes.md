@@ -264,6 +264,21 @@ make a used export look dead.
 When you upgrade: remove the export. Keep it when its use is one of the forms
 that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
+### A conditionally removed .NET file is unanalyzable with several target frameworks
+
+[`production-exports-only-used-by-tests`](rules/production-exports-only-used-by-tests.md)
+can now make `check` exit 1 where it exited 0. This affects repositories that
+run the rule with the .NET SDK installed, on a project with `TargetFrameworks`
+and a `<Compile Remove>` under a condition. The rule cannot tell whether the
+file is built, so it reports the file as unanalyzable, as it already did without
+the SDK. While such a file is there, the rule holds back its other findings for
+that project and for the public exports of the projects it references.
+
+When you upgrade: make the removal unconditional, or set the rule's
+`unanalyzable` option to `advise` or `ignore`. With `ignore`, nothing says that
+findings are held back. See the
+[saved example](../fixtures/test-plan/dotnet-uncertain-members/removed).
+
 ## Checks that can start reporting
 
 - `forbidden-dependencies` can newly report a Go import. A configured folder
@@ -409,9 +424,7 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   that follow C# files can now report more in a .NET project with several
   target frameworks. With the SDK installed, such a project had no default
   compile files, so its files belonged to no project. They now come from the
-  project file. A conditionally removed file in such a project is now reported
-  as unanalyzable, unless `unanalyzable` is `advise` or `ignore`. While it is,
-  the exports check holds back its other findings for that project.
+  project file.
 - [Playwright plans](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md#playwright-root-overrides) now warn
   when a computed root key or conditional spread can override project
   selection. Strict plans fail instead of returning an incomplete selection.

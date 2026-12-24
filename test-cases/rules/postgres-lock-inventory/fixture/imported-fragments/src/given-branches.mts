@@ -42,6 +42,17 @@ export async function repeated(id: string, ids: string[]) {
     }
   }
   await query(inCallback); // GAP
+  const inCase = orderById(id);
+  for (const kind of ids) {
+    switch (kind) {
+      case "locked":
+        lockRows(inCase);
+        continue;
+      default:
+        log(kind);
+    }
+  }
+  await query(inCase); // GAP
 }
 
 // A call in one branch gives two texts, and each is read.
@@ -136,5 +147,31 @@ export async function leavesEarly(id: string, ids: string[], dryRun: boolean) {
       continue;
     }
     await query(inLoop); // LOCK
+    const last = lockedById(each);
+    if (dryRun) {
+      log({ last });
+      break;
+    }
+    await query(last); // LOCK
   }
+}
+export async function breaksOut(id: string, ids: string[], exclusive: boolean) {
+  const statement = orderById(id);
+  for (const _ of ids) {
+    if (exclusive) {
+      lockRows(statement);
+      break;
+    }
+  }
+  await query(statement); // GAP
+  const inCase = orderById(id);
+  switch (id) {
+    case "":
+      if (exclusive) {
+        lockRows(inCase);
+        break;
+      }
+      addLimit(inCase, 1);
+  }
+  await query(inCase); // LOCK
 }

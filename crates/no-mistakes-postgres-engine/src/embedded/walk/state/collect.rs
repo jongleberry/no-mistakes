@@ -122,6 +122,7 @@ pub(crate) fn collect_calls<'a>(
         loop_depth: 0,
         execution_loop: None,
         innermost_loop: None,
+        break_ends_loop: false,
         function_scopes: Vec::new(),
         var_scopes: Vec::new(),
         functions,

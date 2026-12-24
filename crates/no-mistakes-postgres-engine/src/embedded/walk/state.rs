@@ -169,6 +169,8 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(crate) loop_depth: usize,
     pub(super) execution_loop: Option<u32>,
     pub(super) innermost_loop: Option<u32>,
+    /// A `break` here ends a loop, not a `switch`.
+    pub(super) break_ends_loop: bool,
     pub(crate) function_scopes: Vec<usize>,
     pub(crate) var_scopes: Vec<usize>,
     pub(crate) functions: resolve::LocalFunctions,

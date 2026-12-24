@@ -56,6 +56,7 @@ fn visit_switch<'a>(visitor: &mut ScopeVisitor<'a>, statement: &SwitchStatement<
         visitor.invalidate_execution_variants();
         return;
     }
+    let break_ends_loop = std::mem::take(&mut visitor.break_ends_loop);
     let entry = visitor.variant_snapshot();
     let paths = visitor.variant_paths.clone();
     let discriminant = visitor.domain_target(&statement.discriminant);
@@ -111,8 +112,13 @@ fn visit_switch<'a>(visitor: &mut ScopeVisitor<'a>, statement: &SwitchStatement<
             fallthrough_paths.clear();
         } else {
             let mut current = current;
-            if case.consequent.last().is_some_and(abrupt::leaves) {
-                current.given = direct_given;
+            if case
+                .consequent
+                .last()
+                .is_some_and(|last| abrupt::leaves(last, false))
+            {
+                visitor.join_given(&current.given, &direct_given, (true, false));
+                current.given = visitor.given_texts();
             }
             fallthrough = Some(current);
             fallthrough_paths = visitor.variant_paths.clone();
@@ -150,6 +156,7 @@ fn visit_switch<'a>(visitor: &mut ScopeVisitor<'a>, statement: &SwitchStatement<
     visitor.restore_variants(exits.as_ref().unwrap_or(&entry));
     state::select(visitor, statement);
     visitor.variant_paths = paths;
+    visitor.break_ends_loop = break_ends_loop;
     visitor.pop_scope();
 }
 

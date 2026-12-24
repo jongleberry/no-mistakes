@@ -88,9 +88,9 @@ fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &I
     }
     visitor.variant_paths = paths;
     let given = taken.is_none().then(|| {
-        let left_leaves = abrupt::leaves(&statement.consequent);
-        let right_leaves = statement.alternate.as_ref().is_some_and(abrupt::leaves);
-        (left_leaves, right_leaves)
+        let leaves = |arm: &_| abrupt::leaves(arm, visitor.break_ends_loop);
+        let right_leaves = statement.alternate.as_ref().is_some_and(leaves);
+        (leaves(&statement.consequent), right_leaves)
     });
     match taken {
         Some(true) => select(visitor, &left, &right),

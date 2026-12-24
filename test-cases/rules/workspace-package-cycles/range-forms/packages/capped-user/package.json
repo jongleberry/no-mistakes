@@ -1,0 +1,1 @@
+{ "name": "@acme/capped-user", "version": "1.0.0", "dependencies": { "@acme/capped": "<=1.2" } }

@@ -191,6 +191,9 @@ Key options: `--root`, `--config`, `--tsconfig`, `--environment`
 
 ## Dependency manifests and lockfiles
 
+A changed package reaches every file that imports it, by name or by subpath.
+A bump of `zod` selects tests behind `zod/v4`, and not tests behind `zod-extra`.
+
 A pnpm peer suffix can change while the package carrying it stays the same.
 For example, when `adapter@1.0.0(types@1.0.0)` becomes
 `adapter@1.0.0(types@1.0.1)` and a workspace directly resolves either

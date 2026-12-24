@@ -77,6 +77,12 @@ pub fn normalize_glob(pattern: &str) -> String {
     parts.join("/")
 }
 
+/// `pattern` without its leading `./`. Paths are matched without it, so the check
+/// that a configured glob compiles and the matcher that uses it both drop it here.
+pub fn without_dot_slash(pattern: &str) -> &str {
+    pattern.trim_start_matches("./")
+}
+
 /// A glob that matches only `path`. Character classes keep their meaning when a
 /// caller turns `\` into `/`; an escaping backslash would not.
 pub fn literal_path_glob(path: &str) -> String {

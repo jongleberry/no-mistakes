@@ -81,6 +81,7 @@ pub(super) fn projects(input: ConfigProjectInput<'_>) -> anyhow::Result<Vec<Conf
         ),
         directory_fallback: None,
         declared_deadlines: Default::default(),
+        unproven_include: Vec::new(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
         vitest_setup: setups,
@@ -89,6 +90,7 @@ pub(super) fn projects(input: ConfigProjectInput<'_>) -> anyhow::Result<Vec<Conf
 }
 
 use super::{Framework, ImportResolution, Path};
+#[derive(Clone, Copy)]
 pub(in crate::integration_tests) struct ConfigProjectInput<'a> {
     pub(in crate::integration_tests) root: &'a Path,
     pub(in crate::integration_tests) framework: Framework,

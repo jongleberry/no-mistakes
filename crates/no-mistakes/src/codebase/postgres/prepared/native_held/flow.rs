@@ -8,6 +8,7 @@ mod control;
 mod declare;
 mod deferrals;
 mod exits;
+mod handler_entry;
 mod outcome;
 mod pool_target;
 mod raised;

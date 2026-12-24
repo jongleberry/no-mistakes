@@ -1,0 +1,8 @@
+tests:
+  vitest:
+    configs: vitest.projects-merge-spread.config.ts
+rules:
+  - rule: vitest-project-mapping
+    scope: repository
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository

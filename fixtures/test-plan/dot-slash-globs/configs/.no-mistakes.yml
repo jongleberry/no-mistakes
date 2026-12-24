@@ -1,0 +1,6 @@
+tests:
+  vitest:
+    configs: ["./packages/*/vitest.config.ts"]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository

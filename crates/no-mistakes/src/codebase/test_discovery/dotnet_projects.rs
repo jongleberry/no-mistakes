@@ -95,6 +95,7 @@ fn collect_projects(
             exclude: prefix_globs(root, root, &configured_project.exclude),
             directory_fallback: None,
             declared_deadlines: Default::default(),
+            unproven_include: Vec::new(),
             matcher_warnings: Vec::new(),
             vitest_concurrent: false,
             vitest_setup: Vec::new(),

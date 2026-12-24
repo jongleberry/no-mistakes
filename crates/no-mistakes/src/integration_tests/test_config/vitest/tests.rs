@@ -421,7 +421,8 @@ fn reassigned_receivers_and_imported_getter_spreads_report_unresolved() {
     ] {
         let (projects, unresolved) = parse_with_unresolved(&root, file);
         assert_eq!(unresolved.len(), 1, "{file}");
-        assert_eq!(projects.len(), 1, "{file}");
+        // An unread part next to the read project is only a possible one.
+        assert!(projects[1..].iter().all(|p| p.proven_include().is_empty()));
         assert_eq!(projects[0].policy_name.as_deref(), Some("plain"), "{file}");
     }
     for file in [
@@ -454,7 +455,8 @@ fn conditional_overrides_empty_projects_and_opaque_replacements_stay_precise() {
     let (cond_projects, cond_unresolved) =
         parse_with_unresolved(&root, "mutating-conditional-projects-spread.config.mts");
     assert_eq!(cond_unresolved.len(), 1);
-    assert_eq!(cond_projects.len(), 1);
+    assert_eq!(cond_projects.len(), 2);
+    assert!(cond_projects[1].proven_include().is_empty());
     assert_eq!(cond_projects[0].policy_name.as_deref(), Some("plain"));
     let (empty_projects, empty_unresolved) = parse_with_unresolved(
         &root,
@@ -462,7 +464,7 @@ fn conditional_overrides_empty_projects_and_opaque_replacements_stay_precise() {
     );
     assert_eq!(empty_unresolved.len(), 1);
     assert_eq!(empty_projects.len(), 1);
-    assert_eq!(empty_projects[0].include, super::default_include());
+    assert_eq!(empty_projects[0].unproven_include, super::default_include());
     let (replaced, replaced_unresolved) =
         parse_with_unresolved(&root, "opaque-replace-test-clears-base.config.mts");
     assert_eq!(replaced_unresolved.len(), 1);

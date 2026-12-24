@@ -9,6 +9,7 @@ impl PreparedVitestProjectCatalog {
         Self {
             config_projects,
             explicit_projects: Vec::new(),
+            unresolved: Default::default(),
         }
     }
 }

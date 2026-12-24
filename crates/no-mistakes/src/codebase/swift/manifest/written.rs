@@ -15,7 +15,7 @@ pub(super) fn is_written_out(expression: &str, literal: &mut LiteralHelpers<'_, 
     let list = root
         .named_child(0)
         .filter(|_| root.named_child_count() == 1);
-    !root.has_error()
+    !no_mistakes_rule_kernel::syntax::has_syntax_error(root)
         && list.is_some_and(|list| {
             is_list(list, &mut |callee, call| match callee.kind() {
                 "simple_identifier" if callee != call => {

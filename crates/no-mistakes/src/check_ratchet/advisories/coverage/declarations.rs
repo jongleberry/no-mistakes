@@ -118,10 +118,11 @@ fn read_source(
     sources: &SourceStore,
     language: &str,
 ) -> Result<std::sync::Arc<str>, String> {
-    sources
+    let failure = || format!("failed to read {language} source for declaration scopes");
+    let guarded = sources
         .guarded_regular_path(root, path)
-        .and_then(|guarded| sources.read_source_path(&guarded).ok())
-        .ok_or_else(|| format!("failed to read {language} source for declaration scopes"))
+        .ok_or_else(failure)?;
+    sources.read_source_path(&guarded).map_err(|_| failure())
 }
 
 fn collect_from_ts_facts(

@@ -118,11 +118,14 @@ pub fn parse_config<T: DeserializeOwned>(source: &str, path: &Path) -> Result<T>
             .with_context(|| format!("failed to parse {}", path.display())),
         Some("json") => serde_json::from_str(source)
             .with_context(|| format!("failed to parse {}", path.display())),
-        Some("jsonc") => serde_json::from_value(jsonc_parser::parse_to_serde_value(
-            source,
-            &jsonc_parse_options(),
-        )?)
-        .with_context(|| format!("failed to parse {}", path.display())),
+        Some("jsonc") => {
+            duplicate_keys::reject(source, path)?;
+            serde_json::from_value(jsonc_parser::parse_to_serde_value(
+                source,
+                &jsonc_parse_options(),
+            )?)
+            .with_context(|| format!("failed to parse {}", path.display()))
+        }
         Some(extension) => anyhow::bail!(
             "unsupported config file extension .{extension}; supported extensions are .yaml, .yml, .json, and .jsonc"
         ),
@@ -149,6 +152,7 @@ pub fn jsonc_parse_options() -> ParseOptions {
 
 pub use no_mistakes_rule_kernel::paths::resolve;
 
+mod duplicate_keys;
 #[path = "config/resolve.rs"]
 pub mod resolved;
 pub mod source_locations;

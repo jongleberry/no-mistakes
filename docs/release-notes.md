@@ -79,6 +79,36 @@ is `note` in `{ module: "@example/db", name: "sql", note: "x" }`. Keep only
 time. An `assert-no-fetch` entry gives a warning while
 `reactTraits.assertNoFetch` is off; the exit code does not change.
 
+### `check` finds more unused and misplaced disable comments
+
+`check` now reads disable comments with the grammar of the file's language. A
+comment behind an apostrophe in JSX text, a Rust lifetime or a private method
+now works. The audit reports a comment that suppresses nothing, or that cannot
+work where it stands, in places it could not read before. `check` can then exit
+1 where it exited 0:
+
+- With `reportUnusedDisableDirectives: report`, each such comment is a blocking
+  finding.
+- With `baselineRatchet`, each new advisory is missing from the baseline. A
+  baseline row also fails as stale when its advisory is no longer reported: a
+  finding that a comment now hides, an unused-comment report for a comment that
+  now works, or an "unknown rule" report for an `eslint-plugin-no-mistakes`
+  rule, whose comments ESLint owns.
+- With `reportUnusedDisableDirectives: ignore`, `check` still reports a
+  misspelled rule name in a comment that it could not read before. This is an
+  advisory, so it fails only with `baselineRatchet`.
+- `github-actions-job-timeouts` at effort `low` relies on
+  `github-actions-step-timeouts`. If a comment that `check` could not read before
+  suppresses the second rule in a workflow, the first now runs at effort `max`
+  and can report steps that it left to the second.
+
+Move, correct or remove the comments that `check` names, and fix the reported
+steps. Then run `no-mistakes check --write-baseline` to drop the stale rows, and
+commit the reviewed baseline.
+
+The Node API `postgresIdempotentInsert()` reads the disable comments in the SQL
+that it is given in the same way, so its findings can change too.
+
 ### `${configDir}` in `baseUrl` is read
 
 `no-mistakes queues check` and `no-mistakes check` can now exit 1 where they
@@ -531,6 +561,14 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 - [Playwright reports](cli/playwright.md) now warn when an opaque spread
   or an accessor can change `testMatch` or `testIgnore`. Files that might
   match remain candidates until the matcher is known.
+- [Cargo test plans](cli/tests-plan.md) now follow every file behind a
+  conditional module: same-name `mod` declarations with different `#[path]`
+  files, and `#[cfg_attr(…, path = "…")]`. A change to any of them selects the
+  tests that use the module, also in other packages. A plan can select more when
+  a test mounts such a file, and it gives a `fallback_reason`. An `include!` in
+  a `#[cfg(test)]` method no longer widens a plan. A test-only module without a
+  test no longer narrows a plan to a filter that runs nothing: the package's
+  tests run instead, with a `fallback_reason`.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) can
   now report an external call that a transaction callback returns, or one that
   is awaited through `.then`. `return fetch(url)`, `() => fetch(url)`,

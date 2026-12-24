@@ -36,7 +36,7 @@ impl PreparedSqlFragment {
         self.executor_lines
             .iter()
             .all(|line| {
-                no_mistakes_rule_kernel::disable_comments::matching_disable_directive(
+                no_mistakes_rule_kernel::disable_comments::written_disable_directive(
                     source,
                     Some(*line),
                     rule,

@@ -1,0 +1,6 @@
+version: 2
+rules:
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    options:
+      externalModules: ["example.invalid/courier"]

@@ -21,10 +21,7 @@ pub(super) fn of(node: Node<'_>, source: &str) -> Option<String> {
                 return None;
             }
             let body = text.strip_prefix('"')?.strip_suffix('"')?;
-            // A backslash before a newline stays: the script reads it the same.
-            Some(unescape(body, |next| {
-                matches!(next, '"' | '\\' | '$' | '`')
-            }))
+            Some(unescape_quoted(body))
         }
         "concatenation" => node
             .children(&mut cursor)
@@ -34,7 +31,13 @@ pub(super) fn of(node: Node<'_>, source: &str) -> Option<String> {
     }
 }
 
-fn unescape(text: &str, escapes: impl Fn(char) -> bool) -> String {
+/// The body of a double-quoted string. A backslash before a newline stays: a
+/// script reads it the same.
+pub(super) fn unescape_quoted(text: &str) -> String {
+    unescape(text, |next| matches!(next, '"' | '\\' | '$' | '`'))
+}
+
+pub(super) fn unescape(text: &str, escapes: impl Fn(char) -> bool) -> String {
     let mut out = String::with_capacity(text.len());
     let mut chars = text.chars().peekable();
     while let Some(ch) = chars.next() {

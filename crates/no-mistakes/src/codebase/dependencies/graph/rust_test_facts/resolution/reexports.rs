@@ -34,6 +34,32 @@ impl<'a> Resolver<'a, '_> {
         }
     }
 
+    /// Where `segments` ends when its first, `name`, is no module of `module`: an
+    /// import, a type, or what a glob brings in.
+    pub(super) fn resolve_name(
+        &self,
+        module: Module<'a>,
+        name: &str,
+        segments: &[String],
+        aliases_left: usize,
+    ) -> Option<Module<'a>> {
+        let suffix = &segments[1..];
+        if let Some(binding) = self.modules.binding(&module, name) {
+            // Conditional imports leave the name open, and still decide it.
+            self.pass_through(module.file);
+            let Some(binding) = binding else {
+                self.pass_rivals(&module, name, suffix, aliases_left);
+                return None;
+            };
+            return self.resolve_binding(module, binding, suffix, aliases_left);
+        }
+        if !self.holds(&module, name) {
+            self.through_globs(&module, segments, aliases_left);
+        }
+        let resolved = suffix.is_empty() || self.modules.declares_type(&module, name);
+        resolved.then_some(module)
+    }
+
     /// The file `path` in `file` ends in, and every other file it uses. A plan
     /// also learns the files with an import or re-export on the way, which count
     /// only when they are what changed.

@@ -1,4 +1,5 @@
-//! Diagnostics for migration chunks dropped by lenient PostgreSQL parsing.
+//! Diagnostics for migration chunks dropped by lenient PostgreSQL parsing, and for statements
+//! that leave the index of a foreign key or the validation of a constraint undecided.
 use super::path_filter::{retain_scoped, RulePathFilter};
 use super::selected_rule_files;
 use crate::codebase::check_facts::CheckFactMap;

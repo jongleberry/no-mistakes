@@ -1,0 +1,12 @@
+version: 2
+reportUnusedAllowEntries: report
+rules:
+  - rule: duplication
+    scope: repository
+    include: [src/**]
+    options:
+      minTokens: 20
+      minLines: 4
+      minSimilarity: 1
+      maxGapLines: 0
+      baselineFile: over-ceiling.json

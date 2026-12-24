@@ -10,6 +10,10 @@ a malformed imported MSBuild file such as `Directory.Build.props` is reported
 once under its own path with the configured projects it affects. The warning
 leaves test selection and fallback policy unchanged.
 
+A .NET plan made before `dotnet restore` still selects the tests of projects
+that reference a recognized test package or enable a test runner themselves. A
+project with several target frameworks gets its files from the project file.
+
 Configured Bun and Node projects use the same dependency graph. A shared
 helper can select both runners, while a Bun preload affects the tests owned
 by its configuration. The selected runner determines the command even when
@@ -127,6 +131,14 @@ support. A static factory such as
 is declared elsewhere. A method returning `Int` can also run when a SwiftPM
 dependency provides an inherited alias for `Void`. An explicit `Swift.Int`
 return still identifies a value-returning helper.
+
+Playwright plans follow navigation through the page objects, fixtures, helpers and
+route constants a spec uses. A changed page or layout therefore selects the spec
+even when the spec file itself holds no URL. So does a diff that removes a route
+literal, because a spec that still opens the old route is about to fail. A
+navigation whose URL is not readable, or a page object that does not parse, is
+reported when it can be the reason a spec is missing, so an incomplete plan does
+not look complete. See [route-test edges](../graph-edges.md#examples-and-counterexamples).
 
 Playwright planning exits with code 2 when a project depends on a `testDir`
 accessor or a dynamic value that discovery cannot resolve. Even a run-all

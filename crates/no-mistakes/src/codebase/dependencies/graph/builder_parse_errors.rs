@@ -92,3 +92,10 @@ fn record_go_diagnostics(
         }
     }
 }
+
+impl DepGraph {
+    /// Launches whose folder cannot be read, so they have no process edge.
+    pub fn launch_gaps(&self) -> &[LaunchGap] {
+        &self.launch_gaps
+    }
+}

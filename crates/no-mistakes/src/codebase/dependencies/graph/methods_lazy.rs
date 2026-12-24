@@ -15,6 +15,13 @@ impl DepGraph {
         &self.resource_diagnostics
     }
 
+    /// What Playwright specs open, and the navigations the graph cannot link.
+    pub(crate) fn playwright_navigations(
+        &self,
+    ) -> &crate::codebase::playwright_hooks::PlaywrightNavigations {
+        &self.playwright_navigations
+    }
+
     pub(crate) fn dotnet_solution_errors(
         &self,
     ) -> &[crate::codebase::dotnet::DotnetSolutionDiagnostic] {
@@ -49,11 +56,6 @@ impl DepGraph {
 
     pub(crate) fn parse_error(&self, path: &Path) -> Option<&str> {
         self.parse_errors.get(path).map(String::as_str)
-    }
-
-    /// Launches whose folder cannot be read, so they have no process edge.
-    pub fn launch_gaps(&self) -> &[crate::codebase::ts_process_spawn::LaunchGap] {
-        &self.launch_gaps
     }
 
     /// Every file whose facts could not be collected, with the reason. The

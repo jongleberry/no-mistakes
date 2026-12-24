@@ -1,0 +1,12 @@
+name: Check the repo's code
+on: push
+jobs:
+  build: # no-mistakes-disable-line github-actions-job-timeouts: bounded by the runner
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hi
+  test:
+    timeout-minutes: 5 # no-mistakes-disable-line github-actions-job-timeouts: no longer needed
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "# no-mistakes-disable-line github-actions-job-timeouts"

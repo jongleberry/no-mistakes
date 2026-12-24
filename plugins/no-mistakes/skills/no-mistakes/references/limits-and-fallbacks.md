@@ -18,6 +18,19 @@ shared across workspace packages.
 }
 ```
 
+## Source encodings
+
+A Markdown, C# or MSBuild file does not have to be UTF-8 to be in the graph:
+
+| File                                       | A byte that is not UTF-8                                     |
+| ------------------------------------------ | ------------------------------------------------------------ |
+| Markdown, C#, MSBuild                      | Replaced with U+FFFD, and the rest of the file is analyzed   |
+| The same, in UTF-16 with a byte order mark | Decoded                                                      |
+| Swift, `Cargo.toml`                        | Unread, because the Swift compiler and Cargo reject the file |
+
+A rule that reads C# source itself does not decode UTF-16. Save such a file as
+UTF-8 when a rule has to check it.
+
 ## Dynamic import()
 
 String-literal `import("...")` expressions are tracked as `dynamic-import` edges under `--relationship import`. Non-literal expressions are not graph edges.
@@ -112,6 +125,18 @@ A Rust method call (`store.read()`) adds no edge to the file that holds the
 `impl` block, and neither does a name inside most macro arguments. Before you
 treat an empty Rust `dependents` answer as complete, search for the method name
 with `rg`. The full list is in [Rust names](docs/graph-edges.md#rust-names).
+
+A shared name does not link a Rust or Go file to a package it cannot use: Rust
+needs the package in its Cargo dependency closure, unless that closure cannot
+be proven, and Go needs an import. Two connected Rust crates can still be linked
+by a name that only repeats, such as a method. A Go folder with no `go.mod` at or
+above it, or whose nearest one names no module, is matched by the end of the
+import path, so it can be linked by an import that only shares that end. An
+`include!` that cannot be followed and whose literals end in no file name, in a
+listed package or not, makes names match across all packages. If an expected edge
+is missing, check that each Rust crate under `tests.rust.packages` has its
+`Cargo.toml` and lists the dependency; the dependency itself need not be listed
+there. See [Names that repeat](docs/graph-edges.md#names-that-repeat).
 
 Markdown files, CI YAML workflows, Terraform/OpenTofu, and process spawn
 configs participate via their own edge kinds (`md`, `ci`, `workflow`,
@@ -237,9 +262,41 @@ language-specific queue jobs. The shared Kafka scanner checks configured
 globs for supported literal shapes; language-specific shapes apply only to files with that language's extension.
 The language-specific status cells are declined.
 
+For TypeScript and JavaScript queue edges, `<name>.add(...)`,
+`<name>.addBulk([{ name }])`, and `new Worker("queue", handler)` are read from
+any expression or statement, including an optional call `<name>?.add(...)`. A
+local declaration or parameter that hides an imported name gives no producer.
+Not read: a receiver that is not a plain name (`this.queue.add()`,
+`queues.email.add()`), `new ns.Worker(...)`, an `addBulk` argument that is not an
+array literal (`addBulk(ids.map(...))`), and a queue or job name that is not a
+string literal.
+
 Text-based Playwright selector edges are approximate. Prefer exact configured
 test ID attributes and literal locator values for strong route/component
 coverage.
+
+### Route references and backend registrations
+
+Frontend route references (`route` edges) and backend route registrations are
+read from any expression or statement: inline JSX handlers, `try`, `switch`,
+loops, `await`, `new Promise`, callbacks, class members, and exported arrow or
+default functions.
+
+A name is followed by scope. A parameter or local declaration that reuses the
+name of a router, `redirect`, axios object, route helper, or backend register
+object hides it, so calls on it give nothing. All cases of a `switch` share one
+scope. Known limits:
+
+- A register object that is a function parameter, as in
+  `(app) => app.get("/users", handler)`, or is declared inside a function, gives
+  no route. Declare the object at file level and do not shadow it where the
+  routes are registered.
+- A call on the register object with exactly one argument that does not start
+  with `/`, such as `app.get("env")`, reads a setting and is not a route.
+- Any call named `fetch` with a local path counts, including a local wrapper or
+  a parameter named `fetch`.
+- A method named `fetch`, as in `client.fetch("/admin")`, is read as a request
+  too, awaited or not.
 
 `check` can follow cross-module type re-exports with `no-placeholder-never-type-reexports` and JSX component props with `playwright-consistent-component-attribute`. Unresolved exports and opaque spreads use the configured `unanalyzable` policy.
 

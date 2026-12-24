@@ -61,3 +61,14 @@ fn collect_test_edges_for_core(edge_inputs: &GraphEdgeBuildInputs<'_>) -> Vec<Ed
         &edge_inputs.interner,
     )
 }
+
+fn collect_asset_edges_for_core(
+    edge_inputs: &GraphEdgeBuildInputs<'_>,
+    parsed_imports: &ParsedImports<'_>,
+    resolver: &dyn ImportResolution,
+) -> Vec<Edge> {
+    if !edge_inputs.plan.assets {
+        return Vec::new();
+    }
+    collect_asset_edges(parsed_imports, resolver, edge_inputs.graph_files, &edge_inputs.interner)
+}

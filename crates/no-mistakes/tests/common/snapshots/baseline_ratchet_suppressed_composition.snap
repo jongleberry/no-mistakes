@@ -22,7 +22,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           {
             "exemption": "Consumer verifies composed SQL.",
             "file": "src/append.ts",
-            "fingerprint": "478e7874ddf71334d8501d52e49c0aeb",
+            "fingerprint": "3f61f9ca578cf5ebfbc8e6626ccf5957",
             "kind": "unanalyzable",
             "line": 7,
             "sourceLine": "execute(statement);"

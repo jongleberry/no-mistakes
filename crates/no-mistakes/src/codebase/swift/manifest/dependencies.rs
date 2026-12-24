@@ -9,6 +9,8 @@ pub(super) struct Dependencies {
     pub names: Vec<String>,
     pub local: BTreeSet<String>,
     pub products: BTreeMap<String, String>,
+    /// Packages of products whose name is not one whole literal.
+    pub import_packages: BTreeSet<String>,
 }
 
 impl Dependencies {
@@ -55,14 +57,15 @@ impl Dependencies {
             let (_, value) = arguments.find(|(label, _)| *label == wanted)?;
             literal(*value, source)
         };
+        let package = value("package").map(|package| package.to_ascii_lowercase());
         let Some(name) = value("name") else {
+            self.import_packages.extend(package);
             return true;
         };
         if !source[callee.byte_range()].ends_with(".product") {
             self.local.insert(name.clone());
-        } else if let Some(package) = value("package") {
-            self.products
-                .insert(name.clone(), package.to_ascii_lowercase());
+        } else if let Some(package) = package {
+            self.products.insert(name.clone(), package);
         }
         self.names.push(name);
         true

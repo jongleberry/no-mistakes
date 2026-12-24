@@ -33,6 +33,7 @@ pub(crate) fn parse_manifest_targets(tree: &Tree, source: &str) -> Vec<SwiftTarg
                 dependencies: deps.names,
                 local_dependencies: deps.local,
                 product_packages: deps.products,
+                import_packages: deps.import_packages,
                 guessed_root,
                 roots,
                 sources: source_paths(call.body, "sources"),

@@ -46,4 +46,6 @@ package dependencies, test targets, and rules match the active toolchain.
 A manifest is Swift code, so a name or a path in it can depend on the machine.
 `"Core" + suffix` is not `Core`: a plan that used the part it can read would run
 the tests of the wrong target and miss the right ones without a word. Such a
-name or path is left out, and a warning gives its line.
+name or path is left out, and a warning gives its line. When only the name of a
+product is computed, its package is still known, so an `import` in the source
+finds the module there.

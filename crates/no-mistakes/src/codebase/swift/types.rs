@@ -50,6 +50,9 @@ pub(crate) struct SwiftTargetFacts {
     pub dependencies: Vec<String>,
     pub local_dependencies: BTreeSet<String>,
     pub product_packages: BTreeMap<String, String>,
+    /// Packages that the target uses a product of, without a readable product
+    /// name. Its files can import from them, but no product is linked.
+    pub import_packages: BTreeSet<String>,
     pub guessed_root: bool,
     pub roots: Vec<PathBuf>,
     pub sources: Option<Vec<PathBuf>>,

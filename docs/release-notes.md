@@ -303,10 +303,12 @@ exits 2. A plan reports these gaps:
   literal of a computed dependency name or local package path in
   `Package.swift`. `.target(name: "Core" + suffix)` used to select the tests
   for `Core`, which can be another target; such a test now drops out of the
-  plan. The line gives a `swift-manifest-incomplete` warning, which is new for
-  the `path:` and `name:` of `.package(...)` and the `package:` of
-  `.product(...)`. A `path:` built from top-level `let` string constants is
-  now read, so a plan can also gain tests. See the
+  plan. A product with a computed name keeps its literal `package:`, so a test
+  still runs when the source has an `import` from that package. The line gives
+  a `swift-manifest-incomplete` warning, which is new for the `path:` and
+  `name:` of `.package(...)` and the `package:` of `.product(...)`. A `path:`
+  built from top-level `let` string constants is now read, so a plan can also
+  gain tests. See the
   [saved example](../test-cases/codebase-analysis/swift-manifest-computed-names/fixture/Computed/Package.swift).
 - [Forwarded globs](rules/test-no-live-repository-scan.md#new-advisories-for-forwarded-globs)
   now produce unresolved-root advisories when a runtime child or unsafe

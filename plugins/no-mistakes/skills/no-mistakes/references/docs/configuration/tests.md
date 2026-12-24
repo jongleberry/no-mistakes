@@ -632,6 +632,13 @@ not used: it names something else. It gives the same warning, and so does a
 one literal or string constant. That product is then looked up by its name in
 all local packages, and that package goes by the name of its folder.
 
+When only the `name:` of a `.product(...)` is computed, its `package:` is kept.
+A file of the target that has `import ItemsUI` is then linked to `ItemsUI` in
+that package, but a product that no file imports is not linked. A computed string
+without a `package:` (`"Items" + suffix`), and a property of a literal
+(`"Core".dependency`), give no package, so an `import` from another package is
+not linked.
+
 `tests.swift.xcode` opts in to Xcode projects (`.xcodeproj/project.pbxproj`,
 parsed as an OpenStep property list), workspaces
 (`.xcworkspace/contents.xcworkspacedata`, parsed as XML), and test plans

@@ -17,8 +17,8 @@ pub(crate) struct ExpandedManifest<'a> {
     pub(crate) text: Cow<'a, str>,
     /// The syntax tree of `text`.
     pub(crate) tree: Tree,
-    /// Places in the original source that can add targets or dependencies the
-    /// text does not show.
+    /// Places in the original source that can add targets, dependencies or local
+    /// packages the text does not show.
     pub(crate) gaps: Vec<ManifestGap>,
 }
 

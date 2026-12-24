@@ -29,7 +29,11 @@ fn a_computed_name_or_path_does_not_select_what_its_first_literal_names() {
             "Catalog/Sources/Items",
             &["CleanOffersTests", "OffersTests"],
         ),
-        ("Catalog/Sources/ItemsUI", &["CleanStoreTests"]),
+        // The file imports the module, and the manifest names its package.
+        (
+            "Catalog/Sources/ItemsUI",
+            &["CleanStoreTests", "StoreTests"],
+        ),
         (
             "Payments/Sources/Billing",
             &["CheckoutTests", "CleanCheckoutTests"],
@@ -111,13 +115,38 @@ fn a_package_path_from_constants_is_written_out() {
     assert_eq!(bindings, BTreeMap::from(expected));
 }
 
-/// Names read from one item of a `dependencies` list, and whether the list has
-/// a gap.
-fn read_item(item: &str) -> (Vec<String>, bool) {
+/// What one item of a `dependencies` list gives.
+fn dependencies_of(item: &str) -> Dependencies {
     let tree = parse_tree(item);
     let node = tree.root_node().named_child(0).expect("an expression");
     let mut found = Dependencies::default();
     found.read(node, item);
+    found
+}
+
+#[test]
+fn a_computed_product_name_keeps_its_package() {
+    let cases: [(&str, &[&str]); 4] = [
+        (
+            r#".product(name: "Items" + suffix, package: "Catalog")"#,
+            &["catalog"],
+        ),
+        (r#".product(name: "Items", package: "catalog")"#, &[]),
+        (
+            r#".product(name: "Items" + suffix, package: "cat" + suffix)"#,
+            &[],
+        ),
+        (r#".target(name: "Items" + suffix)"#, &[]),
+    ];
+    for (item, packages) in cases {
+        let found = dependencies_of(item);
+        assert!(found.import_packages.iter().eq(packages), "{item}");
+    }
+}
+
+/// Names read from one item, and whether the list has a gap.
+fn read_item(item: &str) -> (Vec<String>, bool) {
+    let found = dependencies_of(item);
     let target = format!(".target(name: \"App\", dependencies: [{item}])");
     let has_gap = !expand_manifest(&target).gaps.is_empty();
     (found.names, has_gap)

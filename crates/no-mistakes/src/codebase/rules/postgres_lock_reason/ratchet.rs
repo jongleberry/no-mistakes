@@ -16,8 +16,9 @@ pub(super) fn apply(
 ) -> Option<RuleFinding> {
     let mut sites = std::mem::take(&mut out.unmarked);
     let Some(ceiling) = ceiling else {
-        out.findings
-            .extend(sites.into_iter().map(|(_, finding)| finding));
+        for (site, finding) in sites {
+            out.report(&site, finding);
+        }
         return None;
     };
     for (site, finding) in &mut sites {

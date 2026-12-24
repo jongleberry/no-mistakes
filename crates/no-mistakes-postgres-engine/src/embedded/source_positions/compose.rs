@@ -81,5 +81,6 @@ fn snapshot(out: &super::Positions) -> super::Positions {
         column: out.column,
         origin: out.origin,
         placeholder_offset: out.placeholder_offset,
+        inserted: out.inserted,
     }
 }

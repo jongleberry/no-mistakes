@@ -81,7 +81,7 @@ fn native(
             row.reason_lines.extend(
                 reasons::sql_markers(&source, marker)
                     .into_iter()
-                    .map(|(line, _, reason)| (line, reason)),
+                    .map(|(line, _, reason)| ((line, 0), reason)),
             );
         }
     }
@@ -112,6 +112,7 @@ fn typescript(
             if options.matches_helper(&call.callee, terminal) {
                 row.sites.push(Occurrence {
                     line: call.line as usize,
+                    inserted_row: 0,
                     column: call.offset as usize,
                     category: "helper".into(),
                     fingerprint: format!(

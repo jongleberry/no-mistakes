@@ -15,7 +15,9 @@ pub fn evaluate(
             "{application} found {count} unmarked PostgreSQL lock sites below options.maxUnmarked ({ceiling}). Lower options.maxUnmarked to {count}."
         ),
         Ordering::Greater => {
-            out.findings.extend(sites.into_iter().map(|(_, finding)| finding));
+            for (site, finding) in sites {
+                out.report(&site, finding);
+            }
             let message = format!(
                 "{application} found {count} unmarked PostgreSQL lock sites exceeding options.maxUnmarked ({ceiling}). Add reasons to the unmarked locks."
             );

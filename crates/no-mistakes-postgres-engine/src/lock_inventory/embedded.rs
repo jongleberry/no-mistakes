@@ -78,7 +78,8 @@ pub fn record_embedded_calls(
                     {
                         let (source_file, source_line, _, _) = positions.origin(line, column);
                         if source_file.is_none() {
-                            row.reason_lines.insert(source_line, reason);
+                            let inserted = positions.inserted_row(line, column);
+                            row.reason_lines.insert((source_line, inserted), reason);
                         }
                     }
                 }
@@ -135,6 +136,7 @@ fn version_sites(
             let (source_file, line, column) = positions.source(lock.line, lock.column);
             let site = Occurrence {
                 line,
+                inserted_row: positions.inserted_row(lock.line, lock.column),
                 column,
                 category: lock.category.clone(),
                 fingerprint: lock.fingerprint.clone(),

@@ -258,6 +258,11 @@ exits 2. A plan reports these gaps:
 
 ## Migration notes
 
+- PostgreSQL rules now report text that a constant inserts into SQL on the line
+  that inserts it, not on lines counted down the file from there. Move each
+  `no-mistakes-disable-next-line` or `no-mistakes-disable-line` comment that was
+  placed at an old line, for every PostgreSQL rule. With
+  `reportUnusedDisableDirectives: report`, a comment left behind is also flagged.
 - [`unique-exports`](rules/unique-exports.md) no longer reports an import that is
   exported again unchanged, nor a CommonJS name that no checked file reads. Delete a
   `unique-exports` disable comment if the audit flags it. With

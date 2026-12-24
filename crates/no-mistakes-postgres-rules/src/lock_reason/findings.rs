@@ -15,6 +15,10 @@ pub const ADVISORY_GAP: &str = "advisory lock call could not be matched to its S
 pub struct FileOutcome {
     pub findings: Vec<RuleFinding>,
     pub unmarked: Vec<(SiteIdentity, RuleFinding)>,
+    /// Findings from a later line of inserted text, with that line's row. It
+    /// shares a source line with the other rows, so equal findings here are
+    /// only the same finding when the row is equal too.
+    pub placed: Vec<(usize, RuleFinding)>,
     pub unanalyzable: Vec<RuleFinding>,
     pub rule_local_gaps: Vec<RuleFinding>,
 }
@@ -48,6 +52,7 @@ pub struct SiteIdentity {
     source_file: Option<PathBuf>,
     row: usize,
     column: usize,
+    inserted_row: usize,
 }
 
 impl SiteIdentity {
@@ -73,7 +78,17 @@ impl SiteIdentity {
             source_file,
             row,
             column,
+            inserted_row: 0,
         }
+    }
+
+    /// Tells two places in one inserted text apart. A site known by its byte
+    /// offset keeps that identity alone.
+    pub fn inserted(mut self, row: usize) -> Self {
+        if self.row != 0 {
+            self.inserted_row = row;
+        }
+        self
     }
 
     pub fn use_report_file(&mut self, resolve: impl FnOnce() -> PathBuf) {
@@ -82,6 +97,13 @@ impl SiteIdentity {
 }
 
 impl FileOutcome {
+    pub fn report(&mut self, site: &SiteIdentity, finding: RuleFinding) {
+        match site.inserted_row {
+            0 => self.findings.push(finding),
+            row => self.placed.push((row, finding)),
+        }
+    }
+
     pub fn push_reason(
         &mut self,
         rel: &str,
@@ -97,7 +119,7 @@ impl FileOutcome {
         let (line, identity) = site;
         if status == ReasonStatus::Ux {
             match isolation {
-                SqlIsolation::Serializable => self.findings.push(finding(
+                SqlIsolation::Serializable => self.report(&identity, finding(
                     rel.to_owned(),
                     line,
                     format!("{rel}:{line}: PostgreSQL {category} lock with `category: ux` runs in a SERIALIZABLE transaction. Use READ COMMITTED with lock_timeout to avoid serialization failures after waiting."),
@@ -120,13 +142,14 @@ impl FileOutcome {
         if status == ReasonStatus::Absent {
             self.unmarked.push((identity, finding));
         } else {
-            self.findings.push(finding);
+            self.report(&identity, finding);
         }
     }
 
     pub fn append(&mut self, other: Self) {
         self.findings.extend(other.findings);
         self.unmarked.extend(other.unmarked);
+        self.placed.extend(other.placed);
         self.unanalyzable.extend(other.unanalyzable);
         self.rule_local_gaps.extend(other.rule_local_gaps);
     }

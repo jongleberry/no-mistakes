@@ -13,7 +13,7 @@ fn multiline_origins_must_agree_with_legacy_line_ownership() {
         sql_line: 1,
         sql_column: 1,
         source_line: 1,
-        source_path: None,
+        source_path: None, inserted: false,
     };
     assert!(compatible(
         SOURCE,

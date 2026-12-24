@@ -34,6 +34,7 @@ pub(super) fn findings(
         LocatedRuleFinding {
             finding,
             source_offset,
+            inserted_row: 0,
         }
     };
     let mut output: Vec<_> = super::super::functions::located_findings(

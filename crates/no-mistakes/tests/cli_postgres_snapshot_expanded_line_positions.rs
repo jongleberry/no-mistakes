@@ -50,3 +50,34 @@ fn postgres_expanded_line_positions_check_json_snapshot() {
         ]
     );
 }
+
+#[test]
+fn postgres_inserted_two_sites_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/inserted-two-sites");
+    let reports = check_json_snapshot::assert_saved_fixture_report(
+        "postgres_inserted_two_sites",
+        &[
+            ("max-zero", root.clone(), root.join("max-zero.yml")),
+            ("max-one", root.clone(), root.join("max-one.yml")),
+        ],
+        &[],
+        &[],
+    );
+    // Both ceilings are exceeded: two locks on one line are two locks.
+    for case in ["max-zero", "max-one"] {
+        let rules = reports[case]["report"]["rules"].as_array().unwrap();
+        for file in ["src/statements.mts", "src/ctes.mts"] {
+            let found = rules
+                .iter()
+                .filter(|finding| {
+                    finding["rule"] == "postgres-lock-reason" && finding["file"] == file
+                })
+                .count();
+            assert_eq!(found, 2, "{case} {file}");
+        }
+        assert!(!rules.iter().any(|finding| {
+            finding["rule"] == "postgres-lock-reason" && finding["file"] == "src/marked.mts"
+        }));
+    }
+}

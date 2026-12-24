@@ -5,6 +5,7 @@
 //! every line of the inserted text is tied to the line that inserts it.
 
 use super::EmbeddedSqlSourcePosition;
+use crate::embedded::EmbeddedSqlCall;
 use std::path::Path;
 
 /// One position per SQL line of `sql`, all on `line`.
@@ -30,12 +31,46 @@ pub(in crate::embedded) fn pin_unmapped(
     }
 }
 
+impl EmbeddedSqlSourcePosition {
+    /// How many lines into a run of inserted text `line:column` of the SQL
+    /// is, or 0 outside one. Inserted text shares one source line, so this is
+    /// what tells two statements in it apart.
+    pub fn inserted_row(positions: &[Self], line: usize, column: usize) -> usize {
+        let end = positions.partition_point(|position| {
+            (position.sql_line as usize, position.sql_column as usize) <= (line, column)
+        });
+        let run = positions[..end].iter().rev();
+        let Some(governing) = run.clone().next() else {
+            return 0;
+        };
+        // A later line counts down from the entry, so it has a line of its own.
+        if !governing.inserted || governing.sql_line as usize != line {
+            return 0;
+        }
+        let first = run
+            .take_while(|position| {
+                position.inserted
+                    && position.source_line == governing.source_line
+                    && position.source_path == governing.source_path
+            })
+            .last()
+            .map_or(governing.sql_line, |position| position.sql_line);
+        (governing.sql_line - first) as usize + 1
+    }
+}
+
+impl EmbeddedSqlCall {
+    pub(crate) fn inserted_row(&self, line: usize, column: usize) -> usize {
+        EmbeddedSqlSourcePosition::inserted_row(&self.sql_source_positions, line, column)
+    }
+}
+
 fn entry(sql_line: u32, source_line: u32, path: Option<&Path>) -> EmbeddedSqlSourcePosition {
     EmbeddedSqlSourcePosition {
         sql_line,
         sql_column: 1,
         source_line,
-        source_path: path.map(Path::to_path_buf),
+        source_path: path.map(Path::to_path_buf), inserted: true,
     }
 }
 

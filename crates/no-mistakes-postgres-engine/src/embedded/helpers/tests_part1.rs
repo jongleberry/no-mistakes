@@ -74,7 +74,7 @@ fn split_and_compose_keep_every_physical_line() {
                 sql_line,
                 sql_column: 1,
                 source_line,
-                source_path: None,
+                source_path: None, inserted: false,
             },
         )
         .to_vec();

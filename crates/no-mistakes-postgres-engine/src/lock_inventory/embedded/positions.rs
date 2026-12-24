@@ -95,6 +95,10 @@ impl<'a> Positions<'a> {
         )
     }
 
+    pub fn inserted_row(&self, line: usize, column: usize) -> usize {
+        EmbeddedSqlSourcePosition::inserted_row(self.positions, line, column)
+    }
+
     pub fn mapped_offset(&self, line: usize, column: usize) -> Option<u32> {
         self.byte_offset(line, column)
             .and_then(|offset| self.offsets.get(offset))

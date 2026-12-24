@@ -23,7 +23,8 @@ pub struct FileInventory {
     pub gaps: Vec<Gap>,
     // Full call spelling to runtime spelling for pre-8062 allowances.
     runtime_calls: std::collections::BTreeMap<String, String>,
-    pub reason_lines: std::collections::BTreeMap<usize, reasons::Reason>,
+    /// Keyed by source line, then by the row of a line of inserted text.
+    pub reason_lines: std::collections::BTreeMap<(usize, usize), reasons::Reason>,
     pub(crate) parse_failure_lines: std::collections::BTreeSet<usize>,
     pub scan_failure: Option<&'static str>,
     pub native_scan_failed: bool,
@@ -38,6 +39,7 @@ pub struct Gap {
 
 const PARSE_GAP: &str = "SQL could not be parsed completely";
 const ROUTINE_GAP: &str = "stored routine body could not be resolved";
+const ADVISORY_GAP: &str = "advisory lock call could not be matched to its SQL source";
 
 pub(crate) fn normalize_whitespace(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
@@ -132,6 +134,9 @@ pub(super) fn split_sql_statements(
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Occurrence {
     pub line: usize,
+    /// Place among lines of inserted text that share `line`; sorts them in
+    /// the order of the SQL, ahead of their columns.
+    pub inserted_row: usize,
     pub column: usize,
     pub category: String,
     pub fingerprint: String,

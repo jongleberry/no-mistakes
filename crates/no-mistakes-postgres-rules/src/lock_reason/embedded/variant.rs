@@ -180,7 +180,8 @@ fn check_embedded_locks(
                     identity_column,
                     offset.or_else(|| check.variant_offset(positions, lock.line, lock.column)),
                     check.call_start,
-                ),
+                )
+                .inserted(positions.inserted_row(lock.line, lock.column)),
             ),
             &lock.category,
             status,

@@ -110,10 +110,7 @@ fn append_file(
         {
             let reason = site.routine_reason.as_ref().map_or_else(
                 || {
-                    row.reason_lines
-                        .range(entry.line.saturating_sub(window)..=entry.line)
-                        .next_back()
-                        .map(|(_, reason)| reason)
+                    super::reasons::nearest(&row.reason_lines, window, entry.line, site.inserted_row)
                 },
                 Option::as_ref,
             );

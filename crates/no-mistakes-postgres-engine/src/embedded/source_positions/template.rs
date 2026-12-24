@@ -65,7 +65,9 @@ pub(super) fn template_positions(
                 (Some(expansions), _) => {
                     let text = expansions[&hole.span().start].clone();
                     let text = placeholders::publish_placeholders(text);
+                    out.inserted = true;
                     out.append_bulk(&text, hole_line, false);
+                    out.inserted = false;
                 }
             }
         }

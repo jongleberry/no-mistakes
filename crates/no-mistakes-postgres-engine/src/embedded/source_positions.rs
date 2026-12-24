@@ -28,6 +28,9 @@ pub struct EmbeddedSqlSourcePosition {
     pub source_line: u32,
     /// Present when SQL originated in a different module from its executor.
     pub source_path: Option<PathBuf>,
+    /// The line is part of inserted text, so it shares `source_line` with the
+    /// other lines of that text. Tells two places in that text apart.
+    pub inserted: bool,
 }
 
 pub(super) fn for_expression(
@@ -98,6 +101,8 @@ struct Positions {
     column: u32,
     origin: u32,
     placeholder_offset: usize,
+    /// Set while appending text that has no source lines of its own.
+    inserted: bool,
 }
 impl Positions {
     fn record(&mut self, source_line: u32) {
@@ -112,6 +117,7 @@ impl Positions {
                 sql_column: self.column,
                 source_line,
                 source_path: None,
+                inserted: self.inserted,
             });
         }
     }

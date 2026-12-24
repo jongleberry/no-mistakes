@@ -35,6 +35,7 @@ pub(super) fn scan(
             if options.matches_helper(&site.callee, terminal) {
                 row.sites.push(Occurrence {
                     line: site.line as usize,
+                    inserted_row: 0,
                     column: site.offset as usize,
                     category: "helper".into(),
                     fingerprint: format!("rs:{}:{}", site.callee, site.arg_count),

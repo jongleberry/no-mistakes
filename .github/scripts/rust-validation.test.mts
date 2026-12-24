@@ -5,6 +5,7 @@ import {
   readFileSync,
   existsSync,
   cpSync,
+  mkdirSync,
   mkdtempSync,
   renameSync,
   rmSync,
@@ -259,7 +260,10 @@ test("release archives retain orphan auditing and ignore generated snapshots", (
     const audit = (references, packages) =>
       spawnSync(
         process.execPath,
-        [path.join(import.meta.dirname, "rust-snapshot-references.mts"), path.join(archive, references)],
+        [
+          path.join(import.meta.dirname, "rust-snapshot-references.mts"),
+          path.join(archive, references),
+        ],
         {
           cwd: archive,
           encoding: "utf8",
@@ -319,8 +323,8 @@ test("pre-push Clippy preserves the workflow flags with a dynamic package scope"
   assert.match(hook, /cargo clippy --locked "\$@" --all-targets --all-features -- -D warnings/);
 });
 
-test("pre-push requires the fetched main to be an ancestor of the branch", () => {
-  const directory = mkdtempSync(path.join(tmpdir(), "pre-push-ancestry-"));
+test("pre-push accepts a branch behind main and compares it from the merge base", () => {
+  const directory = mkdtempSync(path.join(tmpdir(), "pre-push-behind-"));
   const git = (...args) => {
     const result = spawnSync("git", args, { cwd: directory, encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
@@ -342,29 +346,41 @@ test("pre-push requires the fetched main to be an ancestor of the branch", () =>
     );
     return git("rev-parse", "HEAD");
   };
-  const push = (sha) =>
-    spawnSync("sh", [path.join(root, ".husky/pre-push"), "sample", directory], {
-      cwd: directory,
-      input: `refs/heads/topic ${sha} refs/heads/topic ${"0".repeat(40)}\n`,
-      encoding: "utf8",
-    });
   try {
     git("init", "--initial-branch=main", "--template=");
-    const older = commit("Older main");
-    const main = commit("Current main");
+    const fork = commit("Where the branch left main");
     git("switch", "-c", "topic");
-    const newer = commit("Topic commit");
-    const behind = push(older);
-    assert.equal(behind.status, 1, behind.stderr);
-    assert.match(behind.stdout, /behind sample main by 1 commit/);
-    for (const sha of [main, newer]) {
-      const current = push(sha);
-      assert.equal(current.status, 1, current.stderr);
-      assert.match(
-        current.stdout,
-        /ast-grep is not installed|python3 is not installed|oxfmt\/oxlint not found/,
-      );
+    const head = commit("Topic commit");
+    git("switch", "main");
+    commit("Newer main");
+    git("switch", "topic");
+
+    const bin = path.join(directory, "node_modules/.bin");
+    mkdirSync(bin, { recursive: true });
+    const stub = path.join(root, "test-cases/rust-validation/fixture/pre-push-tool.sh");
+    for (const tool of ["ast-grep", "cargo", "node", "oxfmt", "oxlint", "pnpm", "python3"]) {
+      cpSync(stub, path.join(bin, tool));
+      chmodSync(path.join(bin, tool), 0o755);
     }
+    const log = path.join(directory, "calls.log");
+    const push = spawnSync("sh", [path.join(root, ".husky/pre-push"), "sample", directory], {
+      cwd: directory,
+      input: `refs/heads/topic ${head} refs/heads/topic ${"0".repeat(40)}\n`,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+        PRE_PUSH_LOG: log,
+      },
+    });
+    assert.equal(push.status, 0, push.stdout + push.stderr);
+    const calls = readFileSync(log, "utf8").split("\n");
+    for (const call of [
+      `python3 .ast-grep/check-inline-fixture-writes.py --base ${fork}`,
+      `python3 .ast-grep/check-raw-path-strings.py --base ${fork}`,
+      `node .github/scripts/rust-clippy-scope.mts ${fork} ${head}`,
+    ])
+      assert.ok(calls.includes(call), `missing ${call} in:\n${calls.join("\n")}`);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

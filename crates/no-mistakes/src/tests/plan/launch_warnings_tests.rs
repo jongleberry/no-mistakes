@@ -1,4 +1,5 @@
 use super::super::{generate_plan, PlanArgs};
+use super::*;
 use clap::Parser;
 use std::path::PathBuf;
 
@@ -15,6 +16,9 @@ fn a_changed_file_behind_an_unreadable_folder_is_warned_about() {
             .join("../../test-cases/ast-snippets/ts-process-spawn/launch-forms"),
     );
     let root = root.to_str().unwrap();
+    let kind = crate::tests::unresolved_config::warning_type(
+        TsConfigDiagnosticKind::UnreadableLaunchFolder,
+    );
     let warned = |changed: &str| {
         let args = [
             "plan",
@@ -29,7 +33,7 @@ fn a_changed_file_behind_an_unreadable_folder_is_warned_about() {
         assert!(!plan.fallback_triggered);
         plan.warnings
             .iter()
-            .filter(|warning| warning.r#type == "unreadable-launch-folder")
+            .filter(|warning| warning.r#type == kind)
             .map(|warning| (warning.file.clone(), warning.line))
             .collect::<Vec<_>>()
     };

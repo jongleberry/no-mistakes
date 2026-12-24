@@ -666,7 +666,9 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   now applies a `requireWrapper.except` entry to a script in a variable folder, such
   as `"$GITHUB_ACTION_PATH/local.sh"`. Delete a disable comment that covered one if
   the audit flags it. The default advice names `except` only where an entry can
-  excuse the command.
+  excuse the command. The new `requireWrapper.maxPerStep` limits
+  [wrapped commands in a step](rules/github-actions-run-command-policy.md#more-than-one-wrapped-command-in-a-step)
+  and is off unless it is set.
 - [`require-storybook-stories`](rules/require-storybook-stories.md) now counts
   more `import()` forms in a story, so some findings go away. Where the rule is
   advisory and uses `baselineRatchet`, the rows for those findings are stale and

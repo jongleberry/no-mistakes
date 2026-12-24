@@ -102,6 +102,16 @@ pub(super) fn build_finding(
                 format!("{head} runs `{command}` outside `{wrapper}`{because}. {tail}"),
             )
         }
+        HitKind::OverLimit { wrapper, max } => {
+            let plural = if *max == 1 { "" } else { "s" };
+            let tail = custom_or_default(rule_message, || {
+                format!("Start one script or one `bash -c` under `{wrapper}`, or split the step.")
+            });
+            (
+                wrapper.clone(),
+                format!("{head} can start more than {max} command{plural} under `{wrapper}` one after another, and their limits add up. {tail}"),
+            )
+        }
         HitKind::Unanalyzable { detail, .. } => {
             ("unanalyzable".to_string(), format!("{head} {detail}"))
         }

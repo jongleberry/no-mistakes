@@ -174,6 +174,7 @@ code 2.
 | `commands[].message` | Omitted | Optional policy explanation appended to findings from this entry. |
 | `requireWrapper.command` | Unset | Command that every external command must run under, such as `timeout`. |
 | `requireWrapper.except` | `[]` | Commands that may run without it, each a token list matched like `commands[].command`. |
+| `requireWrapper.maxPerStep` | Unset (no limit) | Most wrapped commands one `run` step may start one after another. A whole number of at least 1; anything else is an options error. |
 | `include` | `[]` | Optional repo-relative globs narrowing the checked workflow and action files. |
 | `shellFiles` | `[]` | Optional repo-relative globs selecting standalone shell scripts to check with the same command policies. |
 | `unanalyzable` | Repository setting, then `advise` | Controls diagnostics for inputs the rule cannot analyze (`advise`, `report`, or `ignore`). |
@@ -223,6 +224,7 @@ rules:
       requireWrapper:
         command: timeout
         except: [[echo], [du]]
+        maxPerStep: 1 # optional
 ```
 
 It works alone or beside `commands`, on the same files (`include`,
@@ -273,6 +275,31 @@ other command covers what that command starts, such as `find -exec`.
 The rule reads every `run` step as Bash, whatever its `shell`, except for `\`
 before a quote (above). Suppress or
 narrow past steps written for PowerShell, Python or another language.
+
+### `maxPerStep`
+
+The rule counts the wrapped commands that one run of the step can start one after
+another, in the worst case. A step over the limit gives one finding, on the first
+command over it.
+
+| Script | Count |
+| --- | --- |
+| `timeout 5 a; timeout 5 b`, also with a newline, `&&` or `\|\|` | 2. The second side of `\|\|` runs after the first one timed out |
+| `timeout 5 a & timeout 5 b` | 2. The rule does not look for `wait` |
+| `if timeout 5 a; then timeout 5 b; else timeout 5 c; fi` | 2: the condition and one branch |
+| `case` arms | The largest arm. An arm that ends in `;&` or `;;&` adds the next one |
+| `timeout 5 a \| timeout 5 b`, `timeout 5 a <(timeout 5 b)` | 1. They run at the same time |
+| `timeout 5 a "$(timeout 5 b)"`, also in a here-document | 2. The substitution runs first |
+| `for`, `while`, `until` or `select` around a wrapped command, `xargs timeout 5 a` | Over every limit, also for a literal word list |
+| `f() { timeout 5 a; }; f; f` | 2: a function counts where it is called, and not at all when it is not |
+| `bash -c 'timeout 5 a; timeout 5 b'` | 2 |
+| `trap 'timeout 5 a' EXIT` | Adds 1 |
+| `timeout 60 bash -c '…'`, `timeout 9 timeout 5 a` | 1, whatever the script holds |
+
+`exit`, `return` and `break` do not lower the count: write `else` instead of an
+early `exit`. A function that calls itself is counted once per outside call.
+Commands in `except` do not count. Scripts that `shellFiles` selects are not
+steps, so they have no limit.
 
 ### With `commands`
 
@@ -377,6 +404,14 @@ For `requireWrapper`, start the command with the wrapper, or add it to
 # .github/workflows/ci.yml
 steps:
   - run: timeout 600 make build | timeout 60 tee build.log
+```
+
+For `maxPerStep`, put the commands under one wrapper, or in a step each:
+
+```yaml
+# .github/workflows/ci.yml
+steps:
+  - run: timeout 60 bash -c './fetch.sh && ./build.sh'
 ```
 
 ## Suppression

@@ -36,6 +36,11 @@ pub(in crate::run_command_policy) enum HitKind {
         /// The name an `except` entry needs, when one can excuse the command.
         except: Option<String>,
     },
+    /// The step can start more wrapped commands in turn than `maxPerStep`.
+    OverLimit {
+        wrapper: String,
+        max: usize,
+    },
     Unanalyzable {
         token: String,
         detail: String,
@@ -49,6 +54,7 @@ impl Hit {
             | HitKind::MissingAnyRequired { command, .. }
             | HitKind::MissingEnv { command, .. } => command.split_whitespace().next(),
             HitKind::Unwrapped { command, .. } => Some(command.as_str()),
+            HitKind::OverLimit { wrapper, .. } => Some(wrapper.as_str()),
             HitKind::ForbiddenArg { argument, .. } => Some(argument.as_str()),
             HitKind::Unanalyzable { token, .. } => (!token.is_empty()).then_some(token.as_str()),
         }

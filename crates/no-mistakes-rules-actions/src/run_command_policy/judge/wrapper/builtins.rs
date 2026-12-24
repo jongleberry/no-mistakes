@@ -132,7 +132,7 @@ impl Run<'_, '_> {
             );
         }
         // The action runs later, so a function defined further down is there.
-        scan_at(
+        let runs = scan_at(
             script,
             Context {
                 under: self.under,
@@ -146,5 +146,6 @@ impl Run<'_, '_> {
             depth,
             hits,
         );
+        self.starts(runs);
     }
 }

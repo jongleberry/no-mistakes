@@ -1,4 +1,5 @@
 use super::builtins::BUILTINS;
+use super::order::Runs;
 use super::under::{findings, is_shell};
 use super::words::Words;
 use super::{unparsed, Script};
@@ -76,6 +77,8 @@ impl Run<'_, '_> {
             if !self.script.functions.defined_at(text, self.node) {
                 let reason = "the script defines a function of this name, but not certainly before this call";
                 self.unknown(index, reason.into(), hits);
+            } else if !self.under {
+                self.starts(Runs::Call(text.to_string(), word.line));
             }
             return;
         }

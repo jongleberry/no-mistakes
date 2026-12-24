@@ -1,5 +1,6 @@
 //! Shells: a program like any other, whose `-c` script can also be read.
 
+use super::order::{Runs, Shell};
 use super::resolve::Run;
 use super::under::is_diagnostic;
 use super::{scan_at, unwrapped, Context, Hit, MAX_NESTED_DEPTH};
@@ -54,12 +55,14 @@ impl Run<'_, '_> {
                     );
                 }
                 // A new shell has none of this script's functions.
-                scan_at(
+                let shell = Shell::default();
+                let runs = scan_at(
                     script,
                     Context {
                         under: self.under,
                         read: self.script_is_read(name, index),
                         env,
+                        shell: &shell,
                         ..self.script.context.clone()
                     },
                     BTreeSet::new(),
@@ -67,6 +70,7 @@ impl Run<'_, '_> {
                     depth,
                     hits,
                 );
+                self.starts(Runs::Wrapped(shell.count(&runs), line + 1));
                 if self.under {
                     // The command pass judges every shell it is given.
                     self.judge(index, hits);

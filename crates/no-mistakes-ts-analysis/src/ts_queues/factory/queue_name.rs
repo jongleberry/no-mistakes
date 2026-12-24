@@ -6,22 +6,7 @@ pub fn find_queue_name(
     factory_specifier: &str,
     factory_function: &str,
 ) -> Option<String> {
-    let allocator = Allocator::default();
-    let ret = no_mistakes_ts_facts::ast::parse(
-        Path::new("queue-name.ts"),
-        &allocator,
-        source,
-        SourceType::ts(),
-    );
-    find_queue_name_from_program(&ret.program, factory_specifier, factory_function)
-}
-
-pub fn find_queue_name_from_program(
-    program: &Program<'_>,
-    factory_specifier: &str,
-    factory_function: &str,
-) -> Option<String> {
-    find_queue_factory_facts_from_program(program, "", factory_specifier, factory_function).1
+    find_queue_factory_facts(source, factory_specifier, factory_function).1
 }
 
 fn resolve_queue_name(

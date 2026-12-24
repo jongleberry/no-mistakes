@@ -2,6 +2,24 @@
 
 ## Breaking
 
+### Queues of one definition file can fail `forbidden-dependencies`
+
+The queue dependency graph now records every queue that a definition file
+creates, where it recorded only the first. A job is still known by its
+definition file and name. So when two queues of one file both handle a job of
+the same name, a producer of one now reaches the processors of both.
+[Forbidden dependencies](rules/forbidden-dependencies.md) follows queue edges
+when `relationships` is omitted, so `check` can exit 1 for a module that the
+producer never runs. In the
+[saved example](../test-cases/codebase-analysis/queue-worker-processors/shared-job-name),
+a job added to the emails queue now reaches the SMS processors. Define the two
+queues in separate files, give the jobs different names, or set
+`relationships` on the rule to a list without `queue`, such as `[import]`.
+
+The same change can report real dependencies that used to be missed: through
+the later queues of a file, through `addBulk(ids.map(...))`, and through a
+second processors module in one worker file.
+
 ### Stale SQL helper allowances can change the check exit code
 
 With an existing baseline, `no-mistakes check` can now exit 1 where it

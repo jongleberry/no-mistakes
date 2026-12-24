@@ -10,7 +10,9 @@ Use this rule when the dependency graph should show dashboard jobs that are both
 
 Queue facts are extracted only when `queuePattern`, `factorySpecifier`, and `factoryFunction` are all non-empty and `queuePattern` compiles as a glob. The collector also returns no relationships when `queuePattern` or `factorySpecifier` is empty or the glob is invalid.
 
-A queue definition counts when a file matching `queuePattern` calls `factoryFunction` from `factorySpecifier` with a string-literal queue name. An enqueue counts when `<binding>.add("job", ...)` or `addBulk([{ name: "job" }, ...])` names that queue and the job is a string literal. A worker counts when `new Worker("queue-name", ...)` uses that same literal name and the file has a namespace import whose last path segment starts with `processors`. A job becomes edges only when that `(queue, job)` pair appears in both an enqueue and a worker. An enqueue with no worker, a worker with no enqueue, or a dynamic job or queue name produces no dashboard edge.
+A queue definition counts for each call of `factoryFunction` from `factorySpecifier` with a readable queue name in a file matching `queuePattern`, so one file can define several queues. An enqueue counts when a job with a string-literal name is added to an import from that file, one at a time with `add` or in bulk with `addBulk`, including a list built with `map`. A worker counts when `new Worker("queue-name", ...)` uses a defined name. It is linked to the processors modules its handler uses, among the namespace imports whose last path segment starts with `processors`, and to all of them when the handler does not show which, because a wrong edge costs less than a missing one. A job becomes edges only when it has both an enqueue and a worker. An enqueue with no worker, a worker with no enqueue, or a dynamic job or queue name produces no dashboard edge.
+
+A job is known by its definition file and job name, not by one queue. Two queues of one file that handle a job of the same name share it, so a producer of either reaches the processors of both. Keep queues that share job names in separate definition files.
 
 ## Valid example
 

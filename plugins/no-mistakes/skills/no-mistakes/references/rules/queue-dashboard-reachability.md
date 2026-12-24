@@ -10,7 +10,13 @@ Use this rule when the dependency graph should show dashboard jobs that are both
 
 Queue facts are extracted only when `queuePattern`, `factorySpecifier`, and `factoryFunction` are all non-empty and `queuePattern` compiles as a glob. The collector also returns no relationships when `queuePattern` or `factorySpecifier` is empty or the glob is invalid.
 
-A queue definition counts when a file matching `queuePattern` calls `factoryFunction` from `factorySpecifier` with a string-literal queue name. An enqueue counts when `<binding>.add("job", ...)` or `addBulk([{ name: "job" }, ...])` names that queue and the job is a string literal. A worker counts when `new Worker("queue-name", ...)` uses that same literal name and the file has a namespace import whose last path segment starts with `processors`. A job becomes edges only when that `(queue, job)` pair appears in both an enqueue and a worker. An enqueue with no worker, a worker with no enqueue, or a dynamic job or queue name produces no dashboard edge.
+Queue definitions: every top-level `factoryFunction` call from `factorySpecifier` in a file matching `queuePattern`, with a name written as a string literal or a top-level `const` string. One file can define several.
+
+Enqueues: `<binding>.add("job", ...)` and `<binding>.addBulk(...)` on an import from a definition file, with a string-literal job name. `addBulk` is read from an array literal of job objects, and from `<list>.map(callback)`: the object an arrow function returns directly, each `return` of a block body, and both branches of a ternary. `flatMap`, `push` in a loop, a callback passed by name and `["map"]` are not read.
+
+Workers: `new Worker("queue-name", handler)` with a defined name. Its processors modules are namespace imports whose last path segment starts with `processors`. A file with one of them links it. With several, the worker is linked to those the handler refers to, itself or through functions, classes and variables declared in the same file. It is linked to all of them when the handler refers to none (imported, `this.handle`, missing or spread), or when a variable it goes through is assigned to, is passed to a call, or is declared without a value.
+
+A job becomes edges only when it has both an enqueue and a worker. A job is known by its definition file and job name: enqueues are not matched to one queue of a file, so two queues of one file that handle a job of the same name share it, and a producer of either reaches the processors of both. Keep such queues in separate definition files.
 
 ## Options and defaults
 

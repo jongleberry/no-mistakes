@@ -232,3 +232,84 @@ fn dependents_of_a_worker_include_producers_wherever_they_stand() {
         serde_json::to_string_pretty(&json(&output)).unwrap()
     );
 }
+
+#[test]
+fn each_worker_reaches_the_processors_its_handler_uses() {
+    let root = fixture("queue-worker-processors");
+    // The jobs that lead straight to each processors module. The handler of
+    // the pushes worker is imported, so it keeps both of its modules.
+    for (module, job) in [
+        ("email", "queues.ts#sendWelcome"),
+        ("sms", "queues.ts#sendCode"),
+        ("reports", "reports-queues.ts#build"),
+        ("audits", "audits-queues.ts#build"),
+        ("android", "pushes-queues.ts#deliverAndroid"),
+        ("ios", "pushes-queues.ts#deliverIos"),
+    ] {
+        let processors = format!("{module}/processors.ts");
+        let output = run(&[
+            "dependents",
+            &processors,
+            "--root",
+            root.to_str().unwrap(),
+            "--format",
+            "json",
+        ]);
+        assert!(output.status.success());
+        let report = json(&output);
+        let jobs: Vec<_> = report["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|file| file["depth"] == 1 && file["job"].is_string())
+            .map(|file| {
+                let (queue, job) = (&file["queueFile"], &file["job"]);
+                format!("{}#{}", queue.as_str().unwrap(), job.as_str().unwrap())
+            })
+            .collect();
+        assert_eq!(jobs, [job], "{module}");
+    }
+}
+
+#[test]
+fn two_queues_of_one_file_share_a_job_of_the_same_name() {
+    let root = fixture("queue-worker-processors").with_file_name("shared-job-name");
+    let output = run(&[
+        "dependencies",
+        "cleanup.ts",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success());
+    let report = json(&output);
+    let files = report["files"].as_array().unwrap();
+    let reached: Vec<_> = files.iter().filter_map(|f| f["path"].as_str()).collect();
+    assert!(reached.contains(&"email/processors.ts"));
+    assert!(reached.contains(&"sms/processors.ts"));
+}
+
+#[test]
+fn a_test_that_passes_a_queue_to_a_helper_stays_in_the_plan() {
+    let root = fixture("playwright-queue-hidden-receiver");
+    let diff = root.join("rename.diff");
+    let output = run(&[
+        "test",
+        "plan",
+        "playwright",
+        "--root",
+        root.to_str().unwrap(),
+        "--diff",
+        diff.to_str().unwrap(),
+        "--environment",
+        "prePush",
+        "--json",
+    ]);
+    assert!(output.status.success());
+    let plan = json(&output);
+    assert_eq!(plan["fallback_triggered"], false);
+    let tests = plan["selected_tests"].as_array().unwrap();
+    let selected: Vec<_> = tests.iter().map(|test| &test["test_file"]).collect();
+    assert_eq!(selected, ["tests/e2e/welcome.spec.ts"]);
+}

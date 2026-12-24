@@ -1,25 +1,3 @@
-/// A typed relationship produced by the dashboard queue semantics.
-///
-/// This stays separate from `queue::RelationshipEdge`: dashboard analysis only
-/// exposes jobs that have both an enqueue site and a matching worker, whereas
-/// project queue analysis reports its own broader producer/worker model.
-#[derive(Clone, Debug, Eq, PartialEq)]
-struct DashboardQueueRelationship {
-    from: NodeId,
-    to: NodeId,
-    kind: EdgeKind,
-}
-
-impl DashboardQueueRelationship {
-    fn new(from: NodeId, to: NodeId, kind: EdgeKind) -> Self {
-        Self { from, to, kind }
-    }
-
-    fn into_edge(self) -> Edge {
-        (self.from, self.to, self.kind)
-    }
-}
-
 fn collect_dashboard_queue_relationships(
     root: &Path,
     resolver: &dyn ImportResolution,
@@ -54,34 +32,8 @@ fn collect_dashboard_queue_relationships(
         .expect("globset with one validated queue pattern should build");
 
     // Phase 1: Find queue-def files and their queue names.
-    // queue_name → def_file  (only queues with string-literal names)
-    let mut queue_name_to_def: HashMap<String, PathBuf> = HashMap::new();
-    // def_file → queue_name (for reverse lookup)
-    let mut def_to_queue_name: HashMap<PathBuf, String> = HashMap::new();
-
-    for path in files {
-        let rel = path
-            .strip_prefix(root)
-            .expect("queue files are rooted under the graph root");
-        if !gs.is_match(rel) {
-            continue;
-        }
-        let Some((create_line, queue_name)) = facts
-            .and_then(|facts| facts.get_ts_facts(path))
-            .map(|file_facts| (file_facts.queue_create_line, file_facts.queue_name.clone()))
-        else {
-            continue;
-        };
-        if create_line.is_none() {
-            continue;
-        }
-        if let Some(queue_name) = queue_name {
-            queue_name_to_def.insert(queue_name.clone(), path.clone());
-            def_to_queue_name.insert(path.clone(), queue_name);
-        }
-    }
-
-    if queue_name_to_def.is_empty() {
+    let queue_name_to_defs = queue_definition_files(root, files, facts, &gs);
+    if queue_name_to_defs.is_empty() {
         return Vec::new();
     }
 
@@ -95,7 +47,7 @@ fn collect_dashboard_queue_relationships(
     let mut worker_sites: Vec<(PathBuf, PathBuf, PathBuf, Vec<String>)> = Vec::new();
     let mut processor_job_names: HashMap<PathBuf, Vec<String>> = HashMap::new();
 
-    let queue_def_paths: HashSet<PathBuf> = def_to_queue_name.keys().cloned().collect();
+    let queue_def_paths: HashSet<&PathBuf> = queue_name_to_defs.values().flatten().collect();
 
     for path in files {
         let Some(usage) = facts
@@ -113,14 +65,14 @@ fn collect_dashboard_queue_relationships(
                 .resolve(import_spec, path)
                 .and_then(|resolved| graph_files.visible_path(&resolved))
             {
-                if queue_def_paths.contains(resolved) {
+                if queue_def_paths.contains(&resolved.to_path_buf()) {
                     binding_to_queue_def.insert(local_binding.clone(), resolved.to_path_buf());
                 }
             }
         }
 
         // Enqueue sites.
-        for call in &usage.enqueue_calls {
+        for call in usage.enqueue_calls.iter().filter(|call| !call.receiver_hidden) {
             if let (Some(queue_def), Some(job)) =
                 (binding_to_queue_def.get(&call.binding), &call.job)
             {
@@ -130,32 +82,38 @@ fn collect_dashboard_queue_relationships(
 
         // Worker registrations.
         for worker in &usage.worker_declarations {
-            let queue_def = worker
+            let Some(queue_defs) = worker
                 .queue_name
                 .as_ref()
-                .and_then(|name| queue_name_to_def.get(name))
-                .cloned();
-            let processors_file = worker
-                .processors_specifier
-                .as_ref()
-                .and_then(|spec| resolver.resolve(spec, path))
-                .and_then(|resolved| graph_files.visible_path(&resolved))
-                .map(Path::to_path_buf);
-            let (Some(queue_def), Some(processors_file)) = (queue_def, processors_file) else {
+                .and_then(|name| queue_name_to_defs.get(name))
+            else {
                 continue;
             };
+            for specifier in &worker.processors_specifiers {
+                let Some(processors_file) = resolver
+                    .resolve(specifier, path)
+                    .and_then(|resolved| graph_files.visible_path(&resolved))
+                    .map(Path::to_path_buf)
+                else {
+                    continue;
+                };
 
-            let job_names = if let Some(job_names) = processor_job_names.get(&processors_file) {
-                job_names.clone()
-            } else {
-                let job_names =
-                    extract_processor_job_names(&processors_file, facts).unwrap_or_default();
-                processor_job_names.insert(processors_file.clone(), job_names.clone());
-                job_names
-            };
-
-            if !job_names.is_empty() {
-                worker_sites.push((path.clone(), queue_def, processors_file, job_names));
+                let job_names = processor_job_names
+                    .entry(processors_file.clone())
+                    .or_insert_with(|| {
+                        extract_processor_job_names(&processors_file, facts).unwrap_or_default()
+                    });
+                if job_names.is_empty() {
+                    continue;
+                }
+                for queue_def in queue_defs {
+                    worker_sites.push((
+                        path.clone(),
+                        queue_def.clone(),
+                        processors_file.clone(),
+                        job_names.clone(),
+                    ));
+                }
             }
         }
     }

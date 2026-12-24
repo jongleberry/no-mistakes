@@ -5,6 +5,10 @@ pub struct EnqueueCall {
     /// Job name literal if present.
     pub job: Option<String>,
     pub line: u32,
+    /// A parameter or local declaration takes the imported name here, so the
+    /// call is not one on the import. The graph gives no producer for it; test
+    /// planning still counts it, since a test can pass the queue in.
+    pub receiver_hidden: bool,
 }
 
 /// A `new Worker('queueName', handler)` declaration.
@@ -12,8 +16,9 @@ pub struct EnqueueCall {
 pub struct WorkerDeclaration {
     /// Queue name string literal (e.g. `"emails"`), if present.
     pub queue_name: Option<String>,
-    /// Import specifier of the processors namespace (`import * as processors from '...'`).
-    pub processors_specifier: Option<String>,
+    /// Import specifiers of the processors namespaces this worker is linked to
+    /// (`import * as processors from '...'`), without repeats, in import order.
+    pub processors_specifiers: Vec<String>,
     pub line: u32,
 }
 

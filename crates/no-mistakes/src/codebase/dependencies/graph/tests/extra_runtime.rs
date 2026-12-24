@@ -177,8 +177,10 @@ fn queue_edges_skip_files_missing_shared_queue_facts() {
     facts.insert(
         emails.clone(),
         TsFileFacts {
-            queue_create_line: Some(1),
-            queue_name: Some("emails".to_string()),
+            queue_definitions: vec![crate::codebase::ts_queues::factory::QueueDefinition {
+                line: 1,
+                name: Some("emails".to_string()),
+            }],
             ..Default::default()
         },
     );

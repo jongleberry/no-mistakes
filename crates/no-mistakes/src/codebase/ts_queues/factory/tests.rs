@@ -391,7 +391,7 @@ export const wrapped = wrap(createQueue("nested")), queue = createQueue("real");
 fn domain_queue_factory_facts_walks_once() {
     let domain = include_str!("../../ts_source/facts/domain.rs");
     let collector = include_str!("../../../queue/analysis_hooks.rs");
-    let fused_walk = "find_queue_factory_facts_from_program(";
+    let fused_walk = "find_queue_definitions_from_program(";
     assert_eq!(
         collector.matches(fused_walk).count(),
         1,
@@ -402,7 +402,39 @@ fn domain_queue_factory_facts_walks_once() {
         "shared domain collection must delegate the factory walk"
     );
     for source in [domain, collector] {
-        assert!(!source.contains("find_create_queue_line_from_program"));
-        assert!(!source.contains("find_queue_name_from_program"));
+        assert!(!source.contains("find_create_queue_line("));
+        assert!(!source.contains("find_queue_name("));
     }
+}
+
+#[test]
+fn every_queue_of_a_file_is_recorded_in_source_order() {
+    let source = queue_fixture_source("factory-several-queues.ts");
+    let allocator = oxc_allocator::Allocator::default();
+    let parsed = no_mistakes_ts_facts::ast::parse(
+        std::path::Path::new("factory-several-queues.ts"),
+        &allocator,
+        &source,
+        oxc_span::SourceType::ts(),
+    );
+    let queues = find_queue_definitions_from_program(
+        &parsed.program,
+        &source,
+        "@factory/pkg",
+        "createQueue",
+    );
+    let queues: Vec<_> = queues
+        .iter()
+        .map(|queue| (queue.line, queue.name.as_deref()))
+        .collect();
+    assert_eq!(
+        queues,
+        vec![
+            (3, None),
+            (4, Some("<unknown>")),
+            (5, Some("emails")),
+            (6, Some("sms")),
+            (6, Some("reports")),
+        ]
+    );
 }

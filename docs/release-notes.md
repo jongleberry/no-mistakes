@@ -409,6 +409,13 @@ exits 2. A plan reports these gaps:
   `EXCLUDED.due + 7`. Three values that used to pass are now findings: a negated
   column of the stored row, a negated conflict column, and any negated `EXCLUDED`
   column under `ON CONFLICT ON CONSTRAINT`.
+- [Row identifiers in JSON](rules/postgres-json-relation-ids.md) are now found in
+  `SET (kind, payload) = ROW(…)` and `SET (kind, payload) = (SELECT …)`, in
+  `UPDATE` and in `ON CONFLICT … DO UPDATE`. Only the plain list `(…)` was read
+  before. The findings are advisories, so the exit code changes only with a
+  baseline ratchet. The
+  [saved example](../test-cases/rules/postgres-json-relation-ids/fixture/column-lists/db/fail.sql)
+  holds each form.
 
 ## Migration notes
 

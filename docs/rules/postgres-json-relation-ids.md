@@ -28,6 +28,12 @@ prove that the generated table enforces it. Without a known column position,
 a column exception cannot cover the write. A positional runtime advisory
 keeps its table target and position so a previously reviewed baseline still matches.
 
+A column list is checked in each form PostgreSQL accepts, in `UPDATE` and in
+`ON CONFLICT … DO UPDATE`: `SET (kind, payload) = ($1, …)`, `= ROW($1, …)` and
+`= (SELECT $1, …)`. After a `t.*` element the target column is unknown, so the
+finding names the table. `MERGE` and a sub-`SELECT` used as one value, such as
+`SET payload = (SELECT …)`, are skipped.
+
 Nested keys and non-literal dynamic keys are out of scope and skipped. Dynamic
 embedded SQL that cannot be analyzed produces no finding. This rule does not
 infer a JSON document format. Only `jsonb_build_object` and literal objects

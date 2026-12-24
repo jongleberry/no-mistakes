@@ -89,6 +89,12 @@ its mapped foreign-key column for the same table, or an `allow` entry covers
 the table or JSON column. Duplicating an ID in JSON and in its mapped foreign
 key column is allowed.
 
+A column list is checked in each form PostgreSQL accepts, in `UPDATE` and in
+`ON CONFLICT … DO UPDATE`: `SET (kind, payload) = ($1, …)`, `= ROW($1, …)` and
+`= (SELECT $1, …)`. After a `t.*` element the target column is unknown, so the
+finding names the table. `MERGE` and a sub-`SELECT` used as one value, such as
+`SET payload = (SELECT …)`, are skipped.
+
 Nested keys and non-literal dynamic keys are out of scope and skipped. Dynamic
 embedded SQL that cannot be analyzed produces no finding. This rule does not
 infer a JSON document format. Only `jsonb_build_object` and literal objects

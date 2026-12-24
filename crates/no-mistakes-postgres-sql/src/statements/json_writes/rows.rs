@@ -1,42 +1,73 @@
 use super::{push, SqlJsonWriteFact, SqlWriteColumns};
+use crate::{idents::unwrap_expr, statements::row_values::elements};
 use sqlparser::ast::{
     Expr, Insert, Select, SelectItem, SetExpr, TableFactor, WildcardAdditionalOptions,
 };
 
+struct Target<'a> {
+    table: &'a str,
+    /// The columns that the values line up with.
+    columns: &'a [String],
+    /// Every column of the `SET` list. `None` for an `INSERT`, which writes `columns`.
+    set: Option<&'a SqlWriteColumns>,
+}
+
 pub(super) fn insert(table: &str, insert: &Insert, out: &mut Vec<SqlJsonWriteFact>) {
     let columns: Vec<_> = insert.columns.iter().map(super::column_name).collect();
     if let Some(source) = &insert.source {
-        rows(table, &columns, &source.body, out);
+        let target = Target {
+            table,
+            columns: &columns,
+            set: None,
+        };
+        rows(&target, &source.body, out);
     }
 }
 
-fn rows(table: &str, columns: &[String], body: &SetExpr, out: &mut Vec<SqlJsonWriteFact>) {
+/// `SET (…) = …` takes a row constructor or a sub-`SELECT`.
+pub(super) fn column_list(
+    table: &str,
+    columns: &[String],
+    set: &SqlWriteColumns,
+    value: &Expr,
+    out: &mut Vec<SqlJsonWriteFact>,
+) {
+    let target = Target {
+        table,
+        columns,
+        set: Some(set),
+    };
+    if let Expr::Subquery(query) = unwrap_expr(value) {
+        rows(&target, &query.body, out);
+    } else if let Some(values) = elements(value) {
+        row(&target, values, out);
+    }
+}
+
+fn rows(target: &Target<'_>, body: &SetExpr, out: &mut Vec<SqlJsonWriteFact>) {
     match body {
         SetExpr::Values(values) => {
-            for row in &values.rows {
-                row_values(
-                    table,
-                    columns,
-                    row.iter()
-                        .enumerate()
-                        .map(|(index, expr)| (Some(index), expr))
-                        .collect(),
-                    Some(row.len()),
-                    out,
-                );
+            for values in &values.rows {
+                row(target, values.iter().map(Some), out);
             }
         }
         SetExpr::Select(select) => {
             if let Some(body) = derived_star(select) {
-                rows(table, columns, body, out);
+                rows(target, body, out);
             } else {
-                select_values(table, columns, select, out);
+                let values = select.projection.iter().map(|item| match item {
+                    SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. } => {
+                        Some(expr)
+                    }
+                    _ => None,
+                });
+                row(target, values, out);
             }
         }
-        SetExpr::Query(query) => rows(table, columns, &query.body, out),
+        SetExpr::Query(query) => rows(target, &query.body, out),
         SetExpr::SetOperation { left, right, .. } => {
-            rows(table, columns, left, out);
-            rows(table, columns, right, out);
+            rows(target, left, out);
+            rows(target, right, out);
         }
         _ => {}
     }
@@ -67,47 +98,30 @@ fn derived_star(select: &Select) -> Option<&SetExpr> {
     }
 }
 
-fn select_values(
-    table: &str,
-    columns: &[String],
-    select: &Select,
+/// `None` is a value of unknown width, such as `t.*`. It leaves the later values
+/// without a position, but cannot hide a literal JSON expression among them.
+fn row<'a>(
+    target: &Target<'_>,
+    values: impl IntoIterator<Item = Option<&'a Expr>>,
     out: &mut Vec<SqlJsonWriteFact>,
 ) {
-    let mut next_index = Some(0);
-    let mut values = Vec::new();
-    for item in &select.projection {
-        match item {
-            SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. } => {
-                values.push((next_index, expr));
-                next_index = next_index.map(|index| index + 1);
-            }
-            _ => next_index = None,
+    let mut width = Some(0);
+    let mut placed = Vec::new();
+    for value in values {
+        if let Some(value) = value {
+            placed.push((width, value));
+            width = width.map(|width| width + 1);
+        } else {
+            width = None;
         }
     }
-    // A wildcard cannot hide an independently known literal JSON expression.
-    row_values(table, columns, values, next_index, out);
-}
-
-fn row_values(
-    table: &str,
-    columns: &[String],
-    values: Vec<(Option<usize>, &Expr)>,
-    width: Option<usize>,
-    out: &mut Vec<SqlJsonWriteFact>,
-) {
-    let written = if columns.is_empty() {
-        SqlWriteColumns::Positional(width)
-    } else {
-        SqlWriteColumns::Named(columns.to_vec())
+    let written = match target.set {
+        Some(set) => set.clone(),
+        None if target.columns.is_empty() => SqlWriteColumns::Positional(width),
+        None => SqlWriteColumns::Named(target.columns.to_vec()),
     };
-    for (index, value) in values {
-        push(
-            table,
-            index.and_then(|index| columns.get(index)).cloned(),
-            index,
-            &written,
-            value,
-            out,
-        );
+    for (index, value) in placed {
+        let column = index.and_then(|index| target.columns.get(index)).cloned();
+        push(target.table, column, index, &written, value, out);
     }
 }

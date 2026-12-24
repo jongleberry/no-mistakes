@@ -31,8 +31,9 @@ const findings = await check({ root });
 const edges = await queueEdges({ root }); // skips the file that does not parse
 ```
 
-`reactAnalyze()` and the other separate React calls also reject on such a file,
-but `check` keeps its result. CLI commands do not change.
+A separate React call also rejects if it reads that file; `targets` that leave
+the file out avoid this. `check` keeps its result either way. CLI commands do
+not change.
 
 ### PostgreSQL lock inventories use JSON Lines
 

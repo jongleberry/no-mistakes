@@ -162,7 +162,7 @@ func callAfterHelper(ctx context.Context, pool *pgxpool.Pool) error {
 	return nil
 }
 
-// main: reported, because the received error says nothing about the checkout.
+// The received error says nothing about the checkout.
 func callAfterReceivedError(ctx context.Context, pool *pgxpool.Pool, done chan error) {
 	conn, err := pool.Acquire(ctx)
 	if err != nil {
@@ -179,7 +179,7 @@ func callAfterReceivedError(ctx context.Context, pool *pgxpool.Pool, done chan e
 	}
 }
 
-// main: reported.
+// The call can set the error through its pointer.
 func callAfterErrorPointer(ctx context.Context, pool *pgxpool.Pool) {
 	conn, err := pool.Acquire(ctx)
 	if err != nil {
@@ -192,7 +192,6 @@ func callAfterErrorPointer(ctx context.Context, pool *pgxpool.Pool) {
 	}
 }
 
-// main: quiet.
 func callAfterReleaseClean(ctx context.Context, pool *pgxpool.Pool, done chan error) {
 	conn, err := pool.Acquire(ctx)
 	if err != nil {

@@ -86,7 +86,7 @@ fn member_reads(
         return Default::default();
     }
     let mut visitor = MemberReadVisitor {
-        require: !shadowed.require || declares_loader(program),
+        require: !shadowed.require || declares_loader(program, imports),
         bindings: HashMap::new(),
         rebound: false,
         reads: BTreeSet::new(),
@@ -113,10 +113,13 @@ fn member_reads(
     }
 }
 
-/// `const require = createRequire(import.meta.url)`, or an ambient `declare`,
-/// which only gives the loader a type.
-fn declares_loader(program: &Program<'_>) -> bool {
-    program.body.iter().any(|stmt| match stmt {
+/// `const require = createRequire(import.meta.url)`, the same through a helper
+/// (`makeRequire(import.meta.url)`), a `require` that another module exports, or
+/// an ambient `declare`, which only gives the loader a type. A helper that returns
+/// something else can only add reads, which keeps a duplicate reported.
+fn declares_loader(program: &Program<'_>, imports: &[NamedImport]) -> bool {
+    imports.iter().any(|import| import.local == "require")
+        || program.body.iter().any(|stmt| match stmt {
         Statement::FunctionDeclaration(function) => {
             function.declare && function.id.as_ref().is_some_and(|id| id.name == "require")
         }
@@ -124,8 +127,7 @@ fn declares_loader(program: &Program<'_>) -> bool {
             let init = decl.init.as_ref().map(Expression::get_inner_expression);
             matches!(&decl.id, BindingPattern::BindingIdentifier(id) if id.name == "require")
                 && (var.declare
-                    || matches!(init, Some(Expression::CallExpression(call))
-                        if call.callee.get_identifier_reference().is_some_and(|id| id.name == "createRequire")))
+                    || matches!(init, Some(Expression::CallExpression(_))))
         }),
         _ => false,
     })

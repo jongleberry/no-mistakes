@@ -1,0 +1,19 @@
+{
+  "Properties": {
+    "AssemblyName": "Api",
+    "RootNamespace": "Company.Api",
+    "IsTestProject": "",
+    "RestoreSuccess": "",
+    "TestingPlatformDotnetTestSupport": "true",
+    "TargetFramework": "net10.0",
+    "TargetFrameworks": ""
+  },
+  "Items": {
+    "Compile": [
+      { "Identity": "Program.cs" },
+      { "Identity": "UserHandlers.cs" },
+      { "Identity": "UsersController.cs" }
+    ],
+    "PackageReference": []
+  }
+}

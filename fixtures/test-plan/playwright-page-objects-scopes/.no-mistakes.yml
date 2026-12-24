@@ -1,0 +1,16 @@
+projects:
+  web-app:
+    type: nextjs
+    root: apps/web
+  admin-app:
+    type: nextjs
+    root: apps/admin
+tests:
+  playwright:
+    configs: playwright.config.ts
+    apps:
+      web:
+        project: web-app
+        ignoreRoutes: ['/private']
+      admin:
+        project: admin-app

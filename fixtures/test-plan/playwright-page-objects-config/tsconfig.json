@@ -1,0 +1,1 @@
+{ "compilerOptions": { "paths": { "@lists": ["./e2e/projects.ts"] } } }

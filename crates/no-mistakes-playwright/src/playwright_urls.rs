@@ -1,5 +1,5 @@
 mod api;
-mod callee;
+pub(crate) mod callee;
 mod constants;
 mod literals;
 mod normalize;

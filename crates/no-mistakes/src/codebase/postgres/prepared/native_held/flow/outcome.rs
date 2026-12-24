@@ -24,10 +24,11 @@ impl<S: FlowState> FlowOut<S> {
 
     pub(super) fn see(&mut self, mode: &Mode, st: &mut S) {
         self.seen.extend(st.held_mut().keys());
-        let undecided = |id: &usize| mode.undecided.contains(id);
+        let undecided = |id: &usize| mode.undecided.contains_key(id);
         if st.held_mut().keys().any(undecided) {
             let mut state = st.clone();
             state.held_mut().retain(|id, _| undecided(id));
+            state.deferred_mut().passed.clone_from(&mode.undecided);
             merge_opt_state(&mut self.undecided, Some(state));
         }
     }

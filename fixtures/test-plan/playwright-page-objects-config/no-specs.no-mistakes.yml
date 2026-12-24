@@ -1,4 +1,3 @@
 tests:
   playwright:
-    testInclude:
-      - browser/**/*.spec.ts
+    configs: config/browser.ts

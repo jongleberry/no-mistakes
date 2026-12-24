@@ -174,37 +174,40 @@ fn a_page_object_links_only_the_configured_specs_and_app() {
     assert_eq!(report["warnings"], json!([]));
 }
 
-/// The specs that open the settings page, and how many files had their
+/// The specs a changed settings page selects, and how many files had their
 /// navigations read to find them.
-fn specs_and_files_read(config: Option<&str>) -> (Vec<String>, Option<String>) {
+fn specs_and_files_read(config: &[&str]) -> (Vec<String>, Option<String>) {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/playwright-page-objects-config");
-    let mut args = vec!["dependents", "app/settings/page.tsx", "--root"];
-    args.extend([root.to_str().unwrap(), "--format", "json", "--timings"]);
-    if let Some(config) = config {
-        args.extend(["--config", config]);
-    }
+    let mut args = vec!["tests", "plan", "playwright", "--root"];
+    args.extend([root.to_str().unwrap(), "--json", "--verbose-timings"]);
+    args.extend(["--changed-file", "app/settings/page.tsx"]);
+    args.extend(config);
     let output = run(&args);
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(output.status.success(), "{stderr}");
+    assert!(stderr.contains("[work] graph.builds: 1"), "{stderr}");
     let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
-    let files = report["files"].as_array().unwrap().iter();
-    let specs = files.map(|file| file["path"].as_str().unwrap().to_string());
+    let specs = selected(&report).into_iter().map(str::to_string).collect();
     let read = stderr
         .lines()
         .find_map(|line| line.strip_prefix("[work] playwright.navigation_files: "));
-    (specs.collect(), read.map(str::to_string))
+    (specs, read.map(str::to_string))
 }
 
 #[test]
 fn navigations_are_read_only_when_a_spec_can_open_a_page() {
-    // The project list comes through an import alias.
-    let (specs, read) = specs_and_files_read(None);
+    // The project list comes through an import alias, so it is not known early.
+    let (specs, read) = specs_and_files_read(&[]);
     assert_eq!(specs, ["e2e/settings.spec.ts"]);
-    assert_eq!(read.as_deref(), Some("6"));
+    assert_eq!(read.as_deref(), Some("7"));
 
     for config in ["no-specs.no-mistakes.yml", "no-pages.no-mistakes.yml"] {
         let nothing = (Vec::new(), None);
-        assert_eq!(specs_and_files_read(Some(config)), nothing, "{config}");
+        assert_eq!(
+            specs_and_files_read(&["--config", config]),
+            nothing,
+            "{config}"
+        );
     }
 }

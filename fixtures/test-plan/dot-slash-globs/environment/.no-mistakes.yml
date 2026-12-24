@@ -1,0 +1,8 @@
+testPlan:
+  vitest:
+    environments:
+      pre-push:
+        include: ["./tests/**"]
+        exclude: ["./tests/slow*"]
+        groups:
+          - type: direct

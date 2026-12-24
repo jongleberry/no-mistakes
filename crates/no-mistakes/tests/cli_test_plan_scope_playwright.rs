@@ -139,67 +139,6 @@ fn partially_bound_multi_app_playwright_keeps_default_app_routes_in_scope() {
 }
 
 #[test]
-fn fallback_route_dir_dot_frontend_boundaries_and_dot_slash_selector_exclude_match_graph() {
-    let root = routes_fixture();
-    let root_str = root.to_str().unwrap();
-
-    // 1. Default fallback `app` directory still seeds route pages when no Next.js app is configured.
-    let fallback_plan = run_plan(&[
-        "tests",
-        "plan",
-        "playwright",
-        "--root",
-        root_str,
-        "--changed-file",
-        "src/orders.ts",
-        "--format",
-        "json",
-    ]);
-    assert_eq!(
-        fallback_plan["selected_tests"][0]["test_file"], "e2e/orders.spec.ts",
-        "{fallback_plan:#}"
-    );
-
-    // 2. `frontendRoot: .` seeds route boundary files (`loading.tsx`) alongside `page.tsx`.
-    let boundary_plan = run_plan(&[
-        "tests",
-        "plan",
-        "playwright",
-        "--root",
-        root_str,
-        "--config",
-        ".no-mistakes.dot-frontend.yml",
-        "--changed-file",
-        "src/spinner.ts",
-        "--format",
-        "json",
-    ]);
-    assert_eq!(
-        boundary_plan["selected_tests"][0]["test_file"], "e2e/orders.spec.ts",
-        "{boundary_plan:#}"
-    );
-
-    // 3. `selectorExclude: ["./components/**"]` keeps `./` literal behavior matching fact collection.
-    let selector_plan = run_plan(&[
-        "tests",
-        "plan",
-        "playwright",
-        "--root",
-        root_str,
-        "--config",
-        ".no-mistakes.dot-slash-exclude.yml",
-        "--changed-file",
-        "src/badge.ts",
-        "--format",
-        "json",
-    ]);
-    assert_eq!(
-        selector_plan["selected_tests"][0]["test_file"], "e2e/orders.spec.ts",
-        "{selector_plan:#}"
-    );
-}
-
-#[test]
 fn default_selector_roots_seed_app_components_when_only_shared_project_configured() {
     let root = default_selectors_fixture();
     let root_str = root.to_str().unwrap();
@@ -530,3 +469,6 @@ fn playwright_implicit_coercion_and_getters_fail_strict_plans_while_controls_pas
         );
     }
 }
+
+#[path = "cli_test_plan_scope_playwright/selector_exclude.rs"]
+mod selector_exclude;

@@ -1,0 +1,17 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pnpm -r exec node scripts/build.mjs
+        env:
+          TOKEN: recursive
+      - run: pnpm --filter web exec node scripts/build.mjs
+        env:
+          TOKEN: filter
+      - run: npx --workspace=web node scripts/build.mjs
+        env:
+          TOKEN: npx
+      - run: pnpm exec node scripts/build.mjs
+        env:
+          TOKEN: root

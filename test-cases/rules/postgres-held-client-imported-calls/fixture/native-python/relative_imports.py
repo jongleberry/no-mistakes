@@ -1,3 +1,4 @@
+import psycopg
 from .queue import make_pool, PoolType
 from .logging import get_pool
 from queue import Queue

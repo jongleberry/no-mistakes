@@ -87,7 +87,9 @@ impl CargoTriggerContext<'_> {
         let reason = self.unjudgeable(path, rel);
         let owner = self.facts.owner(path);
         let Some((dir, package)) = owner.and_then(|dir| graph.packages.get_key_value(dir)) else {
-            return Some(format!("{reason}; {SUITE}"));
+            return Some(format!(
+                "{reason}; no configured Cargo package owns it, {SUITE}"
+            ));
         };
         let reason = format!(
             "{reason}; crate `{}`, which is not in `tests.rust.packages`, owns it",

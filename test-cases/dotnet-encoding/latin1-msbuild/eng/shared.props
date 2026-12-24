@@ -1,0 +1,9 @@
+<Project>
+  <!-- café -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../shared/Shared.cs" />
+  </ItemGroup>
+</Project>

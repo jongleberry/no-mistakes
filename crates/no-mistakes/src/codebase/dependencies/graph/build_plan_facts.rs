@@ -81,6 +81,18 @@ fn effective_ts_fact_plan(
     fact_plan
 }
 
+/// The collector and the builder both ask here, so the collected facts are the
+/// ones the graph requires.
+fn scoped_ts_fact_plan(
+    plan: GraphBuildPlan,
+    options: Option<&GraphConfigOptions>,
+    playwright: crate::codebase::playwright_hooks::PlaywrightGraphScope<'_>,
+) -> TsFactPlan {
+    let mut fact_plan = effective_ts_fact_plan(plan, options);
+    fact_plan.playwright_navigation &= !playwright.no_page_specs;
+    fact_plan
+}
+
 impl GraphBuildPlan {
     /// Reverse walks need the full fact index even when the plan is import-only.
     pub fn collect_eager_graph_facts(self, include_check_plan: bool, needs_reverse_graph: bool) -> bool {

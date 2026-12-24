@@ -102,6 +102,17 @@ VSTest filters over 16 KiB. The filter budget leaves room for the rest
 of the Windows command line and is independent for each linked project
 target, so one oversized project does not widen another target's filter.
 
+A .NET class that the filter leaves out does not run, so the plan counts
+attributes that may mark a test: the built-in ones, classes that extend them in
+the project itself or in one it references, and, in test projects, package
+attributes named like a test such as `[SkippableFact]`. Elsewhere a name alone is
+not enough, and a name declared in an unrelated project does not count, which
+keeps production code from being read as a test and gaining dependencies.
+Reqnroll and SpecFlow generate their test classes from `.feature` files, so
+those files count as tests of their test project, which runs whole. Where the
+step definitions live in another project, a change to the project or to one it
+references selects it, because a scenario names no class or method to follow.
+
 Swift plans keep helper files in the dependency paths and mark them as
 support. A static factory such as
 `static func testInput() -> String` is a helper. An instance method such as
@@ -134,6 +145,16 @@ a file read is not limited by Cargo dependencies. The plan names that file, the
 condition and, where one place is at fault, the line, so the cause of a wide
 selection can be found. A file that several packages compile counts for each of
 them.
+
+A workspace can list only some of its packages in `tests.rust.packages`. A file
+that Cargo cannot judge in an unlisted package, changed or not, counts for the
+listed packages that depend on it, since only those can use its library. With no
+listed dependent it adds nothing, as an ordinary file there does. The configured
+suite is still selected when the dependents do not bound the file: a dependency
+override can hide some of them, a test of any package can read a fixture, and a
+test of any package can start the binary of the package, or of a package that
+depends on it, when either has a binary. That last case needs the file itself to
+be changed.
 
 Cargo’s default test harness matches substrings. A filter for `first::`
 can also run `other::the_first::case`. When module names overlap in one

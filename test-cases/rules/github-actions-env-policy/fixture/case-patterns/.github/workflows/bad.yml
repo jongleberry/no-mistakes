@@ -1,0 +1,12 @@
+name: bad
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      UNUSED: one
+      USED: two
+    steps:
+      - name: pattern-is-not-a-program
+        run: |
+          case "$1" in all) echo all ;; deploy) echo "$USED" ;; esac

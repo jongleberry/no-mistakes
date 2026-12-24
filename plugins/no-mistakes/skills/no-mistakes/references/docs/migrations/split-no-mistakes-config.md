@@ -9,8 +9,9 @@ to `.no-mistakes/rules/policies.yml` by removing the outer `rules:` key:
 
 ```yaml
 # .no-mistakes/rules/policies.yml
-- rule: no-live-repository-scan
+- rule: test-no-live-repository-scan
   name: product repositories
+  scope: repository
   options:
     roots: [src]
 ```
@@ -36,7 +37,7 @@ import { resolveConfig } from "no-mistakes";
 
 const config = await resolveConfig({ root: repositoryRoot, view: "declared" });
 const rule = config.rules?.find(
-  (entry) => entry.rule === "no-live-repository-scan" && entry.name === "product repositories",
+  (entry) => entry.rule === "test-no-live-repository-scan" && entry.name === "product repositories",
 );
 ```
 

@@ -5,7 +5,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "provenance": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": ".no-mistakes/rules/policies.yml",
+          "import": "unique-exports",
+          "line": 8,
+          "message": "stale unique-exports exclude entry `gone/**/*.ts` matched no visible file; remove the unused glob",
+          "rule": "unused-allow-entry",
+          "sourceLine": "- gone/**/*.ts",
+          "target": "gone/**/*.ts"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -13,7 +23,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": ".no-mistakes/rules/policies.yml",
-          "line": 7,
+          "line": 8,
           "message": "rules[2] (unique-exports).exclude[0]: glob `gone/**/*.ts` matches no tracked files",
           "rule": "no-mistakes-config",
           "sourceLine": "- gone/**/*.ts"

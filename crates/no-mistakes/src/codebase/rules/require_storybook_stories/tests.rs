@@ -258,10 +258,10 @@ fn scope_config(name: &str) -> NoMistakesConfig {
 }
 
 #[test]
-fn multiple_project_targets_keep_the_library_diagnostic() {
+fn multiple_project_targets_are_rejected_when_the_configuration_loads() {
     let root = fixture("project-include-scope");
     let config = "invalid-multiple-targets.yml";
-    let direct = check(&root, &scope_config(config), None)
+    let direct = crate::config::v2::load_v2_config(&root, Some(&root.join(config)))
         .unwrap_err()
         .to_string();
     let aggregate = crate::codebase::rules::run_check(&root, Some(&root.join(config)), None)

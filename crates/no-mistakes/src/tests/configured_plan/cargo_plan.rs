@@ -58,7 +58,6 @@ pub(super) fn cargo_fallback_selection(
     );
     let mut global = Vec::new();
     let mut pkg_triggers: BTreeMap<PathBuf, (String, Vec<PathBuf>)> = BTreeMap::new();
-
     if !facts.failed_manifests.is_empty() {
         global.push("Cargo manifest could not be parsed".to_string());
     }
@@ -70,6 +69,7 @@ pub(super) fn cargo_fallback_selection(
         traced: &traced.files,
         binary: &traced.binary,
         unit_only: &traced.unit_only,
+        changed: changed_files,
     };
     // Every opaque reader is independent of exact traces in other tests.
     let changes = changed_files.iter().chain(deleted_files);

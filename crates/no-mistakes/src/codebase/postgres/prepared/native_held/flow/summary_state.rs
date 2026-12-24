@@ -184,8 +184,8 @@ pub(super) fn summarize_call(
             }
         }
     }
-    extend_unique(&mut out.external_modules, &callee.external_modules);
-    out.calls_others |= callee.calls_others;
+    extend_unique(&mut out.request_modules, &callee.request_modules);
+    extend_unique(&mut out.other_modules, &callee.other_modules);
     out.package_io
         .extend(callee.package_io.clone().for_callers(&st.deferred));
     out.has_unresolved |= callee.has_unresolved;

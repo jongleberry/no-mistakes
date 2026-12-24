@@ -1,12 +1,10 @@
 //! Shared state lattice for native held-client flow.
-use super::super::go::is_request;
-use super::super::model::{CallIr, Handoffs};
+use super::super::model::Handoffs;
 use super::control::FlowState;
 use super::deferrals::{join_deferrals, Deferrals};
 use super::exits::join_handles;
-use super::package_io::PackageIo;
+pub(super) use super::helper_summary::HelperSummary;
 use super::pool_target::{join_pool, join_pools, pools_overlap, PoolTarget};
-use super::summary_state::extend_unique;
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -29,33 +27,6 @@ pub(super) enum ParamKey {
     Pos(usize, String),
     KwOnly(String),
     Global(String),
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(super) struct HelperSummary {
-    pub(super) pool_params: BTreeSet<ParamKey>,
-    pub(super) internal_pool_pairs: BTreeSet<(ParamKey, ParamKey)>,
-    pub(super) external_modules: Vec<String>,
-    /// Whether some external call of the helper is not a Go request.
-    pub(super) calls_others: bool,
-    pub(super) package_io: PackageIo,
-    pub(super) has_unresolved: bool,
-}
-
-impl HelperSummary {
-    pub(super) fn note_external(&mut self, call: &CallIr) {
-        extend_unique(&mut self.external_modules, &call.external_modules);
-        self.calls_others |= !call.external_modules.is_empty() && !is_request(call);
-    }
-
-    pub(super) fn merge_from(&mut self, other: Self) {
-        self.pool_params.extend(other.pool_params);
-        self.internal_pool_pairs.extend(other.internal_pool_pairs);
-        extend_unique(&mut self.external_modules, &other.external_modules);
-        self.calls_others |= other.calls_others;
-        self.package_io.extend(other.package_io);
-        self.has_unresolved |= other.has_unresolved;
-    }
 }
 
 #[derive(Clone, Default)]
@@ -153,6 +124,10 @@ impl State {
         self.handles.remove(name);
         self.closed_conns.remove(name);
         self.helpers.remove(name);
+        // A variable of this name hides the function of the package.
+        if self.handoffs.contains_key(name) {
+            Rc::make_mut(&mut self.handoffs).remove(name);
+        }
     }
 
     pub(super) fn join(mut a: Self, b: Self) -> Self {

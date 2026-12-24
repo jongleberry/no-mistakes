@@ -10,7 +10,7 @@ mod site;
 pub(super) use binding::{push_binding_fallback, BindingKind};
 pub(crate) use call::CallIr;
 pub(crate) use handler::Handler;
-pub(crate) use handoff::{Effect, Handoffs};
+pub(crate) use handoff::{Effect, Handoffs, Param, Requests};
 pub(crate) use site::{Site, SiteKind};
 
 /// Separates the name of a variable from the place that declares it, where a scope hides names.

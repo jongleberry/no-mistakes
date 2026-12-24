@@ -33,6 +33,22 @@ pub(in super::super) fn is_request(call: &CallIr) -> bool {
     call.external_modules.iter().any(|path| does_io(path, func))
 }
 
+/// Whether `call` is written as one of them, and not through a variable.
+pub(super) fn requests_here(call: Node<'_>, ctx: &GoCtx<'_>) -> bool {
+    let function = call.child_by_field_name("function");
+    let Some(function) = function.filter(|function| function.kind() == "selector_expression")
+    else {
+        return false;
+    };
+    let part = |field| {
+        let node = function.child_by_field_name(field);
+        node.map_or("", |node| ctx.text(node))
+    };
+    let pkg = part("operand");
+    let path = ctx.imports.get(pkg).map_or("", String::as_str);
+    does_io(path, part("field")) && !is_variable(pkg, call, ctx)
+}
+
 /// The other functions that return something only build a value, such as `http.NewRequest`, or
 /// read from a reader that may be in memory, such as `http.ReadResponse`.
 fn does_io(path: &str, func: &str) -> bool {

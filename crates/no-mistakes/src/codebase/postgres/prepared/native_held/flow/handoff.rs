@@ -1,5 +1,5 @@
 //! A Go connection that a call receives, and the requests that follow.
-use super::super::model::{CallIr, Effect, NativeLang, Site, SiteKind};
+use super::super::model::{CallIr, Effect, NativeLang, Param, Requests, Site, SiteKind};
 use super::calls::eval_call;
 use super::exits::targets;
 use super::package_io::PackageIo;
@@ -12,15 +12,13 @@ pub(super) fn eval_handoff(lang: NativeLang, call: &CallIr, st: &mut State, site
     } else {
         Vec::new()
     };
-    for &(id, effect) in &passed {
-        // A helper that is read may give the connection back before its own request.
-        if matches!(effect, Some(Effect::ReleasesDuring | Effect::Unknown)) {
-            st.deferred.handed.insert(id);
-        }
-    }
+    let quiet = before_call(&passed, st);
     eval_call(lang, call, st, sites);
-    for (id, effect) in passed {
-        match effect {
+    for id in quiet {
+        st.deferred.given_back.remove(&id);
+    }
+    for (id, param) in passed {
+        match param.map(|param| param.effect) {
             Some(Effect::ReleasesDuring | Effect::ReleasesAtReturn) => {
                 st.deferred.given_back.insert(id);
             }
@@ -33,6 +31,39 @@ pub(super) fn eval_handoff(lang: NativeLang, call: &CallIr, st: &mut State, site
     }
 }
 
+/// Notes what the requests of the helper find, and returns the connections that are marked as
+/// given back only while those are judged.
+fn before_call(passed: &[(usize, Option<Param>)], st: &mut State) -> Vec<usize> {
+    let held = |id| {
+        passed.iter().any(|&(other, param)| {
+            other == id && param.is_some_and(|param| param.requests == Requests::Held)
+        })
+    };
+    let mut quiet = Vec::new();
+    for &(id, param) in passed {
+        let Some(param) = param.filter(|_| !held(id)) else {
+            continue;
+        };
+        let may_release = matches!(param.effect, Effect::ReleasesDuring | Effect::Unknown);
+        match param.requests {
+            Requests::Released => {
+                if st.deferred.given_back.insert(id) {
+                    quiet.push(id);
+                }
+            }
+            Requests::Unsure => {
+                st.deferred.handed.insert(id);
+            }
+            // A request that was not seen may follow the release.
+            Requests::None if may_release => {
+                st.deferred.handed.insert(id);
+            }
+            Requests::None | Requests::Held => {}
+        }
+    }
+    quiet
+}
+
 /// Evaluates a Go request whose result is assigned.
 pub(super) fn eval_request(lang: NativeLang, call: &CallIr, st: &State, sites: &mut Vec<Site>) {
     let from = sites.len();
@@ -41,18 +72,21 @@ pub(super) fn eval_request(lang: NativeLang, call: &CallIr, st: &State, sites: &
 }
 
 /// The checkouts that `call` receives, each with what the helper does when it is in the package.
-fn received(call: &CallIr, st: &mut State) -> Vec<(usize, Option<Effect>)> {
+fn received(call: &CallIr, st: &mut State) -> Vec<(usize, Option<Param>)> {
     let helper = call.local_name.as_ref();
-    let effects = helper.and_then(|name| st.handoffs.get(name).cloned());
+    let params = helper.and_then(|name| st.handoffs.get(name).cloned());
     let mut passed = Vec::new();
     for (index, arg) in call.arg_names.iter().enumerate() {
         let Some(arg) = arg else {
             continue;
         };
-        let effect = effects
-            .as_ref()
-            .map(|all| all.get(index).copied().unwrap_or(Effect::Unknown));
-        passed.extend(targets(st, arg).into_iter().map(|id| (id, effect)));
+        let param = params.as_ref().map(|all| {
+            all.get(index).copied().unwrap_or(Param {
+                effect: Effect::Unknown,
+                requests: Requests::Unsure,
+            })
+        });
+        passed.extend(targets(st, arg).into_iter().map(|id| (id, param)));
     }
     passed
 }
@@ -77,7 +111,9 @@ pub(super) fn judge(st: &State, sites: &mut Vec<Site>, from: usize) {
         return;
     }
     for site in &mut sites[from..] {
-        if let Some(modules) = modules(&site.kind) {
+        if let Some(mut modules) = modules(&site.kind) {
+            // The bare and the assigned form of one request are one site.
+            modules.sort();
             site.kind = SiteKind::MaybeReleased { modules };
         }
     }

@@ -28,27 +28,7 @@ pub(super) fn timing(call: Node<'_>, body: Node<'_>) -> Effect {
                     .is_some_and(|outer| outer.kind() == "defer_statement")
                     && !returns_before(child, start)
             }
-            "if_statement" => {
-                parent.child_by_field_name("initializer") == Some(child)
-                    || parent.child_by_field_name("condition") == Some(child)
-            }
-            "binary_expression" => parent.child_by_field_name("left") == Some(child),
-            kind => matches!(
-                kind,
-                "block"
-                    | "statement_list"
-                    | "expression_statement"
-                    | "return_statement"
-                    | "expression_list"
-                    | "short_var_declaration"
-                    | "assignment_statement"
-                    | "var_declaration"
-                    | "var_spec"
-                    | "call_expression"
-                    | "argument_list"
-                    | "unary_expression"
-                    | "parenthesized_expression"
-            ),
+            _ => runs(parent, child),
         };
         if !runs {
             return Effect::Unknown;
@@ -61,6 +41,33 @@ pub(super) fn timing(call: Node<'_>, body: Node<'_>) -> Effect {
         Effect::ReleasesAtReturn
     } else {
         Effect::ReleasesDuring
+    }
+}
+
+/// Whether `child` runs each time `parent` does.
+pub(super) fn runs(parent: Node<'_>, child: Node<'_>) -> bool {
+    match parent.kind() {
+        "if_statement" => {
+            parent.child_by_field_name("initializer") == Some(child)
+                || parent.child_by_field_name("condition") == Some(child)
+        }
+        "binary_expression" => parent.child_by_field_name("left") == Some(child),
+        kind => matches!(
+            kind,
+            "block"
+                | "statement_list"
+                | "expression_statement"
+                | "return_statement"
+                | "expression_list"
+                | "short_var_declaration"
+                | "assignment_statement"
+                | "var_declaration"
+                | "var_spec"
+                | "call_expression"
+                | "argument_list"
+                | "unary_expression"
+                | "parenthesized_expression"
+        ),
     }
 }
 

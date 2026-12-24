@@ -363,8 +363,7 @@ exits 2. A plan reports these gaps:
 
 ### A repeated name no longer links two Rust or Go packages
 
-[`no-mistakes dead-exports`](cli/dead-exports.md) can now exit 1 where it exited
-0. This affects repositories with several Rust or Go packages that repeat a
+[`no-mistakes dead-exports`](cli/dead-exports.md) can now exit 1 where it exited 0. This affects repositories with several Rust or Go packages that repeat a
 name. A shared name no longer links two packages that cannot use each other, so
 an export that only such a link kept alive is now reported. A few forms that use
 a name are not read, such as an `include!` inside a `macro_rules!` body, and can
@@ -482,7 +481,8 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   the request. A Go request after a call that receives the connection is now
   quiet when a function of the package releases it on every path, and
   `unanalyzable` when that cannot be read, also for a bare request that was
-  reported before. The
+  reported before. A function that makes its request before the release is
+  still reported. The
   [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/go-assigned-requests/notify.go)
   marks each reported line.
 - [Workflow script paths](rules/github-actions-workflow-script-paths.md) can
@@ -533,6 +533,7 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   Remove the reference, or set `relationships` to the edges that the entry is
   about. The saved examples show [the URLs](../test-cases/codebase-analysis/module-url-references/fixture/src)
   and [the `require()` forms](../test-cases/codebase-analysis/literal-require-scopes/fixture/src).
+
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator
   expressions. The shared graph previously treated these reads on ordinary

@@ -602,14 +602,16 @@ functions, with or without an assigned result. For
 `resp, err := http.Get(url)`, call `conn.Release()` before the request, or make
 the request before `pool.Acquire(ctx)`. `http.NewRequest` can stay where it is
 when its result is assigned. A request through a client, such as
-`http.DefaultClient.Do(req)`, or inside a method, is not reported, so check
-those by hand.
+`http.DefaultClient.Do(req)`, or inside a method that the holder calls, is not
+reported, so check those by hand.
 
 "Could not prove whether the pgxpool connection is still held at `http.Get`"
 means that an earlier call received the connection and the rule cannot tell
 whether that call released it. Release it where the reader can see it, with
 `conn.Release()` or `tx.Commit(ctx)` in the same function, or in a function of
-the same package that does so on every path.
+the same package that does so on every path. A parameter or variable with the
+name of such a function is not read. Inside the function, make the request after
+the release: a request before it is reported.
 
 "Could not prove whether the pgxpool connection is held until the goroutine with
 `http.Get` ends" marks an assigned request in a goroutine that starts while its

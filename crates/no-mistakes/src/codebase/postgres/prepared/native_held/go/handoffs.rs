@@ -1,6 +1,9 @@
 //! What each function of a Go package does with the connections that it receives.
-use super::super::model::{Effect, Handoffs};
+use super::super::model::{Effect, Handoffs, Param, Requests};
+use super::handoff_requests::{requests, GiveUp};
 use super::handoff_timing::timing;
+use super::handoff_uses::{use_of, Use};
+use super::package_io::requests_here;
 use super::paths::named_children;
 use super::GoCtx;
 use std::collections::BTreeMap;
@@ -15,7 +18,19 @@ struct Function<'a, 'c> {
     ctx: &'c GoCtx<'a>,
 }
 
-type Known<'a> = BTreeMap<&'a str, Vec<Effect>>;
+#[derive(PartialEq, Eq)]
+pub(super) struct Helper {
+    pub(super) params: Vec<Param>,
+    /// Whether the function makes a request, itself or through another one.
+    pub(super) asks: bool,
+}
+
+pub(super) type Known<'a> = BTreeMap<&'a str, Helper>;
+
+const UNREAD: Param = Param {
+    effect: Effect::Unknown,
+    requests: Requests::Unsure,
+};
 
 /// Follows the functions of all the files, until what one says about another stops changing.
 pub(super) fn collect<'a>(files: &[(Node<'a>, &GoCtx<'a>)]) -> Handoffs {
@@ -36,13 +51,13 @@ pub(super) fn collect<'a>(files: &[(Node<'a>, &GoCtx<'a>)]) -> Handoffs {
             break;
         }
     }
-    let effects = known.into_iter().map(|(name, mut effects)| {
+    let helpers = known.into_iter().map(|(name, mut helper)| {
         if !settled {
-            effects.fill(Effect::Unknown);
+            helper.params.fill(UNREAD);
         }
-        (name.to_owned(), effects)
+        (name.to_owned(), helper.params)
     });
-    Rc::new(effects.collect())
+    Rc::new(helpers.collect())
 }
 
 fn function<'a, 'c>(node: Node<'a>, ctx: &'c GoCtx<'a>) -> Option<Function<'a, 'c>> {
@@ -73,39 +88,75 @@ fn function<'a, 'c>(node: Node<'a>, ctx: &'c GoCtx<'a>) -> Option<Function<'a, '
 fn pass<'a>(functions: &[Function<'a, '_>], known: &Known<'a>) -> Known<'a> {
     let mut next = Known::new();
     for function in functions {
-        let effects: Vec<_> = function
+        let asks = function
+            .body
+            .is_some_and(|body| asks(body, function.ctx, known));
+        let params: Vec<_> = function
             .params
             .iter()
             .map(|param| match (param, function.body) {
-                (Some("_"), _) => Effect::Keeps,
-                (Some(name), Some(body)) => param_effect(body, name, function.ctx, known),
-                _ => Effect::Unknown,
+                (Some("_"), Some(body)) => Param {
+                    effect: Effect::Keeps,
+                    requests: requests(body, "_", &[], function.ctx, known),
+                },
+                (Some(name), Some(body)) => read_param(body, name, function.ctx, known),
+                _ => UNREAD,
             })
             .collect();
         next.entry(function.name)
-            .and_modify(|other| {
-                if *other != effects {
-                    other.fill(Effect::Unknown);
+            .and_modify(|other: &mut Helper| {
+                other.asks |= asks;
+                if other.params != params {
+                    other.params.fill(UNREAD);
                 }
             })
-            .or_insert(effects);
+            .or_insert(Helper { params, asks });
     }
     next
 }
 
-fn param_effect<'a>(body: Node<'a>, name: &str, ctx: &GoCtx<'a>, known: &Known<'a>) -> Effect {
-    let mut found = Effect::Keeps;
+fn asks<'a>(body: Node<'a>, ctx: &GoCtx<'a>, known: &Known<'a>) -> bool {
     let mut stack = vec![body];
     while let Some(node) = stack.pop() {
-        if node.kind() == "identifier" && ctx.text(node) == name {
-            let effect = use_effect(node, body, ctx, known);
-            if rank(effect) > rank(found) {
-                found = effect;
+        if node.kind() == "call_expression" {
+            let callee = node.child_by_field_name("function");
+            let callee = callee.filter(|callee| callee.kind() == "identifier");
+            let through = callee.is_some_and(|callee| {
+                known
+                    .get(ctx.text(callee))
+                    .is_some_and(|helper| helper.asks)
+            });
+            if through || requests_here(node, ctx) {
+                return true;
             }
         }
         stack.extend(named_children(node));
     }
-    found
+    false
+}
+
+fn read_param<'a>(body: Node<'a>, name: &str, ctx: &GoCtx<'a>, known: &Known<'a>) -> Param {
+    let mut effect = Effect::Keeps;
+    let mut give_ups = Vec::new();
+    let mut stack = vec![body];
+    while let Some(node) = stack.pop() {
+        if node.kind() == "identifier" && ctx.text(node) == name {
+            let (found, give_up) = match use_of(node, ctx, known) {
+                Use::Keeps => (Effect::Keeps, None),
+                Use::Releases(call) => (timing(call, body), Some((call, true))),
+                Use::Unread => (Effect::Unknown, Some((node, false))),
+            };
+            give_ups.extend(give_up.map(|(node, releases)| GiveUp { node, releases }));
+            if rank(found) > rank(effect) {
+                effect = found;
+            }
+        }
+        stack.extend(named_children(node));
+    }
+    Param {
+        effect,
+        requests: requests(body, name, &give_ups, ctx, known),
+    }
 }
 
 /// A release that is certain says more than a use that is not followed.
@@ -115,56 +166,5 @@ fn rank(effect: Effect) -> u8 {
         Effect::Unknown => 1,
         Effect::ReleasesAtReturn => 2,
         Effect::ReleasesDuring => 3,
-    }
-}
-
-fn use_effect<'a>(node: Node<'a>, body: Node<'a>, ctx: &GoCtx<'a>, known: &Known<'a>) -> Effect {
-    let Some(parent) = node.parent() else {
-        return Effect::Unknown;
-    };
-    let call_of = |function: Node<'a>| {
-        let call = function.parent()?;
-        (call.child_by_field_name("function") == Some(function)).then_some(call)
-    };
-    match parent.kind() {
-        // A method of the connection, or a field of it.
-        "selector_expression" if parent.child_by_field_name("operand") == Some(node) => {
-            let field = parent.child_by_field_name("field");
-            match field.map_or("", |field| ctx.text(field)) {
-                "Release" | "Close" | "Commit" | "Rollback" => {
-                    call_of(parent).map_or(Effect::Unknown, |call| timing(call, body))
-                }
-                "Hijack" => Effect::Unknown,
-                _ => Effect::Keeps,
-            }
-        }
-        "argument_list" => passed_on(node, parent, body, ctx, known),
-        "binary_expression" => Effect::Keeps,
-        _ => Effect::Unknown,
-    }
-}
-
-/// What happens to a connection that one helper passes to another.
-fn passed_on<'a>(
-    node: Node<'a>,
-    args: Node<'a>,
-    body: Node<'a>,
-    ctx: &GoCtx<'a>,
-    known: &Known<'a>,
-) -> Effect {
-    let Some(call) = args.parent() else {
-        return Effect::Unknown;
-    };
-    let callee = call.child_by_field_name("function");
-    let callee = callee.filter(|callee| callee.kind() == "identifier");
-    let index = named_children(args).iter().position(|arg| *arg == node);
-    let inner = callee
-        .and_then(|callee| known.get(ctx.text(callee)))
-        .zip(index)
-        .and_then(|(effects, index)| effects.get(index).copied());
-    match inner {
-        Some(Effect::Keeps) => Effect::Keeps,
-        Some(Effect::ReleasesDuring | Effect::ReleasesAtReturn) => timing(call, body),
-        _ => Effect::Unknown,
     }
 }

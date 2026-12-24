@@ -13,5 +13,23 @@ pub(crate) enum Effect {
     Unknown,
 }
 
+/// Whether the helper still holds the connection when it makes its requests.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Requests {
+    /// No request is seen.
+    None,
+    /// At least one request cannot come after a release or an unread use.
+    Held,
+    /// Every request comes after a release.
+    Released,
+    Unsure,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Param {
+    pub(crate) effect: Effect,
+    pub(crate) requests: Requests,
+}
+
 /// For each function of a package, what it does with each parameter.
-pub(crate) type Handoffs = Rc<BTreeMap<String, Vec<Effect>>>;
+pub(crate) type Handoffs = Rc<BTreeMap<String, Vec<Param>>>;

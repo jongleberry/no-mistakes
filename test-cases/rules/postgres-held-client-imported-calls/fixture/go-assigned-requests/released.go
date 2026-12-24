@@ -117,8 +117,8 @@ func commitThenTell(ctx context.Context, tx pgx.Tx) {
 	_, _ = http.Get(shipped)
 }
 
-// The request is inside the helper, after its release.
+// The request is inside the helper, after its release, so this is quiet.
 func Told(ctx context.Context, pool *pgxpool.Pool) {
 	tx, _ := pool.Begin(ctx)
-	commitThenTell(ctx, tx) // unproven
+	commitThenTell(ctx, tx)
 }

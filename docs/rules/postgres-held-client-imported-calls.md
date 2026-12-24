@@ -554,7 +554,8 @@ A function may return, and release its connection, before a goroutine that it
 started ends. Nothing in the file shows whether it waits. An assigned request in
 such a goroutine, also through a helper in the same file, is therefore
 `unanalyzable`. If the goroutine checked out a connection itself, the request is
-reported like any other.
+reported like any other. The arguments of a `go` statement are evaluated before
+the goroutine starts, so a request in them is judged like any other too.
 
 #### A request after a call that receives the connection
 
@@ -562,17 +563,22 @@ A Go helper may give the connection back, as `commit(ctx, tx)` does. For the
 requests that follow, the rule reads a function of the same package, also one in
 another file:
 
-| The function                                                           | A request after the call |
-| ---------------------------------------------------------------------- | ------------------------ |
-| Releases, commits or rolls back on every path, also with `defer`       | quiet                    |
-| Only uses the connection, as `insert(ctx, tx)` does                    | reported                 |
-| Does so under a condition or after an early `return`, or stores it     | `unanalyzable`           |
-| Cannot be read: another package, a method, or a function in a variable | `unanalyzable`           |
+| The function                                                          | A request after the call |
+| --------------------------------------------------------------------- | ------------------------ |
+| Releases, commits or rolls back on every path, also with `defer`      | quiet                    |
+| Only uses the connection, as `insert(ctx, tx)` does                   | reported                 |
+| Does so under a condition or after an early `return`, or stores it    | `unanalyzable`           |
+| Cannot be read: another package, a method, or a parameter or variable | `unanalyzable`           |
 
-A request inside a function that gives the connection back first is
-`unanalyzable` too, because the order is not followed. Queries, second checkouts
-and calls of other external modules are not affected.
+A variable or parameter hides a function of the package with the same name.
+
+A request that such a function makes itself is judged by what comes before it in
+the function. It is reported while the function still holds the connection, such
+as before `tx.Commit(ctx)` or before an early `return`. After a release it is
+quiet, and after a release under a condition, or a use that cannot be read, it is
+`unanalyzable`. Queries, second checkouts and calls of other external modules are
+not affected, also in a function that makes a request as well.
 
 Some requests are still missed: one through a client, such as
-`http.DefaultClient.Do(req)`, one inside a method, and an assigned call of `os`,
+`http.DefaultClient.Do(req)`, one inside a method that the holder calls, and an assigned call of `os`,
 `io`, `fmt` or `log` when that package is an external module.

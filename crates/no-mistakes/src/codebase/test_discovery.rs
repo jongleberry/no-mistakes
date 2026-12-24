@@ -31,7 +31,7 @@ pub use filters::{fallback_test_path, ProjectTestFilter};
 pub use no_mistakes_rule_kernel::paths::literal_path_glob;
 use ownership::owning_projects;
 pub use project_patterns::project_dependency_patterns;
-pub use python_support::python_support_files;
+pub use python_support::split_python_support;
 pub use targets::TestExecutionTarget;
 pub use types::{DiscoveredTests, PreparedRunnerProject, TestRunner};
 include!("test_discovery/prepared.rs");

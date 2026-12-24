@@ -5,6 +5,8 @@ the tests that use it and is never planned as a test itself.
 
 - `tests/conftest.py`, `tests/api/conftest.py`: fixtures and a nested override.
 - `tests/factories.py`: imported absolutely and relatively.
+- `docs/fastapi.md`: has the name of the library that `tests/factories.py`
+  imports `TestClient` from, which does not make it a module of this repository.
 - `tests/hooks/conftest.py`: an automatic fixture, for every test below it.
 - `shop/tests/seeds.py`: a helper that nothing imports.
 - `tests/cases.py`, `tests/scenarios.py`, `tests/exported.py`,
@@ -17,3 +19,4 @@ the tests that use it and is never planned as a test itself.
   proven to hold no tests. `toml/fixture` has the same in a `pytest.toml`.
 - `mixed/fixture`: Python tests beside Go and Vitest ones. `tests/conftest.py` has
   a hook and calls the Go route, and Vitest runs in full for other `tests/**` files.
+  `excluded.yml` leaves every `conftest.py` out of the scope.

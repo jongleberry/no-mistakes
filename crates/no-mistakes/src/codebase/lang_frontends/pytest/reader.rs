@@ -2,6 +2,7 @@
 
 use super::loose::Loose;
 use super::names::Names;
+use super::shared::Shared;
 use super::{Fixtures, Kind, Scope};
 use ruff_python_ast::visitor::Visitor;
 use ruff_python_ast::{Decorator, Expr, ModModule, Stmt, StmtClassDef, StmtFunctionDef};
@@ -46,6 +47,9 @@ impl Reader {
             facts: &mut facts,
         }
         .visit_body(&module.body);
+        if kind != Kind::Conftest {
+            Shared::read(&names, &module.body, &mut facts);
+        }
         facts.imported = names.imported;
         facts
     }

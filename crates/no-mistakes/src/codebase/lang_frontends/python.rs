@@ -26,7 +26,7 @@ pub(crate) fn collect_python_facts(
 ) -> LangFactMap {
     let roots = configured_roots(root, packages);
     let files = files_under(all_files, &roots, "py");
-    let layout = PythonLayout::new(sources);
+    let layout = PythonLayout::new(root, sources);
     let fixtures = dashmap::DashMap::new();
     let mut facts = super::facts::collect_files_parallel(files, |path| {
         let source = sources

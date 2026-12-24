@@ -5,6 +5,7 @@ mod loose;
 mod names;
 mod reader;
 mod resolve;
+mod shared;
 pub(super) use resolve::{link, Links};
 
 use super::{LangFactMap, LangFileFacts};
@@ -37,6 +38,10 @@ pub(super) struct Fixtures {
     renamed: BTreeSet<String>,
     /// Functions with a decorator from elsewhere, which can make them fixtures.
     decorated: BTreeSet<String>,
+    /// A function of the file creates a fixture and can return it.
+    factory: bool,
+    /// Module-level names bound to the result of a call.
+    computed: BTreeSet<String>,
     /// The file can use a fixture of any name.
     any: bool,
     /// A `conftest.py` that reaches tests in a way no fixture name shows.

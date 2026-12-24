@@ -14,7 +14,11 @@ pub fn discover_tests(root: &Path, config: &NoMistakesConfig, runner: TestRunner
             &snapshot.source_store_for(root),
         );
     }
-    discover_tests_from_visible(root, config, runner, &visible_paths, &tsconfig)
+    let mut discovered = discover_tests_from_visible(root, config, runner, &visible_paths, &tsconfig)?;
+    if runner == TestRunner::Python {
+        split_python_support(root, &snapshot.source_store_for(root), &mut discovered);
+    }
+    Ok(discovered)
 }
 
 #[doc(hidden)]

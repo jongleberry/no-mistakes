@@ -13,14 +13,32 @@ use std::collections::BTreeSet;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
+/// Moves the tests that are proven to hold none to `support`.
+#[doc(hidden)]
+pub fn split_python_support(
+    root: &Path,
+    sources: &SourceStore,
+    discovered: &mut super::DiscoveredTests,
+) {
+    let support = python_support_files(root, sources, &discovered.tests);
+    discovered.tests.retain(|path| !support.contains(path));
+    discovered
+        .targets_by_path
+        .retain(|path, _| !support.contains(path));
+    discovered.support = support;
+}
+
 /// The files of `tests` that are proven to hold no tests.
 ///
 /// pytest loads `conftest.py` as a plugin. Runners collect the usual test file
 /// names whatever they contain. Any other file stays a test unless it parses, no
 /// pytest configuration above it renames tests, and no statement can define one.
-#[doc(hidden)]
-pub fn python_support_files(sources: &SourceStore, tests: &[PathBuf]) -> BTreeSet<PathBuf> {
-    let layout = PythonLayout::new(sources);
+fn python_support_files(
+    root: &Path,
+    sources: &SourceStore,
+    tests: &[PathBuf],
+) -> BTreeSet<PathBuf> {
+    let layout = PythonLayout::new(root, sources);
     let is_support = |path: &Path| {
         let name = path.file_name().and_then(OsStr::to_str).unwrap_or_default();
         name == "conftest.py"

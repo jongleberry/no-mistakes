@@ -1,3 +1,4 @@
+use super::shared::defined_elsewhere;
 use super::{Fixtures, Kind, LangFactMap, LangFileFacts, Scope};
 use crate::codebase::test_discovery::python_layout::{is_python_test_name, PythonLayout};
 use crate::codebase::ts_source::SourceStore;
@@ -11,7 +12,7 @@ pub(in crate::codebase::lang_frontends) struct Links {
     pub(in crate::codebase::lang_frontends) unknown_users: BTreeSet<PathBuf>,
 }
 
-type Files = BTreeMap<PathBuf, Fixtures>;
+pub(super) type Files = BTreeMap<PathBuf, Fixtures>;
 type Scopes<'a> = Vec<(&'a PathBuf, &'a Fixtures, &'a Scope)>;
 
 /// What the requests of the test files lead to.
@@ -180,21 +181,7 @@ fn named_fixtures(files: &Files, loose: BTreeSet<String>) -> BTreeSet<String> {
     named
 }
 
-/// Fixtures that a `conftest.py` can import. A test file shares only its
-/// automatic ones: its other names are often those of ordinary project code.
-fn defined_elsewhere(files: &Files) -> BTreeSet<&str> {
-    let mut names = BTreeSet::new();
-    for (path, file) in files.iter().filter(|(_, file)| file.kind != Kind::Conftest) {
-        names.extend(file.module.autouse.iter().map(String::as_str));
-        if !is_test_file(path) {
-            let defined = file.module.definitions.keys().chain(&file.renamed);
-            names.extend(defined.chain(&file.decorated).map(String::as_str));
-        }
-    }
-    names
-}
-
-fn is_test_file(path: &Path) -> bool {
+pub(super) fn is_test_file(path: &Path) -> bool {
     let name = path.file_name().and_then(|name| name.to_str());
     name.is_some_and(is_python_test_name)
 }

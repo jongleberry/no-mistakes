@@ -87,12 +87,14 @@ fn a_conftest_with_unknown_users_falls_back_to_its_package() {
     for package in [
         "alias",
         "base",
+        "branched",
         "broken",
         "calls",
         "conditional",
         "decorated",
         "django",
         "effects",
+        "factory",
         "hooks",
         "imported",
         "importedauto",
@@ -165,7 +167,9 @@ fn a_file_behind_a_conftest_of_another_package_runs_both_packages() {
 fn a_file_behind_unknown_users_falls_back_although_a_test_is_traced() {
     let root = layout("unknown");
     for (changed, package) in [
+        ("branched/shared.py", "branched"),
         ("calls/app.py", "calls"),
+        ("factory/shared.py", "factory"),
         ("plugins/ledger.py", "plugins"),
         ("imported/shared.py", "imported"),
         ("importedhook/hooks.py", "importedhook"),

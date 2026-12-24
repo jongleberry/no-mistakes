@@ -23,8 +23,9 @@ pub(crate) fn discover_framework_tests_from_prepared(
             && exclude.as_ref().is_none_or(|set| !set.is_match(&rel))
             && (requested.is_empty() || requested.is_match(&rel))
     };
+    // `support` stays whole: it says that a changed file is a helper, and one
+    // outside the scope can still serve tests inside it.
     discovered.tests.retain(in_scope);
-    discovered.support.retain(in_scope);
     let allowed: HashSet<PathBuf> = discovered.tests.iter().cloned().collect();
     discovered
         .targets_by_path

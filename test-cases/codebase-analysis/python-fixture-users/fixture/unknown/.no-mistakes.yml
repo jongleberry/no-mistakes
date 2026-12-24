@@ -3,6 +3,7 @@ tests:
     packages:
       - alias
       - base
+      - branched
       - broken
       - calls
       - chain
@@ -11,6 +12,7 @@ tests:
       - decorated
       - django
       - effects
+      - factory
       - hooks
       - imported
       - importedauto

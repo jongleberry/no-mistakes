@@ -20,6 +20,7 @@ const PYTEST_CONFIGS: [&str; 7] = [
 
 /// Each fact is read on first use, once for all files of a request.
 pub(crate) struct PythonLayout<'a> {
+    root: &'a Path,
     sources: &'a SourceStore,
     paths: &'a [PathBuf],
     first_party: OnceLock<FxHashSet<&'a OsStr>>,
@@ -34,8 +35,9 @@ struct Configs<'a> {
 }
 
 impl<'a> PythonLayout<'a> {
-    pub(crate) fn new(sources: &'a SourceStore) -> Self {
+    pub(crate) fn new(root: &'a Path, sources: &'a SourceStore) -> Self {
         Self {
+            root,
             sources,
             paths: sources.inventory().as_paths(),
             first_party: OnceLock::new(),
@@ -51,9 +53,17 @@ impl<'a> PythonLayout<'a> {
     /// Whether an absolute import of `name` can find it in this repository.
     fn is_first_party(&self, name: &str) -> bool {
         let names = self.first_party.get_or_init(|| {
-            let parts = self.paths.iter().flat_map(|path| path.iter());
-            let stems = self.paths.iter().filter_map(|path| path.file_stem());
-            parts.chain(stems).collect()
+            let modules = self.paths.iter().filter_map(|path| {
+                let module = path.strip_prefix(self.root).ok()?;
+                let is_python = module.extension().is_some_and(|name| name == "py");
+                is_python.then_some(module)
+            });
+            modules
+                .flat_map(|module| {
+                    let folders = module.parent().into_iter().flat_map(Path::iter);
+                    folders.chain(module.file_stem())
+                })
+                .collect()
         });
         names.contains(OsStr::new(name))
     }

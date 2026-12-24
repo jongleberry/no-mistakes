@@ -13,5 +13,7 @@ test or module that must stay out of the plan.
   has a check that builds the graph without a test plan.
 - `outside`: `tests/` imports modules of two folders that are not listed.
   `test_libraries.py` imports libraries that have the name of a file here.
+- `siblings`: `"."` is not listed. A test of `services/api` imports modules of the
+  unlisted folders `services/billing` and `shared`.
 - `partial`: the same, with a listed service that has the same module names.
 - `shared-namespace`: two packages that each hold a part of the `acme` namespace.

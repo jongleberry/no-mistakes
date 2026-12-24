@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 #[path = "python_root_gaps.rs"]
 mod gaps;
-use gaps::{ambiguous, missing_root, unconfigured, Holders};
+use gaps::{ambiguous, missing_root, module_files, unconfigured, Holders};
 
 struct Package {
     name: String,
@@ -36,14 +36,14 @@ pub(super) fn resolve(
         .filter_map(|path| path.parent())
         .collect();
     let packages = packages(root, roots, names, &regular, facts);
-    let first_segments: FxHashSet<&str> = facts
-        .files
-        .keys()
+    let files = module_files(all_files, roots, facts);
+    let first_segments: FxHashSet<&str> = files
+        .iter()
         .filter_map(|path| path.strip_prefix(root).ok())
         .flat_map(|rel| rel.iter().chain(rel.file_stem()))
         .filter_map(|part| part.to_str())
         .collect();
-    let holders = Holders::new(root, &regular, facts);
+    let holders = Holders::new(root, &regular, &files);
     let mut gaps = BTreeMap::new();
     let mut resolved = Vec::new();
     for file in facts.files.values() {

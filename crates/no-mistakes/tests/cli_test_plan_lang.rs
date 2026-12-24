@@ -2,6 +2,8 @@
 mod pytest;
 #[path = "cli_test_plan_lang/python.rs"]
 mod python;
+#[path = "cli_test_plan_lang/python_scope.rs"]
+mod python_scope;
 
 use crate::common;
 

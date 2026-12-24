@@ -22,14 +22,14 @@ fn query(root: &Path, config: &str, args: &[&str]) -> String {
     stdout(&output)
 }
 
-fn plan(root: &Path, config: &str, changed: &str, extra: &[&str]) -> Value {
+pub(super) fn plan(root: &Path, config: &str, changed: &str, extra: &[&str]) -> Value {
     let mut args = vec!["tests", "plan", "python", "--format", "json"];
     args.extend(["--changed-file", changed]);
     args.extend(extra);
     serde_json::from_str(&query(root, config, &args)).unwrap()
 }
 
-fn selected(plan: &Value) -> Vec<&str> {
+pub(super) fn selected(plan: &Value) -> Vec<&str> {
     let tests = plan["selected_tests"].as_array().unwrap();
     tests
         .iter()
@@ -51,11 +51,11 @@ fn paths(root: &Path, config: &str, command: &str, file: &str) -> Vec<String> {
     files
 }
 
-const DEFAULT: &str = ".no-mistakes.yml";
+pub(super) const DEFAULT: &str = ".no-mistakes.yml";
 /// A module of the `unlisted` layout that its test imports.
 const UNLISTED: &str = "services/api/app/db.py";
 
-fn layout(name: &str) -> std::path::PathBuf {
+pub(super) fn layout(name: &str) -> std::path::PathBuf {
     fixture("python-import-roots").join(name)
 }
 

@@ -8,8 +8,9 @@ use std::path::Path;
 impl PreparedTestPlanRequest {
     /// First-party imports without an edge, once the graph is built.
     ///
-    /// A prepared request keeps them off stderr, so every report that can build
-    /// the graph returns them. That includes other frameworks' plans: an edge
+    /// A prepared request keeps them off stderr, so a report that can build
+    /// the graph returns them, or prints them itself when it has no field for
+    /// them, as `tests why` does. That includes other frameworks' plans: an edge
     /// between two languages can run through such an import.
     pub(crate) fn python_import_warnings(&self) -> Vec<Warning> {
         let gaps = self.source_store().python_import_gaps().iter();

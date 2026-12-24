@@ -80,7 +80,7 @@ impl Reader {
 }
 
 /// Whether evaluating `expr` can call project code or choose between fixtures.
-fn runs(names: &Names, expr: &Expr) -> bool {
+pub(super) fn runs(names: &Names, expr: &Expr) -> bool {
     let mut calls = Calls {
         names,
         found: false,

@@ -20,6 +20,8 @@ Which tests a changed `conftest.py`, or a file it imports, reaches.
   pytest plugin can use by name.
   In `reexported` and `reexportedplugin` a helper gets `pytest.fixture` from
   another file. `clean/tests/strategies.py` has an ordinary library decorator.
+  In `factory` a function of `shared.py` creates the automatic fixture, and in
+  `branched` it stands under an `if`.
 - `packages`: `services/api/tests/conftest.py` has a hook and imports
   `libs/core`, so a change there runs both packages. `services/web` stays out.
 - `any-*`: a form that can name any fixture, so no `conftest.py` is traced.

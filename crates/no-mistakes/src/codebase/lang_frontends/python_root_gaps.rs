@@ -31,6 +31,22 @@ pub(super) fn missing_root<'a>(
         })
 }
 
+/// The files that an import can mean: the configured ones, and every Python file
+/// outside the configured folders. A file inside them without facts could not be
+/// read, so listing a folder would not help it.
+pub(super) fn module_files<'a>(
+    all_files: &'a [PathBuf],
+    roots: &[PathBuf],
+    facts: &'a LangFactMap,
+) -> Vec<&'a Path> {
+    let unlisted = all_files.iter().filter(|path| {
+        path.extension().is_some_and(|extension| extension == "py")
+            && !roots.iter().any(|root| path.starts_with(root))
+    });
+    let files = facts.files.keys().chain(unlisted);
+    files.map(PathBuf::as_path).collect()
+}
+
 /// Finds the folders that hold a module which no configured root resolves.
 pub(super) struct Holders<'a> {
     root: &'a Path,
@@ -43,10 +59,10 @@ impl<'a> Holders<'a> {
     pub(super) fn new(
         root: &'a Path,
         regular: &'a FxHashSet<&'a Path>,
-        facts: &'a LangFactMap,
+        files: &[&'a Path],
     ) -> Self {
         let mut modules: FxHashMap<&str, Vec<&Path>> = FxHashMap::default();
-        for path in facts.files.keys() {
+        for &path in files {
             let module = match path.parent() {
                 Some(package) if path.ends_with("__init__.py") => package,
                 _ => path,
@@ -80,7 +96,7 @@ impl<'a> Holders<'a> {
         named
             .filter(|path| path.ends_with(&package) || depth > 1 && path.ends_with(&file))
             .filter_map(|path| path.ancestors().nth(depth))
-            .filter(|dir| *dir != self.root && dir.starts_with(self.root))
+            .filter(|dir| dir.starts_with(self.root))
             .filter(|dir| {
                 let mut inside = dir.ancestors().take_while(|dir| *dir != self.root);
                 !inside.any(|dir| self.regular.contains(dir))
@@ -108,6 +124,12 @@ pub(super) fn ambiguous(root: &Path, import: &str, found: &BTreeSet<&PathBuf>) -
 
 pub(super) fn unconfigured(root: &Path, import: &str, dir: &Path) -> String {
     let top = import.split('.').next().unwrap_or(import);
+    if dir == root {
+        return format!(
+            "`{top}` is at the repository root and in no configured package, so no edge was \
+             added. Add `{top}` to `tests.python.packages`."
+        );
+    }
     format!(
         "`{top}` is in `{0}`, which is not a configured import root, so no edge was added. \
          Add `{0}` to `tests.python.packages`.",

@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { cp, mkdtemp, rename, rm } = require("node:fs/promises");
+const { cp, mkdtemp, rm } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const test = globalThis.test || require("node:test").test;
@@ -39,7 +39,7 @@ test(
     const root = join(temp, "project");
     try {
       await cp(fixture, root, { recursive: true });
-      await rename(join(root, ".gitignore.fixture"), join(root, ".gitignore"));
+      await cp(join(fixture, ".gitignore.fixture"), join(root, ".gitignore"));
       gitize(root);
       await assertRouteIsRead(root, "tracked");
 

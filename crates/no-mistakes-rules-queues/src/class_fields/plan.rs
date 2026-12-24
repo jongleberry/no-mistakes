@@ -12,7 +12,6 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, ImportDeclarationSpecifier, Program, Statement};
 use oxc_span::GetSpan;
 
-mod aliases;
 mod kind;
 use kind::{Kind, Names};
 
@@ -169,6 +168,5 @@ fn names(program: &Program<'_>, roles: &QueueFactoryRoles, factory_names: &[Stri
             names.imports.insert(local);
         }
     }
-    names.import_aliases = aliases::import_aliases(program, &names.imports);
     names
 }

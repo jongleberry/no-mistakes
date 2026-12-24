@@ -78,7 +78,7 @@ pub(super) fn scan_with_sources(
                 })
         {
             if has_safe_variant_directive(
-                waivers[call_index],
+                waivers[call_index].version(variant_index),
                 call.sql_text.as_deref().unwrap_or_default(),
                 &opts.safe_directive,
             ) {

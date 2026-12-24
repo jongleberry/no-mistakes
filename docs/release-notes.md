@@ -24,8 +24,8 @@ error names the file, the line and the entry.
   Correct the glob.
 - **`test-no-duplicate-bodies requires a rule-level include`**: an enabled
   entry without `include` now stops every command that reads the
-  configuration, even a `check` that skips the rule. Add `include`, or set
-  `enabled: false`.
+  configuration. Before, it stopped only a `check` that ran the rule. Add
+  `include`, or set `enabled: false`.
 
 The Node API function `extractExecutedPostgresSql` now rejects its promise for
 an unknown key in a `trustedSqlTags` entry, which it ignored before. An example

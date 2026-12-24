@@ -39,6 +39,14 @@ pub(super) fn empty_resolver(root: &std::path::Path) -> ImportResolver<'static> 
     ImportResolver::new(tsconfig)
 }
 
+/// One resolver for both kinds of lookup.
+pub(super) fn same_resolver<'a>(resolver: &'a ImportResolver<'static>) -> types::Resolvers<'a> {
+    types::Resolvers {
+        story: resolver,
+        component: resolver,
+    }
+}
+
 #[test]
 fn pass4b_storybook_import_skips_ignored_component_for_visible_fallback() {
     let fixture = crate::test_support::materialize_gitignore_fixture("pass4b-shadow");
@@ -78,6 +86,7 @@ pub(super) fn react_component(name: &str, file: &str, children: Vec<ComponentRef
         dependencies: Vec::new(),
         children,
         returns_only_null: false,
+        unresolved_children: Vec::new(),
         inherited_from_children: None,
     }
 }

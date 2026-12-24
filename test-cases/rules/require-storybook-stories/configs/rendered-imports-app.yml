@@ -1,0 +1,11 @@
+projects:
+  web:
+    type: nextjs
+    root: packages/app
+rules:
+  - rule: require-storybook-stories
+    projects: [web]
+    options:
+      stories: ["**/*.stories.tsx"]
+      includeAllReactDefaultExports: true
+      includeAllReactNamedExports: true

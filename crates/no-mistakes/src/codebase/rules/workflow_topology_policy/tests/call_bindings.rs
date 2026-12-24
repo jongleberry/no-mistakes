@@ -271,13 +271,12 @@ fn supports_repo_unanalyzable_custom_message_and_scalar_workflow_call() {
 
     cfg.rules[0].message = Some("Bind workflow_call inputs and secrets explicitly.".to_owned());
     let output = super::super::prepare::diagnostics_with_files(&root, &cfg, false).unwrap();
-    // Three findings on missing_all (line 13) coalesce when replaced by one custom message.
-    assert_eq!(output.findings.len(), 9);
+    assert_eq!(output.findings.len(), 11);
     assert!(output.advisories.is_empty());
     assert!(output
         .findings
         .iter()
-        .all(|f| f.message == "Bind workflow_call inputs and secrets explicitly."));
+        .all(|f| f.message.starts_with("Bind workflow_call inputs and secrets explicitly. ")));
 
     let scalar_callee = "on: workflow_call\njobs:\n  ok:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n";
     let typed_callee = r#"

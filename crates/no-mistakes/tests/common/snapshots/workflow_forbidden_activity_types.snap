@@ -56,21 +56,21 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/events.yml",
           "line": 3,
-          "message": "Remove draft transitions; these workflows do not read draft state.",
+          "message": "Remove draft transitions; these workflows do not read draft state. forbidden workflow activity type: pull_request: ready_for_review; remove it from on.pull_request.types to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
           "sourceLine": "types: [opened, ready_for_review, ready_for_review, 42]"
         },
         {
           "file": ".github/workflows/events.yml",
           "line": 5,
-          "message": "Remove draft transitions; these workflows do not read draft state.",
+          "message": "Remove draft transitions; these workflows do not read draft state. forbidden workflow activity type: pull_request_target: converted_to_draft; remove it from on.pull_request_target.types to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
           "sourceLine": "types: converted_to_draft"
         },
         {
           "file": ".github/workflows/events.yml",
           "line": 7,
-          "message": "Remove draft transitions; these workflows do not read draft state.",
+          "message": "Remove draft transitions; these workflows do not read draft state. forbidden workflow activity type: issues: ready_for_review; remove it from on.issues.types to avoid unwanted workflow runs",
           "rule": "workflow-topology-policy",
           "sourceLine": "types:"
         }

@@ -138,8 +138,8 @@ fn stale_exceptions_keep_policy_text_and_name_the_list() {
         "stale postgres-relational-storage opaqueIds entry: column:orders.coupon_ids",
         "stale postgres-relational-storage opaqueJson entry: column:orders.title",
         "stale postgres-relational-storage aliases entry: column:orders.customer_id",
-        "column:orders.note: reviewed relational storage",
-        "column:orders.coupon_ids: reviewed relational storage",
+        "reviewed relational storage: schema.json: column:orders.note: column is jsonb",
+        "reviewed relational storage: schema.json: column:orders.coupon_ids: column is a uuid[]",
     ] {
         assert!(
             messages.iter().any(|message| message.contains(expected)),
@@ -158,7 +158,8 @@ fn mismatched_alias_is_separate_from_a_stale_alias_covered_by_opaque_ids() {
     let mismatch = messages("mismatch", "mismatch");
     assert!(mismatch
         .iter()
-        .any(|message| message.contains("column:orders.owner_id: use a foreign key")));
+        .any(|message| message
+            .starts_with("use a foreign key: schema.json: column:orders.owner_id: ")));
     assert!(mismatch.iter().any(|message| message.contains(
         "alias entry column:orders.owner_id is not a generated foreign-key or self-root alias"
     ) && !message.contains("use a foreign key")));

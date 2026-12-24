@@ -54,7 +54,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "scripts/check.sh",
           "line": 1,
-          "message": "Install the project ShellCheck dependency.",
+          "message": "Install the project ShellCheck dependency. scripts/check.sh: shellcheck analysis is incomplete: ShellCheck executable was not found; install shellcheck and make it available on PATH. This check requires ShellCheck to validate selected shell scripts.",
           "rule": "shellcheck-runner",
           "sourceLine": "#!/bin/sh",
           "target": "unanalyzable"
@@ -62,7 +62,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "scripts/next-disabled.sh",
           "line": 1,
-          "message": "Install the project ShellCheck dependency.",
+          "message": "Install the project ShellCheck dependency. scripts/next-disabled.sh: shellcheck analysis is incomplete: ShellCheck executable was not found; install shellcheck and make it available on PATH. This check requires ShellCheck to validate selected shell scripts.",
           "rule": "shellcheck-runner",
           "sourceLine": "# no-mistakes-disable-next-line shellcheck-runner -- line 2 is not the file diagnostic",
           "target": "unanalyzable"

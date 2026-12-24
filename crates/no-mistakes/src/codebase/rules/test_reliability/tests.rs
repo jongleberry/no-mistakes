@@ -42,14 +42,14 @@ fn filesystem_library_entrypoints_keep_rule_findings_messages_and_suppressions()
             ("reliability.spec.ts", 4, TEST_NO_RETRIES),
         ]
     );
-    assert_eq!(
-        discovered
-            .iter()
-            .find(|finding| finding.rule == TEST_NO_RETRIES)
-            .unwrap()
-            .message,
-        "Preserve the first test failure."
-    );
+    let retries = discovered
+        .iter()
+        .find(|finding| finding.rule == TEST_NO_RETRIES)
+        .unwrap();
+    let text = retries
+        .message
+        .strip_prefix("Preserve the first test failure. ");
+    assert!(text.is_some_and(|text| !text.is_empty()));
 }
 
 #[test]

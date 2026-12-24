@@ -119,7 +119,7 @@ fn file_diagnostics_routes_unanalyzable_policy_and_preserves_allow_audit() {
     );
     assert!(advised.has_failures());
     assert_eq!(advised.advisories.len(), 1);
-    assert_eq!(advised.advisories[0].message, "custom message");
+    assert_eq!(advised.advisories[0].message, "custom message: raw");
     assert_eq!(advised.findings.len(), 2);
     assert!(advised
         .findings

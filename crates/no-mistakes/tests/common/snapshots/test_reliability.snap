@@ -1556,7 +1556,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "config/browser.mts",
           "line": 2,
-          "message": "Keep this Playwright suite parallel.",
+          "message": "Keep this Playwright suite parallel. Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
           "rule": "playwright-no-serial",
           "sourceLine": "workers: inCI ? 2 : 1,",
           "target": "Playwright workers: 1"
@@ -1564,7 +1564,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "config/browser.mts",
           "line": 3,
-          "message": "Keep this Playwright suite parallel.",
+          "message": "Keep this Playwright suite parallel. Playwright fullyParallel: false limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
           "rule": "playwright-no-serial",
           "sourceLine": "fullyParallel: inCI ? false : true,",
           "target": "Playwright fullyParallel: false"
@@ -1588,7 +1588,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "config/common.cjs",
           "line": 1,
-          "message": "Keep this Playwright suite parallel.",
+          "message": "Keep this Playwright suite parallel. Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
           "rule": "playwright-no-serial",
           "sourceLine": "const settings = { retries: 3, workers: 1 };",
           "target": "Playwright workers: 1"
@@ -1612,7 +1612,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "scripts/quality.ts",
           "line": 3,
-          "message": "Keep this Playwright suite parallel.",
+          "message": "Keep this Playwright suite parallel. Playwright describe serial mode limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
           "rule": "playwright-no-serial",
           "sourceLine": "playwright.test.describe[\"configure\"]({ mode: inCI ? \"parallel\" : \"serial\" });",
           "target": "Playwright describe serial mode"

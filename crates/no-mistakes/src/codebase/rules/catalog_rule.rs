@@ -60,7 +60,10 @@ pub(super) fn locate_shape_findings(
 ) -> Result<Vec<RuleFinding>> {
     if catalog.migration_anchor().is_some() {
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
-        catalog.locate_shape_findings(&mut findings, path, |file| filter.is_match(Path::new(file)));
+        let custom = rule.with_message(String::new());
+        catalog.locate_shape_findings(&mut findings, &custom, path, |file| {
+            filter.is_match(Path::new(file))
+        });
     }
     Ok(findings)
 }

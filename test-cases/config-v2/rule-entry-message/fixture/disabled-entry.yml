@@ -1,5 +1,14 @@
+projects:
+  web:
+    root: web
+    type: nextjs
+  admin:
+    root: admin
+    type: nextjs
 rules:
   - rule: nextjs-no-api-routes
+    projects: [web, admin]
   - rule: nextjs-no-api-routes
+    projects: [web, admin]
     enabled: false
     message: Ask the admin team

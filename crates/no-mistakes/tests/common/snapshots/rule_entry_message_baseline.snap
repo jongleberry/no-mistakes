@@ -1,0 +1,107 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "saved": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/orders.sql",
+          "line": 1,
+          "message": "Page by key, see the paging guide: db/orders.sql:1: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT id FROM orders ORDER BY id LIMIT 20 OFFSET 40;",
+          "target": "offset"
+        },
+        {
+          "file": "pages/api/orders.ts",
+          "line": 1,
+          "message": "Web routes go through the gateway: Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        },
+        {
+          "file": "src/unused.ts",
+          "line": 1,
+          "message": "Delete unused files: file contains only comments — add real content or remove it",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": "// TODO"
+        }
+      ],
+      "baselineRatchet": {
+        "baselineFile": ".no-mistakes-baseline.json",
+        "baselineUpdated": false,
+        "baselined": [
+          {
+            "file": "db/orders.sql",
+            "fingerprint": "37f2c422e4fae110f6da5335e0405a44",
+            "kind": "advisory:postgres-no-offset",
+            "line": 1,
+            "message": "Page by key, see the paging guide: db/orders.sql:1: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+            "sourceLine": "SELECT id FROM orders ORDER BY id LIMIT 20 OFFSET 40;"
+          },
+          {
+            "file": "pages/api/orders.ts",
+            "fingerprint": "c5be5ba696c4aa4606854cee0b4460df",
+            "kind": "advisory:nextjs-no-api-routes",
+            "line": 1,
+            "message": "Web routes go through the gateway: Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+            "sourceLine": "export default function handler() {"
+          },
+          {
+            "file": "src/unused.ts",
+            "fingerprint": "e13744b5213723f155205f176aa34ac3",
+            "kind": "advisory:no-empty-or-comments-only-files",
+            "line": 1,
+            "message": "Delete unused files: file contains only comments — add real content or remove it",
+            "sourceLine": "// TODO"
+          }
+        ],
+        "counts": {
+          "advisory:nextjs-no-api-routes": {
+            "baselined": 1,
+            "exempted": 0,
+            "new": 0,
+            "stale": 0
+          },
+          "advisory:no-empty-or-comments-only-files": {
+            "baselined": 1,
+            "exempted": 0,
+            "new": 0,
+            "stale": 0
+          },
+          "advisory:postgres-no-offset": {
+            "baselined": 1,
+            "exempted": 0,
+            "new": 0,
+            "stale": 0
+          }
+        },
+        "exempted": [],
+        "new": [],
+        "stale": []
+      },
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        },
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-api-routes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

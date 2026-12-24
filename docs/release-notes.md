@@ -2,6 +2,22 @@
 
 ## Breaking
 
+### A rule entry's message is shown before the rule's own text
+
+`message` on a `rules` entry now works for every rule. Most rules ignored it,
+and some showed it instead of their own text. Now it comes first and the
+rule's text follows, so a file name or a "could not check" reason is no longer
+lost. Update tools that compare the complete text of a finding.
+
+`assert-no-fetch`, `route-consistency`, `queue-dashboard-reachability`,
+`http-route-static-paths` and `http-call-static-paths` entries report no
+findings. A `message` on one of them now stops the run with exit 2. Remove the
+`message`.
+
+Baselines in the current format keep matching. In a baseline in the older
+format, an entry whose `message` used to replace the text can show as new and
+stale. Review it, then run the same check with `--write-baseline`.
+
 ### Stale SQL helper allowances can change the check exit code
 
 With an existing baseline, `no-mistakes check` can now exit 1 where it

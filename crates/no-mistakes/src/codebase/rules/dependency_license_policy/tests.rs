@@ -323,7 +323,7 @@ fn custom_message_overrides_findings() {
     config.rules[0].message = Some("Custom license policy message".to_owned());
     let findings = check(&root, &config).unwrap();
     assert_eq!(findings.len(), 1);
-    assert_eq!(findings[0].message, "Custom license policy message");
+    assert!(findings[0].message.starts_with("Custom license policy message: "));
 }
 
 #[test]

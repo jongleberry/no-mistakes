@@ -213,5 +213,5 @@ fn preserves_display_types_enum_resolution_and_option_toggles() {
     assert!(!custom_msg.is_empty());
     assert!(custom_msg
         .iter()
-        .all(|finding| finding.message.ends_with("review this key")));
+        .all(|finding| finding.message.starts_with("review this key: ")));
 }

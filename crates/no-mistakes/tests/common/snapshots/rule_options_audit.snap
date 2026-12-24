@@ -483,7 +483,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "package.json",
           "line": 1,
-          "message": "AUDIT CUSTOM package.json: cannot verify required package fields because the manifest could not be read or parsed: key must be a string at line 1 column 2. Repair the JSON or restore read access.",
+          "message": "AUDIT CUSTOM: package.json: cannot verify required package fields because the manifest could not be read or parsed: key must be a string at line 1 column 2. Repair the JSON or restore read access.",
           "rule": "package-json-required-fields",
           "sourceLine": "{broken",
           "target": "unanalyzable"
@@ -517,7 +517,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "package.json",
           "line": 1,
-          "message": "AUDIT CUSTOM package.json: must declare \"private\": true.",
+          "message": "AUDIT CUSTOM: package.json: must declare \"private\": true.",
           "rule": "package-json-required-fields",
           "sourceLine": "{\"private\":false}",
           "target": "private"
@@ -546,7 +546,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "package.json",
           "line": 1,
-          "message": "AUDIT CUSTOM package.json: cannot verify required package fields because the manifest could not be read or parsed: key must be a string at line 1 column 2. Repair the JSON or restore read access.",
+          "message": "AUDIT CUSTOM: package.json: cannot verify required package fields because the manifest could not be read or parsed: key must be a string at line 1 column 2. Repair the JSON or restore read access.",
           "rule": "package-json-required-fields",
           "sourceLine": "{broken",
           "target": "unanalyzable"

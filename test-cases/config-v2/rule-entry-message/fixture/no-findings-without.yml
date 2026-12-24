@@ -1,2 +1,3 @@
 rules:
   - rule: assert-no-fetch
+    scope: repository

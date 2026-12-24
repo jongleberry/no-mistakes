@@ -30,7 +30,7 @@ fn standalone_crap_keeps_valid_records_and_routes_source_diagnostics() {
             && finding.file == "src/before.ts"
             && finding
                 .message
-                .starts_with("Review this source.: stale baseline entry for `removed`")
+                .starts_with("Review this source. stale baseline entry for `removed`")
     }));
     assert!(findings
         .iter()

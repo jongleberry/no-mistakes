@@ -1,5 +1,6 @@
 rules:
   - rule: banned-paths
+    scope: repository
     message: Entry text
     options:
       bannedPaths:

@@ -145,7 +145,7 @@ fn option_toggles_allowlists_and_custom_messages_behave_as_configured() {
     let custom = run_with_config(&root, &config_path("custom-message"));
     assert!(custom.iter().any(|finding| finding
         .message
-        .contains("table:deliveries: use one source of truth")));
+        .contains("use one source of truth: schema.json: table:deliveries: table stores")));
 }
 
 #[test]

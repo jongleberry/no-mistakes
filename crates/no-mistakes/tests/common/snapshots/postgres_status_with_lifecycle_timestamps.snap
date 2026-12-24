@@ -144,7 +144,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 6,
-          "message": "schema.sql: table:deliveries: use one source of truth",
+          "message": "use one source of truth: schema.sql: table:deliveries: table stores status column state next to lifecycle timestamps sent_at, failed_at; keep one source of truth: make status a GENERATED ALWAYS AS (...) STORED column computed from the timestamps, or, if rows return to earlier states, record each attempt or change in a history table",
           "rule": "postgres-status-with-lifecycle-timestamps",
           "sourceLine": "CREATE TABLE deliveries (",
           "target": "table:deliveries"

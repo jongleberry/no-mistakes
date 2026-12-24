@@ -14,7 +14,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 1,
-          "message": "schema.sql: table:order_line_items: use the shared names",
+          "message": "use the shared names: schema.sql: table:order_line_items: table name does not match pattern ^widgets$",
           "rule": "postgres-object-naming",
           "sourceLine": "CREATE TABLE order_line_items (",
           "target": "table:order_line_items"

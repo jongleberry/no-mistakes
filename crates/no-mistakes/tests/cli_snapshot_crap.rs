@@ -89,7 +89,7 @@ fn crap_json_matches_snapshot() {
             && finding["message"]
                 .as_str()
                 .unwrap()
-                .starts_with("Keep CRAP baselines current.: stale baseline entry for ")
+                .starts_with("Keep CRAP baselines current. stale baseline entry for ")
     }));
     assert_ne!(findings[0]["message"], findings[1]["message"]);
 }

@@ -1,0 +1,447 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "advisory": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "admin/pages/api/users.ts",
+          "line": 1,
+          "message": "Ask the admin team: Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        },
+        {
+          "file": "web/pages/api/orders.ts",
+          "line": 1,
+          "message": "Ask the admin team: Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-api-routes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "blank": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "admin/pages/api/users.ts",
+          "line": 1,
+          "message": "Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        },
+        {
+          "file": "web/pages/api/orders.ts",
+          "line": 1,
+          "message": "Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-api-routes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "disabled-entry": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "admin/pages/api/users.ts",
+          "line": 1,
+          "message": "Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        },
+        {
+          "file": "web/pages/api/orders.ts",
+          "line": 1,
+          "message": "Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-api-routes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "excluded": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "admin/pages/api/users.ts",
+          "line": 1,
+          "message": "Ask the admin team: Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        },
+        {
+          "file": "web/pages/api/orders.ts",
+          "line": 1,
+          "message": "Web routes go through the gateway. Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-api-routes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "migration-file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 1,
+          "message": "Document each table for agents: schema.sql: table:orders: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE orders (",
+          "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "no-findings": {
+    "exitCode": 2,
+    "stderr": "error: no-findings.yml:10: rule `queue-dashboard-reachability` does not support `message`: an entry of this rule reports no findings, so the text would never be shown. Remove `message`\nno-findings.yml:13: rule `http-route-static-paths` does not support `message`: an entry of this rule reports no findings, so the text would never be shown. Remove `message`\nno-findings.yml:16: rule `http-call-static-paths` does not support `message`: an entry of this rule reports no findings, so the text would never be shown. Remove `message`\nno-findings.yml:4: rule `assert-no-fetch` does not support `message`: an entry of this rule reports no findings, so the text would never be shown. Remove `message`\nno-findings.yml:7: rule `route-consistency` does not support `message`: an entry of this rule reports no findings, so the text would never be shown. Remove `message`\n"
+  },
+  "no-findings-without": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "admin/pages/api/legacy.ts",
+          "line": 1,
+          "message": "directive names disabled or out-of-scope rule `nextjs-no-api-routes`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file nextjs-no-api-routes: replaced by the gateway next quarter",
+          "target": "nextjs-no-api-routes"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "one-silent": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "admin/pages/api/users.ts",
+          "line": 1,
+          "message": "Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        },
+        {
+          "file": "web/pages/api/orders.ts",
+          "line": 1,
+          "message": "Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-api-routes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "option-message": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "admin/pages/api/legacy.ts",
+          "line": 1,
+          "message": "directive names disabled or out-of-scope rule `nextjs-no-api-routes`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file nextjs-no-api-routes: replaced by the gateway next quarter",
+          "target": "nextjs-no-api-routes"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "admin/src/legacy.txt",
+          "line": 1,
+          "message": "Entry text: admin/src/legacy.txt: path is banned by `admin/src/legacy.txt`",
+          "rule": "banned-paths",
+          "sourceLine": "old",
+          "target": "admin/src/legacy.txt"
+        },
+        {
+          "file": "web/src/legacy.txt",
+          "line": 1,
+          "message": "Item text",
+          "rule": "banned-paths",
+          "sourceLine": "old",
+          "target": "web/src/legacy.txt"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "overlapping": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "admin/pages/api/users.ts",
+          "line": 1,
+          "message": "Web routes go through the gateway. Ask the admin team: Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        },
+        {
+          "file": "web/pages/api/orders.ts",
+          "line": 1,
+          "message": "Web routes go through the gateway. Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-api-routes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "per-scope": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "admin/pages/api/users.ts",
+          "line": 1,
+          "message": "Ask the admin team: Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        },
+        {
+          "file": "web/pages/api/orders.ts",
+          "line": 1,
+          "message": "Web routes go through the gateway. Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-api-routes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "projects": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "admin/pages/api/users.ts",
+          "line": 1,
+          "message": "Ask the admin team: Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        },
+        {
+          "file": "web/pages/api/orders.ts",
+          "line": 1,
+          "message": "Web routes go through the gateway. Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-api-routes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shared": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "admin/pages/api/users.ts",
+          "line": 1,
+          "message": "Ask the admin team: Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        },
+        {
+          "file": "web/pages/api/orders.ts",
+          "line": 1,
+          "message": "Ask the admin team: Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-api-routes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "without": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "admin/pages/api/users.ts",
+          "line": 1,
+          "message": "Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        },
+        {
+          "file": "web/pages/api/orders.ts",
+          "line": 1,
+          "message": "Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-api-routes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

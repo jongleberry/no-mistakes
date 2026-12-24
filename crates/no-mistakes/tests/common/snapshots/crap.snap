@@ -199,7 +199,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "stale-baseline.json",
           "line": 1,
-          "message": "Keep CRAP baselines current.: stale baseline entry for `deliveryFee` in `src/delivery.ts`: CRAP score 2.50 is within threshold 3; remove the entry",
+          "message": "Keep CRAP baselines current. stale baseline entry for `deliveryFee` in `src/delivery.ts`: CRAP score 2.50 is within threshold 3; remove the entry",
           "rule": "crap",
           "sourceLine": "{",
           "target": "stale-baseline"
@@ -207,7 +207,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "stale-baseline.json",
           "line": 1,
-          "message": "Keep CRAP baselines current.: stale baseline entry for `removedSymbol` in `src/delivery.ts`: function no longer exists; remove the entry",
+          "message": "Keep CRAP baselines current. stale baseline entry for `removedSymbol` in `src/delivery.ts`: function no longer exists; remove the entry",
           "rule": "crap",
           "sourceLine": "{",
           "target": "stale-baseline"

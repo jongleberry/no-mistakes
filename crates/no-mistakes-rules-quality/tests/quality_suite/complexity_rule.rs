@@ -373,7 +373,8 @@ fn evaluate_skips_stale_checks_for_unanalyzed_files_and_distinguishes_scoped_sym
     });
     assert_eq!(custom.findings.len(), 3);
     assert!(custom.findings.iter().any(|f| {
-        f.target.as_deref() == Some("regressed") && f.message == "custom complexity message"
+        f.target.as_deref() == Some("regressed")
+            && f.message.starts_with("custom complexity message: ")
     }));
     assert!(custom.findings.iter().any(|f| {
         f.file == "src/inline.ts"
@@ -440,7 +441,9 @@ fn evaluate_preserves_same_line_opaque_macro_findings_with_custom_message() {
     assert!(diag.findings.iter().all(|finding| finding.file == file
         && finding.line == 2
         && finding.target.as_deref() == Some("unanalyzable")
-        && finding.message.starts_with("Review opaque Rust macros.: ")));
+        && finding
+            .message
+            .starts_with("Review opaque Rust macros. cannot verify ")));
     assert_ne!(diag.findings[0].message, diag.findings[1].message);
 }
 
@@ -481,7 +484,7 @@ fn evaluate_preserves_distinct_stale_baseline_findings_with_custom_message() {
             && finding.target.as_deref() == Some("stale-baseline")
             && finding
                 .message
-                .starts_with("Keep complexity baselines current.: stale baseline entry for ")
+                .starts_with("Keep complexity baselines current. stale baseline entry for ")
     }));
     assert!(diag
         .findings

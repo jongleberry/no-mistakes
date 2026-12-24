@@ -80,7 +80,9 @@ jobs:
     assert_eq!(
         findings
             .iter()
-            .filter(|finding| finding.message == "Rule-level fallback.")
+            .filter(|finding| finding
+                .message
+                .starts_with("Rule-level fallback. Cache key for "))
             .count(),
         2,
         "{findings:?}"

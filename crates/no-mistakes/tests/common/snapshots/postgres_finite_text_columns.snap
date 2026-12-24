@@ -79,7 +79,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 2,
-          "message": "schema.sql: column:accounts.status: replace this with a lookup table",
+          "message": "replace this with a lookup table: schema.sql: column:accounts.status: text column holds a fixed set of values ('sent') enforced by CHECK; use an enum type or a foreign key to a lookup table; accounts.generated_status and accounts.peer_status have the same values and can share the type",
           "rule": "postgres-finite-text-columns",
           "sourceLine": "status text,",
           "target": "column:accounts.status"
@@ -87,7 +87,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 3,
-          "message": "schema.sql: column:accounts.peer_status: replace this with a lookup table",
+          "message": "replace this with a lookup table: schema.sql: column:accounts.peer_status: text column holds a fixed set of values ('sent') enforced by CHECK; use an enum type or a foreign key to a lookup table; accounts.generated_status and accounts.status have the same values and can share the type",
           "rule": "postgres-finite-text-columns",
           "sourceLine": "peer_status text,",
           "target": "column:accounts.peer_status"
@@ -95,7 +95,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 5,
-          "message": "schema.sql: column:accounts.generated_status: replace this with a lookup table",
+          "message": "replace this with a lookup table: schema.sql: column:accounts.generated_status: text column holds a fixed set of values ('sent') enforced by CHECK; use an enum type or a foreign key to a lookup table; accounts.peer_status and accounts.status have the same values and can share the type",
           "rule": "postgres-finite-text-columns",
           "sourceLine": "generated_status text GENERATED ALWAYS AS (NULL) STORED,",
           "target": "column:accounts.generated_status"
@@ -103,7 +103,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 6,
-          "message": "schema.sql: column:accounts.bounded_state: replace this with a lookup table",
+          "message": "replace this with a lookup table: schema.sql: column:accounts.bounded_state: character varying(12) column holds a fixed set of values ('open', 'closed') enforced by CHECK; use an enum type or a foreign key to a lookup table",
           "rule": "postgres-finite-text-columns",
           "sourceLine": "bounded_state varchar(12),",
           "target": "column:accounts.bounded_state"
@@ -111,7 +111,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "schema.sql",
           "line": 7,
-          "message": "schema.sql: column:accounts.quoted_kind: replace this with a lookup table",
+          "message": "replace this with a lookup table: schema.sql: column:accounts.quoted_kind: text column holds a fixed set of values ('O''Reilly') enforced by CHECK; use an enum type or a foreign key to a lookup table",
           "rule": "postgres-finite-text-columns",
           "sourceLine": "quoted_kind text",
           "target": "column:accounts.quoted_kind"
@@ -866,14 +866,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "<postgres-schema>",
           "line": 1,
-          "message": "<postgres-schema>: stale postgres-finite-text-columns allow entry: column:payments.missing",
+          "message": "use a lookup table: <postgres-schema>: stale postgres-finite-text-columns allow entry: column:payments.missing",
           "rule": "postgres-finite-text-columns",
           "target": "column:payments.missing"
         },
         {
           "file": "schema.sql",
           "line": 3,
-          "message": "schema.sql: column:payments.status: use a lookup table",
+          "message": "use a lookup table: schema.sql: column:payments.status: text column holds a fixed set of values ('open') enforced by CHECK; use an enum type or a foreign key to a lookup table",
           "rule": "postgres-finite-text-columns",
           "sourceLine": "status text",
           "target": "column:payments.status"

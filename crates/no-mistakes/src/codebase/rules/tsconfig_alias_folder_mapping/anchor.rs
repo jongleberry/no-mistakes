@@ -11,7 +11,7 @@ const CONFIG_DIR: &str = "${configDir}";
 pub(super) struct Anchor {
     pub(super) root: PathBuf,
     folder: PathBuf,
-    has_base_url: bool,
+    pub(super) has_base_url: bool,
     config_dir: PathBuf,
 }
 
@@ -44,6 +44,18 @@ impl Anchor {
     /// repository.
     pub(super) fn config_folder(&self) -> Option<String> {
         self.inside_repository(&self.config_dir)
+    }
+
+    /// The repository path of the folder that targets start from, or `None`
+    /// outside the repository.
+    pub(super) fn targets_folder(&self) -> Option<String> {
+        self.inside_repository(&self.folder)
+    }
+
+    /// One repository path written relative to another.
+    pub(super) fn relative(&self, from: &str, to: &str) -> String {
+        let absolute = |repo_path: &str| normalize_path(&self.root.join(repo_path));
+        relative_path_between(&absolute(from), &absolute(to))
     }
 
     /// Whether a repository path is a folder on disk below the repository root.

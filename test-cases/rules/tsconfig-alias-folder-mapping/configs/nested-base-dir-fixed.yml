@@ -33,3 +33,25 @@ rules:
       tsconfig: web/tsconfig.parent.json
       baseDir: .
       mappings: *api
+  # lib/ is outside the new baseDir, so its root changes with it.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.per-mapping-fixed.json
+      baseDir: web
+      mappings:
+        - { prefix: "@app", root: src }
+        - { prefix: "@lib", root: ../lib }
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.base-url-src.json
+      baseDir: web/src
+      mappings: &pages
+        - { prefix: "@pages", root: pages }
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: tsconfig.base-url-web.json
+      baseDir: web/src
+      mappings: *pages

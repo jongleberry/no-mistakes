@@ -8,6 +8,7 @@ through duplicate keys, Unicode escapes, child overrides, and extends arrays.
 whose text differs from the repository path: relative, `baseUrl`, inherited,
 nested, `${configDir}`, emitted-name (`.js` for `.ts`) and bare-alias forms.
 `nested-base-dir/` holds nested configs whose `baseDir` was written relative to
-the tsconfig, beside configs where the target is wrong or either can be;
-`configs/nested-base-dir-fixed.yml` is the same tree with the advised values.
+the tsconfig or to `baseUrl`, beside configs where the target is wrong or either
+can be; `configs/nested-base-dir-fixed.yml` is the same tree with the advised
+values.
 `valid-files/.no-mistakes.yml` also supports CLI and Node API parity checks.

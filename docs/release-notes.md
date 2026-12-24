@@ -141,15 +141,16 @@ although the alias is right.
 Set `baseDir` to the path from the repository root, here `web`, and keep the
 target. In the same way, `baseDir: src` becomes `web/src` when the code is in
 `web/src`. The finding names the value to set. When the folders on disk do not
-show which side is wrong, it also proposes another target. Make this change in
+show which side is wrong, it also proposes another target. When a mapped folder
+exists only where the old `baseDir` leads, the alias itself is wrong, and the
+finding proposes only the right target. Make this change in
 the same step as the upgrade: the old version reports the new value, and the new
 version reports the old one.
 
 When `baseUrl` names another folder than that of the tsconfig, the old `baseDir`
-was relative to `baseUrl`. The finding then proposes another target instead. If
-the alias is right, keep the target and set `baseDir` to the path from the
-repository root here too: `web/src` for `baseUrl: ./src` in `web/tsconfig.json`
-with `baseDir: .`.
+was relative to `baseUrl`. The finding names both ways out: another target, or
+the `baseDir` to set if the alias is right. For `baseUrl: ./src` in
+`web/tsconfig.json` with `baseDir: .`, that is `web/src`.
 
 The rule can also report wrong targets that it missed before. Correct the target
 in these cases:
@@ -205,9 +206,6 @@ way. A router imported through such a `baseUrl` now gets its mount prefix:
 `/api/admin/*` instead of `/admin/*`. Update a saved list or a filter that holds
 the old route. Playwright checks and plans follow such a `baseUrl` without
 `--tsconfig` too, so they can find more route files and selector wrappers.
-
-An import of `./panel.jsx` now also resolves to `panel.d.ts` when there is no
-`panel.tsx`, `panel.ts` or `panel.jsx`, as in TypeScript.
 
 When you upgrade: fix the reported finding, or suppress it with a reason. The
 [saved example](../crates/no-mistakes/fixtures/ts-resolver/load-tsconfig-expands-config-dir-in-base-url)
@@ -424,6 +422,11 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Checks that can start reporting
 
+- An import of `./panel.jsx` now also resolves to `panel.d.ts` when there is no
+  `panel.tsx`, `panel.ts` or `panel.jsx`, as in TypeScript. The graph gets an
+  edge to the declaration file, so
+  [Forbidden dependencies](rules/forbidden-dependencies.md) can report a path
+  through it, and a test plan can select more tests after a change to it.
 - [`github-actions-download-integrity`](rules/github-actions-download-integrity.md)
   now judges `curl`, `wget` and `downloadHelpers` inside `$(...)`, backticks,
   `<(...)`, `>(...)` and `-c` scripts. A common new finding is

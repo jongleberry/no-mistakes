@@ -76,3 +76,35 @@ rules:
       tsconfig: web/tsconfig.repository-path.json
       baseDir: web/src
       mappings: *api
+  # src/ exists only in web/ and lib/ only in the root. The first alias stays and
+  # baseDir changes; the second leads nowhere, so its target changes.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.per-mapping.json
+      baseDir: .
+      mappings:
+        - { prefix: "@app", root: src }
+        - { prefix: "@lib", root: lib }
+  # lib/ exists and web/lib/ does not, so another baseDir is no way out.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.root-folder.json
+      baseDir: .
+      mappings:
+        - { prefix: "@lib", root: lib }
+  # baseDir is relative to baseUrl here: the code is in web/src/pages/.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.base-url-src.json
+      baseDir: .
+      mappings: &pages
+        - { prefix: "@pages", root: pages }
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: tsconfig.base-url-web.json
+      baseDir: src
+      mappings: *pages

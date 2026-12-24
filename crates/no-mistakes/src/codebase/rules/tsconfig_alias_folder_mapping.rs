@@ -30,7 +30,7 @@ mod base_dir;
 mod mapping;
 mod targets;
 use anchor::Anchor;
-use base_dir::{needed_base_dir, NeededBaseDir};
+use base_dir::{needed_base_dir, Advice, NeededBaseDir};
 use mapping::check_alias;
 use targets::{bare_target_matches, build_path, target_exists, target_matches};
 

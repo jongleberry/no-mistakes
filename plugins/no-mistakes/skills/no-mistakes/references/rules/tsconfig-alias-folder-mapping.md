@@ -111,12 +111,24 @@ subfolder. For code in `web/`:
 ```
 
 With `baseDir: .` the finding says `set baseDir: web`: change the rule entry and
-keep the target. When the folders on disk do not show which side is wrong (`api`
-and `web/api` both exist, or neither), it names both ways out; pick the one that
-leads to the folder you mean. It proposes only a target when a new `baseDir`
-would break another target of the entry. With a `baseUrl` that names another folder than that of the
-tsconfig, check `baseDir` yourself before you follow a proposed target: for
-`baseUrl: ./src` in `web/`, code in `web/src` needs `baseDir: web/src`.
+keep the target. The folders on disk decide this for each mapping, here for one
+with `root: api`:
+
+| Folders on disk | The finding proposes |
+| --- | --- |
+| only `web/api` | to keep the target and set `baseDir: web` |
+| only `api` | only another target, because the alias leads nowhere |
+| both, or neither | both ways out; pick the one that leads to the folder you mean |
+
+A `baseDir` relative to `baseUrl` is found too: for `baseUrl: ./src` in `web/`,
+code in `web/src` needs `baseDir: web/src`. The finding then names both ways out,
+also when the folder exists only below the `baseDir` it proposes.
+
+One `baseDir` serves every mapping of the entry. When the folder of one mapping
+is outside the new `baseDir`, the finding also gives the `root` it needs, such as
+`../lib`. When a new `baseDir` would break a target that is right today, the
+finding proposes only a target. If that target is not the one you mean, keep
+`baseDir` and write the folder in the mapping, such as `root: web/src`.
 
 ## Counterexample
 

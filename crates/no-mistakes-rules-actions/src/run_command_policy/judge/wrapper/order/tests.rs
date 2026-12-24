@@ -1,3 +1,4 @@
+use super::{Counts, Runs, Shell};
 use crate::run_command_policy::judge::tests::scan_script_with_env;
 use crate::run_command_policy::judge::{EnvState, HitKind};
 use crate::run_command_policy::options::tests::compile_yaml;
@@ -298,4 +299,13 @@ fn functions_that_call_each_other_stay_quick() {
     }
     script += "f39";
     check(&[(1, &script, Over(41))]);
+}
+
+#[test]
+fn a_nested_shell_has_a_count_for_each_reading() {
+    let wrapped = |line| Runs::Wrapped(Counts::ONE, line);
+    let branch = |line| Runs::Branches(vec![(Runs::none(), wrapped(line))], Box::new(Runs::none()));
+    let runs = Runs::InTurn(vec![wrapped(1), branch(2), branch(3)]);
+    let counts = Shell::default().counts(&runs);
+    assert_eq!((counts.least, counts.certain, counts.possible), (1, 2, 3));
 }

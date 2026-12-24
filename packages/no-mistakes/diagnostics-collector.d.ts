@@ -120,7 +120,9 @@ export function collectDiagnostics(
 export function collectDiagnostics(
   operation: "reactAnalyze",
   options?: Api.WithInvocationOptions<Api.ReactReportOptions>,
-): Promise<DiagnosticsResult<Api.ReactComponentFacts[] | Api.WithInvocationResult<Api.ReactAnalyzeReport>>>;
+): Promise<
+  DiagnosticsResult<Api.ReactComponentFacts[] | Api.WithInvocationResult<Api.ReactAnalyzeReport>>
+>;
 export function collectDiagnostics(
   operation: "reactCheck",
   options: Api.WithInvocationOptions<Api.ReactReportOptions & { includeDiagnostics: true }>,
@@ -132,7 +134,9 @@ export function collectDiagnostics(
 export function collectDiagnostics(
   operation: "reactCheck",
   options?: Api.WithInvocationOptions<Api.ReactReportOptions>,
-): Promise<DiagnosticsResult<Api.ReactViolation[] | Api.WithInvocationResult<Api.ReactCheckReport>>>;
+): Promise<
+  DiagnosticsResult<Api.ReactViolation[] | Api.WithInvocationResult<Api.ReactCheckReport>>
+>;
 
 /** Arguments must satisfy every operation in a selector union. */
 export type DiagnosticArguments<K extends keyof DiagnosticOperations> = (

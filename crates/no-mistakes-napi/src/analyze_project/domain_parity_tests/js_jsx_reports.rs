@@ -32,7 +32,8 @@ fn same_both_ways(
 ) -> serde_json::Value {
     let root = category_fixture("nextjs-fetches", fixture);
     let separate = parse_json(separate(call, &root, &options).unwrap());
-    assert_eq!(batched(&root, report, &options).unwrap(), [separate.clone()], "{report}");
+    let batch = batched(&root, report, &options).unwrap();
+    assert_eq!(batch, std::slice::from_ref(&separate), "{report}");
     separate
 }
 

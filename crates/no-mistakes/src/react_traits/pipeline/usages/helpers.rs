@@ -88,8 +88,10 @@ pub(crate) fn prop_type_names_with_sources(
 ) -> Option<Vec<String>> {
     // The caller reads the target again, and names it in the report.
     // ast-grep-ignore: no-discarded-source-read
-    let source =
-        crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, path).ok()?;
+    let Ok(source) = crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, path)
+    else {
+        return None;
+    };
     let is_tsx = matches!(
         path.extension().and_then(|e| e.to_str()),
         Some("tsx") | Some("jsx")

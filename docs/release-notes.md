@@ -258,6 +258,11 @@ exits 2. A plan reports these gaps:
 
 ## Migration notes
 
+- [`dynamodb-access-safety`](rules/dynamodb-access-safety.md) no longer reports
+  dropped pagination when TypeScript returns the continuation key in another
+  form, such as encoded as a cursor. Delete a `dynamodb-access-safety` disable
+  comment on such a read. The comment is now unused, which is an
+  `unused-disable-directive` advisory, and with `baselineRatchet` `check` exits 1.
 - [`unique-exports`](rules/unique-exports.md) no longer reports an import that is
   exported again unchanged, nor a CommonJS name that no checked file reads. Delete a
   `unique-exports` disable comment if the audit flags it. With

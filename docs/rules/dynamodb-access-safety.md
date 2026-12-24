@@ -157,6 +157,12 @@ discards it is not reported. It also does not look inside a function that
 receives the whole response, such as `cursorOf(res)`, or follow the key through
 `{ ...res, Items: mapped }`; both are reported.
 
+Only a `const` counts as a name for a value that holds the key. A `let` or `var`
+is reported, except in `let next; if (key) next = encode(key);` with the return
+right after. A `const` object stops counting when one of its members is assigned
+or deleted directly. A change made through a helper, an alias,
+`Reflect.deleteProperty` or `pop()` is not seen, so the object still counts.
+
 A recognized command alone cannot establish a DynamoDB operation. For example,
 `logger.send(new ScanCommand(input))` produces an unresolved diagnostic, while
 the same call on a DynamoDB client still counts as a scan. Same-file factories

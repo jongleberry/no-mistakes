@@ -1,0 +1,93 @@
+use std::path::PathBuf;
+
+use crate::cli::Format;
+use crate::codebase::dependencies::{run_json, Direction, TraverseArgs, TraverseProjection};
+
+fn computed_name_root() -> tempfile::TempDir {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/swift-computed-name/fixture");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    std::fs::copy(
+        fixture
+            .path()
+            .join("changes/store-dep-computed-first.swift"),
+        fixture.path().join("shop/Package.swift"),
+    )
+    .unwrap();
+    fixture
+}
+
+fn dependents_json(root: &std::path::Path, file: &str) -> serde_json::Value {
+    let output = run_json(
+        TraverseArgs {
+            files: vec![PathBuf::from(file)],
+            file_symbols: Vec::new(),
+            file_entrypoints_are_structured: Vec::new(),
+            root: Some(root.to_path_buf()),
+            tsconfig: None,
+            depth: None,
+            filters: Vec::new(),
+            target_modules: Vec::new(),
+            tests: Vec::new(),
+            format: Some(Format::Json),
+            json: true,
+            relationships: Vec::new(),
+            include_symbols: false,
+            candidate_include: Vec::new(),
+            candidate_exclude: Vec::new(),
+            projection: TraverseProjection::Graph,
+            timings: false,
+        },
+        Direction::Dependents,
+    )
+    .unwrap();
+    serde_json::from_str(&output).unwrap()
+}
+
+#[test]
+fn dependents_report_manifest_gaps_in_structured_diagnostics() {
+    let fixture = computed_name_root();
+    let root = fixture.path().canonicalize().unwrap();
+    let value = dependents_json(&root, "shop/Sources/CoreUI/Badge.swift");
+    let diagnostics = value["diagnostics"].as_array().unwrap();
+    let manifest = diagnostics
+        .iter()
+        .find(|diagnostic| diagnostic["kind"].as_str() == Some("swift-manifest-incomplete"));
+    let manifest = manifest.unwrap_or_else(|| panic!("missing diagnostic: {value}"));
+    assert_eq!(manifest["file"].as_str(), Some("shop/Package.swift"));
+    assert_eq!(manifest["line"].as_u64(), Some(11));
+    assert!(
+        manifest["detail"]
+            .as_str()
+            .unwrap()
+            .contains("Some dependencies of this target cannot be read"),
+        "{manifest}"
+    );
+}
+
+#[test]
+fn dependents_without_swift_gaps_report_no_swift_diagnostics() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/swift-computed-name/fixture");
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let value = dependents_json(&root, "shop/Sources/Core/Price.swift");
+    let diagnostics = value["diagnostics"].as_array().unwrap();
+    assert!(
+        diagnostics.iter().all(|diagnostic| {
+            !matches!(
+                diagnostic["kind"].as_str(),
+                Some("swift-manifest-incomplete") | Some("swift-xcode-incomplete")
+            )
+        }),
+        "{value}"
+    );
+    // The static manifest reads fully, so the dependency edge is in the graph.
+    let files = value["files"].as_array().unwrap();
+    assert!(
+        files
+            .iter()
+            .any(|entry| { entry["path"].as_str() == Some("shop/Sources/Store/Shelf.swift") }),
+        "{value}"
+    );
+}

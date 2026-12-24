@@ -10,6 +10,46 @@ pub(crate) fn string_arg(source: &str, label: &str) -> Option<String> {
         .and_then(|(value, _)| (!value.contains("\\(") && !value.contains('\n')).then_some(value))
 }
 
+/// The value of a labeled argument when the whole argument is one static string
+/// expression: string literals joined by `+`, nothing else. Unlike `string_arg`,
+/// which stops at the first literal, this rejects a literal that is only a part
+/// of the expression (`"Core" + edition` in either order). An identifier is
+/// rejected even when it names a top-level `let` constant, because the argument
+/// text alone cannot prove what the constant holds.
+pub(crate) fn static_string_arg(source: &str, label: &str) -> Option<String> {
+    let colon = find_label_colon(source, label)?;
+    let mut scanner = Scanner::new(source);
+    scanner.skip_to(colon + 1);
+    let mut value = String::new();
+    let mut literals = 0usize;
+    let mut expect_literal = true;
+    while let Some(index) = scanner.next_code_index() {
+        let ch = source[index..].chars().next()?;
+        if ch.is_whitespace() {
+            continue;
+        }
+        if ch == '"' && expect_literal && !source[index..].starts_with("\"\"\"") {
+            let (text, _) = read_quoted_string(source, index)?;
+            if text.contains("\\(") || text.contains('\n') {
+                return None;
+            }
+            value.push_str(&text);
+            literals += 1;
+            expect_literal = false;
+            continue;
+        }
+        if ch == '+' && !expect_literal {
+            expect_literal = true;
+            continue;
+        }
+        if ch == ',' && !expect_literal {
+            break;
+        }
+        return None;
+    }
+    (literals > 0 && !expect_literal).then_some(value)
+}
+
 pub(crate) fn find_label_colon(source: &str, label: &str) -> Option<usize> {
     let mut scanner = Scanner::new(source);
     while let Some(index) = scanner.next_code_index() {

@@ -41,7 +41,22 @@ fn fixture() -> tempfile::TempDir {
 }
 
 fn changed_plan(change: &str, target: &str, fallback: bool) -> crate::tests::TestPlan {
-    let fixture = fixture();
+    changed_plan_in(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/swift-resolved-plan/fixture"),
+        change,
+        target,
+        fallback,
+    )
+}
+
+fn changed_plan_in(
+    source: &Path,
+    change: &str,
+    target: &str,
+    fallback: bool,
+) -> crate::tests::TestPlan {
+    let fixture = materialize_saved_fixture(source);
     let root = fixture.path().canonicalize().unwrap();
     git_init(&root);
     git_commit_all(&root, "base");
@@ -146,7 +161,7 @@ fn formatting_only_manifest_has_no_causal_dependency_selection() {
 }
 
 #[test]
-fn unsupported_and_missing_baseline_honor_global_fallback_without_causal_selection() {
+fn unsupported_dynamic_keeps_causal_selection_and_missing_baseline_honors_fallback() {
     for fallback in [false, true] {
         let unsupported = changed_plan(
             "core-manifest-dynamic.swift",
@@ -155,11 +170,18 @@ fn unsupported_and_missing_baseline_honor_global_fallback_without_causal_selecti
         );
         assert_eq!(unsupported.fallback_triggered, fallback, "{unsupported:#?}");
         if !fallback {
-            assert!(
-                dependency_group(&unsupported).is_empty(),
+            // A test plan prefers one test too many: the unreadable declaration
+            // keeps the graph closure of the manifest, the same tests a proven
+            // dependency-only change of this manifest selects.
+            assert_eq!(
+                dependency_group(&unsupported),
+                [
+                    "swift-clients/android/Tests/AndroidTests/AndroidTests.swift",
+                    "swift-clients/core/Tests/CoreTests/CoreTests.swift",
+                    "swift-clients/ui/Tests/UITests/UITests.swift",
+                ],
                 "{unsupported:#?}"
             );
-            assert!(!sample_group(&unsupported).is_empty(), "{unsupported:#?}");
         }
         assert!(unsupported
             .warnings
@@ -187,4 +209,57 @@ fn unsupported_and_missing_baseline_honor_global_fallback_without_causal_selecti
             .iter()
             .any(|warning| warning.r#type == "swift-manifest-no-baseline"));
     }
+}
+
+#[test]
+fn computed_dependency_name_warns_and_keeps_the_same_tests_in_either_order() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/swift-computed-name/fixture");
+    let plans: Vec<_> = [
+        "store-dep-computed-first.swift",
+        "store-dep-computed-last.swift",
+    ]
+    .into_iter()
+    .map(|change| changed_plan_in(&source, change, "shop/Package.swift", false))
+    .collect();
+    for plan in &plans {
+        assert!(!plan.fallback_triggered, "{plan:#?}");
+        assert!(
+            plan.warnings
+                .iter()
+                .any(|warning| warning.r#type == "swift-manifest-unsupported-dynamic"),
+            "{plan:#?}"
+        );
+        assert!(
+            plan.warnings.iter().any(|warning| {
+                warning.r#type == "swift-manifest-incomplete" && warning.line == Some(11)
+            }),
+            "{plan:#?}"
+        );
+        assert_eq!(
+            dependency_group(plan),
+            ["shop/Tests/StoreTests/ShelfTests.swift"],
+            "{plan:#?}"
+        );
+    }
+    let selected: Vec<_> = plans
+        .iter()
+        .map(|plan| {
+            plan.selected_tests
+                .iter()
+                .map(|test| test.test_file.as_str())
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    assert_eq!(selected[0], selected[1], "{plans:#?}");
+    let warnings: Vec<_> = plans
+        .iter()
+        .map(|plan| {
+            plan.warnings
+                .iter()
+                .map(|warning| (warning.r#type.as_str(), warning.line))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    assert_eq!(warnings[0], warnings[1], "{plans:#?}");
 }

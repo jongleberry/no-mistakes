@@ -83,7 +83,14 @@ pub(crate) fn analyze_swift_manifest_changes(
                 }
                 Ok(false) => {}
                 Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration) => {
-                    analysis.handled_files.insert(manifest);
+                    // A test plan prefers one test too many: the declaration
+                    // cannot be read, so the diff cannot be classified, but the
+                    // manifest still seeds the graph closure and selects the
+                    // tests its package reaches. The warning stays because the
+                    // unreadable declaration can hide further impact, and the
+                    // full-suite fallback remains available as global opt-in.
+                    analysis.handled_files.insert(manifest.clone());
+                    analysis.seeds.push(manifest);
                     warning(&mut analysis, "swift-manifest-unsupported-dynamic", format!("`{file}` has an unsupported dynamic dependency declaration; full-suite selection requires global fallback opt-in"), file);
                 }
             }

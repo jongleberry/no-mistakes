@@ -16,7 +16,7 @@ mod read;
 mod references;
 mod written;
 use super::scanner::{
-    find_label_colon, find_matching_delimiter, read_quoted_string, string_arg, Scanner,
+    find_label_colon, find_matching_delimiter, read_quoted_string, static_string_arg, Scanner,
 };
 use bindings::validate_binding_list;
 pub(super) use expand::expand_manifest;
@@ -132,13 +132,13 @@ fn package_declaration_ranges(
 }
 
 fn validate_package_declaration(body: &str) -> Result<(), SwiftManifestDiagnostic> {
-    let path = string_arg(body, "path");
-    let url = string_arg(body, "url");
+    let path = static_string_arg(body, "path");
+    let url = static_string_arg(body, "url");
     if path.is_none() && url.is_none() {
         return Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
     }
     for label in ["path", "url", "from", "exact", "branch", "revision"] {
-        if find_label_colon(body, label).is_some() && string_arg(body, label).is_none() {
+        if find_label_colon(body, label).is_some() && static_string_arg(body, label).is_none() {
             return Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
         }
     }

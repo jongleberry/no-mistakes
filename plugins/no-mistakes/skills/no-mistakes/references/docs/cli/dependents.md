@@ -13,6 +13,14 @@ When Playwright project discovery is incomplete, JSON reports include an
 edges remain visible. Route and selector relationships may be missing.
 Import-only queries are unaffected.
 
+When a scanned Swift package manifest cannot be read completely, JSON and YAML
+reports include a `swift-manifest-incomplete` diagnostic naming the manifest
+and, where known, the line of the unreadable declaration. The same gaps
+`swift test-targets` reports — an unreadable or unsupported dynamic target,
+dependency, or package declaration — reach `dependents`, `dependencies`,
+`related`, and the Node API this way. Known edges remain visible; the exit code
+is unchanged. Text formats print the gaps on stderr.
+
 ```sh
 no-mistakes dependents src/utils.mts --test vitest --format paths
 no-mistakes dependents src/api.mts#handler --format json

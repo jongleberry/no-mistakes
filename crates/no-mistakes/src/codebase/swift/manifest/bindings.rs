@@ -1,4 +1,6 @@
-use super::super::scanner::{find_matching_delimiter, read_quoted_string, string_arg, Scanner};
+use super::super::scanner::{
+    find_matching_delimiter, read_quoted_string, static_string_arg, Scanner,
+};
 use super::SwiftManifestDiagnostic;
 
 pub(super) fn validate_binding_list(body: &str) -> Result<(), SwiftManifestDiagnostic> {
@@ -52,10 +54,10 @@ pub(super) fn validate_binding(binding: &str) -> Result<(), SwiftManifestDiagnos
             return Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
         };
         let args = &binding[open + 1..close];
-        if !binding[close + 1..].trim().is_empty() || string_arg(args, "name").is_none() {
+        if !binding[close + 1..].trim().is_empty() || static_string_arg(args, "name").is_none() {
             return Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
         }
-        if call == ".product" && string_arg(args, "package").is_none() {
+        if call == ".product" && static_string_arg(args, "package").is_none() {
             return Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration);
         }
         return Ok(());

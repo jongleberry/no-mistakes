@@ -24,6 +24,21 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
                 ));
             }
         }
+        if matches!(
+            diagnostic.kind,
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::SwiftManifestIncomplete
+                | crate::codebase::ts_resolver::TsConfigDiagnosticKind::SwiftXcodeIncomplete
+        ) {
+            if let Some(file) = &diagnostic.file {
+                let line = diagnostic.line.map(|line| format!(":{line}")).unwrap_or_default();
+                crate::diagnostics::print_stderr(format_args!(
+                    "warning: {}{}: {}",
+                    file.display(),
+                    line,
+                    diagnostic.detail
+                ));
+            }
+        }
     }
     let output_result = output_results(&args, &result);
 

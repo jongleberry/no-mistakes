@@ -160,6 +160,7 @@ fn scoped_seed_diagnostics_keep_fileless_and_skip_duplicates() {
         kind: crate::codebase::ts_resolver::TsConfigDiagnosticKind::AmbiguousOwnership,
         config: None,
         file: Some(file.clone()),
+        line: None,
         detail: "dup".into(),
         candidates: Vec::new(),
     };
@@ -167,6 +168,7 @@ fn scoped_seed_diagnostics_keep_fileless_and_skip_duplicates() {
         kind: crate::codebase::ts_resolver::TsConfigDiagnosticKind::InvalidConfig,
         config: None,
         file: None,
+        line: None,
         detail: "global".into(),
         candidates: Vec::new(),
     };
@@ -174,6 +176,7 @@ fn scoped_seed_diagnostics_keep_fileless_and_skip_duplicates() {
         kind: crate::codebase::ts_resolver::TsConfigDiagnosticKind::AmbiguousOwnership,
         config: None,
         file: Some(other),
+        line: None,
         detail: "out".into(),
         candidates: Vec::new(),
     };
@@ -204,6 +207,7 @@ fn scoped_seed_diagnostics_match_symlink_spellings() {
         kind: crate::codebase::ts_resolver::TsConfigDiagnosticKind::AmbiguousOwnership,
         config: None,
         file: Some(canonical),
+        line: None,
         detail: "symlink".into(),
         candidates: Vec::new(),
     };

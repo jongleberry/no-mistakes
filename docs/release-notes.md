@@ -290,6 +290,17 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Checks that can start reporting
 
+- Swift package manifests can newly report a `swift-manifest-incomplete`
+  warning or diagnostic. A target or dependency name and a package path that
+  mix a literal with a computed part in either order — `"Core" + edition` as
+  well as `edition + "Core"` — are now unreadable declarations; before, a
+  leading literal passed as static and hid the gap. `tests plan` reports the
+  warning, and `dependents`, `dependencies` and `related` report it in
+  `diagnostics` (or on stderr in text formats), as does the Node API. No exit
+  code changes: these warnings do not fail strict planning. A plan diffing
+  such a manifest keeps every test the static graph already selected instead
+  of dropping them, so more tests can be selected where fewer ran before. The
+  [saved example](../fixtures/test-plan/swift-computed-name) holds both orders.
 - `forbidden-dependencies` can newly report a Go import. A configured folder
   below a parent `go.mod` and a vendored package now have an import path, and a
   blank or other import now reaches a folder without `go.mod` by the end of its

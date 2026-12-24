@@ -8,6 +8,7 @@ fn diagnostic(file: Option<&str>) -> TsConfigDiagnostic {
         kind: TsConfigDiagnosticKind::AmbiguousOwnership,
         config: None,
         file: file.map(PathBuf::from),
+        line: None,
         detail: "two configs claim this source".to_string(),
         candidates: Vec::new(),
     }

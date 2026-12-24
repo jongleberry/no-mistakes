@@ -6,6 +6,8 @@ pub struct TsConfigDiagnostic {
     pub kind: TsConfigDiagnosticKind,
     pub config: Option<PathBuf>,
     pub file: Option<PathBuf>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line: Option<u32>,
     pub detail: String,
     pub candidates: Vec<PathBuf>,
 }
@@ -20,6 +22,8 @@ pub enum TsConfigDiagnosticKind {
     UnresolvedPlaywrightProjects,
     UnanalyzableGoSource,
     DotnetMsbuildFallback,
+    SwiftManifestIncomplete,
+    SwiftXcodeIncomplete,
 }
 
 impl TsConfigDiagnostic {
@@ -29,6 +33,7 @@ impl TsConfigDiagnostic {
             kind,
             config: Some(config.to_path_buf()),
             file: None,
+            line: None,
             detail: detail.into(),
             candidates: Vec::new(),
         }

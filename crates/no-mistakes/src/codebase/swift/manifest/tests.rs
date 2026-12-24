@@ -322,6 +322,59 @@ fn manifest_rejects_invalid_static_declarations_and_bindings() {
 }
 
 #[test]
+fn validate_binding_rejects_computed_names_in_either_order() {
+    for binding in [
+        ".target(name: \"Core\" + edition)",
+        ".target(name: edition + \"Core\")",
+        ".byName(name: \"Core\" + edition)",
+        ".product(name: \"Core\" + edition, package: \"core\")",
+        ".product(name: \"Core\", package: \"core\" + edition)",
+        ".target(name: someName)",
+        ".target(name: \"Core\".lowercased())",
+    ] {
+        assert_eq!(
+            validate_binding(binding),
+            Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration),
+            "{binding}"
+        );
+    }
+    for binding in [
+        ".target(name: \"Core\")",
+        ".target(name: \"Core\" + \"UI\")",
+        ".product(name: \"Core\", package: \"core\")",
+        ".byName(name: \"Core\")",
+    ] {
+        assert_eq!(validate_binding(binding), Ok(()), "{binding}");
+    }
+}
+
+#[test]
+fn validate_package_declaration_rejects_computed_paths_in_either_order() {
+    for source in [
+        r#"let package = Package(dependencies: [.package(path: "../Modules/" + folder)])"#,
+        r#"let package = Package(dependencies: [.package(path: folder + "/Modules")])"#,
+        r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git" + suffix, from: "1.0.0")])"#,
+        r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git", from: "1." + minor)])"#,
+    ] {
+        assert_eq!(
+            dependency_only_manifest_change(source, source),
+            Err(SwiftManifestDiagnostic::UnsupportedDynamicDeclaration),
+            "{source}"
+        );
+    }
+    for source in [
+        r#"let package = Package(dependencies: [.package(path: "../Modules")])"#,
+        r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git", from: "1.0.0")])"#,
+        r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git", branch: "main")])"#,
+    ] {
+        assert!(
+            dependency_only_manifest_change(source, source).is_ok(),
+            "{source}"
+        );
+    }
+}
+
+#[test]
 fn manifest_parser_tolerates_unclosed_strings_and_overlapping_declarations() {
     assert_eq!(
         normalize_manifest("let name = \"unterminated"),

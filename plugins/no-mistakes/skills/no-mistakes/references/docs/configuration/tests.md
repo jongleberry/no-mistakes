@@ -630,8 +630,9 @@ A dependency name or a package path that only starts with a literal
 (`.target(name: "Core" + edition)`, `.package(path: "../Modules/" + name)`) is
 not used: it names something else. It gives the same warning, and so does a
 `package:` of a `.product(...)` or a `name:` of a `.package(path:)` that is not
-one literal or string constant. That product is then looked up by its name in
-all local packages, and that package goes by the name of its folder.
+one literal or string constant. A target of its own package with that name
+comes first; otherwise the product is looked up by its name in all local
+packages, and that package goes by the name of its folder.
 
 When only the `name:` of a `.product(...)` is computed, its `package:` is kept.
 A file of the target that has `import ItemsUI` is then linked to `ItemsUI` in

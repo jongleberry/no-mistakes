@@ -15,7 +15,7 @@ mod rollbacks;
 mod statements;
 mod steps;
 pub use cache::HistoryCache;
-use moved_indexes::MovedIndexes;
+use moved_indexes::{MovedIndexes, UnknownMoves};
 pub(crate) use recorded::{Fate, Recorded, Statement};
 use rollbacks::Rollbacks;
 use statements::StatementNames;
@@ -58,17 +58,26 @@ impl MigrationHistory {
             .map(String::as_str)
             .zip(forward.iter().map(AsRef::as_ref))
             .collect();
-        let kept: Vec<_> = forward
-            .iter()
-            .map(|(file, facts)| (*file, MovedIndexes::leave_out(facts)))
-            .collect();
-        let kept: Vec<_> = kept
-            .iter()
-            .map(|(file, facts)| (*file, facts.as_ref()))
-            .collect();
-        let state = SchemaState::from_named_files(&kept);
+        let run = |unknown: &UnknownMoves| {
+            let kept: Vec<_> = forward
+                .iter()
+                .map(|(file, facts)| (*file, MovedIndexes::leave_out(file, facts, unknown)))
+                .collect();
+            let kept: Vec<_> = kept
+                .iter()
+                .map(|(file, facts)| (*file, facts.as_ref()))
+                .collect();
+            let state = SchemaState::from_named_files(&kept);
+            (state, StatementNames::collect(&kept))
+        };
+        let (mut state, mut statements) = run(&UnknownMoves::new());
+        // Only the replay knows every index, also the ones that a constraint makes.
+        let unknown = MovedIndexes::unknown(&state);
+        if !unknown.is_empty() {
+            (state, statements) = run(&unknown);
+        }
         Self {
-            statements: StatementNames::collect(&kept),
+            statements,
             moved: MovedIndexes::find(&forward, &state),
             state,
             rollbacks,
@@ -107,7 +116,7 @@ impl MigrationHistory {
                 .into_iter()
                 .all(|doubt| {
                     doubt.is_some_and(|it| {
-                        it.removes_nothing() || self.statements.validate_others(it, name)
+                        self.removes_nothing(it) || self.statements.validate_others(it, name)
                     })
                 })
     }

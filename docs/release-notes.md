@@ -449,6 +449,9 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `-- migrate:down`, no longer counts for an add that a deployment runs. The
   [saved example](../test-cases/rules/postgres-constraint-validate/fixture/rollback-validate/migrations/002_checks.sql)
   used to pass. Validate the constraint in a forward migration.
+- The PostgreSQL rules now read `EXECUTE format('...', a || b)` in a `DO` block. A
+  joined argument used to hide the whole statement, so a rule that already judges
+  `EXECUTE format('...', a)` can report one more statement.
 - [Idempotent inserts](rules/postgres-idempotent-insert.md) accept values computed
   from constants and `EXCLUDED` columns, such as `trim(EXCLUDED.name)` and
   `EXCLUDED.due + 7`. Three values that used to pass are now findings: a negated

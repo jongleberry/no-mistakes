@@ -25,8 +25,10 @@ Some statements change an index without taking it away: a rename, `SET`,
 `ATTACH PARTITION`, `COMMENT ON INDEX`, or an `EXCLUDE` constraint on the same
 table. A `DO` block that renames every index of a partition tree with
 `EXECUTE format('ALTER INDEX %s RENAME TO %I', ...)` therefore leaves every
-foreign key judged, although nobody can read the names. The rule is only unsure
-about a later drop that may mean a renamed index.
+foreign key judged, although nobody can read the names. So does the rename of an
+index that no migration creates. The rule is only unsure about a later drop that
+may mean a renamed index. When the block also runs a text that the rule cannot
+read, that text may drop an index, so the rule does not vouch for the keys.
 
 An index also counts when it is created after a rename under the new column
 name, or when a partition inherits it from its parent. An `allowedColumns` entry

@@ -17,6 +17,12 @@ impl MovedIndexes {
         state: &SchemaState,
     ) {
         let uses = self.uses(files);
+        // The replay already followed the certain moves of an index that the migrations make.
+        self.moves.retain(|it| {
+            let name = if it.attached { &it.with } else { &it.index };
+            !it.certain || !last_created(&uses, name, it.at)
+        });
+        self.moves.sort_by_key(|it| it.at);
         for (file, facts) in files {
             for event in &facts.schema_events {
                 let Some((name, table)) = dropped(event) else {
@@ -35,19 +41,26 @@ impl MovedIndexes {
                     || table.is_some() && self.drops_check_or_key(state, at, name);
                 let partitioned =
                     owner.is_some_and(|it| it.kind == SchemaRelationKind::PartitionedTable);
+                // The migrations make an index of this name, and a rename may have given it
+                // to another one since.
+                let given = |it: &Move| it.with == name && !created_between(&uses, name, it.at, at);
                 let may_mean = |it: &Move| {
-                    it.at < at
-                        && (!known || it.attached && partitioned)
-                        && (is_dynamic(name) || may_name(&it.with, name))
+                    (!known || it.attached && partitioned || given(it)) && reaches(it, name)
                 };
-                let moves = self.moves.iter().enumerate();
-                let found = moves.filter(|(_, it)| may_mean(it));
-                self.drops.extend(found.map(|(from, _)| Drop {
-                    from,
-                    file: (*file).to_owned(),
-                    line: event.line.max(1),
-                    table: table.map(str::to_owned),
-                }));
+                // Back through the names that the dropped index may have had before.
+                let mut earlier: Vec<&str> = Vec::new();
+                for (from, it) in self.moves.iter().enumerate().rev() {
+                    let before = || earlier.iter().any(|name| reaches(it, name));
+                    if it.at < at && (may_mean(it) || before()) {
+                        earlier.push(&it.index);
+                        self.drops.push(Drop {
+                            from,
+                            file: (*file).to_owned(),
+                            line: event.line.max(1),
+                            table: table.map(str::to_owned),
+                        });
+                    }
+                }
             }
         }
     }
@@ -56,14 +69,20 @@ impl MovedIndexes {
         let mut uses = Uses::new();
         for (file, facts) in files {
             for event in &facts.schema_events {
-                let (name, created) = match &event.kind {
-                    Kind::CreateIndex(index) => (index.name.as_ref(), true),
-                    Kind::DropIndex { name, .. } => (Some(name), false),
-                    _ => continue,
-                };
                 let at = self.place(file, event.line);
-                if let Some(name) = name {
-                    uses.entry(&name.name).or_default().push((at, created));
+                let mut record = |name: &'a str, created| {
+                    uses.entry(name).or_default().push((at, created));
+                };
+                match &event.kind {
+                    Kind::CreateIndex(index) => {
+                        index.name.iter().for_each(|name| record(&name.name, true));
+                    }
+                    Kind::DropIndex { name, .. } => record(&name.name, false),
+                    Kind::RenameIndex(it) if !it.conditional => {
+                        record(&it.name.name, false);
+                        record(&it.new, true);
+                    }
+                    _ => {}
                 }
             }
         }
@@ -104,6 +123,18 @@ fn dropped(event: &SqlSchemaEvent) -> Option<(&str, Option<&str>)> {
         } => Some((name, Some(&table.name))),
         _ => None,
     }
+}
+
+/// Whether the index that a drop calls `name` may be the one that `it` moved.
+fn reaches(it: &Move, name: &str) -> bool {
+    is_dynamic(name) || may_name(&it.with, name)
+}
+
+fn created_between(uses: &Uses<'_>, name: &str, from: Place, to: Place) -> bool {
+    uses.get(name).is_some_and(|uses| {
+        let mut uses = uses.iter();
+        uses.any(|(place, created)| *created && from < *place && *place < to)
+    })
 }
 
 /// Whether the last statement about `name` before `at` creates it. Its table may be gone since.

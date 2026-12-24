@@ -109,6 +109,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "dynamic_index_unread": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/002_add_again.sql",
+          "line": 2,
+          "message": "cannot prove after this statement that `votes.votes_weight_check` is validated; run a VALIDATE CONSTRAINT after it unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE votes ADD CONSTRAINT votes_weight_check CHECK (weight > 1) NOT VALID;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "history_change_excluded": {
     "exitCode": 1,
     "report": {
@@ -840,6 +869,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-constraint-validate",
           "sourceLine": "ALTER TABLE comments ADD CONSTRAINT comments_post_fk FOREIGN KEY (post_id) REFERENCES posts (id) NOT VALID;",
           "target": "comments.comments_post_fk"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "undeclared_index_rename": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002_add_again.sql",
+          "line": 2,
+          "message": "ALTER TABLE ADD CONSTRAINT votes_weight_check NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE votes ADD CONSTRAINT votes_weight_check CHECK (weight > 1) NOT VALID;",
+          "target": "votes.votes_weight_check"
         }
       ],
       "skills": [

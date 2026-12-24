@@ -68,6 +68,12 @@ fn postgres_constraint_validate_check_json_snapshot() {
         ("rename_around_drop", "rename-around-drop", "migrations.yml"),
         ("number_order", "number-order", "migrations.yml"),
         ("dynamic_index_rename", "dynamic-index-rename", "migrations.yml"),
+        ("dynamic_index_unread", "dynamic-index-unread", "migrations.yml"),
+        (
+            "undeclared_index_rename",
+            "undeclared-index-rename",
+            "migrations.yml",
+        ),
         ("history_unproven_ignore", "history-unproven", "history-ignore.yml"),
         ("history_change_excluded", "history-reported", "exclude-change.yml"),
     ]

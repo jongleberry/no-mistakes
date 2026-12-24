@@ -134,9 +134,9 @@ fn judge(history: &MigrationHistory, relation: &SchemaRelation, fk: &Recorded<'_
             same_migration(&fk.declared.file, &at.file)
                 || history.is_rollback(&index.provenance, at, fk.table, &index.name)
         });
-        let spared = dropped().find(|(index, at)| history.may_have_spared(index, at));
-        if let Some((_, at)) = spared {
-            return undecided(Some((&at.file, at.line)));
+        let back = dropped().find_map(|(index, at)| history.may_be_back(index, at));
+        if back.is_some() {
+            return undecided(back);
         }
         // Without a drop on record, the replay may never have applied the index.
         return match dropped().next_back() {

@@ -2,16 +2,16 @@
 //! `EXECUTE format('ALTER INDEX %s RENAME TO %I', ...)`. The replay leaves them out, so that every
 //! key stays judged. What they leave in doubt is which index a later drop removes.
 use super::names_table;
-use no_mistakes_postgres_sql::schema_state::OpaqueTablePresence;
 use no_mistakes_postgres_sql::sql_names::may_name;
 use no_mistakes_postgres_sql::{
-    SchemaCoverageCategory as Category, SchemaIndex, SchemaProvenance, SchemaRelation, SchemaState,
-    SqlSchemaEventKind as Kind, SqlSchemaFileFacts, SqlUnanalyzableStatement,
+    SchemaIndex, SchemaProvenance, SchemaRelation, SchemaState, SqlSchemaEventKind as Kind,
+    SqlSchemaFileFacts,
 };
-use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod drops;
+mod left_out;
+pub(super) use left_out::UnknownMoves;
 
 /// The order of a file in the replay, and a line.
 type Place = (usize, usize);
@@ -23,6 +23,8 @@ struct Move {
     with: String,
     /// `with` is the parent that `index` was attached to, not its new name.
     attached: bool,
+    /// It runs for certain. The replay follows it when the migrations make the index.
+    certain: bool,
 }
 
 /// A drop that may remove the index of `moves[from]`.
@@ -41,22 +43,11 @@ pub(super) struct MovedIndexes {
     drops: Vec<Drop>,
     /// `DROP INDEX IF EXISTS` does nothing for an index that has another name by then.
     skippable: BTreeSet<Place>,
+    /// Statements in a block that also runs a text that nobody can read.
+    unread: BTreeSet<Place>,
 }
 
 impl MovedIndexes {
-    /// The facts of a file without the statements that keep every index.
-    pub(super) fn leave_out(facts: &SqlSchemaFileFacts) -> Cow<'_, SqlSchemaFileFacts> {
-        let events = &facts.schema_events;
-        let unread = &facts.unanalyzable_statements;
-        if !events.iter().any(|it| keeps_index(&it.kind)) && !unread.iter().any(sets_option) {
-            return Cow::Borrowed(facts);
-        }
-        let mut facts = facts.clone();
-        facts.schema_events.retain(|it| !keeps_index(&it.kind));
-        facts.unanalyzable_statements.retain(|it| !sets_option(it));
-        Cow::Owned(facts)
-    }
-
     /// Reads the moves from the facts that still have them, and the drops that follow.
     pub(super) fn find(files: &[(&str, &SqlSchemaFileFacts)], state: &SchemaState) -> Self {
         let mut found = Self {
@@ -65,15 +56,20 @@ impl MovedIndexes {
         };
         for (file, facts) in files {
             for event in &facts.schema_events {
-                let (index, with, attached) = match &event.kind {
-                    Kind::RenameIndex(it) if it.conditional => (&it.name.name, &it.new, false),
-                    Kind::AttachIndex(it) if it.conditional => {
-                        (&it.partition.name, &it.parent.name, true)
+                let at = found.place(file, event.line);
+                if event.beside_unread {
+                    found.unread.insert(at);
+                }
+                let (index, with, attached, conditional) = match &event.kind {
+                    Kind::RenameIndex(it) => (&it.name.name, &it.new, false, it.conditional),
+                    Kind::AttachIndex(it) => {
+                        (&it.partition.name, &it.parent.name, true, it.conditional)
                     }
                     _ => continue,
                 };
                 found.moves.push(Move {
-                    at: found.place(file, event.line),
+                    at,
+                    certain: !conditional,
                     index: index.clone(),
                     with: with.clone(),
                     attached,
@@ -92,6 +88,26 @@ impl MovedIndexes {
         let at = self.place_of(at);
         let renamed = |it: &Move| !it.attached && it.at < at && self.moved(it, index);
         self.skippable.contains(&at) && self.moves.iter().any(renamed)
+    }
+
+    /// A rename of an index that no migration creates to the name of the index that was
+    /// dropped at `at`.
+    pub(super) fn may_have_replaced(
+        &self,
+        index: &SchemaIndex,
+        at: &SchemaProvenance,
+    ) -> Option<(&str, usize)> {
+        let at = self.place_of(at);
+        let mut moves = self.moves.iter();
+        let (order, line) = moves
+            .find(|it| !it.attached && at < it.at && it.with == index.name)?
+            .at;
+        let (file, _) = self.order.iter().find(|(_, place)| **place == order)?;
+        Some((file, line))
+    }
+
+    pub(super) fn beside_unread(&self, (file, line): (&str, usize)) -> bool {
+        self.unread.contains(&self.place(file, line))
     }
 
     /// A drop of an unknown name, or of a parent index, that may have removed `index`.
@@ -130,29 +146,4 @@ impl MovedIndexes {
         let order = self.order.get(file).copied().unwrap_or_default();
         (order, line.max(1))
     }
-}
-
-fn keeps_index(event: &Kind) -> bool {
-    match event {
-        Kind::RenameIndex(rename) => rename.conditional,
-        Kind::AttachIndex(attach) => attach.conditional,
-        // A `COMMENT ON INDEX` that may run is the one event with this shape.
-        Kind::Opaque {
-            target: None,
-            categories,
-            table_presence: OpaqueTablePresence::None,
-            ..
-        } => categories == &[Category::Indexes],
-        _ => false,
-    }
-}
-
-/// `ALTER INDEX` with an option that the parser does not read, such as `SET (fillfactor = 70)`.
-fn sets_option(statement: &SqlUnanalyzableStatement) -> bool {
-    let head = statement.head.to_ascii_uppercase();
-    let mut words = head.split_whitespace();
-    statement.valid_unsupported
-        && words.next() == Some("ALTER")
-        && words.next() == Some("INDEX")
-        && words.any(|word| matches!(word, "SET" | "RESET"))
 }

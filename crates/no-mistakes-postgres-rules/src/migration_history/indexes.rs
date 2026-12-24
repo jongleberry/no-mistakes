@@ -21,7 +21,7 @@ impl MigrationHistory {
     /// indexes of other names, or it only drops indexes and ran before this one was made.
     pub(crate) fn keeps(&self, statement: &OpaqueSchemaStatement, index: &SchemaIndex) -> bool {
         let at = (statement.file.as_str(), statement.line);
-        statement.removes_nothing()
+        self.removes_nothing(statement)
             || self.statements.drop_other_index(statement, &index.name)
             || (self.only_drops(statement) && self.moved.precedes(at, index))
     }
@@ -35,9 +35,23 @@ impl MigrationHistory {
         self.moved.may_have_dropped(relation, index)
     }
 
-    /// Whether a `DROP INDEX IF EXISTS` may have missed `index`, which had another name by then.
-    pub(crate) fn may_have_spared(&self, index: &SchemaIndex, at: &SchemaProvenance) -> bool {
-        self.moved.may_have_spared(index, at)
+    /// The statement that puts the drop of `index` at `at` in doubt.
+    pub(crate) fn may_be_back<'a>(
+        &'a self,
+        index: &SchemaIndex,
+        at: &'a SchemaProvenance,
+    ) -> Option<(&'a str, usize)> {
+        if self.moved.may_have_spared(index, at) {
+            return Some((&at.file, at.line));
+        }
+        self.moved.may_have_replaced(index, at)
+    }
+
+    /// Whether a statement leaves every index and constraint in place. Nobody knows what its
+    /// block does when that also runs a text that nobody can read.
+    pub(super) fn removes_nothing(&self, statement: &OpaqueSchemaStatement) -> bool {
+        let at = (statement.file.as_str(), statement.line);
+        statement.removes_nothing() && !self.moved.beside_unread(at)
     }
 
     /// Whether a statement can only take indexes away.

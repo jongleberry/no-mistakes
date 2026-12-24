@@ -530,6 +530,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "{ \"compilerOptions\": { \"paths\": { \"@api/*\": [\"../src/api/*\"] } } }"
         },
         {
+          "file": "web/tsconfig.bare-package.json",
+          "line": 1,
+          "message": "web/tsconfig.bare-package.json: keep @app/* at ./src/* and set root: web/src for @app in this rule's options, because baseDir is relative to the repository root, not to the tsconfig",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{ \"compilerOptions\": { \"paths\": { \"@app/*\": [\"./src/*\"], \"@shared\": [\"../shared/src/index.ts\"] } } }"
+        },
+        {
+          "file": "web/tsconfig.base-url-package.json",
+          "line": 1,
+          "message": "web/tsconfig.base-url-package.json: @pages/* must target ../../pages/*, not ./pages/*; or, if ./pages/* is right, keep it and set root: web/src/pages for @pages in this rule's options, because baseDir is relative to the repository root, not to baseUrl",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{ \"compilerOptions\": { \"baseUrl\": \"./src\", \"paths\": { \"@pages/*\": [\"./pages/*\"], \"@shared\": [\"../../shared/src/index.ts\"] } } }"
+        },
+        {
           "file": "web/tsconfig.base-url-src.json",
           "line": 1,
           "message": "web/tsconfig.base-url-src.json: @pages/* must target ../../pages/*, not ./pages/*; or, if ./pages/* is right, keep it and set baseDir: web/src in this rule's options, because baseDir is relative to the repository root, not to baseUrl",
@@ -551,11 +565,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "{ \"compilerOptions\": { \"paths\": { \"@api/*\": [\"./api/*\"] } } }"
         },
         {
+          "file": "web/tsconfig.both-move.json",
+          "line": 1,
+          "message": "web/tsconfig.both-move.json: keep @app/* at ./src/* and set baseDir: web in this rule's options, because baseDir is relative to the repository root, not to the tsconfig",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{ \"compilerOptions\": { \"paths\": { \"@app/*\": [\"./src/*\"], \"@pages/*\": [\"./src/pages/*\"] } } }"
+        },
+        {
+          "file": "web/tsconfig.both-move.json",
+          "line": 1,
+          "message": "web/tsconfig.both-move.json: keep @pages/* at ./src/pages/* and set baseDir: web in this rule's options, because baseDir is relative to the repository root, not to the tsconfig",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{ \"compilerOptions\": { \"paths\": { \"@app/*\": [\"./src/*\"], \"@pages/*\": [\"./src/pages/*\"] } } }"
+        },
+        {
           "file": "web/tsconfig.both-wrong.json",
           "line": 1,
           "message": "web/tsconfig.both-wrong.json: @api/* must target ../src/api/*, not ./src/lib/*",
           "rule": "tsconfig-alias-folder-mapping",
           "sourceLine": "{ \"compilerOptions\": { \"paths\": { \"@api/*\": [\"./src/lib/*\"] } } }"
+        },
+        {
+          "file": "web/tsconfig.file.json",
+          "line": 1,
+          "message": "web/tsconfig.file.json: keep @env at ./env.ts and set baseDir: web in this rule's options, because baseDir is relative to the repository root, not to the tsconfig",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{ \"compilerOptions\": { \"paths\": { \"@env\": [\"./env.ts\"] } } }"
         },
         {
           "file": "web/tsconfig.json",
@@ -565,11 +600,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "{ \"compilerOptions\": { \"paths\": { \"@/*\": [\"./*\"] } } }"
         },
         {
+          "file": "web/tsconfig.lost-alias.json",
+          "line": 1,
+          "message": "web/tsconfig.lost-alias.json: keep @pages/* at ./src/pages/* and set root: ../web/src/pages for @pages in this rule's options, because baseDir is relative to the repository root, not to the tsconfig",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{ \"compilerOptions\": { \"paths\": { \"@pages/*\": [\"./src/pages/*\"], \"@pages/old\": [\"../src/pages/old\"] } } }"
+        },
+        {
           "file": "web/tsconfig.mixed.json",
           "line": 4,
-          "message": "web/tsconfig.mixed.json: @api/* must target ../src/api/*, not ./src/api/*",
+          "message": "web/tsconfig.mixed.json: @mail/* must target ../mail/*, not ./mail/*",
           "rule": "tsconfig-alias-folder-mapping",
-          "sourceLine": "\"@api/*\": [\"./src/api/*\"],"
+          "sourceLine": "\"@mail/*\": [\"./mail/*\"],"
         },
         {
           "file": "web/tsconfig.no-folder.json",
@@ -602,14 +644,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/tsconfig.per-mapping.json",
           "line": 1,
-          "message": "web/tsconfig.per-mapping.json: @lib/* must target ../lib/*, not ./lib/*; if you set baseDir: web, also set root: ../lib for @lib",
+          "message": "web/tsconfig.per-mapping.json: @lib/* must target ../lib/*, not ./lib/*",
           "rule": "tsconfig-alias-folder-mapping",
           "sourceLine": "{ \"compilerOptions\": { \"paths\": { \"@app/*\": [\"./src/*\"], \"@lib/*\": [\"./lib/*\"] } } }"
         },
         {
           "file": "web/tsconfig.per-mapping.json",
           "line": 1,
-          "message": "web/tsconfig.per-mapping.json: keep @app/* at ./src/* and set baseDir: web in this rule's options, because baseDir is relative to the repository root, not to the tsconfig",
+          "message": "web/tsconfig.per-mapping.json: keep @app/* at ./src/* and set root: web/src for @app in this rule's options, because baseDir is relative to the repository root, not to the tsconfig",
           "rule": "tsconfig-alias-folder-mapping",
           "sourceLine": "{ \"compilerOptions\": { \"paths\": { \"@app/*\": [\"./src/*\"], \"@lib/*\": [\"./lib/*\"] } } }"
         },
@@ -633,6 +675,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "web/tsconfig.src.json: keep @api/* at ./src/api/* and set baseDir: web/src in this rule's options, because baseDir is relative to the repository root, not to the tsconfig",
           "rule": "tsconfig-alias-folder-mapping",
           "sourceLine": "{ \"compilerOptions\": { \"paths\": { \"@api/*\": [\"./src/api/*\"] } } }"
+        },
+        {
+          "file": "web/tsconfig.undecided.json",
+          "line": 1,
+          "message": "web/tsconfig.undecided.json: @api/* must target ../api/*, not ./api/*; or, if ./api/* is right, keep it and set root: web/api for @api in this rule's options, because baseDir is relative to the repository root, not to the tsconfig",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{ \"compilerOptions\": { \"paths\": { \"@app/*\": [\"./src/*\"], \"@api/*\": [\"./api/*\"] } } }"
+        },
+        {
+          "file": "web/tsconfig.undecided.json",
+          "line": 1,
+          "message": "web/tsconfig.undecided.json: keep @app/* at ./src/* and set root: web/src for @app in this rule's options, because baseDir is relative to the repository root, not to the tsconfig",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{ \"compilerOptions\": { \"paths\": { \"@app/*\": [\"./src/*\"], \"@api/*\": [\"./api/*\"] } } }"
+        },
+        {
+          "file": "web/tsconfig.unused-mapping.json",
+          "line": 1,
+          "message": "web/tsconfig.unused-mapping.json: keep @app/* at ./src/* and set root: web/src for @app in this rule's options, because baseDir is relative to the repository root, not to the tsconfig",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{ \"compilerOptions\": { \"paths\": { \"@app/*\": [\"./src/*\"] } } }"
         }
       ],
       "warnings": []

@@ -1,8 +1,8 @@
 {
   "compilerOptions": {
     "paths": {
-      "@api/*": ["./src/api/*"],
-      "@api/shared": ["../src/api/shared"]
+      "@mail/*": ["./mail/*"],
+      "@mail/shared": ["../mail/shared.ts"]
     }
   }
 }

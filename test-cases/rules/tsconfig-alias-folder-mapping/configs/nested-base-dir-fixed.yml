@@ -33,15 +33,15 @@ rules:
       tsconfig: web/tsconfig.parent.json
       baseDir: .
       mappings: *api
-  # lib/ is outside the new baseDir, so its root changes with it.
+  # baseDir stays, and only the mapping of the correct alias gets a new root.
   - rule: tsconfig-alias-folder-mapping
     scope: repository
     options:
       tsconfig: web/tsconfig.per-mapping-fixed.json
-      baseDir: web
+      baseDir: .
       mappings:
-        - { prefix: "@app", root: src }
-        - { prefix: "@lib", root: ../lib }
+        - { prefix: "@app", root: web/src }
+        - { prefix: "@lib", root: lib }
   - rule: tsconfig-alias-folder-mapping
     scope: repository
     options:
@@ -55,3 +55,42 @@ rules:
       tsconfig: tsconfig.base-url-web.json
       baseDir: web/src
       mappings: *pages
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.bare-package.json
+      baseDir: .
+      mappings:
+        - { prefix: "@app", root: web/src }
+        - { prefix: "@shared", root: shared }
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.base-url-package.json
+      baseDir: .
+      mappings:
+        - { prefix: "@pages", root: web/src/pages }
+        - { prefix: "@shared", root: shared }
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.both-move.json
+      baseDir: web
+      mappings:
+        - { prefix: "@app", root: src }
+        - { prefix: "@pages", root: src/pages }
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.unused-mapping.json
+      baseDir: .
+      mappings:
+        - { prefix: "@app", root: web/src }
+        - { prefix: "@lib", root: lib }
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.file.json
+      baseDir: web
+      mappings:
+        - { prefix: "@env", root: env }

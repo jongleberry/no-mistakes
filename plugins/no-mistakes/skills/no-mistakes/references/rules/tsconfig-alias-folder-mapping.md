@@ -51,7 +51,7 @@ plain path give the same answer when they name the same folder. A target outside
 the repository matches no mapping. A finding writes the expected target as it
 must stand in that tsconfig: with `./` or `../` when there is no `baseUrl`, plain
 when there is one. When the targets are right but `baseDir` was written relative
-to the tsconfig, it names the `baseDir` to set instead; see the
+to the tsconfig, it names the `baseDir` or `root` to set instead; see the
 [nested example](#nested-tsconfig). `checkExists` defaults
 to `false`; enable it to require that TypeScript can find each target. A literal
 target must be a file named with its extension, a module found by adding a
@@ -116,19 +116,32 @@ with `root: api`:
 
 | Folders on disk | The finding proposes |
 | --- | --- |
-| only `web/api` | to keep the target and set `baseDir: web` |
+| only `web/api` | to keep the target and set the option |
 | only `api` | only another target, because the alias leads nowhere |
 | both, or neither | both ways out; pick the one that leads to the folder you mean |
+
+The option is `baseDir` when the whole entry moves with it. When another mapping
+stays where it is, such as `@shared` for a neighbor package, `baseDir` would break
+that one. The finding then names a `root` for the one mapping, such as
+`root: web/src for @app`:
+
+```yaml
+- rule: tsconfig-alias-folder-mapping
+  scope: repository
+  options:
+    tsconfig: web/tsconfig.json
+    baseDir: .
+    mappings:
+      - { prefix: "@app", root: web/src }
+      - { prefix: "@shared", root: shared }
+```
 
 A `baseDir` relative to `baseUrl` is found too: for `baseUrl: ./src` in `web/`,
 code in `web/src` needs `baseDir: web/src`. The finding then names both ways out,
 also when the folder exists only below the `baseDir` it proposes.
 
-One `baseDir` serves every mapping of the entry. When the folder of one mapping
-is outside the new `baseDir`, the finding also gives the `root` it needs, such as
-`../lib`. When a new `baseDir` would break a target that is right today, the
-finding proposes only a target. If that target is not the one you mean, keep
-`baseDir` and write the folder in the mapping, such as `root: web/src`.
+When one mapping has a target in each folder, no option is right for both, and
+the finding proposes only another target.
 
 ## Counterexample
 
@@ -139,9 +152,9 @@ finding proposes only a target. If that target is not the one you mean, keep
 
 ## Fix
 
-When a finding for a nested tsconfig says to set `baseDir`, and the target is the
-one you meant, write `baseDir` from the repository root (`web/src`, not `src`)
-and keep the target. Otherwise rename the folder or update
+When a finding for a nested tsconfig says to set `baseDir` or a `root`, and the
+target is the one you meant, set the value it names (`web/src`, not `src`) and
+keep the target. Otherwise rename the folder or update
 `compilerOptions.paths` and the mapping together. Then run the resolver check on
 representative imports.
 

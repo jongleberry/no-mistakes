@@ -140,16 +140,22 @@ although the alias is right.
 
 Set `baseDir` to the path from the repository root, here `web`, and keep the
 target. In the same way, `baseDir: src` becomes `web/src` when the code is in
-`web/src`. The finding names the value to set. When the folders on disk do not
-show which side is wrong, it also proposes another target. When a mapped folder
-exists only where the old `baseDir` leads, the alias itself is wrong, and the
-finding proposes only the right target. Make this change in
-the same step as the upgrade: the old version reports the new value, and the new
-version reports the old one.
+`web/src`. The finding names the value to set. Make this change in the same step
+as the upgrade: the old version reports the new value, and the new version
+reports the old one.
+
+An entry can also have an alias that leads out of the tsconfig's folder, such as
+`@shared` at `../shared/src/index.ts`. A new `baseDir` would break that alias. The
+finding then names a `root` for the other mapping, such as
+`root: web/src for @app`. Leave `baseDir` as it is.
+
+When the folders on disk do not show which side is wrong, the finding also
+proposes another target. When a mapped folder exists only where the old value
+leads, the alias itself is wrong, and only the right target is proposed.
 
 When `baseUrl` names another folder than that of the tsconfig, the old `baseDir`
 was relative to `baseUrl`. The finding names both ways out: another target, or
-the `baseDir` to set if the alias is right. For `baseUrl: ./src` in
+the value to set if the alias is right. For `baseUrl: ./src` in
 `web/tsconfig.json` with `baseDir: .`, that is `web/src`.
 
 The rule can also report wrong targets that it missed before. Correct the target

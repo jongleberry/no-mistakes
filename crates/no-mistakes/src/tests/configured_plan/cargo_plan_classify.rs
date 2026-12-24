@@ -10,6 +10,8 @@ pub(super) struct CargoTriggerContext<'a> {
     pub(super) facts: &'a RustTestFacts,
     pub(super) view: &'a CargoPlanView,
     pub(super) traced: &'a HashSet<String>,
+    pub(super) binary: &'a HashSet<String>,
+    pub(super) unit_only: &'a PathSet,
 }
 
 mod scope;
@@ -26,6 +28,7 @@ pub(super) fn classify_cargo_trigger(
         facts,
         view,
         traced,
+        ..
     } = *ctx;
     let rel = relative_path(root, path);
     let name = path.file_name().and_then(|n| n.to_str());
@@ -86,11 +89,8 @@ pub(super) fn classify_cargo_trigger(
         && (deleted || owner.is_some())
         && !traced.contains(&rel)
     {
-        Some((
-            format!("`{rel}` did not trace to any specific Cargo test"),
-            format!("`{rel}` did not trace to a configured Cargo package"),
-            true,
-        ))
+        let (pkg, global) = ctx.untraced(path, &rel);
+        Some((pkg, global, true))
     } else {
         None
     };

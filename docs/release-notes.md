@@ -71,6 +71,25 @@ The saved examples show [entries in the config](../test-cases/finding-advice/spl
 [keys in manifests](../test-cases/finding-advice/manifest-lines) and
 [entries of disabled files](../test-cases/finding-advice/disabled-files).
 
+### One file that does not parse can reject a batch with `check`
+
+`analyzeProject()` can now reject when `check` shares a batch with a queue or
+React report. Before, `check` could narrow the files that these reports read, so
+they returned empty or partial results without a warning. They now read every
+discovered file. If one of them does not parse, the batch rejects with the name
+of the file, as it already did without `check`, and the `check` result is lost
+with it. `filters` on the queue report do not avoid this.
+
+Fix the file, or ask for the report in its own call:
+
+```js
+const findings = await check({ root });
+const edges = await queueEdges({ root }); // skips the file that does not parse
+```
+
+`reactAnalyze()` and the other separate React calls also reject on such a file,
+but `check` keeps its result. CLI commands do not change.
+
 ### PostgreSQL lock inventories use JSON Lines
 
 The catalog keeps the default path `.no-mistakes/postgres-locks.json` so

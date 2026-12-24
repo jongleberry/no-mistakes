@@ -67,7 +67,7 @@ pub struct SchemaState {
     /// First replay step of the current statement, shared by all ALTER actions.
     #[serde(skip)]
     type_lookup_step: Option<usize>,
-    /// Slash-normalized migration paths in the exact `cmp_sql_rel` order replayed.
+    /// Slash-normalized migration paths in the exact `sort_sql_files` order replayed.
     pub migration_order: Vec<String>,
     /// Final search path after replay.
     pub search_path: Vec<String>,

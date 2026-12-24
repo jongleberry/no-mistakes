@@ -1,9 +1,9 @@
 use super::scope::SeedScopeRequest;
-use crate::codebase::playwright_facts::paths::build_globset;
 use crate::codebase::rules::path_filter::GlobMatcher;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::fx::PathSet;
+use crate::playwright::fsutil::build_config_globset;
 use anyhow::Result;
 use no_mistakes_invocation::RepoPath;
 use std::collections::HashSet;
@@ -58,8 +58,8 @@ pub(super) fn collect_playwright_scope(
         }
 
         if include_selectors {
-            let include = build_globset(&settings.selector_include)?;
-            let exclude = build_globset(&settings.selector_exclude)?;
+            let include = build_config_globset(&settings.selector_include)?;
+            let exclude = build_config_globset(&settings.selector_exclude)?;
             let selector_files = (crate::codebase::playwright_hooks::hooks().selector_source_files)(
                 request.root,
                 settings,

@@ -6,8 +6,9 @@ use sqlparser::ast::{BinaryOperator, Expr, Function, LockClause, LockType, NonBl
 mod collect;
 mod relations;
 mod single_row;
+mod writes;
 use collect::collect_from_statement;
-pub(crate) use collect::collect_located;
+pub(crate) use collect::{collect_located, LocatedLocks};
 pub use single_row::JoinEquality;
 
 /// Locking `SELECT` facts later lock-ordering rules can query.
@@ -28,6 +29,8 @@ pub struct LockingSelectMetadata {
     pub join_equalities: Vec<JoinEquality>,
     /// Base relations in `FROM` scanned exclusively with `ONLY`.
     pub only_tables: std::collections::BTreeSet<String>,
+    /// The query is nested in an `UPDATE`, `DELETE` or `INSERT`, outside a leading `WITH`.
+    pub in_write: bool,
 }
 
 /// Parse `sql` and return one record per `SELECT` that uses `FOR UPDATE`.
@@ -125,3 +128,5 @@ mod of_list_tests;
 mod pinned_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod writes_tests;

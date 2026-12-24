@@ -1,8 +1,48 @@
 //! Go import and type classification for held-client analysis.
 use super::super::model::BindingKind;
+use super::paths::default_go_pkg_name;
 use super::GoCtx;
+use tree_sitter::Node;
 
-pub(super) fn is_pg_pool_import(raw: &str) -> bool {
+pub(super) fn collect_imports(root: Node<'_>, ctx: &mut GoCtx<'_>) {
+    let mut stack = vec![root];
+    while let Some(node) = stack.pop() {
+        if node.kind() == "import_spec" {
+            if let Some(path_node) = node.child_by_field_name("path") {
+                let raw = ctx.text(path_node).trim_matches('"').trim_matches('`');
+                let alias = node
+                    .child_by_field_name("name")
+                    .map(|n| ctx.text(n).to_owned())
+                    .unwrap_or_else(|| default_go_pkg_name(raw).to_owned());
+                if is_pg_pool_import(raw) {
+                    ctx.pool_pkgs.push(alias.clone());
+                }
+                ctx.imports.insert(alias, raw.to_owned());
+            }
+            continue;
+        }
+        let mut cursor = node.walk();
+        for child in node.named_children(&mut cursor) {
+            stack.push(child);
+        }
+    }
+}
+
+/// Drivers for PostgreSQL, and the packages that wrap `database/sql`.
+pub(super) fn is_driver(path: &str) -> bool {
+    [
+        "database/sql",
+        "github.com/jackc/pgx",
+        "github.com/jackc/pgconn",
+        "github.com/jmoiron/sqlx",
+        "github.com/lib/pq",
+    ]
+    .iter()
+    .filter_map(|module| path.strip_prefix(module))
+    .any(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
+fn is_pg_pool_import(raw: &str) -> bool {
     if raw == "database/sql" || raw == "github.com/jackc/pgx/pgxpool" {
         return true;
     }
@@ -13,6 +53,27 @@ pub(super) fn is_pg_pool_import(raw: &str) -> bool {
         return false;
     };
     !ver.is_empty() && ver.bytes().all(|b| b.is_ascii_digit())
+}
+
+pub(super) fn is_acquire_method(method: &str) -> bool {
+    matches!(method, "Acquire" | "Conn" | "Begin" | "BeginTx")
+}
+
+pub(super) fn is_query_method(method: &str) -> bool {
+    matches!(
+        method,
+        "Query"
+            | "QueryRow"
+            | "Exec"
+            | "SendBatch"
+            | "ExecContext"
+            | "QueryContext"
+            | "QueryRowContext"
+    )
+}
+
+pub(super) fn is_release_method(method: &str) -> bool {
+    matches!(method, "Release" | "Close" | "Commit" | "Rollback")
 }
 
 pub(super) fn is_go_non_pool_pkg(path: &str) -> bool {
@@ -43,6 +104,7 @@ pub(super) fn classify_type(ty: &str, ctx: &GoCtx<'_>) -> BindingKind {
     if is_go_composite_non_pool(trimmed) || is_go_builtin(trimmed) {
         return BindingKind::NonPool;
     }
+    let trimmed = without_type_args(trimmed);
     if let Some((pkg, name)) = trimmed.split_once('.') {
         if ctx.pool_pkgs.iter().any(|p| p == pkg) {
             let is_sql = ctx.imports.get(pkg).is_some_and(|p| p == "database/sql");
@@ -62,6 +124,11 @@ pub(super) fn classify_type(ty: &str, ctx: &GoCtx<'_>) -> BindingKind {
         return BindingKind::NonPool;
     }
     BindingKind::Unknown
+}
+
+/// `Repo` in `Repo[T]`.
+pub(super) fn without_type_args(ty: &str) -> &str {
+    ty.split_once('[').map_or(ty, |(name, _)| name)
 }
 
 fn is_go_composite_non_pool(ty: &str) -> bool {

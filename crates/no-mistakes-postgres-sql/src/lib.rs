@@ -29,6 +29,8 @@ pub mod lock_inventory;
 pub mod locking;
 pub mod migration;
 pub mod migration_order;
+#[doc(hidden)]
+pub mod npgsql_parameters;
 pub mod numeric_literal;
 pub mod offset;
 pub mod order;
@@ -36,6 +38,7 @@ mod output_label;
 pub mod parse;
 pub mod predicate_normalization;
 pub mod raw_sql_literal;
+pub mod rollback_sections;
 mod routine_syntax;
 pub mod schema;
 pub mod schema_state;
@@ -86,12 +89,13 @@ pub use schema::extract_create_table_metadata;
 #[doc(hidden)]
 pub use schema_state::may_name_generated_array;
 pub use schema_state::{
-    CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, SchemaCheckConstraint, SchemaColumn,
-    SchemaCoverageCategory, SchemaEnum, SchemaForeignKey, SchemaFunction, SchemaFunctionKey,
-    SchemaGeneratedKind, SchemaIdentityKind, SchemaIndex, SchemaIndexKey, SchemaPolicy,
-    SchemaPolicyCommand, SchemaPrimaryKey, SchemaProvenance, SchemaRelation, SchemaRelationKind,
-    SchemaSequence, SchemaState, SchemaTrigger, SchemaTriggerMode, SchemaUniqueConstraint,
-    SchemaView, SqlQualifiedName, SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaRenameIndex,
+    CategoryCoverage, OpaqueSchemaStatement, RelationCoverage, RemovedConstraint,
+    SchemaCheckConstraint, SchemaColumn, SchemaCoverageCategory, SchemaEnum, SchemaForeignKey,
+    SchemaFunction, SchemaFunctionKey, SchemaGeneratedKind, SchemaIdentityKind, SchemaIndex,
+    SchemaIndexKey, SchemaPolicy, SchemaPolicyCommand, SchemaPrimaryKey, SchemaProvenance,
+    SchemaRelation, SchemaRelationKind, SchemaSequence, SchemaState, SchemaTrigger,
+    SchemaTriggerMode, SchemaUniqueConstraint, SchemaView, SqlQualifiedName,
+    SqlSchemaConstraintDef, SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaRenameIndex,
     SqlSchemaTableMutation,
 };
 pub use source::*;

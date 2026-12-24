@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@api": ["./src/api/client.js"],
+      "@api/mail": ["./src/api/mail.mjs"]
+    }
+  }
+}

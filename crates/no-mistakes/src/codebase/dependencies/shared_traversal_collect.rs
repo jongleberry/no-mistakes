@@ -89,6 +89,7 @@ pub fn collect_and_filter_entries_prepared(
         allowed: allowed_key,
         include_symbols: args.include_symbols,
         import_only,
+        tests: args.tests.clone(),
         candidate_include: args.candidate_include.clone(),
         candidate_exclude: args.candidate_exclude.clone(),
     };
@@ -114,8 +115,8 @@ pub fn collect_and_filter_entries_prepared(
                     symbol_index: symbol_index.as_deref(),
                 },
                 shared,
-            );
-            let entries = entries?;
+            )?;
+            record_tsconfig_problems(shared, args, direction, &entrypoints, &entries);
             let tsconfig_provenance = entrypoints
                 .iter()
                 .filter_map(|entrypoint| entrypoint.node.as_file())
@@ -185,10 +186,7 @@ pub fn collect_and_filter_entries_prepared(
             }
         }));
     }
-    if graph::GraphBuildPlan::from_allowed(allowed.as_ref()).needs_dotnet_facts() {
-        runtime_diagnostics.extend(dotnet_traversal_diagnostics(shared));
-    }
-    runtime_diagnostics.extend(unread_source_diagnostics(&shared.source_store(), allowed.as_ref()));
+    runtime_diagnostics.extend(frontend_diagnostics(shared, allowed.as_ref()));
     let diagnostics = ordinary_report_diagnostics(shared, runtime_diagnostics, ordinary_excluded.as_ref());
     Ok(TraversalResult {
         entries,

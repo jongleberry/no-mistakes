@@ -10,23 +10,35 @@ fn resource_resolution_key(
         ResourceCallKind::ReadDirectory | ResourceCallKind::ReadDirectorySync => {
             ResourceResolutionKey::Directory(resolve_resource_path(root, consumer, &call.path))
         }
+        ResourceCallKind::ModuleUrl | ResourceCallKind::WorkerUrl => {
+            ResourceResolutionKey::Emitted(resolve_resource_path(root, consumer, &call.path))
+        }
         ResourceCallKind::Glob | ResourceCallKind::GlobSync => {
+            if let Some(key) = module_glob_key(consumer, &call.path) {
+                return key;
+            }
             let cwd = call
                 .cwd
                 .as_ref()
                 .map(|cwd| resolve_resource_path(root, consumer, cwd))
                 .unwrap_or(root.to_path_buf());
-            let pattern = match call.path.base {
-                ResourcePathBase::AnalysisRoot => normalize_glob_pattern(&call.path.value),
-                ResourcePathBase::SourceModule => {
-                    no_mistakes_invocation::RepoPath::slash_portable_display(&resolve_resource_path(
-                        root, consumer, &call.path,
-                    ))
-                }
-            };
+            let pattern = normalize_glob_pattern(&call.path.value);
             ResourceResolutionKey::Glob { cwd, pattern }
         }
     }
+}
+
+/// A glob relative to its module searches from the module's folder and ignores
+/// `cwd`. The folder stays a path, because `app/[slug]` is a name and not a class.
+fn module_glob_key(consumer: &Path, path: &ResourcePath) -> Option<ResourceResolutionKey> {
+    if path.base != ResourcePathBase::SourceModule {
+        return None;
+    }
+    let pattern = normalize_glob_pattern(&path.value);
+    let pattern = crate::codebase::ts_resolver::normalize_path(Path::new(&pattern));
+    let pattern = no_mistakes_invocation::RepoPath::slash_portable_display(&pattern);
+    let (cwd, pattern) = split_glob_directory(consumer.parent()?, &pattern)?;
+    Some(ResourceResolutionKey::Glob { cwd, pattern })
 }
 
 fn resolve_resource_path(root: &Path, consumer: &Path, path: &ResourcePath) -> PathBuf {
@@ -64,11 +76,13 @@ fn expand_resource_key(
 /// The range of byte-ordered `candidates` that holds every target of `key`.
 fn key_candidates<'a>(key: &ResourceResolutionKey, candidates: &'a [PathBuf]) -> &'a [PathBuf] {
     match key {
-        ResourceResolutionKey::Exact(path) => {
-            let found = candidates.binary_search_by(|candidate| {
-                crate::codebase::ts_source::cmp_os_str_paths(candidate, path)
-            });
-            found.map_or(&[], |index| &candidates[index..=index])
+        ResourceResolutionKey::Exact(path) => exact_candidate(path, candidates),
+        ResourceResolutionKey::Emitted(path) => {
+            crate::codebase::ts_resolver::emitted_module_paths(path)
+                .iter()
+                .map(|path| exact_candidate(path, candidates))
+                .find(|found| !found.is_empty())
+                .unwrap_or_default()
         }
         ResourceResolutionKey::Directory(directory) => paths_with_prefix(candidates, directory),
         ResourceResolutionKey::Glob { cwd, pattern } => {
@@ -77,6 +91,12 @@ fn key_candidates<'a>(key: &ResourceResolutionKey, candidates: &'a [PathBuf]) ->
             paths_with_prefix(candidates, &directory)
         }
     }
+}
+
+fn exact_candidate<'a>(path: &Path, candidates: &'a [PathBuf]) -> &'a [PathBuf] {
+    let found = candidates
+        .binary_search_by(|candidate| crate::codebase::ts_source::cmp_os_str_paths(candidate, path));
+    found.map_or(&[], |index| &candidates[index..=index])
 }
 
 /// The directories that a glob spells out. Every match is below them. The last
@@ -93,6 +113,7 @@ fn matching_targets(key: &ResourceResolutionKey, candidates: &[PathBuf]) -> Opti
         ResourceResolutionKey::Exact(path) => {
             candidates.filter(|candidate| *candidate == path).cloned().collect()
         }
+        ResourceResolutionKey::Emitted(_) => candidates.cloned().collect(),
         ResourceResolutionKey::Directory(directory) => candidates
             .filter(|candidate| candidate.parent() == Some(directory))
             .cloned()

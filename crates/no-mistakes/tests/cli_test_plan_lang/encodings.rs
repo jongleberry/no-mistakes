@@ -308,7 +308,7 @@ fn a_queue_file_without_read_permission_is_reported() {
 }
 
 #[test]
-fn queues_edges_reads_latin1_files() {
+fn queues_edges_reads_other_encodings() {
     let root = fixture("kafka-latin1");
     let report = json(&[
         "queues",
@@ -319,7 +319,13 @@ fn queues_edges_reads_latin1_files() {
         "json",
     ]);
     let text = report.to_string();
-    for file in ["java/Latin1Producer.java", "java/Latin1Consumer.java", "php/latin1_producer.php"] {
+    for file in [
+        "csharp/Utf16Producer.cs",
+        "csharp/Utf16Consumer.cs",
+        "java/Latin1Producer.java",
+        "java/Latin1Consumer.java",
+        "php/latin1_producer.php",
+    ] {
         assert!(text.contains(file), "{file}: {report}");
     }
 }

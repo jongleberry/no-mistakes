@@ -28,6 +28,10 @@ pub(crate) enum SourceLanguage {
 /// Read a file, replacing undecodable bytes only where the language's own
 /// compiler or runtime accepts them.
 pub(crate) fn read_frontend_source(path: &Path, sources: &SourceStore) -> SourceReadOutcome {
+    // The graph decodes C# this way, and queue checks must accept the same files.
+    if path.extension().is_some_and(|extension| extension == "cs") {
+        return SourceStore::read_any_encoding(Some(sources), path);
+    }
     let error = match sources.read_path(path) {
         Ok(source) => return Ok(source),
         Err(error) => error,
@@ -49,7 +53,7 @@ fn compiler_accepts(path: &Path, bytes: &[u8]) -> bool {
         return false;
     }
     match path.extension().and_then(|extension| extension.to_str()) {
-        Some("go" | "rs" | "ex" | "exs" | "json" | "yaml" | "yml") => false,
+        Some("go" | "rs" | "ex" | "exs" | "json" | "toml" | "yaml" | "yml") => false,
         Some("py") => python_declares_encoding(bytes),
         _ => true,
     }

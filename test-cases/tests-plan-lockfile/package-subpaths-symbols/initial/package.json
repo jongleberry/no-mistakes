@@ -1,0 +1,7 @@
+{
+  "name": "subpaths-symbols",
+  "private": true,
+  "dependencies": {
+    "@fixture/schema":"^3.25.0"
+  }
+}

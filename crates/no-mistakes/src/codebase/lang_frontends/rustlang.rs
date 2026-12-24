@@ -2,7 +2,7 @@ use super::declaration_lines::unzip_declaration_records;
 use super::facts::{
     configured_roots, files_under, rust_module_from_path, LangFactMap, LangFileFacts,
 };
-use super::source_text::{read_or_record, SourceLanguage};
+use super::source_text::{read_manifest, read_or_record, SourceLanguage};
 use super::strip::strip_comments_keep_strings_rust;
 #[path = "rust_http.rs"]
 mod http;
@@ -20,6 +20,8 @@ mod rust_use;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "rust_use_tests.rs"]
 mod rust_use_tests;
+#[path = "rust_unlisted.rs"]
+mod unlisted;
 use crate::codebase::dependencies::graph::rust_test_facts::{
     ordinary_links, ordinary_workspace, ExternalPaths, OrdinaryWorkspace,
 };
@@ -79,19 +81,19 @@ pub(crate) fn collect_rust_facts(
     let mut facts = super::facts::index_parsed_files(file_facts);
     facts.scanned_files = scanned_files;
     facts.unread_files = unread_files;
-    for manifest in &workspace.failed_manifests {
-        // Cargo reads manifests as UTF-8. One that reads but does not parse
-        // keeps its place in `unread_files` without a read failure.
-        match sources.read_path(manifest) {
-            Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
-                sources.record_unread_source(manifest, SourceLanguage::Rust, &error);
-            }
-            _ => {}
-        }
-        facts.unread_files.insert(manifest.clone());
+    // A manifest that reads but does not parse is unread without a read error.
+    for path in workspace.failed_manifests.iter().cloned() {
+        let failed = read_manifest(path.clone(), SourceLanguage::Rust, sources);
+        facts.unread_files.insert(failed.err().unwrap_or(path));
     }
-    apply_workspace_facts(&workspace, &external_by_file, &mut facts);
-    for (path, external) in external_by_file {
+    let unlisted = if roots.is_empty() {
+        Vec::new()
+    } else {
+        unlisted::unlisted_links(all_files, &files, sources)
+    };
+    apply_workspace_facts(&workspace, &external_by_file, &unlisted, &mut facts);
+    // Saved for Cargo ownership, which must not parse these files again.
+    for (path, external) in external_by_file.into_iter().chain(unlisted) {
         sources.save_rust_projection(&path, external.into_projection());
     }
     facts

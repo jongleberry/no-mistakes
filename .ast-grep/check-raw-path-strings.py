@@ -19,14 +19,13 @@ import os
 import subprocess
 import sys
 from collections import Counter
-from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@dataclass(frozen=True)
-class Guard:
+class Guard(NamedTuple):
     rule: str
     baseline: str
     issue: str

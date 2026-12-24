@@ -5,12 +5,24 @@
 Use this rule for worker or request code that locks several rows by ID, where
 concurrent transactions can visit the same set in different orders.
 
-A `deadlock-safe` comment explains one executor call. Nearby calls still
-need their own ordering proof, even on the same line or in a nested function.
+A `deadlock-safe` comment explains one executor call, or in TypeScript the SQL
+of the one statement below it. The person who writes a builder knows why its
+order is safe, so the reason can stay with the SQL. Nearby calls and other
+builders still need their own ordering proof, even on the same line or in a
+nested function.
 
 ## What it catches/requires
 
 See [details](../../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-lock-ordering-proof.md).
+
+A write that locks its rows in a subquery needs the same order. Locking a batch
+and changing it in one statement is a common worker shape, and two workers can
+still take the rows in opposite order:
+
+```sql
+UPDATE jobs SET state = 'done'
+WHERE id IN (SELECT id FROM jobs WHERE id = ANY($1) FOR UPDATE)
+```
 
 ## Valid example
 

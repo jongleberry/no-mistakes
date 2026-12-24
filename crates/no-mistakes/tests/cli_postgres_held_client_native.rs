@@ -9,7 +9,23 @@ fn postgres_held_client_native_pools_json_matches_snapshot() {
         ("native_go_allowed", "native-go", "allow.yml"),
         ("native_csharp", "native-csharp", ".no-mistakes.yml"),
         ("native_swift", "native-swift", ".no-mistakes.yml"),
+        (
+            "native_swift_included",
+            "native-swift",
+            "errors-partway.yml",
+        ),
         ("native_python", "native-python", ".no-mistakes.yml"),
+        (
+            "native_driver_proof",
+            "native-driver-proof",
+            ".no-mistakes.yml",
+        ),
+        (
+            "native_driver_proof_excluded",
+            "native-driver-proof",
+            "exclude.yml",
+        ),
+        ("native_go_scopes", "native-go-scopes", ".no-mistakes.yml"),
     ]
     .map(|(label, dir, cfg)| {
         let root = rules_path(RULE, "fixture", dir);

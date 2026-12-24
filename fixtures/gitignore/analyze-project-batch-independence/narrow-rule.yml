@@ -1,0 +1,16 @@
+projects:
+  web:
+    type: nextjs
+    root: web
+  api:
+    type: server
+    root: api
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["api/server.ts"]
+    options:
+      max: 1
+effects:
+  fetch:
+    functions: [fetch]

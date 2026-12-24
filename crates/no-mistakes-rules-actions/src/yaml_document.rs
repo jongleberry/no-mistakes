@@ -5,7 +5,9 @@ mod merge;
 mod number;
 mod parse;
 mod parse_node;
+mod ranges;
 mod strict;
+pub use ranges::{comment_and_block_scalar_ranges, SourceRange};
 pub use strict::SingleDocumentError;
 
 pub enum Kind {
@@ -26,6 +28,8 @@ pub struct Node {
     explicit_tag: bool,
     pub primitive: Option<String>,
     pub raw: Option<String>,
+    /// The source bytes of a node; for a collection, only those of its start.
+    pub bytes: Option<std::ops::Range<usize>>,
 }
 
 pub struct Document {

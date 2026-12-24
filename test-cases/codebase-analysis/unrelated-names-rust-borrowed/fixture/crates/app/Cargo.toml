@@ -1,0 +1,20 @@
+[package]
+name = "app"
+version = "0.1.0"
+edition = "2021"
+build = "../kit/gen/build.rs"
+
+[dev-dependencies]
+tool = { path = "../tool" }
+
+[[test]]
+name = "flow"
+path = "../kit/tests/flow.rs"
+
+[[test]]
+name = "inner"
+path = "nested/tests/inner.rs"
+
+[[test]]
+name = "written"
+path = "../kit/tests/written.rs"

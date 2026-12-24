@@ -38,6 +38,7 @@ fn collect_remaining_edges(
         resource_edge_details,
         selector_import_sites,
         resource_diagnostics,
+        playwright_navigations,
         callable_export_resolutions: _,
         module_files: _,
         resolved_call_sites: _,
@@ -136,7 +137,7 @@ fn collect_remaining_edges(
     crate::perf_trace::trace("graph.playwright_routes", || -> Result<()> {
         if plan.playwright_routes {
             let snapshot = require_playwright_route_snapshot(playwright_snapshot)?;
-            let edges = (crate::codebase::playwright_hooks::hooks().route_edges)(
+            let routes = (crate::codebase::playwright_hooks::hooks().route_edges)(
                 root,
                 edge_inputs.config_path,
                 graph_files.all(),
@@ -145,7 +146,8 @@ fn collect_remaining_edges(
                 edge_inputs.playwright_settings,
                 &edge_inputs.interner,
             );
-            merge_edges(forward, reverse, edges);
+            merge_edges(forward, reverse, routes.edges);
+            playwright_navigations.extend(routes.navigations);
         }
         Ok(())
     })?;

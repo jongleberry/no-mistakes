@@ -24,10 +24,11 @@ pub(super) enum Val {
     Num(u64),
     Null,
     Undef,
-    /// A scalar the call site passed whose value is not known (never SQL).
+    /// A scalar the call site passed whose value is not known. Under
+    /// `Machine::strict` it may be SQL.
     Unknown,
-    /// A name the helper does not bind: it could be anything, so it can be
-    /// tested but never bound, spliced or appended.
+    /// A name the helper does not bind, or a destructured builder field whose
+    /// value is not known: it can be tested but never spliced or appended.
     Free,
     Obj(Obj),
     /// An array whose elements are all known.
@@ -36,17 +37,20 @@ pub(super) enum Val {
     Sql(usize),
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 pub(super) struct Heap {
     pub(super) text: RecoveredSql,
     /// The parameter that received this builder from the caller, if any.
     /// Its prior content is invisible here, so it can be appended to but
     /// never read back as a fragment.
     pub(super) param: Option<usize>,
+    /// The caller may hold this builder too: its text can be copied, but
+    /// appending to it or returning it fails the run.
+    pub(super) lent: bool,
 }
 
 /// One execution path: a finite alternative with its own mutable state.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 pub(super) struct Path {
     scopes: Vec<Vec<(String, Val)>>,
     pub(super) heap: Vec<Heap>,
@@ -100,7 +104,21 @@ impl Path {
     }
 
     pub(super) fn new_builder(&mut self, text: RecoveredSql, param: Option<usize>) -> Val {
-        self.heap.push(Heap { text, param });
+        self.heap.push(Heap {
+            text,
+            param,
+            lent: false,
+        });
+        Val::Sql(self.heap.len() - 1)
+    }
+
+    /// A caller's fragment, whose text is known.
+    pub(super) fn lend(&mut self, text: RecoveredSql) -> Val {
+        self.heap.push(Heap {
+            text,
+            param: None,
+            lent: true,
+        });
         Val::Sql(self.heap.len() - 1)
     }
 

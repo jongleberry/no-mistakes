@@ -98,3 +98,17 @@ fn manifests_that_cannot_be_decoded_are_unread() {
         .keys()
         .eq([&root.join("Cargo.toml"), &root.join("go.mod")]));
 }
+
+#[test]
+fn a_go_mod_above_the_listed_folder_that_cannot_be_decoded_is_unread() {
+    let (root, files) = saved("rejected-manifests/fixture");
+    let sources = store(&files);
+    let facts = collect_go_facts(&root, &files, &["price".to_owned()], &sources);
+    let price = &facts.files[&root.join("price/price.go")];
+    assert_eq!(price.module.as_deref(), Some("price"));
+    assert!(facts.unread_files.iter().eq([&root.join("go.mod")]));
+    assert!(sources
+        .unread_sources(|_| true)
+        .keys()
+        .eq([&root.join("go.mod")]));
+}

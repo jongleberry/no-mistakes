@@ -124,8 +124,7 @@ pub(crate) fn topic_identity(cluster: Option<&str>, topic: &str) -> String {
 
 pub(crate) fn scan_file(path: &Path, sources: &SourceStore) -> Option<(Vec<String>, Vec<String>)> {
     let file = KafkaFile::from_path(path);
-    let source = sources
-        .read_source_path(path)
+    let source = SourceStore::read_any_encoding(Some(sources), path)
         .map_err(|error| {
             sources.record_unread_source(path, SourceLanguage::Queue, &error);
         })

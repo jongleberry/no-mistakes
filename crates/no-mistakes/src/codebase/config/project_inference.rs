@@ -60,7 +60,7 @@ pub fn infer_nextjs_root_from_visible(root: &Path, visible_paths: &[PathBuf]) ->
     infer_framework_root_from_visible(root, visible_paths, NEXT_CONFIG_NAMES, |_| true)
 }
 
-fn is_remix_vite_config(path: &Path) -> bool {
+pub fn is_remix_vite_config(path: &Path) -> bool {
     std::fs::read(path)
         .is_ok_and(|content| is_remix_vite_source(&String::from_utf8_lossy(&content)))
 }

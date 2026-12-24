@@ -1,7 +1,7 @@
 use serde::Deserialize;
 
-pub(super) const DEFAULT_CONFIG_NAMES: &[&str] =
-    &["next.config.ts", "next.config.mjs", "next.config.js"];
+pub(super) const DEFAULT_CONFIG_NAMES: [&str; 3] =
+    ["next.config.ts", "next.config.mjs", "next.config.js"];
 pub(super) const DEFAULT_APP_ROOT: &str = "app";
 
 #[derive(Debug, Clone, Deserialize)]

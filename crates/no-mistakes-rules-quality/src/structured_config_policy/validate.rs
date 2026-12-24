@@ -39,6 +39,10 @@ fn validate_assertion(assertion: &ValueAssertion, path: impl Fn() -> ConfigPath)
         let key_path = assertion.key_path.as_deref().unwrap_or_default();
         one_of_key(&assertion.key, key_path, path())?;
     }
+    if kind == AssertionKind::Equals && assertion.value.is_none() {
+        let detail = "`equals` requires a `value` that is not null";
+        return Err(invalid(RULE_ID, path().key("value"), detail));
+    }
     if let Some(from_key_path) = &assertion.from_key_path {
         if !assertion.from_key.is_empty() {
             let detail = "specify either `fromKey` or `fromKeyPath`, not both";

@@ -164,7 +164,7 @@ module.exports = rule(
       const comparison = exactLimitComparison(value, bounds);
       if (!comparison || suppressed(node)) return;
       const fetched = fetchedListCall(comparison.rows, context, bounds);
-      if (!fetched) {
+      if (!fetched || (fetched.destructured && unverified.has(name))) {
         if (unverified.has(name)) context.report({ node, messageId: "exactLimit" });
         return;
       }

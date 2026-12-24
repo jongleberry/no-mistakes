@@ -15,7 +15,7 @@ pub(super) fn changed_by_unread(
 ) -> Option<BTreeSet<RelationKey>> {
     match &stmt.column_scope {
         SqlUnreadColumnScope::AnyTable => None,
-        SqlUnreadColumnScope::NoTable => Some(BTreeSet::new()),
+        SqlUnreadColumnScope::NoTable | SqlUnreadColumnScope::Nothing => Some(BTreeSet::new()),
         SqlUnreadColumnScope::Table(None, _) if search_path_unknown => None,
         SqlUnreadColumnScope::Table(schema, name) => {
             let table = SqlQualifiedName {

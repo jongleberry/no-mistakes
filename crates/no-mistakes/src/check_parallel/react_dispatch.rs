@@ -1,5 +1,6 @@
 use crate::check_tasks::{run_react_check_with_session, CheckTask};
 use no_mistakes::codebase::check_facts::CheckFactMap;
+use no_mistakes::codebase::import_lookup::{file_list, ImportInputs};
 use no_mistakes::react_traits;
 
 pub(super) struct Inputs<'a> {
@@ -10,6 +11,8 @@ pub(super) struct Inputs<'a> {
     pub(super) prepared: &'a react_traits::PreparedReactCheck,
     pub(super) sources: &'a no_mistakes::codebase::ts_source::SourceStore,
     pub(super) defer_suppression: bool,
+    pub(super) catalog: &'a no_mistakes::codebase::ts_resolver::TsConfigCatalog,
+    pub(super) visible_paths: &'a no_mistakes::codebase::ts_source::VisiblePathSnapshot,
 }
 
 pub(super) fn run(inputs: Inputs<'_>) -> anyhow::Result<CheckTask<Vec<react_traits::Violation>>> {
@@ -21,7 +24,14 @@ pub(super) fn run(inputs: Inputs<'_>) -> anyhow::Result<CheckTask<Vec<react_trai
         prepared,
         sources,
         defer_suppression,
+        catalog,
+        visible_paths,
     } = inputs;
+    // A check that does not run needs no file list.
+    let files = match enabled {
+        true => file_list(&visible_paths.paths_for(root)),
+        false => file_list(&[]),
+    };
     run_react_check_with_session(
         root,
         enabled,
@@ -29,6 +39,11 @@ pub(super) fn run(inputs: Inputs<'_>) -> anyhow::Result<CheckTask<Vec<react_trai
         prepared,
         sources,
         defer_suppression,
-        Some(session),
+        &ImportInputs {
+            catalog,
+            files: &files,
+            workspace: &session.workspace(root),
+            session,
+        },
     )
 }

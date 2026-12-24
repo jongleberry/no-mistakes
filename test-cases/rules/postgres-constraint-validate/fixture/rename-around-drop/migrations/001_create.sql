@@ -1,0 +1,10 @@
+CREATE TABLE items (id uuid PRIMARY KEY, name text);
+ALTER TABLE items ADD CONSTRAINT items_name_check CHECK (name <> '') NOT VALID;
+CREATE TABLE posts (id uuid PRIMARY KEY, title text);
+ALTER TABLE posts ADD CONSTRAINT posts_title_check CHECK (title <> '') NOT VALID;
+CREATE TABLE notes (id uuid PRIMARY KEY, body text);
+ALTER TABLE notes ADD CONSTRAINT notes_body_check CHECK (body <> '') NOT VALID;
+ALTER TABLE notes VALIDATE CONSTRAINT notes_body_check;
+CREATE TABLE votes (id uuid PRIMARY KEY, score integer);
+ALTER TABLE votes ADD CONSTRAINT votes_score_check CHECK (score > 0) NOT VALID;
+ALTER TABLE votes VALIDATE CONSTRAINT votes_score_check;

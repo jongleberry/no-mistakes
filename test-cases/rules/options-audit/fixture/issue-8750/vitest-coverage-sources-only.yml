@@ -1,0 +1,9 @@
+rules:
+  - rule: vitest-ci-path-coverage
+    scope: repository
+    options:
+      explicitProjectsOnly: true
+      includeVitestProjectGlobs: false
+      includeFullSuiteTriggers: false
+      sourceGlobsByProject:
+        unit: ["src/**"]

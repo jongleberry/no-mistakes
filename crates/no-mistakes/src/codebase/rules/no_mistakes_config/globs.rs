@@ -3,6 +3,7 @@ use super::{context::Context, field::Field};
 use crate::codebase::rules::path_filter::GlobMatcher;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::config::v2::NoMistakesConfig;
+use no_mistakes_rule_kernel::paths::glob_in_directory;
 use anyhow::Result;
 use std::collections::BTreeSet;
 
@@ -99,10 +100,9 @@ fn lint_patterns(
         let effective_pattern = project_root
             .filter(|root| !root.is_empty() && *root != ".")
             .map(|root| {
-                format!(
-                    "{}/{}",
+                glob_in_directory(
                     root.trim_matches('/'),
-                    pattern.trim_start_matches("./")
+                    pattern.trim_start_matches("./"),
                 )
             })
             .unwrap_or_else(|| pattern.clone());

@@ -1,9 +1,9 @@
 use super::{
-    configured_roots, exclude_nested_go_modules, files_under, go_module_name, parse_go_file,
-    HashMap, LangFactMap, Path, PathBuf,
+    configured_roots, exclude_nested_go_modules, files_under, folder_import_path,
+    folder_only_modules, parse_go_file, vendored_modules, HashMap, LangFactMap, Path, PathBuf,
 };
 use crate::codebase::lang_frontends::source_text::{
-    collect_files_parallel, read_manifest, read_or_record, SourceLanguage,
+    collect_files_parallel, read_or_record, SourceLanguage,
 };
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::schema::GoBuild;
@@ -30,15 +30,9 @@ pub(crate) fn collect(
     let mut unread_manifests = Vec::new();
     let manifests: HashMap<PathBuf, Option<String>> = roots
         .iter()
-        .map(|module_root| {
-            let manifest = crate::config::resolve(module_root, Path::new("go.mod"));
-            let source =
-                read_manifest(manifest, SourceLanguage::Go, sources).unwrap_or_else(|path| {
-                    unread_manifests.push(path);
-                    None
-                });
-            let name = source.and_then(|source| go_module_name(&source));
-            (module_root.clone(), name)
+        .map(|folder| {
+            let import_path = folder_import_path(folder, root, sources, &mut unread_manifests);
+            (folder.clone(), import_path)
         })
         .collect();
     let mut failures = Vec::new();
@@ -60,8 +54,10 @@ pub(crate) fn collect(
         });
     }
     let mut facts = collect_files_parallel(files, SourceLanguage::Go, sources, |path, source| {
-        parse_go_file(path, &roots, modules, &manifests, source)
+        parse_go_file(path, &roots, modules, &manifests, root, source)
     });
+    facts.suffix_modules = folder_only_modules(&facts, &roots, &manifests, root);
+    facts.vendored_modules = vendored_modules(&facts, root);
     super::super::go_interfaces::normalize(&mut facts);
     if !failures.is_empty() {
         let files: Vec<_> = failures

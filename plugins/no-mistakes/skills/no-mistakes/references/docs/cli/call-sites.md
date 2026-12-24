@@ -57,7 +57,10 @@ The query emits one row per referencing file and sorts by file and line. It
 looks for the qualified name before falling back to the last segment. If the
 name only appears inside a string, it uses that line. If the frontend proves
 the reference but no matching text is available, the row points to line 1.
-A name that is not a declaration errors. `partial` stays false
+A name that is not a declaration errors. For Rust, `partial` is true with the
+reason `unread-include` when a package compiles a file that cannot be told and
+that file could hold another reference, also when `callSites` is not empty. Open
+the file that `incompleteFiles` names. Otherwise `partial` stays false
 when the configured files were scanned; the missing call shape is a documented
 limit, not a collection gap. There is no `--config` flag; the command reads
 the `.no-mistakes.yml` at `--root`.

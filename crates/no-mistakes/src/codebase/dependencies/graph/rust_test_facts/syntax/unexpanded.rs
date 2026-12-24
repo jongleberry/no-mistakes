@@ -4,9 +4,16 @@ use super::model::{Module, Spot};
 pub(in super::super) use super::written_path::WrittenPath;
 use proc_macro2::{TokenStream, TokenTree};
 use std::path::PathBuf;
-use syn::ext::IdentExt;
 
+mod bindings;
+mod calls;
+mod rules;
 mod scan;
+pub(super) use bindings::rounds;
+pub(in super::super) use bindings::{Bindings, Bound};
+use calls::tokens;
+pub(in super::super) use calls::{named_files, Call};
+use rules::Miss;
 use scan::Place;
 
 /// A folder for the files of nested modules, and whether it starts beside the
@@ -20,6 +27,15 @@ pub(in super::super) struct Unexpanded {
     pub(in super::super) defined: Vec<Defined>,
 }
 
+/// A rule of a macro that the file defines.
+#[derive(Clone, PartialEq)]
+pub(in super::super) struct Within {
+    pub(in super::super) name: String,
+    /// The place of the macro in `Unexpanded::defined`.
+    pub(in super::super) macro_at: usize,
+    rule: usize,
+}
+
 /// A macro that the file defines.
 pub(in super::super) struct Defined {
     pub(in super::super) name: String,
@@ -27,13 +43,23 @@ pub(in super::super) struct Defined {
     pub(in super::super) exported: bool,
     /// In the body of another macro, so any file can end up with it.
     pub(in super::super) nested: bool,
+    /// The text of each matcher. Empty when the rules cannot be read.
+    matchers: Vec<String>,
+}
+
+/// What a call does with one rule of a macro.
+pub(in super::super) enum Taken {
+    No,
+    Bound(Bindings),
+    /// It can take the rule, but with what cannot be told.
+    Unsure,
 }
 
 /// A file that the compiler takes where this is expanded.
 pub(in super::super) struct Written {
     /// The macro whose body holds it. A path there starts at the file with the
     /// call, not at this one.
-    pub(in super::super) within: Option<String>,
+    pub(in super::super) within: Option<Within>,
     pub(in super::super) line: usize,
     /// Inside `quote!`: the code ends up in a file that is not known.
     pub(in super::super) quoted: bool,
@@ -49,22 +75,6 @@ pub(in super::super) enum Target {
     File(WrittenPath),
     Module(Module),
 }
-
-pub(in super::super) struct Call {
-    pub(in super::super) name: String,
-    pub(in super::super) within: Option<String>,
-    pub(in super::super) spot: Spot,
-    pub(in super::super) line: usize,
-    /// The names and strings in the call.
-    pub(in super::super) arguments: Vec<String>,
-    /// Whether one of them is the whole of every argument.
-    pub(in super::super) plain: bool,
-    /// Whether it hands on an argument of the macro around it.
-    pub(in super::super) forwards: bool,
-}
-
-/// More arguments than this do not name a file to include.
-const MAX_ARGUMENTS: usize = 16;
 
 impl Unexpanded {
     /// `None` when the text is not even Rust tokens.
@@ -87,12 +97,55 @@ impl Unexpanded {
     }
 
     fn definition(&mut self, name: String, body: TokenStream, exported: bool, nested: bool) {
-        self.scan(body, &Place::new(Some(name.clone()), Spot::default()));
+        let macro_at = self.defined.len();
+        let rules = rules::rules(body.clone());
+        let matchers = rules.iter().flatten();
+        let matchers = matchers.map(|(matcher, _)| matcher.to_string());
         self.defined.push(Defined {
-            name,
+            name: name.clone(),
             exported,
             nested,
+            matchers: matchers.collect(),
         });
+        let bodies = rules.map(|rules| rules.into_iter().map(|(_, body)| body).collect());
+        let bodies: Vec<_> = bodies.unwrap_or_else(|| vec![body]);
+        for (rule, body) in bodies.into_iter().enumerate() {
+            let name = name.clone();
+            let within = Within {
+                name,
+                macro_at,
+                rule,
+            };
+            self.scan(body, &Place::new(Some(within), Spot::default()));
+        }
+    }
+
+    /// The matchers of a macro that this file defines.
+    pub(in super::super) fn matchers(&self, macro_at: usize) -> Vec<Vec<TokenTree>> {
+        let matchers = self.defined.get(macro_at).map(|one| one.matchers.iter());
+        let matchers = matchers.into_iter().flatten();
+        matchers.filter_map(|text| tokens(text)).collect()
+    }
+
+    /// What a call with these arguments does with the rule `within`. The first
+    /// rule that fits is the one that is taken.
+    pub(in super::super) fn taken(
+        matchers: &[Vec<TokenTree>],
+        within: &Within,
+        call: &[TokenTree],
+    ) -> Taken {
+        let mut sure = true;
+        for (at, matcher) in matchers.iter().enumerate() {
+            match rules::fit(matcher, call) {
+                Err(Miss::No) if at == within.rule => return Taken::No,
+                Err(Miss::No) => {}
+                Ok(bindings) if at == within.rule && sure => return Taken::Bound(bindings),
+                Ok(_) if at != within.rule => return Taken::No,
+                Err(Miss::Unsure) if at != within.rule => sure = false,
+                _ => return Taken::Unsure,
+            }
+        }
+        Taken::Unsure
     }
 
     pub(super) fn module_file(&mut self, line: usize, module: Module, spot: Spot) {
@@ -124,46 +177,6 @@ fn exports(attribute: TokenStream) -> bool {
         TokenTree::Ident(name) => name == "macro_export",
         _ => false,
     })
-}
-
-impl Call {
-    fn new(name: String, place: &Place, line: usize, tokens: TokenStream) -> Self {
-        let mut call = Self {
-            name,
-            within: place.within.clone(),
-            spot: place.spot.clone(),
-            line,
-            arguments: Vec::new(),
-            plain: true,
-            forwards: false,
-        };
-        call.read(tokens);
-        if call.arguments.len() > MAX_ARGUMENTS {
-            (call.arguments, call.plain) = (Vec::new(), false);
-        }
-        call
-    }
-
-    fn read(&mut self, tokens: TokenStream) {
-        for token in tokens {
-            if self.arguments.len() > MAX_ARGUMENTS {
-                return;
-            }
-            match token {
-                TokenTree::Group(group) => self.read(group.stream()),
-                TokenTree::Ident(name) => self.arguments.push(name.unraw().to_string()),
-                TokenTree::Literal(literal) => {
-                    if let syn::Lit::Str(text) = syn::Lit::new(literal) {
-                        self.arguments.push(text.value());
-                    }
-                }
-                TokenTree::Punct(mark) => {
-                    self.forwards |= mark.as_char() == '$';
-                    self.plain &= !matches!(mark.as_char(), '$' | '!');
-                }
-            }
-        }
-    }
 }
 
 /// The folders for the modules inside an inline module, which is below its

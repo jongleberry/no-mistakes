@@ -1,15 +1,18 @@
 use super::kind::Frontend;
 use super::load::{self, Corpus, PreparedLangContext};
+use super::unread_uses::UnreadUses;
 use super::view::View;
 use crate::cli::Format;
 use crate::codebase::symbols::{
     write_signature_impact_report, CallerEntry, ImpactWarning, SignatureImpactReport,
-    SymbolLocation, SymbolsArgs, TestSuggestion,
+    SymbolLocation, SymbolsArgs,
 };
 use anyhow::{bail, Result};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+
+mod suggested;
 
 pub(super) fn write_signature_impact(
     args: &SymbolsArgs,
@@ -77,12 +80,14 @@ fn build_report(file: &Path, symbol: &str, view: &View) -> Result<SignatureImpac
     let mut caller_depths: BTreeMap<PathBuf, usize> = BTreeMap::new();
     let mut queue = VecDeque::from([(view.abs_file.clone(), symbol.to_string(), 0usize)]);
     let mut visited = BTreeSet::from([(view.abs_file.clone(), symbol.to_string())]);
+    let mut unread = UnreadUses::default();
     while let Some((current_file, current_name, depth)) = queue.pop_front() {
         let refs = if depth == 0 {
             view.reference_files(&current_name)
         } else {
             view.reference_files_from(&current_file, &current_name)
         };
+        unread.add(view, &current_file, &current_name, &refs);
         for path in refs.into_iter().filter(|p| p != &view.abs_file) {
             caller_depths
                 .entry(path.clone())
@@ -131,15 +136,22 @@ fn build_report(file: &Path, symbol: &str, view: &View) -> Result<SignatureImpac
     sort_callers(&mut production_callers);
     sort_callers(&mut test_callers);
 
-    let suggested_tests = collect_suggested_tests(view, &caller_depths, &via);
-    let warnings = if suggested_tests.is_empty() {
-        vec![ImpactWarning {
+    let suggested_tests =
+        suggested::collect_suggested_tests(view, &caller_depths, &via, &mut unread);
+    let mut warnings = Vec::new();
+    if suggested_tests.is_empty() {
+        warnings.push(ImpactWarning {
             r#type: "no-suggested-tests",
             message: "No test files were reachable from this symbol.".to_string(),
-        }]
-    } else {
-        Vec::new()
-    };
+        });
+    }
+    warnings.extend(unread.iter().map(|(file, message)| ImpactWarning {
+        r#type: "unread-include",
+        message: format!(
+            "Callers and tests can be missing. {}: {message}",
+            load::rel(file, &view.root)
+        ),
+    }));
 
     Ok(SignatureImpactReport {
         roots: vec![format!("{}#{symbol}", file.display())],
@@ -152,47 +164,6 @@ fn build_report(file: &Path, symbol: &str, view: &View) -> Result<SignatureImpac
         warnings,
         unanalyzed: Vec::new(),
     })
-}
-
-fn collect_suggested_tests(
-    view: &View,
-    direct_callers: &BTreeMap<PathBuf, usize>,
-    via: &[&'static str],
-) -> Vec<TestSuggestion> {
-    let reverse = view.reverse_adjacency();
-    let mut seen: BTreeSet<PathBuf> = BTreeSet::new();
-    let mut queue: VecDeque<(PathBuf, usize)> = VecDeque::new();
-    let mut tests: BTreeMap<PathBuf, usize> = BTreeMap::new();
-    for (path, depth) in direct_callers {
-        if seen.insert(path.clone()) {
-            queue.push_back((path.clone(), *depth));
-        }
-    }
-    while let Some((current, depth)) = queue.pop_front() {
-        if view.is_test_file(&current, true) {
-            tests
-                .entry(current.clone())
-                .and_modify(|prev| *prev = (*prev).min(depth))
-                .or_insert(depth);
-        }
-        if let Some(neighbors) = reverse.get(&current) {
-            for next in neighbors {
-                if next != &view.abs_file && seen.insert(next.clone()) {
-                    queue.push_back((next.clone(), depth + 1));
-                }
-            }
-        }
-    }
-    let mut out: Vec<TestSuggestion> = tests
-        .into_iter()
-        .map(|(path, depth)| TestSuggestion {
-            file: load::rel(&path, &view.root),
-            depth,
-            via: via.to_vec(),
-        })
-        .collect();
-    out.sort_by(|a, b| (a.depth, a.file.as_str()).cmp(&(b.depth, b.file.as_str())));
-    out
 }
 
 fn sort_callers(callers: &mut [CallerEntry]) {

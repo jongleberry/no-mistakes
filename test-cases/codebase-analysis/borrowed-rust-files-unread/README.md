@@ -11,3 +11,7 @@ Each package compiles a file, but which one cannot be told:
 `crate::helper` in those files can then be the one of the package. That is
 reported and never a link. `kit/src/alone.rs` is none of these files, so `note`
 of `host` stays unused.
+
+`join` of `host` has a caller that can be read, `tests/flow.rs`, and one that
+cannot, `part.rs`. `relay.rs` calls `base`, and `part.rs` calls `relay.rs`, so what
+runs `base` is only partly known.

@@ -1122,7 +1122,8 @@ nested package counts as another. These forms are followed to the file:
 - `cfg_attr(…, path = "…")` on a module file, and on an inline module, whose
   modules are then in that folder;
 - a path from `concat!`, `stringify!`, `env!("CARGO_MANIFEST_DIR")`, or an
-  argument that a call passes to the macro. One in the body of a macro starts at
+  argument that a call passes to the macro. Only the argument of the parameter in
+  the path counts. One in the body of a macro starts at
   the file with the call. Without `#[macro_export]`, only a call in a package that
   compiles the file of the macro counts.
 
@@ -1134,10 +1135,14 @@ A path that cannot be read makes no edge, because the edge would be a guess.
 `dependencies` and `dependents` report the code that holds it as
 `unread-rust-include`, and
 [`dead-exports`](cli/dead-exports.md) calls an export that it could use
-`uncertain`, not dead. It only concerns the files that the readable end of the
-path fits, and the modules below them. Any name in such a file counts, because a
+`uncertain`, not dead. [`call-sites`](cli/call-sites.md) and the signature impact
+of [`symbols`](cli/symbols.md) report the code too, also when they know other
+callers. It only concerns the files that the readable end of the
+path fits, and the modules below them. When no file name can be read at the end,
+as in `include!(env!("GENERATED"))`, it concerns every Rust file. Any name in such a file counts, because a
 re-export, a glob or the code around an `include!` can bring it in. The same goes for an `include!` that `quote!` writes, a file name that
-a macro from outside the repository gets, and a file name in text that is not
+a macro from outside the repository gets, also through a macro of the package, an
+argument that a macro hands on to itself, and a file name in text that is not
 even Rust tokens, and for a name that the file takes from `crate::` or `super::`
 where the code of the compiling package does not lead to the declaration: a macro
 writes the re-export, or the package is not listed. The report then names the
@@ -1149,8 +1154,9 @@ These ways to compile a file of another package are not seen, and not reported:
 - a manifest or a target that a build generates, or a manifest that does not
   parse and is not listed;
 - a Cargo config outside the root, or one passed with `--config`;
-- a macro from outside the repository that puts the path together itself, and a
-  macro that is imported under another name;
+- a macro from outside the repository that puts the path together itself, or gets
+  it from a macro that hands its arguments on to itself, and a macro that is
+  imported under another name;
 - a name that reaches the file only through `use crate::*`, when a macro writes
   the re-export or the compiling package is not listed;
 - a package that is not listed and compiles a file which uses a re-export of a

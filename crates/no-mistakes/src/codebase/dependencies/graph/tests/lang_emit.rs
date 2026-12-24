@@ -291,7 +291,7 @@ fn lang_route_domain_helpers_cover_glob_aliases_and_handler_shapes() {
 /// Dart reference edges also accept a name found anywhere in the imports.
 fn dart_target_allowed(file: &LangFileFacts, target: &LangFileFacts, reference: &str) -> bool {
     let facts = LangFactMap::default();
-    super::reference_target_allowed(EdgeKind::DartReference, &facts, file, target, reference, &[])
+    super::reference_target_allowed(EdgeKind::DartReference, &facts, file, target, reference, (&[], &[]))
 }
 
 fn import_reaches_module(import: &str, module: &str, reference: &str) -> (bool, bool) {
@@ -346,7 +346,7 @@ fn rust_names_stay_in_their_package_and_go_names_follow_import_paths() {
     };
     let target = |path, package, module| lang_file(path, Some(package), Some(module));
     let allowed = |kind, facts: &LangFactMap, file: &LangFileFacts, to: &LangFileFacts| {
-        super::reference_target_allowed(kind, facts, file, to, "config", &[])
+        super::reference_target_allowed(kind, facts, file, to, "config", (&[], &[]))
     };
 
     let rust = EdgeKind::RustUse;

@@ -1,12 +1,13 @@
 //! Files that are only named: in text that is not Rust, or in the call of a macro
 //! from outside the repository. Whether they are compiled is not known.
+use super::super::super::super::syntax::unexpanded::{named_files, Call};
 use super::super::By;
 use super::Expansions;
 use crate::codebase::ts_resolver::normalize_path;
 use std::collections::BTreeSet;
 use std::path::Path;
 
-impl Expansions<'_> {
+impl<'a> Expansions<'a> {
     /// Text that is not tokens can name a file of another package.
     pub(super) fn text(&mut self, file: &Path, text: &str) {
         let package = self.workspace.package_dir(file);
@@ -29,26 +30,49 @@ impl Expansions<'_> {
         let mut unread = Vec::new();
         for &(file, call) in self.calls.values().flatten() {
             let mut defined = self.defined.get(call.name.as_str()).into_iter().flatten();
-            if call.within.is_some() || defined.any(|(at, one)| self.reaches(one, at, file, by)) {
+            let handed = self.hands_files && call.forwards && call.within.is_some();
+            let named = !call.files.is_empty() || handed;
+            if !named || defined.any(|(at, one)| self.reaches(one, at, file, by)) {
                 continue;
             }
-            for argument in &call.arguments {
-                let at = normalize_path(&file.parent().unwrap_or(file).join(argument));
+            for (site, argument) in self.named_files(file, call, by) {
+                let at = normalize_path(&site.parent().unwrap_or(site).join(&argument));
                 if self.inventory.contains(&at)
-                    && self.workspace.package_dir(&at) != self.workspace.package_dir(file)
-                    && !self.takes(file, &at)
+                    && self.workspace.package_dir(&at) != self.workspace.package_dir(site)
+                    && !self.has_taken(site, &at)
                 {
                     let below = argument.trim_start_matches("../");
-                    unread.push((file, call.line, format!("/{below}")));
+                    unread.push((file, site, call.line, format!("/{below}")));
                 }
             }
         }
-        for (file, line, ending) in unread {
-            self.unread(file, file, Some(line), Some(ending));
+        for (file, site, line, ending) in unread {
+            self.unread(file, site, Some(line), Some(ending));
         }
     }
 
-    fn takes(&self, file: &Path, target: &Path) -> bool {
+    /// The files that `call` names, each with the file that the path starts at.
+    fn named_files(&self, file: &'a Path, call: &'a Call, by: &By) -> Vec<(&'a Path, String)> {
+        let Some(within) = &call.within else {
+            let files = call.files.iter();
+            return files.map(|name| (file, name.clone())).collect();
+        };
+        let mut found = Vec::new();
+        for site in self.sites(within, file, by, call.files.is_empty()) {
+            let bindings = site.bindings.as_ref();
+            let mut names = call.files.clone();
+            for round in bindings
+                .and_then(|bindings| call.arguments(bindings))
+                .unwrap_or_default()
+            {
+                named_files(round.into_iter().collect(), &mut names);
+            }
+            found.extend(names.into_iter().map(|name| (site.file, name)));
+        }
+        found
+    }
+
+    fn has_taken(&self, file: &Path, target: &Path) -> bool {
         let mut taken = self.taken.get(file).into_iter().flatten();
         taken.any(|taken| taken.file == target)
     }

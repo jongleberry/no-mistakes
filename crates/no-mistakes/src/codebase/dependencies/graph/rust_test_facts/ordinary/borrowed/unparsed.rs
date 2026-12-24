@@ -28,10 +28,11 @@ impl ExternalPaths {
             return;
         };
         let written = tokens.written.iter();
-        macros.extend(written.filter_map(|one| one.within.clone()));
+        let within = written.filter_map(|one| one.within.as_ref());
+        macros.extend(within.map(|within| within.name.clone()));
         for call in &tokens.calls {
             if macros.contains(&call.name) {
-                macros.extend(call.within.clone());
+                macros.extend(call.within.as_ref().map(|within| within.name.clone()));
             }
         }
     }

@@ -2,13 +2,13 @@
 use super::super::macros::STANDARD;
 use super::super::model::{Module, Spot};
 use super::super::written_path::{attribute_paths, WrittenPath};
-use super::{exports, nested, Call, Directory, Target, Unexpanded, Written};
+use super::{exports, nested, Call, Directory, Target, Unexpanded, Within, Written};
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
 use syn::ext::IdentExt;
 
 #[derive(Clone)]
 pub(super) struct Place {
-    pub(super) within: Option<String>,
+    pub(super) within: Option<Within>,
     pub(super) spot: Spot,
     quoted: bool,
     directories: Vec<Directory>,
@@ -165,7 +165,7 @@ impl Unexpanded {
 }
 
 impl Place {
-    pub(super) fn new(within: Option<String>, spot: Spot) -> Self {
+    pub(super) fn new(within: Option<Within>, spot: Spot) -> Self {
         Self {
             within,
             spot,

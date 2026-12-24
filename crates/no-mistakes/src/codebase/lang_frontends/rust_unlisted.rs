@@ -18,8 +18,8 @@ pub(super) fn unlisted_links(
         .filter_map(|path| path.parent().map(Path::to_path_buf))
         .collect();
     let mut read: PathSet = listed.iter().map(|(path, _)| path.clone()).collect();
-    // Without either word, a file takes none from another folder: a plain
-    // `mod child;` stays below its own. `include !(..)` is one macro too.
+    // Start with these two words: a plain `mod child;` stays below its own folder,
+    // and `include !(..)` is one macro too. Later rounds add including macros.
     let mut words: BTreeSet<String> = ["path", "include"].map(String::from).into();
     let mut macros = BTreeSet::new();
     let mut found: Vec<(PathBuf, ExternalPaths)> = Vec::new();

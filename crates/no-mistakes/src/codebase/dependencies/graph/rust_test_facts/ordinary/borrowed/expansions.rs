@@ -1,11 +1,16 @@
 //! Follows what macros and computed paths take to the files they name. A path in
 //! the body of a macro starts at each file with a call.
-use super::super::super::syntax::unexpanded::{Call, Defined, Target, Written, WrittenPath};
+use super::super::super::syntax::unexpanded::{
+    Call, Defined, Taken as Expanded, Target, Unexpanded, Written, WrittenPath,
+};
+use super::super::super::syntax::Spot;
 use super::super::super::OrdinaryWorkspace;
 use super::super::ExternalPaths;
 use super::{ends_with, module_files, By, Taken, TakenFiles, UnreadInclude};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{fx_map, FxHashMap, PathSet};
+use proc_macro2::TokenTree;
+use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -18,6 +23,11 @@ pub(super) struct Expansions<'a> {
     inventory: &'a PathSet,
     written: Vec<(&'a Path, &'a Written)>,
     texts: Vec<(&'a Path, &'a str)>,
+    tokens: FxHashMap<&'a Path, &'a Unexpanded>,
+    /// The matchers of each macro that was looked up, by its file and place.
+    matchers: RefCell<FxHashMap<(PathBuf, usize), Vec<Vec<TokenTree>>>>,
+    /// Whether any call gives a macro of the repository the name of a file.
+    hands_files: bool,
     calls: FxHashMap<&'a str, Vec<(&'a Path, &'a Call)>>,
     defined: FxHashMap<&'a str, Vec<(&'a Path, &'a Defined)>>,
     pub(super) taken: TakenFiles,
@@ -35,6 +45,9 @@ impl<'a> Expansions<'a> {
             inventory,
             written: Vec::new(),
             texts: Vec::new(),
+            tokens: fx_map(),
+            matchers: RefCell::default(),
+            hands_files: false,
             calls: fx_map(),
             defined: fx_map(),
             taken: fx_map(),
@@ -47,6 +60,7 @@ impl<'a> Expansions<'a> {
             let Some(tokens) = links.unexpanded() else {
                 continue;
             };
+            found.tokens.insert(file.as_path(), tokens);
             let written = tokens.written.iter();
             found
                 .written
@@ -60,6 +74,9 @@ impl<'a> Expansions<'a> {
                 calls.push((file.as_path(), call));
             }
         }
+        let calls = found.calls.values().flatten();
+        let mut handing = calls.filter(|(_, call)| !call.files.is_empty());
+        found.hands_files = handing.any(|(_, call)| found.defined.contains_key(call.name.as_str()));
         found
     }
 
@@ -69,8 +86,8 @@ impl<'a> Expansions<'a> {
         self.unread.clear();
         for (file, written) in self.written.clone() {
             let sites = match &written.within {
-                None => vec![Site::plain(file)],
-                Some(name) => self.sites(name, file, by, &mut Vec::new()),
+                None => vec![Site::new(file, Spot::default(), Expanded::Unsure)],
+                Some(within) => self.sites(within, file, by, false),
             };
             for mut site in sites {
                 if written.within.is_none() {
@@ -116,34 +133,25 @@ impl<'a> Expansions<'a> {
         let Target::File(path) = &written.target else {
             return;
         };
-        let base = if path.manifest_relative {
-            self.workspace.package_dir(site.file)
-        } else {
-            site.file.parent()
-        };
-        let filled = path.fill("").filter(|_| !written.quoted);
-        let (Some(base), Some(_)) = (base, filled) else {
+        let Some(paths) = path.bind(site.bindings.as_ref()) else {
             return self.unreadable(file, written, site, path);
         };
-        let named = |argument: &str| {
-            let at = normalize_path(&base.join(path.fill(argument)?));
-            self.inventory.get(&at).cloned()
-        };
-        let found: Vec<_> = match path.arguments() {
-            0 => named("").into_iter().collect(),
-            _ => site.arguments.iter().filter_map(|one| named(one)).collect(),
-        };
-        // One plain argument is the whole of the part that is missing, so a file
-        // that is not there is not in the repository.
-        let known = match path.arguments() {
-            0 => true,
-            1 => site.plain && !site.arguments.is_empty(),
-            _ => false,
-        };
-        if found.is_empty() && !known {
-            self.unreadable(file, written, site, path);
+        let mut found = Vec::new();
+        for path in paths {
+            let base = if path.manifest_relative {
+                self.workspace.package_dir(site.file)
+            } else {
+                site.file.parent()
+            };
+            let text = path.text().filter(|_| !written.quoted);
+            let (Some(base), Some(text)) = (base, text) else {
+                self.unreadable(file, written, site, &path);
+                continue;
+            };
+            // A file that is not there is not in the repository.
+            let at = normalize_path(&base.join(text));
+            found.extend(self.inventory.get(&at).map(|file| (file.clone(), true)));
         }
-        let found = found.into_iter().map(|file| (file, true)).collect();
         self.add(site, written, None, found);
     }
 

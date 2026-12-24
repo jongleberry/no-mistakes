@@ -372,7 +372,8 @@ A package can also compile a file from the folder of another one, with
 `include!`, `#[path]` or a manifest target. Those files link to that package,
 also to an item that its crate root re-exports. Where the path or the re-export
 cannot be followed, the export is `uncertain: true` in the report and does not
-change the exit code.
+change the exit code. `call-sites` and `symbols --mode signature-impact` name
+that code too, because it can hold another caller.
 
 When you upgrade: remove the export. A few rare forms are neither read nor
 reported, such as a target that a build generates; keep an export that is used

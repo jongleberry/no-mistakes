@@ -5,6 +5,7 @@ mod load;
 mod native;
 mod signature_impact;
 mod symbols;
+mod unread_uses;
 mod view;
 mod view_meta;
 
@@ -67,8 +68,10 @@ fn build_call_rows(view: &view::View, export_name: &str) -> Result<CallSiteRows>
     if !view.declarations.iter().any(|name| name == export_name) {
         bail!("`{export_name}` is not a declaration of {}", view.rel_file);
     }
-    let mut sites: Vec<CallSiteRow> = view
-        .reference_files(export_name)
+    let users = view.reference_files(export_name);
+    let mut unread = unread_uses::UnreadUses::default();
+    unread.add(view, &view.abs_file, export_name, &users);
+    let mut sites: Vec<CallSiteRow> = users
         .into_iter()
         .map(|path| CallSiteRow {
             file: crate::codebase::queries::shared::rel_str(&path, &view.root),
@@ -77,12 +80,10 @@ fn build_call_rows(view: &view::View, export_name: &str) -> Result<CallSiteRows>
         })
         .collect();
     sites.sort_by(|left, right| (&left.file, left.line).cmp(&(&right.file, right.line)));
-    let unused = [export_name].into_iter().filter(|_| sites.is_empty());
-    let (diagnostics, _) = view.gaps(&unused.collect::<Vec<_>>());
     Ok(CallSiteRows {
         file: view.rel_file.clone(),
         sites,
-        diagnostics,
+        diagnostics: unread.diagnostics(view),
     })
 }
 

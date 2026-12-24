@@ -43,6 +43,7 @@ fn native_gaps(
         gaps.extend(includes.map(|one| (Kind::UnreadRustInclude, one.file.as_path(), one.message())));
     }
     gaps.sort_unstable();
+    gaps.dedup();
     let gaps = gaps.into_iter().map(|(kind, path, detail)| TsConfigDiagnostic {
         kind,
         config: None,

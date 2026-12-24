@@ -1,9 +1,9 @@
 //! Which declarations of a file no other file uses, and which of them unread code
 //! could still use.
+use super::unread_uses::UnreadUses;
 use super::{load, view, PreparedLangContext};
 use crate::codebase::queries::diagnostics::QueryDiagnostics;
 use anyhow::Result;
-use std::collections::BTreeSet;
 use std::path::Path;
 
 pub(crate) struct DeadExportRow {
@@ -51,49 +51,23 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> DeadExportRows {
     };
     wanted.sort();
     wanted.dedup();
-    let mut rows: Vec<_> = wanted
+    let mut unread = UnreadUses::default();
+    let rows = wanted
         .into_iter()
         .map(|name| {
-            let importer_count = view.reference_files(&name).len();
+            let users = view.reference_files(&name);
+            let more = unread.add(view, &view.abs_file, &name, &users);
             DeadExportRow {
-                referenced: importer_count > 0,
-                importer_count,
-                uncertain: false,
+                referenced: !users.is_empty(),
+                importer_count: users.len(),
+                uncertain: more && users.is_empty(),
                 name,
             }
         })
         .collect();
-    let unused = rows.iter().filter(|row| !row.referenced);
-    let unused: Vec<_> = unused.map(|row| row.name.as_str()).collect();
-    let (diagnostics, uncertain) = view.gaps(&unused);
-    for row in &mut rows {
-        row.uncertain = uncertain.contains(&row.name);
-    }
     DeadExportRows {
         file: view.rel_file.clone(),
         rows,
-        diagnostics,
-    }
-}
-
-impl view::View {
-    /// What could not be read: whole files, and what could use one of `names`,
-    /// which have no known use. Returns the names that this concerns too.
-    pub(super) fn gaps(&self, names: &[&str]) -> (QueryDiagnostics, BTreeSet<String>) {
-        let mut gaps = QueryDiagnostics::operational_gaps(&self.root, &self.unread_files());
-        let facts = self.as_ref_facts();
-        let mut uncertain = BTreeSet::new();
-        let mut includes = BTreeSet::new();
-        for name in names {
-            let possible = facts.possible_uses(&self.abs_file, name);
-            if !possible.is_empty() {
-                uncertain.insert(name.to_string());
-            }
-            includes.extend(possible);
-        }
-        for include in includes {
-            gaps.record_unread_include(&include.file, &self.root, include.message());
-        }
-        (gaps, uncertain)
+        diagnostics: unread.diagnostics(view),
     }
 }

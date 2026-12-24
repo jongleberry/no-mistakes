@@ -76,7 +76,9 @@ one, contains the name. The same goes for
 a file of another package that takes the name from the crate root, when a macro
 writes the re-export there or the compiling package is not listed. The field is
 left out otherwise. An uncertain name does not count in `anyDead`, does not change the
-exit code, and is not in `--format paths`. `incompleteFiles` names the code with
+exit code, and is not in `--format paths`. A name with a known use can have more
+of them in such a file: the report is then partial too, and `importerCount` can be
+too low. `incompleteFiles` names the code with
 the reason `unread-include`: check by hand which file it compiles or which
 declaration it uses, or write the path as a literal and the re-export outside the
 macro. See

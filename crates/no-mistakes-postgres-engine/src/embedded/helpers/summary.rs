@@ -68,11 +68,9 @@ pub enum SiteArg {
     Array(Vec<SiteArg>),
     /// An identifier or number. It never contributes SQL text.
     Scalar,
-    /// Read like a [`Self::Scalar`], but it may be a builder of the helper that
-    /// makes the call. `lost`: a call that was not run may have changed it.
-    Hidden {
-        lost: bool,
-    },
+    /// A value that is not known and may be a builder of the helper that makes
+    /// the call, or hold one. The callee may carry it around, but has no text.
+    Hidden,
     /// A SQL builder whose text precedes the call's hole.
     Builder,
     /// A SQL fragment whose text is known, given to be read (see [`ImportedSite::base`]).

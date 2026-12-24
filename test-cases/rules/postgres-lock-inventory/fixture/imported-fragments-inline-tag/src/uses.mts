@@ -1,6 +1,7 @@
 import type { SQLStatement } from "sql-template-strings";
 import { query, sql } from "@example/db";
 import { appended, filtered, gated, listed, named, open, positional, scoped, spread, spreadAgain, spreadInside, spreadList, spreadOver } from "./fragments.mts";
+import { appendedDefault, appendedWhole, filteredClean, filteredDefault, filteredInPlace, filteredKnown, filteredList, filteredResult, filteredWhole, filteredWholeKnown } from "./fragments.mts";
 import { ordered, orderedAfterLog, orderedAfterLoggedValue, paged, pagedAfterLog, pickedAfterLog, tested } from "./fragments.mts";
 import * as forward from "./forwarding.mts";
 import { forwardAppended, forwardFiltered, forwardGated, forwardListed, forwardNamed, forwardPositional, forwardScoped, forwardSpread } from "./forwarding.mts";
@@ -47,13 +48,37 @@ export async function unknown(ownerId: string, given: SQLStatement, options: Opt
 }
 
 export async function defaults(listing: { kind: string }) {
-  await query(ordered(listing)); // LOCK
+  await query(ordered(listing)); // GAP
   await query(tested(listing)); // LOCK
-  await query(paged(listing)); // LOCK
+  await query(paged(listing)); // GAP
   await query(orderedAfterLog(listing)); // GAP
   await query(orderedAfterLoggedValue(listing)); // GAP
   await query(pagedAfterLog(listing)); // GAP
   await query(pickedAfterLog(listing)); // GAP
+}
+
+export async function replaceable(options: Options & { tail: SQLStatement }) {
+  await query(appendedDefault(options)); // GAP
+  await query(appendedWhole(options)); // GAP
+  await query(filteredDefault(options)); // GAP
+  await query(filteredWhole(options)); // GAP
+  await query(filteredInPlace(options)); // GAP
+  await query(filteredList(options)); // GAP
+  await query(filteredResult(options.ownerId)); // GAP
+}
+export async function knownInModule() {
+  await query(filteredKnown()); // LOCK
+  await query(filteredClean()); // CLEAN
+  await query(filteredWholeKnown()); // LOCK
+}
+
+function filteredHere({ filter }: { filter: SQLStatement }) {
+  return sql`SELECT id FROM members WHERE ${filter}`;
+}
+export async function inThisFile(id: string, options: Options) {
+  await query(filteredHere({ filter: sql`active FOR UPDATE` })); // LOCK
+  await query(filteredHere({ filter: sql`active` })); // CLEAN
+  await query(filteredHere({ filter: sql`active FOR UPDATE`, ...options })); // GAP
 }
 
 // One part of the query only assumes that `given` is not SQL. The other part

@@ -7,7 +7,7 @@ export interface Options {
   label: string;
 }
 
-// These helpers take plain parameters, so main reads them too. The call to
+// These helpers take plain parameters. The call to
 // `addLock` cannot be run, and the object it is given holds the statement.
 export function spreadFirst(id: string, options: Options) {
   const tail = sql` LIMIT 1`;
@@ -46,8 +46,74 @@ export function lockGiven(statement: SQLStatement, options: Options) {
 export function relayGiven(statement: SQLStatement, options: Options) {
   relayLockWhole({ ...options, tail: statement });
 }
+// Each result holds the statement that the helper was given.
+function same(details: Options & { tail: SQLStatement }) {
+  const fallback = sql` LIMIT 2`;
+  return details.kind ? details : { tail: fallback };
+}
+function copied(details: object) {
+  const first = sql` ORDER BY id`;
+  return { first, ...details };
+}
+function listed(tail: SQLStatement) {
+  const first = sql` ORDER BY id`;
+  return [first, tail];
+}
+function labelled(tail: SQLStatement) {
+  const text = sql`label`;
+  return { text, tail };
+}
+export function returnedSame(options: Options) {
+  const tail = sql` LIMIT 1`;
+  addLock(same({ ...options, tail }));
+  return sql`SELECT id FROM t`.append(tail);
+}
+export function returnedCopy(options: Options) {
+  const tail = sql` LIMIT 1`;
+  addLock(copied({ ...options, tail }));
+  return sql`SELECT id FROM t`.append(tail);
+}
+export function returnedList() {
+  const tail = sql` LIMIT 1`;
+  addLock(listed(tail));
+  return sql`SELECT id FROM t`.append(tail);
+}
+export function returnedBesideText() {
+  const tail = sql` LIMIT 1`;
+  addLock(labelled(tail));
+  return sql`SELECT id FROM t`.append(tail);
+}
+export function mergedSpreads(options: Options, others: Options) {
+  const tail = sql` LIMIT 1`;
+  const first = { paging: { tail }, ...options };
+  const second = { sorting: { other: sql`x` }, ...others };
+  const merged = { ...first.paging, ...second.sorting };
+  log(merged.tail);
+  return sql`SELECT id FROM t`.append(tail);
+}
+export function overwritten(options: Options) {
+  const tail = sql` LIMIT 1`;
+  const first = { paging: { tail }, ...options };
+  const merged = { tail: null, ...first.paging };
+  log(merged.tail);
+  return sql`SELECT id FROM t`.append(tail);
+}
 
 // These calls cannot reach the statement, or cannot change it.
+export function returnedUnused(options: Options) {
+  const tail = sql` FOR UPDATE`;
+  log(options);
+  same({ ...options, tail });
+  const copy = copied({ ...options, tail });
+  return copy ? sql`SELECT id FROM t`.append(tail) : sql`SELECT id FROM u`.append(tail);
+}
+export function writtenLast(options: Options) {
+  const tail = sql` FOR UPDATE`;
+  const first = { paging: { tail }, ...options };
+  const merged = { ...first.paging, tail: null };
+  log(merged.tail);
+  return sql`SELECT id FROM t`.append(tail);
+}
 export function unusedLock(id: string, options: Options) {
   const other = sql`SELECT id FROM u`;
   log({ ...options, other });

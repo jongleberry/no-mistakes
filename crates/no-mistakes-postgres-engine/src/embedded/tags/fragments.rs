@@ -1,6 +1,9 @@
 use super::{is_sql_tag, SqlTagNames};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{ArrayExpressionElement, Expression, IdentifierReference, TemplateLiteral};
+use oxc_ast::ast::{
+    ArrayExpressionElement, CallExpression, Expression, IdentifierReference, ObjectPropertyKind,
+    TemplateLiteral,
+};
 mod collect;
 mod lexical;
 pub(super) use collect::collect_fragment_bindings;
@@ -21,6 +24,44 @@ pub(super) fn interpolates_sql_fragment(
         .expressions
         .iter()
         .any(|expr| is_sql_fragment(expr, is_shadowed, tags))
+}
+
+/// Whether a call hands over an SQL fragment, itself or in an object or array.
+pub(in crate::embedded) fn given_to(
+    call: &CallExpression<'_>,
+    is_shadowed: &mut impl FnMut(&str) -> bool,
+    tags: &SqlTagNames,
+) -> bool {
+    let mut arguments = call.arguments.iter();
+    arguments.any(|argument| {
+        let given = argument.as_expression();
+        given.is_some_and(|given| holds_fragment(given, is_shadowed, tags))
+    })
+}
+
+fn holds_fragment(
+    expr: &Expression<'_>,
+    is_shadowed: &mut impl FnMut(&str) -> bool,
+    tags: &SqlTagNames,
+) -> bool {
+    match unwrap_ts_wrappers(expr) {
+        Expression::ObjectExpression(object) => object.properties.iter().any(|property| {
+            let value = match property {
+                ObjectPropertyKind::ObjectProperty(property) => Some(&property.value),
+                ObjectPropertyKind::SpreadProperty(spread) => Some(&spread.argument),
+                ObjectPropertyKind::MethodProperty(_) => None,
+            };
+            value.is_some_and(|value| holds_fragment(value, is_shadowed, tags))
+        }),
+        Expression::ArrayExpression(array) => array.elements.iter().any(|element| {
+            let value = match element {
+                ArrayExpressionElement::SpreadElement(spread) => Some(&spread.argument),
+                element => element.as_expression(),
+            };
+            value.is_some_and(|value| holds_fragment(value, is_shadowed, tags))
+        }),
+        other => is_sql_fragment(other, is_shadowed, tags),
+    }
 }
 
 /// A trusted tagged template, a call on the trusted tag (`sql(...)`,

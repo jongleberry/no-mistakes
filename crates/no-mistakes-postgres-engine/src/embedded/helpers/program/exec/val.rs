@@ -28,7 +28,9 @@ pub(super) enum Val {
     /// `Machine::strict` it may be SQL.
     Unknown,
     /// [`Self::Unknown`], except that it may still be, or hold, one of these
-    /// builders. Only a run that is not strict has one.
+    /// builders: a later spread may have replaced it. Its text is never read, and
+    /// only a tag that binds every value may bind it. Only a run that is not
+    /// strict has one.
     Hidden(Vec<usize>),
     /// A name the helper does not bind, or a destructured builder field whose
     /// value is not known: it can be tested but never spliced or appended.
@@ -38,6 +40,17 @@ pub(super) enum Val {
     Arr(Vec<Val>),
     /// A builder, by heap index.
     Sql(usize),
+}
+
+impl Val {
+    /// Exhaustive, so that a new kind of value has to be placed here.
+    pub(super) fn is_unknown(&self) -> bool {
+        match self {
+            Self::Unknown | Self::Hidden(_) | Self::Free => true,
+            Self::Str(_) | Self::Bool(_) | Self::Num(_) | Self::Null | Self::Undef => false,
+            Self::Obj(_) | Self::Arr(_) | Self::Sql(_) => false,
+        }
+    }
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -119,16 +132,16 @@ impl Path {
         Val::Sql(self.heap.len() - 1)
     }
 
-    /// The callee's side of a [`Val::Hidden`]: a slot that only records whether
-    /// a call that was not run could reach the caller's builder.
-    pub(super) fn hide(&mut self, lost: bool) -> Val {
+    /// A slot for a builder this helper has no text of. It only records whether a
+    /// call that was not run could reach that builder.
+    pub(super) fn hidden_slot(&mut self) -> usize {
         self.heap.push(Heap {
             text: empty_sql(),
             param: None,
             lent: false,
-            lost,
+            lost: false,
         });
-        Val::Hidden(vec![self.heap.len() - 1])
+        self.heap.len() - 1
     }
 
     /// A caller's fragment, whose text is known.

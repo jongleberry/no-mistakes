@@ -492,7 +492,11 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   statement to a call that cannot be followed, as in
   `log({ ...context, statement })`. That call may append SQL. It was skipped
   before, so the query passed, or a lock that the call appends was missed. The
-  new finding does not depend on a lock. Some findings disappear instead:
+  new finding does not depend on a lock. With a `trustedSqlTags` tag that does
+  not bind every value, a query is also unresolved when it uses a fragment that
+  a later spread may replace, as in ``{ filter: sql`active`, ...options }``. A
+  known fragment that a helper gives to another helper of its module is now
+  read, so its lock can be a new finding. Some findings disappear instead:
   [EXPLAIN write rollback](rules/postgres-explain-write-rollback.md)
   (`postgres-explain-write-rollback`) and
   [JSON relation ids](rules/postgres-json-relation-ids.md)

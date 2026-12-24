@@ -71,8 +71,65 @@ export function spreadList(options: Options) {
   return each({ ...options, filters: [sql`active FOR UPDATE`] });
 }
 
-// The caller may replace these defaults, and the query is read as if it did,
-// until a call that cannot be run is given one.
+// The caller may replace this fragment, or keep it, and this tag writes it into
+// the text. The helper that uses it may destructure it, or not.
+interface Tail {
+  tail: SQLStatement;
+}
+function appendedTail({ tail }: Tail) {
+  return sql`SELECT id FROM t`.append(tail);
+}
+function replacedTail(args: Tail, others: Tail) {
+  return appendedTail({ ...args, ...others });
+}
+export function appendedDefault(options: Tail) {
+  return replacedTail({ ...options, tail: sql` FOR UPDATE` }, options);
+}
+function wholeTail(args: Tail) {
+  return sql`SELECT id FROM t`.append(args.tail);
+}
+export function appendedWhole(options: Tail) {
+  return wholeTail({ tail: sql` FOR UPDATE`, ...options });
+}
+export function filteredDefault(options: Options) {
+  return filtered({ filter: sql`active FOR UPDATE`, ...options });
+}
+function wholeFilter(args: { filter: SQLStatement }) {
+  return sql`SELECT id FROM members WHERE ${args.filter}`;
+}
+export function filteredWhole(options: Options) {
+  return wholeFilter({ filter: sql`active FOR UPDATE`, ...options });
+}
+export function filteredInPlace(options: Options) {
+  const settings = { filter: sql`active FOR UPDATE`, ...options };
+  return sql`SELECT id FROM members WHERE ${settings.filter}`;
+}
+export function filteredList(options: Options) {
+  const settings = { filter: sql`active FOR UPDATE`, ...options };
+  return sql`SELECT id FROM members WHERE ${[settings.filter]}`;
+}
+function defaultsOf(label: string) {
+  const filter = sql`active FOR UPDATE`;
+  return { label, filter };
+}
+export function filteredResult(label: string) {
+  const settings = defaultsOf(label);
+  return sql`SELECT id FROM members WHERE ${settings.filter}`;
+}
+
+// The fragment is known here, so its lock is read through the same helpers.
+export function filteredKnown() {
+  return filtered({ filter: sql`active FOR UPDATE` });
+}
+export function filteredClean() {
+  return filtered({ filter: sql`active` });
+}
+export function filteredWholeKnown() {
+  return wholeFilter({ filter: sql`active FOR UPDATE` });
+}
+
+// The caller may replace these defaults. The text is known only where the
+// default is tested, not where it is written.
 interface Listing {
   kind: string;
 }

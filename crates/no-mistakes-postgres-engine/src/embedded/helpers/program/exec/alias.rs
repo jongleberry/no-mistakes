@@ -73,31 +73,17 @@ impl Path {
         }
     }
 
-    /// Whether a call that was not run could reach one of the builders.
-    pub(super) fn lost(&self, builders: &[usize]) -> bool {
-        builders.iter().any(|id| self.heap[*id].lost)
+    /// A value that a callee returned and that may hold any builder it was given
+    /// at `params`, or one of its own.
+    pub(super) fn returned_holder(&mut self, values: &[Val], params: &[usize]) -> Val {
+        let mut held = vec![self.hidden_slot()];
+        for value in params.iter().filter_map(|index| values.get(*index)) {
+            builders_in(value, &mut held);
+        }
+        Val::Hidden(held)
     }
 
-    /// What this helper did to the builders it was `given`, each with the index
-    /// of the parameter that brought it. One that is returned as an unknown value
-    /// counts as lost, because the caller cannot tell what it got.
-    pub(super) fn suffixes(&self, given: &[(usize, usize)]) -> Vec<(usize, Option<RecoveredSql>)> {
-        let returned = match &self.returned {
-            Some(Val::Hidden(builders)) => builders.as_slice(),
-            _ => &[],
-        };
-        let suffix = |(param, id): &(usize, usize)| {
-            let heap = &self.heap[*id];
-            if heap.lost || returned.contains(id) {
-                return Some((*param, None));
-            }
-            let text = heap.param.is_some().then(|| heap.text.clone())?;
-            Some((*param, Some(text)))
-        };
-        given.iter().filter_map(suffix).collect()
-    }
-
-    /// Applies a callee's [`Self::suffixes`] to the values it was called with.
+    /// Applies [`super::Outcome::suffixes`] to the values the callee was given.
     pub(super) fn append_suffixes(
         &mut self,
         values: &[Val],
@@ -126,7 +112,8 @@ pub(super) fn builders_in(value: &Val, found: &mut Vec<usize>) {
             let props = object.props.iter();
             props.for_each(|(_, value)| builders_in(value, found));
         }
-        _ => {}
+        Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => {}
+        Val::Unknown | Val::Free => {}
     }
 }
 
@@ -136,3 +123,7 @@ fn lends(value: &Val, path: &Path) -> bool {
     builders_in(value, &mut held);
     held.iter().any(|id| path.heap[*id].lent)
 }
+
+#[cfg(test)]
+#[path = "alias_tests.rs"]
+mod tests;

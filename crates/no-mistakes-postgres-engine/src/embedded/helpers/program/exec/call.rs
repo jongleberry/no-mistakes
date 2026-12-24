@@ -3,7 +3,8 @@
 use super::super::Expr;
 use super::alias::{builders_in, repeats_builder};
 use super::bind::primitive;
-use super::val::{empty_sql, Obj, Path, Text, Val};
+use super::ops::SPREAD;
+use super::val::{Obj, Path, Text, Val};
 use super::{Callee, Machine, Outcome, Ret};
 use crate::embedded::helpers::{FragmentArg, LiteralArg, SiteArg};
 
@@ -17,14 +18,7 @@ fn site_arg(value: &Val, path: &Path, strict: bool) -> Option<SiteArg> {
         Val::Null => SiteArg::Null,
         Val::Undef => SiteArg::Undefined,
         Val::Unknown | Val::Num(_) => SiteArg::Scalar,
-        // It may be a fragment of this helper's own caller, which the callee
-        // may carry around but not read.
-        Val::Hidden(held) if held.iter().any(|id| path.heap[*id].lent) => {
-            SiteArg::Fragment(FragmentArg(Box::new(empty_sql())))
-        }
-        Val::Hidden(held) => SiteArg::Hidden {
-            lost: path.lost(held),
-        },
+        Val::Hidden(_) => SiteArg::Hidden,
         Val::Free => return None,
         Val::Sql(id) if path.heap[*id].lent => fragment(*id, path)?,
         Val::Sql(_) => SiteArg::Builder,
@@ -58,8 +52,7 @@ fn open_object(props: &[(String, Val)], path: &Path, strict: bool) -> SiteArg {
                 if strict || held.is_empty() {
                     SiteArg::Scalar
                 } else {
-                    let lost = path.lost(&held);
-                    SiteArg::Hidden { lost }
+                    SiteArg::Hidden
                 }
             });
             all.append(&mut held);
@@ -175,16 +168,18 @@ fn apply(mut path: Path, values: &[Val], outcome: Outcome) -> Option<(Path, Val)
         Ret::Void => Val::Undef,
         Ret::Str(value, prov) => Val::Str(Text { value, prov }),
         Ret::Sql(text) => path.new_builder(text, None),
-        Ret::TextObj(text) => Val::Obj(super::val::Obj {
-            props: vec![(
-                "text".to_string(),
-                Val::Str(Text {
-                    value: text.sql.clone(),
-                    prov: Some(text),
-                }),
-            )],
-            open: true,
-        }),
+        Ret::Held(params) => path.returned_holder(values, &params),
+        Ret::TextObj(text, held) => {
+            let holder = held.map(|params| path.returned_holder(values, &params));
+            let mut props: Vec<_> = holder
+                .map(|value| (SPREAD.into(), value))
+                .into_iter()
+                .collect();
+            let value = text.sql.clone();
+            let prov = Some(text);
+            props.push(("text".into(), Val::Str(Text { value, prov })));
+            Val::Obj(Obj { props, open: true })
+        }
         Ret::Param(index) => values.get(index)?.clone(),
     };
     Some((path, value))

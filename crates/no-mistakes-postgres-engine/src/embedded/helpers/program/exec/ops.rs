@@ -1,6 +1,7 @@
 //! Truthiness, equality, property access and test forking.
 
 use super::super::Expr;
+use super::alias::builders_in;
 use super::val::{Obj, Path, Text, Val};
 use super::{Machine, MAX_EMBEDDED_SQL_VARIANTS};
 
@@ -33,8 +34,7 @@ pub(super) fn truthiness(value: &Val) -> Option<bool> {
 /// `Some` when `left == right` is known. Only primitives are compared.
 pub(super) fn equals(left: &Val, right: &Val, strict: bool) -> Option<bool> {
     let nullish = |value: &Val| matches!(value, Val::Null | Val::Undef);
-    let unknown = |value: &Val| matches!(value, Val::Unknown | Val::Hidden(_) | Val::Free);
-    if unknown(left) || unknown(right) {
+    if left.is_unknown() || right.is_unknown() {
         return None;
     }
     if !strict && (nullish(left) || nullish(right)) {
@@ -54,16 +54,29 @@ pub(super) fn equals(left: &Val, right: &Val, strict: bool) -> Option<bool> {
 }
 
 /// The key under which an object keeps a [`Val::Hidden`] that was spread into it:
-/// any property that is not known may come from there.
+/// any property that is not written after it may come from there.
 pub(super) const SPREAD: &str = "...";
 
 /// `value.property`; `None` when the access is not modelled.
 pub(super) fn member(value: &Val, property: &str) -> Option<Val> {
     match value {
         Val::Obj(Obj { props, open }) => {
-            let last = |name: &str| props.iter().rev().find(|(key, _)| key == name);
-            Some(match last(property).or_else(|| last(SPREAD)) {
-                Some((_, value)) => value.clone(),
+            let known = props.iter().rposition(|(key, _)| key == property);
+            let mut held = Vec::new();
+            for (key, value) in &props[known.map_or(0, |index| index + 1)..] {
+                if key == SPREAD {
+                    builders_in(value, &mut held);
+                }
+            }
+            let value = known.map(|index| &props[index].1);
+            Some(match value {
+                _ if !held.is_empty() => {
+                    value
+                        .into_iter()
+                        .for_each(|value| builders_in(value, &mut held));
+                    Val::Hidden(held)
+                }
+                Some(value) => value.clone(),
                 None if *open => Val::Unknown,
                 None => Val::Undef,
             })

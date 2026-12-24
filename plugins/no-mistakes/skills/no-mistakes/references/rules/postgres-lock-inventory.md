@@ -190,7 +190,10 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
   properties, or make that call outside the helper if it does not change SQL;
 - the query needs such a helper, and a `trustedSqlTags` tag other than
   `sql-template-strings` interpolates a value that is not known, which may be a
-  fragment: keep the baseline entry.
+  fragment: keep the baseline entry;
+- such a tag interpolates a fragment that a later spread may replace, as in
+  ``{ filter: sql`active`, ...options }``: write the fragment after the spread, or
+  choose between the two before the query.
 
 A helper, imported or in the same file, with plain parameters and given no fragment
 may call a function that cannot be followed, such as a logger. The query is still

@@ -56,6 +56,18 @@ export function defaultNested(options: Options) {
   const paging = { ...settings.paging };
   return sql`SELECT id FROM t ORDER BY ${paging.order} FOR UPDATE`;
 }
+function limited({ limit }: { limit?: number }) {
+  return sql`SELECT id FROM t LIMIT ${limit} FOR UPDATE`;
+}
+export function defaultDestructured(options: Options) {
+  const settings = { paging: { order: sql`x` }, ...options };
+  return limited(settings.paging);
+}
+export function defaultMember(options: Options) {
+  log(options);
+  const settings = { paging: { order: sql`x` }, ...options };
+  return sql`SELECT id FROM t LIMIT ${settings.paging.limit} FOR UPDATE`;
+}
 
 // Here a skipped call is given the default, which is still only bound.
 export function loggedAfter(options: Options) {

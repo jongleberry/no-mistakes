@@ -1,6 +1,7 @@
 //! Building SQL text: templates, appends, inlined fragments and binds.
 
 use super::super::{Expr, Mark};
+use super::alias::builders_in;
 use super::val::{empty_sql, Path, Text, Val};
 use super::Machine;
 use crate::embedded::helpers::split::{compose, plain, Marker};
@@ -57,11 +58,33 @@ impl Machine<'_> {
             }) => Some(prov.clone()),
             Val::Str(text) => self.plain_text(&text.value, mark),
             // A caller-owned builder's content is not visible to the helper.
-            Val::Sql(id) if path.heap[*id].param.is_none() && !path.heap[*id].lost => {
-                Some(path.heap[*id].text.clone())
+            Val::Sql(id) => {
+                let heap = &path.heap[*id];
+                (heap.param.is_none() && !heap.lost).then(|| heap.text.clone())
             }
-            _ => None,
+            Val::Unknown | Val::Hidden(_) | Val::Free => None,
+            Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => None,
+            Val::Obj(_) | Val::Arr(_) => None,
         }
+    }
+
+    /// What a tag that inlines fragments writes for `value`. `None` when the
+    /// value may be or hold a fragment whose text is not known.
+    fn spliced(&self, value: &Val, path: &Path, mark: Mark) -> Option<RecoveredSql> {
+        match value {
+            Val::Sql(_) => return self.fragment(value, path, mark),
+            Val::Hidden(_) | Val::Free => return None,
+            // The tag also writes the fragments of an array or object.
+            Val::Unknown | Val::Arr(_) | Val::Obj(_) => {
+                let mut held = Vec::new();
+                builders_in(value, &mut held);
+                if self.strict || !held.is_empty() {
+                    return None;
+                }
+            }
+            Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => {}
+        }
+        Some(self.bind(mark, false))
     }
 
     /// Interleaves `pieces` with `parts`; `None` unless counts line up.
@@ -115,17 +138,10 @@ impl Machine<'_> {
         for (mut path, values) in self.eval_all(&exprs, path)? {
             let mut parts = Vec::with_capacity(values.len());
             for (value, (_, mark)) in values.iter().zip(holes) {
-                parts.push(match value {
-                    Val::Sql(_) if !parameterizes_all => self.fragment(value, &path, *mark)?,
-                    Val::Free if !parameterizes_all => return None,
-                    Val::Hidden(held) if !parameterizes_all && path.lost(held) => return None,
-                    // An array or object may hold a fragment for the tag to splice.
-                    Val::Unknown | Val::Arr(_) | Val::Obj(_)
-                        if !parameterizes_all && self.strict =>
-                    {
-                        return None
-                    }
-                    _ => self.bind(*mark, parameterizes_all),
+                parts.push(if parameterizes_all {
+                    self.bind(*mark, true)
+                } else {
+                    self.spliced(value, &path, *mark)?
                 });
             }
             let text = self.weave(pieces, parts)?;

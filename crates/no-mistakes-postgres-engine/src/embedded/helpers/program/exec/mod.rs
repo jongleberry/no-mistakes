@@ -13,6 +13,7 @@ mod expr;
 mod forms;
 mod loops;
 mod ops;
+mod outcome;
 mod sql;
 mod stmt;
 mod val;
@@ -30,14 +31,18 @@ pub const MAX_CALL_DEPTH: u8 = 8;
 /// What a helper call produced on one path.
 #[derive(Clone, PartialEq, Eq)]
 pub enum Ret {
-    /// Nothing, or a scalar that is not SQL.
+    /// Nothing, or a value that holds no builder.
     Void,
+    /// A value that is not known to the caller and may hold a builder: one the
+    /// caller passed at these parameter indexes, or one of the helper's own.
+    Held(Vec<usize>),
     /// A string the helper built, with provenance when it wrote it.
     Str(String, Option<RecoveredSql>),
     /// A fresh builder.
     Sql(RecoveredSql),
-    /// A closed object whose `text` property holds proven SQL text.
-    TextObj(RecoveredSql),
+    /// A closed object whose `text` property holds proven SQL text. `Some` when
+    /// its other properties hold a builder, as in [`Self::Held`].
+    TextObj(RecoveredSql, Option<Vec<usize>>),
     /// The builder the caller passed at this parameter index.
     Param(usize),
 }

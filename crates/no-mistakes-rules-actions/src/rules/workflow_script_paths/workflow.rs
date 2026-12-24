@@ -1,12 +1,11 @@
 use super::super::host::ActionsRuleHost;
 use super::composites;
 use super::RunCtx;
-use crate::run_scripts::scalar_name;
+use crate::run_scripts::{assume_bourne, scalar_name};
 use crate::script_expressions::{step_run_lines, StepRun};
 use crate::workflow_script_paths::emit::{emit_hits, finding, EmitCtx, Origin};
-use crate::workflow_script_paths::scripts::WorkingDir;
 use crate::workflow_script_paths::working_dir::parse_working_dir;
-use crate::workflow_script_paths::{reusable, scripts, triggers};
+use crate::workflow_script_paths::{reusable, scripts, scripts::WorkingDir, triggers};
 use crate::workflow_step_lines;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use serde_yaml::{Mapping, Value};
@@ -82,6 +81,7 @@ pub(super) fn check_source<H: ActionsRuleHost>(
             job_id: &job_id,
             job_dir: &job_dir,
             shell: defaults_shell(job).or(wf_shell),
+            bourne: assume_bourne(job_map),
         };
         for (index, step) in steps.iter().enumerate() {
             if let Some(step_map) = step.as_mapping() {
@@ -99,6 +99,7 @@ struct JobStepCtx<'a, H> {
     job_id: &'a str,
     job_dir: &'a WorkingDir,
     shell: Option<&'a str>,
+    bourne: bool,
 }
 
 fn check_step<H: ActionsRuleHost>(
@@ -116,13 +117,14 @@ fn check_step<H: ActionsRuleHost>(
                 .located
                 .iter()
                 .find(|item| item.job == ctx.job_id && item.step == step_no);
-            let hits = scripts::scan_run(
+            let hits = scripts::scan_run_on(
                 script,
                 mapping_get(step_map, "shell")
                     .and_then(Value::as_str)
                     .or(ctx.shell),
                 step_dir,
                 &ctx.run.compiled.script_dirs,
+                ctx.bourne,
             );
             emit_hits(
                 ctx.emit,

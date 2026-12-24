@@ -271,7 +271,13 @@ A path entry such as `web/gen` in
 `check` as a name entry does. `check` can go from exit 0 to exit 1. A rule that
 expects a file, such as a story for a component, no longer finds it in a
 path-skipped folder. [`unique-exports`](rules/unique-exports.md) used to stop
-with `missing symbol facts` and now reports its duplicates.
+with `missing symbol facts` for a skipped file in a checked project, and now
+reports the duplicates outside the folder.
+
+A re-export of a skipped file now counts by its definition, for name entries too.
+With a name entry such as `gen`, two re-exports of one definition in that folder
+were reported as duplicates and no longer are, and the names that
+`export * from` takes from the folder are now compared.
 
 Findings can also go away. `complexity` and other rules that read source files
 no longer report the folder. This includes a project whose root is that folder,

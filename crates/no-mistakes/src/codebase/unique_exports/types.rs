@@ -41,6 +41,8 @@ pub(super) struct SourceFile {
     pub(super) defer_suppression: bool,
     pub(super) is_nextjs_project: bool,
     pub(super) is_remix_route_module: bool,
+    /// A hidden file without facts: only the fact that it defines a name is known.
+    pub(super) unreadable: bool,
 }
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd)]

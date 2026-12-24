@@ -62,6 +62,7 @@ pub(crate) fn collect_source_files(root: &Path, files: &[PathBuf]) -> Result<Vec
                 defer_suppression: false,
                 is_nextjs_project: nextjs_projects.contains_file(path),
                 is_remix_route_module: false,
+                unreadable: false,
                 symbols: symbols.into(),
                 uncounted: Default::default(),
             })

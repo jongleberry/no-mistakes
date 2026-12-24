@@ -1,0 +1,11 @@
+# A graph rule loads the skipped files too, without their symbols.
+filesystem:
+  skipDirectories: [gen]
+rules:
+  - rule: unique-exports
+    scope: repository
+  - rule: production-exports-only-used-by-tests
+    scope: repository
+    options:
+      productionRoots: ["src/a.ts", "src/b.ts", "src/d.ts"]
+      testGlobs: ["**/*.test.ts"]

@@ -33,7 +33,7 @@ pub(super) fn collect_source_files_from_facts_with_sources(
     let source_files: Vec<Result<SourceFile>> = files
         .par_iter()
         .map(|path| {
-            let Some(facts) = shared.ts.get(path) else {
+            let Some(facts) = super::origin_facts::facts_for(shared, path) else {
                 anyhow::bail!("missing shared facts for {}", path.display());
             };
             let Some(source) = facts.source.clone() else {
@@ -64,6 +64,7 @@ pub(super) fn collect_source_files_from_facts_with_sources(
                 is_remix_route_module: super::remix::is_route_module(path, remix_roots),
                 symbols: super::forms::with_forwarded_imports(symbols),
                 uncounted: HashSet::new(),
+                unreadable: false,
             })
         })
         .collect();

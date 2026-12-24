@@ -48,6 +48,10 @@ unchanged. A binding that is assigned again, wrapped or given a
 default is a new definition. So is a member that the file replaces, as in
 `lib.parse = wrap(lib.parse); exports.parse = lib.parse`.
 
+A re-export of a file that `filesystem.skipDirectories` skips counts by its
+definition there, so two re-exports of one definition are not duplicates. The
+skipped file itself is not checked.
+
 An imported type that is exported again counts as a type, also when its package is
 not analyzed: `import type { Props } from "ui-kit"; export { Props }` and an
 `export interface Props {}` in another file are duplicates, as with

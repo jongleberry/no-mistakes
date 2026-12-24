@@ -112,7 +112,7 @@ pub(crate) fn check_inner(
                     file_universe: Some(&visible_files),
                     shared: None,
                     file_cache: Some(&file_cache),
-                    skip: &crate::codebase::rules::test_no_unmocked_dynamic_imports::reachable::DependencySkip::new(&root, &config, &[]),
+                    skip: &crate::codebase::rules::test_no_unmocked_dynamic_imports::reachable::DependencySkip::new(root, config, &[]),
                 },
                 &file,
                 &mocks,

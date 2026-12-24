@@ -76,8 +76,32 @@ fn dynamic_import_reachability_applies_nested_skip_names() {
                 "other-include",
                 "own-include",
                 "project-root",
+                "project-root-dot-path",
                 "project-root-reopened",
             ],
         ),
     );
+}
+
+#[test]
+fn unique_exports_finds_a_re_exported_definition_in_a_skipped_folder() {
+    let root = fixture("skip-directory-reexports");
+    let cases: Vec<_> = [
+        ("quiet", "quiet", ".no-mistakes"),
+        ("quiet-by-name", "quiet", "name"),
+        ("quiet-without-skip", "quiet", "none"),
+        ("quiet-with-graph-rule", "quiet", "graph-by-name"),
+        ("unreadable", "unreadable", ".no-mistakes"),
+        ("twin", "twin", ".no-mistakes"),
+        ("twin-by-name", "twin", "name"),
+        ("twin-without-skip", "twin", "none"),
+    ]
+    .into_iter()
+    .map(|(label, folder, config)| {
+        let folder = root.join(folder);
+        let config = folder.join(format!("{config}.yml"));
+        (label, folder, config)
+    })
+    .collect();
+    assert_saved_fixture("check_skip_directory_reexports", &cases);
 }

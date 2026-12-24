@@ -1,3 +1,4 @@
+pub(super) use super::resolve::resolve_export_source;
 use super::types::export_source_load_kind;
 use super::{ExportBucket, ExportOrigin, SourceFile};
 use crate::codebase::ts_resolver::ImportResolverFacade;
@@ -42,6 +43,16 @@ impl<R: ImportResolverFacade> OriginSearch<'_, R> {
         // additive audit flag cannot change active duplicate findings.
         if file.disabled {
             return None;
+        }
+        if file.unreadable {
+            return Some(ExportOrigin {
+                file: file.rel.clone(),
+                line: 0,
+                name: imported.to_string(),
+                bucket: ExportBucket::Value,
+                suppressed: false,
+                suppression_location: None,
+            });
         }
         if imported == "*" {
             return Some(super::forms::namespace_origin(
@@ -175,25 +186,4 @@ pub(super) fn origin_for_export(
         suppressed: suppression_location.is_some(),
         suppression_location,
     }
-}
-
-pub(super) fn resolve_export_source<R: ImportResolverFacade>(
-    source: &str,
-    importing_file: &Path,
-    resolver: &R,
-    workspace: &WorkspaceMap,
-    remapper: &crate::codebase::ts_source::FrozenPathRemapper,
-    load: crate::codebase::workspace_resolution::WorkspaceLoadKind,
-) -> Option<PathBuf> {
-    if let Some(path) = resolver.resolve(source, importing_file) {
-        return remapper.remap(&path);
-    }
-    let workspace_path = workspace.resolve_from_with_conditions(
-        source,
-        importing_file,
-        resolver.visible_files(),
-        load,
-        resolver.custom_conditions(importing_file),
-    );
-    workspace_path.and_then(|path| remapper.remap(&path))
 }

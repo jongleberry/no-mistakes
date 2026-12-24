@@ -133,6 +133,7 @@ impl CheckFactMap {
             ),
             postgres_payload: self.postgres_payload.clone(),
             files: self.files.clone(),
+            unique_export_origins: self.unique_export_origins.clone(),
             integration_route_links: self.integration_route_links.clone(),
             graph_files,
             graph_files_complete: self.graph_files_complete,

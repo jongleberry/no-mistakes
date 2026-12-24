@@ -11,8 +11,10 @@ mod findings;
 mod forms;
 mod nextjs;
 mod origin;
+pub(crate) mod origin_facts;
 mod reads;
 mod remix;
+mod resolve;
 mod scan;
 mod types;
 mod unresolved;
@@ -22,6 +24,7 @@ pub(crate) use nextjs::{framework_consumed_export, is_framework_entrypoint_file}
 
 use collector::collect_file_exports;
 use findings::unique_export_findings;
+pub use origin_facts::collect_origin_only_facts;
 use scan::{filter_source_files, sorted_paths};
 use types::{ExportBucket, ExportOccurrence, ExportOrigin, SourceFile};
 pub use types::{PreparedUniqueExportFinding, UniqueExportFinding, UniqueExportsOptions};

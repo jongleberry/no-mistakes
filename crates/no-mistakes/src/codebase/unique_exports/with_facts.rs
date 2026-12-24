@@ -80,7 +80,7 @@ fn analyze_project_roots_with_facts(
     analysis_files.sort();
     analysis_files.dedup();
     let analysis_files = filter_source_files(&analysis_files);
-    let symbol_files = shared_symbol_files(&workspace_files, &analysis_files, shared);
+    let mut symbol_files = shared_symbol_files(&workspace_files, &analysis_files, shared);
     if session.partial_checks_enabled() {
         session.register_check_demand(super::RULE_ID, symbol_files.iter().cloned());
         let mut failed = false;
@@ -110,17 +110,24 @@ fn analyze_project_roots_with_facts(
             )
         })
         .transpose()?;
-    let visible_files = workspace_files
+    // With hidden files to reach, names resolve as without a skip entry.
+    let resolution_files = match &shared.unique_export_origins {
+        Some(origins) => &origins.inventory,
+        None => &workspace_files,
+    };
+    let visible_files = resolution_files
         .iter()
         .map(|path| normalize_path(path))
         .collect::<crate::fx::PathSet>();
     let workspace = crate::codebase::package_analysis::load_from_files_with_session(
         root,
-        &workspace_files,
+        resolution_files,
         Some(session),
     )
     .unwrap_or_default();
     let remix_roots = super::remix::configured_roots(root, config, inferred_roots);
+    let (readable, unreadable) = super::origin_facts::split_origins(root, shared);
+    symbol_files.extend(readable);
     let source_files = super::scan::collect_source_files_from_facts_with_sources(
         root,
         &symbol_files,
@@ -129,7 +136,8 @@ fn analyze_project_roots_with_facts(
         session.existing_sources_for(root).as_deref(),
         &remix_roots,
     );
-    let source_files = source_files?;
+    let mut source_files = source_files?;
+    source_files.extend(unreadable);
     if let Some(catalog) = resolution.catalog {
         let resolver = crate::codebase::ts_resolver::ScopedImportResolver::new_in_session(
             catalog,

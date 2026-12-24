@@ -14,8 +14,7 @@ use crate::codebase::testing_analysis::integration::{
 use crate::codebase::ts_source::facts::react_analysis::{
     component::FileAnalysis as ReactFileAnalysis, usages::UsageFileFacts,
 };
-use crate::codebase::ts_source::facts::TsFileFacts;
-use crate::codebase::ts_source::FileIdMap;
+use crate::codebase::ts_source::{facts::TsFileFacts, FileIdMap};
 use crate::codebase::ts_symbols::FileSymbols;
 use dashmap::DashMap;
 use no_mistakes_dynamodb_engine::ts::PreparedDynamoFile;
@@ -70,6 +69,7 @@ pub struct CheckFactMap {
     pub(crate) integration_route_links:
         crate::codebase::playwright_facts::integration::PreparedLinks,
     pub files: Vec<PathBuf>,
+    pub(crate) unique_export_origins: super::Origins,
     pub graph_files: Vec<PathBuf>,
     pub graph_files_complete: bool,
     pub queue_paths: Option<super::family_scope::FamilyPathScope>,

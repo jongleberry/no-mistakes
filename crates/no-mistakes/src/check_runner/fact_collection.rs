@@ -15,6 +15,8 @@ pub(crate) struct CollectInput<'a> {
     pub(crate) plan: CheckFactPlan,
     pub(crate) playwright_fact_plan: Option<PlaywrightFactPlan>,
     pub(crate) sources: Arc<SourceStore>,
+    /// Set when `unique-exports` has to read origins in hidden files.
+    pub(crate) origins: Option<&'a super::prepared::PreparedCheckInputs>,
 }
 
 pub(crate) fn collect(
@@ -31,6 +33,7 @@ pub(crate) fn collect(
         plan,
         playwright_fact_plan,
         sources,
+        origins,
     } = input;
     let label = if no_mistakes::perf_trace::enabled() {
         "facts.prepare"
@@ -50,7 +53,7 @@ pub(crate) fn collect(
                 let fact_files = fact_demand.primary_files(discovered);
                 let supplemental_call_site_files =
                     fact_demand.supplemental_call_site_files(&fact_files, &graph_files);
-                let facts = no_mistakes::codebase::check_facts::collect_prepared_check_facts(
+                let mut facts = no_mistakes::codebase::check_facts::collect_prepared_check_facts(
                     session,
                     root,
                     (fact_files, graph_files),
@@ -59,6 +62,16 @@ pub(crate) fn collect(
                     playwright_fact_plan,
                     Arc::clone(&sources),
                 );
+                if let Some(prepared) = origins {
+                    no_mistakes::codebase::unique_exports::collect_origin_only_facts(
+                        session,
+                        root,
+                        &prepared.visible_paths.paths_for(root),
+                        &prepared.tsconfig_catalog,
+                        &sources,
+                        &mut facts,
+                    );
+                }
                 (filesystem_files, facts)
             } else {
                 (discovered, Default::default())

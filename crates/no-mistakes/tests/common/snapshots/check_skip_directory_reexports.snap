@@ -1,0 +1,158 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "quiet": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "quiet-by-name": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "quiet-with-graph-rule": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "quiet-without-skip": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "twin": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "src/b.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from src/a.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export { total } from \"../web/gen/d\";"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "width",
+          "file": "src/width.ts",
+          "line": 1,
+          "message": "value export `width` is already exported from src/star.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const width = 2;"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "twin-by-name": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "src/b.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from src/a.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export { total } from \"../web/gen/d\";"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "width",
+          "file": "src/width.ts",
+          "line": 1,
+          "message": "value export `width` is already exported from src/star.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const width = 2;"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "twin-without-skip": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "total",
+          "file": "src/b.ts",
+          "line": 1,
+          "message": "value export `total` is already exported from src/a.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export { total } from \"../web/gen/d\";"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "width",
+          "file": "src/width.ts",
+          "line": 1,
+          "message": "value export `width` is already exported from src/star.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export const width = 2;"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unreadable": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

@@ -1,0 +1,11 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsSL https://example.invalid/install.sh | bash
+      - run: bash <(curl -fsSL https://example.invalid/install.sh)
+      - run: sh -c "$(curl -fsSL https://example.invalid/install.sh)"
+      - run: eval "$(curl -fsSL https://example.invalid/install.sh)"
+      - run: VERSION=$(curl -fsSL https://example.invalid/version.txt)
+      - run: bash -c 'curl -fsSL https://example.invalid/install.sh | sh'

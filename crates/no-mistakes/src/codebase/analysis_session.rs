@@ -15,12 +15,14 @@ pub mod class_ancestry;
 mod fact_discovery;
 mod intern;
 mod io;
+mod javascript_directives;
 mod lang_facts;
 pub(crate) mod package_mode;
 mod parsing;
 mod registry_extension;
 mod resolver;
 mod visible;
+use crate::codebase::ts_resolver::declarations::{DeclarationResults, ProjectionKey};
 pub(crate) use changed_lines::ChangedLinesKey;
 pub use intern::PathInterner;
 pub use io::SourceReadError;
@@ -47,13 +49,11 @@ pub struct AnalysisResources {
     lang_facts: lang_facts::LangFactsCache,
     class_ancestry_projections:
         DashMap<class_ancestry::ProjectionKey, Arc<OnceLock<Arc<class_ancestry::ClassAncestry>>>>,
-    pub(super) declaration_resolutions: DashMap<
-        crate::codebase::ts_resolver::declarations::ProjectionKey,
-        Arc<crate::codebase::ts_resolver::declarations::DeclarationResults>,
-    >,
+    pub(super) declaration_resolutions: DashMap<ProjectionKey, Arc<DeclarationResults>>,
     class_declaration_facts:
         DashMap<PathBuf, Arc<OnceLock<Arc<crate::codebase::ts_source::facts::TsFileFacts>>>>,
     changed_lines: changed_lines::ChangedLinesCache,
+    javascript_directives: javascript_directives::Cache,
 }
 
 type AnalysisDataset = crate::codebase::analysis_dataset::AnalysisDataset;
@@ -90,6 +90,7 @@ impl AnalysisSession {
                 class_declaration_facts: DashMap::new(),
                 declaration_resolutions: DashMap::new(),
                 changed_lines: DashMap::new(),
+                javascript_directives: DashMap::new(),
             }),
         })
     }

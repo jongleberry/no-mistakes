@@ -1,6 +1,5 @@
 pub(super) use no_mistakes_rule_kernel::disable_comments::{
-    comment_rule_part, inline_rule_part, leading_next_line_rule_part,
-    matching_disable_directive_tracking,
+    comment_rule_part, leading_next_line_rule_part, matching_disable_directive_tracking,
 };
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub(super) use no_mistakes_rule_kernel::disable_comments::has_disable_line_comment_tracking;

@@ -1,6 +1,7 @@
 use super::pipeline::{analyze_with_policy_and_optional_facts, standalone_facts};
 use super::pipeline_options::AnalysisOptions;
 use super::types::{Analysis, UniqueSelectorPolicy};
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::playwright::fsutil::VisiblePathSnapshot;
 use crate::playwright::{config, playwright_tests};
@@ -21,6 +22,7 @@ pub(crate) fn analyze_with_policy_from_snapshot(
         test_policy,
         unique_selector_policy,
         AnalysisOptions {
+            session: None,
             require_routes: true,
             skip_test_file_errors: false,
             facts: Some(&facts),
@@ -38,7 +40,7 @@ pub fn analyze_with_policy_and_facts_from_snapshot(
     test_policy: playwright_tests::TestPolicy,
     unique_selector_policy: UniqueSelectorPolicy,
     facts: &dyn crate::codebase::dependencies::graph::TsFactLookup,
-    snapshot: &VisiblePathSnapshot,
+    (snapshot, session): (&VisiblePathSnapshot, &AnalysisSession),
 ) -> Result<Analysis> {
     analyze_with_policy_and_optional_facts(
         root,
@@ -46,6 +48,7 @@ pub fn analyze_with_policy_and_facts_from_snapshot(
         test_policy,
         unique_selector_policy,
         AnalysisOptions {
+            session: Some(session),
             require_routes: true,
             skip_test_file_errors: false,
             facts: Some(facts),

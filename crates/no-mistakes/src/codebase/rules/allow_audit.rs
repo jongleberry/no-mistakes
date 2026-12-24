@@ -135,6 +135,13 @@ impl AllowAudit {
             .is_some_and(|scope| scope.contains(file))
     }
 
+    /// `file` is a path and never a glob.
+    pub(crate) fn lacks_file(&self, file: &str) -> bool {
+        self.missing
+            .as_ref()
+            .is_some_and(|scope| scope.lacks_file(file))
+    }
+
     pub(crate) fn finish_files(
         &self,
         eligible: impl Fn(usize) -> bool,

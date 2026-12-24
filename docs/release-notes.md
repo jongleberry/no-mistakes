@@ -54,6 +54,18 @@ error names the file, the line and the entry.
   a message are errors. Examples are an unknown key inside an option, a name
   that points at nothing, an invalid runner project glob, and a duplicate key
   in a JSONC file. Correct the option that the error names.
+- **An invalid glob in `tests.dotnet.projects`**: `include` and `exclude` of
+  each project are checked. Before, the project was dropped without a message.
+  Correct the glob.
+- **`test-no-duplicate-bodies requires a rule-level include`**: an enabled
+  entry without `include` now stops every command that reads the
+  configuration. Before, it stopped only a `check` that ran the rule. Add
+  `include`, or set `enabled: false`.
+
+The Node API function `extractExecutedPostgresSql` now rejects its promise for
+an unknown key in a `trustedSqlTags` entry, which it ignored before. An example
+is `note` in `{ module: "@example/db", name: "sql", note: "x" }`. Keep only
+`module` and `name`.
 
 `integration-test-no-mocks` now also runs for an entry that sets only
 `tests.vitest` or `tests.playwright`, so it can report findings for the first

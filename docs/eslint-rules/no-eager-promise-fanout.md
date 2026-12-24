@@ -8,6 +8,11 @@ Immediate calls, including `.call`, `.apply` and template tags, can start the sa
 
 A conditional, logical expression, assignment or final comma operand can pass an iterator to the aggregate. Extra arguments and object spreads leave the iterator untouched. Defining a method with a computed name evaluates the name and defers the body.
 
+Storing the batch first changes nothing: `const tasks = pieces.map(dip)` followed by
+`Promise.all(tasks)` or `Promise.all([first, ...tasks])` in the same function is reported.
+A `let`, or a batch handed to another function, as in
+`const jobs = await loadJobs(pieces.map(dip))`, is not followed.
+
 ## Disallowed
 
 ```ts

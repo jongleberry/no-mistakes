@@ -63,16 +63,16 @@ source: crates/no-mistakes/tests/cli_rule_options_audit.rs
     "stderr": "error: config.json:3: version-pin-consistency: options.sourceFile is required and must not be empty\n"
   },
   "email-missing-required": {
-    "exitCode": 1,
-    "stderr": "incomplete test-email-domain-policy: test-email-domain-policy: bannedDomains is required\n"
+    "exitCode": 2,
+    "stderr": "error: config.json:1: test-email-domain-policy: bannedDomains is required; list the domains to ban, or `[]` for none\n"
   },
   "email-missing-options": {
-    "exitCode": 1,
-    "stderr": "incomplete test-email-domain-policy: test-email-domain-policy: bannedDomains is required\n"
+    "exitCode": 2,
+    "stderr": "error: config.json:3: test-email-domain-policy: bannedDomains is required; list the domains to ban, or `[]` for none\n"
   },
   "email-null-options": {
-    "exitCode": 1,
-    "stderr": "incomplete test-email-domain-policy: test-email-domain-policy: bannedDomains is required\n"
+    "exitCode": 2,
+    "stderr": "error: config.json:6: test-email-domain-policy: bannedDomains is required; list the domains to ban, or `[]` for none\n"
   },
   "timeout-literals-missing-file": {
     "exitCode": 2,

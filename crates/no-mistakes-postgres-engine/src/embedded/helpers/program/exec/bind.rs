@@ -1,0 +1,121 @@
+//! Binding one call's arguments to a helper's parameters.
+
+use super::super::{silent, Expr, Field, Program};
+use super::ops::member;
+use super::val::{empty_sql, Obj, Path, Text, Val};
+use super::Machine;
+use crate::embedded::helpers::SiteArg;
+
+/// Every name the parameters bind.
+pub(super) fn names(program: &Program) -> Vec<String> {
+    let mut names = Vec::with_capacity(program.params.len());
+    for param in &program.params {
+        match &param.fields {
+            Some(fields) => names.extend(fields.iter().map(|field| field.name.clone())),
+            None => names.push(param.name.clone()),
+        }
+    }
+    names
+}
+
+impl Machine<'_> {
+    /// The starting path, and the heap slot of each parameter given a builder.
+    pub(super) fn bind_arguments(
+        &mut self,
+        program: &Program,
+        args: &[SiteArg],
+    ) -> Option<(Path, Vec<(usize, usize)>)> {
+        let mut path = Path::new();
+        let mut builders = Vec::new();
+        for (index, param) in program.params.iter().enumerate() {
+            let value = match args.get(index) {
+                Some(SiteArg::Builder) => {
+                    if !param.builder {
+                        return None;
+                    }
+                    builders.push((index, path.heap.len()));
+                    path.new_builder(empty_sql(), Some(index))
+                }
+                Some(SiteArg::Undefined) | None => {
+                    self.default_value(param.default.as_ref(), &mut path)?
+                }
+                Some(arg) => {
+                    let value = arg_value(arg, &mut path);
+                    self.skip_default(param.default.as_ref(), &value)?;
+                    value
+                }
+            };
+            match &param.fields {
+                Some(fields) => self.destructure(fields, &value, &mut path)?,
+                None => path.bind(&param.name, value),
+            }
+        }
+        Some((path, builders))
+    }
+
+    /// `None` for a value whose properties are not modelled, including the
+    /// `null` or `undefined` that JavaScript refuses to destructure.
+    fn destructure(&mut self, fields: &[Field], value: &Val, path: &mut Path) -> Option<()> {
+        if !matches!(value, Val::Obj(_) | Val::Unknown) {
+            return None;
+        }
+        for field in fields {
+            let value = member(value, &field.key)?;
+            self.skip_default(field.default.as_ref(), &value)?;
+            let value = match value {
+                Val::Undef => self.default_value(field.default.as_ref(), path)?,
+                Val::Unknown if field.builder => Val::Free,
+                value => value,
+            };
+            path.bind(&field.name, value);
+        }
+        Some(())
+    }
+
+    /// A value that is not known may be `undefined`, and then its default runs.
+    /// `None` when a strict run cannot leave out what that default does.
+    fn skip_default(&self, default: Option<&Expr>, value: &Val) -> Option<()> {
+        let runs = self.strict && *value == Val::Unknown;
+        (!runs || default.is_none_or(silent::expr)).then_some(())
+    }
+
+    fn default_value(&mut self, default: Option<&Expr>, path: &mut Path) -> Option<Val> {
+        let Some(default) = default else {
+            return Some(Val::Undef);
+        };
+        let mut results = self.eval(default, path.clone())?;
+        let (next, value) = results.pop().filter(|_| results.is_empty())?;
+        *path = next;
+        Some(value)
+    }
+}
+
+fn arg_value(arg: &SiteArg, path: &mut Path) -> Val {
+    let mut object = |props: &[(String, SiteArg)], open| {
+        Val::Obj(Obj {
+            props: props
+                .iter()
+                .map(|(key, value)| (key.clone(), arg_value(value, path)))
+                .collect(),
+            open,
+        })
+    };
+    match arg {
+        SiteArg::Literal(literal) => Val::Str(Text {
+            value: literal.text.clone(),
+            prov: None,
+        }),
+        SiteArg::Bool(value) => Val::Bool(*value),
+        SiteArg::Null => Val::Null,
+        SiteArg::Undefined => Val::Undef,
+        SiteArg::Object(props) => object(props, false),
+        SiteArg::OpenObject(props) => object(props, true),
+        SiteArg::Array(items) => Val::Arr(items.iter().map(|item| arg_value(item, path)).collect()),
+        SiteArg::Fragment(fragment) => path.lend((*fragment.0).clone()),
+        SiteArg::Scalar | SiteArg::Builder => Val::Unknown,
+    }
+}
+
+#[cfg(test)]
+#[path = "bind_tests.rs"]
+mod tests;

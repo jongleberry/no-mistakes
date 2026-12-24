@@ -1,0 +1,1 @@
+{"name": "@acme/minor", "version": "1.0.0", "dependencies": {"@acme/domain": "1.2.x"}}

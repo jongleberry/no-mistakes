@@ -9,6 +9,7 @@
 mod const_record;
 mod constant;
 pub mod finalize;
+mod fragment_arg;
 pub mod program;
 pub mod returns;
 pub mod sentinel;
@@ -21,6 +22,7 @@ pub(super) mod unpublish;
 
 pub use const_record::{ConstRecordValue, ExportedConstRecord, ImportedRecordEscape};
 pub use constant::ExportedConstant;
+pub use fragment_arg::FragmentArg;
 pub use sites::Sites;
 pub use summary::{
     BuilderHelper, HelperSummary, ImportedSite, LiteralArg, PendingImportedSql, SiteArg, SiteKind,

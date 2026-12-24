@@ -79,7 +79,7 @@ fn builder_text_member<R: FnMut(&str, &Path) -> Option<PathBuf>>(
     let mut texts = Vec::new();
     for outcome in outcomes {
         let text = match outcome.ret {
-            Ret::TextObj(text) | Ret::Sql(text) => text,
+            Ret::TextObj(text, _) | Ret::Sql(text) => text,
             _ => return None,
         };
         if !texts.contains(&text) {

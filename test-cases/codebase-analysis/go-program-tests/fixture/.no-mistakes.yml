@@ -1,0 +1,13 @@
+tests:
+  go:
+    modules:
+      - program
+      - untested
+      - imported
+      - outside
+      - layered
+      - library
+      - contract
+      - rooted
+      - words
+      - runner

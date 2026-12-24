@@ -100,6 +100,15 @@ tool upgrade together.
   or an accessor can change `testMatch` or `testIgnore`. Files that might
   match remain candidates until the matcher is known.
 
+## Test plans
+
+- [Resource impact](../plugins/no-mistakes/skills/no-mistakes/references/docs/graph-edges.md)
+  now includes untracked files that Git does not ignore, exactly as import
+  resolution already does. Adding a case file to a folder a test reads and
+  planning with it as a changed file selects the test before the file is
+  staged; previously the plan selected nothing and printed no warning. Ignored
+  files stay out of resource edges.
+
 ## Migration notes
 
 - [Pooled patch coverage](rules/coverage-patch.md#upgrading-to-pooled-coverage)

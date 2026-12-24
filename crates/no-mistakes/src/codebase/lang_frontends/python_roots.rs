@@ -27,6 +27,7 @@ pub(super) fn resolve(
     all_files: &[PathBuf],
     roots: &[PathBuf],
     names: &[String],
+    absolute: &FxHashSet<String>,
     facts: &mut LangFactMap,
     sources: &SourceStore,
 ) {
@@ -35,7 +36,7 @@ pub(super) fn resolve(
         .filter(|path| path.ends_with("__init__.py"))
         .filter_map(|path| path.parent())
         .collect();
-    let packages = packages(root, roots, names, &regular, facts);
+    let packages = packages(root, roots, names, &regular, absolute, facts);
     let files = module_files(all_files, roots, facts);
     let first_segments: FxHashSet<&str> = files
         .iter()
@@ -111,6 +112,7 @@ fn packages(
     dirs: &[PathBuf],
     names: &[String],
     regular: &FxHashSet<&Path>,
+    absolute: &FxHashSet<String>,
     facts: &LangFactMap,
 ) -> Vec<Package> {
     let mut packages: Vec<Package> = dirs
@@ -140,14 +142,14 @@ fn packages(
         })
         .collect();
     // A folder imported by its own name is a package, not an import root for
-    // its files, even without an `__init__.py`.
+    // its files, even without an `__init__.py`. A relative import says nothing.
     let mut by_folder: FxHashMap<&str, Vec<usize>> = FxHashMap::default();
     for (index, dir) in dirs.iter().enumerate() {
         if let Some(folder) = dir.file_name().and_then(|name| name.to_str()) {
             by_folder.entry(folder).or_default().push(index);
         }
     }
-    for import in facts.files.values().flat_map(|file| &file.imports) {
+    for import in absolute {
         let Some((folder, _)) = import.split_once('.') else {
             continue;
         };

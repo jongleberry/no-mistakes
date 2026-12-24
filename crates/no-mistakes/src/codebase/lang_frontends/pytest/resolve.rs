@@ -151,7 +151,7 @@ fn resolve(scopes: &Scopes<'_>, targets: &mut BTreeSet<PathBuf>, requested: &mut
 }
 
 /// Every fixture name that a test of unknown location can use, directly or
-/// through another fixture.
+/// through another fixture. `loose` adds the imported names that known tests ask for.
 fn named_fixtures(files: &Files, loose: BTreeSet<String>) -> BTreeSet<String> {
     let mut definitions: BTreeMap<&str, Vec<&[String]>> = BTreeMap::new();
     let mut pending: Vec<String> = loose.into_iter().collect();

@@ -58,6 +58,19 @@ A separate React call also rejects if it reads that file; `targets` that leave
 the file out avoid this. `check` keeps its result either way. CLI commands do
 not change.
 
+### `tests targets python` has no command for a file without tests
+
+`tests targets python tests/conftest.py --format commands` now exits 2 where it
+exited 0. It printed `pytest tests/conftest.py`, which collects nothing. The same
+holds for a helper such as `tests/factories.py`. The JSON report has an empty
+`tests` list and a warning that names the file.
+
+Do not pass such a file to `tests targets`. Ask for the tests that use it:
+
+```sh
+no-mistakes tests plan python --root . --changed-file tests/conftest.py --format commands
+```
+
 ### PostgreSQL lock inventories use JSON Lines
 
 The catalog keeps the default path `.no-mistakes/postgres-locks.json` so

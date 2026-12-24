@@ -68,6 +68,22 @@ fn an_import_from_a_folder_outside_every_package_is_reported() {
     }
 }
 
+/// `routers/users.py` has a relative import, which does not make `backend` the
+/// name of a package.
+#[test]
+fn a_relative_import_keeps_the_top_level_modules_of_its_folder() {
+    let root = layout("relative");
+    for (changed, test) in [
+        ("backend/config.py", "backend/tests/test_config.py"),
+        ("backend/routers/deps.py", "backend/tests/test_users.py"),
+    ] {
+        let plan = plan(&root, DEFAULT, changed, &[]);
+        assert_eq!(selected(&plan), [test], "{changed}");
+        assert_eq!(plan["fallback_triggered"], false, "{changed}");
+        assert_eq!(plan["warnings"], json!([]), "{changed}");
+    }
+}
+
 #[test]
 fn python_targets_have_no_command_for_a_file_without_tests() {
     let root = fixture("python-test-helpers");

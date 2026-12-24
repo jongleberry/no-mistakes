@@ -108,6 +108,7 @@ impl<'a> PythonLayout<'a> {
 }
 
 /// Runners collect these names whatever the file contains.
-pub(crate) fn is_python_test_name(name: &str) -> bool {
+#[doc(hidden)]
+pub fn is_python_test_name(name: &str) -> bool {
     name.starts_with("test_") || name.ends_with("_test.py") || name == "tests.py"
 }

@@ -17,7 +17,8 @@ use std::path::Path;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum Kind {
     Conftest,
-    /// A file that a test glob matches. The flag says it can hold tests.
+    /// A file with a test name, or one below a `tests` folder. The flag says it
+    /// can hold tests.
     Test(bool),
     /// Any other file that mentions fixtures or tests, such as a plugin.
     #[default]
@@ -33,14 +34,15 @@ pub(super) struct Fixtures {
     imported: BTreeMap<String, String>,
     /// Fixtures used by tests that this file does not identify.
     loose: BTreeSet<String>,
-    /// Functions whose fixture has another name or a computed one, or whose
-    /// decorator is only named like a fixture.
+    /// Functions whose fixture has another name or a computed one, that stand in
+    /// a block or a function, or whose decorator is only named like a fixture.
     renamed: BTreeSet<String>,
     /// Functions with a decorator from elsewhere, which can make them fixtures.
     decorated: BTreeSet<String>,
     /// A function of the file creates a fixture and can return it.
     factory: bool,
-    /// Module-level names bound to the result of a call.
+    /// Module-level names bound to a value that `conftest::runs` accepts: a call
+    /// or a subscript outside the plain modules, a condition, `await` or `:=`.
     computed: BTreeSet<String>,
     /// The file can use a fixture of any name.
     any: bool,

@@ -75,7 +75,7 @@ impl<'a> StatementVisitor<'a> for Shared<'_> {
 
 /// Fixtures that a `conftest.py` can import. A test file shares only its
 /// automatic ones: its other names are often those of ordinary project code.
-/// The result of a call counts once some module creates fixtures in a function.
+/// A computed value counts once some module creates fixtures in a function.
 pub(super) fn defined_elsewhere(files: &Files) -> BTreeSet<&str> {
     let factories = files.values().any(|file| file.factory);
     let mut names = BTreeSet::new();

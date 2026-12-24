@@ -28,6 +28,7 @@ pub(crate) fn collect_python_facts(
     let files = files_under(all_files, &roots, "py");
     let layout = PythonLayout::new(root, sources);
     let fixtures = dashmap::DashMap::new();
+    let absolute = dashmap::DashSet::new();
     let mut facts = super::facts::collect_files_parallel(files, |path| {
         let source = sources
             .read_path(path)
@@ -36,7 +37,11 @@ pub(crate) fn collect_python_facts(
         if let Some(parsed) = super::pytest::extract(path, &source, sources, &layout) {
             fixtures.insert(path.to_owned(), parsed);
         }
-        Some(parse_python_file(root, path, &roots, packages, &source))
+        let (file, names) = parse_python_file(root, path, &roots, packages, &source);
+        for name in names.into_iter().filter(|name| name.contains('.')) {
+            absolute.insert(name);
+        }
+        Some(file)
     });
     let fixtures = fixtures.into_iter().collect();
     let super::pytest::Links {
@@ -45,7 +50,10 @@ pub(crate) fn collect_python_facts(
     } = super::pytest::link(&facts, &fixtures, sources, &layout);
     facts.pytest = providers;
     sources.record_unknown_fixture_users(unknown_users);
-    roots::resolve(root, all_files, &roots, packages, &mut facts, sources);
+    let absolute = absolute.into_iter().collect();
+    roots::resolve(
+        root, all_files, &roots, packages, &absolute, &mut facts, sources,
+    );
     facts
 }
 
@@ -55,7 +63,7 @@ fn parse_python_file(
     roots: &[PathBuf],
     packages: &[String],
     source: &str,
-) -> LangFileFacts {
+) -> (LangFileFacts, Vec<String>) {
     let text = strip_comments_keep_strings(source);
     let symbols = super::strip::mask_strings(&text);
     let package = owning_package(path, roots, packages);
@@ -63,12 +71,13 @@ fn parse_python_file(
         crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(name)))
     });
     let module = python_module(package.as_deref(), package_root.as_deref(), path);
-    let imports = extract_python_imports(&text, path, package.as_deref(), package_root.as_deref());
+    let (imports, absolute) =
+        extract_python_imports(&text, path, package.as_deref(), package_root.as_deref());
     let queue_enqueues = extract_celery_enqueues(&text, &imports);
     let queue_workers = extract_celery_workers(&text, module.as_deref());
     let declaration_lines = named_declarations(&symbols, python_decl_re());
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
-    LangFileFacts {
+    let file = LangFileFacts {
         path: path.to_path_buf(),
         package,
         module,
@@ -84,7 +93,8 @@ fn parse_python_file(
         queue_workers,
         mods: Vec::new(),
         ..Default::default()
-    }
+    };
+    (file, absolute)
 }
 
 fn extract_celery_workers(source: &str, module: Option<&str>) -> Vec<String> {

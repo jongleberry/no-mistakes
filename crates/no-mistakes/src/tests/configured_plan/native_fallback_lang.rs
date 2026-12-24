@@ -1,7 +1,7 @@
 use super::native_fallback::slash_path;
 use super::relative_path;
 use crate::tests::TestFramework;
-use no_mistakes::codebase::test_discovery::DiscoveredTests;
+use no_mistakes::codebase::test_discovery::{is_python_test_name, DiscoveredTests};
 use no_mistakes::config::v2::schema::NoMistakesConfig;
 use std::path::{Path, PathBuf};
 
@@ -178,10 +178,7 @@ fn is_named_manifest(root: &Path, roots: &[String], rel: &str, name: &str) -> bo
 
 fn is_python_test(rel: &str) -> bool {
     let name = rel.rsplit('/').next().unwrap_or(rel);
-    name.starts_with("test_") && name.ends_with(".py")
-        || name.ends_with("_test.py")
-        || name == "tests.py"
-        || rel.contains("/tests/") && name.ends_with(".py")
+    name.ends_with(".py") && (is_python_test_name(name) || rel.contains("/tests/"))
 }
 
 fn is_java_test(rel: &str) -> bool {

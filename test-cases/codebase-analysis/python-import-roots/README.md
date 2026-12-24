@@ -16,4 +16,6 @@ test or module that must stay out of the plan.
 - `siblings`: `"."` is not listed. A test of `services/api` imports modules of the
   unlisted folders `services/billing` and `shared`.
 - `partial`: the same, with a listed service that has the same module names.
+- `relative`: a listed folder without `__init__.py`. A test imports its top-level
+  `config.py` by its bare name, and another module has a relative import.
 - `shared-namespace`: two packages that each hold a part of the `acme` namespace.

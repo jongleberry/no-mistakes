@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { __dirname, getLinter, lint, linterCwd, plugin, runOxlint } from "./helpers.mjs";
 import {
   eslintFindings,
+  oxlintFindings,
   relativeDiagnosticFile,
   snapshotOptions,
 } from "./diagnostic-snapshot-format.mjs";
@@ -150,4 +151,30 @@ export function compareSnippetWithOxlint({ rule, dir, file, config, options }) {
     }))
     .sort((left, right) => left.line - right.line || left.message.localeCompare(right.message));
   return { eslint, oxlint };
+}
+
+// `// report` and `// unanalyzable` mark the expected lines of a fixture. ESLint
+// and Oxlint must both report exactly those lines.
+export function compareMarkedSnippets({ rule, dir, files }) {
+  const fullDir = resolve(snippetRoot, dir);
+  const paths = files.map((file) => resolve(fullDir, file));
+  const oxResult = runOxlint({ config: resolve(fullDir, ".oxlintrc.json"), files: paths });
+  if (oxResult.error) throw oxResult.error;
+  return files.map((file, index) => {
+    const source = readFileSync(paths[index], "utf8");
+    const eslint = pluginFindings(source, rule, undefined, file);
+    const oxlint = oxlintFindings(oxResult.forFile(paths[index], rule), file);
+    const expected = source.split("\n").flatMap((line, at) => {
+      const mark = /\/\/ (report|unanalyzable)$/.exec(line)?.[1];
+      return mark ? [`${at + 1} ${mark}`] : [];
+    });
+    const mark = (item) =>
+      `${item.line} ${item.message.startsWith("Could not resolve") ? "unanalyzable" : "report"}`;
+    return {
+      eslint,
+      expected: { eslint: expected, oxlint: expected },
+      file,
+      reported: { eslint: eslint.map(mark), oxlint: oxlint.map(mark) },
+    };
+  });
 }

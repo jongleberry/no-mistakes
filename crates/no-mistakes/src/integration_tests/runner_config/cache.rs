@@ -1,6 +1,7 @@
 use super::{FileAnalysis, PreparedIntegrationRunnerConfigs, RunnerConfigFactPlan};
 use crate::ast::ParsedProgramCache;
 use crate::codebase::playwright_hooks::UnresolvedPlaywrightProject;
+use crate::integration_tests::types::JestGap;
 use anyhow::Result;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -10,22 +11,13 @@ struct AnalysisCollector {
     analyses: BTreeMap<PathBuf, FileAnalysis>,
 }
 
+mod jest_gaps;
 mod playwright_projects;
 mod vitest_json;
-pub(in crate::integration_tests) fn record_unresolved_jest_config(path: &Path, line: u32) {
-    REQUEST_CACHES.with(|caches| {
-        if let Some(cache) = caches.borrow_mut().last_mut() {
-            cache.jest_gaps.insert(path.to_owned(), line);
-        }
-    });
-}
-pub(crate) fn take_jest_gaps() -> BTreeMap<PathBuf, u32> {
-    REQUEST_CACHES.with(|caches| {
-        let mut caches = caches.borrow_mut();
-        let cache = caches.last_mut().expect("missing runner cache");
-        std::mem::take(&mut cache.jest_gaps)
-    })
-}
+pub(crate) use jest_gaps::take_jest_gaps;
+pub(in crate::integration_tests) use jest_gaps::{
+    forget_ignored_jest_projects, record_ignored_jest_projects, record_unresolved_jest_config,
+};
 pub(in crate::integration_tests) use playwright_projects::record_unresolved_projects;
 pub(crate) use playwright_projects::take_unresolved_projects;
 pub(in crate::integration_tests) use vitest_json::{
@@ -36,7 +28,7 @@ pub(crate) use vitest_json::{take_unresolved_vitest_projects, with_unresolved_vi
 struct RequestCache {
     plain_configs: HashSet<PathBuf>,
     unresolved_projects: BTreeMap<PathBuf, UnresolvedPlaywrightProject>,
-    jest_gaps: BTreeMap<PathBuf, u32>,
+    jest_gaps: BTreeMap<(PathBuf, JestGap), u32>,
     unresolved_vitest_projects: BTreeMap<PathBuf, u32>,
     programs: ParsedProgramCache,
     fact_plan: Option<RunnerConfigFactPlan>,

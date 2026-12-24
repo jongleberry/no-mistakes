@@ -63,6 +63,10 @@ mod cli_rrb_snapshot_playwright;
 mod cli_rrb_snapshot_shellcheck;
 #[path = "cli_rrb_snapshot_swift_max_lines.rs"]
 mod cli_rrb_snapshot_swift_max_lines;
+#[path = "cli_rule_config_errors.rs"]
+mod cli_rule_config_errors;
+#[path = "cli_rule_target_warnings.rs"]
+mod cli_rule_target_warnings;
 
 // Unit tests for the shared `sourceLine` helper run in this suite only.
 #[path = "common/check_json_source_lines_tests.rs"]

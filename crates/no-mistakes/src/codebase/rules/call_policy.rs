@@ -8,7 +8,7 @@ mod shared;
 
 pub(crate) use argument_scope::{argument_facts_covered, requires_arguments};
 pub use argument_scope::{configure_argument_facts, ArgumentFactScope};
-pub(crate) use shared::{expand_roots, SharedRoots};
+pub(crate) use shared::{expand_roots, root_options, SharedRoots};
 
 use crate::codebase::dependencies::graph::{NodeId, ResolvedCallSite};
 use crate::codebase::ts_source::facts::TsFileFacts;

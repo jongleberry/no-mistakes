@@ -5,6 +5,13 @@ an edit. A transitive consumer may be affected even without a direct import.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/dependents.md)
 
+A query for one symbol answers a narrower question: who may use this export?
+It follows the symbol through barrels, namespace imports and `import()`, and
+leaves out files that take only other names. When it cannot tell which names a
+file reads, it keeps the file, because a missing consumer costs more than an
+extra one. `symbols --mode signature-impact` and symbol test plans use the same
+reads, so the three agree on who is affected.
+
 Workspace imports use the importing project's TypeScript `customConditions`.
 An export with a Bun branch can therefore have different dependents from
 its default branch. Package key order determines the first matching branch.

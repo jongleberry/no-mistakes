@@ -10,6 +10,15 @@ pub(crate) use crate::codebase::testing_analysis::integration::{
 
 use serde::Serialize;
 
+/// Why a plan cannot answer for everything a Jest config runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum JestGap {
+    /// A project or matcher that cannot be read from the source.
+    Unresolved,
+    /// The `projects` of a config that another config lists as a project.
+    IgnoredProjects,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct IntegrationFinding {

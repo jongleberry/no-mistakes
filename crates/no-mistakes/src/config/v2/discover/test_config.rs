@@ -31,6 +31,26 @@ pub(super) fn validate(config: &NoMistakesConfig) -> Result<()> {
             &path.clone().key("apps").key(name),
         )?;
     }
+    validate_projects(config)
+}
+
+fn validate_projects(config: &NoMistakesConfig) -> Result<()> {
+    let tests = &config.tests;
+    for (runner, projects) in [
+        ("vitest", &tests.vitest.projects),
+        ("playwright", &tests.playwright.projects),
+        ("jest", &tests.jest.projects),
+        ("bun", &tests.bun.projects),
+        ("node", &tests.node.projects),
+        ("swift", &tests.swift.projects),
+    ] {
+        for (name, policy) in projects {
+            let path = ConfigPath::default().key("tests").key(runner);
+            let path = path.key("projects").key(name);
+            validate_paths(&policy.include, &path.clone().key("include"))?;
+            validate_paths(&policy.exclude, &path.key("exclude"))?;
+        }
+    }
     Ok(())
 }
 

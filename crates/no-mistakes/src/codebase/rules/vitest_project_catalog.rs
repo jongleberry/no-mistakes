@@ -6,6 +6,7 @@ use crate::integration_tests::runner_config::{
 use crate::integration_tests::{
     config as integration_config, project_config, types::ConfigProject, types::Framework,
 };
+use no_mistakes_rule_kernel::validate_options::{invalid, option};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -136,6 +137,23 @@ pub(crate) fn explicit_vitest_projects(
             integration_config::configured_project(root, project_name, policy)
         })
         .collect()
+}
+
+/// The projects for `explicitProjectsOnly`, which is invalid when there are none.
+pub(crate) fn required_explicit_projects(
+    root: &Path,
+    config: &crate::config::v2::NoMistakesConfig,
+    rule_id: &str,
+) -> anyhow::Result<Vec<ConfigProject>> {
+    let projects = explicit_vitest_projects(root, config);
+    if projects.is_empty() {
+        return Err(invalid(
+            rule_id,
+            option("explicitProjectsOnly"),
+            "explicitProjectsOnly requires at least one tests.vitest.projects entry with include globs",
+        ));
+    }
+    Ok(projects)
 }
 
 pub(crate) fn merge_explicit_vitest_projects(

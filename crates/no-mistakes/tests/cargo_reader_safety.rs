@@ -127,7 +127,8 @@ fn mixed_modules_keep_external_siblings_at_the_entry_and_below_it() {
     let root = cargo_workspace_fixture().with_file_name("mixed-modules");
     for (file, expected) in [
         ("src/lib.rs", vec!["--lib"]),
-        ("src/outer.rs", vec!["--lib", "--", "outer::"]),
+        ("src/outer.rs", vec!["--lib"]), // inline tests prove no users
+        ("src/outer/external.rs", vec!["--lib", "--", "outer::external::"]),
     ] {
         let plan = plan_cargo_in(&root, &["--changed-file", file]);
         let targets = plan["execution_targets"].as_array().unwrap();

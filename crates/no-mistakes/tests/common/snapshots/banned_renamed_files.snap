@@ -218,14 +218,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "rename middleware to proxy",
           "rule": "banned-renamed-files",
-          "sourceLine": "middleware"
+          "sourceLine": "middleware",
+          "target": "middleware"
         },
         {
           "file": "web/middleware.ts",
           "line": 1,
           "message": "rename middleware to proxy",
           "rule": "banned-renamed-files",
-          "sourceLine": "export const middleware = true;"
+          "sourceLine": "export const middleware = true;",
+          "target": "middleware"
         }
       ],
       "warnings": []

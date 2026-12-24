@@ -704,7 +704,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "package.json: workspace pattern \"apps/*\" does not correspond to a package directory",
           "rule": "package-json-workspace-coverage",
-          "sourceLine": "{ \"name\": \"root\", \"private\": true, \"workspaces\": [\"packages/*\", \"apps/*\"] }"
+          "sourceLine": "{ \"name\": \"root\", \"private\": true, \"workspaces\": [\"packages/*\", \"apps/*\"] }",
+          "target": "apps/*"
         }
       ],
       "warnings": []

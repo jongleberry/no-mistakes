@@ -22,8 +22,11 @@ pub(super) fn picks<'a>(
 ) -> impl Iterator<Item = Pick<'a>> {
     let targets = &view.filtered_discovered.targets_by_path;
     changed.iter().filter_map(move |(changed, packages)| {
+        // Not `candidate_test_set`: it lacks custom harnesses, which a
+        // fallback must run.
         let mut tests: Vec<_> = view
-            .candidate_test_set
+            .filtered_discovered
+            .tests
             .iter()
             .filter(|test| targets.get(*test).is_some_and(|t| !t.is_empty()))
             .filter(|test| packages.iter().any(|p| facts.integration_test_of(test, p)))

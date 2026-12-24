@@ -260,6 +260,29 @@ constructors tests/plain.rs
   --manifest-path Cargo.toml -p constructors --test literal
   --manifest-path Cargo.toml -p constructors --test plain
   reason: `tests/computed.rs` has an unresolved fixture read at line 6
+custom-harness Cargo.toml
+  --manifest-path cli/Cargo.toml -p cli --test e2e
+  --manifest-path engine/Cargo.toml -p engine --lib
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+custom-harness cli/Cargo.toml
+  --manifest-path cli/Cargo.toml -p cli --test e2e
+  reason: `cli/Cargo.toml` manifest changed
+custom-harness cli/src/main.rs
+  --manifest-path cli/Cargo.toml -p cli --test e2e
+  reason: `cli/src/main.rs` did not trace to any specific Cargo test
+custom-harness cli/tests/e2e.rs
+  --manifest-path cli/Cargo.toml -p cli --test e2e
+custom-harness cli/tests/support/mod.rs
+  --manifest-path cli/Cargo.toml -p cli --test e2e
+  reason: `cli/tests/support/mod.rs` did not trace to any specific Cargo test
+custom-harness engine/Cargo.toml
+  --manifest-path cli/Cargo.toml -p cli --test e2e
+  --manifest-path engine/Cargo.toml -p engine --lib
+  reason: `engine/Cargo.toml` manifest changed
+custom-harness engine/src/lib.rs
+  --manifest-path cli/Cargo.toml -p cli --test e2e
+  --manifest-path engine/Cargo.toml -p engine --lib
+  reason: `engine/src/lib.rs` did not trace to any specific Cargo test; `engine/src/lib.rs` is used by a binary of another package, so that package's integration tests are selected
 custom-include Cargo.toml
   --manifest-path Cargo.toml -p subject --lib
   --manifest-path Cargo.toml -p subject --test exact
@@ -1150,6 +1173,24 @@ mixed-native Cargo.toml
   reason: `Cargo.toml` manifest changed
 mixed-native tests/smoke.rs
   --manifest-path Cargo.toml -p subject --test smoke
+mounted-plain Cargo.toml
+  --manifest-path Cargo.toml -p demo --test cli
+  --manifest-path Cargo.toml -p demo --test unit
+  reason: `Cargo.toml` manifest changed
+mounted-plain src/config.rs
+  --manifest-path Cargo.toml -p demo --test cli
+  --manifest-path Cargo.toml -p demo --test unit
+  reason: `src/config.rs` is reached only by unit tests, in a package with integration tests
+mounted-plain src/main.rs
+  --manifest-path Cargo.toml -p demo --test cli
+  --manifest-path Cargo.toml -p demo --test unit
+  reason: `src/main.rs` did not trace to any specific Cargo test
+mounted-plain tests/cli.rs
+  --manifest-path Cargo.toml -p demo --test cli
+mounted-plain tests/common/mod.rs
+  --manifest-path Cargo.toml -p demo --test unit
+mounted-plain tests/unit.rs
+  --manifest-path Cargo.toml -p demo --test unit
 mounted-source Cargo.toml
   --manifest-path Cargo.toml -p demo --bin demo
   --manifest-path Cargo.toml -p demo --test cli

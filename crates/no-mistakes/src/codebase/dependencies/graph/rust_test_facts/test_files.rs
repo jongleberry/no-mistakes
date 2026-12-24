@@ -20,8 +20,7 @@ impl RustTestFacts {
         let targets = targets.map_or(&[][..], Vec::as_slice);
         // A file that a library or binary also builds is source, however a
         // test mounts it.
-        let product = |flag| matches!(flag, "--lib" | "--bin");
-        !targets.iter().any(|t| product(t.target_flag))
+        !self.compiled.product.contains(path)
             && (self.explicit_test(path)
                 || targets
                     .iter()
@@ -59,18 +58,17 @@ impl RustTestFacts {
         })
     }
 
-    /// Whether the integration test `test` compiles its own copy of `file`,
-    /// as `#[path]` does. It then tests that copy, not the code other files use.
+    /// Whether the integration test `test` compiles its own copy of `file`, a
+    /// file that a library or binary also builds, as `#[path]` does. It then
+    /// tests that copy, not the code other files use.
     pub fn mounts(&self, test: &Path, file: &Path) -> bool {
-        let of = |path| self.test_module_targets.get(path).into_iter().flatten();
+        let tests = &self.compiled.tests;
         test != file
-            && of(test).any(|a| {
-                a.target_flag == "--test"
-                    && of(file).any(|b| {
-                        b.target_flag == a.target_flag
-                            && b.target_name == a.target_name
-                            && b.package_dir == a.package_dir
-                    })
+            && self.compiled.product.contains(file)
+            && tests.get(test).is_some_and(|of_test| {
+                tests
+                    .get(file)
+                    .is_some_and(|of_file| of_test.iter().any(|entry| of_file.contains(entry)))
             })
     }
 

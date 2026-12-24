@@ -63,6 +63,27 @@ fn a_source_file_that_a_test_mounts_is_still_source() {
 }
 
 #[test]
+fn a_mounted_file_needs_no_tests_of_its_own_to_be_source() {
+    let (tests, reason) = plan("mounted-plain", "src/config.rs");
+    assert!(tests.iter().any(|t| t == "tests/cli.rs"), "{tests:?}");
+    assert!(reason.is_some());
+}
+
+#[test]
+fn a_test_helper_that_no_product_builds_stays_narrow() {
+    let (tests, reason) = plan("mounted-plain", "tests/common/mod.rs");
+    assert_eq!(tests, ["tests/unit.rs"]);
+    assert_eq!(reason, None);
+}
+
+#[test]
+fn another_packages_custom_harness_is_selected() {
+    let (tests, reason) = plan("custom-harness", "engine/src/lib.rs");
+    assert!(tests.iter().any(|t| t == "cli/tests/e2e.rs"), "{tests:?}");
+    assert!(reason.is_some());
+}
+
+#[test]
 fn conditional_imports_that_name_themselves_are_expanded_once() {
     let (tests, _) = plan("rival-imports", "src/lib.rs");
     assert_eq!(tests, ["tests/report.rs"]);

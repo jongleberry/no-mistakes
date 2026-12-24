@@ -6,10 +6,7 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
 
 impl ScopeVisitor<'_> {
-    pub(super) fn resolve_inventory_callee(
-        &self,
-        callee: &Expression<'_>,
-    ) -> Option<HelperCallee> {
+    pub(super) fn resolve_inventory_callee(&self, callee: &Expression<'_>) -> Option<HelperCallee> {
         match unwrap_ts_wrappers(callee) {
             Expression::Identifier(id) => {
                 let name = id.name.as_str();

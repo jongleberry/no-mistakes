@@ -98,8 +98,42 @@ fn check_skip_directories_entries_apply_to_every_rule_kind() {
     }
 }
 
-/// A path entry leaves out nothing a rule names by a project root,
-/// `options.roots` or `include`, and nothing a cross-file check links.
+/// The names copied from `.gitignore` ignore negations, so `unique-exports`
+/// does not narrow by them: the tracked `src/lib` is still checked.
+#[test]
+fn check_unique_exports_keeps_tracked_folders_named_in_gitignore() {
+    let saved = check_discovery_fixture("skip-gitignore-names");
+    let git = crate::git_tracked_rule::materialize_tracked(&saved);
+    for root in [saved.as_path(), git.path()] {
+        let report = check_report(root, ".no-mistakes.yml");
+        assert_eq!(finding_files(&report, "codebase"), ["src/price.ts"]);
+    }
+}
+
+/// A name entry does not drop a dependency under a folder that the rule's
+/// project root or `include` names.
+#[test]
+fn check_dynamic_import_rule_keeps_folders_it_names() {
+    let saved = check_discovery_fixture("skip-named-dynamic");
+    let git = crate::git_tracked_rule::materialize_tracked(&saved);
+    let cases: [(&str, &[&str]); 3] = [
+        ("root.yml", &["web/gen/load.ts"]),
+        ("include.yml", &["web/gen/load.ts"]),
+        ("outside.yml", &[]),
+    ];
+    for root in [saved.as_path(), git.path()] {
+        for (config, expected) in cases {
+            let report = check_report(root, config);
+            let mut files = finding_files(&report, "rules");
+            files.dedup();
+            assert_eq!(files, expected, "{config}");
+        }
+    }
+}
+
+/// A path entry keeps what a rule names by a project root or `options.roots`,
+/// what `include` names for `complexity` and `unique-exports` (not for a
+/// filesystem rule, as in `include.yml`), and what a cross-file check links.
 #[test]
 fn check_skip_path_entry_keeps_named_and_linked_folders() {
     let saved = check_discovery_fixture("skip-named-folders");

@@ -1,5 +1,6 @@
 //! Every command with a JSON format prints JSON on a project with nothing to
-//! report. Not here: `postgres catalog`, which needs a live database.
+//! report. Not here: `postgres catalog`, which needs a live database, and
+//! `postgres lock-inventory`, which needs a configured rule.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -104,7 +105,9 @@ fn every_json_command_prints_json_with_nothing_to_report() {
         }
         assert_json(project.path(), &args);
     }
-    // `ci topology-impact` prints only JSON and has no format option.
+    // `config resolve` and `ci topology-impact` print only JSON and have no
+    // format option.
+    assert_json(project.path(), &["config", "resolve"]);
     let workflows = committed("workflows");
     let impact = "ci topology-impact --base HEAD --head HEAD --entry-workflow";
     let mut args: Vec<&str> = impact.split_whitespace().collect();

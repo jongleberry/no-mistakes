@@ -1,7 +1,8 @@
 # skip-named-folders
 
-A path entry in `filesystem.skipDirectories` (`web/gen`) must not hide what a
-rule names, or what a cross-file check links.
+A path entry in `filesystem.skipDirectories` (`web/gen`) keeps what a rule names
+by a project root or `options.roots`, what `include` names for `complexity` and
+`unique-exports` (not for a filesystem rule), and what a cross-file check links.
 
 | Config | What names or links `web/gen` | Expected |
 | --- | --- | --- |

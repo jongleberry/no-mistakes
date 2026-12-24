@@ -70,7 +70,8 @@ fn analyze_project_roots_with_facts(
         root,
         application_filter.map_or(&[], |(_, application)| application.include.as_slice()),
         &project_roots,
-        &config.filesystem.skip_directories,
+        // Not the `.gitignore` names: they ignore negations and tracked files.
+        &config.filesystem.configured_skip_directories(),
         &workspace_files,
     );
     if let Some((config, application)) = application_filter {

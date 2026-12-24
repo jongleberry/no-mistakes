@@ -13,6 +13,8 @@ They now leave it out too, unless the rule names the folder.
   rule has an `include`: the `include` alone then decides, so a broad one such as
   `**/*.ts` keeps the folder. With `baselineRatchet`, dropped entries are stale
   and the check exits 1 until you run it with `--write-baseline`.
+- A `unique-exports` disable comment whose only duplicate is in a folder that is
+  now left out is unused: remove it.
 - Other checks are unchanged. Those that link files, such as `queues` and
   `forbidden-dependencies`, still read a folder listed by path.
 - `unique-exports` can finish where it was incomplete. Its own `include` reads a
@@ -20,7 +22,8 @@ They now leave it out too, unless the rule names the folder.
   names after a leading `**/`. A file that only another rule's `include` reopens
   is left out.
 - In `test-no-unmocked-dynamic-imports`, a plain name such as `gen` now skips a
-  folder of that name at any depth, not only at the repository root.
+  folder of that name at any depth, not only at the repository root. A folder
+  that the rule's project root or `include` names is still read.
 
 The [saved example](../test-cases/check-discovery/skip-path-entries) shows each
 case.

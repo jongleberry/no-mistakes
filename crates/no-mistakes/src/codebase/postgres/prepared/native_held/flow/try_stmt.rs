@@ -1,5 +1,6 @@
 //! `try` evaluation: which states reach a handler, a `finally` body, and the enclosing block.
 use super::super::model::{Handler, StmtIr};
+use super::cleanup::Cleanup;
 use super::control::{eval_block, fall_through, Engine, FlowOut, FlowState, Throws};
 use super::exits::merge_opt_state;
 use super::handler_entry::{carry_nested, enter, go_past, with_entry};
@@ -32,6 +33,7 @@ pub(super) fn eval_try<E: Engine>(
         eval_cancellation(engine, body, handlers, st);
     }
     let outer_undecided = std::mem::take(&mut engine.mode().undecided);
+    let undecided_before = outer_undecided.clone();
     let mut body_st = st.clone();
     let mut raised = None;
     let body_out = eval_block(engine, body, &mut body_st, *runs_defers, Some(&mut raised));
@@ -79,16 +81,26 @@ pub(super) fn eval_try<E: Engine>(
         settle(engine, exits.into_iter().flatten());
         let mut finally_returns = None;
         let mut finally_raised = None;
+        let mut cleanup = Cleanup::default();
         let mut run = |exit: Option<E::S>| {
             let mut state = exit?;
+            cleanup.reaches(&mut state);
             let raised = &mut finally_raised;
-            let out = eval_cleanup(engine, finally_body, &mut state, &outer_settled, raised);
+            let mut out = eval_cleanup(engine, finally_body, &mut state, &outer_settled, raised);
+            let end = out.fell_through.then_some(&mut state);
+            for left in end.into_iter().chain(&mut out.returns) {
+                cleanup.leaves(left);
+            }
             merge_opt_state(&mut finally_returns, out.returns);
             out.fell_through.then_some(state)
         };
         fallthrough = run(fallthrough);
         returns = run(returns);
         uncaught = run(uncaught);
+        if let Some(left) = finally_raised.as_mut() {
+            cleanup.leaves(left);
+        }
+        cleanup.forget(&mut engine.mode().undecided, &undecided_before);
         merge_opt_state(&mut returns, finally_returns);
         merge_opt_state(&mut uncaught, finally_raised);
     }

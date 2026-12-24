@@ -25,6 +25,23 @@ error names the file, the line and the entry.
 time. An `assert-no-fetch` entry gives a warning while
 `reactTraits.assertNoFetch` is off; the exit code does not change.
 
+### `${configDir}` in `baseUrl` is read
+
+`no-mistakes queues check` and `no-mistakes check` can now exit 1 where they
+exited 0. A tsconfig with `baseUrl: "${configDir}/src"`, its own or inherited
+through `extends`, used to lose every import that needs that `baseUrl` when it
+was passed with `--tsconfig`. Those imports now resolve, so a job without a
+worker or a forbidden dependency behind one is found.
+
+Without `--tsconfig`, `server routes` reads the root `tsconfig.json` in the same
+way. A router imported through such a `baseUrl` now gets its mount prefix:
+`/api/admin/*` instead of `/admin/*`. Update a saved list or a filter that holds
+the old route.
+
+When you upgrade: fix the reported finding, or suppress it with a reason. The
+[saved example](../crates/no-mistakes/fixtures/ts-resolver/load-tsconfig-expands-config-dir-in-base-url)
+has such a shared config.
+
 ### Stale SQL helper allowances can change the check exit code
 
 With an existing baseline, `no-mistakes check` can now exit 1 where it

@@ -28,6 +28,31 @@ impl RustTestFacts {
         self.files_with_tests.contains(path) && !self.is_test_file(path)
     }
 
+    /// Whether `path` is source code, rather than a test or only tests.
+    pub fn is_source_file(&self, path: &Path) -> bool {
+        path.extension().is_some_and(|ext| ext == "rs")
+            && !self.is_test_file(path)
+            && !self.test_only_files.contains(path)
+    }
+
+    /// Whether `user` is linked to `used` only because a glob or conditional
+    /// import there may supply what it names.
+    pub fn added_link(&self, used: &Path, user: &Path) -> bool {
+        self.added_links
+            .get(used)
+            .is_some_and(|users| users.contains(user))
+    }
+
+    /// Whether `path` is built only into the unit tests of `package`.
+    pub fn unit_test_of(&self, path: &Path, package: &Path) -> bool {
+        self.test_module_targets.get(path).is_some_and(|targets| {
+            !targets.is_empty()
+                && targets
+                    .iter()
+                    .all(|t| matches!(t.target_flag, "--lib" | "--bin") && t.package_dir == package)
+        })
+    }
+
     /// The package whose binary starts at `path`.
     pub fn binary_entry_package(&self, path: &Path) -> Option<&Path> {
         self.workspace_deps

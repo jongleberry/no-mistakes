@@ -1,3 +1,8 @@
 tests:
   rust:
     packages: [.]
+testPlan:
+  cargo:
+    environments:
+      ci:
+        exclude: ["tests/cli.rs"]

@@ -50,6 +50,8 @@ impl CargoTriggerContext<'_> {
         let global = format!("`{rel}` did not trace to a configured Cargo package");
         let reason = if self.binary.contains(rel) {
             "is used by a binary, and no integration test of its package was traced"
+        } else if self.unit_only.contains(path) {
+            "is reached only by unit tests, in a package with integration tests"
         } else if !self.facts.source_with_tests(path) {
             "did not trace to any specific Cargo test"
         } else {

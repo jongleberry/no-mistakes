@@ -37,13 +37,14 @@ fn plan_with(fixture: &str, changed: &str, narrowing: &[&str]) -> (Vec<String>, 
 }
 
 const OWN_TESTS: &str = "did not trace to a Cargo test outside its own inline tests";
+const UNIT_ONLY: &str = "is reached only by unit tests, in a package with integration tests";
 const BINARY: &str = "is used by a binary, and no integration test of its package was traced";
 
 #[test]
 fn inline_tests_alone_do_not_prove_the_users_of_a_source_file() {
     for (fixture, changed, test, why) in [
         ("inline-binary", "src/config.rs", "tests/cli.rs", OWN_TESTS),
-        ("inline-binary-main-tests", "src/config.rs", "tests/cli.rs", BINARY),
+        ("inline-binary-main-tests", "src/config.rs", "tests/cli.rs", UNIT_ONLY),
         ("inline-impl", "src/client/requests.rs", "tests/url.rs", OWN_TESTS),
         ("inline-impl", "src/top.rs", "tests/url.rs", OWN_TESTS),
     ] {
@@ -52,6 +53,14 @@ fn inline_tests_alone_do_not_prove_the_users_of_a_source_file() {
         assert!(tests.iter().any(|t| t == test), "{fixture}: {tests:?}");
         assert_eq!(reason, Some(format!("`{changed}` {why}")), "{fixture}");
     }
+}
+
+#[test]
+fn a_binary_needs_its_integration_tests_even_when_none_can_run() {
+    let narrowing = ["--environment", "ci"];
+    let (tests, reason) = plan_with("inline-binary-main-tests", "src/config.rs", &narrowing);
+    assert!(!tests.iter().any(|t| t == "tests/cli.rs"), "{tests:?}");
+    assert_eq!(reason, Some(format!("`src/config.rs` {BINARY}")));
 }
 
 #[test]
@@ -76,10 +85,53 @@ fn a_file_nothing_re_exports_does_not_reach_users_of_the_re_exporting_file() {
 }
 
 #[test]
-fn another_files_inline_tests_are_a_test_outside_the_changed_file() {
-    let (tests, reason) = plan("inline-impl", "src/leaf.rs");
-    assert_eq!(tests, ["src/leaf.rs", "src/user.rs"]);
+fn unit_tests_prove_nothing_in_a_package_with_integration_tests() {
+    for (fixture, changed) in [
+        ("inline-impl", "src/leaf.rs"),
+        ("unit-only", "src/client/requests.rs"),
+    ] {
+        let (tests, reason) = plan(fixture, changed);
+        assert!(tests.iter().any(|t| t == "tests/url.rs"), "{tests:?}");
+        assert_eq!(reason, Some(format!("`{changed}` {UNIT_ONLY}")));
+    }
+}
+
+#[test]
+fn unit_tests_are_proof_in_a_package_without_integration_tests() {
+    let (tests, reason) = plan("unit-only-library", "src/client/requests.rs");
+    assert_eq!(tests, ["src/client/requests/tests.rs"]);
     assert_eq!(reason, None);
+}
+
+#[test]
+fn a_re_export_does_not_prove_the_rest_of_the_file_is_unused() {
+    for (fixture, other) in [
+        ("reexport-partial", "tests/url.rs"),
+        ("reexport-platform", "tests/platform.rs"),
+    ] {
+        let (tests, reason) = plan(fixture, "src/lib.rs");
+        let mut expected = [other, "tests/trim.rs"];
+        expected.sort_unstable();
+        assert_eq!(tests, expected, "{fixture}");
+        assert_eq!(
+            reason,
+            Some("`src/lib.rs` did not trace to any specific Cargo test".to_string())
+        );
+    }
+}
+
+#[test]
+fn another_packages_binary_brings_that_packages_integration_tests() {
+    let (tests, reason) = plan("other-binary", "engine/src/code.rs");
+    assert_eq!(tests, ["app/tests/cli.rs", "engine/tests/code.rs"]);
+    assert_eq!(
+        reason,
+        Some(
+            "`engine/src/code.rs` is used by a binary of another package, \
+             so that package's integration tests are selected"
+                .to_string()
+        )
+    );
 }
 
 #[test]
@@ -153,13 +205,15 @@ fn widening_stays_inside_what_narrows_the_plan() {
 fn re_export_links_stay_inside_what_narrows_the_plan() {
     let config = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/test-plan/cargo-workspace-plan/reexport/parser-only.yml");
-    for (narrowing, package, count) in [
-        (["--config", config.to_str().unwrap()], "parser/", 6),
-        (["--include-glob", "report/**"], "report/", 2),
+    // With `tests/version.rs` out of reach, only added links are left.
+    let untraced = "`parser/src/lib.rs` did not trace to any specific Cargo test";
+    for (narrowing, package, count, why) in [
+        (["--config", config.to_str().unwrap()], "parser/", 6, None),
+        (["--include-glob", "report/**"], "report/", 2, Some(untraced)),
     ] {
         let (tests, reason) = plan_with("reexport", "parser/src/lib.rs", &narrowing);
         assert_eq!(tests.len(), count, "{narrowing:?}: {tests:?}");
         assert!(tests.iter().all(|t| t.starts_with(package)), "{tests:?}");
-        assert_eq!(reason, None);
+        assert_eq!(reason.as_deref(), why);
     }
 }

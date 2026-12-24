@@ -5,6 +5,7 @@ use super::cargo_plan_classify::{
 use super::cargo_plan_entries::entry_targets_for_path;
 use super::cargo_plan_targets::CargoPlanView;
 use crate::tests::configured_plan_candidates::selected_from_paths;
+mod binaries;
 mod traces;
 use crate::tests::SelectedTest;
 use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
@@ -68,6 +69,7 @@ pub(super) fn cargo_fallback_selection(
         view,
         traced: &traced.files,
         binary: &traced.binary,
+        unit_only: &traced.unit_only,
     };
     // Every opaque reader is independent of exact traces in other tests.
     let changes = changed_files.iter().chain(deleted_files);
@@ -104,7 +106,7 @@ pub(super) fn cargo_fallback_selection(
         });
     }
 
-    if pkg_triggers.is_empty() {
+    if pkg_triggers.is_empty() && traced.other_binaries.is_empty() {
         return None;
     }
 
@@ -126,6 +128,23 @@ pub(super) fn cargo_fallback_selection(
             Some(&pkg_dir),
         );
         for item in fallback {
+            candidates.entry(item.test_file.clone()).or_insert(item);
+        }
+    }
+
+    for (changed, packages) in &traced.other_binaries {
+        reasons.insert(binaries::reason(changed));
+        affected_packages.extend(packages.iter().cloned());
+        let added = fallback_candidates_for_tests(
+            root,
+            runner,
+            facts,
+            &binaries::integration_tests_of(facts, view, packages),
+            &view.unfiltered_discovered,
+            "cargo binary integration test",
+            Some(&root.join(changed)),
+        );
+        for item in added {
             candidates.entry(item.test_file.clone()).or_insert(item);
         }
     }

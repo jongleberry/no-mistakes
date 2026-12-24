@@ -36,6 +36,9 @@ pub struct RustTestFacts {
     test_only_modules: PathSet,
     test_helpers: PathSet,
     files_with_tests: PathSet,
+    test_only_files: PathSet,
+    /// Used file to the users linked only through a glob or conditional import.
+    added_links: FxHashMap<PathBuf, PathSet>,
     inline: FxHashMap<PathBuf, Vec<InlineTest>>,
     pub failed: PathSet,
     pub failed_manifests: PathSet,
@@ -145,7 +148,9 @@ pub(super) fn collect(
             facts.test_only_modules.insert((*file).clone());
         }
         let has_tests = parsed.has_test_functions || !parsed.inline.is_empty();
-        if has_tests && parsed.has_product_code {
+        if !parsed.has_product_code {
+            facts.test_only_files.insert((*file).clone());
+        } else if has_tests {
             facts.files_with_tests.insert((*file).clone());
         }
         if !parsed.inline.is_empty() {
@@ -166,16 +171,10 @@ pub(super) fn collect(
                     .collect(),
             );
         }
-        for path in parsed
-            .paths
-            .iter()
-            .chain(parsed.inline.iter().flat_map(|t| &t.paths))
-        {
-            for (used, kind) in resolver.uses(path, file) {
-                let user = NodeId::file_in(interner, file);
-                edges.push((user, NodeId::file_in(interner, used), kind));
-            }
-        }
+        let inline_paths = parsed.inline.iter().flat_map(|t| &t.paths);
+        let paths = parsed.paths.iter().chain(inline_paths);
+        let added = &mut facts.added_links;
+        resolver.link(paths, file, interner, added, &mut edges);
     }
     for (parent, child) in modules.attachments() {
         edges.push((

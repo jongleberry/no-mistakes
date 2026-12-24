@@ -3,14 +3,20 @@ use crate::tests::configured_plan_candidates::dependency_selection_edge_admissib
 use crate::tests::plan::relative_path;
 use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
 use no_mistakes::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
-use std::collections::{BTreeMap, HashSet, VecDeque};
+use no_mistakes::fx::PathSet;
+use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 mod proof;
 
 pub(super) struct Traced {
     pub(super) files: HashSet<String>,
-    /// Changed files that a binary uses while no integration test was traced.
+    /// Changed files that a binary of their package uses, while none of that
+    /// package's integration tests was traced.
     pub(super) binary: HashSet<String>,
+    /// Changed files that had a unit test of their package turned down.
+    pub(super) unit_only: PathSet,
+    /// Changed files that a binary of another package uses, with the packages.
+    pub(super) other_binaries: BTreeMap<String, BTreeSet<PathBuf>>,
 }
 
 pub(super) fn collect_traced_changed_files<'a>(
@@ -36,6 +42,7 @@ pub(super) fn collect_traced_changed_files<'a>(
         .cloned()
         .collect();
     let mut confirmed = crate::fx::FxHashMap::default();
+    let mut proof = proof::Proof::new(facts, graph, view);
     // The dependency pass precedes direct selection. Preserve its exact
     // runnable reasons on the selected test for both fallback and CI accounting.
     for candidate in dependencies {
@@ -61,7 +68,7 @@ pub(super) fn collect_traced_changed_files<'a>(
                 {
                     continue;
                 }
-            } else if proves(facts, &path, &resolve(&reason.changed_file)) {
+            } else if proof.proves(&path, &resolve(&reason.changed_file)) {
                 traced.insert(reason.changed_file.clone());
             }
             if let Some(test) = selected_map.get_mut(&path) {
@@ -97,19 +104,16 @@ pub(super) fn collect_traced_changed_files<'a>(
                     continue;
                 }
             }
-            if proves(facts, test_path, &resolve(&reason.changed_file)) {
+            if proof.proves(test_path, &resolve(&reason.changed_file)) {
                 traced.insert(reason.changed_file.clone());
             }
         }
     }
     let mut binary = HashSet::new();
+    let mut other_binaries: BTreeMap<String, BTreeSet<PathBuf>> = BTreeMap::new();
     for file in changed {
         let rel = relative_path(root, file);
-        if file.extension().is_none_or(|ext| ext != "rs")
-            || facts.is_test_file(file)
-            || view.disabled_changes.contains(&rel)
-            || !traced.contains(&rel)
-        {
+        if !facts.is_source_file(file) || view.disabled_changes.contains(&rel) {
             continue;
         }
         let reached: Vec<_> = selected_map
@@ -117,20 +121,23 @@ pub(super) fn collect_traced_changed_files<'a>(
             .filter(|(_, test)| test.reasons.iter().any(|r| r.changed_file == rel))
             .map(|(path, _)| path.clone())
             .collect();
-        if proof::run_through_binary(facts, graph, file, &reached) {
-            traced.remove(&rel);
-            binary.insert(rel);
+        for package in proof::untested_binaries(facts, graph, file, &reached) {
+            if facts.owner(file) != Some(package.as_path()) {
+                other_binaries
+                    .entry(rel.clone())
+                    .or_default()
+                    .insert(package);
+            } else if traced.remove(&rel) {
+                binary.insert(rel.clone());
+            }
         }
     }
     Traced {
         files: traced,
         binary,
+        unit_only: proof.unit_only,
+        other_binaries,
     }
-}
-
-/// A source file's inline tests say nothing about the tests of its users.
-fn proves(facts: &RustTestFacts, test: &Path, changed: &Path) -> bool {
-    test != changed || !facts.source_with_tests(changed)
 }
 
 fn confirmed_reachability(

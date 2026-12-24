@@ -11,6 +11,7 @@ pub(super) struct CargoTriggerContext<'a> {
     pub(super) view: &'a CargoPlanView,
     pub(super) traced: &'a HashSet<String>,
     pub(super) binary: &'a HashSet<String>,
+    pub(super) unit_only: &'a PathSet,
 }
 
 mod scope;

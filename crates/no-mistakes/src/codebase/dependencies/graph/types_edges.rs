@@ -100,8 +100,6 @@ pub enum EdgeKind {
     GoImplements,
     RustUse,
     RustMod,
-    /// A file with an import on the way to what another file names. It reaches
-    /// that file only when it is itself the start of a reverse walk.
     RustReexport,
     RustPackage,
     RubyRequire,

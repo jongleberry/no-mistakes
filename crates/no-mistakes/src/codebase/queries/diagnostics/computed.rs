@@ -55,5 +55,9 @@ fn may_load(importer: &Path, specifier: &str, target: &Path) -> bool {
     let base = importer.parent().unwrap_or(importer).join(folder);
     target
         .strip_prefix(normalize_path(&base))
-        .is_ok_and(|rest| rest.to_string_lossy().starts_with(start))
+        .is_ok_and(|rest| {
+            rest.as_os_str()
+                .as_encoded_bytes()
+                .starts_with(start.as_bytes())
+        })
 }

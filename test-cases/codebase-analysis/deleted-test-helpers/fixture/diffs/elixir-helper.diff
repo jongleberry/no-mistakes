@@ -1,0 +1,7 @@
+diff --git a/elixir/shop/test/test_helper.exs b/elixir/shop/test/test_helper.exs
+deleted file mode 100644
+index 1111111..0000000
+--- a/elixir/shop/test/test_helper.exs
++++ /dev/null
+@@ -1 +0,0 @@
+-ExUnit.start()

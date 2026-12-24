@@ -1,0 +1,7 @@
+diff --git a/rails/shop/spec/models/old_spec.rb b/rails/shop/spec/models/old_spec.rb
+deleted file mode 100644
+index 1111111..0000000
+--- a/rails/shop/spec/models/old_spec.rb
++++ /dev/null
+@@ -1 +0,0 @@
+-old

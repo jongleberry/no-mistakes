@@ -143,6 +143,12 @@ Key flags:
   and use `--environment ci`. Replace `dotnet` with the requested framework.
   Filters still apply, limits do not. Inspect `fallback_reason` and the
   `unaccounted` group for the cause and extra picks.
+- Deleting a test helper runs the tests of its package in Python, PHP, Rails,
+  Java, Kotlin, Elixir and Dart, because a test can still use it. Deleting a file
+  with a test name causes no fallback: `*Test.php`, `*Test`, `*Tests` and `*IT`
+  in Java and Kotlin, `*_test.exs`, `*_test.dart`. Pass a diff, such as
+  `--base origin/main` or `--diff`: `--changed-file` skips a path that no longer
+  exists and lists it in `unaccounted_changed_files`.
 - Check `groups[].truncated` before trusting a limited plan. Compare
   `selected_count` with `candidate_count` (Node `selectedCount` and
   `candidateCount`). For `test-plan-group-truncated`, raise or remove the
@@ -735,9 +741,7 @@ a helper that generates tests at run time `test_*.py`, so it is always planned.
 
 A deleted or moved helper or `conftest.py` always causes the fallback: a test can
 still import it, and its content is gone. Deleting a `test_*.py`, `*_test.py` or
-`tests.py` causes none. Pass a diff, such as `--base origin/main` or `--diff`:
-`--changed-file` skips a path that no longer exists and lists it in
-`unaccounted_changed_files`.
+`tests.py` causes none.
 
 The plan also falls back when the changed file is, or is imported by, a
 `conftest.py` whose users are not all known (`fallback_triggered` is `true`, and

@@ -1,0 +1,7 @@
+diff --git a/dart/shop/test/support/cart_factory.dart b/dart/shop/test/support/cart_factory.dart
+deleted file mode 100644
+index 1111111..0000000
+--- a/dart/shop/test/support/cart_factory.dart
++++ /dev/null
+@@ -1 +0,0 @@
+-List<int> makeCart() => [];

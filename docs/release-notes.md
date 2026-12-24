@@ -264,6 +264,12 @@ exits 2. A plan reports these gaps:
   `conftest.py` also selects tests that are static methods and use its fixtures. The
   [saved example](../test-cases/codebase-analysis/python-test-helpers/deleted/fixture)
   has one diff per case.
+- `tests plan` for PHP, Java, Kotlin, Elixir and Dart can now select more tests
+  too. A helper that a diff deletes from a test folder, such as
+  `src/test/java/com/example/shop/CartFixtures.java`, runs the tests of its
+  package. It used to select nothing. The
+  [saved example](../test-cases/codebase-analysis/deleted-test-helpers/fixture)
+  has one package per language.
 - [Forwarded globs](rules/test-no-live-repository-scan.md#new-advisories-for-forwarded-globs)
   now produce unresolved-root advisories when a runtime child or unsafe
   suffix can escape an owned temporary directory. These can fail a baseline

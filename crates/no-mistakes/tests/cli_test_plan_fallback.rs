@@ -1,3 +1,6 @@
+#[path = "cli_test_plan_fallback/deleted_helpers.rs"]
+mod deleted_helpers;
+
 use crate::common;
 
 use common::{fixture, run, stdout};

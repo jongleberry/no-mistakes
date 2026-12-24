@@ -1,0 +1,7 @@
+diff --git a/dart/shop/test/old_test.dart b/dart/shop/test/old_test.dart
+deleted file mode 100644
+index 1111111..0000000
+--- a/dart/shop/test/old_test.dart
++++ /dev/null
+@@ -1 +0,0 @@
+-old

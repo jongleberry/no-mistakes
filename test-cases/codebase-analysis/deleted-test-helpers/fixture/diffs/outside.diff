@@ -1,0 +1,42 @@
+diff --git a/tools/php/tests/Support/CartFactory.php b/tools/php/tests/Support/CartFactory.php
+deleted file mode 100644
+index 1111111..0000000
+--- a/tools/php/tests/Support/CartFactory.php
++++ /dev/null
+@@ -1 +0,0 @@
+-<?php final class CartFactory {}
+diff --git a/tools/java/src/test/java/com/example/shop/CartFixtures.java b/tools/java/src/test/java/com/example/shop/CartFixtures.java
+deleted file mode 100644
+index 1111111..0000000
+--- a/tools/java/src/test/java/com/example/shop/CartFixtures.java
++++ /dev/null
+@@ -1 +0,0 @@
+-class CartFixtures {}
+diff --git a/tools/kotlin/src/test/kotlin/com/example/shop/CartFixtures.kt b/tools/kotlin/src/test/kotlin/com/example/shop/CartFixtures.kt
+deleted file mode 100644
+index 1111111..0000000
+--- a/tools/kotlin/src/test/kotlin/com/example/shop/CartFixtures.kt
++++ /dev/null
+@@ -1 +0,0 @@
+-object CartFixtures
+diff --git a/tools/elixir/test/support/cart_factory.ex b/tools/elixir/test/support/cart_factory.ex
+deleted file mode 100644
+index 1111111..0000000
+--- a/tools/elixir/test/support/cart_factory.ex
++++ /dev/null
+@@ -1 +0,0 @@
+-defmodule Shop.CartFactory, do: nil
+diff --git a/tools/dart/test/support/cart_factory.dart b/tools/dart/test/support/cart_factory.dart
+deleted file mode 100644
+index 1111111..0000000
+--- a/tools/dart/test/support/cart_factory.dart
++++ /dev/null
+@@ -1 +0,0 @@
+-List<int> makeCart() => [];
+diff --git a/tools/rails/spec/support/cart_factory.rb b/tools/rails/spec/support/cart_factory.rb
+deleted file mode 100644
+index 1111111..0000000
+--- a/tools/rails/spec/support/cart_factory.rb
++++ /dev/null
+@@ -1 +0,0 @@
+-class CartFactory; end

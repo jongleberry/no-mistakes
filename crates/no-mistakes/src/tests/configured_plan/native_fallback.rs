@@ -1,5 +1,5 @@
 use super::environment::framework_name;
-use super::native_fallback_lang::is_python_helper_name;
+use super::native_fallback_lang::is_deleted_helper;
 use super::relative_path;
 use crate::tests::configured_plan_candidates::{
     group_candidates, merge_selected, selected_from_paths, CandidateContext,
@@ -169,7 +169,7 @@ pub(super) fn untraced_native_changes(
         let rel = slash_path(&relative_path(root, changed));
         if !discovered.support.contains(changed)
             && !is_native_source_or_project_change(framework, root, config, &rel)
-            && !(deleted.contains(changed) && is_python_helper_name(framework, config, &rel))
+            && !(deleted.contains(changed) && is_deleted_helper(framework, config, &rel))
         {
             continue;
         }

@@ -1,0 +1,21 @@
+diff --git a/kotlin/shop/src/test/kotlin/com/example/shop/OldTest.kt b/kotlin/shop/src/test/kotlin/com/example/shop/OldTest.kt
+deleted file mode 100644
+index 1111111..0000000
+--- a/kotlin/shop/src/test/kotlin/com/example/shop/OldTest.kt
++++ /dev/null
+@@ -1 +0,0 @@
+-old
+diff --git a/kotlin/shop/src/test/kotlin/com/example/shop/OldTests.kt b/kotlin/shop/src/test/kotlin/com/example/shop/OldTests.kt
+deleted file mode 100644
+index 1111111..0000000
+--- a/kotlin/shop/src/test/kotlin/com/example/shop/OldTests.kt
++++ /dev/null
+@@ -1 +0,0 @@
+-old
+diff --git a/kotlin/shop/src/test/kotlin/com/example/shop/OldIT.kt b/kotlin/shop/src/test/kotlin/com/example/shop/OldIT.kt
+deleted file mode 100644
+index 1111111..0000000
+--- a/kotlin/shop/src/test/kotlin/com/example/shop/OldIT.kt
++++ /dev/null
+@@ -1 +0,0 @@
+-old

@@ -1,0 +1,7 @@
+diff --git a/rails/shop/spec/support/cart_factory.rb b/rails/shop/spec/support/cart_factory.rb
+deleted file mode 100644
+index 1111111..0000000
+--- a/rails/shop/spec/support/cart_factory.rb
++++ /dev/null
+@@ -1 +0,0 @@
+-class CartFactory; end

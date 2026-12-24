@@ -13,8 +13,6 @@ fn is_kotlin_native(rel: &str, root: &Path, config: &NoMistakesConfig) -> bool {
 
 fn is_kotlin_test(rel: &str) -> bool {
     let name = rel.rsplit('/').next().unwrap_or(rel);
-    name.ends_with("Test.kt")
-        || name.ends_with("Tests.kt")
-        || name.ends_with("IT.kt")
+    is_junit_name(name, ".kt")
         || (rel.contains("/src/test/") || rel.starts_with("src/test/")) && name.ends_with(".kt")
 }

@@ -1,0 +1,7 @@
+diff --git a/kotlin/shop/src/test/kotlin/com/example/shop/CartFixtures.kt b/kotlin/shop/src/test/kotlin/com/example/shop/CartFixtures.kt
+deleted file mode 100644
+index 1111111..0000000
+--- a/kotlin/shop/src/test/kotlin/com/example/shop/CartFixtures.kt
++++ /dev/null
+@@ -1 +0,0 @@
+-object CartFixtures

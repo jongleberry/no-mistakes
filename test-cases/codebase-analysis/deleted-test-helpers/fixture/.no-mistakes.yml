@@ -1,0 +1,7 @@
+tests:
+  php: { apps: [php/shop, php/billing] }
+  java: { packages: [java/shop, java/billing] }
+  kotlin: { packages: [kotlin/shop, kotlin/billing] }
+  elixir: { apps: [elixir/shop, elixir/billing] }
+  dart: { packages: [dart/shop, dart/billing] }
+  rails: { apps: [rails/shop, rails/billing] }

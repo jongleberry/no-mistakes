@@ -1,0 +1,7 @@
+diff --git a/java/shop/src/test/java/com/example/shop/CartFixtures.java b/java/shop/src/test/java/com/example/shop/CartFixtures.java
+deleted file mode 100644
+index 1111111..0000000
+--- a/java/shop/src/test/java/com/example/shop/CartFixtures.java
++++ /dev/null
+@@ -1 +0,0 @@
+-class CartFixtures {}

@@ -1,0 +1,7 @@
+diff --git a/php/shop/tests/Unit/OldTest.php b/php/shop/tests/Unit/OldTest.php
+deleted file mode 100644
+index 1111111..0000000
+--- a/php/shop/tests/Unit/OldTest.php
++++ /dev/null
+@@ -1 +0,0 @@
+-old

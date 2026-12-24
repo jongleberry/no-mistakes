@@ -1,0 +1,7 @@
+diff --git a/elixir/shop/test/support/cart_factory.ex b/elixir/shop/test/support/cart_factory.ex
+deleted file mode 100644
+index 1111111..0000000
+--- a/elixir/shop/test/support/cart_factory.ex
++++ /dev/null
+@@ -1 +0,0 @@
+-defmodule Shop.CartFactory, do: nil

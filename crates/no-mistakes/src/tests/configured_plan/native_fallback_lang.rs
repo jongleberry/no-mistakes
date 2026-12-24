@@ -112,6 +112,7 @@ include!("native_fallback_lang_python.rs");
 include!("native_fallback_lang_kotlin.rs");
 include!("native_fallback_lang_elixir.rs");
 include!("native_fallback_lang_dart.rs");
+include!("native_fallback_lang_deleted.rs");
 
 fn owning_root(
     framework: TestFramework,
@@ -173,9 +174,7 @@ fn is_named_manifest(root: &Path, roots: &[String], rel: &str, name: &str) -> bo
 
 fn is_java_test(rel: &str) -> bool {
     let name = rel.rsplit('/').next().unwrap_or(rel);
-    name.ends_with("Test.java")
-        || name.ends_with("Tests.java")
-        || name.ends_with("IT.java")
+    is_junit_name(name, ".java")
         || (rel.contains("/src/test/") || rel.starts_with("src/test/")) && name.ends_with(".java")
 }
 

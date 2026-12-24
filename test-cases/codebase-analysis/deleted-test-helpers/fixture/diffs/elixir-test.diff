@@ -1,0 +1,7 @@
+diff --git a/elixir/shop/test/old_test.exs b/elixir/shop/test/old_test.exs
+deleted file mode 100644
+index 1111111..0000000
+--- a/elixir/shop/test/old_test.exs
++++ /dev/null
+@@ -1 +0,0 @@
+-old

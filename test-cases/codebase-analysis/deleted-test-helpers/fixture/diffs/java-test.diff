@@ -1,0 +1,21 @@
+diff --git a/java/shop/src/test/java/com/example/shop/OldTest.java b/java/shop/src/test/java/com/example/shop/OldTest.java
+deleted file mode 100644
+index 1111111..0000000
+--- a/java/shop/src/test/java/com/example/shop/OldTest.java
++++ /dev/null
+@@ -1 +0,0 @@
+-old
+diff --git a/java/shop/src/test/java/com/example/shop/OldTests.java b/java/shop/src/test/java/com/example/shop/OldTests.java
+deleted file mode 100644
+index 1111111..0000000
+--- a/java/shop/src/test/java/com/example/shop/OldTests.java
++++ /dev/null
+@@ -1 +0,0 @@
+-old
+diff --git a/java/shop/src/test/java/com/example/shop/OldIT.java b/java/shop/src/test/java/com/example/shop/OldIT.java
+deleted file mode 100644
+index 1111111..0000000
+--- a/java/shop/src/test/java/com/example/shop/OldIT.java
++++ /dev/null
+@@ -1 +0,0 @@
+-old

@@ -959,9 +959,9 @@ runs the tests of its package, and of the package of the changed file.
 A test folder also holds helpers. A `conftest.py`, factory or other file that is
 proven to hold no tests is planned as source, so changing it selects the tests
 that use it instead of running a file that collects nothing. Nothing can be proven
-about a deleted file, and a test that still imports it fails, so a deleted helper
-runs the tests of its package. PHP helpers under
-`tests/` are traced the same way.
+about a deleted file, and a test that still uses it fails, so a deleted helper
+runs the tests of its package. That holds for PHP, Java, Kotlin, Elixir and Dart
+too. PHP helpers under `tests/` are traced the same way.
 
 An absolute import resolves from the import roots of the configured packages, so
 a `src/` layout, a service folder and a shared library reach the files that use

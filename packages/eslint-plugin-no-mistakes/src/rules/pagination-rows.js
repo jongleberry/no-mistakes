@@ -12,10 +12,13 @@ const { always } = require("./pagination-statement-lists");
 
 // Returns the fetch call behind `rows`. `trimmed` is set when a row property was reassigned
 // to a sliced list after the fetch, so the comparison reads the trimmed list, not the fetch.
+// `destructured` is set for `const { rows } = await fetch()`.
 function fetchedListCall(rows, context, bounds) {
   const direct = directListCall(rows, context);
   if (direct) return { call: direct, trimmed: false, size: null };
   const target = unwrapExpression(rows);
+  const destructured = destructuredListCall(target, context, bounds);
+  if (destructured) return { call: destructured, trimmed: false, size: null, destructured: true };
   if (
     bounds.rows.size === 0 ||
     target?.type !== "MemberExpression" ||
@@ -96,8 +99,30 @@ function sliceTrim(call) {
   return { size: to };
 }
 
+// `const { rows } = await fetch()` reads the same row property as `result.rows`.
+function destructuredListCall(rows, context, bounds) {
+  const variable = rows?.type === "Identifier" ? resolveVariable(rows, context) : null;
+  const def = variable?.defs.length === 1 ? variable.defs[0] : null;
+  if (def?.parent?.kind !== "const" || def.node.id.type !== "ObjectPattern") return null;
+  const property = def.node.id.properties.find((item) => item.value === def.name);
+  if (!property || property.computed || !bounds.rows.has(property.key.name)) return null;
+  // A `for...of` variable has no initializer, and `listCall` finds no fetch for it.
+  const source = unwrapExpression(def.node.init);
+  if (source?.type !== "Identifier") return listCall(source);
+  // `result.rows = cached` before this line replaces the fetched rows.
+  const path = `${source.name}.${property.key.name}`;
+  const replaced = memberWrites(resolveVariable(source, context)).some(
+    ({ target }) => coversPath(staticPath(target), path) && target.range[0] < source.range[0],
+  );
+  return replaced ? null : directListCall(source, context);
+}
+
 function directListCall(rows, context) {
-  const init = unwrapExpression(stableConstInitializer(unwrapExpression(rows), context, new Set()));
+  return listCall(stableConstInitializer(unwrapExpression(rows), context, new Set()));
+}
+
+function listCall(node) {
+  const init = unwrapExpression(node);
   const call = init?.type === "AwaitExpression" ? unwrapExpression(init.argument) : init;
   if (
     call?.type !== "CallExpression" ||

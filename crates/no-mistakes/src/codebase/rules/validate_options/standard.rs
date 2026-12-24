@@ -132,10 +132,10 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::vite_optimize_deps_nested_imports::RULE_ID,
         decode::<rules::vite_optimize_deps_nested_imports::Options>,
     ),
-    (
-        rules::workspace_package_cycles::RULE_ID,
-        decode::<rules::workspace_package_cycles::Options>,
-    ),
+    (rules::workspace_package_cycles::RULE_ID, |rule, _| {
+        rule.strict_rule_options::<rules::workspace_package_cycles::Options>()?
+            .validate()
+    }),
     (
         "unique-exports",
         decode::<crate::codebase::unique_exports::UniqueExportsOptions>,

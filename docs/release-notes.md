@@ -26,6 +26,29 @@ more calls. `./Button.client` is no longer read as `Button.tsx`. New
 `react-render` edges can widen `dependents` and test plans. Barrel files are
 still not followed by `fetches`, `react analyze` and `react check`.
 
+### Rule entries that never run and invalid options stop the run
+
+Commands that read the configuration now exit 2 where they exited 0 or 1. The
+error names the file, the line and the entry.
+
+- **`has no target, so it never runs`**: an enabled entry has neither
+  `scope: repository` nor a declared project. Add one of them; the rule then
+  runs and can report findings for the first time. To keep it off, set
+  `enabled: false`.
+- **``sets `tests.<runner>`, which this rule never reads``**: delete the
+  selector. It selected nothing. The
+  [rules reference](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#targets)
+  lists the runners that each rule reads.
+- **`invalid options for rule`**: options that turned an assertion off without
+  a message are errors. Examples are an unknown key inside an option, a name
+  that points at nothing, an invalid runner project glob, and a duplicate key
+  in a JSONC file. Correct the option that the error names.
+
+`integration-test-no-mocks` now also runs for an entry that sets only
+`tests.vitest` or `tests.playwright`, so it can report findings for the first
+time. An `assert-no-fetch` entry gives a warning while
+`reactTraits.assertNoFetch` is off; the exit code does not change.
+
 ### Stale SQL helper allowances can change the check exit code
 
 With an existing baseline, `no-mistakes check` can now exit 1 where it

@@ -1,0 +1,15 @@
+tests:
+  dotnet:
+    projects:
+      shop:
+        project: src/Shop/Shop.csproj
+      orders:
+        project: src/Orders/Orders.csproj
+      orders-tests:
+        project: tests/Orders.Tests/Orders.Tests.csproj
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: [src/Orders]
+      forbiddenFiles: [src/Shop/Price.cs]

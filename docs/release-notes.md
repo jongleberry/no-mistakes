@@ -37,8 +37,23 @@ and packaged components, so they can report new violations. `fetches` lists
 more calls. `./Button.client` is no longer read as `Button.tsx`, so
 `require-storybook-stories` can newly report a `Button.tsx` that only that
 import had covered. New
-`react-render` edges can widen `dependents` and test plans. Barrel files are
+`react-render` edges can widen `dependents`, and test plans that name no
+framework. Barrel files are
 still not followed by `fetches`, `react analyze` and `react check`.
+
+`tests plan vitest` and `tests plan playwright` can select fewer tests. A
+component that a page renders through a barrel now counts only by the names the
+page imports, as other imports from a barrel do. Before, a page that rendered
+`Button` from `./ui` was also selected when `./ui/modal.tsx` changed. A plan
+still selects the page when its names cannot be read, as with
+`import * as Ui from "./ui"`, when the barrel has code of its own, or when the
+changed component can act while it loads, as with a top-level call or an
+imported stylesheet.
+
+Vitest and Playwright plans from a diff also select that page when the patch
+only adds an import to the component. A Playwright plan can also newly warn
+`playwright-backend-unreachable` for a backend file that is called only by a
+component that no page renders.
 
 ### `resolve-check` can exit 1 for a missing worker script
 

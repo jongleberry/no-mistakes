@@ -112,10 +112,15 @@ fn eager_vitest_imports(
 impl DepGraph {
     /// A removed initializer can affect consumers that still load the module.
     pub(crate) fn retain_previous_initialization(&mut self, path: &Path) {
+        let file = FileNode::new(path.into());
+        if let Some(inert) = &mut self.selector_import_sites.inert_modules {
+            inert.remove(&file);
+            return;
+        }
         self.selector_import_sites
             .vitest_initialization
             .effectful_files
-            .insert(FileNode::new(path.into()));
+            .insert(file);
     }
 }
 

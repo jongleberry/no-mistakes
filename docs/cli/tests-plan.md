@@ -19,6 +19,11 @@ helper can select both runners, while a Bun preload affects the tests owned
 by its configuration. The selected runner determines the command even when
 a Bun test imports Vitest.
 
+A design system often exports every component from one barrel file. When one of
+them changes, a Vitest or Playwright plan selects the pages that import that
+name, so a change to a dialog does not run the tests of every page with a
+button. When the names cannot be read, the plan keeps the test.
+
 A known Playwright match can establish which project owns a file. An
 unresolved exclusion keeps broader selections in the plan.
 

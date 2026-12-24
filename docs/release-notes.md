@@ -57,29 +57,6 @@ const edges = await queueEdges({ root }); // skips the file that does not parse
 `reactAnalyze()` and the other separate React calls also reject on such a file,
 but `check` keeps its result. CLI commands do not change.
 
-### Preloaded files can fail a workflow path check
-
-`no-mistakes check` can now exit 1 where it exited 0, with the same
-configuration.
-
-- **`github-actions-workflow-script-paths`** now checks the files that `node`,
-  `tsx` and `ts-node` preload with flags such as `--import` or `--require`. For
-  `tsx` and `ts-node` it also checks the script after `--import` or `--loader`,
-  where it could stop at the preloaded file before.
-- **`github-actions-env-policy`** with `unused` reads preloaded files too, so it
-  no longer reports a variable that only such a file reads.
-- **`process` edges:** there are more of them, so `tests plan` can select more
-  tests and give more `process-spawn` warnings.
-- **Removed edges:** some are gone. They came from another program in a
-  `Bun.spawn` array (`git add x.mjs`), from a wrapper with no runtime after it
-  (`timeout 10 ./x.sh`), and from `python -m`.
-
-When you upgrade: if a finding names a preloaded file, add that file to the
-workflow's `on.push.paths`, or to the path filter of the other event that the
-finding names. The `node-preload` step of this
-[saved example](../test-cases/rules/github-actions-workflow-script-paths/fixture/command-forms/.github/workflows/bad.yml)
-shows one.
-
 ### PostgreSQL lock inventories use JSON Lines
 
 The catalog keeps the default path `.no-mistakes/postgres-locks.json` so
@@ -137,6 +114,25 @@ the file and line it names, or remove it.
   [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/client-factories)
   shows both calls alongside unrelated clients that stay quiet.
 
+- [Workflow script paths](rules/github-actions-workflow-script-paths.md) can
+  now report a file that `node`, `tsx` or `ts-node` preloads with a flag such
+  as `--import` or `--require`. For `tsx` and `ts-node` it also judges the
+  script after `--import` or `--loader`, and for `node` after
+  `--experimental-loader`, where it could stop at the preloaded file. In the
+  `node-preload` step of the
+  [saved example](../test-cases/rules/github-actions-workflow-script-paths/fixture/command-forms/.github/workflows/bad.yml),
+  `scripts/instrument.mjs` is now reported. Add such a file to the path filter
+  that the finding names. The `unused` check of `github-actions-env-policy`
+  reads preloaded files too, so a variable that only such a file reads is no
+  longer reported. The graph has more `process` edges, so a test plan can
+  select more tests and give more `process-spawn` warnings. Some edges go away:
+  those to files of another program in a `Bun.spawn` array (`git add x.mjs`),
+  behind a wrapper with no runtime after it (`timeout 10 ./x.sh`), after
+  `python -m`, and to the value of a flag such as `--env-file x.mjs`.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) follows `process`
+  edges when `relationships` is omitted, so it can now fail on a file that a
+  program is started with, for example `spawn("node", ["server/job.mjs"])`.
+  Removed `process` edges can also make a finding go away.
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator
   expressions. The shared graph previously treated these reads on ordinary

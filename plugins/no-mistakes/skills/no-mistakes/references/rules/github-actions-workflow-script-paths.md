@@ -56,8 +56,9 @@ configured `scriptDirs`:
   takes precedence over the job and workflow defaults.
 - Files that `node`, `tsx` and `ts-node` load besides the script, named by
   `-r`, `--require`, `--import`, `--loader`, `--experimental-loader`,
-  `--preload` or `--test-reporter`, as a separate word or after `=`. A package
-  name such as `tsx` or `dotenv/config` is not a file.
+  `--preload` or `--test-reporter`, as a separate word or after `=`. Node reads
+  the value as a module name, so only a path that starts with `.` or `/` is a
+  file; `tsx` or `dotenv/config.js` is a package.
 - Bun resolves the first explicit input of `test`, `lint`, `fmt`, `build`,
   `run`, `x`, and direct script invocations relative to the step directory,
   combining `working-directory` and literal `cd` changes with any literal

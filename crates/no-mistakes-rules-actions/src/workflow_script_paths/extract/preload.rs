@@ -15,7 +15,6 @@ const MODULE_FLAGS: &[&str] = &[
     "--preload",
     "--test-reporter",
 ];
-const SCRIPT_EXTENSIONS: &[&str] = &[".js", ".mjs", ".cjs", ".jsx", ".ts", ".mts", ".cts", ".tsx"];
 
 /// The repository files that module flags name, each as a word of its own.
 /// `arg` is the script the command was found to run.
@@ -24,7 +23,6 @@ pub(crate) fn preloads(
     words: &[Word],
     start: usize,
     arg: Option<&ScriptArg<'_>>,
-    all_scripts: bool,
 ) -> Vec<Word> {
     let script = match arg {
         Some(ScriptArg::DirectoryFlag(_)) => return Vec::new(),
@@ -64,7 +62,7 @@ pub(crate) fn preloads(
             _ => {}
         }
     }
-    loaded.retain(|word| names_a_file(&word.text, all_scripts));
+    loaded.retain(|word| names_a_file(&word.text));
     loaded
 }
 
@@ -89,13 +87,11 @@ fn runtime_start(
     })
 }
 
-/// A bare specifier such as `tsx` or `dotenv/config` is a package, not a file.
-fn names_a_file(value: &str, all_scripts: bool) -> bool {
-    value.starts_with('.')
-        || value.starts_with('/')
-        || value.contains('$')
-        || SCRIPT_EXTENSIONS
+/// Node resolves a flag's value as a module name, so a bare one such as `tsx`
+/// or `dotenv/config.js` is a package. An expansion may give a path.
+fn names_a_file(value: &str) -> bool {
+    matches!(value, "." | "..")
+        || ["./", "../", "/", "$", "`"]
             .iter()
-            .any(|extension| value.ends_with(extension))
-        || (!all_scripts && value.contains('/'))
+            .any(|start| value.starts_with(start))
 }

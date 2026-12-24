@@ -74,6 +74,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": ".github/workflows/bad.yml",
+          "line": 28,
+          "message": ".github/workflows/bad.yml: job \"package-preload\" sets env `UNREAD_TOKEN`, but no step, action input, or tracked script in its scope reads it. Remove `UNREAD_TOKEN` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "UNREAD_TOKEN: one",
+          "target": "UNREAD_TOKEN"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
           "line": 7,
           "message": ".github/workflows/bad.yml: job \"build\" sets env `UNUSED`, but no step, action input, or tracked script in its scope reads it. Remove `UNUSED` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
           "rule": "github-actions-env-policy",

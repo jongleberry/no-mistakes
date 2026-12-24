@@ -63,13 +63,7 @@ fn inspect_command(
             hits,
         );
     }
-    let preloads = extract::preloads(
-        &looked_up,
-        &command.words,
-        at + 1,
-        arg.as_ref(),
-        state.all_scripts,
-    );
+    let preloads = extract::preloads(&looked_up, &command.words, at + 1, arg.as_ref());
     for word in &preloads {
         paths::check_candidate(
             word,

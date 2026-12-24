@@ -105,3 +105,21 @@ fn a_conditional_link_keeps_the_test_of_its_project() {
         "{plan}"
     );
 }
+
+#[test]
+fn a_conditional_link_binds_names_in_both_projects() {
+    // `Lib` owns `Report.cs`. `Tests` links it under a condition, and each
+    // project has its own `Clock`.
+    for clock in ["Lib/Clock.cs", "Tests/Clock.cs"] {
+        let Some(report) = report("shared", &["dependents", clock]) else {
+            return;
+        };
+
+        assert!(
+            entries(&report, "files")
+                .iter()
+                .any(|file| file["path"] == "Lib/Report.cs"),
+            "{clock} {report}"
+        );
+    }
+}

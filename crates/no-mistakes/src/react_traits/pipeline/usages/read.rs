@@ -31,13 +31,20 @@ pub(super) fn read_file(
 }
 
 /// The same answer for a file that failed in the facts of a batched request.
-pub(super) fn reread_file(path: &Path, facts: &CheckFileFacts, session: &AnalysisSession) -> Read {
+pub(super) fn reread_file(
+    root: &Path,
+    path: &Path,
+    facts: &CheckFileFacts,
+    session: &AnalysisSession,
+) -> Read {
     let failure = failure(
         facts.parse_error.as_deref(),
         facts.ts.operational_error.as_deref(),
     )
     .unwrap_or_else(|| Unread::syntax(""));
-    session.reread_program(path, &failure, |program, text| collect(path, text, program))
+    session.reread_program(root, path, &failure, |program, text| {
+        collect(path, text, program)
+    })
 }
 
 fn collect(file: &Path, source: &str, program: &Program<'_>) -> Parsed {

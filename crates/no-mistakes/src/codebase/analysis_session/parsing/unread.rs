@@ -1,10 +1,18 @@
 //! Read one file for a report that goes on when that is impossible.
 
 use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::ts_resolver::normalize_path;
+use dashmap::DashMap;
 use no_mistakes_ts_facts::unread::{may_hide_jsx, parse_with_jsx, Unread};
 use oxc_ast::ast::Program;
-use std::path::Path;
-use std::sync::Arc;
+use std::any::{Any, TypeId};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
+
+/// What second parses gave, by file, root and type of result. Many reports of
+/// one request ask for the same file.
+pub(in crate::codebase::analysis_session) type JsxReads =
+    DashMap<(PathBuf, PathBuf, TypeId), Arc<OnceLock<Box<dyn Any + Send + Sync>>>>;
 
 impl AnalysisSession {
     /// What `collect` takes from `file`, or why the file is unread. A `.js`,
@@ -26,15 +34,20 @@ impl AnalysisSession {
             );
         match parsed {
             Ok(Ok(collected)) => Ok(collected),
-            Ok(Err(error)) => parse_with_jsx(file, source, error, collect),
+            Ok(Err(error)) => self.parse_with_jsx(file, source, error, collect),
             Err(error) => Err(Unread::syntax(error.to_string())),
         }
     }
 
     /// The same answer for a file that already failed in the shared facts of a
     /// batched request. `failure` is what those facts say.
-    pub(crate) fn reread_program<T>(
+    ///
+    /// The session keeps the answer for each `file`, `root` and `T`, so the
+    /// reports of a request share it. `collect` may depend on nothing else, and
+    /// each kind of facts needs a type of its own.
+    pub(crate) fn reread_program<T: Clone + Send + Sync + 'static>(
         &self,
+        root: &Path,
         file: &Path,
         failure: &Unread,
         collect: impl for<'a> Fn(&Program<'a>, &str) -> T,
@@ -42,10 +55,37 @@ impl AnalysisSession {
         if !failure.is_syntax() || !may_hide_jsx(file) {
             return Err(failure.clone());
         }
-        let source = self
-            .read_source(file)
-            .map_err(|error| Unread::source(error.to_string()))?;
-        parse_with_jsx(file, &source, failure.message().to_string(), collect)
+        let key = (normalize_path(file), root.to_path_buf(), TypeId::of::<T>());
+        // The map is unlocked again before the file is parsed.
+        let kept = Arc::clone(&self.jsx_reads.entry(key).or_default());
+        let read = kept.get_or_init(|| {
+            let read = self
+                .read_source(file)
+                .map_err(|error| Unread::source(error.to_string()))
+                .and_then(|source| {
+                    self.parse_with_jsx(file, &source, failure.message().to_string(), collect)
+                });
+            Box::new(read)
+        });
+        read.downcast_ref::<Result<T, Unread>>()
+            .map_or_else(|| Err(failure.clone()), Clone::clone)
+    }
+
+    fn parse_with_jsx<T>(
+        &self,
+        file: &Path,
+        source: &Arc<str>,
+        error: String,
+        collect: impl for<'a> Fn(&Program<'a>, &str) -> T,
+    ) -> Result<T, Unread> {
+        if !may_hide_jsx(file) {
+            return Err(Unread::syntax(error));
+        }
+        // A CommonJS package allows a `return` outside a function here too.
+        self.with_package_mode(file, source, || {
+            self.record_parse(file);
+            parse_with_jsx(file, source, collect)
+        })
     }
 }
 

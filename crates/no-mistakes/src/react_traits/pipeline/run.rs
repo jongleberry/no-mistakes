@@ -3,7 +3,7 @@ use crate::codebase::import_lookup::ImportSources;
 use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
 use crate::react_traits::analyze::file::analyze_file;
 use crate::react_traits::analyze::link::link_components;
-use crate::react_traits::pipeline::glob::expand_globs_from_files;
+use crate::react_traits::pipeline::glob::{expand_globs_from_files, targets_or_default};
 use crate::react_traits::report::types::{AggregatedFacts, ComponentFacts, FileConfig, RootConfig};
 use anyhow::Result;
 use rayon::prelude::*;
@@ -71,18 +71,7 @@ pub(crate) fn discover_react_files_from_visible(
     visible_paths: &[PathBuf],
 ) -> Result<Vec<PathBuf>> {
     let root = crate::codebase::ts_source::normalize_discovery_path(root);
-    let default_targets;
-    let targets = if targets.is_empty() {
-        default_targets = vec![
-            "**/*.tsx".to_string(),
-            "**/*.ts".to_string(),
-            "**/*.jsx".to_string(),
-            "**/*.js".to_string(),
-        ];
-        default_targets.as_slice()
-    } else {
-        targets
-    };
+    let targets = &*targets_or_default(targets);
     // Expand globs from root first; only fall back to frontend_root when root yields no matches.
     // Skip the frontend_root.exists() gate entirely when patterns match at root level.
     let from_root = expand_globs_from_files(&root, targets, visible_paths)?;

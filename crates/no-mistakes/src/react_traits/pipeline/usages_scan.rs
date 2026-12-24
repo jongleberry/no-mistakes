@@ -58,9 +58,11 @@ fn run_usages_from_visible(
     let tests = include
         .tests
         .then(|| filter_importers(&importer_files, is_test));
-    let prop_types = include
-        .prop_types
-        .then(|| prop_type_names_with_sources(&candidate, sources));
+    let prop_types = include.prop_types.then(|| {
+        let target = helpers::target_file(&candidate, &target_abs);
+        prop_type_names_with_sources(&target, sources)
+            .unwrap_or_else(|| helpers::prop_type_names_or_unread(symbols(&target)))
+    });
 
     Ok(UsagesReport {
         target: UsagesTarget {

@@ -1,6 +1,6 @@
 use crate::codebase::import_lookup::{ImportInputs, ImportLookup};
 use crate::react_traits::analyze::link::link_components;
-use crate::react_traits::pipeline::glob::expand_globs_from_files;
+use crate::react_traits::pipeline::glob::{expand_globs_from_files, targets_or_default};
 use crate::react_traits::report::types::{AggregatedFacts, ComponentFacts, FileConfig};
 use anyhow::Result;
 use no_mistakes_invocation::RepoPath;
@@ -116,18 +116,7 @@ fn target_files(
     targets: &[String],
     visible_paths: &[PathBuf],
 ) -> Result<Vec<PathBuf>> {
-    let default_targets;
-    let targets = if targets.is_empty() {
-        default_targets = vec![
-            "**/*.tsx".to_string(),
-            "**/*.ts".to_string(),
-            "**/*.jsx".to_string(),
-            "**/*.js".to_string(),
-        ];
-        default_targets.as_slice()
-    } else {
-        targets
-    };
+    let targets = &*targets_or_default(targets);
     let from_root = expand_globs_from_files(root, targets, visible_paths)?;
     if !from_root.is_empty() {
         return Ok(from_root);

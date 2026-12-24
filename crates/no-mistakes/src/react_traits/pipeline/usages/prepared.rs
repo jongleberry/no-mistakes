@@ -1,7 +1,7 @@
 //! The `analyzeProject()` path: the same report over the request's prepared
 //! facts and resolver inputs.
 
-use super::helpers::{self, filter_importers, is_story, is_test, same_path, split_target};
+use super::helpers::{self, filter_importers, is_story, is_test, split_target};
 use super::link::{Linker, Symbols};
 use super::read;
 use crate::codebase::import_lookup::ImportInputs;
@@ -55,7 +55,7 @@ pub fn run_usages_with_loaded_config_and_facts(
         }
         let read = reads
             .entry(path.to_path_buf())
-            .or_insert_with(|| read::reread_file(path, facts, resolution.session));
+            .or_insert_with(|| read::reread_file(&root, path, facts, resolution.session));
         read::symbols(&read)
     };
     let reread: Vec<(&PathBuf, Arc<UsageFileFacts>)> = files
@@ -80,18 +80,13 @@ pub fn run_usages_with_loaded_config_and_facts(
     };
     let (callsites, importers) = super::report::matches(&root, &facts, &linker);
     let prop_types = include.prop_types.then(|| {
-        let normalized_candidate = crate::codebase::ts_resolver::normalize_path(&candidate);
-        shared
-            .ts
-            .get(&prepared_target_path(&root, &target_abs))
-            .or_else(|| {
-                same_path(&normalized_candidate, &target_abs)
-                    .then(|| shared.ts.get(&normalized_candidate))
-                    .flatten()
-            })
-            .and_then(|facts| facts.symbols.as_ref())
-            .map(|symbols| helpers::prop_type_names_from_symbols(symbols.as_ref()))
-            .unwrap_or_default()
+        let prepared = prepared_target_path(&root, &target_abs);
+        let target = if shared.ts.get(&prepared).is_some() {
+            prepared
+        } else {
+            helpers::target_file(&candidate, &target_abs)
+        };
+        helpers::prop_type_names_or_unread(symbols(&target))
     });
     Ok(UsagesReport {
         target: UsagesTarget {

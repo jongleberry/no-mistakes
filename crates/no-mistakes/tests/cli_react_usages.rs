@@ -210,14 +210,65 @@ fn react_usages_reads_js_files_with_jsx_and_names_a_broken_one() {
         .collect();
     assert_eq!(
         files,
-        ["src/BarrelPage.tsx", "src/JsPage.js", "src/TsxPage.tsx"]
+        [
+            "src/BarrelPage.tsx",
+            "src/JsPage.js",
+            "src/ModulePage.mjs",
+            "src/ReturnPage.js",
+            "src/TsxPage.tsx"
+        ]
     );
+    assert_eq!(report["incompleteFiles"].as_array().unwrap().len(), 1);
     assert_eq!(report["incompleteFiles"][0]["file"], "src/BrokenPage.js");
     assert!(stderr.contains("warning: src/BrokenPage.js: "), "{stderr}");
+
+    let (report, _) = usages(&["--scan", "src/*.mjs"]);
+    assert_eq!(report["callsites"][0]["file"], "src/ModulePage.mjs");
 
     // The page imports a second `.js` component, which is outside the scan.
     let (report, stderr) = usages(&["--scan", "src/TsxPage.tsx"]);
     assert_eq!(report["callsites"][0]["file"], "src/TsxPage.tsx");
     assert!(report.get("incompleteFiles").is_none());
     assert!(!stderr.contains("warning"), "{stderr}");
+}
+
+#[test]
+fn react_usages_names_a_target_it_cannot_parse_and_a_dangling_link() {
+    let root = react_fixture("unread-target");
+    let usages = |scan: &str, include: &str| {
+        let output = run(&[
+            "react",
+            "--root",
+            root.to_str().unwrap(),
+            "--json",
+            "usages",
+            "lib/Broken.tsx#Broken",
+            "--scan",
+            scan,
+            "--include",
+            include,
+        ]);
+        assert!(output.status.success());
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        (report, String::from_utf8(output.stderr).unwrap())
+    };
+
+    let (report, stderr) = usages("src/UsesBroken.tsx", "props");
+    assert_eq!(report["callsites"][0]["file"], "src/UsesBroken.tsx");
+    assert_eq!(report["propTypes"], serde_json::json!([]));
+    let unread = &report["incompleteFiles"][0];
+    assert_eq!(unread["file"], "lib/Broken.tsx");
+    assert_eq!(unread["reason"], "parse-error");
+    assert!(stderr.contains("warning: lib/Broken.tsx: "), "{stderr}");
+
+    // Without prop types, nothing in the answer depends on the target's text.
+    let (report, _) = usages("src/UsesBroken.tsx", "tests");
+    assert!(report.get("incompleteFiles").is_none());
+
+    let (report, stderr) = usages("src/*", "tests");
+    assert_eq!(report["callsites"].as_array().unwrap().len(), 1);
+    let unread = &report["incompleteFiles"][0];
+    assert_eq!(unread["file"], "src/GonePage.js");
+    assert_eq!(unread["reason"], "operational-error");
+    assert!(stderr.contains("warning: src/GonePage.js: "), "{stderr}");
 }

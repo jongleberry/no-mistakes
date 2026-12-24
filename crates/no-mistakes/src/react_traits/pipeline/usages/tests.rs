@@ -324,9 +324,9 @@ fn collect_usage_file_facts_keeps_import_specifiers_unresolved() {
 }
 
 #[test]
-fn missing_target_file_yields_empty_prop_types() {
+fn missing_target_file_has_no_prop_types() {
     let missing = fixture().join("app/components/not-on-disk.tsx");
-    assert!(super::helpers::prop_type_names_with_sources(&missing, None).is_empty());
+    assert!(super::helpers::prop_type_names_with_sources(&missing, None).is_none());
 }
 
 #[test]

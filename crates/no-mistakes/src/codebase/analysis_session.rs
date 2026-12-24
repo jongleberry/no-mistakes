@@ -3,8 +3,7 @@ use crate::codebase::ts_resolver::{
 };
 use crate::codebase::ts_source::{FileInventory, SourceStore, VisiblePathSnapshot};
 use crate::diagnostics::InvocationObserver;
-use dashmap::mapref::entry::Entry;
-use dashmap::DashMap;
+use dashmap::{mapref::entry::Entry, DashMap};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
@@ -24,10 +23,9 @@ mod resolver;
 mod visible;
 use crate::codebase::ts_resolver::declarations::{DeclarationResults, ProjectionKey};
 pub(crate) use changed_lines::ChangedLinesKey;
-pub use intern::PathInterner;
-pub use io::SourceReadError;
 use registry_extension::{RegistryExtensionCell, RegistryExtensionKey};
 pub(crate) use visible::PreparedVisible;
+pub use {intern::PathInterner, io::SourceReadError};
 
 #[doc(hidden)]
 pub struct AnalysisSession {
@@ -54,6 +52,7 @@ pub struct AnalysisResources {
         DashMap<PathBuf, Arc<OnceLock<Arc<crate::codebase::ts_source::facts::TsFileFacts>>>>,
     changed_lines: changed_lines::ChangedLinesCache,
     javascript_directives: javascript_directives::Cache,
+    jsx_reads: parsing::unread::JsxReads,
 }
 
 type AnalysisDataset = crate::codebase::analysis_dataset::AnalysisDataset;
@@ -91,6 +90,7 @@ impl AnalysisSession {
                 declaration_resolutions: DashMap::new(),
                 changed_lines: DashMap::new(),
                 javascript_directives: DashMap::new(),
+                jsx_reads: DashMap::new(),
             }),
         })
     }

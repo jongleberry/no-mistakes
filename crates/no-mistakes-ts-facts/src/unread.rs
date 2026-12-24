@@ -70,17 +70,12 @@ pub fn may_hide_jsx(file: &Path) -> bool {
     SourceType::from_path(file).is_ok_and(|kind| kind.is_javascript() && !kind.is_jsx())
 }
 
-/// Parse a file that failed once more, now with JSX. `error` is what the first
-/// parse said, and stays the answer for a file that cannot hide JSX.
+/// Parse a file for which [`may_hide_jsx`] holds once more, now with JSX.
 pub fn parse_with_jsx<T>(
     file: &Path,
     source: &str,
-    error: String,
     collect: impl for<'a> FnOnce(&Program<'a>, &str) -> T,
 ) -> Result<T, Unread> {
-    if !may_hide_jsx(file) {
-        return Err(Unread::syntax(error));
-    }
     let source_type = SourceType::from_path(file).unwrap_or_default();
     let allocator = Allocator::default();
     let parsed = crate::ast::parse(file, &allocator, source, source_type.with_jsx(true));

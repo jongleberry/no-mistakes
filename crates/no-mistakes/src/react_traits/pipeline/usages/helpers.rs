@@ -4,7 +4,7 @@
 use crate::codebase::ts_symbols::{extract_symbols_at_path, ExportKind};
 use anyhow::Result;
 use std::collections::BTreeSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// Which optional sections of the usages report to populate. `callsites` are
 /// always included; the rest are gated so `--include` can distinguish "not
@@ -80,26 +80,22 @@ pub(crate) fn filter_importers(files: &BTreeSet<String>, pred: fn(&str) -> bool)
     files.iter().filter(|f| pred(f)).cloned().collect()
 }
 
-/// Exported `interface` / `type` names declared in the target file.
+/// Exported `interface` / `type` names declared in the target file, or `None`
+/// when it cannot be read as TypeScript.
 pub(crate) fn prop_type_names_with_sources(
     path: &Path,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
-) -> Vec<String> {
-    // The report cannot say that the target is unread or does not parse, so both give
-    // an empty list. Saying it needs a new public field: see #8770.
+) -> Option<Vec<String>> {
+    // The caller reads the target again, and names it in the report.
     // ast-grep-ignore: no-discarded-source-read
-    let Ok(source) = crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, path)
-    else {
-        return Vec::new();
-    };
+    let source =
+        crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, path).ok()?;
     let is_tsx = matches!(
         path.extension().and_then(|e| e.to_str()),
         Some("tsx") | Some("jsx")
     );
-    let Ok(symbols) = extract_symbols_at_path(path, &source, is_tsx) else {
-        return Vec::new();
-    };
-    prop_type_names_from_symbols(&symbols)
+    let symbols = extract_symbols_at_path(path, &source, is_tsx).ok()?;
+    Some(prop_type_names_from_symbols(&symbols))
 }
 
 pub(crate) fn prop_type_names_from_symbols(
@@ -116,10 +112,29 @@ pub(crate) fn prop_type_names_from_symbols(
     names
 }
 
+/// `candidate` without its `.` and `..`, unless a symlinked folder makes that
+/// another file.
+pub(crate) fn target_file(candidate: &Path, target: &Path) -> PathBuf {
+    let path = crate::codebase::ts_resolver::normalize_path(candidate);
+    if same_path(&path, target) {
+        path
+    } else {
+        candidate.to_path_buf()
+    }
+}
+
 /// True when `path` resolves to the already-canonicalized `target`.
 pub(crate) fn same_path(path: &Path, target: &Path) -> bool {
     path.canonicalize()
         .is_ok_and(|canonical| canonical == target)
+}
+
+/// The names once more, from the export names the report read itself. A target
+/// without those is in its `incompleteFiles`.
+pub(crate) fn prop_type_names_or_unread(symbols: super::link::Symbols) -> Vec<String> {
+    symbols
+        .map(|symbols| prop_type_names_from_symbols(&symbols))
+        .unwrap_or_default()
 }
 
 fn basename(file: &str) -> &str {

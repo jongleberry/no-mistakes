@@ -263,7 +263,7 @@ fn path_regex_capture_uses_first_group_when_value_is_unnamed() {
 
 #[cfg(unix)]
 #[test]
-fn scan_without_path_regex_sets_skips_missing_comparisons() {
+fn scan_without_path_regex_sets_compares_the_other_kinds() {
     let root = saved_fixture("path-regex-directory-symlink");
     let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);
     let sources = snapshot.source_store_for(&root);
@@ -278,7 +278,7 @@ sets:
     key: packages
 comparisons:
   - left: names
-    right: missingRight
+    right: names
     mode: equal-set
 "#,
         ),

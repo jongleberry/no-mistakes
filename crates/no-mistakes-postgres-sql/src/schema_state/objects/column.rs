@@ -1,5 +1,7 @@
-use super::locally_defined;
-use crate::schema_state::model::{SchemaGeneratedKind, SchemaIdentityKind, SchemaProvenance};
+use super::{locally_defined, SchemaRelation};
+use crate::schema_state::model::{
+    RelationCoverage, SchemaGeneratedKind, SchemaIdentityKind, SchemaProvenance,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -62,6 +64,9 @@ pub struct SchemaColumn {
     pub identity: Option<SchemaIdentityKind>,
     #[serde(skip)]
     pub(crate) possibly_displaced: bool,
+    /// Copied from a table whose column list was unproven, so the type can be out of date.
+    #[serde(skip)]
+    pub(crate) copied_from_gap: bool,
     /// A conditional COMMENT can invalidate this facet without changing siblings.
     #[serde(skip)]
     pub comment_uncertain: Option<Box<SchemaProvenance>>,
@@ -72,7 +77,23 @@ pub struct SchemaColumn {
     pub provenance: SchemaProvenance,
 }
 
+impl SchemaRelation {
+    /// The columns that an ordering catalog cannot overrule. A column copied from a table
+    /// with an unproven column list counts as unknown there, as the list itself does.
+    pub fn columns_known_to_replay(&self) -> impl Iterator<Item = (usize, &SchemaColumn)> {
+        let columns = self.columns.iter().enumerate();
+        columns.filter(|(_, column)| !column.copied_from_gap)
+    }
+}
+
 impl SchemaColumn {
+    /// This column as another table takes it over from the table with `source` coverage.
+    pub(crate) fn copied(&self, source: &RelationCoverage) -> Self {
+        let mut column = self.clone();
+        column.copied_from_gap |= !source.columns.is_proven();
+        column
+    }
+
     pub(crate) fn bind_copy(&mut self, site: &SchemaProvenance) {
         self.provenance = site.clone();
         self.last_binding_change = None;
@@ -99,6 +120,7 @@ impl SchemaColumn {
         self.data_type.clone_from(&local.data_type);
         self.catalog_array.clone_from(&local.catalog_array);
         self.catalog_builtin = local.catalog_builtin;
+        self.copied_from_gap &= local.copied_from_gap;
         true
     }
 

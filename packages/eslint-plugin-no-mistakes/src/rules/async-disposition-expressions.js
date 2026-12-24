@@ -12,6 +12,7 @@ const {
   findContainingFunction,
   isFunction,
   isTransparentExpression,
+  selectedExpression,
   unwrapExpression,
   unwrapTransparentParent,
 } = require("./async-ast");
@@ -29,10 +30,12 @@ function directlyDisposed(node, context, consumers, origin = node) {
     }
     return returnedFromFunction(parent, context, consumers);
   }
+  // A returned branch stays unproven (#2696); an awaited or voided one is handled here.
+  const observer = selectedExpression(node).parent;
   return (
-    handledCatchStatement(expression, context, origin) ||
-    parent?.type === "AwaitExpression" ||
-    (parent?.type === "UnaryExpression" && parent.operator === "void")
+    handledCatchStatement(node, context, origin) ||
+    observer?.type === "AwaitExpression" ||
+    (observer?.type === "UnaryExpression" && observer.operator === "void")
   );
 }
 

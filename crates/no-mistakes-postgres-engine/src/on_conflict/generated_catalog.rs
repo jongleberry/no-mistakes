@@ -127,6 +127,7 @@ pub(super) fn arbiter_source_columns(
         generated_columns,
         non_generated_columns,
         columns_complete,
+        columns_gap,
         ..
     } = resolve_target(insert, insert_path, schema, catalog)
     else {
@@ -149,7 +150,7 @@ pub(super) fn arbiter_source_columns(
             match &constraint_cols {
                 Some(columns) => columns.as_slice(),
                 None if generated_columns.is_empty() && columns_complete => return Ok(Vec::new()),
-                None => return Err(format!("behind constraint {name}")),
+                None => return Err(format!("behind constraint {name}{columns_gap}")),
             }
         }
         SqlConflictArbiter::Unknown => return Ok(Vec::new()),
@@ -176,7 +177,7 @@ pub(super) fn arbiter_source_columns(
         if let Some(unproven) =
             first_unproven_arbiter(arbiter, &generated_columns, &non_generated_columns)
         {
-            return Err(unproven.to_string());
+            return Err(format!("{unproven}{columns_gap}"));
         }
     }
     if let SqlConflictArbiter::Constraint(_) = conflict.arbiter {

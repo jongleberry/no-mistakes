@@ -1,0 +1,5 @@
+tests:
+  swift:
+    projects:
+      unit:
+        include: ["src/{a,b"]

@@ -1,8 +1,13 @@
 //! Go statement lowering for held-client analysis.
 use super::super::model::StmtIr;
-use super::decls::{extract_select, extract_switch, extract_var_decl};
+use super::super::null_check::push_branch;
+use super::decls::extract_var_decl;
+use super::defers::extract_defer_stmt;
 use super::exprs::extract_expr_effects;
-use super::paths::{extract_assign_stmt, extract_defer_stmt};
+use super::nil_checks::{mark_failed_checkout, null_check};
+use super::paths::extract_assign_stmt;
+use super::returns::nil_on_return;
+use super::switches::{extract_select, extract_switch};
 use super::GoCtx;
 use tree_sitter::Node;
 
@@ -72,6 +77,9 @@ pub(super) fn extract_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr
             for child in node.named_children(&mut cur) {
                 extract_expr_effects(child, ctx, out);
             }
+            out.push(StmtIr::ReturnsNil {
+                names: nil_on_return(node, ctx),
+            });
             out.push(StmtIr::Return);
         }
         "break_statement"
@@ -110,7 +118,11 @@ fn extract_if(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
             arms.push(arm);
         }
     }
-    dest.push(StmtIr::Branch { arms, exhaustive });
+    let condition = node.child_by_field_name("condition");
+    for arm in &mut arms {
+        mark_failed_checkout(condition, node, ctx, arm);
+    }
+    push_branch(null_check(node, ctx), arms, exhaustive, dest);
     if has_init {
         out.push(StmtIr::Block {
             body: scoped,

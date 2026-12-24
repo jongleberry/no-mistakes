@@ -7,10 +7,11 @@ use std::path::PathBuf;
 /// The two ways the rule finds the file behind an import.
 #[derive(Clone, Copy)]
 pub(super) struct Resolvers<'a> {
-    /// Imports of a story, mocks and dynamic imports: relative paths and
-    /// tsconfig aliases.
+    /// Stories that import stories, namespace imports, mocks and boundary
+    /// files: relative paths and tsconfig aliases.
     pub(super) story: &'a dyn crate::codebase::ts_resolver::ImportResolution,
-    /// Rendered children and re-exports: workspace packages too.
+    /// Components that a story imports, rendered children and re-exports:
+    /// workspace packages too.
     pub(super) component: &'a dyn crate::codebase::ts_resolver::ImportResolution,
 }
 

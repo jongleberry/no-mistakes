@@ -44,7 +44,11 @@ fn supported_declarations_lower() {
 fn unmodelable_declarations_do_not_lower() {
     let programs = load("lower.ts");
     for name in [
-        "destructuredParameter",
+        "nestedParameter",
+        "arrayParameter",
+        "restProperty",
+        "computedProperty",
+        "repeatedProperty",
         "restParameter",
         "duplicateParameter",
         "redeclaredInBlock",

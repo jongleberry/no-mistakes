@@ -107,7 +107,9 @@ fn closed_domain_facts_reject_open_shapes() {
             "goodName",
         ]
     );
-    assert_eq!(flow.finite_identifier_guards.len(), 10);
+    // Includes the branches a test proves: two `else` arms, one positive arm, and
+    // the statements after an `if` with an `else` whose first arm throws.
+    assert_eq!(flow.finite_identifier_guards.len(), 14);
     for callee in ["KEEP_MAP.get", "TABLES.get"] {
         assert_eq!(flow.finite_identifier_guards.iter().filter(|guard| {
             matches!(&guard.kind, GuardKind::Assertion { callee: actual, .. } if actual == callee)

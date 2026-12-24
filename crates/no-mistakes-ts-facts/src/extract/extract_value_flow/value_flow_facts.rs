@@ -196,5 +196,6 @@ pub struct ValueFlowFacts {
     pub metadata_row_helpers: Vec<closed_identifiers::RowHelper>,
     pub finite_identifier_guards: Vec<closed_identifiers::FiniteIdentifierGuard>,
     pub identifier_writes: Vec<closed_identifiers::IdentifierWrite>,
+    pub loops: Vec<(u32, u32)>, // Spans of loop statements.
     pub generated_identifier_returns: Vec<closed_identifiers::GeneratedIdentifierReturn>,
 }

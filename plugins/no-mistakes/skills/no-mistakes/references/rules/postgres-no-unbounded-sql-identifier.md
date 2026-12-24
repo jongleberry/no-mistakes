@@ -451,6 +451,32 @@ supported generated identifier shape, or an explicit trusted helper contract:
   this proof; an unchecked array-element annotation alone also remains unbounded.
   An inner `const` that shadows
   the guarded name stays unbounded.
+- A value read inside the branch that a membership test selects, with the same
+  tests (`has`, `includes`, or a strict `some`) and the same collections as
+  above. The branch is an `if` or `else` block or statement, or an arm of a
+  ternary:
+  `ALLOWED_LIST.includes(value) ? value : 'name'`,
+  `if (ALLOWED.has(value)) { ... }`,
+  `!ALLOWED.has(value) ? 'name' : value`, or the `else` of
+  `if (!ALLOWED.has(value))`. A test that must be true can be joined to other
+  conditions with `&&`. A negated test can be joined with `||`, and proves the
+  `else` block or the second ternary arm. A positive test joined with `||`, a
+  negated test joined with `&&`, and `!(...)` around a joined test prove
+  nothing. The proof covers only that branch: a later query, the other branch,
+  a query inside a callback created in the branch, and a value assigned again
+  before the query stay unbounded. So does a value that another function
+  assigns anywhere in the file.
+- A value read after an `if` that one branch always leaves with `return` or
+  `throw`, up to the end of the same block or `case`, also inside `try` and
+  loops. After `if (ALLOWED.has(value)) { ... } else { throw ... }` the value
+  is proven; after `if (!ALLOWED.has(value)) { return null } else { ... }` it
+  is too. A `throw` inside `try` proves nothing after the `try` block. `break`
+  and `continue` do not count as leaving. A cast on the tested value, such as
+  `ALLOWED_LIST.includes(value as Allowed)`, proves nothing.
+- A value used in a loop that starts after the check stays unbounded when the
+  value is written anywhere in that loop, including its header, because the next
+  iteration uses it unchecked. Check inside the loop body, or assign a new
+  `const` per iteration.
 - A completed call, before interpolation, to a helper listed in
   `identifierValidators`. `name` and the zero-based validated `argument` are
   required. The proof covers the validated argument at later uses and the

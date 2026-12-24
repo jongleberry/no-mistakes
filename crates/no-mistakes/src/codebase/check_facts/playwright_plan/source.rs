@@ -78,7 +78,10 @@ impl PlaywrightFactPlan {
         let integration_sources = settings
             .route_coverage_sources
             .iter()
-            .map(|source| Ok((source.clone(), build_globset(&source.include)?)))
+            .map(|source| {
+                let include = crate::playwright::fsutil::build_config_globset(&source.include)?;
+                Ok((source.clone(), include))
+            })
             .collect::<anyhow::Result<Vec<_>>>()?;
         self.merge_source_plan(PlaywrightSourceFactPlan {
             app_source_files: Arc::new(app_source_files),

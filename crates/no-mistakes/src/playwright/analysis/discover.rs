@@ -3,7 +3,8 @@ use crate::playwright::analysis::context::{
 };
 use crate::playwright::config::Settings;
 use crate::playwright::fsutil::{
-    build_globset, relative_string, slash_path, walk_files_from_snapshot, VisiblePathSnapshot,
+    build_config_globset, build_globset, relative_string, slash_path, walk_files_from_snapshot,
+    VisiblePathSnapshot,
 };
 use crate::playwright::playwright_config;
 use anyhow::Result;
@@ -19,8 +20,8 @@ pub(crate) fn discover_test_files_from_visible(
     let project_discovery = build_project_discovery(root, settings, playwright)?;
     let all_contexts = test_project_contexts(&project_discovery);
     if !settings.test_include.is_empty() {
-        let include = build_globset(&settings.test_include)?;
-        let exclude = build_globset(&settings.test_exclude)?;
+        let include = build_config_globset(&settings.test_include)?;
+        let exclude = build_config_globset(&settings.test_exclude)?;
         let mut files = Vec::new();
         for path in walk_files_from_snapshot(root, snapshot)
             .into_iter()
@@ -44,7 +45,7 @@ pub(crate) fn discover_test_files_from_visible(
         return Ok(files);
     }
 
-    let yaml_exclude = build_globset(&settings.test_exclude)?;
+    let yaml_exclude = build_config_globset(&settings.test_exclude)?;
     let mut files: BTreeMap<PathBuf, BTreeSet<TestProjectContext>> = BTreeMap::new();
     let mut projects_by_test_dir: HashMap<PathBuf, Vec<&TestProjectDiscovery>> = HashMap::new();
 

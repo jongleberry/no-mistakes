@@ -94,3 +94,48 @@ fn a_project_setup_mock_applies_through_a_leading_dot_slash() {
     let report: serde_json::Value = serde_json::from_str(&report).unwrap();
     assert_eq!(report["rules"], serde_json::json!([]));
 }
+
+#[test]
+fn a_rule_limited_to_a_project_reports_through_a_leading_dot_slash() {
+    let saved = saved_fixture::materialize("test-plan", "dot-slash-globs");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--format", "json", "--root"])
+        .arg(saved.path().join("rule"))
+        .output()
+        .expect("no-mistakes should run");
+    assert_eq!(output.status.code(), Some(1));
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let findings = report["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings[0]["file"], "src/loader.ts");
+    assert_eq!(findings[0]["line"], 2);
+}
+
+#[test]
+fn a_test_plan_environment_accepts_a_leading_dot_slash() {
+    assert_selects(
+        "environment",
+        ".no-mistakes.yml",
+        "vitest",
+        "tests/order.test.ts",
+        "tests/slow.test.ts",
+    );
+}
+
+#[test]
+fn impact_globs_accept_a_leading_dot_slash() {
+    let report = run(
+        "impact",
+        &["tests", "impact", "src/feature.ts", "--format", "json"],
+    );
+    let report: serde_json::Value = serde_json::from_str(&report).unwrap();
+    assert_eq!(
+        report["selected_tests"][0]["test_file"],
+        "tests/feature.mock.test.ts"
+    );
+    assert!(report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|warning| warning["type"] == "registry-hint"));
+}

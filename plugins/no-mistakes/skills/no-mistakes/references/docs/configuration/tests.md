@@ -7,11 +7,14 @@ selector extraction.
 
 Test and runner mappings reject unknown keys when any command loads the
 configuration. The loader also validates fixture registry and always-include
-globs, and the `include` and `exclude` globs of runner projects. A leading `./`
-in a runner project glob is ignored: `./tests/**` matches the same files as
-`tests/**`. Playwright route coverage sources require nonempty `include`,
-`routes`, and `helpers` lists and valid include globs, including sources declared
-per app.
+globs, and the `include` and `exclude` globs of runner projects. Playwright
+route coverage sources require nonempty `include`, `routes`, and `helpers` lists
+and valid include globs, including sources declared per app.
+
+A leading `./` is ignored, so `./tests/**` matches the same files as `tests/**`,
+in the globs of runner projects, `testPlan` environments,
+`tests.impact.alwaysIncludeTests`, `tests.impact.registries`, route coverage
+sources, and the Playwright `testInclude` and `testExclude` lists.
 
 For opt-in canonical route credit from registered Vitest integration tests, see
 [integration route coverage](integration-route-coverage.md).

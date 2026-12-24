@@ -44,10 +44,16 @@ rejects too, but the separate queue call skips the file. To keep the `check`
 result in such a project, ask for these reports in their own calls. Server reports
 skip the file in both.
 
-`check` findings do not depend on the batch either: when another report needs
-symbol nodes or calls that no enabled rule asks for, `check` keeps a graph
-without them, and the request builds a second graph. A request-level `tsconfig`
-or `config` applies to the reports that use it and is ignored by the others.
+Symbol nodes and calls that another report needs do not reach the `check` rules:
+when no enabled rule asks for them, `check` keeps a graph without them, and the
+request builds a second graph. Some differences between `check` in a batch and
+alone remain. Next to another report, it can miss findings or advisories in a file
+with a syntax error, and its `warnings` and `incomplete` lists can differ. Next to
+`flow`, it can also list a problem that only the graph of `flow` meets. When an
+empty result must be conclusive, call `check()` on its own.
+
+A request-level `tsconfig` or `config` applies to the reports that use it and is
+ignored by the others.
 
 `effects` also supports binding-aware
 `effects.<kind>.targets` config

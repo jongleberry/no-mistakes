@@ -54,8 +54,9 @@ const findings = await check({ root });
 const edges = await queueEdges({ root }); // skips the file that does not parse
 ```
 
-`reactAnalyze()` and the other separate React calls also reject on such a file,
-but `check` keeps its result. CLI commands do not change.
+A separate React call also rejects if it reads that file; `targets` that leave
+the file out avoid this. `check` keeps its result either way. CLI commands do
+not change.
 
 ### PostgreSQL lock inventories use JSON Lines
 
@@ -173,6 +174,13 @@ exits 2. A plan reports these gaps:
 - [Playwright reports](cli/playwright.md) now warn when an opaque spread
   or an accessor can change `testMatch` or `testIgnore`. Files that might
   match remain candidates until the matcher is known.
+- `react check --assert-no-fetch` can now exit 1 where it exited 0. A target
+  such as `./components/button.tsx`, an absolute path, or the exact path of a
+  dynamic page such as `app/[slug]/page.tsx` used to match no file, so its
+  violations were missed. `reactCheck` now reports them too, also with a
+  relative `root` such as `.`. The
+  [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
+  holds two such pages.
 
 ## Migration notes
 

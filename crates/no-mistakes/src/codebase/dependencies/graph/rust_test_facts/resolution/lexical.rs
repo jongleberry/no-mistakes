@@ -10,6 +10,15 @@ pub(super) struct LexicalPath<'s> {
     pub(super) aliases_left: usize,
 }
 
+/// Whether `path` is the import `binding` itself, as written. A file lists
+/// each import twice, so `use name::name;` is not told apart by address.
+fn same_import(path: &ScopedPath, binding: &ScopedPath) -> bool {
+    path.import == binding.import
+        && path.block == binding.block
+        && path.scope == binding.scope
+        && path.segments == binding.segments
+}
+
 impl<'a> Resolver<'a, '_> {
     pub(super) fn is_legacy_import(&self, file: &'a Path, head: &str, path: &ScopedPath) -> bool {
         let package = self
@@ -31,7 +40,7 @@ impl<'a> Resolver<'a, '_> {
                 .modules
                 .binding(module, head)
                 .flatten()
-                .is_some_and(|binding| std::ptr::eq(path, binding))
+                .is_some_and(|binding| same_import(path, binding))
     }
 
     pub(super) fn resolve_lexical(
@@ -50,7 +59,7 @@ impl<'a> Resolver<'a, '_> {
             let Some(binding) = binding else {
                 return ControlFlow::Break(None);
             };
-            if !std::ptr::eq(path, binding) {
+            if !same_import(path, binding) {
                 return ControlFlow::Break(self.resolve_binding(
                     current,
                     binding,

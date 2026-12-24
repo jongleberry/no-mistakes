@@ -138,7 +138,7 @@ pub(crate) enum StmtIr {
     Absent {
         handle: String,
     },
-    /// The path may be one where the checkout of `handle` failed.
+    /// The checkout of `handle` may have failed on this path, or been released already.
     MaybeAbsent {
         handle: String,
     },
@@ -173,6 +173,8 @@ pub(crate) enum StmtIr {
     },
     Try {
         body: Vec<StmtIr>,
+        /// Whether `defer` bodies run when `body` ends, as in a Swift `do`.
+        runs_defers: bool,
         handlers: Vec<Handler>,
         /// Whether an error can leave the state from the end of `body`.
         end_can_throw: bool,

@@ -58,7 +58,19 @@ sources (NodeNext/ESM), and a type-only import resolves declaration (`.d.ts`)
 modules. A mixed inline declaration such as `import { type Type, value }`
 produces separate static and type rows because those operations can resolve
 different conditional workspace `exports` targets. TypeScript
-`import x = require()` declarations are not checked. If the
+`import x = require()` declarations are not checked.
+
+A literal `new URL("./file", import.meta.url)` has a row with `kind: "url"`. Its
+`specifier` is the decoded path without a query or hash. It is `resolved` when the
+file, or the TypeScript source of a `.js` path, is in the project. A missing script of
+a `Worker` or `SharedWorker` is `unresolved`. Any other missing target is `unknown`,
+which does not fail the check: the code may write that file, or a build may create it.
+A worker path without an extension is also `unknown`. A URL that names a directory has
+no row, and neither has a URL passed to a recognized file read or glob, such as
+`readFileSync(new URL("./data.json", import.meta.url))`: a missing file there does not
+change `allResolve`.
+
+If the
 file itself has a syntax error, the parser recovers and checks whatever imports
 it can still read, so a malformed file may report `allResolve: true` from a
 partial list.

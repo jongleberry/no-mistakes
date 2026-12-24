@@ -465,11 +465,20 @@ provide only a changed filename, or whose historical configuration cannot be
 reconstructed and parsed, conservatively retain the configured global fallback.
 
 For TypeScript and JavaScript workspaces, omitting `--tsconfig` resolves each
-import with the config that owns its importing file among the discovered
-configs; otherwise the root tsconfig. A shared project change can
-therefore select tests from every workspace that actually imports it, even when
-their path aliases conflict. Supplying `--tsconfig <FILE>` forces one config for
-the whole plan and is intended as a debugging or compatibility override.
+import with the nearest valid visible config whose `files`, `include`, and
+`exclude` cover its importing file, walking upward through ancestor configs.
+Project-referenced configs can also own files their project covers. Every valid
+git-visible `tsconfig.json` participates. A `jsconfig.json` participates when no
+visible `tsconfig.json` shares its directory, project references add their
+configs. When no config covers a file, the nearest valid ancestor config is
+used. A folder with several configs has its own rule, and the plan warns with
+`tsconfig-ambiguous-ownership` when it leaves a file without a config; see
+[Folders with several configs](../../monorepo-resolution.md#folders-with-several-configs).
+A shared project change can therefore select tests from every workspace that actually
+imports it, even when their path aliases conflict. Supplying `--tsconfig <FILE>`
+forces one config for the whole plan and is intended as a debugging or
+compatibility override.
+
 
 A native test target can contain helpers alongside runnable tests. JSON marks
 a selected helper with `kind: "support"`. Use each selected file's
@@ -567,6 +576,29 @@ the plan combines the owners reached by each change. A direct edit or a
 reason that cannot be attributed to a project keeps every discovered owner.
 Adding a recognized test method never removes a sibling file from discovery.
 Explicit includes and exclusions still control the configured scope.
+
+A plan works before `dotnet restore`. Test packages set `IsTestProject` in their
+build files, so MSBuild can report it empty. An explicit value is kept. An empty
+one makes a test project in these cases:
+
+- Before a restore, the project references `TUnit`, `MSTest`,
+  `Microsoft.Testing.Platform` or a package below it,
+  `Microsoft.NET.Test.Sdk`, or xUnit (`xunit` or `xunit.*`).
+- After a restore, for a project with several target frameworks, it references
+  `TUnit` or `MSTest`. No other package counts here.
+- In both cases, `EnableMSTestRunner`, `EnableNUnitRunner`,
+  `UseMicrosoftTestingPlatformRunner` or `TestingPlatformDotnetTestSupport` is
+  `true`, and either the project file itself sets it, or the project references
+  a package named in the first case, `NUnit`, `NUnit3TestAdapter` or
+  `MSTest.TestFramework`. A property that only `Directory.Build.props` or
+  another import sets does not make a test project without such a package.
+
+Mark any other test project `test: true`, such as one whose only test package is
+`NUnit`.
+
+A project with several target frameworks takes its default files from the
+project file, because MSBuild lists none until one framework is chosen.
+
 When MSBuild is unavailable, static discovery collects top-level properties
 before compile items, so a later property group wins. A property assigned
 inside a `Target` does not replace that value. Includes and removals then

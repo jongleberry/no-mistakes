@@ -99,9 +99,9 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
 ) -> Vec<Diagnostic> {
     let mut out = Vec::new();
     for (path, facts) in facts {
-        let produces =
+        let enqueue_side =
             crate::file_scope::file_in_scope(root, path, crate::QueueSide::Enqueues, test_scope);
-        if produces && !test_scope.is_match(root, path) {
+        if enqueue_side && !test_scope.is_match(root, path) {
             out.extend(
                 facts
                     .check_abstentions
@@ -121,7 +121,7 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
                     }),
             );
         }
-        for (line, message) in facts.diagnostics.iter().filter(|_| produces) {
+        for (line, message) in facts.diagnostics.iter().filter(|_| enqueue_side) {
             out.push(Diagnostic {
                 kind: DiagnosticKind::AnalysisNote,
                 severity: Severity::Warning,

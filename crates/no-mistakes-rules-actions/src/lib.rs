@@ -36,6 +36,7 @@ pub mod script_expressions;
 pub mod script_line;
 pub mod secret_allowlist;
 pub use no_mistakes_workflow_topology::secret_references;
+pub mod shell_commands;
 pub mod shell_compatibility;
 pub mod shell_words;
 pub mod step_timeouts;

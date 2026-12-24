@@ -116,7 +116,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "dotnet",
           "file": "csharp-bad-xml/Bad.csproj",
-          "message": "dotnet msbuild failed for `csharp-bad-xml/Bad.csproj`: ./csharp-bad-xml/Bad.csproj(4,1): error MSB4025: The project file could not be loaded. Unexpected end of file has occurred. The following elements are not closed: PropertyGroup, Project. Line 4, position 1.; using static project analysis"
+          "message": "dotnet msbuild failed for `csharp-bad-xml/Bad.csproj`: MSBUILD : error MSB4025: The project file could not be loaded. Unexpected end of file has occurred. The following elements are not closed: PropertyGroup, Project. Line 4, position 1.  ./csharp-bad-xml/Bad.csproj; using static project analysis"
         }
       ],
       "integration": [],
@@ -143,7 +143,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "dotnet",
           "file": "csharp-bad-xml/Bad.csproj",
-          "message": "dotnet msbuild failed for `csharp-bad-xml/Bad.csproj`: ./csharp-bad-xml/Bad.csproj(4,1): error MSB4025: The project file could not be loaded. Unexpected end of file has occurred. The following elements are not closed: PropertyGroup, Project. Line 4, position 1.; using static project analysis"
+          "message": "dotnet msbuild failed for `csharp-bad-xml/Bad.csproj`: MSBUILD : error MSB4025: The project file could not be loaded. Unexpected end of file has occurred. The following elements are not closed: PropertyGroup, Project. Line 4, position 1.  ./csharp-bad-xml/Bad.csproj; using static project analysis"
         }
       ],
       "integration": [],

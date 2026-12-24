@@ -1672,6 +1672,96 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "projects-helper": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "other/orphan.test.ts",
+          "line": 1,
+          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from 'vitest'"
+        },
+        {
+          "file": "src/heavy.test.ts",
+          "import": "./heavy",
+          "line": 4,
+          "message": "dynamic import dependency `src/heavy.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "expect(await import('./heavy')).toBeDefined()",
+          "target": "src/heavy.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports",
+            "vitest-project-mapping"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "projects-helper-wrapper": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "file": "vitest.projects-helper-wrapper.config.ts",
+          "message": "vitest.projects-helper-wrapper.config.ts:8: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "vitest.projects-helper-wrapper.config.ts",
+          "message": "vitest.projects-helper-wrapper.config.ts:8: Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.",
+          "property": "test.projects"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "other/orphan.test.ts",
+          "line": 1,
+          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "import { expect, test } from 'vitest'"
+        },
+        {
+          "file": "src/heavy.test.ts",
+          "import": "./heavy",
+          "line": 4,
+          "message": "dynamic import dependency `src/heavy.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "expect(await import('./heavy')).toBeDefined()",
+          "target": "src/heavy.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports",
+            "vitest-project-mapping"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "projects-imported-written": {
     "exitCode": 1,
     "report": {

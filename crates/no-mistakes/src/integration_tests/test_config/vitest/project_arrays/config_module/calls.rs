@@ -61,12 +61,6 @@ pub(super) fn role(
     (function.unwrap_or(local) == "mergeConfig").then_some((Role::Merge, false))
 }
 
-/// Whether this entry of `projects` is the result of a function of the repository.
-pub(super) fn wraps_config(entry: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
-    matches!(unwrap_ts_wrappers(entry), Expression::CallExpression(call)
-        if role(&call.callee, None, ctx).is_none() && runs_repository_code(&call.callee, ctx))
-}
-
 /// Whether the callee is a function of the repository and not of a package. It can
 /// join its argument with a shared config that the call does not show.
 pub(super) fn runs_repository_code(callee: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {

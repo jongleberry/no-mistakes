@@ -415,6 +415,17 @@ vitest.setup.ts: fallback=true
   --config vitest.projects-entry-call.config.ts --project unit src/heavy.test.ts
   --config vitest.projects-entry-call.config.ts --project unit src/price.test.ts
   test-config-fallback vitest.projects-entry-call.config.ts:6
+## projects-helper
+src/price.ts: fallback=false
+  --config vitest.projects-helper.config.ts --project checks checks/price.check.ts
+  --config vitest.projects-helper.config.ts --project unit src/price.test.ts
+vitest.setup.ts: fallback=false
+## projects-helper-wrapper
+src/price.ts: fallback=true
+  --config vitest.projects-helper-wrapper.config.ts --project unit src/price.test.ts
+  test-config-fallback vitest.projects-helper-wrapper.config.ts:8
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.projects-helper-wrapper.config.ts:8
 ## projects-imported-written
 src/price.ts: fallback=true
   --config vitest.projects-imported-written.config.ts --project unit src/price.test.ts

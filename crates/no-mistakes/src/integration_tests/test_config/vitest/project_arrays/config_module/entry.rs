@@ -1,4 +1,4 @@
-use super::{calls, objects, possible, read, Ctx, Options, Scope, Unstable, Want};
+use super::{objects, possible, read, Ctx, Options, Scope, Unstable, Want};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::vitest::project_arrays::function_returns;
 use anyhow::Result;
@@ -36,10 +36,8 @@ pub(in crate::integration_tests::test_config::vitest::project_arrays) fn project
         });
     }
     if let Some(mut options) = objects::expression_object_options(expression, ctx)? {
-        // That reader sees neither a later write to the object nor a base that a
-        // function of the repository adds to it.
-        let changed = named.is_some_and(|config| config.gap.is_some());
-        options.incomplete_projects |= changed || calls::wraps_config(expression, ctx);
+        // That reader does not see a later write to the object.
+        options.incomplete_projects |= named.is_some_and(|config| config.gap.is_some());
         return Ok(options);
     }
     let config = read(expression, Want::ObjectOrCallback, scope, ctx)?;

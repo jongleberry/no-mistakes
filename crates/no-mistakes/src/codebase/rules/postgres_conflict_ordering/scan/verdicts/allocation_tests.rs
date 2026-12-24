@@ -20,7 +20,7 @@ fn disabled_ledger_constructs_no_records_and_allocates_nothing() {
     })
     .unwrap();
     let embedded = facts.embedded_sql(&path, &opts.embedded).unwrap();
-    let waivers = vec![false; embedded.calls.len()];
+    let waivers = vec![SourceWaiver::default(); embedded.calls.len()];
     let statements = crate::codebase::rules::index_sql_variants(
         facts
             .postgres_statements(&path, Some(&opts.embedded))
@@ -111,7 +111,7 @@ fn parallel_applications_keep_borrowed_identity_and_report_local_sinks() {
     .unwrap();
     let embedded = facts.embedded_sql(&files[0], &opts.embedded).unwrap();
     assert!(!embedded.calls.is_empty());
-    let waivers = vec![false; embedded.calls.len()];
+    let waivers = vec![SourceWaiver::default(); embedded.calls.len()];
     let statements = crate::codebase::rules::index_sql_variants(
         facts
             .postgres_statements(&files[0], Some(&opts.embedded))

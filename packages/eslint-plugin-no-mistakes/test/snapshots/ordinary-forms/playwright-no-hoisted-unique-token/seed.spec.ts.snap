@@ -1,0 +1,49 @@
+[
+  {
+    "eslint": [
+      {
+        "column": 23,
+        "endColumn": 27,
+        "endLine": 9,
+        "file": "seed.spec.ts",
+        "line": 9,
+        "message": "`slug` is generated once by `randomSuffix()` at module/describe scope, but `beforeAll` can re-run in the same worker process with module state preserved — the hoisted value is reused unchanged on re-entry and collides with itself. Move the `randomSuffix()` call to the first statement inside this `beforeAll` instead.",
+        "messageId": "hoisted",
+        "ruleId": "no-mistakes/playwright-no-hoisted-unique-token",
+        "severity": 2
+      },
+      {
+        "column": 29,
+        "endColumn": 34,
+        "endLine": 10,
+        "file": "seed.spec.ts",
+        "line": 10,
+        "message": "`label` is generated once by `randomSuffix()` at module/describe scope, but `beforeAll` can re-run in the same worker process with module state preserved — the hoisted value is reused unchanged on re-entry and collides with itself. Move the `randomSuffix()` call to the first statement inside this `beforeAll` instead.",
+        "messageId": "hoisted",
+        "ruleId": "no-mistakes/playwright-no-hoisted-unique-token",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "9 report",
+        "10 report"
+      ],
+      "oxlint": [
+        "9 report",
+        "10 report"
+      ]
+    },
+    "file": "seed.spec.ts",
+    "reported": {
+      "eslint": [
+        "9 report",
+        "10 report"
+      ],
+      "oxlint": [
+        "9 report",
+        "10 report"
+      ]
+    }
+  }
+]

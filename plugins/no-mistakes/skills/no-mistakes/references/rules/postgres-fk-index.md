@@ -199,6 +199,7 @@ An unreadable selected migration fails the rule and reports no findings. The err
 ```yaml
 rules:
   - rule: postgres-fk-index
+    scope: repository
     exclude: ["migrations/001.sql"]
 ```
 

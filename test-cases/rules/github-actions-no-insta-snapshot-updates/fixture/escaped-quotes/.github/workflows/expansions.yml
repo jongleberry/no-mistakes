@@ -1,0 +1,13 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: quoted variable
+        run: sh -c "echo \"$X\" && cargo insta test --accept"
+      - name: clean quoted variable
+        run: sh -c "echo \"$X\" && cargo insta test"
+      - name: written commands beside a bare variable
+        run: sh -c "cd \"$DIR\" && cargo insta test --accept $ARGS"
+      - name: clean written commands beside a bare variable
+        run: sh -c "cd \"$DIR\" && cargo insta test $ARGS"

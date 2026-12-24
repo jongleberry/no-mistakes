@@ -20,6 +20,8 @@ mod docs_queue_declines;
 mod docs_rule_pages;
 #[path = "docs_rule_snippet_execution.rs"]
 mod docs_rule_snippet_execution;
+#[path = "docs_rule_targets.rs"]
+mod docs_rule_targets;
 #[path = "dynamodb_engine_contract.rs"]
 mod dynamodb_engine_contract;
 #[path = "impacted_checks_contract.rs"]

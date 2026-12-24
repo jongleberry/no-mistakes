@@ -10,11 +10,17 @@ use super::pools::{ExprResolution, PoolResolver};
 use super::typed_pools::names_pool;
 use rustc_hash::FxHashMap;
 
+/// A class, by its offset, and the name of one of its fields.
+type FieldKey<'a> = (u32, &'a str);
+
+/// What the class says about one field, with the position of each entry in the file.
+type Evidence<'a> = Vec<(usize, &'a ClassField)>;
+
 #[derive(Default)]
 pub(super) struct FieldPools<'a> {
     pub(super) by_name: FxHashMap<(FileId, u32, &'a str), PoolId>,
     /// Pools that only the class knows, with the field that names each.
-    own: FxHashMap<PoolId, (u32, &'a str)>,
+    own: FxHashMap<PoolId, FieldKey<'a>>,
 }
 
 pub(super) fn build<'a>(resolver: &PoolResolver<'a>) -> FieldPools<'a> {
@@ -22,7 +28,7 @@ pub(super) fn build<'a>(resolver: &PoolResolver<'a>) -> FieldPools<'a> {
     let project = resolver.project;
     for (idx, file) in project.files.iter().enumerate() {
         let file_id = FileId(idx as u32);
-        let mut evidence: Vec<((u32, &'a str), Vec<(usize, &'a ClassField)>)> = Vec::new();
+        let mut evidence: Vec<(FieldKey<'a>, Evidence<'a>)> = Vec::new();
         let mut index = FxHashMap::default();
         for (ordinal, field) in file.class_fields.iter().enumerate() {
             let key = (field.class, field.name.as_str());

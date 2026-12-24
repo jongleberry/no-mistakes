@@ -160,20 +160,17 @@ pub(in crate::migration) fn extract_parsed_migration_facts(
                     .extend(indexes::from_drop_table(line, ordinal, names));
             }
             Statement::CreateTable(table) => {
-                let table_name = relation_name(&table.name);
-                facts.indexes.extend(indexes::covering_from_table(
-                    &qualified_relation(&table.name),
-                    table,
-                ));
-                constraints::collect_create_table_fks(
+                constraints::collect_create_table(
                     line,
-                    &table_name,
+                    ordinal,
+                    &qualified_relation(&table.name),
+                    &relation_name(&table.name),
                     table,
-                    &mut facts.foreign_keys,
+                    &mut facts,
                 );
             }
             Statement::AlterTable(alter) => {
-                constraints::collect_alter_table(line, alter, &mut facts);
+                constraints::collect_alter_table(line, ordinal, alter, &mut facts);
             }
             _ => {}
         }
@@ -196,5 +193,7 @@ pub(super) fn relation(name: &ObjectName) -> String {
     relation_name(name)
 }
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod constraint_index_positions_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

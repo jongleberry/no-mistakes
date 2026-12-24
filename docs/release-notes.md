@@ -375,6 +375,12 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Checks that can start reporting
 
+- [`postgres-redundant-index`](rules/postgres-redundant-index.md) now reports a
+  redundant index whose covering `UNIQUE` or `PRIMARY KEY` constraint is
+  created in the same file after a `DROP TABLE` of that table. The implicit
+  index compared as if it were written at the start of the file, so the earlier
+  drop removed it and the finding was lost; a passing check can now exit 1. A
+  `DROP TABLE` after the create still removes it.
 - [`github-actions-docker-host-ports`](rules/github-actions-docker-host-ports.md)
   now judges a `-p` written after a redirect, such as
   `docker run -d 2>&1 -p 8081:80 nginx`. An unquoted `<name>` placeholder is read

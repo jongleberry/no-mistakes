@@ -60,6 +60,10 @@ index that `CREATE INDEX idx ON events (topic_id)` made. In a schema-qualified
 drop and in a `DROP TABLE`, a table written without a schema counts as one in
 `postgresCatalog.schema`, or `public` when that is not set.
 This also applies when CREATE and DROP statements share a physical line.
+The implicit index behind a `UNIQUE` or `PRIMARY KEY` constraint compares at
+the position of its own statement — the `CREATE TABLE` or the `ALTER TABLE ...
+ADD CONSTRAINT` — so a `DROP TABLE` written before it in the same file does
+not remove it, while one written after still does.
 File order uses the first numeric run in the filename (`2.sql` before
 `10.sql`, `V2__` before `V10__`); names without digits stay lexicographic.
 Unique shorter indexes are never redundant: the longer index enforces

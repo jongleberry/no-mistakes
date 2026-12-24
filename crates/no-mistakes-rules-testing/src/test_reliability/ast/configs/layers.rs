@@ -1,9 +1,7 @@
-use super::super::{bindings::Runner, literal_object, property, Collector, ConfigProperty, Shape};
+use super::super::{bindings::Runner, literal_object, property, Collector, ConfigProperty};
+use super::returns::collect_returns;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{
-    ArrowFunctionBody, ArrowFunctionExpression, Expression, ObjectExpression, Statement,
-};
-use oxc_span::GetSpan;
+use oxc_ast::ast::{ArrowFunctionExpression, Expression, Function, ObjectExpression};
 
 /// The objects that make up one configuration, in order. A later one wins.
 /// Layers that cannot be read, such as an imported base, are left out.
@@ -47,8 +45,17 @@ impl<'ast> Collector<'_, 'ast> {
     ) -> Layers<'ast> {
         let expression = self.resolve_const(expression);
         match unwrap_ts_wrappers(expression) {
-            Expression::ArrowFunctionExpression(arrow) => {
-                return self.callback_layers(arrow, runner);
+            Expression::ArrowFunctionExpression(arrow) => return self.arrow_layers(arrow, runner),
+            Expression::FunctionExpression(function) => {
+                return self.function_layers(function, runner);
+            }
+            Expression::ConditionalExpression(branch) => {
+                return Layers(
+                    [&branch.consequent, &branch.alternate]
+                        .into_iter()
+                        .flat_map(|expression| self.config_layers(expression, runner).0)
+                        .collect(),
+                );
             }
             Expression::CallExpression(call) => {
                 let merges = self
@@ -77,40 +84,43 @@ impl<'ast> Collector<'_, 'ast> {
         Layers(literal_object(expression).into_iter().collect())
     }
 
-    /// The object one configuration callback returns. A callback whose value
-    /// cannot be determined, such as divergent returns, records an unverified
-    /// retry count for Vitest rather than passing silently.
-    fn callback_layers(
+    fn arrow_layers(
         &mut self,
         arrow: &'ast ArrowFunctionExpression<'ast>,
         runner: Runner,
     ) -> Layers<'ast> {
-        let mut returned: Vec<&'ast Expression<'ast>> = Vec::new();
         if let Some(expression) = arrow.body.as_expression() {
-            returned.push(expression);
-        } else if let ArrowFunctionBody::FunctionBody(body) = &arrow.body {
-            collect_returns(&body.statements, &mut returned);
+            return self.config_layers(expression, runner);
         }
-        let mut objects: Vec<&'ast ObjectExpression<'ast>> = Vec::new();
-        for expression in &returned {
-            let expression = self.resolve_const(expression);
-            if let Some(object) = literal_object(expression) {
-                if !objects.iter().any(|other| std::ptr::eq(*other, object)) {
-                    objects.push(object);
-                }
-            }
+        let mut returned = Vec::new();
+        if let oxc_ast::ast::ArrowFunctionBody::FunctionBody(body) = &arrow.body {
+            collect_returns(body, &mut returned);
         }
-        if objects.len() == 1 && returned.len() == 1 {
-            return Layers(objects);
+        self.layers_of_returns(returned, runner)
+    }
+
+    fn function_layers(&mut self, function: &'ast Function<'ast>, runner: Runner) -> Layers<'ast> {
+        let mut returned = Vec::new();
+        if let Some(body) = &function.body {
+            collect_returns(body, &mut returned);
         }
-        if matches!(runner, Runner::Vitest) {
-            self.record(
-                Shape::Retry("Vitest test.retry", None),
-                arrow.body.span(),
-                None,
-            );
-        }
-        Layers::default()
+        self.layers_of_returns(returned, runner)
+    }
+
+    /// Every object a configuration callback returns, in source order. A
+    /// return that cannot be read, such as an imported value, is skipped like
+    /// an unreadable argument; no branch setting a key means no finding.
+    fn layers_of_returns(
+        &mut self,
+        returned: Vec<&'ast Expression<'ast>>,
+        runner: Runner,
+    ) -> Layers<'ast> {
+        Layers(
+            returned
+                .into_iter()
+                .flat_map(|expression| self.config_layers(expression, runner).0)
+                .collect(),
+        )
     }
 
     /// The projects of every layer, as Vitest's `mergeConfig` joins the lists.
@@ -161,63 +171,5 @@ impl<'ast> Collector<'_, 'ast> {
             .filter_map(|element| Some(self.config_layers(element.as_expression()?, runner)))
             .filter(|project| !project.is_empty())
             .collect()
-    }
-}
-
-/// Every `return` value of a configuration callback, through the control flow
-/// an ordinary config uses. Nested functions are not entered: their returns
-/// belong to them.
-fn collect_returns<'ast>(
-    statements: &'ast [Statement<'ast>],
-    returned: &mut Vec<&'ast Expression<'ast>>,
-) {
-    for statement in statements {
-        match statement {
-            Statement::ReturnStatement(statement) => {
-                if let Some(argument) = &statement.argument {
-                    returned.push(argument);
-                }
-            }
-            Statement::BlockStatement(block) => collect_returns(&block.body, returned),
-            Statement::IfStatement(branch) => {
-                collect_returns(std::slice::from_ref(&branch.consequent), returned);
-                if let Some(alternate) = &branch.alternate {
-                    collect_returns(std::slice::from_ref(alternate), returned);
-                }
-            }
-            Statement::DoWhileStatement(body) => {
-                collect_returns(std::slice::from_ref(&body.body), returned);
-            }
-            Statement::WhileStatement(body) => {
-                collect_returns(std::slice::from_ref(&body.body), returned);
-            }
-            Statement::ForStatement(body) => {
-                collect_returns(std::slice::from_ref(&body.body), returned);
-            }
-            Statement::ForInStatement(body) => {
-                collect_returns(std::slice::from_ref(&body.body), returned);
-            }
-            Statement::ForOfStatement(body) => {
-                collect_returns(std::slice::from_ref(&body.body), returned);
-            }
-            Statement::LabeledStatement(labeled) => {
-                collect_returns(std::slice::from_ref(&labeled.body), returned);
-            }
-            Statement::TryStatement(attempt) => {
-                collect_returns(&attempt.block.body, returned);
-                if let Some(handler) = &attempt.handler {
-                    collect_returns(&handler.body.body, returned);
-                }
-                if let Some(finalizer) = &attempt.finalizer {
-                    collect_returns(&finalizer.body, returned);
-                }
-            }
-            Statement::SwitchStatement(switch) => {
-                for case in &switch.cases {
-                    collect_returns(&case.consequent, returned);
-                }
-            }
-            _ => {}
-        }
     }
 }

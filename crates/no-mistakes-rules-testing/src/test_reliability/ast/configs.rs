@@ -5,6 +5,7 @@ use oxc_ast::ast::{AssignmentTarget, Expression, ObjectExpression, Program, Stat
 use oxc_syntax::operator::AssignmentOperator;
 
 mod layers;
+mod returns;
 use layers::Layers;
 
 impl<'ast> Collector<'_, 'ast> {

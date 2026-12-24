@@ -94,14 +94,16 @@ and `//` in TypeScript or JavaScript.
 
 The rule reads configuration objects exported directly or via a local
 constant, every argument of `defineConfig` and Vitest's `mergeConfig`, and the
-object a configuration callback returns, whether its body is concise or a block
-with a `return`. As in the
+object a configuration callback returns, in an arrow or a function callback,
+whether its body is concise or a block with a `return`, including a returned
+`mergeConfig` or `defineConfig` and a conditional choice between two configs. As in the
 runner, a later argument wins, so a later `retries: 0` clears an earlier count,
 and Playwright projects with the same name are one project. An argument that the
 rule cannot read, such as an imported base, is skipped, so its settings need a
-separate review. A callback that returns different values cannot be read either:
-the Vitest config is reported once as an unverified retry count rather than
-passing silently. The rule reports a recognized retry setting whose count it cannot verify.
+separate review. Every return of a callback is read as a configuration of its
+own; a branch that sets no retry stays quiet. When branches set different retry
+counts, the last branch in source order wins, as the layers model cannot express
+alternatives. The rule reports a recognized retry setting whose count it cannot verify.
 Set `options.files` for modules that return literal Playwright configuration,
 such as `config/browser-options.ts` when the config calls
 `defineConfig(createBrowserOptions())`. Findings point to the returned

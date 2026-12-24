@@ -9,6 +9,15 @@ tests:
       - vitest/merged-clean.config.ts
       - vitest/projects.config.ts
       - vitest/divergent.config.ts
+      - vitest/function.config.ts
+      - vitest/function-clean.config.ts
+      - vitest/returns-clean.config.ts
+      - vitest/define-returned.config.ts
+      - vitest/define-returned-clean.config.ts
+      - vitest/vite-clean.config.ts
+      - vitest/ternary.config.ts
+      - vitest/ternary-clean.config.ts
+      - vitest/unreadable-clean.config.ts
 rules:
   - rule: test-no-retries
     scope: repository

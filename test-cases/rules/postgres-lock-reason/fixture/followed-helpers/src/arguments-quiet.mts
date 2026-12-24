@@ -1,7 +1,7 @@
 // Arguments whose shape proves they are no SQL: no advisory.
 import { beginTransaction, one } from '@app/db'
 import * as values from './sql-text.mts'
-import { JOB_EVENT, JOB_LIMIT, JobStatus } from './sql-text.mts'
+import { ClassSql, JOB_EVENT, JOB_LIMIT, JobStatus } from './sql-text.mts'
 
 declare function next(): string
 
@@ -55,4 +55,16 @@ export async function quiet(
   } catch (error) {
     await one(query, error) // catch parameter
   }
+}
+
+class JobRow {
+  static kind = 'job'
+  id = 'SELECT id FROM jobs'
+}
+
+export async function classes() {
+  await using query = await beginTransaction()
+  await one(query, JobRow) // class passed itself
+  await one(query, JobRow.kind) // static word
+  await one(query, ClassSql) // imported class passed itself
 }

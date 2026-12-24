@@ -62,9 +62,7 @@ impl<'a> Visit<'a> for ModuleScan {
     }
 
     fn visit_class(&mut self, class: &Class<'a>) {
-        if let Some(id) = &class.id {
-            self.sql.bind(&id.name, &SqlSummary::default());
-        }
+        self.sql.class(class);
         walk::walk_class(self, class);
     }
 
@@ -96,7 +94,11 @@ impl<'a> Visit<'a> for ModuleScan {
             ExportDefaultDeclarationKind::Identifier(_)
         ) {
             let mut value = SqlSummary::default();
-            if let Some(expr) = decl.declaration.as_expression() {
+            if let ExportDefaultDeclarationKind::ClassDeclaration(class) = &decl.declaration {
+                value
+                    .names
+                    .insert((super::sql_class::class_key(class), None));
+            } else if let Some(expr) = decl.declaration.as_expression() {
                 super::sql_text::summarize(expr, &mut value);
             }
             self.sql.bind("default", &value);

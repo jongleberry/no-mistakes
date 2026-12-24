@@ -23,6 +23,14 @@ impl SqlSummary {
         self.possible |= other.possible;
         self.names.extend(other.names.iter().cloned());
     }
+
+    /// The same names, each with a property read from it.
+    pub fn read_property(&mut self, property: &str) {
+        self.names = std::mem::take(&mut self.names)
+            .into_iter()
+            .map(|(name, member)| (name, member.or_else(|| Some(property.to_owned()))))
+            .collect();
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -30,6 +38,8 @@ pub struct SqlNames {
     /// Every name the file binds, apart from imports.
     pub summaries: FxHashMap<String, SqlSummary>,
     pub imports: FxHashSet<String>,
+    /// The static side of each class, which only a property read reaches.
+    pub statics: FxHashMap<String, SqlSummary>,
     /// The export facts leave enums out, so an importer looks for one here.
     pub exported_enums: FxHashSet<String>,
 }
@@ -42,21 +52,29 @@ impl SqlNames {
             possible: start.possible,
             names: BTreeSet::new(),
         };
-        let mut pending: Vec<&NameRef> = start.names.iter().collect();
+        let mut pending: Vec<NameRef> = start.names.iter().cloned().collect();
         let mut seen = FxHashSet::default();
         while let Some(entry) = pending.pop() {
             let name = entry.0.as_str();
-            if !seen.insert(entry) || is_executor(name) {
+            if !seen.insert(entry.clone()) || is_executor(name) {
                 continue;
             }
             let imported = self.imports.contains(name);
             if imported {
                 open.names.insert(entry.clone());
             }
-            if let Some(summary) = self.summaries.get(name) {
+            let bound = self.summaries.get(name);
+            let statics = entry.1.as_ref().and_then(|_| self.statics.get(name));
+            for summary in bound.into_iter().chain(statics) {
                 open.possible |= summary.possible;
-                pending.extend(summary.names.iter());
-            } else if !imported && !matches!(name, "undefined" | "NaN" | "Infinity") {
+                let mut next = summary.clone();
+                // An alias of what a property was read from is read the same way.
+                if let Some(property) = &entry.1 {
+                    next.read_property(property);
+                }
+                pending.extend(next.names);
+            }
+            if bound.is_none() && !imported && !matches!(name, "undefined" | "NaN" | "Infinity") {
                 // A global or a binding the scan does not read.
                 open.possible = true;
             }

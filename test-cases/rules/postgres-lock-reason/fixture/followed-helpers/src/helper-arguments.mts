@@ -61,3 +61,10 @@ export async function callbackSql(tx: TransactionQuery, id: string) {
     await inner('SELECT id FROM jobs FOR UPDATE')
   })
 }
+
+class HelperStatements {
+  static lock = 'SELECT id FROM jobs FOR UPDATE'
+}
+export async function staticSql(tx: TransactionQuery) {
+  await one(tx, HelperStatements.lock)
+}

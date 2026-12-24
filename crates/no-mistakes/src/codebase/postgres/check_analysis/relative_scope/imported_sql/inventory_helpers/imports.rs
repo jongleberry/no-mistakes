@@ -25,11 +25,19 @@ pub(super) fn can_be_sql(
         .collect();
     let mut seen = FxHashSet::default();
     while let Some((file, (local, member))) = pending.pop() {
-        let Some((origin, name)) = exporter(shared, options, &file, &local, member.as_deref())
+        let Some((origin, name, namespace)) =
+            exporter(shared, options, &file, &local, member.as_deref())
         else {
             return true;
         };
-        if !seen.insert((origin.clone(), name.clone())) {
+        // The member of a namespace names the export, so what else was read of
+        // it is unknown.
+        let property = if namespace {
+            Some(String::new())
+        } else {
+            member
+        };
+        if !seen.insert((origin.clone(), name.clone(), property.clone())) {
             continue;
         }
         let Some(names) = sql_names(shared, &origin, options) else {
@@ -41,7 +49,7 @@ pub(super) fn can_be_sql(
         }
         let start = SqlSummary {
             possible: false,
-            names: [(name, None)].into_iter().collect(),
+            names: [(name, property)].into_iter().collect(),
         };
         let open = names.open(&start, |_| false);
         if open.possible {
@@ -74,7 +82,7 @@ fn exporter(
     from: &Path,
     local: &str,
     member: Option<&str>,
-) -> Option<(PathBuf, String)> {
+) -> Option<(PathBuf, String, bool)> {
     let import = shared
         .files
         .get(from)?
@@ -83,14 +91,15 @@ fn exporter(
         .iter()
         .find(|binding| binding.local == local && !binding.is_type_only)?;
     // A property of an imported object is judged by the object.
-    let member = member.filter(|_| import.kind == ImportedBindingKind::Namespace);
-    if let Some(found) = shared.find(from, local, member) {
-        return Some(found);
+    let namespace = import.kind == ImportedBindingKind::Namespace;
+    let member = member.filter(|_| namespace);
+    if let Some((origin, name)) = shared.find(from, local, member) {
+        return Some((origin, name, namespace));
     }
     let name = member.unwrap_or(&import.imported);
     let target = shared.locator.target(&import.specifier, from)?;
     sql_names(shared, &target, options)?
         .exported_enums
         .contains(name)
-        .then(|| (target, name.to_string()))
+        .then(|| (target, name.to_string(), namespace))
 }

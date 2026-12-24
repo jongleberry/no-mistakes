@@ -58,17 +58,18 @@ fn postgres_lock_reason_followed_helpers_check_json_snapshot() {
                     47, 48, 49, 50, 51, 52, 53, 55, // held in a name
                     61, 62, 63, 64, 65, 66, 67, 68, // imported
                     73, 81, // parameter default, `this`
+                    103, 104, 105, 106, 107, 108, // class statics
                 ]
             );
             assert_eq!(lines("src/arguments-quiet.mts"), [] as [u64; 0]);
             // `repo.claim`, `adapter.lock` and `save({ query })`, each alone.
             assert_eq!(lines("src/lone-calls.mts"), [10, 17, 22]);
-            // The same shapes inside a helper, reported at the caller. Line 65
-            // passes nothing that can be SQL. Line 69 is a lock without a reason
+            // The same shapes inside a helper, reported at the caller. Line 66
+            // passes nothing that can be SQL. Line 70 is a lock without a reason
             // inside a callback, which an option label does not hide.
             assert_eq!(
                 lines("src/helper-callers.mts"),
-                [21, 25, 29, 33, 37, 41, 45, 49, 53, 57, 61, 69]
+                [22, 26, 30, 34, 38, 42, 46, 50, 54, 58, 62, 70, 74]
             );
             assert_eq!(lines("src/helper-arguments.mts"), [] as [u64; 0]);
         },

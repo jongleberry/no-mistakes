@@ -2,7 +2,7 @@
 import { beginTransaction, one } from '@app/db'
 import { packageSql } from '@app/queries'
 import * as texts from './sql-text.mts'
-import defaultText, { LATE_TEXT, LOCK_JOBS, SHARED_SQL } from './sql-text.mts'
+import defaultText, { ClassSql, LATE_TEXT, LOCK_JOBS, SHARED_SQL } from './sql-text.mts'
 import { RENAMED_LOCK, SUMMED } from './sql-barrel.mts'
 
 declare function buildSql(id: string): string
@@ -83,3 +83,27 @@ export class Repository {
 }
 
 const declaredLater = buildSql('jobs')
+
+class JobSql {
+  static readonly lock = 'SELECT id FROM jobs FOR UPDATE'
+}
+const Expr = class {
+  static lock = 'SELECT id FROM jobs FOR UPDATE'
+}
+class Inherited extends JobSql {}
+class Built {
+  static get lock() {
+    return buildSql('jobs')
+  }
+}
+const Alias = JobSql
+
+export async function statics() {
+  await using query = await beginTransaction()
+  await one(query, JobSql.lock) // local static
+  await one(query, ClassSql.lock) // imported static
+  await one(query, Expr.lock) // class expression
+  await one(query, Inherited.lock) // inherited static
+  await one(query, Built.lock) // static getter
+  await one(query, Alias.lock) // alias of a class
+}

@@ -174,6 +174,9 @@ with such text and has no spaces (`sp_${id}`), a function or class, and a
 parameter. A name is judged by what is assigned to it in its file, also through
 `import` and re-exports, and a property by its object. A call result, `this`, a
 package import and a name the analyzer cannot look up can be SQL.
+A property read of a class takes its static values, those it inherits included;
+a static getter or block, and a base class that is not a plain name, can be SQL.
+The class passed itself, and its instance fields and methods, do not count.
 
 Such a method call whose result is dropped or only tested, as in
 `await tx.commit()` or `if (tx.isOpen())`, keeps nothing. An advisory that the
@@ -197,6 +200,8 @@ What is still not seen:
 - A method without arguments that runs SQL itself and whose result is dropped or
   tested. It belongs to the transaction type of the configured library, which is
   trusted.
+- Text that another function writes into an object it receives, as in
+  `fill(options)` followed by `options.sql`.
 - An object a library function builds from the transaction, as in
   `wrap(query).run('...')`.
 

@@ -1,10 +1,12 @@
 //! Which summary each binding and write of a file adds to its name.
 
+use super::sql_class::{class_key, static_side};
 use super::sql_summary::{SqlNames, SqlSummary};
 use super::sql_text::summarize;
 use oxc_ast::ast::{
     AssignmentExpression, AssignmentOperator, AssignmentTarget, BindingPattern, CallExpression,
-    Expression, ForStatementLeft, IdentifierReference, TSEnumDeclaration, VariableDeclaration,
+    Class, Expression, ForStatementLeft, IdentifierReference, TSEnumDeclaration,
+    VariableDeclaration,
 };
 use oxc_ast_visit::Visit;
 
@@ -40,12 +42,15 @@ impl SqlNames {
                 value.join(&summary_of(&default.right));
                 self.pattern(&default.left, &value);
             }
+            // Taking a value apart reads its properties.
             BindingPattern::ObjectPattern(object) => {
+                let mut value = value.clone();
+                value.read_property("");
                 for property in &object.properties {
-                    self.pattern(&property.value, value);
+                    self.pattern(&property.value, &value);
                 }
                 if let Some(rest) = &object.rest {
-                    self.pattern(&rest.argument, value);
+                    self.pattern(&rest.argument, &value);
                 }
             }
             BindingPattern::ArrayPattern(array) => {
@@ -153,6 +158,15 @@ impl SqlNames {
             }
         }
         self.written(object, &value);
+    }
+
+    pub(super) fn class(&mut self, class: &Class<'_>) {
+        let statics = static_side(class);
+        let id = class.id.as_ref().map(|id| id.name.to_string());
+        for name in id.into_iter().chain([class_key(class)]) {
+            self.bind(&name, &SqlSummary::default());
+            self.statics.entry(name).or_default().join(&statics);
+        }
     }
 
     pub(super) fn enumeration(&mut self, declaration: &TSEnumDeclaration<'_>) {

@@ -4,6 +4,8 @@
 //! passes. A shape not listed here can be SQL.
 
 use super::super::{transaction_flow::scoped_transaction, ScopeVisitor};
+use super::sql_class::class_key;
+use super::sql_concat::concatenation;
 use super::sql_summary::SqlSummary;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
@@ -53,8 +55,11 @@ pub(super) fn summarize(expr: &Expression<'_>, out: &mut SqlSummary) {
         | Expression::UnaryExpression(_)
         | Expression::UpdateExpression(_)
         | Expression::ArrowFunctionExpression(_)
-        | Expression::FunctionExpression(_)
-        | Expression::ClassExpression(_) => {}
+        | Expression::FunctionExpression(_) => {}
+        // Passed itself it is no SQL; a property read finds its statics.
+        Expression::ClassExpression(class) => {
+            out.names.insert((class_key(class), None));
+        }
         // A single word, such as a savepoint label, is no statement.
         Expression::StringLiteral(text) => {
             out.possible |= text
@@ -95,7 +100,10 @@ pub(super) fn summarize(expr: &Expression<'_>, out: &mut SqlSummary) {
         Expression::ObjectExpression(object) => {
             for property in &object.properties {
                 match property {
-                    ObjectPropertyKind::SpreadProperty(spread) => summarize(&spread.argument, out),
+                    // A copy carries what a property read of the source gives.
+                    ObjectPropertyKind::SpreadProperty(spread) => {
+                        read_of(&spread.argument, "", out)
+                    }
                     ObjectPropertyKind::ObjectProperty(p) => summarize(&p.value, out),
                     ObjectPropertyKind::MethodProperty(method) => {
                         out.possible |= method.kind == ObjectMethodKind::Get;
@@ -131,67 +139,20 @@ pub(super) fn summarize(expr: &Expression<'_>, out: &mut SqlSummary) {
 /// A property is judged by the object it is read from.
 fn member_of(object: &Expression<'_>, property: Option<&str>, out: &mut SqlSummary) {
     let object = unwrap_ts_wrappers(object);
-    if let Some(member) = object.as_member_expression() {
-        member_of(
+    match object.as_member_expression() {
+        Some(member) => member_of(
             member.object(),
             member.static_property_name().and_then(|n| n.as_str()),
             out,
-        );
-    } else if let Expression::Identifier(id) = object {
-        let property = property.map(str::to_owned);
-        out.names.insert((id.name.to_string(), property));
-    } else {
-        summarize(object, out);
+        ),
+        // A property with no fixed name is still a property.
+        None => read_of(object, property.unwrap_or_default(), out),
     }
 }
 
-/// Text put together from parts: a template or a sum.
-fn concatenation<'b, 'a>(expr: &'b Expression<'a>, out: &mut SqlSummary) {
-    let mut parts = Vec::new();
-    flatten(expr, &mut parts);
-    let spaced = |text: &Option<&str>| text.is_none_or(|t| t.contains(char::is_whitespace));
-    if parts
-        .iter()
-        .any(|part| matches!(part, Part::Text(t) if spaced(t)))
-    {
-        out.possible = true;
-        return;
-    }
-    // Text in front names what follows, as in `sp_${id}`.
-    let first = parts
-        .iter()
-        .find(|part| !matches!(part, Part::Text(Some(""))));
-    if matches!(first, Some(Part::Text(_))) {
-        return;
-    }
-    for part in parts {
-        if let Part::Value(value) = part {
-            summarize(value, out);
-        }
-    }
-}
-
-enum Part<'b, 'a> {
-    Text(Option<&'b str>),
-    Value(&'b Expression<'a>),
-}
-
-fn flatten<'b, 'a>(expr: &'b Expression<'a>, parts: &mut Vec<Part<'b, 'a>>) {
-    match unwrap_ts_wrappers(expr) {
-        Expression::StringLiteral(text) => parts.push(Part::Text(text.value.as_str())),
-        Expression::TemplateLiteral(template) => {
-            for (index, quasi) in template.quasis.iter().enumerate() {
-                let cooked = quasi.value.cooked.as_ref();
-                parts.push(Part::Text(cooked.and_then(|text| text.as_str().into())));
-                if let Some(value) = template.expressions.get(index) {
-                    flatten(value, parts);
-                }
-            }
-        }
-        Expression::BinaryExpression(sum) if sum.operator == BinaryOperator::Addition => {
-            flatten(&sum.left, parts);
-            flatten(&sum.right, parts);
-        }
-        value => parts.push(Part::Value(value)),
-    }
+fn read_of(object: &Expression<'_>, property: &str, out: &mut SqlSummary) {
+    let mut read = SqlSummary::default();
+    summarize(object, &mut read);
+    read.read_property(property);
+    out.join(&read);
 }

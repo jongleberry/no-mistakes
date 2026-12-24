@@ -15,3 +15,7 @@ export const JOB_EVENT = 'job.started'
 export function load() {
   LATE_TEXT = LOCK_JOBS
 }
+
+export class ClassSql {
+  static readonly lock = 'SELECT id FROM jobs FOR UPDATE'
+}

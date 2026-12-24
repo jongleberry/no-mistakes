@@ -13,6 +13,7 @@ import {
   quietValues,
   renamedSql,
   spreadOptions,
+  staticSql,
   templateValue,
 } from './helper-arguments.mts'
 
@@ -67,4 +68,8 @@ export async function l(id: string) {
 export async function m(id: string) {
   await using query = await beginTransaction()
   await callbackSql(query, id) // callback
+}
+export async function n() {
+  await using query = await beginTransaction()
+  await staticSql(query) // static
 }

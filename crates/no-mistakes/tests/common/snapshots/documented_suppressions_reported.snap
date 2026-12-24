@@ -15,7 +15,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "invalid-utf8/package.json",
           "line": 1,
           "message": "invalid-utf8/package.json: cannot be parsed as JSON, so its workspaces and dependencies are not checked: invalid utf-8 sequence of 1 bytes from index 31. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
-          "rule": "package-json-nested-workspace-coverage"
+          "rule": "package-json-nested-workspace-coverage",
+          "target": "unparsed manifest"
         }
       ],
       "warnings": []
@@ -146,21 +147,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 3,
           "message": "apps/shop/package.json: cannot be parsed as JSON, so its workspaces and dependencies are not checked: key must be a string at line 3 column 3. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
           "rule": "package-json-nested-workspace-coverage",
-          "sourceLine": "// no-mistakes-disable-next-line package-json-nested-workspace-coverage"
+          "sourceLine": "// no-mistakes-disable-next-line package-json-nested-workspace-coverage",
+          "target": "unparsed manifest"
         },
         {
           "file": "apps/site/admin/package.json",
           "line": 1,
           "message": "apps/site/admin/package.json: cannot be parsed as JSON, so its workspaces and dependencies are not checked: trailing comma at line 1 column 74. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
           "rule": "package-json-nested-workspace-coverage",
-          "sourceLine": "{ \"name\": \"site-admin\", \"dependencies\": { \"@shared/ui\": \"workspace:*\" }, }"
+          "sourceLine": "{ \"name\": \"site-admin\", \"dependencies\": { \"@shared/ui\": \"workspace:*\" }, }",
+          "target": "unparsed manifest"
         },
         {
           "file": "apps/site/templates/service/package.json",
           "line": 1,
           "message": "apps/site/templates/service/package.json: cannot be parsed as JSON, so its workspaces and dependencies are not checked: key must be a string at line 1 column 34. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
           "rule": "package-json-nested-workspace-coverage",
-          "sourceLine": "{ \"name\": \"service\", \"private\": {{ private }} }"
+          "sourceLine": "{ \"name\": \"service\", \"private\": {{ private }} }",
+          "target": "unparsed manifest"
         },
         {
           "file": "db/001_comments.sql",
@@ -291,6 +295,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "comments.post_id"
         },
         {
+          "file": "db/003_drop_indexes.sql",
+          "line": 1,
+          "message": "badges.owner_id: this statement drops the last leading btree/hash index of the foreign key at db/002_badges.sql:5",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX badges_owner_id_idx;",
+          "target": "badges.owner_id"
+        },
+        {
+          "file": "db/003_drop_indexes.sql",
+          "line": 2,
+          "message": "badges.giver_id: this statement drops the last leading btree/hash index of the foreign key at db/002_badges.sql:6",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX badges_giver_id_idx;",
+          "target": "badges.giver_id"
+        },
+        {
+          "file": "db/003_drop_indexes.sql",
+          "line": 3,
+          "message": "badges.event_id: this statement drops the last leading btree/hash index of the foreign key at db/002_badges.sql:8",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX badges_event_id_idx;",
+          "target": "badges.event_id"
+        },
+        {
           "file": "lib/bundle.test.ts",
           "line": 1,
           "message": "lib/bundle.test.ts: test has no corresponding source in its expected location",
@@ -301,7 +329,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "packages/api",
           "line": 1,
           "message": "packages/api: missing required file: README.md",
-          "rule": "require-files-in-subdirs"
+          "rule": "require-files-in-subdirs",
+          "target": "README.md"
         },
         {
           "file": "src/payments",

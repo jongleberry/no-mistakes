@@ -5,6 +5,7 @@ use super::cargo_plan_classify::{
 use super::cargo_plan_entries::entry_targets_for_path;
 use super::cargo_plan_targets::CargoPlanView;
 use crate::tests::configured_plan_candidates::selected_from_paths;
+mod binaries;
 mod traces;
 use crate::tests::SelectedTest;
 use no_mistakes::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
@@ -47,10 +48,16 @@ pub(super) fn cargo_fallback_selection(
         dependencies,
     } = inputs;
     let facts = graph.rust_test_facts();
-    let traced = collect_traced_changed_files(root, view, selected_map, dependencies, facts, graph);
+    let traced = collect_traced_changed_files(
+        root,
+        view,
+        selected_map,
+        dependencies,
+        (facts, graph),
+        changed_files.iter().chain(deleted_files),
+    );
     let mut global = Vec::new();
     let mut pkg_triggers: BTreeMap<PathBuf, (String, Vec<PathBuf>)> = BTreeMap::new();
-
     if !facts.failed_manifests.is_empty() {
         global.push("Cargo manifest could not be parsed".to_string());
     }
@@ -59,7 +66,9 @@ pub(super) fn cargo_fallback_selection(
         root,
         facts,
         view,
-        traced: &traced,
+        traced: &traced.files,
+        binary: &traced.binary,
+        unit_only: &traced.unit_only,
         changed: changed_files,
     };
     // Every opaque reader is independent of exact traces in other tests.
@@ -97,7 +106,7 @@ pub(super) fn cargo_fallback_selection(
         });
     }
 
-    if pkg_triggers.is_empty() {
+    if pkg_triggers.is_empty() && traced.other_binaries.is_empty() {
         return None;
     }
 
@@ -119,6 +128,23 @@ pub(super) fn cargo_fallback_selection(
             Some(&pkg_dir),
         );
         for item in fallback {
+            candidates.entry(item.test_file.clone()).or_insert(item);
+        }
+    }
+
+    for (changed, packages) in &traced.other_binaries {
+        reasons.insert(binaries::reason(root, changed));
+        affected_packages.extend(packages.iter().cloned());
+        let added = fallback_candidates_for_tests(
+            root,
+            runner,
+            facts,
+            &binaries::integration_tests_of(facts, view, packages),
+            &view.unfiltered_discovered,
+            "cargo binary integration test",
+            Some(changed),
+        );
+        for item in added {
             candidates.entry(item.test_file.clone()).or_insert(item);
         }
     }

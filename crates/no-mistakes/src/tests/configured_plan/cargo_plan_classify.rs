@@ -10,6 +10,8 @@ pub(super) struct CargoTriggerContext<'a> {
     pub(super) facts: &'a RustTestFacts,
     pub(super) view: &'a CargoPlanView,
     pub(super) traced: &'a HashSet<String>,
+    pub(super) binary: &'a HashSet<String>,
+    pub(super) unit_only: &'a PathSet,
     pub(super) changed: &'a [PathBuf],
 }
 
@@ -89,11 +91,8 @@ pub(super) fn classify_cargo_trigger(
         && (deleted || owner.is_some())
         && !traced.contains(&rel)
     {
-        Some((
-            format!("`{rel}` did not trace to any specific Cargo test"),
-            format!("`{rel}` did not trace to a configured Cargo package"),
-            true,
-        ))
+        let (pkg, global) = ctx.untraced(path, &rel);
+        Some((pkg, global, true))
     } else {
         None
     };

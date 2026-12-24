@@ -10,16 +10,14 @@ use super::CheckFileFacts;
 use crate::codebase::check_facts::sql_source_prerequisites::{
     SqlProjection, SqlSourceKey, SqlSourcePrerequisites,
 };
-use crate::codebase::postgres::{
-    splice_imported_sql_grouped, EmbeddedSqlCall, EmbeddedSqlOptions, PendingImportedSql,
-    MAX_EMBEDDED_SQL_VARIANTS, MAX_FROZEN_OBJECT_SQL_VARIANTS,
-};
+use crate::codebase::postgres::EmbeddedSqlCall;
 use crate::codebase::ts_source::FileIdMap;
-use crate::fx::FxHashMap;
+use complete_call::complete_call;
 use locate::Locator;
 use program::Shared;
 use std::path::{Path, PathBuf};
 
+mod complete_call;
 mod constants;
 mod inventory_helpers;
 mod locate;
@@ -167,34 +165,4 @@ fn complete(
         }
     }
     (completed, prerequisites, locks, definitions, invalidations)
-}
-
-fn complete_call(
-    shared: &mut Shared<'_, impl FnMut(&str, &Path) -> Option<PathBuf>>,
-    path: &Path,
-    profile: usize,
-    options: &EmbeddedSqlOptions,
-    pending: &PendingImportedSql,
-) -> Option<(EmbeddedSqlCall, Vec<u32>)> {
-    let mut holes = FxHashMap::default();
-    let mut lines = Vec::new();
-    for (index, site) in &pending.sites {
-        let filled = shared.fill(profile, options, path, site)?;
-        if filled.contributes_sql {
-            lines.push(site.line);
-        }
-        holes.insert(*index, filled.texts);
-    }
-    let budget = if pending
-        .sites
-        .iter()
-        .all(|(_, site)| site.member.is_some() && site.constant.is_none())
-    {
-        MAX_FROZEN_OBJECT_SQL_VARIANTS
-    } else {
-        MAX_EMBEDDED_SQL_VARIANTS
-    };
-    let call =
-        splice_imported_sql_grouped(&pending.template, &holes, &pending.correlation, budget)?;
-    Some((call, lines))
 }

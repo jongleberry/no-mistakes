@@ -6,9 +6,7 @@ use crate::imports::{
 };
 use crate::react_traits::analyze::components::extract_components;
 use crate::react_traits::analyze::environment::{detect_file_environment, FileEnvironment};
-use crate::react_traits::analyze::import_table::{
-    build_import_table, build_import_table_from_visible,
-};
+use crate::react_traits::analyze::import_table::build_import_tables;
 use crate::react_traits::report::types::{ComponentFacts, ComponentRef, Environment, FetchCall};
 use crate::react_traits::traits;
 use anyhow::Result;
@@ -107,10 +105,7 @@ fn analyze_program_inner(
 
     let components = {
         let env = detect_file_environment(program);
-        let import_table = match visible_files {
-            Some(visible) => build_import_table_from_visible(abs_path, program, visible),
-            None => build_import_table(abs_path, program),
-        };
+        let imports = build_import_tables(abs_path, program, visible_files);
         let referenced = collect_identifier_references(program);
         let deps = match visible_files {
             Some(visible) => {
@@ -135,7 +130,7 @@ fn analyze_program_inner(
             program,
             &component_defs,
             &dynamic_names,
-            &import_table,
+            &imports,
             abs_path,
         );
         let fetches = traits::fetch::collect_fetch_calls_in_file(program, source, &rel_path);
@@ -165,6 +160,13 @@ fn analyze_program_inner(
                     file: relative_string(root, path),
                 })
                 .collect();
+            let unresolved_children = hits.unresolved_children[i]
+                .iter()
+                .map(|(specifier, name)| ComponentRef {
+                    name: name.clone(),
+                    file: specifier.clone(),
+                })
+                .collect();
 
             components.push(ComponentFacts {
                 name: def.name.clone(),
@@ -179,6 +181,7 @@ fn analyze_program_inner(
                 fetches: component_fetches,
                 dependencies: dep_strings.clone(),
                 children,
+                unresolved_children,
                 returns_only_null: hits.null_only.contains(&def.span),
                 inherited_from_children: None,
             });

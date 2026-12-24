@@ -1,5 +1,5 @@
 use super::configure_effort_plan;
-use super::super::tests::{empty_resolver, fixture};
+use super::super::tests::{empty_resolver, fixture, same_resolver};
 use super::super::{check, runner};
 use crate::codebase::check_facts::CheckFactPlan;
 use crate::config::v2::{Effort, NoMistakesConfig, Unanalyzable};
@@ -57,7 +57,7 @@ fn run_config(
         root,
         &config,
         &facts,
-        &empty_resolver(root),
+        same_resolver(&empty_resolver(root)),
         None,
         false,
         (&sources, None),

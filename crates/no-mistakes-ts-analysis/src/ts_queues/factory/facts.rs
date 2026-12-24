@@ -124,7 +124,7 @@ fn factory_facts_in_stmt(
     match stmt {
         Statement::ExpressionStatement(e) => factory_facts_in_expr(&e.expression, walk, queues),
         Statement::VariableDeclaration(v) => {
-            factory_facts_in_var_decls(&v.declarations, walk, queues)
+            factory_facts_in_var_decls(&v.declarations, walk, queues);
         }
         Statement::ExportDeclaration(e) => {
             if let oxc_ast::ast::Declaration::VariableDeclaration(v) = &e.declaration {
@@ -153,10 +153,10 @@ fn factory_facts_in_expr(
     match expr {
         Expression::CallExpression(call) => queues.extend(factory_facts_in_call(call, walk)),
         Expression::TSAsExpression(ts_as) => {
-            factory_facts_in_expr(&ts_as.expression, walk, queues)
+            factory_facts_in_expr(&ts_as.expression, walk, queues);
         }
         Expression::TSNonNullExpression(ts_nn) => {
-            factory_facts_in_expr(&ts_nn.expression, walk, queues)
+            factory_facts_in_expr(&ts_nn.expression, walk, queues);
         }
         _ => {}
     }

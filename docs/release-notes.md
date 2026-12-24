@@ -162,6 +162,12 @@ the file and line it names, or remove it.
   A function that runs `await db.connect()` and then calls `db.query()` or
   `fetch()` before the release used to pass. Query on the checked-out client,
   move the external call, or release the client first.
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) now
+  treat a class field that holds a `pg` pool, such as `this.pool` or
+  `this.#pool`, as a pool. A method that runs `await this.pool.connect()` and
+  then queries `this.pool`, calls a helper that does, or calls `fetch()` before
+  the release used to pass. Query on the checked-out client, move the external
+  call, or release the client first.
 
 ## Migration notes
 

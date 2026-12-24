@@ -6,11 +6,14 @@ use crate::extract::ImportCollector;
 use crate::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, BindingIdentifier,
-    BlockStatement, CallExpression, Class, Expression, Function, VariableDeclaration,
+    BlockStatement, CallExpression, Class, Expression, Function, IfStatement, VariableDeclaration,
     VariableDeclarationKind, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
+
+#[path = "extract_held_client_field_guards.rs"]
+mod extract_held_client_field_guards;
 
 pub(super) struct Members<'c> {
     pub(super) collector: &'c mut ImportCollector,
@@ -20,6 +23,8 @@ pub(super) struct Members<'c> {
     in_const: bool,
     /// Local names in scope: the field that a `const` copies, or `None` for any other.
     aliases: Vec<(String, Option<String>)>,
+    /// Fields that the surrounding `if` tests found empty.
+    empty: Vec<String>,
     /// Constructor parameters and their declared types.
     pub(super) parameters: Vec<(String, Option<String>)>,
 }
@@ -33,6 +38,7 @@ impl<'c> Members<'c> {
             owner: class,
             in_const: false,
             aliases: Vec::new(),
+            empty: Vec::new(),
             parameters: Vec::new(),
         }
     }
@@ -42,37 +48,16 @@ impl<'c> Members<'c> {
         walk::walk_function(self, function, ScopeFlags::Function);
     }
 
-    /// The field that `expression` reads from this instance, directly or through a `const`.
-    fn field(&self, expression: &Expression<'_>) -> Option<String> {
-        match unwrap_ts_wrappers(expression) {
-            Expression::StaticMemberExpression(member)
-                if matches!(member.object, Expression::ThisExpression(_)) =>
-            {
-                Some(member.property.name.to_string())
-            }
-            Expression::PrivateFieldExpression(member)
-                if matches!(member.object, Expression::ThisExpression(_)) =>
-            {
-                Some(format!("#{}", member.field.name))
-            }
-            Expression::Identifier(identifier) => self
-                .aliases
-                .iter()
-                .rev()
-                .find(|(name, _)| name == identifier.name.as_str())
-                .and_then(|(_, field)| field.clone()),
-            _ => None,
-        }
-    }
-
-    fn assigned(&mut self, name: String, offset: u32, value: &Expression<'_>) {
+    /// `lazy` says that the assignment replaces nothing, so it is no write.
+    fn assigned(&mut self, name: String, offset: u32, value: &Expression<'_>, lazy: bool) {
         let value = unwrap_ts_wrappers(value);
         if self.constructor {
             let parameter = match value {
                 Expression::Identifier(identifier) => self
                     .parameters
                     .iter()
-                    .find(|(param, _)| param == identifier.name.as_str()),
+                    .find(|(param, _)| param == identifier.name.as_str())
+                    .filter(|(param, _)| self.bindings(param) == 1),
                 _ => None,
             };
             match parameter {
@@ -80,15 +65,21 @@ impl<'c> Members<'c> {
                     let type_name = type_name.clone();
                     self.collector.note_field(self.class, name, type_name, None);
                 }
-                None => self
-                    .collector
-                    .note_field(self.class, name, None, Some(value)),
+                None if !self.reads_local(value) => {
+                    self.collector
+                        .note_field(self.class, name, None, Some(value));
+                }
+                // Only the declared type of the field can say that this is a pool.
+                None => {}
             }
             return;
         }
         if matches!(value, Expression::NewExpression(_)) {
             self.collector
                 .note_field(self.class, name.clone(), None, Some(value));
+        }
+        if lazy {
+            return;
         }
         self.collector
             .value_flow
@@ -120,6 +111,19 @@ impl<'a> Visit<'a> for Members<'_> {
         let aliases = self.aliases.len();
         walk::walk_block_statement(self, block);
         self.aliases.truncate(aliases);
+    }
+
+    fn visit_if_statement(&mut self, statement: &IfStatement<'a>) {
+        self.visit_expression(&statement.test);
+        let known = self.empty.len();
+        let mut fields = Vec::new();
+        self.empty_when(&statement.test, &mut fields);
+        self.empty.append(&mut fields);
+        self.visit_statement(&statement.consequent);
+        self.empty.truncate(known);
+        if let Some(alternate) = &statement.alternate {
+            self.visit_statement(alternate);
+        }
     }
 
     fn visit_binding_identifier(&mut self, identifier: &BindingIdentifier<'a>) {
@@ -161,7 +165,8 @@ impl<'a> Visit<'a> for Members<'_> {
         };
         walk::walk_assignment_expression(self, assignment);
         if let Some(field) = field {
-            self.assigned(field, assignment.span.start, &assignment.right);
+            let lazy = self.lazy(&field, assignment);
+            self.assigned(field, assignment.span.start, &assignment.right, lazy);
         }
     }
 

@@ -216,9 +216,19 @@ are followed. Each other pool field is its own pool, and only the instance
 reaches it: `other.pool` and `other.helper()` are another instance's. In a static
 method, a nested `function` or an object method, `this` is not the instance.
 
-A field names one pool within a method, also when it is created lazily with
-`this.pool ??= new Pool()`. When the method itself assigns the field between the
-checkout and a query, the query is not reported; external calls still are.
+A field names one pool within a method. A write that only fills an empty field
+is ignored, because it cannot replace a held pool: `??=`, `||=`, or an assignment
+inside an `if` whose test says that the same field is empty (`!this.pool`,
+`this.pool == null`, `=== null` or `=== undefined`). Any other assignment may put
+a new pool in the field. A query on the field is then not reported when the
+method assigns it between the checkout and the query, or when a called helper
+assigns it before the query. External calls still are. A lazy getter that returns
+early, as in `if (this.pool) return this.pool;` before the assignment, counts as
+such an assignment.
+
+In a constructor, a value that reads a local name of the constructor, or a
+property of one of its parameters, is not followed. The declared type of the
+field can still make it a pool.
 
 These class cases are not followed: an inherited field, a field of a class
 expression, a type alias, `const { pool } = this`, a call through

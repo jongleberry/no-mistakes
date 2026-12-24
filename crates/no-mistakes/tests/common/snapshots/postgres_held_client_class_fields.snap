@@ -12,6 +12,195 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/constructor-names.ts",
+          "import": "this.db.query",
+          "line": 108,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.db.query(\"SELECT 1\"); // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/constructor-names.ts",
+          "import": "this.db.query",
+          "line": 135,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.db.query(\"SELECT 1\"); // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/constructor-names.ts",
+          "import": "this.db.query",
+          "line": 162,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.db.query(\"SELECT 1\"); // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/constructor-names.ts",
+          "import": "this.db.query",
+          "line": 29,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.db.query(\"SELECT 1\"); // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/constructor-names.ts",
+          "import": "this.db.query",
+          "line": 55,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.db.query(\"SELECT 1\"); // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/constructor-names.ts",
+          "import": "this.db.query",
+          "line": 80,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.db.query(\"SELECT 1\"); // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/lazy.ts",
+          "import": "this.db.query",
+          "line": 153,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.db.query(\"SELECT 1\"); // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/lazy.ts",
+          "import": "this.rows",
+          "line": 107,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.rows(); // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/lazy.ts",
+          "import": "this.rows",
+          "line": 123,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.rows(); // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/lazy.ts",
+          "import": "this.rows",
+          "line": 142,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.rows(); // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/lazy.ts",
+          "import": "this.rows",
+          "line": 15,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.rows(); // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/lazy.ts",
+          "import": "this.rows",
+          "line": 30,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.rows(); // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/lazy.ts",
+          "import": "this.rows",
+          "line": 45,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.rows(); // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/lazy.ts",
+          "import": "this.rows",
+          "line": 62,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.rows(); // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/lazy.ts",
+          "import": "this.rows",
+          "line": 77,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.rows(); // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/lazy.ts",
+          "import": "this.rows",
+          "line": 92,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.rows(); // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/replaced.ts",
+          "import": "this.db.query",
+          "line": 114,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.db.query(\"SELECT 1\"); // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/replaced.ts",
+          "import": "this.db.query",
+          "line": 22,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.db.query(\"SELECT 1\"); // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/replaced.ts",
+          "import": "this.db.query",
+          "line": 44,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.db.query(\"SELECT 1\"); // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/replaced.ts",
+          "import": "this.db.query",
+          "line": 66,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.db.query(\"SELECT 1\"); // reported",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/replaced.ts",
+          "import": "this.db.query",
+          "line": 92,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await this.db.query(\"SELECT 1\"); // reported",
+          "target": "held-pool-query"
+        },
+        {
           "file": "src/reported.ts",
           "import": "fetch",
           "line": 166,

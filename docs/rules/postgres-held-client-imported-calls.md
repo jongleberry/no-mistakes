@@ -229,7 +229,9 @@ guess that two parameters receive the same one.
 
 A pool kept in a class field, such as `this.pool` or `this.#pool`, is a pool for
 the same reason: a repository class that queries its own pool while it holds a
-client from that pool can exhaust it.
+client from that pool can exhaust it. Creating the pool only when the field is
+still empty, as in `this.pool ??= new Pool()`, never replaces a pool that is held,
+so it does not hide the query.
 
 ## Counterexample
 

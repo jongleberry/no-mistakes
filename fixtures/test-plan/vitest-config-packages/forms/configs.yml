@@ -1,0 +1,7 @@
+tests:
+  vitest:
+    configs:
+      [packages/web/vitest.config.ts, packages/api/vitest.config.ts, packages/jobs/vitest.config.ts]
+rules:
+  - rule: vitest-project-mapping
+    scope: repository

@@ -41,32 +41,32 @@ impl Inherited {
         partition: bool,
     ) {
         let parent = key.and_then(|key| state.relations.get(key));
-        let categories = [Cat::Columns, Cat::Constraints, Cat::Partitions];
+        let reason = "parent schema is missing or has unknown coverage";
+        let categories = [Cat::Constraints, Cat::Partitions];
         let extra = partition.then_some([Cat::Indexes, Cat::Triggers]);
         // Partition index copying propagates primary-only uncertainty separately.
         let checks_known = parent.is_some_and(|parent| {
             parent.coverage.constraints.is_proven()
                 || (partition && parent.coverage.non_primary_constraints_proven())
         });
-        let provenance = destination.provenance.clone();
+        let at = destination.provenance.clone();
+        let coverage = parent.map(|parent| &parent.coverage);
+        destination.coverage.copy_columns_gap(coverage, reason, &at);
         for category in categories.into_iter().chain(extra.into_iter().flatten()) {
             let known = match category {
                 Cat::Constraints => checks_known,
-                _ => parent.is_some_and(|parent| parent.coverage.category(category).is_proven()),
+                _ => coverage.is_some_and(|coverage| coverage.category(category).is_proven()),
             };
             if !known {
-                destination.mark_unknown(
-                    category,
-                    "parent schema is missing or has unknown coverage",
-                    &provenance,
-                );
+                destination.mark_unknown(category, reason, &at);
             }
         }
         let Some(parent) = parent else {
             return;
         };
-        if parent.coverage.columns.is_proven() {
+        if parent.coverage.generated_columns_gap().is_none() {
             for column in &parent.columns {
+                let column = column.copied(&parent.coverage);
                 self.inherit_column(destination, column, partition);
             }
         }
@@ -78,7 +78,7 @@ impl Inherited {
     fn inherit_column(
         &mut self,
         destination: &mut SchemaRelation,
-        column: &SchemaColumn,
+        mut column: SchemaColumn,
         partition: bool,
     ) {
         if let Some(&position) = self.columns.get(&column.name) {
@@ -112,14 +112,13 @@ impl Inherited {
             if existing.generated_provenance != column.generated_provenance {
                 existing.generated_provenance = None;
             }
-            if !existing.same_replay_type(column)
+            if !existing.same_replay_type(&column)
                 || existing.generated != column.generated
                 || existing.generated_expression != column.generated_expression
             {
                 mark_ambiguous_column(destination);
             }
         } else {
-            let mut column = column.clone();
             self.columns
                 .insert(column.name.clone(), destination.columns.len());
             column.bind_copy(&destination.provenance);

@@ -1,0 +1,22 @@
+version: 2
+tests:
+  rust:
+    packages:
+      - crates/orders
+      - crates/mailer
+      - crates/shared
+      - crates/pricing
+      - crates/audit
+      - crates/testkit
+      - crates/base
+      - crates/codegen
+      - crates/platform
+      - crates/gateway
+      - crates/vault
+      - loose
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: ["crates/orders/src/**/*.rs"]
+      forbiddenFiles: ["crates/mailer/src/**"]

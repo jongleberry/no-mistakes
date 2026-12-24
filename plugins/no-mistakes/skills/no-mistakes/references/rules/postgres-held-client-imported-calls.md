@@ -526,6 +526,7 @@ and run the check again.
 ## Additional pool shapes
 
 ```yaml
+# Partial: under the rule's `options`
 extraModules: ["@example/driver"]
 poolConstructors: [SQL]
 globalPools: [Runtime.sql]

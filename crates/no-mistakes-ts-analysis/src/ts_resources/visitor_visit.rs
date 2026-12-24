@@ -160,6 +160,11 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
         walk::walk_call_expression(self, call);
     }
 
+    fn visit_new_expression(&mut self, new: &oxc_ast::ast::NewExpression<'a>) {
+        self.record_module_url(new);
+        walk::walk_new_expression(self, new);
+    }
+
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
         for name in assignment_target_names(&assignment.left) {
             self.invalidate_binding(&name);

@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: ["apps/web/src/main.ts"]
+      forbiddenFiles: ["apps/web/src/thing.ts"]
+      relationships: [import]

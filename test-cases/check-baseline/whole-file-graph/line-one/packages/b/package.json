@@ -1,0 +1,4 @@
+{ "description": "Payments",
+  "name": "@example/b",
+  "dependencies": { "@example/a": "workspace:*" }
+}

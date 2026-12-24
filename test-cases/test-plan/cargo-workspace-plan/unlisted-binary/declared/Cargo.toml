@@ -1,0 +1,8 @@
+[package]
+name = "declared"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "declared"
+path = "cli/run.rs"

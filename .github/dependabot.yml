@@ -26,6 +26,12 @@ updates:
           - "*"
         exclude-patterns:
           - "oxc_*"
+    # Turbo still parses its globs with wax 0.6, so this repository must stay on
+    # wax 0.6 until Turbo moves its own parser forward.
+    ignore:
+      - dependency-name: "wax"
+        versions:
+          - ">= 0.7"
 
   - package-ecosystem: npm
     directory: /

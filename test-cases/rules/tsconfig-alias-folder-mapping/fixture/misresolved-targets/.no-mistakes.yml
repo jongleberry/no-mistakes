@@ -78,3 +78,24 @@ rules:
       baseDir: src
       checkExists: true
       mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: emitted-missing.json
+      baseDir: src
+      checkExists: true
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.config-dir-up.json
+      baseDir: src
+      checkExists: true
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: bare-extensionless-file.json
+      baseDir: src
+      checkExists: true
+      mappings: *api

@@ -1,7 +1,9 @@
 use crate::fx::PathSet;
 use crate::integration_tests::project_config::ConfigProjectInput;
-use crate::integration_tests::runner_config::record_ignored_jest_projects;
-use crate::integration_tests::types::{ConfigProject, DeclaredDeadlines, VitestSetupDependency};
+use crate::integration_tests::runner_config::record_jest_gap;
+use crate::integration_tests::types::{
+    ConfigProject, DeclaredDeadlines, JestGap, VitestSetupDependency,
+};
 use anyhow::Result;
 use std::path::Path;
 
@@ -103,7 +105,7 @@ fn parse_config(
             run_config = Some(parent.raw);
             let root_dir = options.root_dir.as_deref();
             if !projects::names_only_itself(input, root_dir, own, visible_files) {
-                record_ignored_jest_projects(input.path);
+                record_jest_gap(input.path, JestGap::IgnoredProjects);
             }
         }
     } else if let Some(entries) = options.projects.clone() {
@@ -120,7 +122,7 @@ fn parse_config(
         options,
     )?;
     if let Some(raw) = run_config {
-        project.config = Some(raw.to_string());
+        project.run_config = Some(raw.to_string());
     }
     Ok(vec![project])
 }

@@ -1,0 +1,10 @@
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    include: ['src/**/*.mts']
+    options:
+      importSpecifier: '@app/db'
+      executorFactoryNames: [beginTransaction, transaction]
+      executorTypeNames: [TransactionQuery]
+      unanalyzable: ignore

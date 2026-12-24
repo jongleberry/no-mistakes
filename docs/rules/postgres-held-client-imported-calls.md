@@ -420,16 +420,22 @@ transaction left open there is missed.
 
 An error can skip a release. When a query throws between the checkout and `close()`, the
 `catch` block starts with the connection still held, even if both sit in a nested block,
-branch or loop. A `defer`, `using`, `with` or `finally` that releases on the way out
-keeps the handler clean. So does an inner handler that releases, if it takes every error
-(`except Exception`, `catch (Exception)`, `catch let error`); one for a single error
-type lets the others past with the connection held. An outer handler for the same type
-stays clean, because no such error gets past the inner one, unless the body between them
-also has an undecided statement, described below. Whether two different types are
-related cannot be told from one file, so an outer handler for another type is reported
-only when the checkout is a direct statement of its `try` body, not inside a loop or
-branch. Python's `except Exception` does not take `CancelledError`, `KeyboardInterrupt`
-or `SystemExit`, so an outer handler for one of those, for `BaseException`, or without a
+branch or loop. A `finally` that an uncaught error reaches starts the same way, so an
+external call in it is reported if it runs before the release. A `defer`, `using`,
+`with` or `finally` that releases on the way out keeps the handler clean. So does an
+inner handler that releases, if it takes every error (`except Exception`,
+`catch (Exception)`, `catch let error`, or `catch let error as` with `Error`,
+`any Error` or `NSError`); one for a single error type lets the others past with the connection held. An outer handler for the same
+type stays clean when the checkout is inside its `try` or `do` body and nothing between
+the checkout and the inner `try` can fail, because no such error gets past the inner one.
+In Swift, an outer `catch OrderError.failed` counts as the same type after an inner
+`catch let error as OrderError`, but not the other way round. A payload that tests a
+value, such as `failed(404)`, lets the rest of its case past.
+Whether two different types are related cannot be
+told from one file, so an outer handler for another type is reported only when the
+checkout is a direct statement of its `try` or `do` body, not inside a loop or branch.
+Python's `except Exception` does not take `CancelledError`, `KeyboardInterrupt` or
+`SystemExit`, so an outer handler for one of those, for `BaseException`, or without a
 type still starts with the connection held. An outer `finally` is not reported for that
 path alone. Calls that a handler or `finally` makes before it releases what was already
 held, such as logging or a rollback, are taken to succeed, except a Swift call marked

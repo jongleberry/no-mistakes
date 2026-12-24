@@ -119,6 +119,13 @@ tool upgrade together.
 - [Playwright reports](cli/playwright.md) now warn when an opaque spread
   or an accessor can change `testMatch` or `testIgnore`. Files that might
   match remain candidates until the matcher is known.
+- `react check --assert-no-fetch` can now exit 1 where it exited 0. A target
+  such as `./components/button.tsx`, an absolute path, or the exact path of a
+  dynamic page such as `app/[slug]/page.tsx` used to match no file, so its
+  violations were missed. `reactCheck` now reports them too, also with a
+  relative `root` such as `.`. The
+  [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
+  holds two such pages.
 
 ## Migration notes
 

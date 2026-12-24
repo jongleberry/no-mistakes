@@ -1,9 +1,8 @@
-fn server_filters(report_type: &str, options: &ProjectOptions) -> Vec<String> {
-    let mut filters = options.filters.clone();
+fn server_filters(report_type: &str, root: &Path, options: &ProjectOptions) -> Vec<String> {
     if report_type == "serverContracts" {
-        filters.extend(crate::options::project_roots(options));
+        return crate::project::server_contract_filters(root, options);
     }
-    filters
+    options.filters.clone()
 }
 
 fn render_server_report(

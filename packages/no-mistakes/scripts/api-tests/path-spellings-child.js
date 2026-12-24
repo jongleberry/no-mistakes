@@ -85,6 +85,7 @@ const FILE_CALLS = [
   ["reactAnalyze", "targets", "components/*.tsx", "Button"],
   ["reactCheck", "targets", "components/button.tsx", "components/button.tsx"],
   ["dataPw", "scan", "components", "components/button.tsx"],
+  ["serverContracts", "roots", "src/client.ts", "src/client.ts"],
 ];
 
 const text = (value) => JSON.stringify(value).replaceAll(cwd, "<root>");

@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::options::{
     parse_options_value, parse_server_direction, project_roots, resolve_project_root,

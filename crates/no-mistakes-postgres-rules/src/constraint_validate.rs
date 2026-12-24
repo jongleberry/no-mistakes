@@ -32,14 +32,17 @@ fn judge(
     cache: &HistoryCache,
 ) -> (Vec<RuleFinding>, BTreeSet<HistoryGap>) {
     let facts: Vec<_> = facts.iter().map(|file| file.ddl_facts()).collect();
-    let adds = declared(root, &facts, |file| &file.not_valid_constraints);
-    let validates = declared(root, &facts, |file| &file.validated_constraints);
-    let mut findings = BTreeMap::new();
+    let mut findings = Findings::new();
     let mut gaps = BTreeSet::new();
-    if adds.is_empty() && validates.is_empty() {
+    if facts
+        .iter()
+        .all(|file| file.not_valid_constraints.is_empty() && file.validated_constraints.is_empty())
+    {
         return (Vec::new(), gaps);
     }
     let history = cache.replay(root, &facts);
+    let adds = declared(root, &history, &facts, |file| &file.not_valid_constraints);
+    let validates = declared(root, &history, &facts, |file| &file.validated_constraints);
     let diagnosed = diagnosed(root, &facts);
     let key = |constraint: &SqlNamedConstraint| {
         format!(
@@ -48,61 +51,65 @@ fn judge(
             constraint.name
         )
     };
-    let checked_keys: BTreeSet<_> = validates
-        .iter()
-        .map(|validate| key(validate.constraint))
-        .collect();
     let added: BTreeSet<_> = adds.iter().map(|add| key(add.constraint)).collect();
-    let last = |of: &[Declared<'_>], wanted: &str| {
-        of.iter()
+    // The first and the last statement about one constraint.
+    let ends = |of: &[Declared<'_>], wanted: &str| {
+        let mut places: Vec<_> = of
+            .iter()
             .filter(|declared| key(declared.constraint) == wanted)
             .map(|declared| (declared.order, declared.file.clone()))
-            .max()
+            .collect();
+        places.sort();
+        places.first().cloned().zip(places.last().cloned())
     };
     for add in &adds {
         let Declared {
             file, constraint, ..
         } = add;
-        let paired = checked_keys.contains(&key(constraint));
+        let object = key(constraint);
+        let Some((_, last_check)) = ends(&validates, &object) else {
+            // A validate after a rename has another written name.
+            let settled = match live(&history, &adds, add) {
+                Fate::Removed => true,
+                Fate::Live(_, record) => record.validated,
+                Fate::Unknown => false,
+            };
+            if !settled {
+                missing(&mut findings, add, object);
+            }
+            continue;
+        };
+        let (relation, record) = match live(&history, &adds, add) {
+            Fate::Removed => continue,
+            Fate::Live(_, record) if record.validated => continue,
+            Fate::Live(relation, record) => (Some(relation), Some(record)),
+            Fate::Unknown => (None, None),
+        };
+        let proven = relation.is_some_and(|it| it.coverage.constraints.is_proven());
         // A migration that validates and then adds again may add in its rollback.
-        let rolled_back = validates.iter().any(|validate| {
+        let put_back = validates.iter().any(|validate| {
             validate.order < add.order
                 && same_migration(&validate.file, file)
-                && key(validate.constraint) == key(constraint)
+                && key(validate.constraint) == object
         });
-        let missing = match live(&history, &adds, add) {
-            Fate::Removed | Fate::Live((_, true)) => false,
-            Fate::Live((relation, false))
-                if relation.coverage.constraints.is_proven() && !rolled_back =>
-            {
-                true
-            }
-            fate if paired => {
-                let object = key(constraint);
-                let added = last(&adds, &object);
-                let last_check = last(&validates, &object);
-                // Otherwise the validate after the add may not run.
-                let unvalidated = last_check < added;
-                if unvalidated || matches!(fate, Fate::Live(_)) {
-                    let statement = if unvalidated { added } else { last_check };
-                    gaps.extend(statement.map(|((_, line), file)| HistoryGap {
-                        file,
-                        line,
-                        object,
-                    }));
-                }
-                false
-            }
-            Fate::Live(_) | Fate::Unknown => true,
-        };
-        if missing {
-            findings.entry((false, key(constraint))).or_insert_with(|| {
-                let name = &constraint.name;
-                finding(file, constraint, format!(
-                    "ALTER TABLE ADD CONSTRAINT {name} NOT VALID must have a matching VALIDATE CONSTRAINT"
-                ))
-            });
+        if proven && !put_back && record.is_some_and(|it| history.lost_validation(&it)) {
+            missing(&mut findings, add, object);
+            continue;
         }
+        let Some((first_add, last_add)) = ends(&adds, &object) else {
+            continue;
+        };
+        // A validate before the only add says nothing about the order in which they run.
+        let unproven = if first_add < last_check && last_check < last_add {
+            last_add
+        } else if relation.is_some() && !proven && last_add < last_check {
+            // It may not run.
+            last_check
+        } else {
+            continue;
+        };
+        let ((_, line), file) = unproven;
+        gaps.insert(HistoryGap { file, line, object });
     }
     for Declared {
         file, constraint, ..
@@ -122,6 +129,19 @@ fn judge(
     }
     gaps.retain(|gap| !diagnosed.contains(&(gap.file.clone(), gap.line)));
     (findings.into_values().collect(), gaps)
+}
+
+type Findings = BTreeMap<(bool, String), RuleFinding>;
+
+fn missing(findings: &mut Findings, add: &Declared<'_>, object: String) {
+    let name = &add.constraint.name;
+    findings.entry((false, object)).or_insert_with(|| {
+        finding(
+            &add.file,
+            add.constraint,
+            format!("ALTER TABLE ADD CONSTRAINT {name} NOT VALID must have a matching VALIDATE CONSTRAINT"),
+        )
+    });
 }
 
 fn finding(file: &str, constraint: &SqlNamedConstraint, message: String) -> RuleFinding {

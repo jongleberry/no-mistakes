@@ -25,12 +25,14 @@ included SQL file, not only the file that declares the foreign key.
 
 The files run in migration order, and the rule judges the schema they leave:
 
-- A foreign key whose last index a later statement drops is a finding at that
-  `DROP INDEX` or `DROP CONSTRAINT`. Create the replacement index in the same
-  migration, or put the allow directive on that line or on the foreign-key line.
-- A foreign key on a dropped table or column, or one that is itself dropped, is
-  not a finding. Remove its `allowedColumns` or `allowedTables` entry, which is
-  now stale.
+- A foreign key whose last index a later statement removes is a finding at that
+  `DROP INDEX`, `DROP CONSTRAINT` or `DROP COLUMN`. Create the replacement index
+  in the same migration, or put the allow directive on that line or on the
+  foreign-key line.
+- A foreign key is not a finding when a later migration drops it, its column or
+  its table. Remove its `allowedColumns` or `allowedTables` entry, which is now
+  stale. A foreign key that goes with another object, as in
+  `DROP TABLE posts CASCADE`, is still judged.
 - A renamed table, column or index keeps its history. Allowlists still use the
   names written where the foreign key is declared.
 - When a statement may or may not run, such as `DROP INDEX` inside an `IF` in a
@@ -43,11 +45,15 @@ The files run in migration order, and the rule judges the schema they leave:
   creates the object may be its rollback, so it changes nothing. One migration is
   one file (`-- migrate:down`, `-- +goose Down`), files with the same version
   (`001.do.sql`, `001.undo.sql`), or files with the same name in folders without a
-  version (`deploy/users.sql`, `revert/users.sql`). Leave other rollback files out
-  of `sqlInclude`.
-- A table that no included file creates, or that two statements create, is judged
-  from the statements alone, without the order. Give each database its own project
-  or rule entry with its own `sqlInclude`.
+  version (`deploy/users.sql`, `revert/users.sql`). A drop also changes nothing
+  when its migration adds the same table, column or index before it, which is how
+  a rollback in a separate file reads.
+- Known limit: a dropped index is missed when its migration has a rollback file
+  that sorts first and creates the index again, as `002.down.sql` does before
+  `002.up.sql`. Leave rollback files out of `sqlInclude` to have it reported.
+- A table that no included file creates before the statement, or that two
+  statements create, is judged from the statements alone, without the order.
+  Give each database its own project or rule entry with its own `sqlInclude`.
 
 A schema-qualified index table such as `public.child` still covers an
 unqualified foreign-key table name `child`.

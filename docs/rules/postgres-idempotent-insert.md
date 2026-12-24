@@ -37,7 +37,8 @@ column list still fail. Disjunctive `WHERE` and constant `SET` plus a matching
 A `SET` value may also be computed, as in `name = trim(EXCLUDED.name)`, because
 the same input gives the same result on every replay. That holds when the value
 reads only constants and `EXCLUDED` columns through arithmetic, `||`, casts and
-immutable built-in functions. A value that reads the target row, such as
+built-in functions that give the same result under the same session settings. A
+value that reads the target row, such as
 `visits = users.visits + 1`, changes again on each replay, and a function the
 rule does not know may do so too, so both are findings.
 

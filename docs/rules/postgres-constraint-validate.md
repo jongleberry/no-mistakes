@@ -14,7 +14,10 @@ The rule judges the schema that is left after every selected migration has run.
 A constraint that is dropped and added again `NOT VALID` needs a validate after
 the second add, and a constraint or table that a later migration drops needs
 none. A rename does not separate the two statements, and a rollback in the same
-migration does not remove the constraint.
+migration does not remove the constraint. A constraint counts as gone only when
+the rule followed the very statement that removed it from its table. In every
+other case, such as files that sort before the table they change, the add needs
+its validate.
 
 ## Valid example
 

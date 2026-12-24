@@ -54,6 +54,12 @@ fn postgres_constraint_validate_check_json_snapshot() {
         ("history_scopes", "history-scopes", "migrations.yml"),
         ("history_rollbacks", "history-rollbacks", "migrations.yml"),
         ("history_guarded", "history-guarded", "migrations.yml"),
+        // The replay never applied a statement: the written migrations decide.
+        ("unapplied_file_order", "unapplied-file-order", "migrations.yml"),
+        ("unapplied_search_path", "unapplied-search-path", "migrations.yml"),
+        ("rollback_deploy_revert", "rollback-deploy-revert", "migrations.yml"),
+        ("rollback_down_folder", "rollback-down-folder", "migrations.yml"),
+        ("number_order", "number-order", "migrations.yml"),
         ("history_unproven_ignore", "history-unproven", "history-ignore.yml"),
         ("history_change_excluded", "history-reported", "exclude-change.yml"),
     ]

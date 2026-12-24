@@ -8,24 +8,18 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 mod cache;
+mod recorded;
 mod statements;
 mod steps;
 pub use cache::HistoryCache;
+pub(crate) use recorded::{Fate, Recorded, Statement};
 use statements::StatementNames;
 pub(crate) use steps::same_migration;
 
 pub(crate) struct MigrationHistory {
     state: SchemaState,
-    files: Vec<String>,
     default_search_path: bool,
     statements: StatementNames,
-}
-
-pub(crate) enum Fate<T> {
-    Live(T),
-    Removed,
-    /// Replay did not see the table, or cannot prove what happened to it.
-    Unknown,
 }
 
 /// A statement whose effect the replay cannot prove, with the declaration it leaves undecided.
@@ -50,7 +44,6 @@ impl MigrationHistory {
         Self {
             statements: StatementNames::collect(&named),
             state: SchemaState::from_named_files(&named),
-            files: relative.clone(),
             default_search_path: files.iter().all(|file| file.search_path_changes.is_empty()),
         }
     }
@@ -59,34 +52,18 @@ impl MigrationHistory {
         self.state.relations.values()
     }
 
-    /// Finds a declaration that is no longer live: `Removed` needs a later migration that drops
-    /// it from a table whose constraints are all known, or that drops the table. A drop in the
-    /// same migration may be its rollback.
-    pub(crate) fn fate_of_missing<T>(&self, table: &str, file: &str, line: usize) -> Fate<T> {
-        let mut known = self
-            .relations()
-            .filter(|relation| names_table(table, &relation.schema, &relation.name))
-            .peekable();
-        let removed = if known.peek().is_some() {
-            known.all(|relation| {
-                relation.coverage.constraints.is_proven()
-                    && !self.created_twice(relation)
-                    && !self.statements.may_roll_back(file, &relation.name)
-            })
-        } else {
-            let dropped = &self.state.dropped_tables;
-            dropped.iter().any(|((schema, name), at)| {
-                names_table(table, schema, name)
-                    && !same_migration(&at.file, file)
-                    && !self.statements.created_twice(schema, name)
-                    && self.order(&at.file, at.line) >= self.order(file, line)
-            })
-        };
-        if removed {
-            Fate::Removed
-        } else {
-            Fate::Unknown
-        }
+    /// Whether a removal may be the rollback of the migration that made the object, or come
+    /// from another database. Then it does not show that the object is gone.
+    pub(crate) fn is_rollback(
+        &self,
+        declared: &SchemaProvenance,
+        removed: &SchemaProvenance,
+        table: (&str, &str),
+        name: &str,
+    ) -> bool {
+        same_migration(&declared.file, &removed.file)
+            || self.statements.added_before(removed, table, name)
+            || self.statements.created_twice(table)
     }
 
     /// The statements that leave the indexes of a table unproven, in migration order; `None`
@@ -115,15 +92,9 @@ impl MigrationHistory {
             return vec![None];
         }
         recorded
-            .filter(|statement| !self.statements.alter_other(statement, &relation.name))
+            .filter(|statement| !self.statements.change_other(statement, &relation.name))
             .map(Some)
             .collect()
-    }
-
-    /// Two statements that create one table may belong to two databases.
-    pub(crate) fn created_twice(&self, relation: &SchemaRelation) -> bool {
-        self.statements
-            .created_twice(&relation.schema, &relation.name)
     }
 
     /// Whether a statement only drops indexes of other names.
@@ -131,9 +102,9 @@ impl MigrationHistory {
         self.statements.drop_other_index(statement, index)
     }
 
-    /// The file's place in migration order, then the line.
-    fn order(&self, file: &str, line: usize) -> (Option<usize>, usize) {
-        (self.files.iter().position(|name| name == file), line)
+    /// The place of a file in the order of the replay.
+    pub(crate) fn place(&self, file: &str) -> Option<usize> {
+        self.state.migration_order.iter().position(|it| it == file)
     }
 
     /// `public.items` and `items` are one table while no migration changes the search path.
@@ -154,23 +125,6 @@ pub(crate) fn names_table(written: &str, schema: &str, name: &str) -> bool {
 
 pub(crate) fn same_name(written: &str, name: &str) -> bool {
     written.trim_matches('"').eq_ignore_ascii_case(name)
-}
-
-/// The lines that replay records for the constraints of the statement on `line`: a constraint
-/// often starts on a later line than its `ALTER TABLE` or `CREATE TABLE`.
-pub(crate) fn declared_lines(facts: &SqlSchemaFileFacts, line: usize) -> BTreeSet<usize> {
-    let statement = facts
-        .schema_events
-        .iter()
-        .filter(|event| event.line == line);
-    statement
-        .flat_map(|event| event.constraint_lines())
-        .chain([line.max(1)])
-        .collect()
-}
-
-pub(crate) fn declared_at(at: &SchemaProvenance, file: &str, lines: &BTreeSet<usize>) -> bool {
-    at.file == file && lines.contains(&at.line)
 }
 
 /// Statements that already have a parse diagnostic of their own.

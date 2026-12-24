@@ -24,7 +24,9 @@ The files run in migration order, and the rule judges the schema they leave:
 
 - A constraint that is dropped and added again `NOT VALID` needs a validate after
   the second add. The finding is at the last add.
-- A constraint that is dropped, or whose table is dropped, needs no validate.
+- A constraint needs no validate when a later migration drops it, its column or
+  its table. A constraint that goes with another object, as in
+  `DROP TABLE posts CASCADE`, still needs one.
 - A renamed table or constraint still pairs with its add.
 - When the rule cannot tell, it says so under `options.unanalyzable`, as an
   advisory by default: at a `VALIDATE CONSTRAINT` that may not run, such as one
@@ -35,11 +37,16 @@ The files run in migration order, and the rule judges the schema they leave:
   creates the object may be its rollback, so it changes nothing. One migration is
   one file (`-- migrate:down`, `-- +goose Down`), files with the same version
   (`001.do.sql`, `001.undo.sql`), or files with the same name in folders without a
-  version (`deploy/users.sql`, `revert/users.sql`). Leave other rollback files out
-  of `sqlInclude`.
-- A table that no included file creates, or that two statements create, is paired
-  by name alone. Give each database its own project or rule entry with its own
-  `sqlInclude`.
+  version (`deploy/users.sql`, `revert/users.sql`). A drop also changes nothing
+  when its migration adds the same table, column or constraint before it, which
+  is how a rollback in a separate file reads.
+- Within one file, `DROP CONSTRAINT` and then `ADD CONSTRAINT … NOT VALID` of a
+  validated constraint count as a real second add, also when the add is the
+  rollback half of a file that does not validate the constraint itself. Leave
+  rollback files out of `sqlInclude` when you can.
+- A table that no included file creates before the statement, or that two
+  statements create, is paired by name alone. Give each database its own project
+  or rule entry with its own `sqlInclude`.
 
 Unquoted constraint names use PostgreSQL's lower-case
 folding. An unnamed single-column `ADD CHECK ... NOT VALID` pairs using its

@@ -684,6 +684,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "other_cascade": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "partial_not_null": {
     "exitCode": 0,
     "report": {
@@ -754,6 +766,133 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "reversible_files": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "rollback_cascade": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002_likes.sql",
+          "line": 1,
+          "message": "likes.post_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE post_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "CREATE TABLE likes (id uuid PRIMARY KEY, post_id uuid REFERENCES posts (id));",
+          "target": "likes.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rollback_deploy_revert": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/deploy/comments_post.sql",
+          "line": 1,
+          "message": "comments.post_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE post_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "ALTER TABLE comments ADD FOREIGN KEY (post_id) REFERENCES posts (id);",
+          "target": "comments.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rollback_down_folder": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/004_keys.sql",
+          "line": 2,
+          "message": "comments.post_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE post_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "ALTER TABLE comments ADD FOREIGN KEY (post_id) REFERENCES posts (id);",
+          "target": "comments.post_id"
+        },
+        {
+          "file": "migrations/004_keys.sql",
+          "line": 3,
+          "message": "votes.post_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE post_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "ALTER TABLE votes ADD FOREIGN KEY (post_id) REFERENCES posts (id);",
+          "target": "votes.post_id"
+        },
+        {
+          "file": "migrations/005_state.sql",
+          "line": 2,
+          "message": "marks.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/002_comments.sql:4",
+          "rule": "postgres-fk-index",
+          "sourceLine": "ALTER TABLE marks DROP COLUMN state;",
+          "target": "marks.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rollback_goose_column": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "same_line_directive": {
     "exitCode": 0,
     "report": {
@@ -821,6 +960,88 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "stale postgres-fk-index allowedTables entry: missing",
           "rule": "postgres-fk-index",
           "target": "missing"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unapplied_file_order": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/constraints.sql",
+          "line": 1,
+          "message": "comments.post_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE post_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "ALTER TABLE comments ADD FOREIGN KEY (post_id) REFERENCES posts (id);",
+          "target": "comments.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unapplied_file_order_allowed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unapplied_index_first": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unapplied_search_path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002.sql",
+          "line": 2,
+          "message": "comments.post_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE post_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "ALTER TABLE comments ADD FOREIGN KEY (post_id) REFERENCES posts (id);",
+          "target": "comments.post_id"
         }
       ],
       "skills": [

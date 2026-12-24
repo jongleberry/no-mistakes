@@ -4,7 +4,7 @@
 //! the brackets. They are read back from the tokens the statement was parsed from.
 use super::super::PlaceholderPositions;
 use crate::statement_facts::SqlSubscriptRead;
-use sqlparser::ast::{Ident, ObjectNamePart};
+use sqlparser::ast::{Expr, Ident, ObjectNamePart};
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, TokenWithSpan};
@@ -53,6 +53,17 @@ pub(super) fn target_part(
         }
         part.get_or_insert_default();
     }
+}
+
+/// Whether an element or slice such as `EXCLUDED.a[1:2]` reads nothing that a replay can change.
+pub(super) fn is_stable(
+    expr: &Expr,
+    positions: PlaceholderPositions<'_>,
+    names: &TargetNames,
+) -> bool {
+    let mut found = Vec::new();
+    reads::of(expr, positions, names, &mut found);
+    found.is_empty()
 }
 
 fn after_name(tokens: &[TokenWithSpan], name: &Ident) -> Option<usize> {

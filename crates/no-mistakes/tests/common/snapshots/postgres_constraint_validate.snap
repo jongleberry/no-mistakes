@@ -376,6 +376,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "number_order": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/11_again.sql",
+          "line": 3,
+          "message": "cannot prove after this statement that `accounts.accounts_email_check` is validated; run a VALIDATE CONSTRAINT after it unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE accounts ADD CONSTRAINT accounts_email_check CHECK (email LIKE '%@%') NOT VALID;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "paired": {
     "exitCode": 0,
     "report": {
@@ -445,6 +474,130 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "warnings": []
+    }
+  },
+  "rollback_deploy_revert": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/deploy/comments_post.sql",
+          "line": 1,
+          "message": "ALTER TABLE ADD CONSTRAINT comments_post_fk NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE comments ADD CONSTRAINT comments_post_fk FOREIGN KEY (post_id) REFERENCES posts (id) NOT VALID;",
+          "target": "comments.comments_post_fk"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rollback_down_folder": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/003_checks.sql",
+          "line": 2,
+          "message": "ALTER TABLE ADD CONSTRAINT comments_state_check NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE comments ADD CONSTRAINT comments_state_check CHECK (state <> '') NOT VALID;",
+          "target": "comments.comments_state_check"
+        },
+        {
+          "file": "migrations/003_checks.sql",
+          "line": 4,
+          "message": "ALTER TABLE ADD CONSTRAINT votes_post_fk NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE votes ADD CONSTRAINT votes_post_fk FOREIGN KEY (post_id) REFERENCES posts (id) NOT VALID, ADD CONSTRAINT votes_score_check CHECK (score > 0) NOT VALID;",
+          "target": "votes.votes_post_fk"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unapplied_file_order": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/constraints.sql",
+          "line": 1,
+          "message": "ALTER TABLE ADD CONSTRAINT comments_post_fk NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE comments ADD CONSTRAINT comments_post_fk FOREIGN KEY (post_id) REFERENCES posts (id) NOT VALID;",
+          "target": "comments.comments_post_fk"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unapplied_search_path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002.sql",
+          "line": 2,
+          "message": "ALTER TABLE ADD CONSTRAINT comments_post_fk NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE comments ADD CONSTRAINT comments_post_fk FOREIGN KEY (post_id) REFERENCES posts (id) NOT VALID;",
+          "target": "comments.comments_post_fk"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
       "warnings": []
     }
   },

@@ -70,3 +70,36 @@ ON CONFLICT (id) DO UPDATE SET name = trim(COALESCE(EXCLUDED.name, ''));
 -- computed values in a column list
 INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (id) DO UPDATE SET (name, email) = (trim(EXCLUDED.name), lower(EXCLUDED.email));
+-- a negated value
+INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (id) DO UPDATE SET cents = -EXCLUDED.cents;
+-- a formatted value
+INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (id) DO UPDATE SET name = to_char(EXCLUDED.cents, 'FM999');
+-- the start of a day
+INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (id) DO UPDATE SET seen_at = date_trunc('day', EXCLUDED.seen_at);
+-- joined by a function
+INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (id) DO UPDATE SET name = concat(EXCLUDED.name, ' ', EXCLUDED.email);
+-- joined with a separator
+INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (id) DO UPDATE SET name = concat_ws(' ', EXCLUDED.name, EXCLUDED.email);
+-- a cast to a date
+INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (id) DO UPDATE SET seen_at = EXCLUDED.seen_at::date;
+-- a fixed date literal
+INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (id) DO UPDATE SET seen_at = '2024-01-31 08:00'::timestamptz;
+-- one element of the proposed array
+INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.labels[1];
+-- the same element
+INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (id) DO UPDATE SET labels[1] = EXCLUDED.labels[1];
+-- the same slice
+INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (id) DO UPDATE SET labels[1:1] = EXCLUDED.labels[1:1];
+-- a field of a proposed composite
+INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (id) DO UPDATE SET name = (EXCLUDED.home).city;

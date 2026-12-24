@@ -60,21 +60,27 @@ impl super::SqlSchemaEvent {
         }
     }
 
-    /// The line of each constraint that this statement declares; schema replay records these.
-    pub fn constraint_lines(&self) -> impl Iterator<Item = usize> + '_ {
+    /// The constraints that this statement declares.
+    pub fn constraints(&self) -> &[SqlSchemaConstraintDef] {
         use super::SqlSchemaEventKind as Kind;
-        let constraints = match &self.kind {
+        match &self.kind {
             Kind::CreateTable(table) => table.constraints.as_slice(),
             Kind::AddColumn { constraints, .. } => constraints.as_slice(),
             Kind::AddConstraint { constraint, .. } => std::slice::from_ref(constraint),
             _ => &[],
-        };
-        constraints.iter().map(|constraint| match constraint {
-            SqlSchemaConstraintDef::PrimaryKey { line, .. }
-            | SqlSchemaConstraintDef::Unique { line, .. }
-            | SqlSchemaConstraintDef::ForeignKey { line, .. }
-            | SqlSchemaConstraintDef::Check { line, .. } => *line,
-        })
+        }
+    }
+
+    /// The line of each of these constraints; schema replay records it.
+    pub fn constraint_lines(&self) -> impl Iterator<Item = usize> + '_ {
+        self.constraints()
+            .iter()
+            .map(|constraint| match constraint {
+                SqlSchemaConstraintDef::PrimaryKey { line, .. }
+                | SqlSchemaConstraintDef::Unique { line, .. }
+                | SqlSchemaConstraintDef::ForeignKey { line, .. }
+                | SqlSchemaConstraintDef::Check { line, .. } => *line,
+            })
     }
 }
 
@@ -88,7 +94,7 @@ impl SqlSchemaConstraintDef {
         }
     }
 
-    pub(crate) fn name(&self) -> Option<&str> {
+    pub fn name(&self) -> Option<&str> {
         match self {
             Self::PrimaryKey { name, .. }
             | Self::Unique { name, .. }

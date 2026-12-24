@@ -32,7 +32,6 @@ pub(super) fn drop(
         drop_partition_foreign_keys(state, &key, name);
         return;
     }
-    let index = relation.indexes.get(name).cloned();
     let Some(columns) = take_index_constraint(relation, name) else {
         let may_cascade = cascade && (!if_exists || !relation.coverage.constraints.is_proven());
         mark_unmodeled_nullability(state, &key, only, if_exists.then_some(name), provenance);
@@ -46,8 +45,6 @@ pub(super) fn drop(
         }
         return;
     };
-    let removed = index.map(|index| (index, provenance.clone()));
-    relation.removed_indexes.extend(removed);
     state.sync_relation_namespace(&key);
     let partition_keys = drop_partition_indexes(state, &key, name);
     if cascade {

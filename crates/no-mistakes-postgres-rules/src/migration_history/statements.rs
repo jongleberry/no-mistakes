@@ -1,7 +1,9 @@
-//! What each statement names, to tell which objects an unproven statement leaves alone.
+//! What each statement names: to tell which objects an unproven statement leaves alone, and
+//! whether a removal may be the rollback of the migration it is in.
 use super::{names_table, same_migration, same_name};
 use no_mistakes_postgres_sql::{
-    OpaqueSchemaStatement, SqlSchemaEventKind, SqlSchemaFileFacts, SqlSchemaTableMutation,
+    OpaqueSchemaStatement, SchemaProvenance, SqlQualifiedName, SqlSchemaEvent,
+    SqlSchemaEventKind as Kind, SqlSchemaFileFacts, SqlSchemaTableMutation as Mutation,
 };
 use std::collections::BTreeMap;
 
@@ -11,10 +13,24 @@ type Names = BTreeMap<(String, usize), Vec<String>>;
 #[derive(Default)]
 pub(super) struct StatementNames {
     dropped_indexes: Names,
-    altered: Names,
-    /// Tables that a `DROP COLUMN` or `DROP CONSTRAINT` names, with its file.
-    reduced: Vec<(String, String)>,
-    created: Vec<String>,
+    dropped_columns: Names,
+    /// The table that an `ALTER` or `DROP TABLE` names.
+    changed: Names,
+    additions: Vec<Addition>,
+}
+
+struct Addition {
+    file: String,
+    line: usize,
+    table: String,
+    part: Part,
+}
+
+enum Part {
+    Table,
+    Column(String),
+    /// A constraint or an index.
+    Named(String),
 }
 
 impl StatementNames {
@@ -26,50 +42,98 @@ impl StatementNames {
                 add(&mut names.dropped_indexes, file, drop.line, name);
             }
             for event in &facts.schema_events {
-                let name = event.altered_relation().unwrap_or_default();
-                add(&mut names.altered, file, event.line, name);
-                match &event.kind {
-                    SqlSchemaEventKind::CreateTable(create) => {
-                        let table = &create.table;
-                        names.created.push(match &table.schema {
-                            Some(schema) => format!("{schema}.{}", table.name),
-                            None => table.name.clone(),
-                        });
-                    }
-                    SqlSchemaEventKind::AlterTable {
-                        table,
-                        mutation:
-                            SqlSchemaTableMutation::DropColumns { .. }
-                            | SqlSchemaTableMutation::DropConstraint { .. },
-                        ..
-                    } => names.reduced.push(((*file).to_owned(), table.name.clone())),
-                    _ => {}
-                }
+                names.collect_event(file, event);
             }
         }
         names
     }
 
-    /// Whether the migration that declares something on a table also drops from that table.
-    pub(super) fn may_roll_back(&self, file: &str, table: &str) -> bool {
-        self.reduced
-            .iter()
-            .any(|(at, name)| same_name(name, table) && same_migration(at, file))
+    fn collect_event(&mut self, file: &str, event: &SqlSchemaEvent) {
+        let changed = match &event.kind {
+            Kind::DropTable { table, .. } => &table.name,
+            _ => event.altered_relation().unwrap_or_default(),
+        };
+        add(&mut self.changed, file, event.line, changed);
+        let named = |name: &Option<String>| name.clone().map(Part::Named);
+        let (table, part) = match &event.kind {
+            Kind::CreateTable(create) => (&create.table, Some(Part::Table)),
+            Kind::AddColumn { table, column, .. } => {
+                (table, Some(Part::Column(column.name.clone())))
+            }
+            Kind::AddConstraint {
+                table, constraint, ..
+            } => (table, named(&constraint.name().map(str::to_owned))),
+            Kind::CreateIndex(index) => {
+                let name = index.name.as_ref().map(|name| name.name.clone());
+                (&index.table, named(&name))
+            }
+            Kind::AlterTable {
+                table, mutation, ..
+            } => match mutation {
+                Mutation::AddConstraintUsingIndex { name, index, .. } => {
+                    (table, named(&name.clone().or_else(|| Some(index.clone()))))
+                }
+                Mutation::DropColumns { columns, .. } => {
+                    for column in columns {
+                        add(&mut self.dropped_columns, file, event.line, column);
+                    }
+                    return;
+                }
+                _ => return,
+            },
+            _ => return,
+        };
+        self.additions.extend(part.map(|part| Addition {
+            file: file.to_owned(),
+            line: event.line.max(1),
+            table: written(table),
+            part,
+        }));
+    }
+
+    /// Whether the migration that removes something at `at` adds it, its table or its column
+    /// before that. The removal may then be its rollback, which a deployed database never runs.
+    pub(super) fn added_before(
+        &self,
+        at: &SchemaProvenance,
+        (schema, table): (&str, &str),
+        name: &str,
+    ) -> bool {
+        let columns = self.dropped_columns.get(&(at.file.clone(), at.line));
+        self.additions.iter().any(|added| {
+            same_migration(&added.file, &at.file)
+                && (added.file != at.file || added.line < at.line)
+                && names_table(&added.table, schema, table)
+                && match &added.part {
+                    Part::Table => true,
+                    Part::Column(column) => columns.is_some_and(|gone| gone.contains(column)),
+                    Part::Named(added) => same_name(added, name),
+                }
+        })
     }
 
     /// Two statements that create one table may belong to two databases.
-    pub(super) fn created_twice(&self, schema: &str, name: &str) -> bool {
-        let same = |written: &&String| names_table(written, schema, name);
-        self.created.iter().filter(same).nth(1).is_some()
+    pub(super) fn created_twice(&self, (schema, name): (&str, &str)) -> bool {
+        let creates = |added: &&Addition| {
+            matches!(added.part, Part::Table) && names_table(&added.table, schema, name)
+        };
+        self.additions.iter().filter(creates).nth(1).is_some()
     }
 
     pub(super) fn drop_other_index(&self, statement: &OpaqueSchemaStatement, index: &str) -> bool {
         only_others(&self.dropped_indexes, statement, index)
     }
 
-    /// Replay doubts every table when it does not know the one that an `ALTER` names.
-    pub(super) fn alter_other(&self, statement: &OpaqueSchemaStatement, table: &str) -> bool {
-        statement.target.is_none() && only_others(&self.altered, statement, table)
+    /// Replay doubts every table when it does not know the one that a statement names.
+    pub(super) fn change_other(&self, statement: &OpaqueSchemaStatement, table: &str) -> bool {
+        statement.target.is_none() && only_others(&self.changed, statement, table)
+    }
+}
+
+fn written(table: &SqlQualifiedName) -> String {
+    match &table.schema {
+        Some(schema) => format!("{schema}.{}", table.name),
+        None => table.name.clone(),
     }
 }
 

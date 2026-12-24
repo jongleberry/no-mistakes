@@ -16,6 +16,7 @@ mod pg_type;
 mod possible_kinds;
 mod queries;
 pub(crate) mod regclass;
+mod removals;
 mod replay;
 #[doc(hidden)]
 pub use model::OverloadDeclaration;
@@ -52,6 +53,7 @@ pub use pg_type::{
     format_function_type, is_builtin_format_type, is_catalog_builtin_type_name,
     may_name_generated_array,
 };
+pub use removals::RemovedConstraint;
 #[doc(hidden)]
 pub use type_identity::{object_type_identity, object_type_identity_parts};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -86,6 +88,9 @@ pub struct SchemaState {
     /// Persistent tables proven removed, with their last drop location.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub dropped_tables: BTreeMap<(String, String), SchemaProvenance>,
+    /// Foreign keys and checks that a statement on their own table removed.
+    #[serde(skip)]
+    pub removed_constraints: Vec<RemovedConstraint>,
     /// Live persistent sequences keyed by `(schema, name)`.
     pub sequences: BTreeMap<(String, String), SchemaSequence>,
     #[serde(default)]

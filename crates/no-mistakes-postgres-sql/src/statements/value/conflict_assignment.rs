@@ -107,7 +107,7 @@ fn from_assignment_at(
                 .flatten();
             let value = item.unwrap_or(&assignment.value);
             let form = from_expr_at(value, positions);
-            let mut form = computed::with_computed(form, value, positions);
+            let mut form = computed::with_computed(form, value, positions, target);
             // Otherwise only a sub-SELECT can fill a column list.
             if names.len() > 1 && item.is_none() && form != SqlValueForm::Subquery {
                 form = SqlValueForm::Other;

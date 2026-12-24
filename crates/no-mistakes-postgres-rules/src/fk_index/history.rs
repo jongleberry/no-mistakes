@@ -1,25 +1,25 @@
 //! Whether a foreign key still lacks an index once every selected migration has run.
 use super::{covers as covers_declared, indexes_by_table};
 use crate::migration_history::{
-    declared_at, diagnosed, same_migration, same_name, Fate, HistoryCache, HistoryGap,
-    MigrationHistory,
+    diagnosed, names_table, same_migration, same_name, Fate, HistoryCache, HistoryGap,
+    MigrationHistory, Recorded, Statement,
 };
 use no_mistakes_postgres_sql::migration::predicate::not_null_predicate_column;
 use no_mistakes_postgres_sql::{
-    OpaqueSchemaStatement, SchemaForeignKey, SchemaIndex, SchemaProvenance, SchemaRelation,
-    SqlForeignKeyMetadata, SqlSchemaFileFacts,
+    OpaqueSchemaStatement, SchemaIndex, SchemaProvenance, SchemaRelation, SqlForeignKeyMetadata,
+    SqlSchemaFileFacts,
 };
 use no_mistakes_rule_kernel::paths::relative_slash_path;
-use std::collections::BTreeSet;
 use std::path::Path;
 
 pub(super) enum IndexVerdict {
-    /// The table, the column or the foreign key is gone.
+    /// A later migration dropped the table, the column or the foreign key.
     Removed,
     Covered,
-    /// No index is left; the provenance names the statement that dropped the last one.
+    /// No index: the provenance names the statement that dropped the last one, and `None`
+    /// means that no migration declares one.
     Missing(Option<SchemaProvenance>),
-    /// The migrations declare an index, but the replay cannot prove that it is left.
+    /// The migrations declare an index, and the replay does not prove that it is gone.
     Undecided(Option<HistoryGap>),
 }
 
@@ -52,7 +52,7 @@ pub(super) fn decide<'a>(
                 .get(&fk.table_name)
                 .is_some_and(|indexes| indexes.iter().any(|index| covers_declared(index, column)));
             let verdict = match live(&history, &file, facts, fk) {
-                Fate::Live(key) => judge(&history, key),
+                Fate::Live(relation, key) => judge(&history, relation, &key),
                 Fate::Removed => IndexVerdict::Removed,
                 Fate::Unknown => IndexVerdict::Undecided(None),
             };
@@ -75,61 +75,36 @@ pub(super) fn decide<'a>(
     decisions
 }
 
-type LiveKey<'a> = (&'a SchemaRelation, &'a SchemaForeignKey);
-
 fn live<'a>(
     history: &'a MigrationHistory,
     file: &str,
     facts: &SqlSchemaFileFacts,
     fk: &SqlForeignKeyMetadata,
-) -> Fate<LiveKey<'a>> {
-    let line = BTreeSet::from([fk.replay_line]);
-    let candidates: Vec<LiveKey<'_>> = history
-        .relations()
-        .flat_map(|relation| {
-            relation
-                .foreign_keys
-                .values()
-                .map(move |key| (relation, key))
-        })
-        .filter(|(_, key)| key.partition_of.is_none() && declared_at(&key.provenance, file, &line))
-        .collect();
-    let is = |written: &SqlForeignKeyMetadata, (relation, key): &LiveKey<'_>| {
-        same_name(&written.table_name, &relation.name)
+) -> Fate<'a> {
+    let is = |written: &SqlForeignKeyMetadata, key: &Recorded<'_>| {
+        names_table(&written.table_name, key.table.0, key.table.1)
             && key.columns.len() == written.column_names.len()
             && written
                 .column_names
                 .iter()
-                .zip(&key.columns)
+                .zip(key.columns)
                 .all(|(a, b)| same_name(a, b))
     };
-    let find = |written: &SqlForeignKeyMetadata| candidates.iter().find(|key| is(written, key));
-    if let Some(found) = find(fk) {
-        return Fate::Live(*found);
-    }
-    // One statement can declare several keys. A later rename is certain only when a single key
-    // of that line and a single declaration are left over.
     let siblings = || {
         facts
             .foreign_keys
             .iter()
             .filter(|other| other.replay_line == fk.replay_line)
     };
-    let left: Vec<_> = candidates
-        .iter()
-        .filter(|key| !siblings().any(|written| is(written, key)))
-        .collect();
-    match left.as_slice() {
-        [] => history.fate_of_missing(&fk.table_name, file, fk.replay_line),
-        [renamed] if siblings().filter(|written| find(written).is_none()).count() == 1 => {
-            Fate::Live(**renamed)
-        }
-        _ => Fate::Unknown,
-    }
+    history.fate(
+        &Statement::of_keys(file, fk.replay_line, siblings().count()),
+        |key| is(fk, key),
+        |key| siblings().any(|written| is(written, key)),
+    )
 }
 
 /// Judges one live key by the indexes that are left on its table.
-fn judge(history: &MigrationHistory, (relation, fk): LiveKey<'_>) -> IndexVerdict {
+fn judge(history: &MigrationHistory, relation: &SchemaRelation, fk: &Recorded<'_>) -> IndexVerdict {
     let Some(column) = fk.columns.first() else {
         return IndexVerdict::Undecided(None);
     };
@@ -146,18 +121,23 @@ fn judge(history: &MigrationHistory, (relation, fk): LiveKey<'_>) -> IndexVerdic
         .filter(|index| covers(index, column))
         .peekable();
     if covering.peek().is_none() {
-        if let Some(statement) = history.index_doubts(relation).first() {
-            return undecided(*statement);
-        }
-        let mut dropped = relation.removed_indexes.iter().rev();
-        return match dropped.find(|(index, _)| covers(index, column)) {
-            // The drop may be the rollback of the migration that creates the index.
-            Some((index, at)) if same_migration(&index.provenance.file, &at.file) => {
-                IndexVerdict::Undecided(None)
-            }
-            Some((_, at)) => IndexVerdict::Missing(Some(at.clone())),
-            None if history.created_twice(relation) => IndexVerdict::Undecided(None),
-            None => IndexVerdict::Missing(None),
+        let dropped = || {
+            relation
+                .removed_indexes
+                .iter()
+                .filter(|(index, _)| covers(index, column))
+        };
+        let doubtful = dropped().any(|(index, at)| {
+            same_migration(&fk.declared.file, &at.file)
+                || history.is_rollback(&index.provenance, at, fk.table, &index.name)
+        });
+        // Without a drop on record, the replay may never have applied the index.
+        return match dropped().last() {
+            Some((_, at)) if !doubtful => match history.index_doubts(relation).first() {
+                Some(statement) => undecided(*statement),
+                None => IndexVerdict::Missing(Some(at.clone())),
+            },
+            _ => IndexVerdict::Undecided(None),
         };
     }
     // One index that no uncertain statement can have dropped is enough.

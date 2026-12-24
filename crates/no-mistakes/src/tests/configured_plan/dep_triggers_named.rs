@@ -20,7 +20,7 @@ pub(super) fn apply_named_triggers<'a>(
     result: &mut DependencyTriggers,
 ) -> Result<Option<(String, PathBuf)>> {
     let mut legacy_match = None;
-    let cache = TaskInputView::new(root, sources);
+    let cache = TaskInputView::new(root, sources).for_triggers();
     for trigger in triggers {
         let compiled_patterns = if trigger.paths.is_empty() {
             Vec::new()

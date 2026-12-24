@@ -281,6 +281,11 @@ testPlan:
 Globs match as each tool matches them; see
 [How task input globs match](checks.md#how-task-input-globs-match).
 
+`taskInputs` never follows the dependencies Nx infers from source imports. A
+trigger has no `entrypoints`, so when the warning about them appears, add the
+imported source files to the trigger's `paths`, or declare the dependencies in
+`implicitDependencies` or `package.json`.
+
 When `taskInputs` is omitted, no Turbo or Nx files are read. Missing or
 malformed config files, missing tasks/targets, cyclic `namedInputs`, and
 unsupported input entries emit `task-input-unanalyzable` warnings in the plan

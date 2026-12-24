@@ -19,7 +19,9 @@ mod report_only;
 mod shape;
 
 use binary::eval_csp_binary;
-pub(super) use builders::{is_dynamic_policy_candidate, try_collect_call, try_collect_object};
+pub(super) use builders::{
+    is_dynamic_policy_candidate, sets_csp_header, try_collect_call, try_collect_object,
+};
 pub(super) use detect::is_csp_identifier;
 pub(in crate::csp_allowed_origins) use detect::is_static_csp_policy_string;
 pub(super) use eval::eval_static_string;

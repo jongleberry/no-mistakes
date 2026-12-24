@@ -107,7 +107,7 @@ impl<'a> Visit<'a> for OriginVisitor<'_> {
         } else {
             CspExprResult::Ignored
         };
-        self.apply_csp_result(result, |this| walk::walk_call_expression(this, call));
+        self.apply_call_result(result, call);
     }
 
     fn visit_new_expression(&mut self, expr: &NewExpression<'a>) {

@@ -1,28 +1,17 @@
 use super::text::{parse_policies_from_text, HeaderName};
-use super::{CspPolicy, CspPolicySet};
+use super::{documents, CspPolicy, CspPolicySet};
 use crate::csp_allowed_origins::extract::{
     has_overlapping_directives, is_static_csp_policy_string,
 };
-use serde::Deserialize;
 use serde_yaml::Value;
 use std::path::Path;
 
-/// Reads a JSON or YAML file as data, so a header name belongs to the value in
-/// the same object and the order of the keys has no meaning. `None` for other
-/// files and for text that does not parse, such as a template.
+/// Reads a file that holds data, so a header name belongs to the value in the
+/// same object and the order of the keys has no meaning. `None` for a file that
+/// has to be read as text.
 pub(super) fn parse_policies(path: &Path, text: &str) -> Option<CspPolicySet> {
-    let extension = path.extension()?.to_str()?.to_ascii_lowercase();
-    let text = text.trim_start_matches('\u{feff}');
-    let documents: Vec<Value> = match extension.as_str() {
-        "json" => vec![serde_json::from_str(text).ok()?],
-        "yml" | "yaml" => serde_yaml::Deserializer::from_str(text)
-            .map(Value::deserialize)
-            .collect::<Result<_, _>>()
-            .ok()?,
-        _ => return None,
-    };
     let mut policies = CspPolicySet::default();
-    for document in &documents {
+    for document in &documents::parse(path, text)? {
         read(document, false, &mut policies);
     }
     Some(policies)

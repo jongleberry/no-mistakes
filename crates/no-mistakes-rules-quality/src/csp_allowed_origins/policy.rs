@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+mod documents;
 mod origin;
 mod source;
 mod structured;
@@ -151,5 +152,7 @@ impl CspPolicy {
     }
 }
 
+#[cfg(test)]
+mod header_forms_tests;
 #[cfg(test)]
 mod tests;

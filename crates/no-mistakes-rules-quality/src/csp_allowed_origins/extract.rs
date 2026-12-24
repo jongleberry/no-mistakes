@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 mod csp_scope;
 mod csp_strings;
+mod header_scope;
 mod jsx;
 mod registries;
 mod scopes;

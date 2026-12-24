@@ -114,6 +114,11 @@ pub(in super::super) fn is_dynamic_policy_candidate(
     }
 }
 
+/// `headers.set("<header>", value)` for either CSP header.
+pub(in super::super) fn sets_csp_header(call: &CallExpression<'_>) -> bool {
+    call_is_report_only(call) || header_setter_value(call).is_some()
+}
+
 fn header_setter_value<'a>(call: &'a CallExpression<'a>) -> Option<&'a Argument<'a>> {
     if call.arguments.len() < 2 {
         return None;

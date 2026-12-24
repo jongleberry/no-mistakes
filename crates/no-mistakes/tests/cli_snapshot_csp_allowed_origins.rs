@@ -419,3 +419,20 @@ fn csp_allowed_origins_report_only_json_matches_snapshot() {
         ],
     );
 }
+
+#[test]
+fn csp_allowed_origins_header_forms_json_matches_snapshot() {
+    let root = rules_path("csp-allowed-origins", "fixture", "header-forms");
+    let case = |name: &'static str| (name, root.clone(), root.join(format!("{name}.yml")));
+    assert_saved_fixture(
+        "csp_allowed_origins_header_forms",
+        &[
+            case("nginx"),
+            case("terraform"),
+            case("traefik"),
+            case("script"),
+            case("chain"),
+            case("not-enforced"),
+        ],
+    );
+}

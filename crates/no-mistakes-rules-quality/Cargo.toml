@@ -24,6 +24,7 @@ mermaid-validation = ["dep:merman-analysis", "serde_json/preserve_order"]
 [dependencies]
 anyhow = "1"
 globset = "0.4"
+hcl-rs = "0.20"
 merman-analysis = { version = "=0.12.5", optional = true, features = ["all-diagrams"] }
 no-mistakes-coverage.workspace = true
 no-mistakes-invocation.workspace = true
@@ -49,6 +50,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_yaml = "0.9"
 syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
+toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
 tree-sitter = "=0.27.3"
 tree-sitter-c-sharp = "=0.24.0"
 tree-sitter-dart = "=0.3.0"

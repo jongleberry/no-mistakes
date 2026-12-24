@@ -2002,6 +2002,7 @@ version = "0.117.0"
 dependencies = [
  "anyhow",
  "globset",
+ "hcl-rs",
  "insta",
  "merman-analysis",
  "no-mistakes-coverage",
@@ -2028,6 +2029,7 @@ dependencies = [
  "serde_json",
  "serde_yaml",
  "syn 3.0.10",
+ "toml",
  "tree-sitter",
  "tree-sitter-c-sharp",
  "tree-sitter-dart",

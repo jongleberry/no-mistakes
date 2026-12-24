@@ -1,3 +1,20 @@
+use regex::Regex;
+use std::ops::Range;
+use std::sync::LazyLock;
+
+/// The header name, or a key that some servers use for it, such as
+/// `contentSecurityPolicyReportOnly` or `content_security_policy`.
+static NAME: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)content[-_]?security[-_]?policy([-_]?report[-_]?only)?")
+        .expect("the header name pattern is valid")
+});
+
+/// The value of a header, when it is on a line of its own.
+static VALUE_KEY: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"(?i)^[-\s"']*(?:value|content)["']?\s*[:=].*[\w$]"#)
+        .expect("the value key pattern is valid")
+});
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(in super::super) enum HeaderName {
     Enforced,
@@ -7,30 +24,51 @@ pub(in super::super) enum HeaderName {
 impl HeaderName {
     /// The CSP header that `text` names last.
     pub(in super::super) fn last_in(text: &str) -> Option<Self> {
-        Self::split_last(text).map(|(name, _)| name)
+        Self::all_in(text).last().map(|(name, _)| name)
     }
 
-    /// The CSP header that `text` names last, and the text after the name.
-    fn split_last(text: &str) -> Option<(Self, &str)> {
-        const ENFORCED: &str = "content-security-policy";
-        const REPORT_ONLY: &str = "-report-only";
-        let lower = text.to_ascii_lowercase();
-        let end = lower.rfind(ENFORCED)? + ENFORCED.len();
-        Some(if lower[end..].starts_with(REPORT_ONLY) {
-            (Self::ReportOnly, &text[end + REPORT_ONLY.len()..])
-        } else {
-            (Self::Enforced, &text[end..])
+    /// The CSP headers that `text` names, and where. A variable such as
+    /// `$content_security_policy` and the path of a `report-uri` name none.
+    pub(super) fn all_in(text: &str) -> impl Iterator<Item = (Self, Range<usize>)> + '_ {
+        NAME.captures_iter(text).filter_map(|found| {
+            let at = found.get(0)?.range();
+            let name = match found.get(1) {
+                Some(_) => Self::ReportOnly,
+                None => Self::Enforced,
+            };
+            let before = &text[..at.start];
+            let is_reference = before.ends_with(['$', '.', '/']) || before.ends_with("${");
+            (!is_reference).then_some((name, at))
         })
     }
 }
 
-/// Whether `line` names a header and leaves no value for the next line: a word
-/// such as `$policy` is the value, and `;` ends the statement. Only
-/// punctuation, as in `"key": "<name>",` or `<name>: >`, leaves it open.
-pub(super) fn ends_after_name(line: &str) -> bool {
-    HeaderName::split_last(line).is_some_and(|(_, rest)| {
-        rest.contains(|ch: char| ch.is_alphanumeric() || matches!(ch, '$' | ';'))
-    })
+/// The text after the last header name, or all of it without one.
+fn after_name(text: &str) -> &str {
+    HeaderName::all_in(text)
+        .last()
+        .map_or(text, |(_, at)| &text[at.end..])
+}
+
+/// Whether a statement ends between a header name and what follows `text`.
+pub(super) fn ends_statement(text: &str) -> bool {
+    after_name(text).contains(';')
+}
+
+/// Whether nothing below `line` can be the value of a header named so far: the
+/// value is on the line, as a variable or as text without a directive, or the
+/// line closes the object, the tag or the statement.
+pub(super) fn ends_header(line: &str) -> bool {
+    if line.starts_with(['}', ']', '$']) || line.starts_with("\"$") || VALUE_KEY.is_match(line) {
+        return true;
+    }
+    if HeaderName::last_in(line).is_none() {
+        return false;
+    }
+    // `"key": "<name>",` and `<name>: >` leave the value to the next line.
+    let rest = after_name(line);
+    rest.contains(|ch: char| ch.is_alphanumeric() || matches!(ch, '$' | ';'))
+        || (rest.contains('>') && !rest.contains(':'))
 }
 
 /// Splits `Header: value`. A colon in a source, such as `https://`, does not

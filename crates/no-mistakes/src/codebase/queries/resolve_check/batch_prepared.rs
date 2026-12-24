@@ -63,6 +63,8 @@ pub fn batch_report_from_prepared_facts(
                         .unwrap_or("parser panicked without a diagnostic")
                 );
             }
+            // The derived check keeps the same nearest-config selection as a
+            // standalone resolve check so both report one import identically.
             let tsconfig = match explicit_tsconfig {
                 Some(config) => config.clone(),
                 None => crate::codebase::ts_resolver::resolve_tsconfig_from_normalized_visible_and_sources(

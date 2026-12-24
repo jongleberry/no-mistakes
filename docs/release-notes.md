@@ -53,6 +53,23 @@ When you upgrade: correct the option that the error names. The
 [saved examples](../test-cases/queue-ast-hop/invalid-glob-python/fixture) hold
 an invalid glob and its correction.
 
+### `${configDir}` in `baseUrl` is read
+
+`no-mistakes queues check` and `no-mistakes check` can now exit 1 where they
+exited 0. A tsconfig with `baseUrl: "${configDir}/src"`, its own or inherited
+through `extends`, used to lose every import that needs that `baseUrl` when it
+was passed with `--tsconfig`. Those imports now resolve, so a job without a
+worker or a forbidden dependency behind one is found.
+
+Without `--tsconfig`, `server routes` reads the root `tsconfig.json` in the same
+way. A router imported through such a `baseUrl` now gets its mount prefix:
+`/api/admin/*` instead of `/admin/*`. Update a saved list or a filter that holds
+the old route.
+
+When you upgrade: fix the reported finding, or suppress it with a reason. The
+[saved example](../crates/no-mistakes/fixtures/ts-resolver/load-tsconfig-expands-config-dir-in-base-url)
+has such a shared config.
+
 ### Stale SQL helper allowances can change the check exit code
 
 With an existing baseline, `no-mistakes check` can now exit 1 where it
@@ -207,8 +224,15 @@ exits 2. A plan reports these gaps:
   [`resource` edge](graph-edges.md). In the
   [saved example](../fixtures/test-plan/test-body-resources/src/api.ts), a
   rule that forbids `data/**` now reports `data/route.json`. The function that
-  nothing calls stays quiet. A computed path in such a callback now produces a
-  `dynamic-resource-path` warning in a test plan that reaches the file.
+  nothing calls stays quiet. A test plan that reaches the file can now report
+  `dynamic-resource-path`, `dynamic-resource-pattern`, `dynamic-resource-cwd`
+  or `unsupported-resource-pattern` for a read in such a callback.
+- [Test plans](test-plan.md) can now select more tests after a key change in a
+  JSON catalog listed in `testPlan.jsonAssets` that a test body also reads. The
+  read is a use of the catalog that key analysis cannot trace, so every test
+  that uses the catalog runs, with a `json-asset-key-fallback` warning. A
+  catalog that no test body reads is still narrowed by key. See the
+  [saved example](../fixtures/test-plan/json-asset-body-reads/src/entries.test.ts).
 - [Forwarded globs](rules/test-no-live-repository-scan.md#new-advisories-for-forwarded-globs)
   now produce unresolved-root advisories when a runtime child or unsafe
   suffix can escape an owned temporary directory. These can fail a baseline

@@ -62,6 +62,8 @@ fn records_proved_uncalled_non_escaping_closures() {
             handlers[false]();
             handlers[null]();
             handlers[`run`]();
+            expect(checks.length).toBe(1);
+            new Report(checks.length).print();
             return checks.length;
         }
     "#;
@@ -163,7 +165,7 @@ fn keeps_escaping_called_eval_with_and_reassigned_closures_conservative() {
         }
         export function callThenMember() {
             const checks = [() => 16];
-            foo(checks, other.length);
+            foo(checks, other.length).toBe(1);
             return 0;
         }
         export function ifThenStatement() {

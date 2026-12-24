@@ -505,8 +505,11 @@ test("release publication requires both parallel validation suites", () => {
     sampled + "cargo clippy --locked --workspace --all-targets --all-features -- -D warnings",
     sampled + 'bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" build',
     sampled + 'bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" test-unit',
-    sampled +
-      'bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" test-integration',
+    ...["postgres", "rules", "rest"].map(
+      (phase) =>
+        sampled +
+        `bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" test-integration-${phase}`,
+    ),
     sampled + 'bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" doc',
     "pnpm run build:js",
   ])

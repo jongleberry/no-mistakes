@@ -37,8 +37,9 @@ impl TargetNames {
             return;
         };
         let target = match qualifier {
-            _ if self.variables_win => false,
+            // Only a variable or record named `excluded` could change what this reads.
             [name] if name == "excluded" => return,
+            _ if self.variables_win => false,
             [name] => self.alias.as_ref().or(self.table.as_ref()) == Some(name),
             // An alias replaces the table name, with or without a schema.
             [schema, table] => {

@@ -1,0 +1,12 @@
+version: 2
+projects:
+  apps:
+    root: "apps/[ab]"
+tests:
+  vitest:
+    configs: vitest.config.ts
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      projects:
+        apps: ["config/*.json"]

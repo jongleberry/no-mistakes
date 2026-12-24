@@ -1,4 +1,5 @@
-use std::path::PathBuf;
+use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 fn bin() -> PathBuf {
@@ -198,4 +199,176 @@ fn tests_plan_framework_playwright_lockfile_untraceable_dep_falls_back_with_flag
         selected_no_flag.is_empty(),
         "no tests reachable from typescript dep — selected should be empty: {selected_no_flag:?}"
     );
+}
+
+fn run(root: &Path, args: &[&str]) -> Value {
+    let output = Command::new(bin())
+        .args(args)
+        .arg("--root")
+        .arg(root)
+        .args(["--jobs", "1", "--json"])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{args:?}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+fn selected(plan: &Value) -> Vec<&str> {
+    plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect()
+}
+
+const APP_TESTS: [&str; 8] = [
+    "packages/app/src/barrel.test.ts",
+    "packages/app/src/direct.test.ts",
+    "packages/app/src/dynamic.test.ts",
+    "packages/app/src/exact.test.ts",
+    "packages/app/src/required.test.ts",
+    "packages/app/src/several.test.ts",
+    "packages/app/src/subpath.test.ts",
+    "packages/app/src/typed.test.ts",
+];
+
+/// Commit the saved workspace, then apply one saved dependency bump on top.
+fn bumped_workspace(bump: &str) -> tempfile::TempDir {
+    let repo = tempfile::tempdir().unwrap();
+    copy_dir_all(&fixture_dir("package-subpaths/initial"), repo.path());
+    setup_git_repo(repo.path());
+    copy_dir_all(&fixture_dir("package-subpaths").join(bump), repo.path());
+    repo
+}
+
+const ZOD_BUMP: [&str; 2] = ["pnpm-lock.yaml", "packages/app/package.json"];
+
+#[test]
+fn package_bump_selects_tests_that_import_a_subpath() {
+    let repo = bumped_workspace("after-zod");
+    let changed = [
+        "--changed-file",
+        ZOD_BUMP[0],
+        "--changed-file",
+        ZOD_BUMP[1],
+        "--base",
+        "HEAD",
+    ];
+    for command in [&["tests", "plan", "vitest"][..], &["tests", "plan"][..]] {
+        let plan = run(repo.path(), &[command, &changed[..]].concat());
+        assert_eq!(selected(&plan), APP_TESTS, "{command:?}: {plan:#}");
+        assert_eq!(plan["warnings"], json!([]), "{command:?}");
+        assert_eq!(plan["fallback_triggered"], false, "{command:?}");
+        let subpath = &plan["selected_tests"][6]["reasons"][0];
+        assert_eq!(
+            subpath["path"],
+            json!([
+                "zod/v4",
+                "packages/app/src/subpath.ts",
+                "packages/app/src/subpath.test.ts"
+            ]),
+            "{command:?}"
+        );
+    }
+
+    let report = run(repo.path(), &[&["impacted-checks"][..], &changed].concat());
+    assert_eq!(report["checks"][0]["files"], json!(APP_TESTS), "{report:#}");
+}
+
+#[test]
+fn a_file_with_several_subpath_imports_is_traced_once_from_the_strongest() {
+    let repo = bumped_workspace("after-zod");
+    let changed = ["--changed-file", ZOD_BUMP[0], "--base", "HEAD"];
+    for command in [&["tests", "plan", "vitest"][..], &["tests", "plan"][..]] {
+        let plan = run(repo.path(), &[command, &changed[..]].concat());
+        let several = &plan["selected_tests"][5];
+        assert_eq!(several["test_file"], APP_TESTS[5], "{plan:#}");
+        // `zod/locales` sorts first, but it is a dynamic import.
+        assert_eq!(several["confidence"], "high", "{command:?}");
+        let reasons = several["reasons"].as_array().unwrap();
+        assert_eq!(reasons.len(), 1, "{command:?}: {several:#}");
+        assert_eq!(
+            reasons[0]["path"],
+            json!(["zod/v4-mini", APP_TESTS[5]]),
+            "{command:?}"
+        );
+    }
+}
+
+#[test]
+fn a_node_builtin_subpath_is_not_the_npm_package_of_that_name() {
+    let repo = bumped_workspace("after-assert");
+    let plan = run(
+        repo.path(),
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--changed-file",
+            "pnpm-lock.yaml",
+            "--base",
+            "HEAD",
+        ],
+    );
+    assert_eq!(
+        selected(&plan),
+        ["packages/app/src/npm-assert.test.ts"],
+        "{plan:#}"
+    );
+}
+
+#[test]
+fn package_bump_narrows_subpath_importers_by_include_glob() {
+    let repo = bumped_workspace("after-zod");
+    let plan = run(
+        repo.path(),
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--changed-file",
+            ZOD_BUMP[0],
+            "--base",
+            "HEAD",
+            "--include-glob",
+            "packages/app/src/su*.test.ts",
+        ],
+    );
+    assert_eq!(selected(&plan), ["packages/app/src/subpath.test.ts"]);
+}
+
+#[test]
+fn scoped_package_imported_only_by_subpath_in_setup_is_traced() {
+    let changed = ["pnpm-lock.yaml", "package.json"];
+    let repo = bumped_workspace("after-matchers");
+    let plan = run(
+        repo.path(),
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--changed-file",
+            changed[0],
+            "--changed-file",
+            changed[1],
+            "--base",
+            "HEAD",
+        ],
+    );
+    let mut every_test = APP_TESTS.to_vec();
+    every_test.extend([
+        "packages/app/src/lookalike.test.ts",
+        "packages/app/src/node-assert.test.ts",
+        "packages/app/src/npm-assert.test.ts",
+        "packages/legacy/src/exact.test.ts",
+        "packages/legacy/src/subpath.test.ts",
+    ]);
+    every_test.sort_unstable();
+    assert_eq!(selected(&plan), every_test, "{plan:#}");
+    assert_eq!(plan["warnings"], json!([]));
 }

@@ -221,6 +221,35 @@ exits 2. A plan reports these gaps:
   also follows imported factories that return Bun's Redis client. The
   [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/client-factories)
   shows both calls alongside unrelated clients that stay quiet.
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
+  can now report more Go, Swift, Python and C# code, so `check` can go from
+  exit 0 to exit 1. The rule now follows an error that skips a release into
+  the `catch` or `finally` it reaches, and runs deferred calls in order. A
+  common new finding in Swift is an inner `catch` that wraps the error:
+
+  ```swift
+  do {
+      let conn = try await pool.leaseConnection()
+      do {
+          try await conn.query("select 1")
+      } catch let error as PSQLError {
+          conn.close()
+          throw OrderError.failed
+      }
+      conn.close()
+  } catch OrderError.failed {
+      try await Courier.send() // reported
+  }
+  ```
+
+  An error of another type gets past the inner `catch` with the connection
+  held, and one file does not show whether the query can throw an
+  `OrderError`. If it cannot, the finding is false. Release with `defer`, or
+  make the external call after the outer `do`. In Python and C#, an outer
+  handler for the same type as the inner one stays quiet, also when a query
+  argument reads a property such as `order.id`. The
+  [saved examples](../test-cases/rules/postgres-held-client-imported-calls/fixture/native-swift/CatchAllHandlers.swift)
+  mark each reported line.
 
 - [Workflow script paths](rules/github-actions-workflow-script-paths.md) can
   now report a file that `node`, `tsx` or `ts-node` preloads with a flag such

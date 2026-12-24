@@ -1,0 +1,46 @@
+version: 2
+projects:
+  plain:
+    root: apps/plain
+    type: server
+    include: ["src/**", "sql/**"]
+    routes: ["src/routes/*.ts"]
+    trpc:
+      routers: ["src/router.ts"]
+    queues:
+      enqueues: ["src/enqueue/*.ts"]
+      workers: ["src/workers/*.ts"]
+      waitScopes: ["src/waits/*.ts"]
+    postgres:
+      schemaCatalogPath: sql/catalog.json
+      sqlInclude: ["sql/*.sql"]
+      executors:
+        importSpecifier: "@example/db"
+  tenant:
+    root: "apps/[tenant]"
+    type: server
+    include: ["src/**", "sql/**"]
+    routes: ["src/routes/*.ts"]
+    trpc:
+      routers: ["src/router.ts"]
+    queues:
+      enqueues: ["src/enqueue/*.ts"]
+      workers: ["src/workers/*.ts"]
+      waitScopes: ["src/waits/*.ts"]
+    postgres:
+      schemaCatalogPath: sql/catalog.json
+      sqlInclude: ["sql/*.sql"]
+      executors:
+        importSpecifier: "@example/db"
+tests:
+  vitest:
+    configs: vitest.config.ts
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      projects:
+        plain: ["config/*.json"]
+        tenant: ["config/*.json"]
+rules:
+  - rule: no-mistakes-config
+    scope: repository

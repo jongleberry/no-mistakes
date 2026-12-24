@@ -52,6 +52,16 @@ fn push_opt(refs: &mut Vec<Ref>, field: Field, kind: Kind, value: Option<&str>) 
 }
 
 pub(super) fn push(refs: &mut Vec<Ref>, field: Field, kind: Kind, value: &str) {
+    push_matching(refs, field, kind, value, None);
+}
+
+fn push_matching(
+    refs: &mut Vec<Ref>,
+    field: Field,
+    kind: Kind,
+    value: &str,
+    glob: Option<String>,
+) {
     if kind == Kind::LiteralRoot || (!value.is_empty() && !value.starts_with('!')) {
         refs.push(Ref {
             field: field.label,
@@ -59,6 +69,7 @@ pub(super) fn push(refs: &mut Vec<Ref>, field: Field, kind: Kind, value: &str) {
             rule_index: field.rule_index,
             kind,
             value: value.to_string(),
+            glob,
         });
     }
 }

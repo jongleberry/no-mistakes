@@ -8,6 +8,8 @@ use oxc_semantic::{Semantic, SymbolId};
 use rustc_hash::FxHashMap;
 use std::borrow::Cow;
 
+mod registrations;
+
 pub(super) use crate::test_module::Runner;
 
 pub(super) struct Bindings<'scope, 'ast> {
@@ -151,7 +153,7 @@ impl<'scope, 'ast> Bindings<'scope, 'ast> {
     pub(super) fn call<'b>(
         &'b self,
         expression: &'b Expression<'_>,
-    ) -> Option<(Runner, Vec<&'b str>, bool)> {
+    ) -> Option<(Runner, Vec<&'b str>)> {
         let mut chain = Vec::new();
         let mut node = unwrap_ts_wrappers(expression);
         while let Some(member) = node.as_member_expression() {
@@ -170,12 +172,11 @@ impl<'scope, 'ast> Bindings<'scope, 'ast> {
             let name = identifier.name.as_str();
             match name {
                 "jest" => (Runner::Jest, Some(name)),
-                "test" | "it" | "describe" if self.vitest_globals => (Runner::Vitest, Some(name)),
                 _ => return None,
             }
         };
         chain.extend(name);
         chain.reverse();
-        Some((runner, chain, runner == Runner::Vitest && symbol.is_none()))
+        Some((runner, chain))
     }
 }

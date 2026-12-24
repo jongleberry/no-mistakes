@@ -3,7 +3,8 @@
 
 Configuration loading validates category names, globs, and ID rules. Every
 nested rule and every category-level `id` needs at least one path. An explicit
-`match` needs an `{id}` or `<id>` placeholder.
+`match` needs an `{id}` or `<id>` placeholder. A leading `./` on a `paths` or
+`exclude` glob is ignored.
 
 Declare opaque category names under `changes.categories`. The same configuration
 controls [`changes diff`](../cli/changes-diff.md) and

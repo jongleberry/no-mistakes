@@ -20,9 +20,14 @@ struct ExportedValueEdgeInputs<'a> {
     scoped_imports: &'a HashMap<String, Vec<(NodeId, EdgeKind)>>,
     local_scopes: &'a HashSet<String>,
     value_exports: &'a HashSet<String>,
+    namespace_uses: &'a [NamespaceUse<'a>],
 }
 
-fn collect_exported_value_edges(input: ExportedValueEdgeInputs<'_>, edges: &mut Vec<Edge>) {
+fn collect_exported_value_edges(
+    input: ExportedValueEdgeInputs<'_>,
+    edges: &mut Vec<Edge>,
+    members: &mut NamespaceMembers,
+) {
     let ExportedValueEdgeInputs {
         path,
         file_facts,
@@ -45,6 +50,7 @@ fn collect_exported_value_edges(input: ExportedValueEdgeInputs<'_>, edges: &mut 
         scoped_imports,
         local_scopes,
         value_exports,
+        namespace_uses,
     } = input;
     let scoped_http_route_defs = if file_facts.http_calls.is_empty() {
         &[][..]
@@ -149,6 +155,12 @@ fn collect_exported_value_edges(input: ExportedValueEdgeInputs<'_>, edges: &mut 
                     queue.push_back(scope);
                 }
             }
+        }
+        for caller_export in &caller_exports {
+            let reader = NodeId::symbol_in(interner, path, caller_export.clone());
+            let uses = namespace_uses.iter();
+            let uses = uses.filter(|name| name.caller.is_some_and(|name| visited.contains(name)));
+            note_namespace_uses(&reader, uses, members, interner);
         }
     }
 }

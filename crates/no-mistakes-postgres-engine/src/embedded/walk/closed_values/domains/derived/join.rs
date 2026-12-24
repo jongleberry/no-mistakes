@@ -1,6 +1,7 @@
 //! `.map(pure).join(literal)` over closed arrays, evaluated as one string.
 use super::super::unwrap_ts_wrappers;
-use super::{chain, Ctx, Val, Vals};
+use super::join_env::{ConstObjects, ConstStrings, JoinEnv};
+use super::{root, Ctx, Val, Vals};
 use crate::fx::FxHashSet;
 use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::derived_arrays::expression_values;
@@ -13,14 +14,6 @@ use oxc_span::GetSpan;
 use oxc_syntax::scope::{ScopeFlags, ScopeId};
 use std::cell::Cell;
 
-pub(in crate::embedded::walk) type ConstStrings = crate::fx::FxHashMap<String, String>;
-pub(in crate::embedded::walk) type ConstObjects = crate::fx::FxHashMap<String, Val>;
-#[derive(Clone, Copy)]
-pub(in crate::embedded::walk) struct JoinEnv<'a> {
-    pub(in crate::embedded::walk) strings: &'a ConstStrings,
-    pub(in crate::embedded::walk) objects: &'a ConstObjects,
-    pub(in crate::embedded::walk) object_shadowed: bool,
-}
 /// `receiver.map(pure).join('sep')` over closed arrays, as one closed string.
 pub(in crate::embedded::walk) fn join_text<'a>(
     call: &CallExpression<'_>,
@@ -47,13 +40,16 @@ fn eval_join<'a>(
     let [Argument::StringLiteral(separator)] = call.arguments.as_slice() else {
         return None;
     };
-    if chain::chain_root_name(&member.object).is_none_or(shadowed) {
-        return None;
+    if let root::Root::Name(id) = root::root(&member.object)? {
+        if shadowed(id.name.as_str()) {
+            return None;
+        }
     }
     let ctx = Ctx::new(vals, source)
         .with_const_strings(env.strings)
         .with_const_objects(env.objects)
         .with_object_shadowed(env.object_shadowed)
+        .with_functions(env.functions)
         .with_shadowed(shadowed);
     let values = expression_values(&member.object, &ctx).ok()?;
     if values.len() > 64 {
@@ -153,6 +149,7 @@ impl<'a> Visit<'a> for ModuleOrder<'a, '_> {
                     strings: &self.const_strings,
                     objects: &self.const_objects,
                     object_shadowed: self.object_shadowed,
+                    functions: None,
                 };
                 (self.on_event)(
                     ModuleEvent::Candidate(init.span().start),
@@ -187,6 +184,7 @@ impl<'a> Visit<'a> for ModuleOrder<'a, '_> {
             strings: &self.const_strings,
             objects: &self.const_objects,
             object_shadowed: self.object_shadowed || is_shadowed("Object"),
+            functions: None,
         };
         if let Some((ctx, _)) = eval_join(call, self.vals, env, self.source, &is_shadowed) {
             (self.on_event)(ModuleEvent::PureJoin(ctx, call.span.end), None, env);

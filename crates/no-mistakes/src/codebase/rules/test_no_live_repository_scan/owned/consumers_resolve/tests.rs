@@ -296,6 +296,7 @@ fn after_miss_and_apply_resolve_require_and_mixed_routes_by_load_kind() {
                 }],
                 qualifier: None,
                 picked: None,
+                is_type_reference: false,
             }],
             ..TypeScriptModuleFacts::default()
         })),

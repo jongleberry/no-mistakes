@@ -1,0 +1,13 @@
+projects:
+  app:
+    root: packages/app
+rules:
+  - rule: production-dependency-declarations
+    projects: [app]
+    options:
+      workspaceRoots: [packages]
+  - rule: production-dependency-declarations
+    scope: repository
+    include: ["packages/lib/src/deep.mts"]
+    options:
+      workspaceRoots: [packages]

@@ -9,6 +9,7 @@ use no_mistakes_rule_kernel::config::analysis_policy::Effort;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, InputUncertainty};
 use no_mistakes_rule_kernel::path_filter::GlobMatcher;
 use no_mistakes_rule_kernel::paths::{normalize_discovery_path, relative_slash_path};
+use no_mistakes_rule_kernel::source_access::read_language_source;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -65,7 +66,7 @@ pub fn diagnostics_with_files_and_sources(
                         }),
                     );
                 }
-                let content = host.read_source_path(path).ok()?;
+                let content = read_language_source(host, path)?;
                 Some(Ok(check_shell(&rel, &content, &policy)))
             })
             .collect();

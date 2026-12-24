@@ -3,6 +3,7 @@ use crate::codebase::check_facts::SqlFactContext;
 use crate::codebase::rules::config_diagnostic::ConfigAnchor;
 use crate::codebase::ts_source::SourceStore;
 use no_mistakes_postgres_rules::bounded_statements::messages::unverified_column_bounds_message;
+use no_mistakes_rule_kernel::source_access::reread_source;
 use std::path::Path;
 
 pub(in crate::codebase::rules::postgres_bounded_statements) fn advise_unverified(
@@ -19,11 +20,8 @@ pub(in crate::codebase::rules::postgres_bounded_statements) fn advise_unverified
         return;
     };
     let file = anchor.file();
-    let source = sources
-        .read_source_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
-            root, file,
-        ))
-        .ok();
+    let path = no_mistakes_invocation::RepoPath::resolve_os_path(root, file);
+    let source = reread_source(sources, &path);
     bodies::advise(
         facts,
         options,

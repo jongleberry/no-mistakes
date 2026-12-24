@@ -9,7 +9,7 @@ use super::Options;
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::codebase::rules::config_diagnostic::ConfigAnchor;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::ts_resolver::{normalize_path, ScopedImportResolver};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::codebase::workspaces::{load_manual_workspace_from_source_store, ManualWorkspace};
 use globset::{Glob, GlobSet, GlobSetBuilder};
@@ -30,7 +30,7 @@ pub(super) fn run(
     opts: &Options,
     files: &[PathBuf],
     sources: &SourceStore,
-    facts: Option<&dyn TsFactLookup>,
+    (facts, resolver): (Option<&dyn TsFactLookup>, &ScopedImportResolver<'_>),
     anchor: &ConfigAnchor,
 ) -> anyhow::Result<Vec<RuleFinding>> {
     let allowed_fields = match allowed_fields(opts) {
@@ -89,6 +89,7 @@ pub(super) fn run(
         owners: &owners,
         test_globset: &test_globset,
         visible: &visible,
+        resolver,
     };
     let relationships = reachability::PreparedReachability::new(&reachability_ctx, sources);
 
@@ -112,6 +113,9 @@ pub(super) fn run(
                 continue;
             };
             for import in imports {
+                if reachability_ctx.is_own_file(file, &import.specifier, &package_dir) {
+                    continue;
+                }
                 emit_finding(
                     root,
                     file,

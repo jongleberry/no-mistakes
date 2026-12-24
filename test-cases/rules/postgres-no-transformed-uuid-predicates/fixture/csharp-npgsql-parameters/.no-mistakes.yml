@@ -1,0 +1,12 @@
+version: 2
+effort: max
+postgresCatalog:
+  sqlInclude: ["migrations/*.sql"]
+rules:
+  - rule: postgres-no-transformed-uuid-predicates
+    scope: repository
+    options:
+      importSpecifier: Npgsql
+      include: ["App/**/*.cs"]
+      executorNames: [ExecuteReaderAsync]
+      unanalyzableSql: advise

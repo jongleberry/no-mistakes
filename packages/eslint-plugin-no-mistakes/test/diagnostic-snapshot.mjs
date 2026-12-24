@@ -158,14 +158,16 @@ export function compareSnippetWithOxlint({ rule, dir, file, config, options }) {
 export function compareMarkedSnippets({ rule, dir, files }) {
   const fullDir = resolve(snippetRoot, dir);
   const paths = files.map((file) => resolve(fullDir, file));
-  const oxResult = runOxlint({ config: resolve(fullDir, ".oxlintrc.json"), files: paths });
+  const config = resolve(fullDir, ".oxlintrc.json");
+  const setting = JSON.parse(readFileSync(config, "utf8")).rules[`no-mistakes/${rule}`];
+  const oxResult = runOxlint({ config, files: paths });
   if (oxResult.error) throw oxResult.error;
   return files.map((file, index) => {
     const source = readFileSync(paths[index], "utf8");
-    const eslint = pluginFindings(source, rule, undefined, file);
+    const eslint = pluginFindings(source, rule, [].concat(setting)[1], file);
     const oxlint = oxlintFindings(oxResult.forFile(paths[index], rule), file);
     const expected = source.split("\n").flatMap((line, at) => {
-      const mark = /\/\/ (report|unanalyzable)$/.exec(line)?.[1];
+      const mark = /(?:\/\/|\{\/\*) (report|unanalyzable)(?: \*\/\})?$/.exec(line)?.[1];
       return mark ? [`${at + 1} ${mark}`] : [];
     });
     const mark = (item) =>

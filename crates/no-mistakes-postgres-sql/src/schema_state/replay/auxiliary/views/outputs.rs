@@ -92,6 +92,7 @@ impl Output {
             comment_provenance: None,
             comment_removed_at: None,
             possibly_displaced: false,
+            copied_from_gap: false,
             comment_uncertain: None,
             provenance: provenance.clone(),
         }

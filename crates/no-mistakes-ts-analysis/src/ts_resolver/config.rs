@@ -32,7 +32,7 @@ fn load_tsconfig_with_sources(
     path: &Path,
     sources: Option<&dyn crate::source_access::SourceAccess>,
 ) -> Result<TsConfig> {
-    Ok(load_tsconfig_inner(path, &mut std::collections::HashSet::new(), sources, false)?.inner)
+    Ok(load_tsconfig_inner(path, &mut std::collections::HashSet::new(), sources, false, None)?.inner)
 }
 
 /// Internal result that carries whether `paths` was *explicitly defined* (even if empty)
@@ -58,6 +58,6 @@ pub struct TsConfigPathLocations {
 pub fn load_tsconfig_with_path_locations(
     path: &Path,
 ) -> Result<(TsConfig, Option<TsConfigPathLocations>)> {
-    let found = load_tsconfig_inner(path, &mut HashSet::new(), None, true)?;
+    let found = load_tsconfig_inner(path, &mut HashSet::new(), None, true, None)?;
     Ok((found.inner, found.locations))
 }

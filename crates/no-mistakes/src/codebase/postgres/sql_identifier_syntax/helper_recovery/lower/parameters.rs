@@ -27,6 +27,7 @@ pub(super) fn lower(
             name,
             builder: false,
             default,
+            fields: None,
         });
     }
     Some((result, prologue))

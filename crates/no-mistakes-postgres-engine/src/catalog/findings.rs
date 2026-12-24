@@ -104,7 +104,7 @@ pub fn catalog_finding(
 }
 
 #[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AllowEntry {
     pub object: String,
     pub reason: String,

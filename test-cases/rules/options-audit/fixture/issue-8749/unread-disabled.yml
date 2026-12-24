@@ -1,0 +1,5 @@
+rules:
+  - rule: unique-exports
+    enabled: false
+    tests:
+      vitest: [unit]

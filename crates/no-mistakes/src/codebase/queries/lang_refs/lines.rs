@@ -1,5 +1,6 @@
 use crate::codebase::lang_frontends::{mask_strings, strip_comments_keep_strings};
 use crate::codebase::ts_source::SourceStore;
+use no_mistakes_rule_kernel::source_access::reread_source;
 use std::path::Path;
 
 pub(super) fn first_name_line(sources: &SourceStore, path: &Path, name: &str) -> Option<u32> {
@@ -23,7 +24,7 @@ pub(super) fn reference_line(sources: &SourceStore, path: &Path, name: &str) -> 
 }
 
 fn search_texts(sources: &SourceStore, path: &Path) -> Option<(String, Option<String>)> {
-    let source = sources.read_path(path).ok()?;
+    let source = reread_source(sources, path)?;
     match path.extension().and_then(|ext| ext.to_str()) {
         Some("rs") => Some((
             crate::codebase::lang_frontends::mask_rust_code(&source),
@@ -81,7 +82,7 @@ fn literal_line(sources: &SourceStore, path: &Path, specifier: &str) -> Option<u
     if specifier.is_empty() {
         return None;
     }
-    let source = sources.read_path(path).ok()?;
+    let source = reread_source(sources, path)?;
     let text = strip_comments_keep_strings(&source);
     let masked = mask_strings(&text);
     for (index, (line, masked_line)) in text.lines().zip(masked.lines()).enumerate() {

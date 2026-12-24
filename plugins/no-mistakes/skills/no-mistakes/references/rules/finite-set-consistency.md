@@ -43,7 +43,9 @@ rules:
 ```
 
 Empty or missing set `name` / `kind` and comparison `left` / `right` fields are
-configuration errors before extraction, including at low effort. Malformed
+configuration errors before extraction, including at low effort. So are a
+comparison `mode` that is not listed below, and a `left` or `right` that names
+no set. At max effort an unrecognized set `kind` is one too. Malformed
 configured YAML is a hard error at either effort and cannot be hidden by
 `unanalyzable: ignore`. YAML sets in one invocation share the source session
 parse even when different selectors or workflow rules read the same source text.

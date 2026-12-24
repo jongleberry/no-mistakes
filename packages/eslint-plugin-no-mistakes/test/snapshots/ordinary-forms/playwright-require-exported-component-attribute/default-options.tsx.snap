@@ -1,0 +1,34 @@
+[
+  {
+    "eslint": [
+      {
+        "column": 10,
+        "endColumn": 26,
+        "endLine": 6,
+        "file": "default-options.tsx",
+        "line": 6,
+        "message": "Exported component 'Panel' must return JSX containing one of: data-pw.",
+        "messageId": "missing",
+        "ruleId": "no-mistakes/playwright-require-exported-component-attribute",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "6 report"
+      ],
+      "oxlint": [
+        "6 report"
+      ]
+    },
+    "file": "default-options.tsx",
+    "reported": {
+      "eslint": [
+        "6 report"
+      ],
+      "oxlint": [
+        "6 report"
+      ]
+    }
+  }
+]

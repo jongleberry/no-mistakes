@@ -141,14 +141,15 @@ pub fn resolve_tsconfig_from_visible_and_sources(
     load_selected_tsconfig_from_sources(path, root, sources)
 }
 
-const EXTENSIONS: &[&str] = &[
+/// The source extensions an extensionless specifier may leave out.
+pub const EXTENSIONS: &[&str] = &[
     ".mts", ".ts", ".tsx", ".mjs", ".js", ".jsx", ".cjs", ".cts", ".d.ts", ".d.mts", ".d.cts",
 ];
 
 /// TypeScript source candidates for a NodeNext/ESM emitted extension.
 /// Tried before the literal file; excludes `.jsx` and declaration files,
 /// which may only appear after the literal file (see `emitted_fallback_candidates`).
-fn emitted_source_candidates(extension: &str) -> &'static [&'static str] {
+pub fn emitted_source_candidates(extension: &str) -> &'static [&'static str] {
     match extension {
         "mjs" => &[".mts"],
         "cjs" => &[".cts"],
@@ -160,7 +161,7 @@ fn emitted_source_candidates(extension: &str) -> &'static [&'static str] {
 /// Declaration, `.jsx` and JSX source fallbacks for a NodeNext/ESM emitted extension.
 /// Tried only when neither a TypeScript source nor the literal file exists,
 /// so a literal emitted file always takes priority over these fallbacks.
-fn emitted_fallback_candidates(extension: &str) -> &'static [&'static str] {
+pub fn emitted_fallback_candidates(extension: &str) -> &'static [&'static str] {
     match extension {
         "mjs" => &[".d.mts"],
         "cjs" => &[".d.cts"],

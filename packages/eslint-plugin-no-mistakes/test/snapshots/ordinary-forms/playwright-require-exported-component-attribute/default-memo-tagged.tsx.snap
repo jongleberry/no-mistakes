@@ -1,0 +1,14 @@
+[
+  {
+    "eslint": [],
+    "expected": {
+      "eslint": [],
+      "oxlint": []
+    },
+    "file": "default-memo-tagged.tsx",
+    "reported": {
+      "eslint": [],
+      "oxlint": []
+    }
+  }
+]

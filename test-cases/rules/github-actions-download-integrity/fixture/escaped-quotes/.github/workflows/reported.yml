@@ -1,0 +1,28 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: control
+        run: |
+          echo "plain"
+          curl -fsSLO https://downloads.example.com/control.tar
+      - name: abandoned
+        run: |
+          echo "\""
+          curl -fsSLO https://downloads.example.com/abandoned.tar
+      - name: silent
+        run: |
+          echo \"
+          curl -fsSLO https://downloads.example.com/silent.tar
+          echo \"
+      - name: apostrophe
+        run: |
+          echo it\'s done
+          curl -fsSLO https://downloads.example.com/apostrophe.tar
+      - name: backslash in single quotes
+        run: |
+          echo 'C:\'; curl -fsSLO https://downloads.example.com/single.tar
+      - name: even backslashes
+        run: |
+          echo "a\\"; curl -fsSLO https://downloads.example.com/even.tar

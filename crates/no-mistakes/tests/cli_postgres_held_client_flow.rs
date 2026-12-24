@@ -185,3 +185,15 @@ fn postgres_held_client_holder_mappers_json_matches_snapshot() {
         assert_eq!(reports[case]["exitCode"], 0, "{case}: {reports}");
     }
 }
+
+#[test]
+fn postgres_held_client_helper_below_caller_json_matches_snapshot() {
+    let reports = single_case("helper_below_caller");
+    let findings = reports["helper_below_caller"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(findings.len(), 15);
+    assert!(findings
+        .iter()
+        .all(|finding| finding["file"] == "src/reported.ts"));
+}

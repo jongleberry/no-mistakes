@@ -375,6 +375,11 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Checks that can start reporting
 
+- [`postgres-held-client-imported-calls`](rules/postgres-held-client-imported-calls.md)
+  now follows a module-level `const` arrow or function expression declared below
+  its caller. A project can start to fail when a function that holds a pooled
+  client calls such a helper, and the helper queries that pool or makes an
+  external call.
 - [`github-actions-download-integrity`](rules/github-actions-download-integrity.md)
   now judges `curl`, `wget` and `downloadHelpers` inside `$(...)`, backticks,
   `<(...)`, `>(...)` and `-c` scripts. A common new finding is

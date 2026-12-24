@@ -43,15 +43,20 @@ fn lint_only(meta: &Meta) -> bool {
         return false;
     };
     if list.path.is_ident("cfg_attr") {
-        // The first argument is the condition. Inspect every emitted attribute
-        // regardless of whether the condition is true for a given test build.
-        return list
-            .parse_args_with(Punctuated::<Meta, Token![,]>::parse_terminated)
-            .is_ok_and(|args| args.len() > 1 && args.iter().skip(1).all(lint_only));
+        return emitted(meta).is_some_and(|all| !all.is_empty() && all.iter().all(lint_only));
     }
     ["allow", "expect", "warn", "deny", "forbid"]
         .iter()
         .any(|lint_level| list.path.is_ident(lint_level))
+}
+
+/// Every attribute that a `cfg_attr` can add, whether or not its condition is
+/// true in a given test build.
+pub(super) fn emitted(meta: &Meta) -> Option<Vec<Meta>> {
+    let args = meta.require_list().ok()?;
+    let args = args.parse_args_with(Punctuated::<Meta, Token![,]>::parse_terminated);
+    // The first argument is the condition.
+    Some(args.ok()?.into_iter().skip(1).collect())
 }
 
 pub(super) fn module_path(module: &syn::ItemMod) -> Option<PathBuf> {

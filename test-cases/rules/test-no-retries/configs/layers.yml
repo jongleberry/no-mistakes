@@ -1,0 +1,16 @@
+tests:
+  playwright:
+    configs:
+      - playwright/base-last.config.ts
+      - playwright/late.config.ts
+      - playwright/projects.config.ts
+      - playwright/reset.config.ts
+  vitest:
+    configs:
+      - vitest/merged.config.ts
+      - vitest/reset.config.ts
+rules:
+  - rule: test-no-retries
+    scope: repository
+  - rule: playwright-no-serial
+    scope: repository

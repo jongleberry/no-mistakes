@@ -79,8 +79,10 @@ creates, where it recorded only the first.
 [Forbidden dependencies](rules/forbidden-dependencies.md) follows queue edges
 when `relationships` is omitted, so `check` can exit 1 where it exited 0. It now
 reports real dependencies that used to be missed: through the later queues of a
-file, through `addBulk(ids.map(...))`, and through a second processors module
-in one worker file.
+file, through a queue created in `export default`, through
+`addBulk(ids.map(...))`, and through a second processors module in one worker
+file, also when a call adds that module to a member of a registry, as in
+`Object.assign(registry.jobs, sms)`.
 
 It can also report a module that the producer never runs. An import that does
 not show which queue it is, such as a `let` or a wrapped queue, counts for every

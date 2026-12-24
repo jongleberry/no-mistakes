@@ -338,6 +338,48 @@ fn workers_that_share_a_logger_keep_their_own_processors() {
     assert!(output.status.success(), "{}", stdout(&output));
 }
 
+/// The tests that a change of `changed` selects in the same folder.
+fn planned_tests(folder: &str, changed: &str) -> Vec<String> {
+    let root = fixture("queue-worker-processors").with_file_name(folder);
+    let root = root.to_str().unwrap();
+    let command = ["tests", "plan", "vitest", "--changed-file", changed];
+    let output = run(&[&command[..], &["--root", root, "--json"]].concat());
+    assert!(output.status.success());
+    let plan = json(&output);
+    assert_eq!(plan["fallback_triggered"], false);
+    let tests = plan["selected_tests"].as_array().unwrap().iter();
+    tests
+        .map(|test| test["test_file"].as_str().unwrap().to_string())
+        .collect()
+}
+
+#[test]
+fn a_module_added_to_a_registry_member_is_linked() {
+    let folder = "registry-member";
+    for (producer, modules) in [
+        ("send-code.ts", &["sms"][..]),
+        // The other worker of the file never uses the registry.
+        ("send-welcome.ts", &["email"]),
+    ] {
+        assert_eq!(queue_processors(folder, producer), modules, "{producer}");
+    }
+    let planned = planned_tests(folder, "sms/processors.ts");
+    assert_eq!(planned, ["send-code.test.ts"]);
+}
+
+#[test]
+fn a_queue_created_in_export_default_reaches_only_its_own_worker() {
+    let folder = "default-queue";
+    for (producer, test, module) in [
+        ("cleanup.ts", "cleanup.test.ts", "email"),
+        ("sms-cleanup.ts", "sms-cleanup.test.ts", "sms"),
+    ] {
+        assert_eq!(reached_processors(folder, producer), [module], "{producer}");
+        let changed = format!("{module}/processors.ts");
+        assert_eq!(planned_tests(folder, &changed), [test], "{changed}");
+    }
+}
+
 #[test]
 fn a_queue_with_an_unread_name_does_not_count_as_its_neighbour() {
     for (producer, modules) in [

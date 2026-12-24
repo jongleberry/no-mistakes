@@ -14,11 +14,19 @@ use handler_collector::Collector;
 #[derive(Default)]
 pub(super) struct HandlerIndex {
     /// Value references, sorted by where they start.
-    references: Vec<(u32, SymbolId)>,
+    references: Vec<Reference>,
     declarations: FxHashMap<SymbolId, Vec<Span>>,
     additions: FxHashMap<SymbolId, Vec<Addition>>,
     /// The handler of each worker, with the code it runs.
     handlers: Vec<(Span, Vec<Span>)>,
+}
+
+struct Reference {
+    at: u32,
+    symbol: SymbolId,
+    /// The only member that is read: `email` in `registry.email[name]`, when
+    /// `registry` is a `const` object literal, whose members are all in sight.
+    member: Option<String>,
 }
 
 /// Code that can put something into a binding after its declaration: what it is
@@ -27,6 +35,23 @@ struct Addition {
     span: Span,
     /// The binding whose method the call is, when `span` is a callee.
     method_of: Option<SymbolId>,
+    /// The member that the call gets instead of the whole binding.
+    member: Option<String>,
+}
+
+impl Addition {
+    fn of(span: Span) -> Self {
+        Self {
+            span,
+            method_of: None,
+            member: None,
+        }
+    }
+
+    fn is_read_by(&self, reference: &Reference) -> bool {
+        let members = self.member.as_ref().zip(reference.member.as_ref());
+        members.is_none_or(|(added, read)| added == read)
+    }
 }
 
 /// What following some code leads to.
@@ -40,8 +65,7 @@ impl HandlerIndex {
     pub(super) fn build(program: &Program<'_>, scoping: &Scoping) -> Self {
         let mut collector = Collector::new(scoping);
         collector.visit_program(program);
-        let mut index = collector.index;
-        index.references.sort_by_key(|(start, _)| *start);
+        let mut index = collector.finish();
         for at in 0..index.handlers.len() {
             let handler = index.handlers[at].0;
             index.handlers[at].1 = index.declared_code(handler, scoping);
@@ -89,21 +113,26 @@ impl HandlerIndex {
         let mut followed = Followed::default();
         while let Some(span) = pending.pop() {
             followed.code.push(span);
-            let from = self.references.partition_point(|(at, _)| *at < span.start);
+            let from = self.references.partition_point(|r| r.at < span.start);
             let inside = self.references[from..].iter();
-            for &(_, symbol) in inside.take_while(|(at, _)| *at < span.end) {
+            for reference in inside.take_while(|r| r.at < span.end) {
+                let symbol = reference.symbol;
                 if targets.contains(&symbol) {
                     followed.targets.insert(symbol);
                     continue;
                 }
-                // A binding declared here is already being read.
                 let declared = scoping.symbol_span(symbol).start;
-                if (span.start..span.end).contains(&declared) || !seen.insert(symbol) {
+                let here = (span.start..span.end).contains(&declared);
+                if !seen.insert((symbol, reference.member.as_deref(), here)) {
                     continue;
                 }
                 let additions = self.additions.get(&symbol).into_iter().flatten();
-                pending.extend(additions.filter(|a| counts(a)).map(|a| a.span));
-                pending.extend(self.declarations.get(&symbol).into_iter().flatten());
+                let additions = additions.filter(|a| a.is_read_by(reference) && counts(a));
+                pending.extend(additions.map(|a| a.span));
+                // A binding declared here is already being read.
+                if !here {
+                    pending.extend(self.declarations.get(&symbol).into_iter().flatten());
+                }
             }
         }
         followed

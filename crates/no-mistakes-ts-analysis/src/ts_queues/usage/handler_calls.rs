@@ -1,0 +1,44 @@
+use super::{Addition, Collector};
+use crate::ts_queues::usage::root_binding::root_binding;
+use oxc_ast::ast::{Argument, Expression};
+use oxc_span::{GetSpan, Span};
+
+impl Collector<'_> {
+    /// What a call is given can stay in the binding whose method it is, and in
+    /// every binding it is passed, together with what the callee itself uses.
+    pub(super) fn call(&mut self, callee: &Expression, arguments: &[Argument]) {
+        let Some((first, last)) = arguments.first().zip(arguments.last()) else {
+            return;
+        };
+        let given = Span::new(first.span().start, last.span().end);
+        let method_of = root_binding(callee).and_then(|(root, _)| self.symbol(root));
+        if let Some(root) = method_of {
+            self.add(root, Addition::of(given));
+        }
+        for argument in arguments {
+            let expression = match argument {
+                Argument::SpreadElement(spread) => Some(&spread.argument),
+                argument => argument.as_expression(),
+            };
+            let binding = expression.and_then(|passed| match passed.get_inner_expression() {
+                Expression::Identifier(identifier) => Some((&**identifier, None)),
+                // A member is a part of its binding, as `registry.jobs` is.
+                member => root_binding(member),
+            });
+            let Some((binding, member)) = binding else {
+                continue;
+            };
+            if let Some(passed) = self.symbol(binding) {
+                for (span, method_of) in [(given, None), (callee.span(), method_of)] {
+                    let member = member.clone();
+                    let addition = Addition {
+                        span,
+                        method_of,
+                        member,
+                    };
+                    self.add(passed, addition);
+                }
+            }
+        }
+    }
+}

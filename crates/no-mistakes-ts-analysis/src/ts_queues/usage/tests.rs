@@ -295,6 +295,19 @@ fn a_worker_is_linked_to_the_processors_its_handler_uses() {
         ("loop", both),
         ("destructured", both),
         ("default", both),
+        // What a call puts into a member stays in the binding of that member.
+        ("member-passed", both),
+        ("deep-member-passed", both),
+        ("optional-member-passed", both),
+        ("shared-member", email),
+        ("shared-member-sms", sms),
+        // Another member does not have it, unless the file does not show that.
+        ("other-member", email),
+        ("both-members", both),
+        ("any-member", both),
+        ("whole-binding", both),
+        ("read-by-a-member", both),
+        ("not-a-literal", both),
     ];
     let expected: Vec<_> = expected.map(|(q, m)| (q, m.to_string())).to_vec();
     assert_eq!(linked, expected);

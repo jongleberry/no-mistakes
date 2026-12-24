@@ -129,3 +129,39 @@ new Worker("destructured", (job) => email[job.name]() ?? picked(job));
 
 const { send = sms.send } = email;
 new Worker("default", (job) => send(job));
+
+const parts = { jobs: { ...email } };
+Object.assign(parts.jobs, sms);
+new Worker("member-passed", (job) => parts.jobs[job.name]());
+
+const typed = { all: { jobs: { ...email } } };
+Object.assign((typed as Typed).all["jobs"]!, sms);
+new Worker("deep-member-passed", (job) => typed.all.jobs[job.name]());
+
+const optional = { jobs: { ...email } };
+register(optional?.jobs, sms);
+new Worker("optional-member-passed", (job) => optional.jobs[job.name]());
+
+const context = { logger: createLogger(), redis: createRedis() };
+sms.connect(context.redis);
+Object.assign(this.jobs, sms);
+new Worker("shared-member", (job) => dispatch(email, job, context.logger));
+new Worker("shared-member-sms", (job) => dispatch(sms, job, context.logger));
+
+const split = { email: { ...email }, sms: {} };
+Object.assign(split.sms, sms);
+new Worker("other-member", (job) => split.email[job.name]());
+new Worker("both-members", (job) => split.email[job.name]() ?? split.sms[job.name]());
+new Worker("any-member", (job) => split[job.queue][job.name]());
+new Worker("whole-binding", (job) => dispatch(split, job));
+
+const service = {
+  jobs: { ...email },
+  api: { run: (job) => service.jobs[job.name]() },
+};
+Object.assign(service.jobs, sms);
+new Worker("read-by-a-member", (job) => service.api.run(job));
+
+const app = createApp(email);
+Object.assign(app.handlers, sms);
+new Worker("not-a-literal", (job) => app.router.dispatch(job));

@@ -1,8 +1,9 @@
-use super::{Addition, HandlerIndex};
+use super::{Addition, HandlerIndex, Reference};
+use crate::fx::{FxHashMap, FxHashSet};
 use crate::ts_queues::usage::root_binding::root_binding;
 use oxc_ast::ast::{
-    Argument, AssignmentExpression, CallExpression, Class, Expression, ForInStatement,
-    ForOfStatement, ForStatementLeft, Function, IdentifierReference, NewExpression, Statement,
+    AssignmentExpression, CallExpression, Class, Expression, ForInStatement, ForOfStatement,
+    ForStatementLeft, Function, IdentifierReference, MemberExpression, NewExpression, Statement,
     VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
@@ -10,11 +11,18 @@ use oxc_semantic::{Scoping, SymbolId};
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::scope::ScopeFlags;
 
+#[path = "handler_calls.rs"]
+mod handler_calls;
+
 pub(super) struct Collector<'s> {
     scoping: &'s Scoping,
-    pub(super) index: HandlerIndex,
+    index: HandlerIndex,
     /// What the names being visited are assigned.
     assigned: Option<Span>,
+    /// The member that is read of the binding whose name starts here.
+    read_members: FxHashMap<u32, String>,
+    /// The `const` bindings that are declared as an object literal.
+    literals: FxHashSet<SymbolId>,
 }
 
 impl<'s> Collector<'s> {
@@ -23,7 +31,20 @@ impl<'s> Collector<'s> {
             scoping,
             index: HandlerIndex::default(),
             assigned: None,
+            read_members: FxHashMap::default(),
+            literals: FxHashSet::default(),
         }
+    }
+
+    pub(super) fn finish(mut self) -> HandlerIndex {
+        // What another value does with its members is not in sight.
+        for reference in &mut self.index.references {
+            if !self.literals.contains(&reference.symbol) {
+                reference.member = None;
+            }
+        }
+        self.index.references.sort_by_key(|reference| reference.at);
+        self.index
     }
 
     fn symbol(&self, identifier: &IdentifierReference) -> Option<SymbolId> {
@@ -38,36 +59,9 @@ impl<'s> Collector<'s> {
         }
     }
 
-    fn add(&mut self, symbol: SymbolId, span: Span, method_of: Option<SymbolId>) {
+    fn add(&mut self, symbol: SymbolId, addition: Addition) {
         let additions = self.index.additions.entry(symbol).or_default();
-        additions.push(Addition { span, method_of });
-    }
-
-    /// What a call is given can stay in the binding whose method it is, and in
-    /// every binding it is passed, together with what the callee itself uses.
-    fn call(&mut self, callee: &Expression, arguments: &[Argument]) {
-        let Some((first, last)) = arguments.first().zip(arguments.last()) else {
-            return;
-        };
-        let given = Span::new(first.span().start, last.span().end);
-        let method_of = root_binding(callee).and_then(|root| self.symbol(root));
-        if let Some(root) = method_of {
-            self.add(root, given, None);
-        }
-        for argument in arguments {
-            let expression = match argument {
-                Argument::SpreadElement(spread) => Some(&spread.argument),
-                argument => argument.as_expression(),
-            };
-            let expression = expression.map(Expression::get_inner_expression);
-            let Some(Expression::Identifier(identifier)) = expression else {
-                continue;
-            };
-            if let Some(passed) = self.symbol(identifier) {
-                self.add(passed, given, None);
-                self.add(passed, callee.span(), method_of);
-            }
-        }
+        additions.push(addition);
     }
 
     fn assigning(&mut self, value: Span, target: impl FnOnce(&mut Self)) {
@@ -102,11 +96,22 @@ impl<'a> Visit<'a> for Collector<'_> {
             return;
         };
         let at = identifier.span.start;
-        self.index.references.push((at, symbol));
+        let member = self.read_members.remove(&at);
+        let reference = Reference { at, symbol, member };
+        self.index.references.push(reference);
         let written = flags.is_write() || flags.is_member_write_target();
         if let Some(value) = self.assigned.filter(|_| written) {
-            self.add(symbol, value, None);
+            self.add(symbol, Addition::of(value));
         }
+    }
+
+    fn visit_member_expression(&mut self, member: &MemberExpression<'a>) {
+        // `registry.email[name]` reads `email` only. `registry.run()` does not
+        // show what else of `registry` it reads.
+        if let Some((root, Some(name))) = root_binding(member.object()) {
+            self.read_members.insert(root.span.start, name);
+        }
+        walk::walk_member_expression(self, member);
     }
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
@@ -143,6 +148,16 @@ impl<'a> Visit<'a> for Collector<'_> {
             for id in declarator.id.get_binding_identifiers() {
                 self.declare(id.symbol_id.get(), value);
             }
+        }
+        let init = declarator
+            .init
+            .as_ref()
+            .map(Expression::get_inner_expression);
+        if let Some(Expression::ObjectExpression(_)) = init {
+            let id = declarator.id.get_binding_identifier();
+            let symbol = id.and_then(|id| id.symbol_id.get());
+            let constant = |id: &SymbolId| self.scoping.symbol_flags(*id).is_const_variable();
+            self.literals.extend(symbol.filter(constant));
         }
         walk::walk_variable_declarator(self, declarator);
     }

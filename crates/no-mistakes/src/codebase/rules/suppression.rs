@@ -13,7 +13,7 @@ pub(crate) use no_mistakes_rule_kernel::suppression::{
     suppress_rule_findings_with_sources, suppress_rule_findings_with_sources_except,
 };
 pub use no_mistakes_rule_kernel::suppression::{
-    SuppressedFinding, SuppressionDirective, SuppressionDirectiveKind, SuppressionTarget,
+    SuppressedFinding, SuppressionDirective, SuppressionTarget,
 };
 
 pub(crate) fn suppress_rule_findings_for_path(

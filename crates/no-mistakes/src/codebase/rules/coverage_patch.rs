@@ -177,17 +177,17 @@ fn run_application(
         options.aggregate,
         no_mistakes_rules_quality::coverage_patch::Aggregate::Diff
     ) && !unproven_files.is_empty();
-    output.findings.extend(audit.finish_files(
+    output.findings.extend(audit.finish(
         |index| {
             let entry = &options.exceptions[index];
-            !coverage_incomplete
-                && !pool_unproven
-                && changed
-                    .get(&entry.file)
-                    .is_some_and(|lines| !lines.added.is_empty())
-                && !unproven_files.contains(&entry.file)
+            audit.lacks_file(&entry.file)
+                || !coverage_incomplete
+                    && !pool_unproven
+                    && changed
+                        .get(&entry.file)
+                        .is_some_and(|lines| !lines.added.is_empty())
+                    && !unproven_files.contains(&entry.file)
         },
-        |index| options.exceptions[index].file.clone(),
         |index| {
             let entry = &options.exceptions[index];
             format!("{}#{}", entry.file, entry.symbol)

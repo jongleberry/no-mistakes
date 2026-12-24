@@ -1,6 +1,5 @@
 use crate::fetch::imports::{
-    collect_identifier_references, collect_imports_from_program_from_visible,
-    collect_runtime_imports_from_program_from_visible,
+    collect_identifier_references, module_specifiers, runtime_import_specifiers,
 };
 use crate::fetch::resolve::relative_string;
 use crate::fetch::types::FetchOccurrence;
@@ -15,8 +14,9 @@ pub struct ParsedFileFacts {
     pub(crate) has_use_client_directive: bool,
     pub(crate) has_use_server_directive: bool,
     pub(crate) fetches: Vec<FetchOccurrence>,
-    pub(crate) imports: Vec<PathBuf>,
-    pub(crate) used_imports: Vec<PathBuf>,
+    /// Specifiers, as written; the traversal resolves them.
+    pub(crate) imports: Vec<String>,
+    pub(crate) used_imports: Vec<String>,
 }
 
 #[derive(Default)]
@@ -40,8 +40,6 @@ impl ParsedFileCache {
         session: &crate::codebase::analysis_session::AnalysisSession,
         path: &Path,
         root: &Path,
-        import_cache: &mut HashMap<PathBuf, Vec<PathBuf>>,
-        visible_files: &crate::fx::PathSet,
     ) -> Result<ParsedFileFacts> {
         let abs_path = crate::codebase::ts_resolver::normalize_path(path);
         if let Some(facts) = self.files.get(&abs_path) {
@@ -58,8 +56,6 @@ impl ParsedFileCache {
                     root,
                     &source,
                     program,
-                    import_cache,
-                    visible_files,
                     &self.helpers,
                 )
             })
@@ -84,18 +80,8 @@ impl ParsedFileFacts {
         root: &Path,
         source: &str,
         program: &oxc_ast::ast::Program<'_>,
-        import_cache: &mut HashMap<PathBuf, Vec<PathBuf>>,
-        visible_files: &crate::fx::PathSet,
     ) -> Self {
-        Self::from_program_with_helpers(
-            path,
-            root,
-            source,
-            program,
-            import_cache,
-            visible_files,
-            &[],
-        )
+        Self::from_program_with_helpers(path, root, source, program, &[])
     }
 
     pub(crate) fn from_program_with_helpers(
@@ -103,19 +89,11 @@ impl ParsedFileFacts {
         root: &Path,
         source: &str,
         program: &oxc_ast::ast::Program<'_>,
-        import_cache: &mut HashMap<PathBuf, Vec<PathBuf>>,
-        visible_files: &crate::fx::PathSet,
         helpers: &[crate::fetch::helpers::HttpClientHelper],
     ) -> Self {
         let referenced_identifiers = collect_identifier_references(program);
-        let used_imports = collect_runtime_imports_from_program_from_visible(
-            path,
-            program,
-            &referenced_identifiers,
-            visible_files,
-        );
-        let imports =
-            collect_imports_from_program_from_visible(path, program, import_cache, visible_files);
+        let used_imports = runtime_import_specifiers(program, &referenced_identifiers);
+        let imports = module_specifiers(program);
         let mut visitor = FetchVisitor::new(source, &relative_string(root, path), false, false);
         visitor.configure_helpers(program, helpers);
         visitor.visit_program(program);

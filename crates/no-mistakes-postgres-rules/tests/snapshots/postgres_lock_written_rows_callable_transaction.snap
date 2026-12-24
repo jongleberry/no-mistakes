@@ -1,0 +1,91 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "callable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/reported.ts",
+          "line": 11,
+          "message": "src/reported.ts:11: unanalyzable: executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(runtimeSql, [id]);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.ts",
+          "line": 20,
+          "message": "src/reported.ts:20: row-lock-unwritten-relation: locked row in accounts is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock; helper lockOnly locks at line 7",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await lockOnly(id, query); // row-lock-unwritten-relation",
+          "target": "row-lock-unwritten-relation"
+        },
+        {
+          "file": "src/reported.ts",
+          "line": 25,
+          "message": "src/reported.ts:25: row-lock-unwritten-relation: locked row in accounts is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock; helper lockImported locks at line 8",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await lockImported(id, query); // row-lock-unwritten-relation",
+          "target": "row-lock-unwritten-relation"
+        },
+        {
+          "file": "src/reported.ts",
+          "line": 31,
+          "message": "src/reported.ts:31: row-lock-unwritten-relation: locked row in accounts is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock; helper lockOnly locks at line 7",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await lockOnly(id, query); // row-lock-unwritten-relation",
+          "target": "row-lock-unwritten-relation"
+        },
+        {
+          "file": "src/reported.ts",
+          "line": 36,
+          "message": "src/reported.ts:36: unanalyzable: executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await saveDynamic(id, query); // unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.ts",
+          "line": 41,
+          "message": "src/reported.ts:41: unanalyzable: executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await saveThroughObject(id, tx.query); // unanalyzable",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.ts",
+          "line": 47,
+          "message": "src/reported.ts:47: unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query('SELECT id FROM ledgers WHERE id = $1 FOR UPDATE', [id]); // unanalyzable",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/reported.ts",
+          "line": 15,
+          "receiver": "client",
+          "sourceLine": "await client.query('UPDATE orders SET state = 1 WHERE id = $1', [id]);"
+        }
+      ],
+      "unprovenMemberQuerySql": 1,
+      "warnings": []
+    }
+  }
+}

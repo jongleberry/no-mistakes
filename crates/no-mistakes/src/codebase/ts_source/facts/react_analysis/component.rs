@@ -17,11 +17,14 @@ pub struct ComponentFacts {
     pub uses_suspense: bool,
     pub fetches: Vec<FetchCall>,
     pub dependencies: Vec<String>,
+    /// Empty in the collected facts, as are `dependencies`, until the request
+    /// resolves `rendered` and `import_specifiers`.
     pub children: Vec<ComponentRef>,
-    /// Rendered children whose import needs a tsconfig alias or a workspace
-    /// package to resolve. `file` holds the import specifier.
     #[serde(skip)]
-    pub(crate) unresolved_children: Vec<ComponentRef>,
+    pub(crate) rendered: Vec<RenderedChild>,
+    /// The specifiers of the file's used runtime imports.
+    #[serde(skip)]
+    pub(crate) import_specifiers: Arc<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub inherited_from_children: Option<AggregatedFacts>,
 }
@@ -55,6 +58,14 @@ pub struct FetchCall {
 pub struct ComponentRef {
     pub name: String,
     pub file: String,
+}
+
+/// A component an element renders, as its file writes it.
+#[derive(Debug, Clone)]
+pub(crate) struct RenderedChild {
+    pub(crate) name: String,
+    /// The import it comes from; `None` for a component of the same file.
+    pub(crate) specifier: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

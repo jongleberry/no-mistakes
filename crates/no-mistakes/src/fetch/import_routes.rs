@@ -1,5 +1,6 @@
 use crate::fetch::file_facts::ParsedFileCache;
-use crate::fetch::imports::{collect_imports, collect_imports_from_visible};
+use crate::fetch::imports::collect_imports;
+use crate::fetch::route_analysis::PreparedImports;
 use anyhow::Result;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -14,39 +15,10 @@ pub fn route_reaches_target(
     visited: &mut HashSet<PathBuf>,
     import_cache: &mut HashMap<PathBuf, Vec<PathBuf>>,
 ) -> Result<bool> {
-    route_reaches_target_with_visibility(path, target, visited, import_cache, None)
-}
-
-#[doc(hidden)]
-pub fn route_reaches_target_from_visible(
-    path: &Path,
-    target: &Path,
-    visited: &mut HashSet<PathBuf>,
-    import_cache: &mut HashMap<PathBuf, Vec<PathBuf>>,
-    visible_files: &crate::fx::PathSet,
-) -> Result<bool> {
-    route_reaches_target_with_visibility(path, target, visited, import_cache, Some(visible_files))
-}
-
-#[doc(hidden)]
-pub fn route_reaches_target_from_visible_with_facts(
-    path: &Path,
-    target: &Path,
-    root: &Path,
-    visited: &mut HashSet<PathBuf>,
-    import_cache: &mut HashMap<PathBuf, Vec<PathBuf>>,
-    parsed_files: &mut ParsedFileCache,
-    visible_files: &crate::fx::PathSet,
-) -> Result<bool> {
-    let session = crate::codebase::analysis_session::AnalysisSession::disabled();
-    let mut facts = RouteTargetFacts {
-        root,
-        visited,
-        import_cache,
-        parsed_files,
-        visible_files,
-    };
-    route_reaches_target_from_visible_with_facts_and_session(&session, path, target, &mut facts)
+    let abs_target = target
+        .canonicalize()
+        .unwrap_or_else(|_| target.to_path_buf());
+    route_reaches_target_inner(path, &abs_target, visited, import_cache)
 }
 
 /// Prepared state shared by a route-to-target traversal.
@@ -54,9 +26,8 @@ pub fn route_reaches_target_from_visible_with_facts(
 pub struct RouteTargetFacts<'a> {
     pub root: &'a Path,
     pub visited: &'a mut HashSet<PathBuf>,
-    pub import_cache: &'a mut HashMap<PathBuf, Vec<PathBuf>>,
     pub parsed_files: &'a mut ParsedFileCache,
-    pub visible_files: &'a crate::fx::PathSet,
+    pub prepared: PreparedImports<'a>,
 }
 
 #[doc(hidden)]
@@ -80,21 +51,20 @@ fn route_reaches_target_with_facts_inner(
     if abs_path == abs_target {
         return Ok(true);
     }
-    if !facts.visible_files.contains(&abs_path) || !facts.visited.insert(abs_path.clone()) {
+    let visible = facts.prepared.visible_files.contains(&abs_path);
+    if !visible || !facts.visited.insert(abs_path.clone()) {
         return Ok(false);
     }
 
     let imports = facts
         .parsed_files
-        .load_with_session(
-            session,
-            &abs_path,
-            facts.root,
-            facts.import_cache,
-            facts.visible_files,
-        )?
+        .load_with_session(session, &abs_path, facts.root)?
         .imports;
-    for import in imports {
+    let lookup = facts.prepared.lookup;
+    for import in imports
+        .iter()
+        .filter_map(|specifier| lookup.module(specifier, &abs_path))
+    {
         if route_reaches_target_with_facts_inner(session, &import, abs_target, facts)? {
             return Ok(true);
         }
@@ -102,58 +72,28 @@ fn route_reaches_target_with_facts_inner(
     Ok(false)
 }
 
-fn route_reaches_target_with_visibility(
-    path: &Path,
-    target: &Path,
-    visited: &mut HashSet<PathBuf>,
-    import_cache: &mut HashMap<PathBuf, Vec<PathBuf>>,
-    visible_files: Option<&crate::fx::PathSet>,
-) -> Result<bool> {
-    let abs_target = match visible_files {
-        Some(_) => crate::codebase::ts_resolver::normalize_path(target),
-        None => target
-            .canonicalize()
-            .unwrap_or_else(|_| target.to_path_buf()),
-    };
-    route_reaches_target_inner(path, &abs_target, visited, import_cache, visible_files)
-}
-
 fn route_reaches_target_inner(
     path: &Path,
     abs_target: &Path,
     visited: &mut HashSet<PathBuf>,
     import_cache: &mut HashMap<PathBuf, Vec<PathBuf>>,
-    visible_files: Option<&crate::fx::PathSet>,
 ) -> Result<bool> {
-    let abs_path = match visible_files {
-        Some(_) => crate::codebase::ts_resolver::normalize_path(path),
-        None => match path.canonicalize() {
-            Ok(p) => p,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
-            Err(e) => return Err(e.into()),
-        },
+    let abs_path = match path.canonicalize() {
+        Ok(p) => p,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(e) => return Err(e.into()),
     };
     if abs_path == abs_target {
         return Ok(true);
     }
-    if visible_files.is_some_and(|visible| !visible.contains(&abs_path)) {
+    if !visited.insert(abs_path.clone()) {
         return Ok(false);
     }
-    if visited.contains(&abs_path) {
-        return Ok(false);
-    }
-    visited.insert(abs_path.clone());
-
-    let imports = match visible_files {
-        Some(visible) => collect_imports_from_visible(&abs_path, import_cache, visible)?,
-        None => collect_imports(&abs_path, import_cache)?,
-    };
-    for import in imports {
-        if route_reaches_target_inner(&import, abs_target, visited, import_cache, visible_files)? {
+    for import in collect_imports(&abs_path, import_cache)? {
+        if route_reaches_target_inner(&import, abs_target, visited, import_cache)? {
             return Ok(true);
         }
     }
-
     Ok(false)
 }
 

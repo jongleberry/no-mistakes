@@ -1,9 +1,9 @@
 //! The command the wrapper starts, where the `commands` entries apply too.
 
-use super::launchers::{launcher, timeout, Launcher, Step};
 use super::resolve::Run;
 use super::{unanalyzable, Hit, HitKind};
 use crate::download_integrity::words::{self, basename, Word};
+use crate::launchers::{launcher, timeout, Launcher, Step};
 
 /// Findings of the `commands` entries: not diagnostics, not wrapper findings.
 pub(super) fn findings(hits: &[Hit]) -> usize {

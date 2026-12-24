@@ -15,7 +15,10 @@ pub(crate) fn finish_analysis(
     setup: PlaywrightSetup,
     test_analysis: TestFileAnalysis,
     facts: Option<&dyn crate::codebase::dependencies::graph::TsFactLookup>,
-    snapshot: &crate::playwright::fsutil::VisiblePathSnapshot,
+    (snapshot, session): (
+        &crate::playwright::fsutil::VisiblePathSnapshot,
+        Option<&crate::codebase::analysis_session::AnalysisSession>,
+    ),
 ) -> Result<Analysis> {
     let route_root =
         no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
@@ -41,6 +44,7 @@ pub(crate) fn finish_analysis(
                     root,
                     snapshot,
                     facts,
+                    session,
                 ),
                 None => collect_fetches_for_routes_from_snapshot(
                     setup.routes.as_slice(),

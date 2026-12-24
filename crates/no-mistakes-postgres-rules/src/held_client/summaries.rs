@@ -81,7 +81,10 @@ impl SummaryIndex<'_> {
                         ExprResolution::Pool(pool_id) => {
                             summary.queried_pools.insert(pool_id);
                         }
-                        ExprResolution::Other => {}
+                        // A typed parameter of an enclosing function is closed over.
+                        ExprResolution::Other => summary
+                            .queried_pools
+                            .extend(self.pools.held_pool(key.file, None, receiver)),
                     }
                 }
             }
@@ -138,7 +141,9 @@ impl SummaryIndex<'_> {
                         ExprResolution::Pool(pool_id) => {
                             summary.queried_pools.insert(pool_id);
                         }
-                        ExprResolution::Other => {}
+                        ExprResolution::Other => summary
+                            .queried_pools
+                            .extend(self.pools.held_pool(key.file, None, arg)),
                     }
                 }
             }

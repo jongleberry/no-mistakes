@@ -620,6 +620,14 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `return Promise.all(urls.map(notify))` and `await fetch(url).then(parse)`
   used to be silent. The client stays checked out until that promise settles.
   Move the call outside the transaction, or release the client first.
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) now
+  treat a parameter typed as a `pg` pool, such as `count(db: Pool)`, as a pool.
+  A function that runs `await db.connect()` and then calls `db.query()` or
+  `fetch()` before the release used to pass. The callback of a configured
+  `transactionHelpers` entry now also counts as held when the rule does not know
+  the pool argument, as in `withTransaction(getPool(), async () => fetch(url))`.
+  Query on the checked-out client, move the external call, or release the client
+  first.
 - `react check --assert-no-fetch` can now exit 1 where it exited 0. A target
   such as `./components/button.tsx`, an absolute path, or the exact path of a
   dynamic page such as `app/[slug]/page.tsx` used to match no file, so its
@@ -695,6 +703,16 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Migration notes
 
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in
+  Python, C# and Swift: a handler no longer reports a connection that was
+  checked out before its `try` or `do` when every error of the body left it
+  released. The usual form is an inner handler for the same error type, or an
+  inner `finally`, that releases. A `try` inside a handler or `finally` body
+  still starts with the connection held. With an existing baseline, a
+  suppressed finding of this kind becomes stale and `check` exits 1; run
+  `no-mistakes check --write-baseline` and commit the result. The
+  [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/outer-handler-same-type)
+  holds the quiet form and the forms that stay reported.
 - [`require-storybook-stories`](rules/require-storybook-stories.md) now counts
   more `import()` forms in a story, so some findings go away. Where the rule is
   advisory and uses `baselineRatchet`, the rows for those findings are stale and

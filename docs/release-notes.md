@@ -5,20 +5,44 @@
 ### `resolve-check` can exit 1 for a missing worker script
 
 `resolve-check` now checks each literal `new URL("./file", import.meta.url)`.
-When the script of a `Worker` or `SharedWorker` does not exist, the URL is
-`unresolved` and the command exits 1 where it exited 0. `resolveCheck()` and
-the `resolveCheckDependencies` report return `allResolve: false`. Correct the
-path or restore the script. Any other missing URL target is `unknown` and does
-not fail.
+When it is written inside the call of a `Worker` or `SharedWorker` constructor
+and the script does not exist, the URL is `unresolved` and the command exits 1
+where it exited 0. `resolveCheck()` and the `resolveCheckDependencies` report
+return `allResolve: false`. Correct the path or restore the script.
 
-The same URLs are now `resource` edges in the graph, so
-[`forbidden-dependencies`](rules/forbidden-dependencies.md) can report a path
-through one, and `check` can fail, also when nothing calls the function that
-holds the URL. This affects an entry without `relationships`, which follows
-every edge, and one that lists `resource`. Remove the reference, or set
-`relationships` to the edges that the entry is about. An entry that includes
-`import` can also report a path through a literal `require()` in a callback, a
-class method or a function that nothing calls.
+Any other missing URL target is `unknown` and does not fail. That includes a
+worker URL that is stored first, as in
+`const url = new URL("./gone.worker.ts", import.meta.url); new Worker(url)`. A
+URL passed to a recognized file read or glob has no row, so a missing file there
+is not reported.
+
+### Nested tsconfig files now decide imports in graph queries
+
+`dependencies`, `dependents`, `related` and `tests plan` now resolve each file
+with the nearest `tsconfig.json` or `jsconfig.json` that covers it, also when
+nothing refers to that config. Before, a nested config counted only in a
+workspace package, in the folder of a configured test runner, or through
+`references`. Without a change in your configuration:
+
+- **Links can appear or disappear.** An alias of a nested config is now a link
+  to a file. A link that resolved through the root config is gone when a nearer
+  config has no such alias, or points it to another file. `tests plan` can then
+  select other tests.
+- **New diagnostics can appear.** A report can name a nested config that cannot
+  be read or extended, or a folder whose configs leave a file undecided
+  (`diagnostics`, or `warnings` in `tests plan`). A batched report of
+  `analyzeProject()` names the same problems as its separate call. These
+  diagnostics do not change the exit code.
+- **Plans for native runners lose some warnings.** A plan for a framework that
+  does not run JavaScript, such as `go` or `swift`, names a tsconfig problem only
+  when its tests reach a TypeScript or JavaScript file, or when project `routes`
+  cover one. A `cargo` plan names none.
+
+`tsconfig_provenance` in a JSON report shows the config that each requested file
+uses. To get a lost link back, declare the alias in the nested config, or extend
+the config that has it. To force one resolver for the whole request, pass
+`--tsconfig <file>` (`tsconfig` in the Node API). See
+[monorepo resolution](../plugins/no-mistakes/skills/no-mistakes/references/monorepo-resolution.md).
 
 ### Rule entries that never run and invalid options stop the run
 
@@ -274,6 +298,13 @@ that way. [Names that repeat](graph-edges.md#names-that-repeat) lists them.
   below a parent `go.mod` and a vendored package now have an import path, and a
   blank or other import now reaches a folder without `go.mod` by the end of its
   path, as a use of its names already did.
+- [`require-storybook-stories`](rules/require-storybook-stories.md) can now
+  follow a `.stories.` or `.story.` file outside the `stories` globs for the
+  first time, when a story loads it with one of the newly counted `import()`
+  forms. A finding in that file, such as an ambiguous namespace import, then
+  appears. The
+  [saved example](../test-cases/rules/require-storybook-stories/fixture/story-import-forms)
+  holds such a file.
 - [Git identity writes](rules/no-git-identity-mutation.md) after `&&`, `||`,
   `;` or `|`, inside `$(…)` and in folded `run` steps can now be reported.
   `echo "x" && git config user.name bot` used to pass. Fix the script or
@@ -346,6 +377,21 @@ that way. [Names that repeat](graph-edges.md#names-that-repeat) lists them.
   edges when `relationships` is omitted, so it can now fail on a file that a
   program is started with, for example `spawn("node", ["server/job.mjs"])`.
   Removed `process` edges can also make a finding go away.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) can now report a
+  path through more module references, so `check` can fail. An entry without
+  `relationships` follows all of them; an entry with `relationships` follows the
+  ones that it lists:
+  - `resource`: a literal `new URL("./file", import.meta.url)`, also when nothing
+    calls the function that holds it.
+  - `import` or `import-require`: a literal `require()` in a callback, a class
+    method or a function that nothing calls, and `import x = require("./file")`,
+    also at the top level of a module.
+  - `import` or `import-type`: `import type x = require("./file")`, unless
+    `includeTypeImports` is `false`.
+
+  Remove the reference, or set `relationships` to the edges that the entry is
+  about. The saved examples show [the URLs](../test-cases/codebase-analysis/module-url-references/fixture/src)
+  and [the `require()` forms](../test-cases/codebase-analysis/literal-require-scopes/fixture/src).
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator
   expressions. The shared graph previously treated these reads on ordinary
@@ -377,6 +423,17 @@ that way. [Names that repeat](graph-edges.md#names-that-repeat) lists them.
   that uses the catalog runs, with a `json-asset-key-fallback` warning. A
   catalog that no test body reads is still narrowed by key. See the
   [saved example](../fixtures/test-plan/json-asset-body-reads/src/entries.test.ts).
+- [Swift test plans](configuration/tests.md#swift) no longer use the first
+  literal of a computed dependency name or local package path in
+  `Package.swift`. `.target(name: "Core" + suffix)` used to select the tests
+  for `Core`, which can be another target; such a test now drops out of the
+  plan. A product with a computed name keeps its literal `package:`, so a test
+  still runs when the source has an `import` from that package. The line gives
+  a `swift-manifest-incomplete` warning, which is new for the `path:` and
+  `name:` of `.package(...)` and the `package:` of `.product(...)`. A `path:`
+  built from top-level `let` string constants is now read, so a plan can also
+  gain tests. See the
+  [saved example](../test-cases/codebase-analysis/swift-manifest-computed-names/fixture/Computed/Package.swift).
 - [Forbidden dependencies](rules/forbidden-dependencies.md#pages-a-playwright-spec-opens)
   can now report a page that a Playwright spec opens through a page object, a
   fixture or a helper, and what that page imports. The shared graph previously
@@ -457,9 +514,43 @@ that way. [Names that repeat](graph-edges.md#names-that-repeat) lists them.
   `EXCLUDED.due + 7`. Three values that used to pass are now findings: a negated
   column of the stored row, a negated conflict column, and any negated `EXCLUDED`
   column under `ON CONFLICT ON CONSTRAINT`.
+- [`postgres-lock-reason`](rules/postgres-lock-reason.md) can now report two
+  kinds of lock that it missed. A reason above a statement no longer covers an
+  arrow inside a larger value, such as an object property: move the reason
+  inside the arrow, to the line above the lock call. A call that receives SQL
+  written through
+  `!`, `as` or parentheses, such as `options!.text = SQL.lock`, now gives an
+  `unanalyzable` finding or advisory, as the same write without a cast did. See
+  the
+  [object](../test-cases/rules/postgres-lock-reason/fixture/statement-above/src/object-arrow.ts)
+  and the
+  [casts](../test-cases/rules/postgres-lock-reason/fixture/followed-helpers/src/arguments-reported.mts).
+
+## Comments that are now read
+
+- [`postgres-lock-reason`](rules/postgres-lock-reason.md) reads a reason above
+  the statement that appends a constant with the lock, such as
+  `statement.append(LOCK)`. The
+  [usage page](../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-lock-reason.md)
+  lists the appends that it cannot trace.
+- [`postgres-lock-ordering`](rules/postgres-lock-ordering.md) and
+  [`postgres-conflict-ordering`](rules/postgres-conflict-ordering.md) read a
+  `deadlock-safe` marker above the TypeScript statement that writes the SQL,
+  such as the `return` of a builder or the declaration of a concise arrow
+  builder. Before, only a marker at the executor call counted. The
+  [saved example](../test-cases/rules/postgres-lock-ordering/fixture/directive-builders-ts/src/waived.ts)
+  shows the accepted places.
 
 ## Migration notes
 
+- [`require-storybook-stories`](rules/require-storybook-stories.md) now counts
+  more `import()` forms in a story, so some findings go away. Where the rule is
+  advisory and uses `baselineRatchet`, the rows for those findings are stale and
+  `check` exits 1 until `--write-baseline` prunes them. A disable comment that
+  hid such a finding is no longer needed, and with
+  `reportUnusedDisableDirectives: report` it makes `check` exit 1. The
+  [saved example](../test-cases/rules/require-storybook-stories/fixture/story-import-forms)
+  shows each form.
 - [`unique-exports`](rules/unique-exports.md) no longer reports an import that is
   exported again unchanged, nor a CommonJS name that no checked file reads. Delete a
   `unique-exports` disable comment if the audit flags it. With

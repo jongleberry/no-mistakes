@@ -426,7 +426,8 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `LOWER(col)`, `id::text` and `COALESCE(a, b)`. An inner query that can read a whole
   table is a new finding, also when a key bounds the outer query, as in
   `id = $1 AND id::text IN (SELECT note FROM hosts)`. So is a correlated inner query
-  that uses no key. Give the inner query a `LIMIT` or a key.
+  that uses no key. One that compares a key of its table with the outer row stays
+  accepted. Give the inner query a `LIMIT` or a key.
 - `forbidden-dependencies` can newly report a Go import. A configured folder
   below a parent `go.mod` and a vendored package now have an import path, and a
   blank or other import now reaches a folder without `go.mod` by the end of its
@@ -867,7 +868,13 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 - [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) no longer
   reports a lookup by a list of lower-case keys that a unique index covers, such as
   `LOWER(handle) = ANY($1)` or `id = ANY($1) OR LOWER(handle) = $2`. A unique column
-  with `CHECK (name = lower(name))` counts for `LOWER(name)` too. With an existing
+  with `CHECK (name = lower(name))` counts for `LOWER(name)` too. Neither does it
+  report an inner query with a key that the outer row fixes, such as
+  `h.id IN (m.id, m.parent)` or `h.name = LOWER(m.city)`, a row comparison with a
+  key, such as `(id, note) = ($1, $2)`, or a key that a derived table shows as
+  `h.id` or through `SELECT *`.
+  [`postgres-materialized-view-shape`](rules/postgres-materialized-view-shape.md)
+  accepts a lookup joined through such a `LOWER(name)`. With an existing
   baseline, a suppressed finding of this kind becomes stale and `check` exits 1; run
   `no-mistakes check --write-baseline` and commit the result. Delete a disable
   comment that the audit flags.

@@ -11,6 +11,7 @@ mod query_array;
 mod subquery;
 use subquery::subquery_source;
 mod resolver;
+mod rows;
 mod single;
 mod source_merge;
 
@@ -35,6 +36,10 @@ fn extract_conjunct(
     positions: super::super::value::PlaceholderPositions<'_>,
     out: &mut Vec<(usize, SqlBoundPin)>,
 ) {
+    if let Some(columns) = rows::by_column(unwrap_expr(expr)) {
+        let conjuncts: Vec<_> = columns.iter().collect();
+        return extract_all(&conjuncts, resolver, restricted, scope, positions, out);
+    }
     let pinned = Cell::new(0usize);
     let mut pin = |column: &Expr, sourced: Option<Sourced>, null_safe: bool| {
         if let (

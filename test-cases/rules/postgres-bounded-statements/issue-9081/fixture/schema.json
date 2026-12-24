@@ -687,6 +687,49 @@
           "validated": true
         }
       }
+    },
+    "slugs": {
+      "relationKind": "table",
+      "columns": {
+        "slug": { "dataType": "text", "nullable": false, "ordinalPosition": 1 },
+        "note": { "dataType": "text", "nullable": true, "ordinalPosition": 2 }
+      },
+      "primaryKey": { "columns": ["slug"] },
+      "indexes": {
+        "slugs_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "definition": "CREATE UNIQUE INDEX slugs_pkey ON public.slugs USING btree (slug)",
+          "keys": [{ "column": "slug", "expression": "slug" }]
+        }
+      },
+      "checkConstraints": {
+        "slugs_check": { "definition": "CHECK (slug = lower(slug))", "validated": true }
+      }
+    }
+  },
+  "views": {
+    "slug_view": {
+      "definition": "SELECT slug AS short_name, note FROM slugs",
+      "columns": {
+        "short_name": { "dataType": "text", "ordinalPosition": 1 },
+        "note": { "dataType": "text", "ordinalPosition": 2 }
+      }
+    },
+    "host_view": {
+      "definition": "SELECT id, name, note FROM hosts",
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "name": { "dataType": "text", "ordinalPosition": 2 },
+        "note": { "dataType": "text", "ordinalPosition": 3 }
+      }
     }
   }
 }

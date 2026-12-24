@@ -27,3 +27,29 @@ SELECT id FROM hosts WHERE LOWER(name) IS NOT DISTINCT FROM $1;
 -- Joins: the key of one table fixes the primary key of the other.
 SELECT a.id, b.city FROM members AS a JOIN members AS b ON b.id = a.id WHERE LOWER(a.handle) = ANY($1);
 SELECT h.id FROM hosts AS h JOIN raw_names AS r ON r.id = h.id WHERE LOWER(h.name) = ANY($1);
+-- A join that needs LOWER(name) to fix one value of the composite key.
+SELECT k.id FROM racks AS k JOIN hosts AS h ON h.name = k.name AND k.host_id = h.id WHERE LOWER(k.name) = $1;
+-- A view that shows the primary key of its table, with the CHECK of that table.
+SELECT note FROM slug_view WHERE LOWER(short_name) = $1;
+-- A row comparison is one comparison for each column.
+SELECT id FROM hosts WHERE (id, note) = ($1, $2);
+SELECT id FROM hosts WHERE (id, note) IN (($1, $2), ($3, $4));
+-- The list reads one row for each outer row: by primary key,
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT h.name FROM hosts AS h WHERE h.id = m.id);
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT h.name FROM hosts AS h WHERE h.id = COALESCE(m.id, $2));
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT h.name FROM hosts AS h WHERE (h.id, h.note) = (m.id, m.city));
+-- by a unique column that a CHECK folds,
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT h.name FROM hosts AS h WHERE LOWER(h.name) = m.city);
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT h.name FROM hosts AS h WHERE LOWER(h.name) = LOWER(m.city));
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT h.name FROM hosts AS h WHERE h.name = LOWER(m.city));
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT h.name FROM hosts AS h WHERE LOWER(h.name) IN (m.city, m.handle));
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT h.name FROM hosts AS h WHERE LOWER(h.name) = ANY(ARRAY[m.city, m.handle]));
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT v.short_name FROM slug_view AS v WHERE LOWER(v.short_name) = m.city);
+-- by a unique index on the expression,
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT o.city FROM members AS o WHERE LOWER(o.handle) = LOWER(m.city));
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT t.name FROM teams AS t WHERE t.org_id = m.id AND UPPER(t.name) = m.city);
+-- and through another query level.
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT h.name FROM hosts AS h WHERE h.id IN (SELECT r.id FROM raw_names AS r WHERE r.id = m.id));
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT h.name FROM hosts AS h WHERE h.id = (SELECT r.id FROM raw_names AS r WHERE r.id = m.id));
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT q.name FROM (SELECT h.name, h.id FROM hosts AS h) AS q WHERE q.id = m.id);
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT q.name FROM (SELECT * FROM hosts) AS q WHERE q.id = m.id);

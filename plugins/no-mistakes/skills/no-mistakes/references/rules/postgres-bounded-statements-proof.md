@@ -331,7 +331,13 @@ Every key element must have a finite pin. Supported index shapes include:
   subquery, `NOT`, `NOT IN` and `<> ANY` do not. The subquery of such a list is
   judged on its own too, also when another key already bounds the outer query. This
   holds for any expression over the columns of one table, such as `id::text` or
-  `COALESCE(a, b)`.
+  `COALESCE(a, b)`. That subquery is bounded when a key of its own table equals a value
+  of the outer row: `h.id = m.id`, `h.name = LOWER(m.city)`, `lower(h.name) = m.city`
+  with a matching index or `CHECK`, or a list such as `h.id IN (m.id, m.parent)`.
+  Qualify the outer column. After an expression, a subquery that reads an outer column
+  without a qualifier (`h.id = parent`) is not judged; after a plain column it reports.
+  A row comparison fixes each of its columns: `(id, note) = ($1, $2)`, and `IN` with a
+  list of rows.
   Raw equality on a column also fixes an allowlisted function of that column.
   Equal inputs produce one result, so a unique index on the function admits at
   most one row. Recognized functions are unquoted `lower`, `upper`, and

@@ -1,12 +1,12 @@
 //! What equality on `lower(col)`, and on the other recognized functions, says about `col`.
 //! See plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-bounded-statements-proof.md.
+use super::domain_range::check_expr;
 use super::implied::{bare_column, function_argument, source_column, text_family_column};
 use no_mistakes_postgres_engine::statements::{SqlBoundItem, SqlBoundPin};
 use no_mistakes_postgres_engine::CatalogTable;
 use no_mistakes_postgres_sql::bound_expr::{canonical_bound_expr, conjuncts_of};
 use no_mistakes_postgres_sql::idents::unwrap_expr;
-use sqlparser::ast::{BinaryOperator, CastKind, DataType, Expr, TableConstraint};
-use sqlparser::{dialect::PostgreSqlDialect, parser::Parser, tokenizer::Token};
+use sqlparser::ast::{BinaryOperator, CastKind, DataType, Expr};
 
 /// The physical column that each pin of `item` fixes.
 pub(super) fn pinned_columns(item: &SqlBoundItem, table: &CatalogTable) -> Vec<Option<String>> {
@@ -23,7 +23,7 @@ pub(super) fn pinned_columns(item: &SqlBoundItem, table: &CatalogTable) -> Vec<O
 
 /// `lower(col)` equals `col` when a validated `CHECK (col = lower(col))` holds for each row.
 /// A null `col` passes the check, but then `lower(col)` is null too.
-fn stored_folded(expression: &Expr, table: &CatalogTable) -> Option<String> {
+pub(super) fn stored_folded(expression: &Expr, table: &CatalogTable) -> Option<String> {
     let (function, column) = folded(expression, table)?;
     table
         .check_constraints
@@ -51,17 +51,11 @@ fn stored_folded(expression: &Expr, table: &CatalogTable) -> Option<String> {
 }
 
 fn check_conjuncts(definition: &str) -> Option<Vec<Expr>> {
-    let mut parser = Parser::new(&PostgreSqlDialect {})
-        .try_with_sql(definition)
-        .ok()?;
-    let Ok(Some(TableConstraint::Check(check))) = parser.parse_optional_table_constraint() else {
-        return None;
-    };
-    if parser.peek_token().token != Token::EOF || check.enforced == Some(false) {
-        return None;
-    }
     let mut conjuncts = Vec::new();
-    conjuncts_of(&canonical_bound_expr(&check.expr), &mut conjuncts);
+    conjuncts_of(
+        &canonical_bound_expr(&check_expr(definition)?),
+        &mut conjuncts,
+    );
     Some(conjuncts)
 }
 

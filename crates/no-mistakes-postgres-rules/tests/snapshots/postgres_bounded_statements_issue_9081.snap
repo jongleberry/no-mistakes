@@ -261,11 +261,107 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "open.sql",
+          "line": 49,
+          "message": "open.sql:49: SELECT can return every row of hosts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members WHERE id = $1 AND id::text IN (SELECT name FROM hosts);",
+          "target": "table:hosts"
+        },
+        {
+          "file": "open.sql",
+          "line": 50,
+          "message": "open.sql:50: SELECT can return every row of hosts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members WHERE id = $1 AND COALESCE(handle, city) IN (SELECT name FROM hosts);",
+          "target": "table:hosts"
+        },
+        {
+          "file": "open.sql",
+          "line": 52,
+          "message": "open.sql:52: SELECT can return every row of hosts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT h.name FROM hosts AS h WHERE h.note = m.city);",
+          "target": "table:hosts"
+        },
+        {
+          "file": "open.sql",
+          "line": 53,
+          "message": "open.sql:53: SELECT can return every row of hosts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT h.name FROM hosts AS h WHERE LOWER(h.note) = LOWER(m.city));",
+          "target": "table:hosts"
+        },
+        {
+          "file": "open.sql",
+          "line": 54,
+          "message": "open.sql:54: SELECT can return every row of raw_names; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT r.name FROM raw_names AS r WHERE LOWER(r.name) = m.city);",
+          "target": "table:raw_names"
+        },
+        {
+          "file": "open.sql",
+          "line": 55,
+          "message": "open.sql:55: SELECT can return every row of live_members; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT l.city FROM live_members AS l WHERE LOWER(l.handle) = m.city);",
+          "target": "table:live_members"
+        },
+        {
+          "file": "open.sql",
+          "line": 56,
+          "message": "open.sql:56: SELECT can return every row of teams; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT t.name FROM teams AS t WHERE UPPER(t.name) = m.city);",
+          "target": "table:teams"
+        },
+        {
+          "file": "open.sql",
+          "line": 57,
+          "message": "open.sql:57: SELECT can return every row of hosts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT h.name FROM hosts AS h WHERE LOWER(h.name) = m.city OR h.note = m.city);",
+          "target": "table:hosts"
+        },
+        {
+          "file": "open.sql",
+          "line": 58,
+          "message": "open.sql:58: SELECT can return every row of hosts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT q.name FROM (SELECT h.name, h.note FROM hosts AS h) AS q WHERE q.note = m.city);",
+          "target": "table:hosts"
+        },
+        {
+          "file": "open.sql",
           "line": 6,
           "message": "open.sql:6: SELECT can return every row of members; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
           "rule": "postgres-bounded-statements",
           "sourceLine": "SELECT id FROM members WHERE LOWER(handle) = ANY($1) OR city = $2;",
           "target": "table:members"
+        },
+        {
+          "file": "open.sql",
+          "line": 60,
+          "message": "open.sql:60: SELECT can return every row of hosts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM hosts WHERE (note, note) = ($1, $2);",
+          "target": "table:hosts"
+        },
+        {
+          "file": "open.sql",
+          "line": 61,
+          "message": "open.sql:61: Select can read unbounded rows from view host_view; add a row cap or configure viewBounds as bounded only when its result is finite",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT note FROM host_view WHERE LOWER(name) = $1;",
+          "target": "view:host_view"
+        },
+        {
+          "file": "open.sql",
+          "line": 63,
+          "message": "open.sql:63: UPDATE can change every row of raw_names; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "WITH q AS (SELECT j.k FROM raw_names AS r CROSS JOIN LATERAL my_rows(r.note) AS j(k)) UPDATE hosts AS h SET note = 'x' FROM q WHERE LOWER(h.name) = q.k;",
+          "target": "table:raw_names"
         },
         {
           "file": "open.sql",

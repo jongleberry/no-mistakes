@@ -1,4 +1,4 @@
-use super::{candidate, Resolver, Sourced};
+use super::{candidate, single, Resolver, Sourced};
 use crate::statements::SqlBoundPin;
 use sqlparser::ast::Expr;
 
@@ -10,15 +10,17 @@ pub(super) fn equate(
     restricted: &[usize],
     out: &mut Vec<(usize, SqlBoundPin)>,
 ) {
+    let start = out.len();
     for (target, value) in [(left, right), (right, left)] {
         pin(target, null_safe, resolver, restricted, out, |item| {
             resolver.source(value, item)
         });
     }
+    single::mark(&mut out[start..]);
 }
 
-/// `target IN (…)` and `target = ANY(…)`, where the catalog must supply what `target` is:
-/// the owner of a bare column, or an index on the same expression.
+/// `target IN (…)` and `target = ANY(…)`, where the catalog decides later what `target` is:
+/// the owner of a bare column, an index on the same expression, or a column a `CHECK` folds.
 pub(super) fn pin_any(
     target: &Expr,
     resolver: &Resolver,

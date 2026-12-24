@@ -31,6 +31,8 @@ name can match one row. The rule accepts `LOWER(handle) = ANY($1)` when a unique
 index holds `lower(handle)`, or when `handle` is a unique `text` or `varchar` column
 and a `CHECK` keeps it in lower case. It still reports the query when a partial index needs a condition that
 the query does not state, or when another `OR` arm tests a column that is not unique.
+The query inside a list gets the same judgment: it is accepted when the outer row fixes
+a key of its table, because it then reads one row for each outer row.
 The [bounded lookups](../../test-cases/rules/postgres-bounded-statements/issue-9081/fixture/lookups.sql)
 and [open queries](../../test-cases/rules/postgres-bounded-statements/issue-9081/fixture/open.sql)
 show both sides.

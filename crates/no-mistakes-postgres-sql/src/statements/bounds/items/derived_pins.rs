@@ -21,6 +21,7 @@ pub(super) fn push(items: &mut [SqlBoundItem]) {
                 let mut rejections = Vec::new();
                 for pin in &pins {
                     let Some(ordinal) = ordinal(query, &aliases, &pin.column) else {
+                        outputs::wildcard(query, &aliases, pin, &mut planned);
                         continue;
                     };
                     let mut path = Vec::new();
@@ -60,11 +61,7 @@ fn ordinal(query: &SqlBoundQuery, aliases: &[String], column: &str) -> Option<us
     } else if query.outputs.is_empty() {
         return None;
     } else {
-        query
-            .outputs
-            .iter()
-            .map(|output| output.name.as_deref())
-            .collect()
+        query.outputs.iter().map(outputs::name).collect()
     };
     let mut found = names
         .iter()
@@ -187,6 +184,7 @@ fn item_at<'a>(query: &'a mut SqlBoundQuery, path: &[usize]) -> Option<&'a mut S
 }
 
 mod null_arm;
+mod outputs;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

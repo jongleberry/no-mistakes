@@ -1,4 +1,4 @@
--- Each query can return any number of rows.
+-- Each query, or a subquery in it, can return any number of rows.
 -- The condition of the partial index is not proven, or is proven in the other arm only.
 SELECT id FROM live_members WHERE LOWER(handle) = ANY($1);
 SELECT id FROM live_members WHERE (id = $1 AND deleted_at IS NULL) OR LOWER(handle) = ANY($2);
@@ -45,3 +45,19 @@ SELECT a.id, b.id FROM members AS a JOIN members AS b ON b.city = a.city WHERE L
 SELECT a.id, b.id FROM hosts AS a JOIN hosts AS b ON b.note = a.note WHERE LOWER(a.name) = ANY($1);
 -- The CHECK is on hosts, and the list tests the column of the table without it.
 SELECT h.id FROM hosts AS h JOIN raw_names AS r ON r.id = h.id WHERE LOWER(r.name) = ANY($1);
+-- The list after a cast or COALESCE reads each host.
+SELECT id FROM members WHERE id = $1 AND id::text IN (SELECT name FROM hosts);
+SELECT id FROM members WHERE id = $1 AND COALESCE(handle, city) IN (SELECT name FROM hosts);
+-- The list compares with the outer row, but on no key of its table.
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT h.name FROM hosts AS h WHERE h.note = m.city);
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT h.name FROM hosts AS h WHERE LOWER(h.note) = LOWER(m.city));
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT r.name FROM raw_names AS r WHERE LOWER(r.name) = m.city);
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT l.city FROM live_members AS l WHERE LOWER(l.handle) = m.city);
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT t.name FROM teams AS t WHERE UPPER(t.name) = m.city);
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT h.name FROM hosts AS h WHERE LOWER(h.name) = m.city OR h.note = m.city);
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT q.name FROM (SELECT h.name, h.note FROM hosts AS h) AS q WHERE q.note = m.city);
+-- A row comparison without a key, and a view without a CHECK on its key.
+SELECT id FROM hosts WHERE (note, note) = ($1, $2);
+SELECT note FROM host_view WHERE LOWER(name) = $1;
+-- The rows of raw_names have no limit; the update finds hosts by its key.
+WITH q AS (SELECT j.k FROM raw_names AS r CROSS JOIN LATERAL my_rows(r.note) AS j(k)) UPDATE hosts AS h SET note = 'x' FROM q WHERE LOWER(h.name) = q.k;

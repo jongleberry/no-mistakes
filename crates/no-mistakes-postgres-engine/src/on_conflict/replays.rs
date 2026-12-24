@@ -12,8 +12,9 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
-/// How many whole files a replay covers, and where it cuts the insert's own.
-type Cut = (usize, Option<(PathBuf, usize)>);
+/// The whole files a replay covers, and where it cuts the insert's own. Their number is
+/// not enough: in a circle of names, two inserts can each see one file, but not the same.
+type Cut = (Vec<String>, Option<(PathBuf, usize)>);
 
 #[derive(Default)]
 pub struct ConstraintReplays {
@@ -78,7 +79,7 @@ pub(super) fn replayed(
         .filter(|(name, _)| !ordered || cmp_sql_rel(name, &own_name).is_lt())
         .collect();
     sort_sql_files(&mut named, |(name, _)| name.clone());
-    let mut whole: Vec<&SqlSchemaFileFacts> = named.into_iter().map(|(_, file)| file).collect();
+    let (mut names, mut whole): (Vec<_>, Vec<_>) = named.into_iter().unzip();
     let mut cut = None;
     if let Some(own) = schema
         .iter()
@@ -89,6 +90,7 @@ pub(super) fn replayed(
             .filter(|event| (event.line, event.position_column) < (insert.line, insert.column))
             .count();
         if kept == total {
+            names.push(own_name);
             whole.push(own);
         } else if kept > 0 || !own.ddl_facts().unanalyzable_statements.is_empty() {
             cut = Some((own, kept));
@@ -97,7 +99,7 @@ pub(super) fn replayed(
     let Some(replays) = replays else {
         return Arc::new(project(&whole, cut.map(|(own, _)| own), insert));
     };
-    let key = (whole.len(), cut.map(|(own, kept)| (own.path.clone(), kept)));
+    let key = (names, cut.map(|(own, kept)| (own.path.clone(), kept)));
     replays
         .states
         .lock()

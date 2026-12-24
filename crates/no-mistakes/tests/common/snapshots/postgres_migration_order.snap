@@ -2,6 +2,99 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "constraint-seeds": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "seeds/h264_videos.sql",
+          "line": 10,
+          "message": "seeds/h264_videos.sql:10: ON CONFLICT DO UPDATE assigns a source column of generated arbiter slug",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO h264_videos (id, title) VALUES (2, 'Second')",
+          "target": "insert"
+        },
+        {
+          "file": "seeds/orders.sql",
+          "line": 10,
+          "message": "seeds/orders.sql:10: ON CONFLICT DO UPDATE assigns a source column of generated arbiter slug",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO orders (id, code) VALUES (2, 'Second')",
+          "target": "insert"
+        },
+        {
+          "file": "seeds/s3_uploads.sql",
+          "line": 10,
+          "message": "seeds/s3_uploads.sql:10: ON CONFLICT DO UPDATE assigns a source column of generated arbiter slug",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO s3_uploads (id, path) VALUES (2, 'Second')",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "other-rules": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/rename_upload.sql",
+          "import": "s3_uploads.slug",
+          "line": 1,
+          "message": "queries/rename_upload.sql:1: do not write generated column `s3_uploads.slug`; PostgreSQL computes GENERATED ALWAYS columns — omit it from INSERT/UPDATE and write the source column instead",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "UPDATE s3_uploads SET slug = $2 WHERE id = $1;",
+          "target": "slug"
+        },
+        {
+          "file": "queries/save_upload.sql",
+          "line": 1,
+          "message": "queries/save_upload.sql:1: ON CONFLICT DO UPDATE assigns a source column of generated arbiter slug",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO s3_uploads (id, path, created_at) VALUES ($1, $2, now())",
+          "target": "insert"
+        },
+        {
+          "file": "schema/s3_uploads.sql",
+          "line": 8,
+          "message": "function \"public\".\"is_recent\"(pg_catalog.timestamptz) was already created in schema/h264_videos.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE FUNCTION is_recent(at timestamptz) RETURNS boolean LANGUAGE sql AS 'SELECT at > now() - make_interval(days => 1)';",
+          "target": "repeated-migration-definition"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert",
+            "postgres-no-generated-column-writes",
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "schema-folder": {
     "exitCode": 1,
     "report": {
@@ -18,6 +111,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-column-naming",
           "sourceLine": "total_price numeric NOT NULL,",
           "target": "column:public.orders.total_price"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "three-files": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema/s3_uploads.sql",
+          "line": 4,
+          "message": "schema/s3_uploads.sql: column:public.s3_uploads.purchase_id: foreign key to public.orders must end in order_id (for example purchase_order_id)",
+          "rule": "postgres-column-naming",
+          "sourceLine": "purchase_id bigint NOT NULL REFERENCES orders (id)",
+          "target": "column:public.s3_uploads.purchase_id"
         }
       ],
       "skills": [

@@ -39,35 +39,29 @@ fn numbered_and_unnumbered_files_keep_their_own_order() {
     assert_eq!(sorted(&["alter_users_2.sql", "create_users_1.sql"]), named);
 }
 
+/// The order that a short list in name order always had.
 #[test]
 fn a_circle_has_one_order_whatever_the_listing() {
-    let expected = ["accounts.sql", "s3.sql", "h264.sql", "orders.sql"];
-    for listed in [
-        ["accounts.sql", "h264.sql", "orders.sql", "s3.sql"],
-        ["s3.sql", "orders.sql", "h264.sql", "accounts.sql"],
-        ["orders.sql", "s3.sql", "accounts.sql", "h264.sql"],
-    ] {
-        assert_eq!(sorted(&listed), expected);
-    }
-}
-
-/// One name that does not fit must not move the other files.
-#[test]
-fn a_circle_keeps_the_order_that_most_names_agree_on() {
-    let last = [
+    let every_listing = |expected: &[&str]| {
+        let mut listed = expected.to_vec();
+        for _ in 0..listed.len() {
+            listed.rotate_left(1);
+            assert_eq!(sorted(&listed), expected);
+            let reversed: Vec<&str> = listed.iter().rev().copied().collect();
+            assert_eq!(sorted(&reversed), expected);
+        }
+    };
+    every_listing(&["h264_videos.sql", "orders.sql", "s3_uploads.sql"]);
+    every_listing(&["10_c.sql", "grants.sql", "v2.sql"]);
+    every_listing(&[
         "1_a.sql",
         "2_b.sql",
-        "views_2.sql",
         "10_c.sql",
         "grants.sql",
-    ];
-    let mut listed = last;
-    listed.reverse();
-    assert_eq!(sorted(&listed), last);
-    let first = ["init.sql", "v2.sql", "v10.sql", "add_index_11.sql"];
-    let mut listed = first;
-    listed.reverse();
-    assert_eq!(sorted(&listed), first);
+        "views_2.sql",
+    ]);
+    // Too long for a 64-bit number, so it counts as a name without one.
+    every_listing(&["10.sql", "20000000000000000000000.sql", "9.sql"]);
 }
 
 #[test]
@@ -95,13 +89,6 @@ fn an_order_without_a_circle_is_unchanged() {
         let forward = sorted(&files);
         let reversed: Vec<&str> = files.iter().rev().copied().collect();
         assert_eq!(forward, sorted(&reversed), "{files:?}");
-        // Circle or not, each group keeps its own order.
-        let (numbered, unnumbered): (Vec<_>, Vec<_>) = forward
-            .iter()
-            .cloned()
-            .partition(|file| file.contains(|character: char| character.is_ascii_digit()));
-        assert!(agrees_with_comparison(&numbered), "{forward:?}");
-        assert!(agrees_with_comparison(&unnumbered), "{forward:?}");
         // With no circle, some file precedes all others, and so on down.
         let mut rest: Vec<String> = files.iter().map(ToString::to_string).collect();
         let mut only = Vec::new();

@@ -96,6 +96,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "duplication.json",
           "import": "duplication",
+          "line": 10,
+          "message": "stale duplication baselineFile entry `src/shipping.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{\"file\": \"src/shipping.ts\", \"symbol\": \"src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2\", \"max\": 40}",
+          "target": "src/shipping.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2"
+        },
+        {
+          "file": "duplication.json",
+          "import": "duplication",
           "line": 6,
           "message": "stale duplication baselineFile entry `src/old.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
           "rule": "unused-allow-entry",
@@ -117,7 +126,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 8,
           "message": "stale duplication baselineFile entry `src/legacy/old.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
           "rule": "unused-allow-entry",
-          "sourceLine": "{\"file\": \"src/legacy/old.ts\", \"symbol\": \"src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8\", \"max\": 40}",
+          "sourceLine": "{\"file\": \"src/legacy/old.ts\", \"symbol\": \"src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8\", \"max\": 40},",
           "target": "src/legacy/old.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8"
         }
       ],
@@ -254,6 +263,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "duplication.json",
           "import": "duplication",
+          "line": 10,
+          "message": "stale duplication baselineFile entry `src/shipping.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{\"file\": \"src/shipping.ts\", \"symbol\": \"src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2\", \"max\": 40}",
+          "target": "src/shipping.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2"
+        },
+        {
+          "file": "duplication.json",
+          "import": "duplication",
           "line": 5,
           "message": "stale duplication baselineFile entry `src/price.ts#src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
           "rule": "unused-allow-entry",
@@ -284,8 +302,17 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 8,
           "message": "stale duplication baselineFile entry `src/legacy/old.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
           "rule": "unused-allow-entry",
-          "sourceLine": "{\"file\": \"src/legacy/old.ts\", \"symbol\": \"src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8\", \"max\": 40}",
+          "sourceLine": "{\"file\": \"src/legacy/old.ts\", \"symbol\": \"src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8\", \"max\": 40},",
           "target": "src/legacy/old.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8"
+        },
+        {
+          "file": "duplication.json",
+          "import": "duplication",
+          "line": 9,
+          "message": "stale duplication baselineFile entry `src/price.ts#src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{\"file\": \"src/price.ts\", \"symbol\": \"src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2\", \"max\": 40},",
+          "target": "src/price.ts#src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2"
         }
       ],
       "warnings": []
@@ -311,6 +338,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "duplication.json",
           "import": "duplication",
+          "line": 10,
+          "message": "stale duplication baselineFile entry `src/shipping.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "{\"file\": \"src/shipping.ts\", \"symbol\": \"src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2\", \"max\": 40}",
+          "target": "src/shipping.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2"
+        },
+        {
+          "file": "duplication.json",
+          "import": "duplication",
           "line": 6,
           "message": "stale duplication baselineFile entry `src/old.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
           "rule": "unused-allow-entry",
@@ -332,7 +368,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 8,
           "message": "stale duplication baselineFile entry `src/legacy/old.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
           "rule": "unused-allow-entry",
-          "sourceLine": "{\"file\": \"src/legacy/old.ts\", \"symbol\": \"src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8\", \"max\": 40}",
+          "sourceLine": "{\"file\": \"src/legacy/old.ts\", \"symbol\": \"src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8\", \"max\": 40},",
           "target": "src/legacy/old.ts#src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8"
         }
       ],

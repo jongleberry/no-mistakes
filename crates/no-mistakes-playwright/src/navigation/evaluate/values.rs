@@ -62,7 +62,7 @@ pub(super) enum Cell {
     Field(Receiver, TextId),
     /// The instances of a class that code the analysis sees creates.
     Instances(Site),
-    /// Items of an array that a call created.
+    /// Items of an array that a call created or a later write added.
     Items(Site),
     /// The test objects an `extend` or `mergeTests` call starts from.
     Parents(Site),
@@ -71,8 +71,9 @@ pub(super) enum Cell {
     Option(TextId),
 }
 
-/// More values than this say nothing useful, so the rest become unknown.
-const LIMIT: usize = 64;
+/// The rest become unknown. It is far above what a suite writes down, such as
+/// the paths of a smoke test: `TEXTS` is what stops a path that builds on itself.
+const LIMIT: usize = 4096;
 
 /// A sorted set of possible values. Empty means that nothing was found yet.
 /// Most sets hold one value, which needs no allocation.
@@ -157,14 +158,15 @@ impl Values {
 /// The values a call passes. A call from unknown code passes unknown values.
 pub(super) struct Arguments {
     pub given: Vec<Values>,
-    pub missing: Value,
+    /// What each position after the given ones can hold.
+    pub missing: Values,
 }
 
 impl Arguments {
     pub(super) fn unknown() -> Self {
         Self {
             given: Vec::new(),
-            missing: Value::Unknown,
+            missing: Values::one(Value::Unknown),
         }
     }
 
@@ -172,6 +174,15 @@ impl Arguments {
         self.given
             .get(index)
             .cloned()
-            .unwrap_or_else(|| Values::one(self.missing))
+            .unwrap_or_else(|| self.missing.clone())
+    }
+
+    /// Everything passed at `index` or after it.
+    pub(super) fn from(&self, index: usize) -> Values {
+        let mut values = self.missing.defined();
+        for given in self.given.iter().skip(index) {
+            values.extend(given);
+        }
+        values
     }
 }

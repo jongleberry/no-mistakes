@@ -4,8 +4,8 @@ use no_mistakes_ts_facts::ast::with_program;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-/// Each spec of the fixture with the URLs it opens and the `goto` calls it
-/// reaches whose URL is not readable.
+/// Each spec of the fixture with the URLs it opens, and the `goto` calls whose
+/// URL is not readable or the files that do not parse.
 const EXPECTED: &[(&str, &[&str], &[&str])] = &[
     // Page objects: only the methods the spec calls count.
     ("page-object-method", &["/settings"], &[]),
@@ -35,6 +35,9 @@ const EXPECTED: &[(&str, &[&str], &[&str])] = &[
         &[],
     ),
     ("page-object-declared-type", &["/settings"], &[]),
+    // A computed name does not hide the methods of the base class.
+    ("page-object-computed-name-in-subclass", &["/settings"], &[]),
+    ("page-object-default-path", &["/welcome"], &[]),
     // Each instance keeps the path its constructor passed to a base class.
     ("path-in-base-class", &["/members"], &[]),
     ("path-in-nested-object", &["/invites/start"], &[]),
@@ -63,6 +66,16 @@ const EXPECTED: &[(&str, &[&str], &[&str])] = &[
         &[],
     ),
     ("fixture-in-spec", &["/archive"], &[]),
+    ("fixture-automatic-in-spread", &["/consent"], &[]),
+    (
+        "fixture-option-in-spread",
+        &["/start", "/start/shared"],
+        &[],
+    ),
+    // The package can return the test object it receives, or functions that
+    // pass its fixtures on.
+    ("fixture-wrapped-by-package", &["/settings"], &[]),
+    ("fixture-in-package-steps", &["/settings"], &[]),
     // Helpers: only the functions the spec calls count.
     ("helper-one-of-many", &["/reports"], &[]),
     ("helper-namespace", &["/invoices"], &[]),
@@ -74,6 +87,18 @@ const EXPECTED: &[(&str, &[&str], &[&str])] = &[
     ("helper-commonjs", &["/legacy"], &[]),
     ("helper-imported-not-called", &[], &[]),
     ("helper-chosen-at-run-time", &["/invoices", "/reports"], &[]),
+    (
+        "helper-rest-callbacks",
+        &["/settings", "/settings/billing"],
+        &[],
+    ),
+    (
+        "helper-spread-callbacks",
+        &["/after-spread", "/settings"],
+        &[],
+    ),
+    ("helper-rest-paths", &["/one", "/two"], &[]),
+    ("helper-does-not-parse", &[], &["helpers/broken.ts"]),
     // Constants.
     ("constant-in-spec", &["/about"], &[]),
     ("constant-imported", &["/help"], &[]),
@@ -84,6 +109,26 @@ const EXPECTED: &[(&str, &[&str], &[&str])] = &[
     (
         "constant-template",
         &["/help/install", "/help/upgrade"],
+        &[],
+    ),
+    (
+        "constant-long-list",
+        &[
+            "/p/01", "/p/02", "/p/03", "/p/04", "/p/05", "/p/06", "/p/07", "/p/08", "/p/09",
+            "/p/10", "/p/11", "/p/12", "/p/13", "/p/14", "/p/15", "/p/16", "/p/17", "/p/18",
+            "/p/19", "/p/20", "/p/21", "/p/22", "/p/23", "/p/24", "/p/25", "/p/26", "/p/27",
+            "/p/28", "/p/29", "/p/30", "/p/31", "/p/32", "/p/33", "/p/34", "/p/35", "/p/36",
+            "/p/37", "/p/38", "/p/39", "/p/40", "/p/41", "/p/42", "/p/43", "/p/44", "/p/45",
+            "/p/46", "/p/47", "/p/48", "/p/49", "/p/50", "/p/51", "/p/52", "/p/53", "/p/54",
+            "/p/55", "/p/56", "/p/57", "/p/58", "/p/59", "/p/60", "/p/61", "/p/62", "/p/63",
+            "/p/64", "/p/65", "/p/66", "/p/67", "/p/68", "/p/69", "/p/70",
+        ],
+        &[],
+    ),
+    ("constant-destructured-by-name", &["/news", "/shop"], &[]),
+    (
+        "constant-destructured-rest",
+        &["/faq", "/first", "/second"],
         &[],
     ),
     // The environment can replace the base URL, so the read is also a gap.
@@ -97,6 +142,7 @@ const EXPECTED: &[(&str, &[&str], &[&str])] = &[
     ("teardown-hook", &[], &[]),
     ("after-return", &["/settings"], &[]),
     ("blank-page", &[], &[]),
+    ("not-a-navigation", &[], &[]),
     // Navigations without a readable URL.
     // A missing variable selects the default path of the helper.
     (
@@ -112,7 +158,22 @@ const EXPECTED: &[(&str, &[&str], &[&str])] = &[
         &["specs/unread-package-constant.spec.ts:5"],
     ),
     ("unread-loop-key", &[], &["specs/unread-loop-key.spec.ts:6"]),
-    ("unread-spread", &[], &["specs/unread-spread.spec.ts:6"]),
+    // Other code sets these, so no value is found in them.
+    (
+        "unread-assigned-object",
+        &[],
+        &["specs/unread-assigned-object.spec.ts:7"],
+    ),
+    (
+        "unread-declared-constant",
+        &[],
+        &["specs/unread-declared-constant.spec.ts:6"],
+    ),
+    (
+        "unread-spread",
+        &["/spread"],
+        &["specs/unread-spread.spec.ts:6"],
+    ),
     (
         "unread-computed-object",
         &["/fixed", "/named"],
@@ -164,7 +225,8 @@ const EXPECTED: &[(&str, &[&str], &[&str])] = &[
 ];
 
 struct FixtureModules {
-    files: BTreeMap<PathBuf, FileNavigation>,
+    /// `None` for a file that does not parse.
+    files: BTreeMap<PathBuf, Option<FileNavigation>>,
 }
 
 impl FixtureModules {
@@ -174,8 +236,7 @@ impl FixtureModules {
             for file in std::fs::read_dir(folder.expect("folder").path()).expect("files") {
                 let path = file.expect("file").path();
                 let source = std::fs::read_to_string(&path).expect("fixture source");
-                let facts =
-                    with_program(&path, &source, navigation::collect).expect("fixture parses");
+                let facts = with_program(&path, &source, navigation::collect).ok();
                 files.insert(path, facts);
             }
         }
@@ -198,7 +259,11 @@ impl NavigationModules for FixtureModules {
     }
 
     fn facts(&self, path: &Path) -> Option<&FileNavigation> {
-        self.files.get(path)
+        self.files.get(path)?.as_ref()
+    }
+
+    fn is_unparsed(&self, path: &Path) -> bool {
+        self.files.get(path).is_some_and(Option::is_none)
     }
 }
 
@@ -213,14 +278,14 @@ fn each_spec_opens_the_urls_of_the_code_it_uses() {
         .map(|path| {
             let name = path.file_name().unwrap().to_str().unwrap();
             let found = navigation::evaluate(path, &modules);
-            let unreadable = found
-                .unreadable
-                .iter()
-                .map(|(file, line)| {
-                    let file = file.strip_prefix(&root).unwrap().display();
-                    format!("{file}:{line}")
-                })
-                .collect::<Vec<_>>();
+            let relative = |file: &Path| {
+                let file = file.strip_prefix(&root).unwrap();
+                file.display().to_string()
+            };
+            let calls = found.unreadable.iter();
+            let calls = calls.map(|(file, line)| format!("{}:{line}", relative(file)));
+            let unparsed = found.unparsed.iter().map(|file| relative(file));
+            let unreadable = calls.chain(unparsed).collect::<Vec<_>>();
             (
                 name.trim_end_matches(".spec.ts").to_owned(),
                 (found.urls.into_iter().collect::<Vec<_>>(), unreadable),

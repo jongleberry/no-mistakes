@@ -10,6 +10,7 @@ mod builtins;
 mod calls;
 mod classes;
 mod collections;
+mod escape;
 mod expressions;
 mod fixtures;
 mod instances;
@@ -19,6 +20,7 @@ mod navigations;
 mod registration;
 mod state;
 mod values;
+pub use navigations::Navigations;
 use state::{Dependencies, Entry};
 use values::{Arguments, Cell, FileId, Receiver, Site, TextId, Value, Values};
 
@@ -27,17 +29,8 @@ pub trait NavigationModules {
     /// The project file an import names, or `None` for an external package.
     fn resolve(&self, specifier: &str, importer: &Path) -> Option<PathBuf>;
     fn facts(&self, path: &Path) -> Option<&FileNavigation>;
-}
-
-/// What the code reachable from one spec opens.
-#[derive(Debug, Default, PartialEq, Eq)]
-pub struct Navigations {
-    /// Values passed to `goto` that are a path or an absolute URL.
-    pub urls: BTreeSet<String>,
-    /// The file and line of each `goto` with an argument that is not readable.
-    pub unreadable: BTreeSet<(PathBuf, u32)>,
-    /// Each of `urls` with an unknown part, with the file and line of its `goto`.
-    pub partial: BTreeSet<(String, PathBuf, u32)>,
+    /// Whether `path` has no facts because it does not parse.
+    fn is_unparsed(&self, path: &Path) -> bool;
 }
 
 /// Follow `spec` through its calls, imports, classes and fixtures.
@@ -121,6 +114,8 @@ struct Evaluator<'m> {
     assume_unknown: bool,
     /// The first argument of each reached browser navigation.
     navigations: FxHashMap<Site, Values>,
+    /// Files the spec uses that do not parse.
+    unparsed: BTreeSet<PathBuf>,
 }
 
 impl<'m> Evaluator<'m> {
@@ -144,6 +139,7 @@ impl<'m> Evaluator<'m> {
             use_types: false,
             assume_unknown: false,
             navigations: fx_map(),
+            unparsed: BTreeSet::new(),
         };
         let any = evaluator.intern(Cow::Borrowed("*"));
         debug_assert_eq!(any, state::ANY_MEMBER);
@@ -183,7 +179,7 @@ impl<'m> Evaluator<'m> {
             Expr::Parameter(function, index) => self.cell(Cell::Parameter((file, function), index)),
             Expr::This(function) => self.cell(Cell::This((file, function))),
             Expr::Object(_) => Values::one(Value::Object((file, id))),
-            Expr::Array(_) => Values::one(Value::Array((file, id))),
+            Expr::Array(_) | Expr::Rest => Values::one(Value::Array((file, id))),
             Expr::Function(function) => {
                 Values::one(Value::Function((file, function), Receiver::None))
             }

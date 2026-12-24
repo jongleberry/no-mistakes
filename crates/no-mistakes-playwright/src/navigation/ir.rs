@@ -20,9 +20,10 @@ pub struct FileNavigation {
     lists: Vec<ExprId>,
     properties: Vec<(Key, ExprId)>,
     pub(super) expressions: Vec<Expr>,
-    /// How many parameters each function declares.
-    pub(super) functions: Vec<u32>,
-    /// Calls, constructions, and member writes of each function, sorted by it.
+    /// How many parameters each function declares, and its rest parameter.
+    pub(super) functions: Vec<(u32, Option<ExprId>)>,
+    /// Calls, constructions, member writes, and destructured member reads of
+    /// each function, sorted by it.
     pub(super) effects: Vec<(FunctionId, ExprId)>,
     /// What each function returns, sorted by function.
     pub(super) returns: Vec<(FunctionId, ExprId)>,
@@ -73,6 +74,8 @@ pub(super) enum Expr {
     Namespace(Text),
     Object(List),
     Array(List),
+    /// The array a rest parameter collects.
+    Rest,
     /// `...value` in a call or an array.
     Spread(ExprId),
     /// The items a `for...of` loop reads.

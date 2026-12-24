@@ -907,6 +907,11 @@ The message names up to three specs. Fix the call, or run the named specs too:
   instead, because `tab` can be `billing`. Pass each static path as a literal.
 - Write a relative path such as `./settings` as a root-relative one.
 - Keep route constants in the repository. The graph does not read `node_modules`.
+- Set a constant where it is declared. A URL that `Object.assign` or `declare const`
+  provides has no value in static code.
+
+The same warning without a `line` names a page object, fixture or helper that does
+not parse. Fix its syntax error.
 
 `playwright-app-binding-ambiguous` means the repository has multiple Next.js apps
 and a discovered Playwright project needs an

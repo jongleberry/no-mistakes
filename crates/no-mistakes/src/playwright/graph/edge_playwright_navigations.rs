@@ -1,5 +1,5 @@
 use crate::codebase::dependencies::graph::TsFactLookup;
-use crate::codebase::playwright_hooks::{GraphImports, UnreadNavigation};
+use crate::codebase::playwright_hooks::{GraphImports, PlaywrightNavigations, UnreadNavigation};
 use crate::playwright::analysis::{
     context::{DiscoveredTestFile, TestAnalysisContext},
     test_occurrence_edges::reached_route_edges,
@@ -33,6 +33,12 @@ impl NavigationModules for Navigations<'_> {
             facts.parse_error.is_none() && self.facts.get_playwright_parse_error(path).is_none();
         facts.playwright_navigation.as_deref().filter(|_| parsed)
     }
+
+    fn is_unparsed(&self, path: &Path) -> bool {
+        let facts = self.facts.get_ts_facts(path);
+        facts.is_some_and(|facts| facts.parse_error.is_some())
+            || self.facts.get_playwright_parse_error(path).is_some()
+    }
 }
 
 impl Navigations<'_> {
@@ -43,27 +49,34 @@ impl Navigations<'_> {
         test_files: &[DiscoveredTestFile],
         routes: &[Route],
         with_layouts: impl Fn(Vec<PathBuf>) -> Arc<Vec<PathBuf>>,
-    ) -> (Vec<Edge>, Vec<UnreadNavigation>) {
+    ) -> (Vec<Edge>, PlaywrightNavigations) {
         let reached: Vec<_> = test_files
             .par_iter()
             .map(|test_file| {
                 let mut found = evaluate(&test_file.path, self);
                 let urls = std::mem::take(&mut found.urls);
+                let base_urls = test_file.base_urls();
+                let opened: Vec<_> = urls
+                    .iter()
+                    .filter_map(|url| normalize_url(url, &base_urls))
+                    .map(|url| (test_file.path.clone(), url))
+                    .collect();
                 let edges = reached_route_edges(test_file, self.context, urls);
-                (edges, found)
+                (edges, opened, found)
             })
             .collect();
         let mut edges = Vec::new();
-        let mut unread = Vec::new();
+        let mut navigations = PlaywrightNavigations::default();
         let every_page = std::cell::LazyCell::new(|| {
             with_layouts(routes.iter().map(|route| route.file.clone()).collect())
         });
         // Many specs open the same pattern.
         let mut unlinked = HashMap::new();
-        for (test_file, (reached, found)) in test_files.iter().zip(reached) {
+        for (test_file, (reached, opened, found)) in test_files.iter().zip(reached) {
             edges.extend(reached);
+            navigations.opened.extend(opened);
             let mut add = |file, line, pages: &Arc<Vec<PathBuf>>| {
-                unread.push(UnreadNavigation {
+                navigations.unread.push(UnreadNavigation {
                     spec: test_file.path.clone(),
                     file,
                     line,
@@ -71,7 +84,10 @@ impl Navigations<'_> {
                 });
             };
             for (file, line) in found.unreadable {
-                add(file, line, &every_page);
+                add(file, Some(line), &every_page);
+            }
+            for file in found.unparsed {
+                add(file, None, &every_page);
             }
             for (url, file, line) in found.partial {
                 let Some(url) = normalize_url(&url, &test_file.base_urls()) else {
@@ -81,11 +97,11 @@ impl Navigations<'_> {
                     .entry(url)
                     .or_insert_with_key(|url| with_layouts(self.unlinked_pages(url)));
                 if !pages.is_empty() {
-                    add(file, line, pages);
+                    add(file, Some(line), pages);
                 }
             }
         }
-        (edges, unread)
+        (edges, navigations)
     }
 
     fn unlinked_pages(&self, url: &str) -> Vec<PathBuf> {

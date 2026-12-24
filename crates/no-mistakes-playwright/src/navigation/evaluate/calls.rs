@@ -6,23 +6,21 @@ impl Evaluator<'_> {
     pub(super) fn arguments(&mut self, file: FileId, arguments: List) -> Arguments {
         let arguments = self.list(file, arguments);
         let mut given = Vec::with_capacity(arguments.len());
+        let mut missing = Values::one(Value::Undefined);
         for argument in arguments {
             if let Expr::Spread(items) = self.expression(file, *argument) {
-                // Positions after a spread are not known.
+                // Each later position can hold any of the values from here on.
                 let items = self.eval(file, items);
-                let items = self.items(&items);
-                self.escape(&items);
-                return Arguments {
-                    given,
-                    missing: Value::Unknown,
-                };
+                missing = missing.defined();
+                missing.insert(Value::Unknown);
+                missing.extend(&self.items(&items));
+            } else if missing.contains(Value::Unknown) {
+                missing.extend(&self.eval(file, *argument));
+            } else {
+                given.push(self.eval(file, *argument));
             }
-            given.push(self.eval(file, *argument));
         }
-        Arguments {
-            given,
-            missing: Value::Undefined,
-        }
+        Arguments { given, missing }
     }
 
     /// Run a function body with these arguments and return what it returns.
@@ -47,9 +45,14 @@ impl Evaluator<'_> {
             if let Some(this) = this {
                 self.add(Cell::This((file, id)), &Values::one(this));
             }
-            for index in 0..facts.functions[id as usize] {
+            let (parameters, rest) = facts.functions[id as usize];
+            for index in 0..parameters {
                 let values = arguments.get(index as usize);
                 self.add(Cell::Parameter((file, id), index), &values);
+            }
+            if let Some(rest) = rest {
+                let values = arguments.from(parameters as usize);
+                self.add(Cell::Items((file, rest)), &values);
             }
         }
         let mut values = Values::default();
@@ -66,6 +69,7 @@ impl Evaluator<'_> {
     pub(super) fn call(&mut self, site: Site, callee: ExprId, arguments: List) -> Values {
         let file = site.0;
         let callee_expression = self.expression(file, callee);
+        let url = self.list(file, arguments).first();
         let arguments = self.arguments(file, arguments);
         if let Expr::Super(class, this) = callee_expression {
             self.call_super((file, class), (file, this), &arguments);
@@ -83,9 +87,7 @@ impl Evaluator<'_> {
                     values.extend(&self.call_test(site, kind, test, &arguments));
                 }
                 Value::MergeTests => {
-                    for tests in &arguments.given {
-                        self.add(Cell::Parents(site), tests);
-                    }
+                    self.add(Cell::Parents(site), &arguments.from(0));
                     values.insert(Value::Test(TestCall::Run, Some(site)));
                 }
                 Value::Use(test, name) => {
@@ -99,7 +101,11 @@ impl Evaluator<'_> {
         }
         if matches!(callee_expression, Expr::Member(_, name) if self.facts(file).text(name) == "goto")
         {
-            self.record_navigation(site, open, &arguments);
+            // `goto()` and `goto(undefined)` are not navigations. A URL that only
+            // turns out to be `undefined` can be one that other code sets.
+            let given =
+                url.is_some_and(|url| !matches!(self.expression(file, *url), Expr::Undefined));
+            self.record_navigation(site, open && given, &arguments);
         }
         if open {
             values.extend(&self.call_unknown(site, callee_expression, &arguments));
@@ -147,7 +153,7 @@ impl Evaluator<'_> {
             _ => {}
         }
         self.escape_arguments(arguments);
-        Values::one(Value::Unknown)
+        Self::returned_by_unknown(arguments)
     }
 
     pub(super) fn call_functions(&mut self, functions: &Values, arguments: &Arguments) -> Values {
@@ -158,40 +164,5 @@ impl Evaluator<'_> {
             }
         }
         values
-    }
-
-    pub(super) fn escape_arguments(&mut self, arguments: &Arguments) {
-        for values in &arguments.given {
-            self.escape(values);
-        }
-    }
-
-    /// Unknown code received these values, so it can call everything in them.
-    pub(super) fn escape(&mut self, values: &Values) {
-        for value in values.iter() {
-            let is_function = match value {
-                Value::Function(..) => true,
-                Value::Class(_)
-                | Value::Instance(_)
-                | Value::Object(_)
-                | Value::Array(_)
-                | Value::Module(_) => false,
-                _ => continue,
-            };
-            if !self.escaped.insert(value) {
-                continue;
-            }
-            let values = Values::one(value);
-            if is_function {
-                self.call_functions(&values, &Arguments::unknown());
-                continue;
-            }
-            if matches!(value, Value::Class(_)) {
-                let instance = self.construct(&values, &Arguments::unknown(), None);
-                self.escape(&instance);
-            }
-            let members = self.members_of(&values);
-            self.escape(&members);
-        }
     }
 }

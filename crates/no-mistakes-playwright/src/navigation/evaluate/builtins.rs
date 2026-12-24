@@ -25,7 +25,7 @@ impl Evaluator<'_> {
             "then" if objects.is_known() => {
                 let resolved = Arguments {
                     given: vec![objects.clone()],
-                    missing: Value::Unknown,
+                    missing: Values::one(Value::Unknown),
                 };
                 Some(self.call_functions(&arguments.get(0), &resolved))
             }
@@ -53,7 +53,7 @@ impl Evaluator<'_> {
             ("call", 1..) => {
                 let passed = Arguments {
                     given: arguments.given[1..].to_vec(),
-                    missing: arguments.missing,
+                    missing: arguments.missing.clone(),
                 };
                 Some(self.call_functions(functions, &passed))
             }
@@ -72,7 +72,7 @@ impl Evaluator<'_> {
         let items = self.items(arrays);
         let passed = Arguments {
             given: vec![items.clone()],
-            missing: Value::Unknown,
+            missing: Values::one(Value::Unknown),
         };
         match name {
             "forEach" | "some" | "every" => {
@@ -90,9 +90,7 @@ impl Evaluator<'_> {
             "push" | "unshift" => {
                 for array in arrays.iter() {
                     if let Value::Array(array) = array {
-                        for added in &arguments.given {
-                            self.add(Cell::Items(array), added);
-                        }
+                        self.add(Cell::Items(array), &arguments.from(0));
                     }
                 }
                 Some(Values::one(Value::Unknown))

@@ -492,7 +492,8 @@ constants. Only the functions a spec calls count. Each page object keeps its own
 constructor arguments, so two page objects that pass different paths to one base
 class link to different pages. When the graph cannot tell which
 function runs, such as `settings[method]()`, it links all candidates, because an
-extra test costs less than a missing one. Skipped tests and `afterEach` or
+extra test costs less than a missing one. The same holds for a function from
+`node_modules`: it can call every function it receives. Skipped tests and `afterEach` or
 `afterAll` hooks add no edge. The
 page-object fixture shows each form.
 

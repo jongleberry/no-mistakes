@@ -1,5 +1,5 @@
 use super::{Arguments, Cell, Evaluator, FixtureKey, Memo, Site, Value, Values};
-use crate::navigation::ir::{Expr, ExprId, Key};
+use crate::navigation::ir::{Expr, ExprId};
 
 impl Evaluator<'_> {
     /// The value of a fixture. Running it is what makes its code reachable.
@@ -85,7 +85,7 @@ impl Evaluator<'_> {
                         Values::one(Value::Fixtures(key.root, Some((key.level, key.name)))),
                         Values::one(Value::Use(key.level, key.name)),
                     ],
-                    missing: Value::Unknown,
+                    missing: Values::one(Value::Unknown),
                 };
                 self.invoke(function, receiver, &arguments);
                 self.cell(Cell::Fixture(key.level, key.name))
@@ -117,20 +117,15 @@ impl Evaluator<'_> {
         let mut next = 0;
         while let Some(&current) = tests.get(next) {
             next += 1;
-            for definition in self.definitions(current).iter() {
-                if let Value::Object(object) = definition {
-                    for &(key, value) in self.properties(object) {
-                        let Key::Named(name) = key else { continue };
-                        if self.is_automatic(object, value) {
-                            let name = self.text_id(object.0, name);
-                            self.fixture(FixtureKey {
-                                root: Some(test),
-                                level: Some(test),
-                                name,
-                                overridden: false,
-                            });
-                        }
-                    }
+            let definitions = self.definitions(current);
+            for (name, value) in self.fixture_properties(definitions) {
+                if self.is_automatic(value) {
+                    self.fixture(FixtureKey {
+                        root: Some(test),
+                        level: Some(test),
+                        name,
+                        overridden: false,
+                    });
                 }
             }
             for parent in self.cell(Cell::Parents(current)).iter() {
@@ -143,8 +138,8 @@ impl Evaluator<'_> {
         }
     }
 
-    fn is_automatic(&mut self, object: Site, value: ExprId) -> bool {
-        self.eval(object.0, value).iter().any(|fixture| {
+    fn is_automatic(&mut self, value: Site) -> bool {
+        self.eval(value.0, value.1).iter().any(|fixture| {
             let Value::Array(array) = fixture else {
                 return false;
             };

@@ -5,6 +5,7 @@ use super::hints_domains::{
     removed_route_paths_per_file, DependentDomains, RouteDependentConfig,
 };
 use super::TestFramework;
+use crate::codebase::dependencies::graph::DepGraph;
 use no_mistakes::config::v2::schema::NoMistakesConfig;
 use no_mistakes::playwright::playwright_tests::{TestOccurrenceScope, TestPolicy};
 use rayon::prelude::*;
@@ -39,6 +40,7 @@ pub(super) fn build_coverage_hints_from_prepared(
     framework: TestFramework,
     diff_files: &[DiffFile],
     all_tests: &[PathBuf],
+    graph: &DepGraph,
 ) -> CoverageHints {
     let root = &prepared.root;
     if framework != TestFramework::Playwright {
@@ -119,7 +121,7 @@ pub(super) fn build_coverage_hints_from_prepared(
             Err(_) => RouteDependentConfig::default(),
         }
     };
-    let domain_dependents = build_dependents(
+    let mut domain_dependents = build_dependents(
         all_tests,
         DependentDomains {
             routes: !removed_route_paths.is_empty(),
@@ -128,6 +130,9 @@ pub(super) fn build_coverage_hints_from_prepared(
         },
         &route_config,
     );
+    if !removed_route_paths.is_empty() {
+        add_opened_routes(&mut domain_dependents.routes, all_tests, graph);
+    }
 
     CoverageHints {
         removed_selectors,
@@ -138,6 +143,25 @@ pub(super) fn build_coverage_hints_from_prepared(
         queue_job_dependents: domain_dependents.queues,
         removed_http_paths,
         http_path_dependents: domain_dependents.http,
+    }
+}
+
+/// `build_dependents` reads only the spec files. The graph also knows the URLs
+/// that specs open through page objects, fixtures and helpers.
+fn add_opened_routes(
+    routes: &mut HashMap<String, Vec<PathBuf>>,
+    all_tests: &[PathBuf],
+    graph: &DepGraph,
+) {
+    let all_tests: HashSet<&PathBuf> = all_tests.iter().collect();
+    for (test, url) in &graph.playwright_navigations().opened {
+        if !all_tests.contains(test) {
+            continue;
+        }
+        let dependents = routes.entry(url.clone()).or_default();
+        if let Err(index) = dependents.binary_search(test) {
+            dependents.insert(index, test.clone());
+        }
     }
 }
 

@@ -22,7 +22,7 @@ pub(crate) fn for_selection(
     let selected: HashSet<&str> = selected.iter().map(|test| &*test.test_file).collect();
     let discovered: HashSet<&Path> = discovered.tests.iter().map(PathBuf::as_path).collect();
     let mut missing: BTreeMap<&Vec<PathBuf>, Vec<&UnreadNavigation>> = BTreeMap::new();
-    for navigation in graph.unread_playwright_navigations() {
+    for navigation in &graph.playwright_navigations().unread {
         if discovered.contains(navigation.spec.as_path())
             && !selected.contains(&*relative_path(root, &navigation.spec))
         {
@@ -32,7 +32,7 @@ pub(crate) fn for_selection(
                 .push(navigation);
         }
     }
-    let mut specs: BTreeMap<(String, u32), BTreeSet<String>> = BTreeMap::new();
+    let mut specs: BTreeMap<(String, Option<u32>), BTreeSet<String>> = BTreeMap::new();
     for (pages, navigations) in missing {
         let pages: Vec<_> = pages.iter().map(NodeId::file).collect();
         let used = graph.barrel_aware_reachable_files(&pages);
@@ -52,7 +52,7 @@ pub(crate) fn for_selection(
         .collect()
 }
 
-fn warning(file: String, line: u32, specs: &BTreeSet<String>) -> Warning {
+fn warning(file: String, line: Option<u32>, specs: &BTreeSet<String>) -> Warning {
     let mut names = specs
         .iter()
         .take(NAMED_SPECS)
@@ -64,10 +64,15 @@ fn warning(file: String, line: u32, specs: &BTreeSet<String>) -> Warning {
     }
     Warning {
         r#type: "playwright-navigation-unresolved".into(),
-        message: format!(
-            "Cannot read the whole URL passed to this `goto`, so the plan may be missing {names}. Pass a root-relative path as a string literal or a constant that static code defines."
-        ),
+        message: match line {
+            Some(_) => format!(
+                "Cannot read the whole URL passed to this `goto`, so the plan may be missing {names}. Pass a root-relative path as a string literal or a constant that static code defines."
+            ),
+            None => format!(
+                "This file does not parse, so the pages it opens are not known and the plan may be missing {names}. Fix the syntax error."
+            ),
+        },
         file,
-        line: Some(line),
+        line,
     }
 }

@@ -7,23 +7,24 @@ impl<'m> Evaluator<'m> {
     pub(super) fn member(&mut self, objects: &Values, name: TextId) -> Values {
         let mut values = Values::default();
         for object in objects.iter() {
+            let mut fields = Values::default();
             if let Some(receiver) = receiver(object) {
-                values.extend(&self.cell(Cell::Field(receiver, name)));
-                values.extend(&self.cell(Cell::Field(receiver, ANY_MEMBER)));
+                fields.extend(&self.cell(Cell::Field(receiver, name)));
+                fields.extend(&self.cell(Cell::Field(receiver, ANY_MEMBER)));
             }
+            if let Value::Instance(instance) = object {
+                self.add_field_type(&mut fields, self.class_of(instance), name);
+            }
+            values.extend(&fields);
             values.extend(&match object {
                 Value::Instance(instance) => {
                     let class = self.class_of(instance);
-                    let mut members =
-                        self.class_member(class, name, false, Receiver::Instance(instance));
-                    members.extend(&values);
-                    self.add_field_type(&mut members, class, name);
-                    members
+                    self.class_member(class, name, false, Receiver::Instance(instance))
                 }
                 Value::Class(class) => self.class_member(class, name, true, Receiver::Class(class)),
                 Value::Object(object) => self.object_member(object, name),
                 Value::Module(module) => self.export(module, name),
-                Value::Test(call, test) => Values::one(self.test_member(call, test, name)),
+                Value::Test(call, test) => self.test_member(call, test, name),
                 Value::Fixtures(root, asking) => {
                     let overridden = asking.filter(|(_, asking)| *asking == name);
                     self.fixture(FixtureKey {

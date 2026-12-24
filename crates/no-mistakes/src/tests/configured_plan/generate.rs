@@ -93,7 +93,7 @@ pub(super) fn generate_configured_plan_with_prepared(
     ) = crate::perf_trace::trace("tests_plan.select", || -> Result<_> {
         let test_filter = prepared.test_filter().clone();
         let coverage_hints =
-            build_coverage_hints_from_prepared(prepared, config, framework, diff_files, &all_tests);
+            build_coverage_hints_from_prepared(prepared, config, framework, diff_files, &all_tests, graph);
         let json_assets = super::prepared_plan::javascript_dependency_framework(Some(framework))
             .then_some(json_assets);
         let mut warnings: Vec<Warning> = prepared.tsconfig_warnings();

@@ -43,24 +43,28 @@ impl<'m> Evaluator<'m> {
         receiver: Receiver,
     ) -> Values {
         let (classes, open) = self.ancestry(class);
+        let mut values = Values::default();
         for class in classes {
-            let mut values = Values::default();
+            let mut found = false;
             for member in &self.class(class).members {
-                let named =
-                    member.name == Text::ANY_MEMBER || self.text_id(class.0, member.name) == name;
-                if named && member.is_static == is_static {
+                if member.is_static != is_static {
+                    continue;
+                }
+                // A computed name can be this one, but does not hide a base class.
+                let named = self.text_id(class.0, member.name) == name;
+                if named || member.name == Text::ANY_MEMBER {
                     values.extend(&self.read_method(class, member, receiver));
                 }
+                found |= named;
             }
-            if !values.is_empty() {
+            if found {
                 return values;
             }
         }
         if open {
-            Values::one(Value::Unknown)
-        } else {
-            Values::default()
+            values.insert(Value::Unknown);
         }
+        values
     }
 
     pub(super) fn class_members(

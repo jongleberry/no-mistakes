@@ -1,5 +1,5 @@
 use super::{Lowerer, ScopeId};
-use crate::navigation::ir::{Expr, ExprId, FunctionId, Text, UNKNOWN};
+use crate::navigation::ir::{Expr, ExprId, FunctionId, UNKNOWN};
 use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
 use oxc_ast::ast::{
     ArrowFunctionBody, ArrowFunctionExpression, BindingPattern, FormalParameters, Function,
@@ -45,12 +45,12 @@ impl<'a> Lowerer<'_> {
             let scope = lowerer.context.scope;
             for (index, parameter) in parameters.items.iter().enumerate() {
                 let mut value = lowerer.push(Expr::Parameter(function, index as u32));
-                if parameter.accessibility.is_some() || parameter.readonly {
-                    lowerer.parameter_property(&parameter.pattern, value);
-                }
                 if let Some(default) = &parameter.initializer {
                     let default = lowerer.expression(default);
                     value = lowerer.push(Expr::Default(value, default));
+                }
+                if parameter.accessibility.is_some() || parameter.readonly {
+                    lowerer.parameter_property(&parameter.pattern, value);
                 }
                 lowerer.pattern(scope, &parameter.pattern, Some(value));
                 lowerer.declared_type(
@@ -59,10 +59,12 @@ impl<'a> Lowerer<'_> {
                     parameter.type_annotation.as_deref(),
                 );
             }
-            if let Some(rest) = &parameters.rest {
-                lowerer.pattern(scope, &rest.rest.argument, Some(UNKNOWN));
-            }
-            lowerer.file.functions[function as usize] = parameters.items.len() as u32;
+            let rest = parameters.rest.as_ref().map(|parameter| {
+                let rest = lowerer.push(Expr::Rest);
+                lowerer.pattern(scope, &parameter.rest.argument, Some(rest));
+                rest
+            });
+            lowerer.file.functions[function as usize] = (parameters.items.len() as u32, rest);
             body(lowerer);
         })
     }
@@ -74,7 +76,7 @@ impl<'a> Lowerer<'_> {
         body: impl FnOnce(&mut Self),
     ) -> FunctionId {
         let function = self.file.functions.len() as FunctionId;
-        self.file.functions.push(0);
+        self.file.functions.push((0, None));
         self.in_scope(|lowerer| {
             lowerer.context.var_scope = lowerer.context.scope;
             lowerer.context.function = function;
@@ -144,7 +146,11 @@ impl<'a> Lowerer<'_> {
                     }
                 }
                 if let Some(rest) = &array.rest {
-                    self.pattern(scope, &rest.argument, Some(UNKNOWN));
+                    // The positions shift, so any item can be at each of them.
+                    let items = self.push(Expr::Spread(source));
+                    let items = self.file.push_list([items]);
+                    let items = self.push(Expr::Array(items));
+                    self.pattern(scope, &rest.argument, Some(items));
                 }
             }
         }
@@ -152,14 +158,21 @@ impl<'a> Lowerer<'_> {
 
     fn object_pattern(&mut self, scope: ScopeId, object: &ObjectPattern<'a>, source: ExprId) {
         for property in &object.properties {
-            let name = static_property_key_name(&property.key)
-                .map_or(Text::ANY_MEMBER, |name| self.text(&name));
+            let item = match static_property_key_name(&property.key) {
+                Some(name) => Expr::Member(source, self.text(&name)),
+                None => {
+                    let key = property.key.as_expression();
+                    let key = key.map_or(UNKNOWN, |key| self.expression(key));
+                    Expr::Index(source, key)
+                }
+            };
             // Playwright sets up every fixture a callback names, used or not.
-            let item = self.effect(Expr::Member(source, name));
+            let item = self.effect(item);
             self.pattern(scope, &property.value, Some(item));
         }
         if let Some(rest) = &object.rest {
-            self.pattern(scope, &rest.argument, Some(UNKNOWN));
+            // Only the names above are missing, and no code reads those from it.
+            self.pattern(scope, &rest.argument, Some(source));
         }
     }
 }

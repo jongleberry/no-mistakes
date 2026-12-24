@@ -99,7 +99,7 @@
         let mut selector_import_sites = SelectorImportSites::default();
         let mut resource_edge_details: ResourceEdgeDetails = fx_map();
         let mut resource_diagnostics = Vec::new();
-        let mut unread_playwright_navigations = Vec::new();
+        let mut playwright_navigations = Default::default();
         let mut module_files = fx_map();
         let mut callable_export_resolutions: FxHashMap<(PathBuf, String), ExportedCallableResolution> = fx_map();
         let (mut resolved_call_sites, mut assertion_call_sites) = (Vec::new(), AssertionCallSites::default());
@@ -160,7 +160,7 @@
                 resource_edge_details: &mut resource_edge_details,
                 selector_import_sites: &mut selector_import_sites,
                 resource_diagnostics: &mut resource_diagnostics,
-                unread_playwright_navigations: &mut unread_playwright_navigations,
+                playwright_navigations: &mut playwright_navigations,
                 callable_export_resolutions: &mut callable_export_resolutions,
                 module_files: &mut module_files,
                 resolved_call_sites: &mut resolved_call_sites,

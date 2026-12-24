@@ -34,7 +34,7 @@ pub struct DepGraph {
     resource_edge_details: ResourceEdgeDetails,
     selector_import_sites: SelectorImportSites,
     resource_diagnostics: Vec<ResourceGraphDiagnostic>,
-    unread_playwright_navigations: Vec<crate::codebase::playwright_hooks::UnreadNavigation>,
+    playwright_navigations: crate::codebase::playwright_hooks::PlaywrightNavigations,
     unresolved_playwright_projects:
         Vec<crate::codebase::playwright_hooks::UnresolvedPlaywrightProject>,
     skipped_http_helpers: Vec<(PathBuf, Vec<SkippedHttpHelperCall>)>,

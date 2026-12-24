@@ -78,6 +78,13 @@ tool upgrade together.
   rule that forbids `data/**` now reports `data/route.json`. The function that
   nothing calls stays quiet. A computed path in such a callback now produces a
   `dynamic-resource-path` warning in a test plan that reaches the file.
+- [Forbidden dependencies](rules/forbidden-dependencies.md#pages-a-playwright-spec-opens)
+  can now report a page that a Playwright spec opens through a page object, a
+  fixture or a helper, and what that page imports. The shared graph previously
+  linked only a `goto` in the spec file. In the
+  [saved example](../fixtures/test-plan/playwright-page-objects/boundary.no-mistakes.yml),
+  `e2e/settings.spec.ts` now reports `app/settings/page.tsx`. A rule with
+  `relationships: [import, workspace]` reports nothing new.
 - [Forwarded globs](rules/test-no-live-repository-scan.md#new-advisories-for-forwarded-globs)
   now produce unresolved-root advisories when a runtime child or unsafe
   suffix can escape an owned temporary directory. These can fail a baseline

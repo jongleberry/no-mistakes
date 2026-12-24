@@ -64,12 +64,11 @@ pub(crate) fn collect_playwright_route_edges_from_snapshot(
             interner,
         );
         routes.edges.extend(app.edges);
-        routes.unread.extend(app.unread);
+        routes.navigations.extend(app.navigations);
     }
     routes.edges.par_sort_unstable();
     routes.edges.dedup();
-    routes.unread.sort();
-    routes.unread.dedup();
+    routes.navigations.sort();
     routes
 }
 
@@ -159,17 +158,17 @@ fn collect_playwright_route_edges_for_settings(
     if let Ok(integration) = integration_routes::edges(root, settings, &routes, facts) {
         test_edges.extend(integration);
     }
-    let mut unread = Vec::new();
+    let mut navigations = Default::default();
     if let (Some(facts), Some(imports)) = (facts, scope.imports) {
-        let navigations = playwright_navigations::Navigations {
+        let specs = playwright_navigations::Navigations {
             facts,
             imports,
             context: &test_analysis,
         };
         let pages = |pages| with_layouts(pages, &frontend_root, &all_file_set);
-        let reached = navigations.collect(&test_files, &routes, pages);
+        let reached = specs.collect(&test_files, &routes, pages);
         test_edges.extend(reached.0);
-        unread = reached.1;
+        navigations = reached.1;
     }
 
     let opened: Vec<_> = test_edges
@@ -190,5 +189,5 @@ fn collect_playwright_route_edges_for_settings(
         })
         .collect();
     let edges = route_and_layout_edges(&opened, &frontend_root, &all_file_set, interner);
-    PlaywrightRouteEdges { edges, unread }
+    PlaywrightRouteEdges { edges, navigations }
 }

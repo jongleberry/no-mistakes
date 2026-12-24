@@ -1,23 +1,39 @@
 use super::expressions::UNREADABLE_PART;
-use super::{Arguments, Evaluator, Navigations, Site, Value, Values};
+use super::{Arguments, Evaluator, Site, Value};
 use crate::navigation::ir::entries;
 use crate::playwright_urls::callee::is_candidate_url;
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+
+/// What the code reachable from one spec opens.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Navigations {
+    /// Values passed to `goto` that are a path or an absolute URL.
+    pub urls: BTreeSet<String>,
+    /// The file and line of each `goto` with an argument that is not readable.
+    pub unreadable: BTreeSet<(PathBuf, u32)>,
+    /// Each of `urls` with an unknown part, with the file and line of its `goto`.
+    pub partial: BTreeSet<(String, PathBuf, u32)>,
+    /// Files the spec uses that do not parse, so what they open is not known.
+    pub unparsed: BTreeSet<PathBuf>,
+}
 
 impl Evaluator<'_> {
     /// Remember `receiver.goto(url)` when no project code answers the call, so the
     /// receiver is a browser page or can be one.
     pub(super) fn record_navigation(&mut self, call: Site, open: bool, arguments: &Arguments) {
-        let url = arguments.get(0);
-        // `goto()` without an argument is not a navigation.
-        if open && !matches!(url, Values::One(Value::Undefined)) {
-            self.navigations.insert(call, url);
+        if open {
+            self.navigations.insert(call, arguments.get(0));
         } else {
             self.navigations.remove(&call);
         }
     }
 
-    pub(super) fn navigations(&self) -> Navigations {
-        let mut found = Navigations::default();
+    pub(super) fn navigations(&mut self) -> Navigations {
+        let mut found = Navigations {
+            unparsed: std::mem::take(&mut self.unparsed),
+            ..Navigations::default()
+        };
         for (&(file, call), urls) in &self.navigations {
             let origin = self.files[file as usize].origin;
             let path = &self.files[origin as usize].path;

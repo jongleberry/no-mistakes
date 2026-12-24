@@ -82,7 +82,7 @@ impl<'s> Lowerer<'s> {
             },
         };
         lowerer.file.expressions.push(Expr::Unknown);
-        lowerer.file.functions.push(0);
+        lowerer.file.functions.push((0, None));
         let any = lowerer.text("*");
         debug_assert_eq!(any, Text::ANY_MEMBER);
         lowerer

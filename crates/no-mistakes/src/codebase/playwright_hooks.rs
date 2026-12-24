@@ -30,6 +30,9 @@ use std::{
     sync::{Arc, OnceLock},
 };
 
+mod navigations;
+pub(crate) use navigations::{PlaywrightNavigations, PlaywrightRouteEdges, UnreadNavigation};
+
 pub use no_mistakes_playwright::schema::{
     UnresolvedPlaywrightCause, UnresolvedPlaywrightProject, UnresolvedProjects,
 };
@@ -60,23 +63,6 @@ impl GraphImports<'_> {
             _ => self.resolver.resolve(specifier, importer),
         }
     }
-}
-
-/// What the Playwright specs of a graph open.
-#[derive(Default)]
-pub(crate) struct PlaywrightRouteEdges {
-    pub(crate) edges: Vec<Edge>,
-    pub(crate) unread: Vec<UnreadNavigation>,
-}
-
-/// A navigation a spec reaches but whose URL is not readable, or only in part.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) struct UnreadNavigation {
-    pub(crate) spec: PathBuf,
-    pub(crate) file: PathBuf,
-    pub(crate) line: u32,
-    /// The pages and layouts the navigation can open without a link to them.
-    pub(crate) pages: Arc<Vec<PathBuf>>,
 }
 
 /// Build selector dependencies after the initial graph exists so text-locator

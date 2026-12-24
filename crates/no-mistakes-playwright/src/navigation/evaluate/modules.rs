@@ -17,6 +17,9 @@ impl Evaluator<'_> {
             });
             id
         });
+        if id.is_none() && self.modules.is_unparsed(&path) {
+            self.unparsed.insert(path.clone());
+        }
         self.file_ids.insert(path, id);
         if let Some(id) = id {
             self.reach(id, MODULE);
@@ -123,7 +126,8 @@ impl Evaluator<'_> {
         })
     }
 
-    /// Every value a module exports.
+    /// The named, default and star exports of a module. `module.exports = value`
+    /// is not among them: [`Self::require`] reads that one.
     pub(super) fn exports(&mut self, file: FileId) -> Values {
         let mut values = Values::default();
         if file == PLAYWRIGHT {

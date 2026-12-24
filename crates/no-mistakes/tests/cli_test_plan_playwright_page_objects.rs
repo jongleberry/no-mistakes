@@ -208,3 +208,61 @@ fn navigations_are_read_only_when_a_spec_can_open_a_page() {
         assert_eq!(read, (Vec::new(), None), "{case}");
     }
 }
+
+#[test]
+fn a_removed_route_selects_the_spec_whose_page_object_still_opens_it() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/playwright-page-objects-gaps");
+    let diff = root.join("move-settings.diff");
+    let mut args = vec!["tests", "plan", "playwright", "--root"];
+    args.extend([root.to_str().unwrap(), "--diff", diff.to_str().unwrap()]);
+    args.push("--json");
+    let report: Value = serde_json::from_str(&stdout(&run(&args))).unwrap();
+    assert_eq!(report["fallback_triggered"], false);
+    // The home page shows the changed menu, so its spec is linked as before.
+    assert_eq!(
+        selected(&report),
+        ["e2e/home.spec.ts", "e2e/settings.spec.ts"]
+    );
+}
+
+#[test]
+fn a_helper_that_does_not_parse_is_reported_with_the_spec_that_uses_it() {
+    let report = plan_for(
+        "playwright-page-objects-gaps",
+        ".no-mistakes.yml",
+        "app/home/page.tsx",
+    );
+    assert_eq!(selected(&report), ["e2e/home.spec.ts"]);
+    assert_eq!(
+        report["warnings"],
+        json!([{
+            "type": "playwright-navigation-unresolved",
+            "message": "This file does not parse, so the pages it opens are not known and the plan may be missing `e2e/unfinished.spec.ts`. Fix the syntax error.",
+            "file": "e2e/support/unfinished.ts",
+        }])
+    );
+}
+
+#[test]
+fn a_dependency_rule_follows_a_page_object_unless_it_is_limited_to_imports() {
+    let check = |config: &str| {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/playwright-page-objects");
+        let root = root.to_str().unwrap();
+        let output = run(&[
+            "check", "--root", root, "--config", config, "--format", "json",
+        ]);
+        let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let findings = report["rules"].as_array().unwrap().clone();
+        findings
+            .iter()
+            .map(|finding| finding["file"].as_str().unwrap().to_string())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(check("boundary.no-mistakes.yml"), ["e2e/settings.spec.ts"]);
+    assert_eq!(
+        check("import-boundary.no-mistakes.yml"),
+        Vec::<String>::new()
+    );
+}

@@ -38,7 +38,7 @@ fn collect_remaining_edges(
         resource_edge_details,
         selector_import_sites,
         resource_diagnostics,
-        unread_playwright_navigations,
+        playwright_navigations,
         callable_export_resolutions: _,
         module_files: _,
         resolved_call_sites: _,
@@ -147,7 +147,7 @@ fn collect_remaining_edges(
                 &edge_inputs.interner,
             );
             merge_edges(forward, reverse, routes.edges);
-            unread_playwright_navigations.extend(routes.unread);
+            playwright_navigations.extend(routes.navigations);
         }
         Ok(())
     })?;

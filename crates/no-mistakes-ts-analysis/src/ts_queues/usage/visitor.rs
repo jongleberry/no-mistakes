@@ -91,8 +91,8 @@ impl<'a> Visit<'a> for UsageVisitor<'_, '_> {
 }
 
 /// The `name` of each job object in an `addBulk` array.
-fn bulk_job_names<'b, 'a>(
-    element: &'b ArrayExpressionElement<'a>,
+fn bulk_job_names<'b>(
+    element: &'b ArrayExpressionElement<'_>,
 ) -> impl Iterator<Item = Option<String>> + 'b {
     let job = match element {
         ArrayExpressionElement::ObjectExpression(job) => Some(job),

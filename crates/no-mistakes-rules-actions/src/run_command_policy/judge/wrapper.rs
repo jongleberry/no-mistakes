@@ -2,9 +2,8 @@
 //! configured wrapper.
 //!
 //! The word scanner the command policies use splits on separators, so it cannot
-//! tell a `case` pattern or a `for` header from a command. This pass needs every
-//! command and nothing else, so it walks the Bash grammar and lexes the words of
-//! each command.
+//! tell a `for` header from a command. This pass needs every command and nothing
+//! else, so it walks the Bash grammar and lexes the words of each command.
 //!
 //! It also applies the `commands` entries to what the wrapper starts, where the
 //! command pass does not read it, and lexes a whole text to follow `requireEnv`.
@@ -21,7 +20,6 @@ use tree_sitter::Node;
 mod builtins;
 mod functions;
 mod heredoc;
-mod launchers;
 mod parse;
 mod policies;
 mod resolve;

@@ -91,7 +91,10 @@ impl DepGraph {
                 }
             }
             for (barrel, exported, kind) in symbol_index.star_barrels_of(&source, &name) {
-                if let Some(via) = followed_import(kind, allowed).filter(|_| kept(barrel)) {
+                // The relationship narrows the importers. A barrel only passes the
+                // symbol on, so it is followed like a named re-export.
+                if kept(barrel) {
+                    let via = followed_import(kind, allowed).unwrap_or(kind);
                     let node = NodeId::file(barrel.as_ref());
                     add_via_kind_to(found.barrels.entry(node).or_default(), via);
                     let pair = (Arc::clone(barrel), Arc::clone(exported));
@@ -160,6 +163,7 @@ fn is_module_import(kind: EdgeKind) -> bool {
             | EdgeKind::DynamicImport
             | EdgeKind::ConditionalDynamicImport
             | EdgeKind::Require
+            | EdgeKind::ConditionalRequire
             | EdgeKind::RouteImport
             | EdgeKind::WorkspaceImport
             | EdgeKind::WorkspaceTypeImport

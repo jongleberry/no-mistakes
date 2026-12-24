@@ -37,6 +37,8 @@ mod cli_check_terraform_iam_wildcards;
 mod cli_check_unused_allow_entries;
 #[path = "cli_diagnostics_fallback.rs"]
 mod cli_diagnostics_fallback;
+#[path = "cli_disable_directive_comments_snapshot.rs"]
+mod cli_disable_directive_comments_snapshot;
 #[path = "cli_rule_recall_audit.rs"]
 mod cli_rule_recall_audit;
 #[path = "cli_shell_compatibility.rs"]
@@ -479,6 +481,9 @@ mod cli_react_nested_controls_snapshot;
 #[cfg(unix)]
 #[path = "cli_unreadable_rule_inputs.rs"]
 mod cli_unreadable_rule_inputs;
+
+#[path = "cli_conditional_require_consumers.rs"]
+mod cli_conditional_require_consumers;
 
 #[path = "cli_test_correspondence.rs"]
 mod cli_test_correspondence;

@@ -140,8 +140,6 @@ fn html_comments_match_file_line_and_next_line_directives() {
         super::matching_disable_directive(next, Some(2), "my-rule"),
         Some(super::DisableDirective::NextLine { line: 1 })
     );
-    assert_eq!(super::disabled_statement_lines(line, "my-rule"), vec![1]);
-    assert_eq!(super::disabled_statement_lines(next, "my-rule"), vec![2]);
 }
 
 #[test]

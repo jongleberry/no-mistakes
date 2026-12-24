@@ -19,12 +19,18 @@ struct Candidate<'a> {
 pub(super) struct Filters<'a> {
     reversed_paths: BTreeSet<String>,
     uncertain: FxHashSet<String>,
+    /// Paths of the files that may hold a test themselves.
+    with_tests: BTreeSet<String>,
     pending: Vec<Candidate<'a>>,
 }
 
 impl<'a> Filters<'a> {
     pub(super) fn observe(&mut self, path: &[String], parsed: Option<&Parsed>) {
-        self.record(&path.join("::"));
+        let own = path.join("::");
+        self.record(&own);
+        if parsed.is_none_or(|parsed| parsed.may_hold_tests) {
+            self.with_tests.insert(own);
+        }
         if let Some(parsed) = parsed {
             for relative in &parsed.uncertain_modules {
                 self.uncertain.insert(
@@ -72,6 +78,7 @@ impl<'a> Filters<'a> {
     pub(super) fn finish(self, out: &mut TargetWalkOut<'_>) {
         for mut candidate in self.pending {
             candidate.select_filter(&self.reversed_paths, &self.uncertain);
+            candidate.target.holds_tests = holds_tests(&candidate.prefix, &self.with_tests);
             out.test_module_targets
                 .entry(candidate.file.to_path_buf())
                 .or_default()
@@ -121,6 +128,16 @@ impl Candidate<'_> {
             })
             .collect();
     }
+}
+
+fn holds_tests(path: &str, with_tests: &BTreeSet<String>) -> bool {
+    let below = format!("{path}::");
+    path.is_empty() && !with_tests.is_empty()
+        || with_tests.contains(path)
+        || with_tests
+            .range::<str, _>((Excluded(below.as_str()), Unbounded))
+            .next()
+            .is_some_and(|other| other.starts_with(&below))
 }
 
 fn collides(path: &str, reversed_paths: &BTreeSet<String>) -> bool {

@@ -26,8 +26,9 @@ pub(super) struct Mode {
     pub(super) settled: BTreeSet<usize>,
     /// The settled checkouts that were still held at such a call.
     pub(super) assumed: BTreeSet<usize>,
-    /// The checkouts held at a point where nothing shows whether an error can leave.
-    pub(super) undecided: BTreeSet<usize>,
+    /// The checkouts held at a point where nothing shows whether an error can leave, each with the
+    /// error types that the handlers around every such point would have taken.
+    pub(super) undecided: BTreeMap<usize, BTreeSet<String>>,
     /// Whether the error being followed is one that Python's `except Exception` does not take.
     pub(super) cancelled: bool,
 }
@@ -38,7 +39,7 @@ impl Mode {
             lang,
             settled: BTreeSet::new(),
             assumed: BTreeSet::new(),
-            undecided: BTreeSet::new(),
+            undecided: BTreeMap::new(),
             cancelled: false,
         }
     }

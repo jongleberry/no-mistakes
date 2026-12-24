@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "0ef7d2be2f4af1b71513a946ddb5d825",
+      "count": 1,
+      "analysisProfiles": [
+        "4fad6027d606763f84dd40a7060eaeb1"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "2452df3b6d527d4e30d8fcca903f1a4d",
+      "count": 1,
+      "analysisProfiles": [
+        "4fad6027d606763f84dd40a7060eaeb1"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "33fedfcaa66c041a0e65d3e4f7a68ac9",
+      "count": 1,
+      "analysisProfiles": [
+        "4fad6027d606763f84dd40a7060eaeb1"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "7b8f720d27e8dafb798a79b1208fd726",
+      "count": 1,
+      "analysisProfiles": [
+        "4fad6027d606763f84dd40a7060eaeb1"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "7bca675c3b4012689eb0a827521ec372",
+      "count": 4,
+      "analysisProfiles": [
+        "4fad6027d606763f84dd40a7060eaeb1"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "8f83ef714b279b38b04d106772de58ad",
+      "count": 1,
+      "analysisProfiles": [
+        "4fad6027d606763f84dd40a7060eaeb1"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "97af989c09bd6d7d1e7b13232dc3239f",
+      "count": 1,
+      "analysisProfiles": [
+        "4fad6027d606763f84dd40a7060eaeb1"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "accc4f7b1a52fa8225df3dbf15dfd82b",
+      "count": 1,
+      "analysisProfiles": [
+        "4fad6027d606763f84dd40a7060eaeb1"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "b01b43076d9f90ba72b95993b143de70",
+      "count": 1,
+      "analysisProfiles": [
+        "4fad6027d606763f84dd40a7060eaeb1"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "b217192fc00eaf300f83ccdc9a2765f3",
+      "count": 1,
+      "analysisProfiles": [
+        "4fad6027d606763f84dd40a7060eaeb1"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "b98f38fab37028b46051a2b216087cd5",
+      "count": 1,
+      "analysisProfiles": [
+        "4fad6027d606763f84dd40a7060eaeb1"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "c521c5bb554293d50874142512832346",
+      "count": 1,
+      "analysisProfiles": [
+        "4fad6027d606763f84dd40a7060eaeb1"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "d55dc663a020f1a9087d5801a0b0cb52",
+      "count": 1,
+      "analysisProfiles": [
+        "4fad6027d606763f84dd40a7060eaeb1"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "f867448e9776a7448159af98217614ac",
+      "count": 1,
+      "analysisProfiles": [
+        "4fad6027d606763f84dd40a7060eaeb1"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "fcf2825f747266ff250739d02ff234fe",
+      "count": 1,
+      "analysisProfiles": [
+        "4fad6027d606763f84dd40a7060eaeb1"
+      ]
+    }
+  ]
+}

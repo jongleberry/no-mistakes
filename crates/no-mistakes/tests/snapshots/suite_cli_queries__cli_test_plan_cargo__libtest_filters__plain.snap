@@ -51,13 +51,13 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
       "selected": [
         "tests/suite/plain.rs"
       ],
-      "remaining": 5,
+      "remaining": 6,
       "limit": null
     },
     {
       "type": "dependencies",
       "selected": [],
-      "remaining": 5,
+      "remaining": 6,
       "limit": null
     }
   ],

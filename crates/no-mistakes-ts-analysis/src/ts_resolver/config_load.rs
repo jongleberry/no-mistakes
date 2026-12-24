@@ -50,7 +50,7 @@ fn load_tsconfig_inner(
         .get("compilerOptions")
         .and_then(|co| co.get("baseUrl"))
         .and_then(|p| p.as_str())
-        .map(|base_url| base_url_folder(base_url, &dir, config_dir));
+        .map(|base_url| resolve_config_path(base_url, &dir, config_dir));
 
     // Check for an extends chain.
     // `extends` may be a string (pre-TS 5.0) or an array of strings (TS 5.0+).
@@ -168,21 +168,4 @@ fn load_tsconfig_inner(
         paths_found: false,
         locations: None,
     })
-}
-
-/// `${configDir}` is expanded before the path is normalized, so that a `..`
-/// after it cannot remove it. The result then no longer starts in `dir`.
-fn base_url_folder(base_url: &str, dir: &Path, config_dir: &Path) -> PathBuf {
-    const CONFIG_DIR: &str = "${configDir}";
-    if !base_url.contains(CONFIG_DIR) {
-        return normalize_path(&dir.join(base_url));
-    }
-    // A bare file name has an empty parent, which would leave a rooted path.
-    let config_dir = if config_dir.as_os_str().is_empty() {
-        Path::new(".")
-    } else {
-        config_dir
-    };
-    let expanded = RepoPath::expand_native_dir_placeholder(base_url, CONFIG_DIR, config_dir);
-    normalize_path(Path::new(&expanded))
 }

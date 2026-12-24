@@ -1,6 +1,7 @@
 //! Which statements an error can leave, and with which checkouts held.
 use super::super::model::{NativeLang, StmtIr};
 use super::control::{FlowState, Mode};
+use std::collections::BTreeSet;
 
 /// The state that an error can carry from before `stmt`. Swift marks each throwing call with
 /// `try`. Elsewhere any call can throw, but it is taken to succeed while a handler or `finally`
@@ -44,7 +45,8 @@ pub(super) fn raised_before<S: FlowState>(mode: &mut Mode, stmt: &StmtIr, st: &S
     held.retain(|id, _| !mode.settled.contains(id));
     if matches!(stmt, StmtIr::Undecided) {
         if !mode.cancelled {
-            mode.undecided.extend(held.keys());
+            let points = held.keys().map(|&id| (id, BTreeSet::new()));
+            mode.undecided.extend(points);
         }
         return None;
     }

@@ -1,0 +1,10 @@
+---
+name: ci
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hi
+---
+# no-mistakes-disable-file github-actions-job-timeouts: a later document

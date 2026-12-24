@@ -2,8 +2,10 @@
 //! collector (`jsx_children`) and the reverse usages collector (`jsx_callsites`).
 //!
 //! Resolution maps a rendered JSX name (`<Button />`, `<Ns.Button />`) to the
-//! `(file, exported_name)` it refers to, using the file's import table and the
-//! set of locally declared/exported components.
+//! `(module, exported_name)` it refers to, using the file's import table and the
+//! set of locally declared/exported components. For an import, `module` is the
+//! specifier as written, which the request still has to resolve. For a local
+//! component, it is the file's own path.
 
 use crate::react_traits::analyze::components::{is_class_component, is_component_name};
 use crate::react_traits::analyze::import_table::ImportTable;
@@ -60,13 +62,14 @@ pub(crate) fn attribute_name(name: &JSXAttributeName<'_>) -> String {
     }
 }
 
-/// Resolve a JSX root/suffix to the `(file, exported_name)` it renders.
+/// Resolve a JSX root/suffix to the `(module, exported_name)` it renders: the
+/// import specifier as written, or the file's path for a local component.
 ///
 /// Imported names resolve through `import_table`; a namespace import combined
 /// with a member suffix (`import * as Ns` + `<Ns.Button />`) resolves to the
 /// suffix as the exported name. Otherwise the root may be a locally declared
-/// component. Returns `None` when the name does not resolve to a known module
-/// or local component.
+/// component. Returns `None` when the name is neither an import binding nor a
+/// local component.
 pub(crate) fn resolve_target(
     root: &str,
     member_suffix: Option<&str>,
@@ -79,7 +82,7 @@ pub(crate) fn resolve_target(
             Some(suffix) if entry.exported_name == "*" => suffix.to_string(),
             _ => entry.exported_name.clone(),
         };
-        return Some((entry.resolved_path.clone(), exported));
+        return Some((entry.module.clone(), exported));
     }
     local_components
         .get(root)

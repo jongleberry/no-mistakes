@@ -139,8 +139,14 @@ opt-in rule on services and workers that use `@aws-sdk/client-dynamodb`,
 
 A filter runs after DynamoDB reads the items, so it does not reduce what a
 read costs. The post-read advisory therefore covers a `FilterExpression` built
-elsewhere, such as a variable, a parameter or a function result, including one
-that may be absent. Only a value that is provably absent is ignored.
+elsewhere, such as a variable, a parameter or a function result. Only a value
+that is provably absent is ignored, so a parameter counts even when a caller may
+leave it out.
+
+Not every way of adding a filter on a condition is followed. These are not
+reported: a TypeScript `...(f && { FilterExpression: f })` or
+`if (f) input.FilterExpression = f`, a conditional spread of another field next
+to the filter, and a Rust `match` or `if let ... else` used as a value.
 
 On TypeScript reads, inspecting or logging a continuation key still leaves
 the items unpaginated. A returned continuation key or a cursor carried into

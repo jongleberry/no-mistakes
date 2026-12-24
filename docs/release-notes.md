@@ -258,10 +258,11 @@ exits 2. A plan reports these gaps:
 - The `post-read-filtering` check of
   [`dynamodb-access-safety`](rules/dynamodb-access-safety.md) can now report a
   Query whose `FilterExpression` is a variable, a parameter or a function
-  result, such as `FilterExpression: filter`. Only filters with readable text
-  were reported before. DynamoDB applies the filter after it reads the items, so
-  add a sort-key condition that narrows the read, or accept the entry with
-  `check --write-baseline --allow-growth`.
+  result, such as `FilterExpression: filter`. Before, many of these were not
+  reported. DynamoDB applies the filter after it reads the items, so add a
+  sort-key condition that narrows the read. While the rule's warnings are
+  advisories, `check --write-baseline --allow-growth` accepts the new entry
+  instead. With `warnings: report` they are errors, which it does not accept.
 
 ## Migration notes
 

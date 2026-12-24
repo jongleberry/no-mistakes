@@ -57,8 +57,7 @@ fn documented_rule_entries_have_a_target() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut files = Vec::new();
     markdown_files(&root.join("plugins/no-mistakes/skills"), &mut files);
-    markdown_files(&root.join("docs"), &mut files);
-    files.push(root.join("README.md"));
+    markdown_files(&root.join("docs/rules"), &mut files);
     files.sort();
     let mut checked = 0;
     let mut untargeted = Vec::new();

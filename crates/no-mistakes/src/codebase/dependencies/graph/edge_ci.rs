@@ -99,8 +99,10 @@ fn collect_cargo_bins(
     if !visible_files.contains(&root_manifest) {
         return CargoBinIndex::default();
     }
-    let Some(root_toml) =
-        crate::codebase::ts_source::SourceStore::read_optional(sources, &root_manifest)
+    // Cargo rejects a manifest that is not UTF-8, so it builds no binary here.
+    // ast-grep-ignore: no-discarded-source-read
+    let Ok(root_toml) =
+        crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, &root_manifest)
     else {
         return CargoBinIndex::default();
     };
@@ -139,8 +141,10 @@ fn collect_cargo_bins(
         {
             continue;
         }
-        let Some(cargo_toml) =
-            crate::codebase::ts_source::SourceStore::read_optional(sources, manifest)
+        // As above: Cargo cannot build this member either.
+        // ast-grep-ignore: no-discarded-source-read
+        let Ok(cargo_toml) =
+            crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, manifest)
         else {
             continue;
         };

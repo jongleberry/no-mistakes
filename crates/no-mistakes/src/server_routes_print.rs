@@ -7,15 +7,7 @@ fn print_routes(report: &ProjectReport, files: &[String], format: Format) -> Res
             );
         }
     }
-    let routes: Vec<&ServerRoute> = if files.is_empty() {
-        report.routes.iter().collect()
-    } else {
-        report
-            .routes
-            .iter()
-            .filter(|r| files.iter().any(|f| f == &r.file || f == &r.route))
-            .collect()
-    };
+    let routes = report.routes_named(files);
     match format {
         Format::Json => print_json(&routes),
         Format::Yml => println!("{}", serde_yaml::to_string(&routes)?),

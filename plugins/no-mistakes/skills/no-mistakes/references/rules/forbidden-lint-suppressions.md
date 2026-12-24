@@ -108,6 +108,7 @@ TypeScript's `@ts-ignore` and `@ts-expect-error` are opt-in. For example, this
 selection checks those two directives instead of the default lint directives:
 
 ```yaml
+# Partial: under the rule's `options`
 directives: ["@ts-ignore", "@ts-expect-error"]
 ```
 

@@ -46,6 +46,7 @@ pub(super) fn demands_by_path(
                 // An explicit symbols target can be visible to the graph while
                 // remaining outside the configured check file scope.
                 plan.symbols = request.plan.symbols;
+                plan.member_reads = request.plan.member_reads;
                 plan.legacy_symbol_paths.insert(path.clone());
             }
             plans.entry(path).or_insert(plan);

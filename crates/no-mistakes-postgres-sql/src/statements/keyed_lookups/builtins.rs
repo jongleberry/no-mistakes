@@ -1,4 +1,6 @@
-pub(super) const SAFE_PURE_FUNCTIONS: &[&str] = &[
+/// Built-in functions that give one result for one input. Computed upsert values accept them too,
+/// with a few more that only that rule needs.
+pub(in crate::statements) const SAFE_PURE_FUNCTIONS: &[&str] = &[
     "coalesce",
     "nullif",
     "lower",

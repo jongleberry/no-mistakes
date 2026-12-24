@@ -29,8 +29,11 @@ crate's structs or functions is not breaking. See
 ## What blocks a merge
 
 - A wrong answer: a false finding on code the rule should accept, or a silent
-  pass on a definite violation. An input the analyzer cannot prove belongs in
-  `unanalyzable`, never as clean ([recall over precision](docs/why.md#recall-over-precision)).
+  pass on a definite violation. An input a `check` rule cannot prove belongs in
+  `unanalyzable`, never as an ordinary finding and never as clean. A test plan
+  that drops a test it cannot prove unrelated is wrong, and so is a graph that
+  makes up a link or misses a real one without saying what it could not read
+  ([why](docs/why.md#test-plans-graphs-and-checks)).
 - Nondeterministic output across runs or `--jobs` values.
 - A broken AGENTS.md rule: inline test fixtures, files over the line limit, a
   public capability missing its N-API binding, types, docs, or fixtures,
@@ -40,8 +43,8 @@ crate's structs or functions is not breaking. See
 
 ## What does not block
 
-- A dynamic or unusual code shape a rule reports as `unanalyzable` or stays
-  quiet on. The fix is to rewrite the analyzed code, not to deepen the
+- A dynamic or unusual code shape a `check` rule reports as `unanalyzable`, or
+  an ESLint rule stays quiet on. The fix is to rewrite the analyzed code, not to deepen the
   analyzer ([why](docs/why.md)). Do not ask for more value tracing.
 - The opt-in `openai-no-chat-completions` ESLint rule is deliberately
   limited. Do not request deeper alias, destructuring, or provenance tracing

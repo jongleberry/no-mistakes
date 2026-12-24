@@ -8,7 +8,9 @@ pub(super) fn file_text(
     sources: Option<&SourceStore>,
     file: &Path,
 ) -> Option<Arc<str>> {
-    ts.source
-        .clone()
-        .or_else(|| SourceStore::read_optional(sources, file))
+    ts.source.clone().or_else(|| {
+        // `scan_file` reports a file that cannot be read.
+        // ast-grep-ignore: no-discarded-source-read
+        SourceStore::read_prepared_or_open(sources, file).ok()
+    })
 }

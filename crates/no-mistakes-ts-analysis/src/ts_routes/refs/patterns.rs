@@ -7,6 +7,20 @@ fn extract_pattern_from_jsx_expression(jsx_expr: &JSXExpression) -> Option<Strin
     }
 }
 
+/// The route an `href` or `to` attribute names literally.
+fn link_attribute_pattern(attribute: &oxc_ast::ast::JSXAttribute) -> Option<String> {
+    match &attribute.value {
+        Some(JSXAttributeValue::StringLiteral(s)) => {
+            Some(no_mistakes_ts_facts::ast::js_literal(s).into_owned())
+        }
+        Some(JSXAttributeValue::ExpressionContainer(container)) => {
+            extract_pattern_from_jsx_expression(&container.expression)
+        }
+        _ => None,
+    }
+    .filter(|pattern| !should_skip(pattern))
+}
+
 fn check_call_for_route_ref(
     call: &oxc_ast::ast::CallExpression,
     source: &str,
@@ -64,12 +78,18 @@ fn check_call_for_route_ref(
     };
 
     if let Some((pattern, method)) = axios_options(call, router_bindings) {
-        refs.push(RouteRef { pattern, method: Some(method), file: file.to_string(),
-            line: byte_offset_to_line(source, call.span.start as usize) });
+        refs.push(RouteRef {
+            pattern,
+            method: Some(method),
+            file: file.to_string(),
+            line: byte_offset_to_line(source, call.span.start as usize),
+        });
     }
     if is_fetch {
         let line = byte_offset_to_line(source, call.span.start as usize);
-        if let Some(pattern) = first_arg_pattern(&call.arguments).or_else(|| local_url(call, router_bindings)) {
+        if let Some(pattern) =
+            first_arg_pattern(&call.arguments).or_else(|| local_url(call, router_bindings))
+        {
             // Only capture fetch() calls to local absolute paths (starting with '/').
             // External URLs (http/https) are already filtered by should_skip().
             if pattern.starts_with('/') && !should_skip(&pattern) {
@@ -92,7 +112,9 @@ fn fetch_method(arguments: &oxc_allocator::Vec<Argument>) -> Option<String> {
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             continue;
         };
-        if no_mistakes_ts_facts::ast::property_key_name(&property.key).is_some_and(|name| name == "method") {
+        if no_mistakes_ts_facts::ast::property_key_name(&property.key)
+            .is_some_and(|name| name == "method")
+        {
             if let Expression::StringLiteral(value) = &property.value {
                 return Some(no_mistakes_ts_facts::ast::js_literal(value).to_ascii_uppercase());
             }
@@ -133,7 +155,9 @@ fn extract_pattern_from_expression(expr: &Expression) -> Option<String> {
 
 include!("patterns_route_objects.rs");
 
-pub use no_mistakes_ts_facts::syntax_helpers::{normalize_next_pathname_pattern, normalize_template};
+pub use no_mistakes_ts_facts::syntax_helpers::{
+    normalize_next_pathname_pattern, normalize_template,
+};
 
 /// Returns true if this reference should be skipped.
 pub fn should_skip(pattern: &str) -> bool {

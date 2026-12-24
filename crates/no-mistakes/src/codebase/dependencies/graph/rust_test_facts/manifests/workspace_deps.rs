@@ -19,6 +19,7 @@ pub struct RustPackageMeta {
     pub dep_aliases: FxHashMap<String, PathBuf>,
     pub targets: Vec<RustManifestTarget>,
     pub conditional: ConditionalTargets,
+    pub has_binary: bool,
 }
 
 #[derive(Clone)]
@@ -91,11 +92,13 @@ impl WorkspaceDepGraph {
                             dep_aliases: fx_map(),
                             targets,
                             conditional,
+                            has_binary: false,
                         },
                     );
                 }
             }
         }
+        super::targets_extract::record_binaries(&mut graph.packages, packages, files);
         for (dir, raw) in raw_manifests {
             if !graph.packages.contains_key(dir) {
                 continue;

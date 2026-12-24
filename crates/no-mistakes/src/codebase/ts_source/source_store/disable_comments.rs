@@ -1,16 +1,25 @@
 use super::{once_lock_slot, SourceStore};
 use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::rules::test_no_duplicate_bodies;
-use crate::codebase::ts_source::{DisableCommentIndex, DisableDirective};
+use crate::codebase::ts_source::{
+    covering_host_directive, project_directive, DisableCommentIndex, DisableDirective,
+    HostDirective,
+};
 use dashmap::DashMap;
+use no_mistakes_rule_kernel::source_access::reread_source;
 use no_mistakes_rule_kernel::suppression::{
     SuppressionDirective, SuppressionIndex, SuppressionSources,
 };
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
+#[path = "host_directives.rs"]
+mod host_directives;
 #[path = "javascript_comments.rs"]
 mod javascript_comments;
+#[path = "rule_queries.rs"]
+mod rule_queries;
+use host_directives::HostSlots;
+use javascript_comments::own_directive_reason;
 
 pub(super) type DisableCommentSlots =
     DashMap<PathBuf, Arc<OnceLock<Option<SharedDisableComments>>>>;
@@ -21,53 +30,36 @@ pub struct SourceDisableComments {
     path: PathBuf,
     observer: Option<Arc<crate::diagnostics::InvocationObserver>>,
     physical: DisableCommentIndex<Arc<str>>,
+    host: HostSlots,
     has_javascript_directive: OnceLock<bool>,
-    javascript: OnceLock<(Arc<str>, DisableCommentIndex<Arc<str>>)>,
+    javascript: OnceLock<Arc<[HostDirective]>>,
 }
 
 impl SourceDisableComments {
-    pub(crate) fn has_javascript_directive(&self) -> bool {
-        *self
-            .has_javascript_directive
-            .get_or_init(|| javascript_comments::contains_directive(&self.path, &self.source))
+    /// For SQL that a caller passes as text instead of a file.
+    pub(crate) fn for_sql(source: &str) -> Self {
+        Self::for_text(source.into(), PathBuf::from("input.sql"))
     }
 
-    fn javascript(
-        &self,
-        session: Option<&AnalysisSession>,
-    ) -> Option<&(Arc<str>, DisableCommentIndex<Arc<str>>)> {
-        if let Some(projected) = self.javascript.get() {
-            return Some(projected);
-        }
-        if !self.has_javascript_directive() {
-            return None;
-        }
-        Some(self.javascript.get_or_init(|| {
-            let fallback;
-            let session = if let Some(session) = session {
-                session
-            } else {
-                fallback = AnalysisSession::new(self.observer.clone());
-                &fallback
-            };
-            let source = javascript_comments::project(session, &self.path, &self.source);
-            self.javascript_index(source)
-        }))
+    /// For text that no source store holds.
+    pub(crate) fn for_text(source: Arc<str>, path: PathBuf) -> Self {
+        Self::new(source, path, None)
     }
 
-    fn javascript_index(&self, source: Arc<str>) -> (Arc<str>, DisableCommentIndex<Arc<str>>) {
-        let index = DisableCommentIndex::new_observed(Arc::clone(&source), self.observer.clone())
-            .with_lexical_next_line();
-        (source, index)
-    }
-
-    fn index_for_rule(&self, rule: &str) -> &DisableCommentIndex<Arc<str>> {
-        if rule == test_no_duplicate_bodies::RULE_ID {
-            if let Some((_, index)) = self.javascript(None) {
-                return index;
-            }
+    fn new(
+        source: Arc<str>,
+        path: PathBuf,
+        observer: Option<Arc<crate::diagnostics::InvocationObserver>>,
+    ) -> Self {
+        Self {
+            physical: DisableCommentIndex::new_observed(Arc::clone(&source), observer.clone()),
+            source,
+            path,
+            observer,
+            host: HostSlots::default(),
+            has_javascript_directive: OnceLock::new(),
+            javascript: OnceLock::new(),
         }
-        &self.physical
     }
 
     pub(crate) fn matching(
@@ -76,7 +68,10 @@ impl SourceDisableComments {
         line: Option<u32>,
         track_quotes: bool,
     ) -> Option<DisableDirective> {
-        self.index_for_rule(rule).matching(rule, line, track_quotes)
+        match self.own_directives(rule) {
+            Some(found) => covering_host_directive(found, rule, line).map(|item| item.directive),
+            None => self.host_matching(rule, line, track_quotes),
+        }
     }
 
     pub(crate) fn line_reason(
@@ -85,8 +80,9 @@ impl SourceDisableComments {
         line: u32,
         track_quotes: bool,
     ) -> Option<(String, SuppressionDirective)> {
-        self.index_for_rule(rule)
-            .line_reason(rule, line, track_quotes)
+        let directive = project_directive(self.matching(rule, Some(line), track_quotes)?);
+        let reason = self.directive_reason(rule, &directive, track_quotes)?;
+        Some((reason, directive))
     }
 
     pub(crate) fn directive_reason(
@@ -95,8 +91,10 @@ impl SourceDisableComments {
         directive: &SuppressionDirective,
         track_quotes: bool,
     ) -> Option<String> {
-        self.index_for_rule(rule)
-            .directive_reason(rule, directive, track_quotes)
+        match self.own_directives(rule) {
+            Some(found) => own_directive_reason(found, rule, directive),
+            None => self.host_directive_reason(rule, directive, track_quotes),
+        }
     }
 }
 
@@ -112,33 +110,14 @@ impl SuppressionIndex for SourceDisableComments {
 }
 
 impl SourceStore {
-    pub(crate) fn project_duplicate_body_directives(
-        path: &Path,
-        source: &str,
-        program: &oxc_ast::ast::Program<'_>,
-        panicked: bool,
-    ) -> Option<Arc<str>> {
-        javascript_comments::contains_directive(path, source)
-            .then(|| javascript_comments::project_parsed(source, (!panicked).then_some(program)))
-    }
-
-    pub(crate) fn cache_duplicate_body_directives(&self, path: &Path, source: &Arc<str>) {
-        if let Some(comments) = self.suppressions_for_path(path) {
-            comments
-                .javascript
-                .get_or_init(|| comments.javascript_index(Arc::clone(source)));
-        }
-    }
-
-    pub(crate) fn duplicate_body_directive_source(
-        &self,
-        path: &Path,
-        session: Option<&AnalysisSession>,
-    ) -> Option<Arc<str>> {
-        let comments = self.suppressions_for_path(path)?;
-        comments
-            .javascript(session)
-            .map(|(source, _)| Arc::clone(source))
+    /// Hands over the directives that the shared fact pass read, so that suppression
+    /// parses none of those files again, with or without an audit.
+    pub(crate) fn adopt_javascript_directives(&self, session: &AnalysisSession) {
+        session.each_javascript_directives(|path, source, found| {
+            if let Some(comments) = self.suppressions_for_path(path) {
+                comments.adopt_host_directives(source, found);
+            }
+        });
     }
 
     pub(crate) fn suppressions_for_path(&self, path: &Path) -> Option<SharedDisableComments> {
@@ -146,18 +125,12 @@ impl SourceStore {
         let slots = self.disable_comments.get_or_init(DashMap::new);
         let slot = once_lock_slot(slots, normalized.clone());
         slot.get_or_init(|| {
-            self.read_source_path(path).ok().map(|source| {
-                Arc::new(SourceDisableComments {
-                    physical: DisableCommentIndex::new_observed(
-                        Arc::clone(&source),
-                        self.observer.clone(),
-                    ),
+            reread_source(self, path).map(|source| {
+                Arc::new(SourceDisableComments::new(
                     source,
-                    path: normalized,
-                    observer: self.observer.clone(),
-                    has_javascript_directive: OnceLock::new(),
-                    javascript: OnceLock::new(),
-                })
+                    normalized,
+                    self.observer.clone(),
+                ))
             })
         })
         .clone()

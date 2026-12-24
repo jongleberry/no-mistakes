@@ -123,6 +123,7 @@ impl DepGraph {
                                 EdgeKind::Import
                                     | EdgeKind::WorkspaceImport
                                     | EdgeKind::Require
+                                    | EdgeKind::ConditionalRequire
                                     | EdgeKind::DynamicImport
                                     | EdgeKind::ConditionalDynamicImport
                             ) && !node.as_file().is_some_and(|file| blocked.contains(file))

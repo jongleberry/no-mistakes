@@ -1,4 +1,5 @@
 use super::resolve;
+use crate::schema_state::removals::Before;
 use crate::schema_state::{
     SchemaProvenance, SchemaState, SqlQualifiedName, SqlSchemaTableMutation as Mutation,
 };
@@ -65,7 +66,9 @@ pub(super) fn apply(
         Mutation::DropColumns {
             columns, cascade, ..
         } => {
+            let before = Before::of(state, &key, provenance);
             columns::drop(state, key, columns, only, *cascade, provenance);
+            before.record(state);
         }
         Mutation::RenameColumn { old, new } => {
             let targets = mutation_targets(state, key, only);
@@ -103,7 +106,9 @@ pub(super) fn apply(
             if_exists,
             cascade,
         } => {
+            let before = Before::of(state, &key, provenance);
             constraints::drop(state, key, name, only, *if_exists, *cascade, provenance);
+            before.record(state);
         }
         Mutation::AddConstraintUsingIndex {
             name,

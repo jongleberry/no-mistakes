@@ -19,9 +19,12 @@ include!("context/prepare_playwright_files.rs");
 include!("context/check_prepare.rs");
 include!("context/check_run.rs");
 include!("context/scope_types.rs");
+include!("context/domain_facts.rs");
 include!("context/scope_prepare.rs");
+include!("context/scope_prepare_with_cache.rs");
 include!("context/supplemental_call_sites.rs");
 include!("context/scope_materialize.rs");
+include!("context/scope_seed_shared_graph.rs");
 include!("context/scope_seed_import.rs");
 include!("context/scope_seed_symbols.rs");
 include!("context/traversal_report_keys.rs");
@@ -31,6 +34,7 @@ include!("context/scope_project_reports.rs");
 include!("context/scope_cached_reports.rs");
 include!("context/command_reports.rs");
 include!("context/api.rs");
+include!("context/batch_ignore_scope.rs");
 include!("context/api_reports.rs");
 include!("context/sql_relations.rs");
 include!("context/string_literals.rs");
@@ -60,6 +64,8 @@ mod tests;
 
 #[cfg(test)]
 mod deadline_evidence_tests;
+#[cfg(test)]
+mod derived_resolve_agreement_tests;
 #[cfg(test)]
 mod mixed_catalog_batch_tests;
 

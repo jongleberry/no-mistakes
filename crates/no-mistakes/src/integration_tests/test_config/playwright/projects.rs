@@ -49,6 +49,7 @@ impl ParsedPlaywrightConfig {
                 };
                 ConfigProject {
                     config: Some(config.to_string()),
+                    run_config: None,
                     workspace: false,
                     policy_name: project.policy_name,
                     runner_project_arg: project.runner_project_arg,

@@ -36,7 +36,7 @@ pub struct Options {
 }
 
 #[derive(Deserialize, Clone)]
-#[serde(default, rename_all = "camelCase")]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 struct Abbreviations {
     enabled: bool,
     #[serde(default = "default_min_letters")]
@@ -57,7 +57,7 @@ impl Default for Abbreviations {
 }
 
 #[derive(Deserialize, Clone)]
-#[serde(default, rename_all = "camelCase")]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 struct PluralOptions {
     enabled: bool,
     #[serde(default = "default_plural_objects")]
@@ -86,7 +86,7 @@ impl Default for PluralOptions {
 }
 
 #[derive(Deserialize, Clone, Default)]
-#[serde(default, rename_all = "camelCase")]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 struct DeniedToken {
     token: String,
     replacement: String,

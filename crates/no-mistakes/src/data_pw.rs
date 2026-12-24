@@ -17,7 +17,8 @@ pub(crate) struct DataPwArgs {
     /// Attribute name(s) to scan instead of the configured `testIds`.
     #[arg(long = "attribute", global = true)]
     pub(crate) attributes: Vec<String>,
-    /// Source path prefix(es) to scan instead of the configured `selectorRoots`.
+    /// Source path prefix(es) to scan instead of the configured `selectorRoots`:
+    /// root-relative, starting with `./`, or absolute.
     #[arg(long, global = true)]
     pub(crate) scan: Vec<String>,
     /// Sections to include: comma-separated subset of `source,test` (default: all).

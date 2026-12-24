@@ -302,7 +302,7 @@ abbreviations:\n  enabled: true\n";
         "schema.json: table:invoice_line: table name must end in a plural word; \"line\" is singular",
     );
     expect(
-        "schemaCatalogPath: schema.json\nplural:\n  enabled: true\n  objects: [table, enum]\n",
+        "schemaCatalogPath: schema.json\nplural:\n  enabled: true\n  objects: [table, enum]\n  nonPluralTokens: [status]\n",
         serde_json::json!({"enums": {"invoice_status": {"values": ["open"]}}}),
         "schema.json: enum:invoice_status: enum name must end in a plural word; \"status\" is singular",
     );

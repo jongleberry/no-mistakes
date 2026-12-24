@@ -18,12 +18,20 @@ impl<S: RuleSources> RuleSources for Arc<S> {
     }
 }
 
-pub fn read_source(sources: &impl RuleSources, path: &Path) -> Option<Arc<str>> {
-    sources.read_path(path).ok()
+/// Text of a file that this run already read, or whose failure another read
+/// reports. Reads are memoized, so this adds no failure of its own. Invalid
+/// UTF-8 is replaced: use the text of a strict format such as YAML only for
+/// lines and comments.
+pub fn reread_source(sources: &(impl RuleSources + ?Sized), path: &Path) -> Option<Arc<str>> {
+    // This run already read the file, or another read reports the failure.
+    // ast-grep-ignore: no-discarded-source-read
+    sources.read_source_path(path).ok()
 }
 
 /// Invalid UTF-8 is decoded lossily. Other read errors stay absent so a missing path is not a finding.
 pub fn read_language_source(sources: &impl RuleSources, path: &Path) -> Option<Arc<str>> {
+    // Skipping an unreadable file is the documented contract of this helper.
+    // ast-grep-ignore: no-discarded-source-read
     sources.read_source_path(path).ok()
 }
 

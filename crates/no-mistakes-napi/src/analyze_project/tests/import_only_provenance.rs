@@ -51,5 +51,7 @@ fn overlapping_import_only_reports_reuse_cached_tsconfig_and_jsconfig_paths() {
     let leaf_config = provenance_config(&value, 2);
     assert_eq!(root_config, "tsconfig.json", "{value:#?}");
     assert_eq!(root_again, root_config, "{value:#?}");
-    assert_eq!(leaf_config, "tsconfig.json", "{value:#?}");
+    // `pkg/jsconfig.json` is the nearest valid owner of the TypeScript leaf;
+    // the root config only covers `src`.
+    assert_eq!(leaf_config, "pkg/jsconfig.json", "{value:#?}");
 }

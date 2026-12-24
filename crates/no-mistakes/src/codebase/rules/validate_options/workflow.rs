@@ -45,14 +45,19 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::test_correspondence::RULE_ID, |rule, _| {
         rules::test_correspondence::validate(rule)
     }),
-    (
-        rules::vitest_ci_path_coverage::RULE_ID,
-        decode::<rules::vitest_ci_path_coverage::Options>,
-    ),
-    (
-        rules::vitest_project_mapping::RULE_ID,
-        decode::<rules::vitest_project_mapping::Options>,
-    ),
+    (rules::vitest_ci_path_coverage::RULE_ID, |rule, context| {
+        let options: rules::vitest_ci_path_coverage::Options = rule.strict_rule_options()?;
+        let reads_projects = options.include_vitest_project_globs.unwrap_or(true);
+        explicit_projects(
+            options.explicit_projects_only && reads_projects,
+            rule,
+            context,
+        )
+    }),
+    (rules::vitest_project_mapping::RULE_ID, |rule, context| {
+        let options: rules::vitest_project_mapping::Options = rule.strict_rule_options()?;
+        explicit_projects(options.explicit_projects_only, rule, context)
+    }),
     (
         rules::vitest_test_correspondence::RULE_ID,
         decode::<rules::vitest_test_correspondence::Options>,
@@ -63,6 +68,21 @@ use super::ValidationContext;
 use crate::config::v2::schema::RuleDef;
 use anyhow::Result;
 use no_mistakes_rule_kernel::validate_options::{globs, includes, invalid, option};
+
+fn explicit_projects(
+    required: bool,
+    rule: &RuleDef,
+    context: &ValidationContext<'_>,
+) -> Result<()> {
+    if required {
+        rules::vitest_project_catalog::required_explicit_projects(
+            context.root,
+            context.config,
+            &rule.rule,
+        )?;
+    }
+    Ok(())
+}
 
 fn action_timeout_pair(rule: &RuleDef, _: &ValidationContext<'_>) -> Result<()> {
     rules::github_actions_action_timeout_pair::validate_rule(rule)

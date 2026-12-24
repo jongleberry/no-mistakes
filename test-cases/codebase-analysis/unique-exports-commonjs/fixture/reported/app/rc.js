@@ -1,0 +1,1 @@
+exports.targets = () => ['rc'];

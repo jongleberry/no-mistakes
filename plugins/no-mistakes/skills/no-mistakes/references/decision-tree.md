@@ -135,7 +135,7 @@ What are you trying to find?
 | `import-static`     | Static TS/JS value imports only                                                                                                                                                               |
 | `import-type`       | Type-only imports only                                                                                                                                                                        |
 | `import-dynamic`    | String-literal dynamic `import()` only                                                                                                                                                        |
-| `import-require`    | String-literal CommonJS `require()` only                                                                                                                                                      |
+| `import-require`    | String-literal `require()` and `require.resolve()`, and `import x = require()`                                                                                                                |
 | `route-import`      | Runtime static imports/re-exports and literal dynamic imports, conservatively including function-scoped imports for Playwright route reachability; excludes type-only imports and `require()` |
 | `workspace`         | Cross-package npm workspace imports                                                                                                                                                           |
 | `package`           | `package.json` dependency declarations to workspace entries or external module nodes                                                                                                          |
@@ -154,7 +154,7 @@ What are you trying to find?
 | `workflow-artifact` | Job/step structural path plus same-run artifact upload → download                                                                                                                             |
 | `resource`          | TS/JS consumer to a tracked file read by a literal filesystem or static glob call (included in `all`)                                                                                         |
 | `http`              | HTTP client call with a static path → backend route definition                                                                                                                                |
-| `process`           | `spawn`/`exec`/Playwright `webServer` → spawned entry file                                                                                                                                    |
+| `process`           | process launch → entry file ([forms](limits-and-fallbacks.md#process-launch-forms))                                                                                                                                    |
 | `asset`             | Explicit non-code asset import                                                                                                                                                                |
 | `react`             | React component render relationship                                                                                                                                                           |
 | `dotnet`            | C# `using`/type reference/project reference edges                                                                                                                                             |

@@ -11,14 +11,17 @@ use crate::codebase::ts_source::FileIdMap;
 use crate::fx::FxHashSet;
 use std::path::{Path, PathBuf};
 
+mod imports;
 mod resolve;
 
 struct Batch {
     path: PathBuf,
     profile: usize,
     span: (u32, u32),
+    line: u32,
     calls: Vec<InventoryHelperCall>,
     gaps: Vec<GapPath>,
+    unread: Vec<GapPath>,
     result_type: Option<(u32, u32)>,
     covered: bool,
 }
@@ -40,6 +43,10 @@ pub(super) fn project(
             .1;
         if batch.covered {
             embedded.inventory_helpers.covered_spans.insert(batch.span);
+            embedded
+                .inventory_helpers
+                .call_lines
+                .insert(batch.span, batch.line);
             if let Some(range) = batch.result_type {
                 embedded
                     .inventory_helpers
@@ -47,6 +54,7 @@ pub(super) fn project(
                     .insert(batch.span, range);
             }
             embedded.inventory_helpers.gap_paths.extend(batch.gaps);
+            embedded.inventory_helpers.unread_paths.extend(batch.unread);
             embedded.inventory_helper_calls.extend(batch.calls);
         }
         embedded.inventory_helper_invocations.clear();
@@ -74,22 +82,33 @@ fn collect_batches(
                             && call.execution_range == span
                             && !call.is_unanalyzable()
                     });
+                let library = chunk[0]
+                    .callee
+                    .as_ref()
+                    .is_some_and(|c| c.library(&embedded.inventory_helpers.library));
                 let mut gaps = Vec::new();
+                let mut unread = Vec::new();
+                // A library function is not read, so SQL passed to it stays unread.
+                if library
+                    && !proven
+                    && chunk
+                        .iter()
+                        .any(|item| imports::can_be_sql(shared, path, options, &item.sql))
+                {
+                    unread.push(vec![(path.clone(), span)]);
+                }
                 batches.push(Batch {
                     path: path.clone(),
                     profile,
                     span,
-                    calls: if proven
-                        || chunk[0]
-                            .callee
-                            .as_ref()
-                            .is_some_and(|c| c.library(&embedded.inventory_helpers.library))
-                    {
+                    line: chunk[0].call.line,
+                    calls: if proven || library {
                         Vec::new()
                     } else {
-                        resolve_chunk(shared, path, options, chunk, &mut gaps)
+                        resolve_chunk(shared, path, options, chunk, (&mut gaps, &mut unread))
                     },
                     gaps,
+                    unread,
                     result_type: chunk[0].call.result_type_range,
                     covered: !proven,
                 });
@@ -111,7 +130,7 @@ fn resolve_chunk(
     path: &Path,
     options: &EmbeddedSqlOptions,
     chunk: &[InventoryHelperInvocation],
-    gaps: &mut Vec<GapPath>,
+    (gaps, unread): (&mut Vec<GapPath>, &mut Vec<GapPath>),
 ) -> Vec<InventoryHelperCall> {
     if chunk.iter().any(|item| item.call.callback_transport) {
         return Vec::new();
@@ -133,6 +152,7 @@ fn resolve_chunk(
             seen_sql: &mut seen_sql,
             out: &mut out,
             gaps,
+            unread,
             route: &mut route,
         };
         resolve::walk_helper(shared, path, callee, slot, 0, &mut ctx);

@@ -62,15 +62,17 @@ impl ScopeVisitor<'_> {
         expression: &Expression<'_>,
     ) -> Option<ExecutorAccess> {
         match unwrap_ts_wrappers(expression) {
-            Expression::Identifier(id) => Some(
-                if super::super::transaction::options::callable(self, expression) {
-                    ExecutorAccess::Callable
-                } else if self.holds_transaction(id, expression) {
-                    ExecutorAccess::Either
-                } else {
-                    ExecutorAccess::Object
-                },
-            ),
+            Expression::Identifier(id) => Some(if self.callback_parameter(id) {
+                ExecutorAccess::Either
+            } else if super::super::transaction::options::callable(self, expression) {
+                ExecutorAccess::Callable
+            } else if self.executor_options.follow_callable_transactions
+                && self.holds_factory_transaction(id, expression)
+            {
+                ExecutorAccess::Either
+            } else {
+                ExecutorAccess::Object
+            }),
             Expression::StaticMemberExpression(member)
                 if member.property.name == "query" && !member.optional =>
             {
@@ -80,20 +82,23 @@ impl ScopeVisitor<'_> {
         }
     }
 
-    fn holds_transaction(&self, id: &IdentifierReference<'_>, expression: &Expression<'_>) -> bool {
-        // A callback parameter counts even while its imported factory is not
-        // yet confirmed, when it has no transaction span.
-        let callback_parameter = self
-            .binding(id.name.as_str())
+    fn callback_parameter(&self, id: &IdentifierReference<'_>) -> bool {
+        self.binding(id.name.as_str())
             .and_then(|binding| binding.value_identity)
             .is_some_and(|identity| {
                 self.scoped
                     .transaction_callbacks
                     .contains(&(identity.get() - 1))
-            });
-        callback_parameter
-            || super::super::transaction::factory_transaction(self, id.name.as_str(), id.span.start)
-                .is_some()
+            })
+    }
+
+    fn holds_factory_transaction(
+        &self,
+        id: &IdentifierReference<'_>,
+        expression: &Expression<'_>,
+    ) -> bool {
+        super::super::transaction::factory_transaction(self, id.name.as_str(), id.span.start)
+            .is_some()
             || super::super::transaction::options::transaction_alias(self, expression)
     }
 

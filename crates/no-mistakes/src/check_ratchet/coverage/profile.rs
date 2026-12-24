@@ -81,6 +81,10 @@ fn projection_id(profile: &EmbeddedSqlOptions, projection: &str) -> String {
         ("trackTransactionHelpers", profile.track_transaction_helpers),
         ("trackShareLockWrites", profile.track_share_lock_writes),
         (
+            "followCallableTransactions",
+            profile.follow_callable_transactions,
+        ),
+        (
             "trackRuntimeLoopAppends",
             profile.track_runtime_loop_appends,
         ),

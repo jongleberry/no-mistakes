@@ -68,6 +68,11 @@ pub struct EmbeddedSqlOptions {
     pub preserve_sql_receiver_identity: bool,
     #[serde(skip)]
     pub track_share_lock_writes: bool,
+    /// Only `postgres-lock-written-rows-only` applies a helper to a factory
+    /// transaction. The inventory and lock-reason judge it where it is written.
+    #[doc(hidden)]
+    #[serde(skip)]
+    pub follow_callable_transactions: bool,
     #[serde(skip)]
     pub track_runtime_loop_appends: bool,
     /// Keep every builder an `.append` chain composed, executed or not.

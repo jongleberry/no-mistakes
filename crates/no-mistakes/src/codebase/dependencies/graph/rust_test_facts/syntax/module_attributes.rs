@@ -79,7 +79,8 @@ fn add_conditional_paths(meta: &Meta, test_only: bool, paths: &mut Vec<(PathBuf,
         return;
     };
     let mut args = args.iter();
-    let test_only = test_only || args.next().is_some_and(requires_test);
+    // The first argument is the condition.
+    let test_only = args.next().is_some_and(requires_test) || test_only;
     for emitted in args {
         if emitted.path().is_ident("cfg_attr") {
             add_conditional_paths(emitted, test_only, paths);

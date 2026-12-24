@@ -44,7 +44,7 @@ impl Parsed {
                 directory: self.directory.clone(),
                 source_relative: self.source_relative,
                 path,
-                conditional: conditional_paths(&module.attrs),
+                conditional_paths: conditional_paths(&module.attrs),
                 test_only: self.test_module_depth > 0 || module.attrs.iter().any(cfg_test),
             });
         } else {

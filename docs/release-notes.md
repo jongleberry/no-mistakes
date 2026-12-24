@@ -170,6 +170,36 @@ review all sites and allowances against the old catalog, replace the original
 with the new file and restore the setting. Commit the replacement and the
 tool upgrade together.
 
+### Baseline and allowlist rows for deleted files fail `check`
+
+`no-mistakes check` can now exit 1 where it exited 0, without a change in the
+configuration:
+
+- A `complexity` or `crap` row whose file was deleted is a finding of that rule.
+  This covers `baselineFile`, `fileTotals` and inline `exceptions`, whatever
+  `reportUnusedAllowEntries` says.
+- A `duplication` row in `baselineFile` whose file was deleted, or whose clone
+  is gone, is reported as `unused-allow-entry`. So is an `allowlist` path of
+  `test-no-retries` or `playwright-no-serial` whose file was deleted. These fail
+  with `reportUnusedAllowEntries: report`, and with `baselineRatchet`, because
+  the new advisory is not in its baseline.
+
+Each finding names the file and the line of the row. Delete that row, or correct
+its path if the file was renamed. The
+[saved example](../test-cases/check/deleted-exception-files/fixture) has one row
+of each kind.
+
+Without Git, every file missing from disk counts as deleted. In an unpacked
+archive or a container image, run `check` on a full copy and keep the row. Two
+`duplication` entries that check the same files need
+[separate baseline files](../plugins/no-mistakes/skills/no-mistakes/references/rules/duplication.md#stale-exceptions).
+
+`baselineRatchet` rows written by an earlier version stay valid. Run
+`no-mistakes check --write-baseline` once, and commit the reviewed file, so that
+a row notices when the SQL in a variable changes, or when a finding about a whole
+file is about something else. An earlier version does not read the new rows, so
+upgrade every machine and CI job first.
+
 ### Batched queue reports return `empty-glob`
 
 The `queueCheck` and `queues` reports of `analyzeProject()` now return the
@@ -202,8 +232,24 @@ exits 2. A plan reports these gaps:
   root. Remove `projects` from it. See the
   [saved example](../fixtures/test-plan/jest-project-forms/lone-own-folder-in-package).
 
+### A repeated name no longer links two Rust or Go packages
+
+[`no-mistakes dead-exports`](cli/dead-exports.md) can now exit 1 where it exited
+0. This affects repositories with several Rust or Go packages that repeat a
+name. A shared name no longer links two packages that cannot use each other, so
+an export that only such a link kept alive is now reported. A few forms that use
+a name are not read, such as an `include!` inside a `macro_rules!` body, and can
+make a used export look dead.
+
+When you upgrade: remove the export. Keep it when its use is one of the forms
+that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
+
 ## Checks that can start reporting
 
+- `forbidden-dependencies` can newly report a Go import. A configured folder
+  below a parent `go.mod` and a vendored package now have an import path, and a
+  blank or other import now reaches a folder without `go.mod` by the end of its
+  path, as a use of its names already did.
 - [Git identity writes](rules/no-git-identity-mutation.md) after `&&`, `||`,
   `;` or `|`, inside `$(…)` and in folded `run` steps can now be reported.
   `echo "x" && git config user.name bot` used to pass. Fix the script or
@@ -299,10 +345,26 @@ exits 2. A plan reports these gaps:
   that uses the catalog runs, with a `json-asset-key-fallback` warning. A
   catalog that no test body reads is still narrowed by key. See the
   [saved example](../fixtures/test-plan/json-asset-body-reads/src/entries.test.ts).
+- [Forbidden dependencies](rules/forbidden-dependencies.md#pages-a-playwright-spec-opens)
+  can now report a page that a Playwright spec opens through a page object, a
+  fixture or a helper, and what that page imports. The shared graph previously
+  linked only a `goto` in the spec file. In the
+  [saved example](../fixtures/test-plan/playwright-page-objects/boundary.no-mistakes.yml),
+  `e2e/settings.spec.ts` now reports `app/settings/page.tsx`. A rule with
+  `relationships: [import, workspace]` reports nothing new.
 - [Forwarded globs](rules/test-no-live-repository-scan.md#new-advisories-for-forwarded-globs)
   now produce unresolved-root advisories when a runtime child or unsafe
   suffix can escape an owned temporary directory. These can fail a baseline
   ratchet even if the test files have not changed.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) can now report a
+  file reached through a queue producer or worker that used to be missed, such
+  as one inside a loop, a class member, `switch`, `finally` or a callback. The
+  rule follows queue edges when `relationships` is omitted, so `check` can then
+  exit 1. A parameter or local variable that hides an imported queue no longer
+  gives an edge, so a finding can also disappear. The
+  [saved example](../test-cases/codebase-analysis/queue-producer-forms) has a
+  producer in a loop, one in a class method and a parameter that hides the
+  queue.
 - [Queue calls in transactions](rules/queue-no-enqueue-in-transaction.md#when-an-override-can-return-a-queue)
   previously treated as local can now report `unanalyzable` when an override
   may return a queue. This includes exported concrete and abstract bases and
@@ -379,7 +441,11 @@ exits 2. A plan reports these gaps:
   `unique-exports` disable comment if the audit flags it. With
   `reportUnusedDisableDirectives: report`, such a comment makes a `check` that
   passed exit 1. An imported type that is exported again now counts as a type, so it
-  can be a new duplicate of a type with the same name.
+  can be a new duplicate of a type with the same name. Two files with
+  `export * as api from` are a new duplicate when one of them names a module with
+  exports of its own and the other a module that only holds `export * from` a third.
+  A CommonJS name also counts when it is read through an alias that does not resolve
+  or through a `require` that a helper makes.
 - [Pooled patch coverage](rules/coverage-patch.md#upgrading-to-pooled-coverage)
   can make a suppression unnecessary. Four covered lines and one uncovered
   line meet an 80% pooled threshold. Delete the unused directive if the audit

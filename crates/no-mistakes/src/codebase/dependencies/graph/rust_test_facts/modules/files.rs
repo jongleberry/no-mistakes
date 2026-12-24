@@ -30,7 +30,7 @@ pub(in super::super) fn declared_files<'a>(
         conditional: false,
         test_only: declaration.test_only,
     });
-    let conditional = declaration.conditional.iter().filter(|_| plan_mode);
+    let conditional = declaration.conditional_paths.iter().filter(|_| plan_mode);
     let named = conditional.filter_map(|(path, test_only)| {
         let base = module_directory(file, declaration, directory_owned)?;
         Some(DeclaredFile {

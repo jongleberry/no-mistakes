@@ -11,7 +11,7 @@ rules:
     options:
       scope: { kind: file, paths: [src/price.ts] }
       max: 3
-      lcovFiles: [coverage/lcov.info]
+      lcovFiles: [coverage.lcov]
       baselineFile: crap.json
       exceptions:
         - { file: src/gone.ts, symbol: format, max: 9, reason: vendored }

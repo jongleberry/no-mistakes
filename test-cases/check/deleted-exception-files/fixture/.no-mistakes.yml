@@ -19,7 +19,7 @@ rules:
     exclude: ["src/legacy/**"]
     options:
       max: 3
-      lcovFiles: [coverage/lcov.info]
+      lcovFiles: [coverage.lcov]
       baselineFile: crap.json
       exceptions:
         - { file: src/gone.ts, symbol: format, max: 9, reason: vendored }

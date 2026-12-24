@@ -150,7 +150,8 @@ the file and line it names, or remove it.
   that follow C# files can now report more in a .NET project with several
   target frameworks. With the SDK installed, such a project had no default
   compile files, so its files belonged to no project. They now come from the
-  project file.
+  project file. A conditionally removed file in such a project is reported as
+  unanalyzable by the exports check when `unanalyzable: report` is set.
 - [Playwright plans](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md#playwright-root-overrides) now warn
   when a computed root key or conditional spread can override project
   selection. Strict plans fail instead of returning an incomplete selection.

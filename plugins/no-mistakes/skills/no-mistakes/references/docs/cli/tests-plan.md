@@ -629,6 +629,13 @@ An unconditional removal after an import still takes effect. A later
 include can restore the file. A removal in a build target, a conditional
 branch or a disabled import cannot prove that the file is absent. Successful
 MSBuild evaluation remains authoritative, including an empty compile list.
+A project with several target frameworks is the exception: MSBuild lists none
+of its default files, so the files that the project file gives are added.
+`EnableDefaultCompileItems=false` set only in an imported file such as
+`Directory.Build.props` is not seen there. A file that MSBuild listed stays a
+definite member. An added file under an unknown condition is a speculative
+member or removal, as without the SDK, except that the project keeps its own
+references to it.
 Wildcards (`*`, `?` and `**`) ignore case on
 Windows. Brackets in filenames remain literal.
 Changes to a referenced project’s C# sources reach tests through direct and

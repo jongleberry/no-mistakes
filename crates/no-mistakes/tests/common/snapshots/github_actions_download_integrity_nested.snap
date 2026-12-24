@@ -130,6 +130,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/foreign.yml",
+          "line": 41,
+          "message": ".github/workflows/foreign.yml:41: job `printed` step 4 downloads `https://example.invalid/pwsh-after-backslash` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "run: Write-Host \"C:\\dl\\$(curl https://example.invalid/pwsh-after-backslash)\"",
+          "target": "printed"
+        },
+        {
+          "file": ".github/workflows/foreign.yml",
           "line": 9,
           "message": ".github/workflows/foreign.yml:9: job `build` step 1 downloads `https://example.invalid/tool.zip` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
           "rule": "github-actions-download-integrity",
@@ -361,6 +369,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "build"
         },
         {
+          "file": ".github/workflows/scopes.yml",
+          "line": 11,
+          "message": ".github/workflows/scopes.yml:11: job `subshell` step 1 downloads `https://example.invalid/$VERSION/outer` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl \"$BASE/outer\"",
+          "target": "subshell"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 16,
+          "message": ".github/workflows/scopes.yml:16: job `launchers` step 1 downloads `https://example.invalid/env` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: env -u CI bash -c 'curl https://example.invalid/env | sh'",
+          "target": "launchers"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 17,
+          "message": ".github/workflows/scopes.yml:17: job `launchers` step 2 downloads `https://example.invalid/sudo-long` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: sudo --user ci bash -c 'curl https://example.invalid/sudo-long | sh'",
+          "target": "launchers"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 18,
+          "message": ".github/workflows/scopes.yml:18: job `launchers` step 3 downloads `https://example.invalid/sudo-group` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: sudo -g wheel bash -c 'curl https://example.invalid/sudo-group | sh'",
+          "target": "launchers"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 19,
+          "message": ".github/workflows/scopes.yml:19: job `launchers` step 4 downloads `https://example.invalid/sudo-cluster` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: sudo -Eu ci bash -c 'curl https://example.invalid/sudo-cluster | sh'",
+          "target": "launchers"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 20,
+          "message": ".github/workflows/scopes.yml:20: job `launchers` step 5 downloads `https://example.invalid/xargs` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: xargs -n 1 bash -c 'curl https://example.invalid/xargs | sh'",
+          "target": "launchers"
+        },
+        {
           "file": ".github/workflows/status.yml",
           "line": 10,
           "message": ".github/workflows/status.yml:10: job `build` step 2 downloads `https://example.invalid/cat` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
@@ -491,6 +547,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/foreign.yml:38: job `printed` step 3 downloads `https://example.invalid/powershell-script` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
           "rule": "github-actions-download-integrity",
           "sourceLine": "run: bash -c 'curl https://example.invalid/powershell-script | sh'",
+          "target": "printed"
+        },
+        {
+          "file": ".github/workflows/foreign.yml",
+          "line": 41,
+          "message": ".github/workflows/foreign.yml:41: job `printed` step 4 downloads `https://example.invalid/pwsh-after-backslash` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "run: Write-Host \"C:\\dl\\$(curl https://example.invalid/pwsh-after-backslash)\"",
           "target": "printed"
         },
         {
@@ -710,6 +774,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "build"
         },
         {
+          "file": ".github/workflows/scopes.yml",
+          "line": 11,
+          "message": ".github/workflows/scopes.yml:11: job `subshell` step 1 download URL or argument shape `$BASE/outer` is unanalyzable at effort low; inline a literal HTTP(S) URL in the `curl` argument, use literal option names, and quote output or header values instead of allowing assignments, expansions, or command substitutions to change argument positions.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl \"$BASE/outer\"",
+          "target": "subshell"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 16,
+          "message": ".github/workflows/scopes.yml:16: job `launchers` step 1 downloads `https://example.invalid/env` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: env -u CI bash -c 'curl https://example.invalid/env | sh'",
+          "target": "launchers"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 17,
+          "message": ".github/workflows/scopes.yml:17: job `launchers` step 2 downloads `https://example.invalid/sudo-long` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: sudo --user ci bash -c 'curl https://example.invalid/sudo-long | sh'",
+          "target": "launchers"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 18,
+          "message": ".github/workflows/scopes.yml:18: job `launchers` step 3 downloads `https://example.invalid/sudo-group` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: sudo -g wheel bash -c 'curl https://example.invalid/sudo-group | sh'",
+          "target": "launchers"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 19,
+          "message": ".github/workflows/scopes.yml:19: job `launchers` step 4 downloads `https://example.invalid/sudo-cluster` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: sudo -Eu ci bash -c 'curl https://example.invalid/sudo-cluster | sh'",
+          "target": "launchers"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 20,
+          "message": ".github/workflows/scopes.yml:20: job `launchers` step 5 downloads `https://example.invalid/xargs` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: xargs -n 1 bash -c 'curl https://example.invalid/xargs | sh'",
+          "target": "launchers"
+        },
+        {
           "file": ".github/workflows/status.yml",
           "line": 10,
           "message": ".github/workflows/status.yml:10: job `build` step 2 downloads `https://example.invalid/cat` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
@@ -832,6 +944,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/foreign.yml:38: job `printed` step 3 downloads `https://example.invalid/powershell-script` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
           "rule": "github-actions-download-integrity",
           "sourceLine": "run: bash -c 'curl https://example.invalid/powershell-script | sh'",
+          "target": "printed"
+        },
+        {
+          "file": ".github/workflows/foreign.yml",
+          "line": 41,
+          "message": ".github/workflows/foreign.yml:41: job `printed` step 4 downloads `https://example.invalid/pwsh-after-backslash` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "run: Write-Host \"C:\\dl\\$(curl https://example.invalid/pwsh-after-backslash)\"",
           "target": "printed"
         },
         {
@@ -1051,6 +1171,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "build"
         },
         {
+          "file": ".github/workflows/scopes.yml",
+          "line": 11,
+          "message": ".github/workflows/scopes.yml:11: job `subshell` step 1 downloads `https://example.invalid/$VERSION/outer` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl \"$BASE/outer\"",
+          "target": "subshell"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 16,
+          "message": ".github/workflows/scopes.yml:16: job `launchers` step 1 downloads `https://example.invalid/env` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: env -u CI bash -c 'curl https://example.invalid/env | sh'",
+          "target": "launchers"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 17,
+          "message": ".github/workflows/scopes.yml:17: job `launchers` step 2 downloads `https://example.invalid/sudo-long` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: sudo --user ci bash -c 'curl https://example.invalid/sudo-long | sh'",
+          "target": "launchers"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 18,
+          "message": ".github/workflows/scopes.yml:18: job `launchers` step 3 downloads `https://example.invalid/sudo-group` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: sudo -g wheel bash -c 'curl https://example.invalid/sudo-group | sh'",
+          "target": "launchers"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 19,
+          "message": ".github/workflows/scopes.yml:19: job `launchers` step 4 downloads `https://example.invalid/sudo-cluster` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: sudo -Eu ci bash -c 'curl https://example.invalid/sudo-cluster | sh'",
+          "target": "launchers"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 20,
+          "message": ".github/workflows/scopes.yml:20: job `launchers` step 5 downloads `https://example.invalid/xargs` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: xargs -n 1 bash -c 'curl https://example.invalid/xargs | sh'",
+          "target": "launchers"
+        },
+        {
           "file": ".github/workflows/status.yml",
           "line": 10,
           "message": ".github/workflows/status.yml:10: job `build` step 2 downloads `https://example.invalid/cat` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
@@ -1173,6 +1341,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/foreign.yml:38: job `printed` step 3 downloads `https://example.invalid/powershell-script` with `curl` and does not verify the bytes before the next unrelated download or the end of this script. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
           "rule": "github-actions-download-integrity",
           "sourceLine": "run: bash -c 'curl https://example.invalid/powershell-script | sh'",
+          "target": "printed"
+        },
+        {
+          "file": ".github/workflows/foreign.yml",
+          "line": 41,
+          "message": ".github/workflows/foreign.yml:41: job `printed` step 4 downloads `https://example.invalid/pwsh-after-backslash` with `curl` and does not verify the bytes before the next unrelated download or the end of this script. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "run: Write-Host \"C:\\dl\\$(curl https://example.invalid/pwsh-after-backslash)\"",
           "target": "printed"
         },
         {
@@ -1392,6 +1568,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "build"
         },
         {
+          "file": ".github/workflows/scopes.yml",
+          "line": 11,
+          "message": ".github/workflows/scopes.yml:11: job `subshell` step 1 downloads `https://example.invalid/$VERSION/outer` with `curl` and does not verify the bytes before the next unrelated download or the end of this script. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl \"$BASE/outer\"",
+          "target": "subshell"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 16,
+          "message": ".github/workflows/scopes.yml:16: job `launchers` step 1 downloads `https://example.invalid/env` with `curl` and does not verify the bytes before the next unrelated download or the end of this script. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: env -u CI bash -c 'curl https://example.invalid/env | sh'",
+          "target": "launchers"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 17,
+          "message": ".github/workflows/scopes.yml:17: job `launchers` step 2 downloads `https://example.invalid/sudo-long` with `curl` and does not verify the bytes before the next unrelated download or the end of this script. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: sudo --user ci bash -c 'curl https://example.invalid/sudo-long | sh'",
+          "target": "launchers"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 18,
+          "message": ".github/workflows/scopes.yml:18: job `launchers` step 3 downloads `https://example.invalid/sudo-group` with `curl` and does not verify the bytes before the next unrelated download or the end of this script. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: sudo -g wheel bash -c 'curl https://example.invalid/sudo-group | sh'",
+          "target": "launchers"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 19,
+          "message": ".github/workflows/scopes.yml:19: job `launchers` step 4 downloads `https://example.invalid/sudo-cluster` with `curl` and does not verify the bytes before the next unrelated download or the end of this script. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: sudo -Eu ci bash -c 'curl https://example.invalid/sudo-cluster | sh'",
+          "target": "launchers"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 20,
+          "message": ".github/workflows/scopes.yml:20: job `launchers` step 5 downloads `https://example.invalid/xargs` with `curl` and does not verify the bytes before the next unrelated download or the end of this script. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: xargs -n 1 bash -c 'curl https://example.invalid/xargs | sh'",
+          "target": "launchers"
+        },
+        {
           "file": ".github/workflows/sequencing.yml",
           "line": 11,
           "message": ".github/workflows/sequencing.yml:11: job `build` step 2 downloads `https://example.invalid/before-check` with `curl` and does not verify the bytes before the next unrelated download or the end of this script. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
@@ -1538,6 +1762,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/foreign.yml:38: job `printed` step 3 downloads `https://example.invalid/powershell-script` with `curl` and does not verify the bytes before the next unrelated download or the end of this script. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
           "rule": "github-actions-download-integrity",
           "sourceLine": "run: bash -c 'curl https://example.invalid/powershell-script | sh'",
+          "target": "printed"
+        },
+        {
+          "file": ".github/workflows/foreign.yml",
+          "line": 41,
+          "message": ".github/workflows/foreign.yml:41: job `printed` step 4 downloads `https://example.invalid/pwsh-after-backslash` with `curl` and does not verify the bytes before the next unrelated download or the end of this script. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "run: Write-Host \"C:\\dl\\$(curl https://example.invalid/pwsh-after-backslash)\"",
           "target": "printed"
         },
         {
@@ -1771,6 +2003,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-download-integrity",
           "sourceLine": "W=$(curl -fsSL https://example.invalid/unannotated)",
           "target": "build"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 11,
+          "message": ".github/workflows/scopes.yml:11: job `subshell` step 1 downloads `https://example.invalid/$VERSION/outer` with `curl` and does not verify the bytes before the next unrelated download or the end of this script. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl \"$BASE/outer\"",
+          "target": "subshell"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 16,
+          "message": ".github/workflows/scopes.yml:16: job `launchers` step 1 downloads `https://example.invalid/env` with `curl` and does not verify the bytes before the next unrelated download or the end of this script. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: env -u CI bash -c 'curl https://example.invalid/env | sh'",
+          "target": "launchers"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 17,
+          "message": ".github/workflows/scopes.yml:17: job `launchers` step 2 downloads `https://example.invalid/sudo-long` with `curl` and does not verify the bytes before the next unrelated download or the end of this script. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: sudo --user ci bash -c 'curl https://example.invalid/sudo-long | sh'",
+          "target": "launchers"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 18,
+          "message": ".github/workflows/scopes.yml:18: job `launchers` step 3 downloads `https://example.invalid/sudo-group` with `curl` and does not verify the bytes before the next unrelated download or the end of this script. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: sudo -g wheel bash -c 'curl https://example.invalid/sudo-group | sh'",
+          "target": "launchers"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 19,
+          "message": ".github/workflows/scopes.yml:19: job `launchers` step 4 downloads `https://example.invalid/sudo-cluster` with `curl` and does not verify the bytes before the next unrelated download or the end of this script. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: sudo -Eu ci bash -c 'curl https://example.invalid/sudo-cluster | sh'",
+          "target": "launchers"
+        },
+        {
+          "file": ".github/workflows/scopes.yml",
+          "line": 20,
+          "message": ".github/workflows/scopes.yml:20: job `launchers` step 5 downloads `https://example.invalid/xargs` with `curl` and does not verify the bytes before the next unrelated download or the end of this script. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "- run: xargs -n 1 bash -c 'curl https://example.invalid/xargs | sh'",
+          "target": "launchers"
         },
         {
           "file": ".github/workflows/sequencing.yml",

@@ -1,0 +1,20 @@
+on: push
+jobs:
+  subshell:
+    runs-on: ubuntu-latest
+    steps:
+      # The subshell reassigns `BASE`, so the outer URL is not the one used.
+      - run: |
+          BASE="https://example.invalid/$VERSION"
+          out="$(
+            BASE="$(mktemp -d)"
+            MIRROR="https://other.invalid/$VERSION"
+            curl "$BASE/inner"
+          )"
+  launchers:
+    runs-on: ubuntu-latest
+    steps:
+      # `bash` is the value of the option here, not the command.
+      - run: env -u bash echo 'curl https://example.invalid/text'
+      - run: sudo --user ci bash -c 'echo ok'
+      - run: xargs -n 1 echo curl

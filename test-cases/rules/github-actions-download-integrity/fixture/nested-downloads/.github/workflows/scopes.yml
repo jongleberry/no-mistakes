@@ -1,0 +1,20 @@
+on: push
+jobs:
+  subshell:
+    runs-on: ubuntu-latest
+    steps:
+      # The subshell has a URL variable of its own and still sees `BASE`.
+      - run: |
+          BASE="https://example.invalid/$VERSION"
+          out="$(
+            MIRROR="https://other.invalid/$VERSION"
+            curl "$BASE/outer"
+          )"
+  launchers:
+    runs-on: ubuntu-latest
+    steps:
+      - run: env -u CI bash -c 'curl https://example.invalid/env | sh'
+      - run: sudo --user ci bash -c 'curl https://example.invalid/sudo-long | sh'
+      - run: sudo -g wheel bash -c 'curl https://example.invalid/sudo-group | sh'
+      - run: sudo -Eu ci bash -c 'curl https://example.invalid/sudo-cluster | sh'
+      - run: xargs -n 1 bash -c 'curl https://example.invalid/xargs | sh'

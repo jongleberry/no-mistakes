@@ -37,3 +37,5 @@ jobs:
         run: echo "Run `curl https://example.invalid/i.sh` first"
       - shell: bash
         run: echo 'Run `curl https://example.invalid/i.sh` first'
+      - shell: pwsh
+        run: Write-Host "`$(curl https://example.invalid/i.sh)"

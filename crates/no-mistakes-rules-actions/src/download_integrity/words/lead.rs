@@ -1,4 +1,5 @@
 use super::{basename, is_assignment, Word};
+use crate::launchers::{launcher, Step};
 
 const LEADING: &[&str] = &[
     "!", "{", "(", "if", "elif", "then", "else", "do", "while", "until", "time", "exec", "command",
@@ -24,12 +25,8 @@ pub(super) fn command_at(words: &[Word]) -> Option<(String, usize)> {
             index += 1;
             continue;
         }
-        if text == "sudo" || text == "xargs" {
-            index = skip_flags(words, index + 1, text == "sudo");
-            continue;
-        }
-        if text == "env" {
-            index = skip_env(words, index + 1);
+        if matches!(text, "sudo" | "xargs" | "env") {
+            index = skip_options(text, words, index + 1);
             continue;
         }
         return Some((basename(text), index));
@@ -42,34 +39,19 @@ fn unwrap_group(text: &str) -> &str {
         .trim_end_matches([')', '}'])
 }
 
-fn skip_flags(words: &[Word], mut index: usize, sudo: bool) -> usize {
+/// Past the options of the launcher `name` and their values. An option it is
+/// not known to take is one word.
+fn skip_options(name: &str, words: &[Word], mut index: usize) -> usize {
+    let options = launcher(name);
     while let Some(word) = words.get(index) {
-        match word.text.as_str() {
-            "-E" | "-n" | "-H" | "-i" => index += 1,
-            "-u" if sudo => {
-                index += 1;
-                if words.get(index).is_some() {
-                    index += 1;
-                }
-            }
-            text if text.starts_with('-') || is_assignment(text) => index += 1,
-            _ => break,
+        let text = word.text.as_str();
+        if !text.starts_with('-') && !is_assignment(text) {
+            break;
         }
-    }
-    index
-}
-
-fn skip_env(words: &[Word], mut index: usize) -> usize {
-    while let Some(word) = words.get(index) {
-        if word.text == "-i"
-            || word.text == "-0"
-            || is_assignment(&word.text)
-            || word.text.starts_with('-')
-        {
-            index += 1;
-            continue;
-        }
-        break;
+        index += match options.as_ref().map(|options| options.step(text)) {
+            Some(Step::Option(length)) => length,
+            _ => 1,
+        };
     }
     index
 }

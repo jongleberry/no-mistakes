@@ -58,7 +58,7 @@ impl Scan<'_> {
     }
 
     pub(super) fn expansion(&mut self, ch: char) -> bool {
-        if self.escaped() {
+        if self.escaped_expansion(ch) {
             return false;
         }
         if ch == '`' || (ch == '$' && is_dollar_expansion_starter(self.chars.get(self.index + 1))) {

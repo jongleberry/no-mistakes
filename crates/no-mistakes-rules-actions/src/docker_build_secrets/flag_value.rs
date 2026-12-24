@@ -21,7 +21,7 @@ pub(super) fn is_test_function(name: &str) -> bool {
 
 /// The result is the last operand of one `&&` chain between `||`: an earlier
 /// operand is the result only when it is empty or false.
-fn yields_flag(expr: &str) -> bool {
+pub(super) fn yields_flag(expr: &str) -> bool {
     split(expr, &["||"]).into_iter().all(|alternative| {
         split(alternative, &["&&"])
             .last()

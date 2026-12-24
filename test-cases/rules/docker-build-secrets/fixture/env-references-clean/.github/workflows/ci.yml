@@ -69,6 +69,22 @@ jobs:
           SECURE: ${{ startsWith(secrets.SENTRY_DSN, 'https') || endsWith(secrets.SENTRY_DSN, '/1') }}
           NPM_TOKEN: ${{ (secrets.NPM_TOKEN && 'set') || 'unset' }}
         run: docker build --build-arg A=$CHOSEN --build-arg B=$HAS_HOST --build-arg C=$SECURE --build-arg D=$NPM_TOKEN .
+  grouped-tests:
+    runs-on: ubuntu-latest
+    env:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      EITHER: ${{ (secrets.NPM_TOKEN || secrets.SENTRY_DSN) != '' }}
+      NEITHER: ${{ !(secrets.NPM_TOKEN || secrets.SENTRY_DSN) }}
+    steps:
+      - run: docker build --build-arg A=$EITHER --build-arg B=$NEITHER .
+      - run: |
+          h="${{ (secrets.NPM_TOKEN || secrets.SENTRY_DSN) != '' }}"
+          docker build --build-arg A=$h .
+      - run: docker build --build-arg A="${{ (env.NPM_TOKEN || env.OTHER) != '' }}" .
+      - uses: docker/build-push-action@v6
+        with:
+          build-args: |
+            A=${{ !(env.NPM_TOKEN || env.OTHER) }}
   spellings:
     runs-on: ubuntu-latest
     env:

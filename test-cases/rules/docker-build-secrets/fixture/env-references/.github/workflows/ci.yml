@@ -70,6 +70,18 @@ jobs:
       - run: |
           mixed="$(date +%s)-${{ secrets.SENTRY_DSN }}"
           docker build --build-arg A=$mixed .
+  grouped-values:
+    runs-on: ubuntu-latest
+    env:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      CHOSEN: ${{ github.ref != '' && secrets.SENTRY_DSN || '' }}
+    steps:
+      - run: docker build --build-arg A=$CHOSEN .
+      - run: |
+          h="${{ (secrets.SENTRY_DSN || '') }}"
+          docker build --build-arg A=$h .
+      - run: docker build --build-arg A="${{ github.ref != '' && env.NPM_TOKEN || '' }}" .
+      - run: docker build --build-arg A="${{ (secrets.NPM_TOKEN || secrets.SENTRY_DSN) != '' }}" .
   spellings:
     runs-on: ubuntu-latest
     env:

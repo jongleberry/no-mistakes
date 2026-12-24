@@ -32,7 +32,8 @@ for PowerShell, `cmd` or a runner that may be Windows keeps `\` as written, so
 - with `strictSequencing: false`, the same `run` body or selected shell source
   runs `sha256sum -c` (or `--check`, including a short
   cluster such as `-cw`) or `shasum -a 256 -c` (also `-a256` and `--check`).
-  A command substitution or backtick in that check does not count
+  A `$(...)` or backtick written directly in the check command stops it
+  counting; one inside its `<(...)` does not
 - the host, after stripping a port and any login prefix, is trusted
 - the URL path is a checksum file (`.sha256`, `.sha256sum`, `.sha512`,
   `.sha512sum`, `SHA256SUMS`, `SHA256SUMS.txt`, `SHA512SUMS`, or
@@ -58,6 +59,7 @@ step. PowerShell steps have `$(...)` and `-c` scripts read, and so does a step
 with no `shell` on a runner that is not known, since both possible shells run
 them. A step whose `shell` comes from an expression has none of the three read,
 because judging text that may never run reports downloads that do not happen.
+`<(...)` and `>(...)` are read in both of those cases.
 
 `wget` also downloads what its input file lists, so the literal URLs that a lone
 `echo` or `printf` prints into `-i <(...)` or `--input-file=<(...)` are judged.

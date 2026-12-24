@@ -3,6 +3,10 @@
 //! judged from the nested body only, records the substitutions inside `${...}`
 //! and `$((...))`, and removes the backslash escapes of double quotes, so a
 //! quoted `-c` script is the text its shell receives.
+//!
+//! This stays in the hand-written reader because it also serves shells and
+//! scripts that `tree-sitter-bash` cannot parse, and several rules share it.
+//! Moving Bourne steps to the grammar is #8907.
 
 use super::super::expansion::take_expansion;
 use super::super::shell_syntax::unescape_quoted;
@@ -25,6 +29,17 @@ impl Scan<'_> {
         self.word.push(next);
         self.index += 2;
         true
+    }
+
+    /// Whether `ch` here is literal text, not the start of an expansion. Before
+    /// `$(`, PowerShell escapes with a backtick, and a backslash is a character.
+    pub(super) fn escaped_expansion(&self, ch: char) -> bool {
+        let next = self.chars.get(self.index + 1);
+        if self.dialect != Dialect::PowerShell || ch != '$' || next != Some(&'(') {
+            return self.escaped();
+        }
+        let before = self.chars[..self.index].iter().rev();
+        before.take_while(|ch| **ch == '`').count() % 2 == 1
     }
 
     pub(super) fn process_substitution(&mut self) -> bool {

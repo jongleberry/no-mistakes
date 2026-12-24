@@ -1,4 +1,5 @@
 use super::expr_values::only_tested;
+use super::flag_value::yields_flag;
 pub(crate) use super::mask::mask_github_expressions;
 use super::options::CompiledOptions;
 
@@ -34,7 +35,10 @@ pub(super) fn scan_expressions(text: &str, context: &str, values_only: bool) -> 
             break;
         };
         let expr = &text[inner..inner + end];
-        collect_expr_tokens(expr, context, values_only, &mut found);
+        // A test passes on no value, however its operands are grouped.
+        if !(values_only && yields_flag(expr)) {
+            collect_expr_tokens(expr, context, values_only, &mut found);
+        }
         at = inner + end + 2;
     }
     found

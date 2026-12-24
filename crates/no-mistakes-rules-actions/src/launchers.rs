@@ -1,15 +1,15 @@
 //! Commands that start the command named after their own options.
 
 /// How one launcher reads its options.
-pub(super) struct Launcher {
+pub(crate) struct Launcher {
     /// Options that take no value.
     flags: &'static [&'static str],
     /// Options that take the next word, or an attached value.
     values: &'static [&'static str],
-    pub(super) assignments: bool,
+    pub(crate) assignments: bool,
 }
 
-pub(super) fn launcher(name: &str) -> Option<Launcher> {
+pub(crate) fn launcher(name: &str) -> Option<Launcher> {
     let (flags, values, assignments): (&[&str], &[&str], bool) = match name {
         "command" => (&["-p", "-v", "-V"], &[], false),
         "builtin" | "nohup" => (&[], &[], false),
@@ -100,7 +100,7 @@ pub(super) fn launcher(name: &str) -> Option<Launcher> {
 
 /// GNU `timeout`, whose command follows its options and a duration. Only the
 /// configured wrapper is read this way.
-pub(super) fn timeout(name: &str) -> Option<Launcher> {
+pub(crate) fn timeout(name: &str) -> Option<Launcher> {
     matches!(name, "timeout" | "gtimeout").then_some(Launcher {
         flags: &[
             "-f",
@@ -115,7 +115,7 @@ pub(super) fn timeout(name: &str) -> Option<Launcher> {
     })
 }
 
-pub(super) enum Step {
+pub(crate) enum Step {
     /// An option of the launcher that is this many words long.
     Option(usize),
     /// The first word of the command it starts.
@@ -124,7 +124,7 @@ pub(super) enum Step {
 }
 
 impl Launcher {
-    pub(super) fn step(&self, word: &str) -> Step {
+    pub(crate) fn step(&self, word: &str) -> Step {
         if word == "--" || self.flags.contains(&word) {
             return Step::Option(1);
         }

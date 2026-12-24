@@ -5,6 +5,7 @@ use super::super::env::UrlBindings;
 use super::super::url::{self, dynamic};
 use super::super::verify;
 use super::super::words;
+use super::partial::Partial;
 use super::{command, operands, options, Hit, Scope, SkipAnnotationScope, StepEnv, Walk};
 use std::cell::OnceCell;
 
@@ -21,9 +22,15 @@ impl Walk<'_> {
         let expanded = bindings
             .as_ref()
             .and_then(|bindings| prepare_max_script(script, bindings, &raw.heredoc_ranges));
-        let partial_bindings = bindings
+        // Under an enclosing level, any write of this script's can hide a name.
+        let own = bindings
             .as_ref()
-            .filter(|bindings| bindings.has_partial_urls());
+            .filter(|own| own.has_partial_urls() || scope.partial.is_some() && !own.is_empty())
+            .map(|bindings| Partial {
+                bindings,
+                line_offset: scope.line_offset,
+                outer: scope.partial,
+            });
         // A skip comment covers only this script and the ones nested in it.
         let skipped = std::mem::take(&mut raw.skip_lines);
         let first_hit = self.hits.len();
@@ -48,9 +55,7 @@ impl Walk<'_> {
         let processes = std::mem::take(&mut parsed.process_substitutions);
         let mut substitutions = substitutions.into_iter().peekable();
         let inner = Scope {
-            partial: partial_bindings
-                .map(|bindings| (bindings, scope.line_offset))
-                .or(scope.partial),
+            partial: own.as_ref().or(scope.partial),
             env: StepEnv::Nested(env.as_ref()),
             ..scope
         };
@@ -129,13 +134,10 @@ impl Walk<'_> {
                     continue;
                 }
                 let line = word.line + scope.line_offset;
-                let partial_url =
-                    inner
-                        .partial
-                        .filter(|_| !unknown_role)
-                        .and_then(|(bindings, offset)| {
-                            bindings.resolve_partial_url(word, operand.text, line - offset)
-                        });
+                let partial_url = inner
+                    .partial
+                    .filter(|_| !unknown_role)
+                    .and_then(|partial| partial.resolve(word, operand.text, line));
                 let url = partial_url
                     .as_deref()
                     .or_else(|| {

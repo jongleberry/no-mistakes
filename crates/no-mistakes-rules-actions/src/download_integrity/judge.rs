@@ -1,4 +1,3 @@
-use super::assign::Bindings;
 use super::env::UrlBindings;
 use super::url::{self, dynamic};
 use super::words::Dialect;
@@ -11,6 +10,8 @@ mod level;
 mod nested;
 mod operands;
 mod options;
+mod partial;
+use partial::Partial;
 
 pub(super) struct Hit {
     pub(super) url: String,
@@ -49,8 +50,8 @@ struct Scope<'s, 'a> {
     /// Lines of the step script above this one.
     line_offset: usize,
     depth: usize,
-    /// Partly literal bindings of an enclosing shell, with its `line_offset`.
-    partial: Option<(&'s Bindings, usize)>,
+    /// Partly literal bindings of the enclosing shells, innermost first.
+    partial: Option<&'s Partial<'s>>,
     env: StepEnv<'s, 'a>,
 }
 

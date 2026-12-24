@@ -33,7 +33,8 @@ for PowerShell, `cmd` or a runner that may be Windows (with no `shell`, a
 - with `strictSequencing: false`, the same `run` body or selected shell source
   runs `sha256sum -c` (or `--check`, including a short
   cluster such as `-cw`) or `shasum -a 256 -c` (also `-a256` and `--check`).
-  A command substitution or backtick in that check does not count
+  A `$(...)` or backtick written directly in the check command stops it
+  counting; one inside its `<(...)` does not
 - the host, after stripping a port and any login prefix, is trusted
 - the URL path is a checksum file (`.sha256`, `.sha256sum`, `.sha512`,
   `.sha512sum`, `SHA256SUMS`, `SHA256SUMS.txt`, `SHA512SUMS`, or
@@ -81,9 +82,10 @@ What is read inside a command depends on the step's shell:
   `$(...)` and `-c` scripts. A backtick is an escape there;
 - `python`, `cmd`, and any other shell: nothing;
 - no `shell` on a runner that is not known, such as `${{ matrix.os }}`:
-  `$(...)` and `-c` scripts, which run in both Bash and PowerShell, but no
-  backticks;
-- a `shell` from an expression: no backticks, `$(...)`, or `-c` scripts.
+  `$(...)` and `-c` scripts, which run in both Bash and PowerShell, and
+  `<(...)` and `>(...)`, but no backticks;
+- a `shell` from an expression: `<(...)` and `>(...)`, but no backticks,
+  `$(...)`, or `-c` scripts.
 
 Name a `shell`, such as `shell: bash`, to have backticks read.
 

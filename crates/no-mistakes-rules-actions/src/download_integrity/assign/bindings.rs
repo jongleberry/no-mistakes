@@ -61,24 +61,22 @@ impl Bindings {
         (!binding.partial_url).then_some(&binding.value)
     }
 
-    pub(in super::super) fn resolve_partial_url(
-        &self,
-        word: &words::Word,
-        operand: &str,
-        // The word's line in the script these bindings were collected from.
-        line: usize,
-    ) -> Option<String> {
-        let offset = word.text.len() - operand.len();
-        let (_, len) = [word.quoted_expansion, word.bare_expansion]
-            .into_iter()
-            .flatten()
-            .find(|(start, _)| *start == offset)?;
-        let (reference, suffix) = operand.split_at_checked(len)?;
-        let name = super::reference_name(reference.strip_prefix('$')?);
+    pub(in super::super) fn is_empty(&self) -> bool {
+        self.values.is_empty()
+    }
+
+    /// The partly literal URL `name` holds at `line` of this script.
+    pub(in super::super) fn partial(&self, name: &str, line: usize) -> Option<&str> {
         let binding = self.before(name, line)?;
-        binding
-            .partial_url
-            .then(|| format!("{}{suffix}", binding.value))
+        binding.partial_url.then_some(&binding.value)
+    }
+
+    /// This script says what `name` holds at `line`, or writes it in a way that
+    /// cannot be followed, so an enclosing script's value no longer applies.
+    pub(in super::super) fn hides(&self, name: &str, line: usize) -> bool {
+        self.values
+            .get(name)
+            .is_some_and(|binding| binding.as_ref().is_none_or(|binding| binding.line < line))
     }
 
     fn before(&self, name: &str, line: usize) -> Option<&Binding> {

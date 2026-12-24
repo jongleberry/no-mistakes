@@ -41,7 +41,7 @@ fn postgres_identifier_builder_runtime_consumers_check_json_snapshot() {
         "fixture",
         "builder-runtime-consumers",
     );
-    let cases: Vec<_> = ["dynamic", "conditional", "clean"]
+    let cases: Vec<_> = ["dynamic", "conditional", "conditional-require", "clean"]
         .into_iter()
         .map(|scenario| {
             let root = fixtures.join(scenario);

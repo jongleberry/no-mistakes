@@ -13,6 +13,7 @@ use no_mistakes_postgres_rules::lock_reason::findings;
 mod configuration_tests;
 mod options;
 
+mod followed;
 mod ratchet;
 mod rust;
 mod scan;

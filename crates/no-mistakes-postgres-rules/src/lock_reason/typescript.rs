@@ -15,6 +15,7 @@ pub struct TypeScriptFile<'a> {
     pub syntax: Option<&'a LockReasonSyntax>,
     pub spans: &'a [(u32, u32)],
     pub embedded: Option<(&'a EmbeddedSqlFileFacts, &'a [SqlStatementFileFacts])>,
+    pub followed: Option<embedded::HandOffs<'a>>,
 }
 
 impl TypeScriptFile<'_> {
@@ -47,15 +48,12 @@ impl TypeScriptFile<'_> {
             }
         }
         if let Some((file, statements)) = self.embedded {
-            embedded::collect(
-                options,
-                rel,
-                file,
+            let facts = embedded::FileFacts {
+                embedded: file,
                 statements,
-                &mut comments,
-                &mut out,
-                record_gap,
-            );
+                followed: self.followed,
+            };
+            embedded::collect(options, rel, facts, &mut comments, &mut out, record_gap);
         }
         for (line, offset) in helpers {
             let status = comments.get().map_or(ReasonStatus::Absent, |index| {

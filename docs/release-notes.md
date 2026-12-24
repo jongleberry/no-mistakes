@@ -2,6 +2,24 @@
 
 ## Breaking
 
+### `resolve-check` can exit 1 for a missing worker script
+
+`resolve-check` now checks each literal `new URL("./file", import.meta.url)`.
+When the script of a `Worker` or `SharedWorker` does not exist, the URL is
+`unresolved` and the command exits 1 where it exited 0. `resolveCheck()` and
+the `resolveCheckDependencies` report return `allResolve: false`. Correct the
+path or restore the script. Any other missing URL target is `unknown` and does
+not fail.
+
+The same URLs are now `resource` edges in the graph, so
+[`forbidden-dependencies`](rules/forbidden-dependencies.md) can report a path
+through one, and `check` can fail, also when nothing calls the function that
+holds the URL. This affects an entry without `relationships`, which follows
+every edge, and one that lists `resource`. Remove the reference, or set
+`relationships` to the edges that the entry is about. An entry that includes
+`import` can also report a path through a literal `require()` in a callback, a
+class method or a function that nothing calls.
+
 ### Rule entries that never run and invalid options stop the run
 
 Commands that read the configuration now exit 2 where they exited 0 or 1. The
@@ -37,6 +55,23 @@ is `note` in `{ module: "@example/db", name: "sql", note: "x" }`. Keep only
 time. An `assert-no-fetch` entry gives a warning while
 `reactTraits.assertNoFetch` is off; the exit code does not change.
 
+### `${configDir}` in `baseUrl` is read
+
+`no-mistakes queues check` and `no-mistakes check` can now exit 1 where they
+exited 0. A tsconfig with `baseUrl: "${configDir}/src"`, its own or inherited
+through `extends`, used to lose every import that needs that `baseUrl` when it
+was passed with `--tsconfig`. Those imports now resolve, so a job without a
+worker or a forbidden dependency behind one is found.
+
+Without `--tsconfig`, `server routes` reads the root `tsconfig.json` in the same
+way. A router imported through such a `baseUrl` now gets its mount prefix:
+`/api/admin/*` instead of `/admin/*`. Update a saved list or a filter that holds
+the old route.
+
+When you upgrade: fix the reported finding, or suppress it with a reason. The
+[saved example](../crates/no-mistakes/fixtures/ts-resolver/load-tsconfig-expands-config-dir-in-base-url)
+has such a shared config.
+
 ### Stale SQL helper allowances can change the check exit code
 
 With an existing baseline, `no-mistakes check` can now exit 1 where it
@@ -49,6 +84,33 @@ Review the entries in `baselineRatchet.stale`. Run the same check with
 `--write-baseline` to prune them and commit the reviewed baseline.
 The [saved examples](../test-cases/check-baseline/partial-coverage-preservation/legacy-builder)
 cover both cases and a helper that still executes SQL.
+
+### Each unread helper call gets its own lock-reason advisory
+
+[`postgres-lock-reason`](rules/postgres-lock-reason.md#helpers-that-take-an-executor)
+no longer advises on a call to a helper it has read. A call whose SQL it could
+not read now gets an advisory of its own, also when it is not the first such
+call of its transaction. `no-mistakes check` can therefore exit 1 where it
+previously exited 0.
+
+This includes calls that had none before even as the only call of their
+transaction: a method that cannot be followed, such as `repo.claim(id, query)`
+or `adapter.lock(query)`, and an options argument such as `save({ query })`. A
+library function of `importSpecifier` keeps one when another argument can be SQL
+text, such as `one(query, buildSql(id))`.
+
+When you upgrade with a saved baseline, each such call is a new entry. Make its
+SQL readable, or accept it with `--write-baseline --allow-growth`.
+
+A `no-mistakes-disable` comment above a call that is now silent is unused: remove
+it. With `reportUnusedDisableDirectives: report`, leaving it fails the run. A
+later call with its own advisory needs its own comment.
+
+[`postgres-lock-inventory`](rules/postgres-lock-inventory.md) can list one more
+lock: a helper that starts a transaction callback is now followed when an option
+beside `query` is a template, a call or a spread, as in
+``transaction({ query, label: `job ${id}` }, async (tx) => { ... })``. Review the
+lock and add it to the baseline.
 
 ### One file that does not parse can reject a batch with `check`
 
@@ -149,6 +211,12 @@ exits 2. A plan reports these gaps:
   appears. The
   [saved example](../test-cases/rules/require-storybook-stories/fixture/story-import-forms)
   holds such a file.
+- [Git identity writes](rules/no-git-identity-mutation.md) after `&&`, `||`,
+  `;` or `|`, inside `$(…)` and in folded `run` steps can now be reported.
+  `echo "x" && git config user.name bot` used to pass. Fix the script or
+  disable the line. The
+  [saved example](../test-cases/rules/no-git-identity-mutation/fixture/cases/shell-commands/release.sh)
+  holds these forms.
 - Queue policies now run in `no-mistakes check` as soon as their own key under
   `queues` is set: `requiredJobOptions`, `requiredJobOptionsByQueue`,
   `singleFlight`, `unboundedJobRetention` and `jobStateAsRecord`. They used to
@@ -166,7 +234,55 @@ exits 2. A plan reports these gaps:
   also follows imported factories that return Bun's Redis client. The
   [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/client-factories)
   shows both calls alongside unrelated clients that stay quiet.
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
+  can now report more Go, Swift, Python and C# code, so `check` can go from
+  exit 0 to exit 1. The rule now follows an error that skips a release into
+  the `catch` or `finally` it reaches, and runs deferred calls in order. A
+  common new finding in Swift is an inner `catch` that wraps the error:
 
+  ```swift
+  do {
+      let conn = try await pool.leaseConnection()
+      do {
+          try await conn.query("select 1")
+      } catch let error as PSQLError {
+          conn.close()
+          throw OrderError.failed
+      }
+      conn.close()
+  } catch OrderError.failed {
+      try await Courier.send() // reported
+  }
+  ```
+
+  An error of another type gets past the inner `catch` with the connection
+  held, and one file does not show whether the query can throw an
+  `OrderError`. If it cannot, the finding is false. Release with `defer`, or
+  make the external call after the outer `do`. In Python and C#, an outer
+  handler for the same type as the inner one stays quiet, also when a query
+  argument reads a property such as `order.id`. The
+  [saved examples](../test-cases/rules/postgres-held-client-imported-calls/fixture/native-swift/CatchAllHandlers.swift)
+  mark each reported line.
+
+- [Workflow script paths](rules/github-actions-workflow-script-paths.md) can
+  now report a file that `node`, `tsx` or `ts-node` preloads with a flag such
+  as `--import` or `--require`. For `tsx` and `ts-node` it also judges the
+  script after `--import` or `--loader`, and for `node` after
+  `--experimental-loader`, where it could stop at the preloaded file. In the
+  `node-preload` step of the
+  [saved example](../test-cases/rules/github-actions-workflow-script-paths/fixture/command-forms/.github/workflows/bad.yml),
+  `scripts/instrument.mjs` is now reported. Add such a file to the path filter
+  that the finding names. The `unused` check of `github-actions-env-policy`
+  reads preloaded files too, so a variable that only such a file reads is no
+  longer reported. The graph has more `process` edges, so a test plan can
+  select more tests and give more `process-spawn` warnings. Some edges go away:
+  those to files of another program in a `Bun.spawn` array (`git add x.mjs`),
+  behind a wrapper with no runtime after it (`timeout 10 ./x.sh`), after
+  `python -m`, and to the value of a flag such as `--env-file x.mjs`.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) follows `process`
+  edges when `relationships` is omitted, so it can now fail on a file that a
+  program is started with, for example `spawn("node", ["server/job.mjs"])`.
+  Removed `process` edges can also make a finding go away.
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator
   expressions. The shared graph previously treated these reads on ordinary
@@ -181,8 +297,15 @@ exits 2. A plan reports these gaps:
   [`resource` edge](graph-edges.md). In the
   [saved example](../fixtures/test-plan/test-body-resources/src/api.ts), a
   rule that forbids `data/**` now reports `data/route.json`. The function that
-  nothing calls stays quiet. A computed path in such a callback now produces a
-  `dynamic-resource-path` warning in a test plan that reaches the file.
+  nothing calls stays quiet. A test plan that reaches the file can now report
+  `dynamic-resource-path`, `dynamic-resource-pattern`, `dynamic-resource-cwd`
+  or `unsupported-resource-pattern` for a read in such a callback.
+- [Test plans](test-plan.md) can now select more tests after a key change in a
+  JSON catalog listed in `testPlan.jsonAssets` that a test body also reads. The
+  read is a use of the catalog that key analysis cannot trace, so every test
+  that uses the catalog runs, with a `json-asset-key-fallback` warning. A
+  catalog that no test body reads is still narrowed by key. See the
+  [saved example](../fixtures/test-plan/json-asset-body-reads/src/entries.test.ts).
 - [Forwarded globs](rules/test-no-live-repository-scan.md#new-advisories-for-forwarded-globs)
   now produce unresolved-root advisories when a runtime child or unsafe
   suffix can escape an owned temporary directory. These can fail a baseline

@@ -18,6 +18,21 @@ fn language_relationship_edges(relationship: &RelationshipArg) -> Option<&'stati
         RelationshipArg::Kotlin => &[EdgeKind::KotlinImport, EdgeKind::KotlinReference],
         RelationshipArg::Elixir => &[EdgeKind::ElixirImport, EdgeKind::ElixirReference],
         RelationshipArg::Dart => &[EdgeKind::DartImport, EdgeKind::DartReference],
+        RelationshipArg::Dotnet => &[
+            EdgeKind::DotnetUsing,
+            EdgeKind::DotnetReference,
+            EdgeKind::DotnetProjectDependency,
+        ],
+        RelationshipArg::Swift => &[
+            EdgeKind::SwiftImport,
+            EdgeKind::SwiftReference,
+            EdgeKind::SwiftPackageDependency,
+        ],
+        RelationshipArg::Terraform => &[
+            EdgeKind::TerraformReference,
+            EdgeKind::TerraformModuleRef,
+            EdgeKind::TerraformOutputRef,
+        ],
         _ => return None,
     })
 }

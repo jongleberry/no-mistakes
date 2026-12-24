@@ -32,8 +32,11 @@ pub(super) struct Fixtures {
     imported: BTreeMap<String, String>,
     /// Fixtures used by tests that this file does not identify.
     loose: BTreeSet<String>,
-    /// Functions whose fixture has another name, or one that is computed.
+    /// Functions whose fixture has another name or a computed one, or whose
+    /// decorator is only named like a fixture.
     renamed: BTreeSet<String>,
+    /// Functions with a decorator from elsewhere, which can make them fixtures.
+    decorated: BTreeSet<String>,
     /// The file can use a fixture of any name.
     any: bool,
     /// A `conftest.py` that reaches tests in a way no fixture name shows.

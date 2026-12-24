@@ -711,14 +711,17 @@ Set `tests.python.packages` to the package roots that own the tests and
 their `conftest.py` files. Run `no-mistakes tests plan python --root .
 --changed-file studio/conftest.py --format json` to inspect consumers.
 Required parameters follow local and ancestor fixtures, including literal
-`name=` aliases. `autouse=True` applies to every test below the `conftest.py`.
+`name=` aliases. `autouse=True` applies to every test below the `conftest.py` that
+belongs to the same `tests.python.packages` entry, not to tests of a nested entry.
 `pytest.mark.usefixtures("db")` counts on a function, on a class and in
 `pytestmark`. Check `warnings` for `python-fixture-unanalyzable` and fix
 the indicated read or syntax error before relying on the selection.
 
-A `conftest.py` or helper without tests is never a planned command. When nothing
-traced uses it, the plan falls back to the tests of its package. Name a helper
-that generates tests at run time `test_*.py`, so it is always planned.
+A `conftest.py` is never a planned command, and neither is a helper without tests.
+The exception is a helper below a folder whose pytest configuration mentions
+`python_functions` or `python_classes`: any function there can be a test. When
+nothing traced uses the file, the plan falls back to the tests of its package. Name
+a helper that generates tests at run time `test_*.py`, so it is always planned.
 
 The plan also falls back when the changed file is, or is imported by, a
 `conftest.py` whose users are not all known (`fallback_triggered` is `true`, and
@@ -733,7 +736,10 @@ To get a narrower plan, change what hides them:
   for it by name, such as `django_db_setup`, `event_loop`, `celery_config` or
   `vcr_config`, keep it and move the other fixtures to the `conftest.py` of a
   folder below.
-- a fixture imported into it: define it there instead.
+- a fixture imported into it, or an imported function whose decorator is not
+  `pytest.fixture` itself, such as a re-exported `fixture`: define it there instead.
+- `usefixtures` in the pytest configuration, which concerns every `conftest.py`: put
+  the mark on the tests.
 - a fixture name that is not a string literal, in `usefixtures`,
   `getfixturevalue`, `name=` or `autouse=`: write the literal.
 - `usefixtures` kept in a variable or in `pytest.param`, or a base class whose
@@ -760,7 +766,9 @@ layout. In a monorepo, list each service and library folder, such as
 matches several files or lives in a folder that is not listed, next to the
 importer or elsewhere. Follow the message: list the folder it names. Every
 `tests plan`, with or without a framework, and `impacted-checks` have it in
-`warnings`. `tests why`, `dependents` and other commands print it on stderr.
+`warnings`, and print it on stderr for `--format paths` and `--format commands`:
+read stderr before you trust such a list. `tests why`, `dependents` and other
+commands always print it on stderr.
 
 A single name such as `import redis` never links to a `redis.py` in another
 entry. A name of the standard library, such as `email.utils`, is not reported

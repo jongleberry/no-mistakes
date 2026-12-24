@@ -1,7 +1,14 @@
 use super::{generate_plan, PlanArgs};
-use crate::tests::PlanFormat;
+use crate::tests::{PlanFormat, Warning};
 use anyhow::Result;
 use std::process::ExitCode;
+
+/// Whether a report of paths or commands prints `warning` on stderr: it can mean
+/// that the list lacks a test.
+pub(crate) fn beside_paths(warning: &Warning) -> bool {
+    let kind = warning.r#type.as_str();
+    matches!(kind, "dotnet-msbuild-fallback" | "python-import-unresolved")
+}
 
 pub(crate) fn run(args: PlanArgs) -> Result<ExitCode> {
     let plan = generate_plan(&args)?;
@@ -20,7 +27,7 @@ pub(crate) fn run(args: PlanArgs) -> Result<ExitCode> {
         }
         if matches!(format, PlanFormat::Commands | PlanFormat::Paths) {
             for warning in &plan.warnings {
-                if warning.r#type == "dotnet-msbuild-fallback" {
+                if beside_paths(warning) {
                     eprintln!("warning: {}: {}", warning.file, warning.message);
                 }
             }

@@ -332,6 +332,33 @@ fn impacted_checks_reports_unresolved_python_imports_once() {
     assert_unresolved(&root, &[&args[..], &entrypoints].concat(), true);
 }
 
+/// A format without a place for warnings prints them on stderr.
+#[test]
+fn every_report_format_shows_unresolved_python_imports() {
+    let root = layout("outside");
+    let root = root.to_str().unwrap();
+    let changed = "backend/app/db.py";
+    let plan = ["tests", "plan", "--changed-file", changed, "--root", root, "--format"];
+    let checks = ["impacted-checks", changed, "--root", root, "--format"];
+    let reports = [
+        (&plan[..], &["json", "markdown", "md", "explain"][..], &["paths", "commands"][..]),
+        (&checks[..], &["json", "yml", "md", "human"][..], &["paths"][..]),
+    ];
+    for (args, in_report, on_stderr) in reports {
+        for format in in_report.iter().chain(on_stderr) {
+            let output = run(&[args, &[*format]].concat());
+            assert!(output.status.success(), "{args:?} {format}: {output:?}");
+            let shows = |text: &str| {
+                ["`app` is in `backend`", "`ledger` is in `services/billing`"]
+                    .map(|gap| text.matches(gap).count())
+            };
+            let (report, printed) = (stdout(&output), String::from_utf8_lossy(&output.stderr));
+            let expected = if on_stderr.contains(format) { ([0, 0], [1, 1]) } else { ([1, 1], [0, 0]) };
+            assert_eq!((shows(&report), shows(&printed)), expected, "{args:?} {format}: {report}{printed}");
+        }
+    }
+}
+
 /// The importers are outside the folders that hold the modules. A library with
 /// the name of a repository file stays out of the report.
 #[test]

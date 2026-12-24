@@ -23,5 +23,7 @@ tests:
       - naming
       - params
       - plugins
+      - reexported
+      - reexportedplugin
       - renamedimport
       - star

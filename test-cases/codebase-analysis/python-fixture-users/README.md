@@ -18,6 +18,8 @@ Which tests a changed `conftest.py`, or a file it imports, reaches.
   package falls back. `clean` is the twin that stays traced. In `django`,
   `namesake`, `chain` and `importedname` no test asks for a fixture, which a
   pytest plugin can use by name.
+  In `reexported` and `reexportedplugin` a helper gets `pytest.fixture` from
+  another file. `clean/tests/strategies.py` has an ordinary library decorator.
 - `packages`: `services/api/tests/conftest.py` has a hook and imports
   `libs/core`, so a change there runs both packages. `services/web` stays out.
 - `any-*`: a form that can name any fixture, so no `conftest.py` is traced.

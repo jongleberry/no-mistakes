@@ -104,6 +104,23 @@ impl Names {
         })
     }
 
+    /// Whether a decorator from elsewhere can make `function` a fixture, and
+    /// whether it is named like one, as a re-exported `pytest.fixture` is.
+    pub(super) fn may_declare(&self, function: &StmtFunctionDef) -> Option<bool> {
+        if function.name.starts_with("test") {
+            return None;
+        }
+        let decorators = function.decorator_list.iter().map(|it| &it.expression);
+        let unknown = decorators.filter(|expr| !self.is_plain(expr));
+        let names = unknown.map(|expr| dotted(parts(expr).0).unwrap_or_default());
+        let is_mark = |name: &String| {
+            let owner = name.rsplit_once('.').map(|(owner, _)| owner);
+            owner.is_some_and(|owner| self.mark.contains(owner))
+        };
+        let names = names.filter(|name| !is_mark(name));
+        names.map(|name| name.contains("fixture")).max()
+    }
+
     /// The call when `expr` is `pytest.mark.usefixtures(...)`.
     pub(super) fn usefixtures<'e>(&self, expr: &'e Expr) -> Option<&'e ExprCall> {
         let Expr::Call(call) = expr else {

@@ -32,7 +32,7 @@ pub(crate) mod swift_warnings;
 mod trace_changed;
 mod warnings;
 pub(crate) use global_config::global_config_trigger;
-pub(crate) use run::run;
+pub(crate) use run::{beside_paths, run};
 
 include!("plan/generate.rs");
 

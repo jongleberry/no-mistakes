@@ -188,7 +188,7 @@ fn defined_elsewhere(files: &Files) -> BTreeSet<&str> {
         names.extend(file.module.autouse.iter().map(String::as_str));
         if !is_test_file(path) {
             let defined = file.module.definitions.keys().chain(&file.renamed);
-            names.extend(defined.map(String::as_str));
+            names.extend(defined.chain(&file.decorated).map(String::as_str));
         }
     }
     names

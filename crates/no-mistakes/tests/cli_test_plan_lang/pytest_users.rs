@@ -105,6 +105,8 @@ fn a_conftest_with_unknown_users_falls_back_to_its_package() {
         "naming",
         "params",
         "plugins",
+        "reexported",
+        "reexportedplugin",
         "renamedimport",
         "star",
     ] {
@@ -116,6 +118,10 @@ fn a_conftest_with_unknown_users_falls_back_to_its_package() {
     let clean = plan("python", &root, "clean/conftest.py");
     assert_eq!(selected_files(&clean), ["clean/test_param.py"]);
     assert_eq!(clean["fallback_triggered"], false);
+    // An ordinary decorator from a library does not make a helper a provider.
+    let strategies = plan("python", &root, "clean/tests/strategies.py");
+    assert_eq!(selected_files(&strategies), ["clean/tests/test_orders.py"]);
+    assert_eq!(strategies["fallback_triggered"], false);
 }
 
 /// Only the unused `celery_config` asks for `broker_url`, and a plugin can use
@@ -163,6 +169,8 @@ fn a_file_behind_unknown_users_falls_back_although_a_test_is_traced() {
         ("plugins/ledger.py", "plugins"),
         ("imported/shared.py", "imported"),
         ("importedhook/hooks.py", "importedhook"),
+        ("reexported/resets.py", "reexported"),
+        ("reexportedplugin/resets.py", "reexportedplugin"),
     ] {
         let tests = ["test_other.py", "test_param.py"].map(|name| format!("{package}/{name}"));
         assert_falls_back(&root, changed, &[&tests[0], &tests[1]]);

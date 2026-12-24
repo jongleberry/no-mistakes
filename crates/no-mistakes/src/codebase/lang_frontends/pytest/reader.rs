@@ -87,6 +87,14 @@ impl Reader {
     /// Records a `@pytest.fixture` with its literal options.
     pub(super) fn function(&mut self, function: &StmtFunctionDef, method: bool, scope: &mut Scope) {
         let Some(declared) = self.names.declared(function) else {
+            // A `conftest.py` cannot import a method.
+            let undeclared = match self.names.may_declare(function) {
+                _ if method => return,
+                None => return,
+                Some(true) => &mut self.facts.renamed,
+                Some(false) => &mut self.facts.decorated,
+            };
+            undeclared.insert(function.name.to_string());
             return;
         };
         if declared.name.as_deref() != Some(function.name.as_str()) {

@@ -1,10 +1,11 @@
-use super::{merge_local_ts_reason, origins, VariantContext};
+use super::{origins, VariantContext};
 use crate::lock_reason::{
     findings::{matches_sql_helper, FileOutcome, SiteIdentity},
     Policy,
 };
 use no_mistakes_postgres_engine::lock_inventory::Positions;
 use no_mistakes_postgres_engine::SqlStatementFileFacts;
+use origins::merge_local_ts_reason;
 
 pub(super) fn check_embedded_helpers(
     options: &Policy,
@@ -69,6 +70,7 @@ pub(super) fn check_embedded_helpers(
             .sql_comments
             .status_for_sql_line(sql_line, sql_column)
             .merge(check.call_status);
+        let base = check.merge_append_reasons(base, (sql_line, sql_column));
         let status = merge_local_ts_reason(
             base,
             origins::local_site(

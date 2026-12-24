@@ -193,6 +193,12 @@ mod stable_identity;
 #[path = "cli_check_baseline_ratchet/legacy_upgrade.rs"]
 mod legacy_upgrade;
 
+#[path = "cli_check_baseline_ratchet/variable_sql.rs"]
+mod variable_sql;
+
+#[path = "cli_check_baseline_ratchet/whole_file.rs"]
+mod whole_file;
+
 #[path = "cli_check_baseline_ratchet/coverage_declarations.rs"]
 mod coverage_declarations;
 

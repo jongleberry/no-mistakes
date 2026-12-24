@@ -60,6 +60,10 @@ setting with an unknown count. If it cannot establish whether a receiver
 is a Playwright test, the report can mark the analysis incomplete.
 Reruns inside external scripts can escape detection.
 
+A settings file that cannot be read as UTF-8 also marks the analysis
+incomplete, because its retries are unknown. A file-level disable comment still
+counts there, so one Latin-1 byte does not undo an exception already accepted.
+
 ## Related rules
 
 [Playwright serial execution](playwright-no-serial.md) checks settings that

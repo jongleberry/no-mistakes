@@ -27,6 +27,7 @@ fn prepare_tsconfig_catalog_with_framework_projects_and_cache(
         build_plan,
         graph_files,
         collect_graph_facts,
+        covering_ownership,
         framework_plan,
     } = input;
     let mut candidate_roots = Vec::with_capacity(workspace.packages.len() + 1);
@@ -47,6 +48,7 @@ fn prepare_tsconfig_catalog_with_framework_projects_and_cache(
         &candidate_roots,
         root_visible_paths,
         &sources,
+        covering_ownership,
     ));
     let preliminary_graph = graph::prepare_graph_config_with_test_filter_and_workspace(
         root,
@@ -105,6 +107,7 @@ fn prepare_tsconfig_catalog_with_framework_projects_and_cache(
                 candidate_roots,
                 root_visible_paths,
                 &sources,
+                covering_ownership,
             ))
         },
     );
@@ -126,6 +129,7 @@ fn catalog_for_request(
     candidate_roots: &[PathBuf],
     visible_paths: &[PathBuf],
     sources: &crate::codebase::ts_source::SourceStore,
+    covering_ownership: bool,
 ) -> crate::codebase::ts_resolver::TsConfigCatalog {
     if let Some(path) = tsconfig_path {
         let path = crate::config::resolve(root, path);
@@ -133,6 +137,13 @@ fn catalog_for_request(
             root,
             tsconfig.clone(),
             Some(crate::codebase::ts_resolver::normalize_path(&path)),
+        )
+    } else if covering_ownership {
+        crate::codebase::ts_resolver::TsConfigCatalog::from_visible_and_sources_covering(
+            root,
+            candidate_roots,
+            visible_paths,
+            sources,
         )
     } else {
         crate::codebase::ts_resolver::TsConfigCatalog::from_visible_and_sources(

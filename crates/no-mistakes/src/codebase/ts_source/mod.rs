@@ -29,7 +29,9 @@ pub use no_mistakes_ts_facts::syntax_helpers::{
 };
 pub(crate) use path_order::{cmp_os_str_paths, sort_os_str_paths};
 pub(crate) use path_remapper::FrozenPathRemapper;
-pub(crate) use source_store::{resolve_path_preserving_symlinks, MsbuildError};
+pub(crate) use source_store::{
+    resolve_path_preserving_symlinks, MsbuildError, SourceDisableComments,
+};
 #[doc(hidden)]
 pub use source_store::{JsonLoadError, SourceReadOutcome, SourceStore};
 
@@ -52,7 +54,7 @@ pub(crate) fn deduplicate_analysis_paths<'a>(
 }
 
 use no_mistakes_ts_analysis::comment_parser::{
-    comment_body, line_comment_start, rule_part_matches, LineCommentScanState,
+    comment_body, line_comment_start, LineCommentScanState,
 };
 
 include!("discovery.rs");

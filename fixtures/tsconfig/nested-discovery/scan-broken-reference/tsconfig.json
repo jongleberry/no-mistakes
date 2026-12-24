@@ -1,0 +1,1 @@
+{"include": ["**/*.ts"], "compilerOptions": {"paths": {"@root": ["./src/root.ts"]}}}

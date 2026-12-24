@@ -91,6 +91,23 @@ struct CjsExportState {
     stubs: HashSet<String>,
     exports_detached: bool,
     incomplete: bool,
+    /// Another write may replace the recorded value of any name.
+    overwritten: bool,
+    values: HashMap<String, CjsValue>,
+}
+
+impl CjsExportState {
+    fn mark_overwritten(&mut self) {
+        self.incomplete = true;
+        self.overwritten = true;
+    }
+
+    fn record_value(&mut self, name: &str, value: Option<CjsValue>) {
+        match value {
+            Some(value) => self.values.insert(name.to_string(), value),
+            None => self.values.remove(name),
+        };
+    }
 }
 
 struct ObjectExportsOutcome {

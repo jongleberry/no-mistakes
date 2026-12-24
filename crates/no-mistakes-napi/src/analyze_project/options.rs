@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use anyhow::{Context, Result as AnyhowResult};
+use anyhow::Result as AnyhowResult;
 use serde_json::{json, Value};
 
 use super::types::{AnalyzeProjectOptions, AnalyzeReportRequest};
@@ -77,7 +77,12 @@ pub(super) fn traverse_options(
     request: &AnalyzeReportRequest,
     options: &AnalyzeProjectOptions,
 ) -> AnyhowResult<TraverseOptions> {
-    let value = merged_options(request, options, true, true, false)?;
+    let mut value = merged_options(request, options, true, true, false)?;
+    // `effective_scope` reads `config` from the request to choose the graph.
+    // The traversal of that graph has no such option.
+    if let Some(map) = value.as_object_mut() {
+        map.remove("config");
+    }
     Ok(serde_json::from_value(value)?)
 }
 
@@ -156,16 +161,5 @@ fn resolve_forward_root(root: Option<&str>) -> AnyhowResult<PathBuf> {
 }
 
 pub(super) fn resolve_root(root: Option<&str>) -> AnyhowResult<PathBuf> {
-    let root = match root {
-        Some(root) => PathBuf::from(root),
-        None => std::env::current_dir().context("reading current directory")?,
-    };
-    let root = if root.is_absolute() {
-        root
-    } else {
-        std::env::current_dir()
-            .context("reading current directory")?
-            .join(root)
-    };
-    Ok(no_mistakes::codebase::ts_resolver::normalize_path(&root))
+    crate::options::resolve_project_root(root)
 }

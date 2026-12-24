@@ -93,6 +93,32 @@ fn unproven_dynamic_import_is_a_conditional_edge() {
 }
 
 #[test]
+fn unproven_require_is_a_conditional_edge_and_require_resolve_has_none() {
+    let mut import = ExtractedImport {
+        specifier: "./target.js".to_string(),
+        kind: ImportKind::Require,
+        line: 1,
+        function_scope: Some("<anonymous:1>".to_string()),
+        function_scope_id: Some(crate::codebase::dependencies::extract::CallableId(10)),
+        side_effect_only: false,
+        re_export: false,
+        runtime_reachable: false,
+        mixed_type_and_value: false,
+        computed: false,
+    };
+    let facts = crate::codebase::ts_source::facts::TsFileFacts::default();
+    let kind = |import: &ExtractedImport| {
+        graph_edge_kind_for_extracted_import(import, &facts, &HashSet::new())
+    };
+    assert_eq!(kind(&import), Some(EdgeKind::ConditionalRequire));
+    import.kind = ImportKind::RequireResolve;
+    assert_eq!(kind(&import), None);
+    import.kind = ImportKind::Require;
+    import.runtime_reachable = true;
+    assert_eq!(kind(&import), Some(EdgeKind::Require));
+}
+
+#[test]
 fn computed_import_is_not_a_graph_edge() {
     let import = ExtractedImport {
         specifier: "moduleName".to_string(),
@@ -140,7 +166,7 @@ fn type_imports_in_exported_symbol_scopes_are_reachable() {
                      is_require: false,
                 }],
                 imports: vec![],
-                incomplete_cjs_exports: false,
+                ..Default::default()
             },
         )),
         ..Default::default()

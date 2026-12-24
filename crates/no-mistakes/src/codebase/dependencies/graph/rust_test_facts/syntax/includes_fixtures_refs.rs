@@ -9,6 +9,8 @@ pub(in super::super::super) struct IncludeDecl {
     pub(in super::super::super) path: PathBuf,
     pub(in super::super::super) manifest_relative: bool,
     pub(in super::super::super) in_block: bool,
+    /// Only a test build compiles the item that holds it.
+    pub(in super::super::super) test_only: bool,
 }
 
 pub(in super::super) fn record_literal(parsed: &mut Parsed, raw: &str) {

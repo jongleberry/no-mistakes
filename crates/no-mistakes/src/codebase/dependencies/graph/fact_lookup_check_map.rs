@@ -13,6 +13,9 @@ impl TsFactLookup for crate::codebase::check_facts::CheckFactMap {
     ) -> Option<&Result<Vec<crate::codebase::playwright_facts::integration::RouteLink>, String>> {
         self.integration_route_links.get(source)
     }
+    fn playwright_imports(&self) -> Option<crate::codebase::import_lookup::PreparedImportParts> {
+        Some(self.playwright_resolution.as_ref()?.prepared_imports())
+    }
     fn get_ts_facts(&self, path: &Path) -> Option<&TsFileFacts> {
         check_file_facts_for_path(self, path).map(|facts| facts.ts.as_ref())
     }

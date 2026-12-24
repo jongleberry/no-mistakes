@@ -48,6 +48,10 @@ fn members(
                 };
                 crate::ast::js_literal(key).into_owned()
             }
+            // `<ns.Name />`, and `<ns.Name.Part />`, whose innermost pair is this one.
+            AstKind::JSXMemberExpression(value) if value.object.span() == span => {
+                value.property.name.to_string()
+            }
             _ => return None,
         };
         if writes_member(nodes, member) {

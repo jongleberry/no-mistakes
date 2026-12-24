@@ -80,7 +80,7 @@ pub(super) fn global_fallback_plan(
                 warnings.extend(prepared.swift_resolved_analysis.warnings.iter().cloned());
                 warnings.extend(prepared.swift_manifest_analysis.warnings.iter().cloned());
                 warnings.extend(prepared.dotnet_dependency_analysis.warnings.iter().cloned());
-                warnings.extend(prepared.tsconfig_warnings());
+                warnings.extend(prepared.tsconfig_warnings(None));
                 warnings
             },
             fallback_triggered: true,

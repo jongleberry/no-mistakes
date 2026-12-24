@@ -21,7 +21,7 @@ pub struct Options {
 }
 
 #[derive(Deserialize, Clone)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct FiniteDomainAssertion {
     pub name: String,
     pub argument: usize,

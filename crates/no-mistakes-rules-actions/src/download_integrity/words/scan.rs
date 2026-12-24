@@ -1,12 +1,15 @@
-use super::{flush_command, push_char, Command, HeredocBody, Parse, Range};
+use super::{flush_command, push_char, Command, Dialect, HeredocBody, Parse, Range};
 use crate::command_lex::heredoc::Document;
 
 mod arithmetic;
 mod body;
+mod case_pattern;
 mod comment;
 mod header;
 mod heredoc;
+mod nested;
 mod redirection;
+mod separator;
 #[cfg(test)]
 mod tests;
 mod word;
@@ -15,11 +18,16 @@ struct Scan<'a> {
     chars: &'a [char],
     strict: bool,
     quoted_variadics: bool,
+    /// See `scan/nested.rs`.
+    nested: bool,
+    /// Which nested bodies are recorded, and whether `\` escapes a quote.
+    dialect: Dialect,
     index: usize,
     line: usize,
     word: String,
     word_line: usize,
     word_quoted: bool,
+    word_quotes: super::ScriptQuotes,
     redirect_operand: bool,
     wordless_stage: bool,
     word_expansion_may_split: bool,
@@ -42,10 +50,13 @@ struct Scan<'a> {
     backtick_start: Option<(usize, usize)>,
     unterminated_substitution: bool,
     substitutions: Vec<(usize, usize, String)>,
+    process_substitutions: Vec<usize>,
     unread_heredoc_substitution: Option<usize>,
     /// A header was read and its body has not started.
     header_open: bool,
     open: Vec<body::Open>,
+    /// Each `case` pattern as `(start, close)` character offsets.
+    patterns: Vec<(usize, usize)>,
 }
 
 pub(super) fn run(
@@ -53,17 +64,21 @@ pub(super) fn run(
     strict: bool,
     collect_skips: bool,
     quoted_variadics: bool,
+    dialect: Dialect,
 ) -> Parse {
     let chars: Vec<char> = script.chars().collect();
     let mut scan = Scan {
         chars: &chars,
         strict,
         quoted_variadics,
+        nested: dialect.reads_bourne_forms(),
+        dialect,
         index: 0,
         line: 1,
         word: String::new(),
         word_line: 1,
         word_quoted: false,
+        word_quotes: Default::default(),
         redirect_operand: false,
         wordless_stage: false,
         word_expansion_may_split: false,
@@ -91,9 +106,11 @@ pub(super) fn run(
         backtick_start: None,
         unterminated_substitution: false,
         substitutions: Vec::new(),
+        process_substitutions: Vec::new(),
         unread_heredoc_substitution: None,
         header_open: false,
         open: Vec::new(),
+        patterns: case_pattern::patterns(script),
     };
     while scan.index < scan.chars.len() && !scan.step() {}
     scan.flush_word();
@@ -104,6 +121,7 @@ pub(super) fn run(
         unterminated_quote: scan.quoting.is_some(),
         unterminated_substitution: scan.unterminated_substitution || scan.in_backticks,
         substitutions: scan.substitutions,
+        process_substitutions: scan.process_substitutions,
         skip_lines: scan.skip_lines,
         heredoc_ranges: scan.heredoc_ranges,
         heredoc_bodies: scan.heredoc_bodies,
@@ -120,6 +138,7 @@ impl Scan<'_> {
             || self.comment(ch)
             || self.start_quote(ch)
             || self.expansion(ch)
+            || self.pattern_punctuation(ch)
             || self.arithmetic()
             || self.redirection()
         {
@@ -137,57 +156,5 @@ impl Scan<'_> {
             self.end_header();
         }
         false
-    }
-
-    fn line_continue(&mut self, ch: char) -> bool {
-        if self.quoting.is_some() || ch != '\\' || self.chars.get(self.index + 1) != Some(&'\n') {
-            return false;
-        }
-        self.index += 2;
-        self.line += 1;
-        true
-    }
-
-    fn separator(&mut self, ch: char) -> bool {
-        let double_ampersand = ch == '&' && self.chars.get(self.index + 1) == Some(&'&');
-        let background = self.strict
-            && ch == '&'
-            && self
-                .index
-                .checked_sub(1)
-                .is_none_or(|prev| !matches!(self.chars[prev], '>' | '<') || self.escaped_at(prev))
-            && self.chars.get(self.index + 1) != Some(&'>')
-            && !self.escaped();
-        if !matches!(ch, '\n' | ';' | '|') && !double_ampersand && !background {
-            return false;
-        }
-        self.flush_word();
-        self.redirect_operand = false;
-        let pipe = ch == '|' && self.chars.get(self.index + 1) != Some(&'|');
-        let wordless_stage = std::mem::take(&mut self.wordless_stage);
-        let continuation = ch == '\n'
-            && self.current.pipeline
-            && !wordless_stage
-            && !self.current.dynamic
-            && self.current.words.is_empty();
-        self.current.pipeline |= pipe;
-        self.current.pipes_to_next = pipe;
-        flush_command(&mut self.current, &mut self.commands, wordless_stage);
-        self.current.pipeline = pipe || continuation;
-        self.current.anchor = self.index + 1;
-        if ch == '\n' {
-            if !self.pending.is_empty() {
-                self.skip_heredocs();
-                return true;
-            }
-            self.line += 1;
-        }
-        if double_ampersand
-            || (ch == '|' && matches!(self.chars.get(self.index + 1), Some('|' | '&')))
-        {
-            self.index += 1;
-        }
-        self.index += 1;
-        true
     }
 }

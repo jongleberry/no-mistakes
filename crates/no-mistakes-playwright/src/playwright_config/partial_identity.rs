@@ -3,6 +3,8 @@ use no_mistakes_ts_analysis::source_access::{read_prepared_or_open, SourceAccess
 use std::path::Path;
 
 pub fn config_name_with_sources(path: &Path, sources: &dyn SourceAccess) -> Option<String> {
+    // The caller reports why this config failed to load.
+    // ast-grep-ignore: no-discarded-source-read
     let source = read_prepared_or_open(Some(sources), path).ok()?;
     let imports = Some(ImportContext {
         path,

@@ -3,3 +3,4 @@ rules:
     name: root-policy
     options:
       srcMax: 100
+    scope: repository

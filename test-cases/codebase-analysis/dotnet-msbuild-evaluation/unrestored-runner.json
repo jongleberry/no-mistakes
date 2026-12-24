@@ -1,0 +1,19 @@
+{
+  "Properties": {
+    "IsTestProject": "",
+    "RestoreSuccess": "",
+    "EnableMSTestRunner": "true",
+    "EnableNUnitRunner": "",
+    "UseMicrosoftTestingPlatformRunner": "",
+    "TestingPlatformDotnetTestSupport": "",
+    "TargetFramework": "net10.0",
+    "TargetFrameworks": ""
+  },
+  "Items": {
+    "PackageReference": [
+      {
+        "Identity": "MSTest.TestAdapter"
+      }
+    ]
+  }
+}

@@ -131,3 +131,13 @@ fn test_no_skips_cargo_targets_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn test_no_retries_nextest_latin1_check_json_snapshot() {
+    let cases = ["disabled", "enabled", "utf8"].map(|case| {
+        let root = rules_path("test-no-retries", "fixture/nextest-latin1", case);
+        let config = root.join(".no-mistakes.yml");
+        (case, root, config)
+    });
+    assert_saved_fixture("test_no_retries_nextest_latin1", &cases);
+}

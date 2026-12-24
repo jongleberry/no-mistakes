@@ -1,0 +1,12 @@
+tests:
+  vitest:
+    projects:
+      unit: { include: ["tests/unit/**/*.test.ts"] }
+  playwright:
+    projects:
+      e2e: { include: ["tests/e2e/**/*.spec.ts"] }
+rules:
+  - rule: integration-test-no-mocks
+    tests: { vitest: [unit] }
+    include: ["tests/unit/**"]
+    exclude: ["tests/unit/legacy/**"]

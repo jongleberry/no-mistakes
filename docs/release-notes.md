@@ -6,7 +6,8 @@
 
 A repository-relative entry such as `web/gen` had no effect on most `check`
 rules, and could leave `unique-exports` incomplete. It now leaves that folder
-out, like a name entry does.
+out, like a name entry does. Graph rules such as `forbidden-dependencies` still
+follow imports into a skipped folder, as they do for a name entry.
 
 - `check` stops reporting findings in a folder listed by path. With
   `baselineRatchet`, their entries are stale and the check exits 1 until you run

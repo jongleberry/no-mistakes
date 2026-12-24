@@ -10,7 +10,9 @@ directory tree, so `web/gen` skips `web/gen` but neither `web/generated` nor
 rules, fact-based rules such as `unique-exports`, and `complexity` all leave
 the directory out. To check a skipped folder with one rule, name it in that
 rule's `include` (such as `web/gen/**`); the file stays out of rules whose own
-`include` does not name it. `tests plan` excludes matching directories from
+`include` does not name it. Graph rules such as `forbidden-dependencies` still
+follow imports into a skipped folder and can report a file there, for a name
+entry and a path entry alike. `tests plan` excludes matching directories from
 discovery, resource candidates, and graph construction.
 
 ```yaml

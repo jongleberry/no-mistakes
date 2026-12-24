@@ -69,24 +69,32 @@ fn check_report(root: &std::path::Path, config: &str) -> serde_json::Value {
     report
 }
 
-/// A repository-relative path entry in `filesystem.skipDirectories` skips
-/// exactly that directory for a graph rule, a fact rule and a filesystem rule,
-/// with and without Git. Neither `web/generated` nor `other/web/gen` matches.
+/// A path entry in `filesystem.skipDirectories` skips exactly that directory for
+/// a fact rule and a filesystem rule, with and without Git. Neither
+/// `web/generated` nor `other/web/gen` matches it, while the name entry `gen`
+/// matches both `gen` folders. The graph rule keeps `web/gen` under both.
 #[test]
-fn check_skip_directories_path_entry_applies_to_every_rule_kind() {
+fn check_skip_directories_entries_apply_to_every_rule_kind() {
     let saved = check_discovery_fixture("skip-path-entries");
     let git = crate::git_tracked_rule::materialize_tracked(&saved);
+    let both = [
+        "web/gen/reach.ts",
+        "web/generated/reach.ts",
+        "web/generated/c.ts",
+        "web/generated/empty.ts",
+    ];
     for root in [saved.as_path(), git.path()] {
-        let report = check_report(root, ".no-mistakes.yml");
-        assert_eq!(finding_files(&report, "codebase"), ["src/b.ts"]);
-        assert_eq!(
-            finding_files(&report, "rules"),
-            [
-                "other/web/gen/c.ts",
-                "web/generated/c.ts",
-                "web/generated/empty.ts",
-            ]
-        );
+        for (config, other) in [
+            (".no-mistakes.yml", Some("other/web/gen/c.ts")),
+            ("name.yml", None),
+        ] {
+            let report = check_report(root, config);
+            assert_eq!(finding_files(&report, "codebase"), ["src/b.ts"]);
+            let mut expected = both.to_vec();
+            expected.extend(other);
+            expected.sort_unstable();
+            assert_eq!(finding_files(&report, "rules"), expected, "{config}");
+        }
     }
 }
 

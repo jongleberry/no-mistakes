@@ -1,5 +1,4 @@
 use super::module_reads_tests::{described, module_reads};
-use super::*;
 
 /// Each module that the exports pass on whole, with the keys that hold it.
 fn passed_on(source: &str) -> Vec<String> {

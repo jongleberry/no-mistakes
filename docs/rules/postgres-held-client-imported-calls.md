@@ -431,17 +431,24 @@ external call in it is reported if it runs before the release. A `defer`, `using
 `with` or `finally` that releases on the way out keeps the handler clean. So does an
 inner handler that releases, if it takes every error (`except Exception`,
 `catch (Exception)`, `catch let error`, or `catch let error as` with `Error`,
-`any Error` or `NSError`); one for a single error type lets the others past with the connection held. An outer handler for the same
-type stays clean when the checkout is inside its `try` or `do` body and nothing between
-the checkout and the inner `try` can fail, because no such error gets past the inner one.
-In Swift, an outer `catch OrderError.failed` counts as the same type after an inner
+`any Error` or `NSError`); one for a single error type lets the others past with the
+connection held. An outer handler for the same type stays clean, because no such error
+gets past the inner one. This holds for a checkout inside the outer `try` or `do` body
+and for one before it. It does not hold when the body also has a statement outside the
+inner `try` that can fail, or is undecided as described below, while the connection is
+held. In Swift, an outer `catch OrderError.failed` counts as the same type after an inner
 `catch let error as OrderError`, but not the other way round. A payload that tests a
 value, such as `failed(404)`, lets the rest of its case past.
-Whether two different types are related cannot be
-told from one file, so an outer handler for another type is reported only when the
-checkout is a direct statement of its `try` or `do` body, not inside a loop or branch.
-Python's `except Exception` does not take `CancelledError`, `KeyboardInterrupt` or
-`SystemExit`, so an outer handler for one of those, for `BaseException`, or without a
+
+In the same way, a handler starts without a connection from before its `try` when every
+error of the body comes after the release. That does not reach into a handler or
+`finally` body: a `try` inside one still starts with the connection held, so its own
+handler is reported even if it only guards the release. Whether two different types are
+related cannot be told from one file, so an outer handler for another type is reported
+only when the checkout is before its `try` or is a direct statement of its `try` or `do`
+body, not inside a loop or branch. Python's `except Exception` does not take
+`CancelledError`, `KeyboardInterrupt` or `SystemExit`, so an outer handler for one of
+those, for `BaseException`, or without a
 type still starts with the connection held. An outer `finally` is not reported for that
 path alone. Calls that a handler or `finally` makes before it releases what was already
 held, such as logging or a rollback, are taken to succeed, except a Swift call marked
@@ -451,8 +458,8 @@ When the checkout is the last thing in the `try` body that can fail, the handler
 without a connection. In Python and C#, any call can throw, and so can `yield`, `await
 task`, `assert` and a subscript. Names, literals and plain assignments cannot, if the
 release follows in the same body. Anything else, such as a property read or a loop over
-a name, might run code that throws, so it counts only when the checkout is a direct
-statement of the `try` body. In Swift only code marked `try` can throw. In C#, a
+a name, might run code that throws, so it counts only when the checkout is before the
+`try` or is a direct statement of its body. In Swift only code marked `try` can throw. In C#, a
 connection declared with `using` ends with the block that declares it, wherever
 `OpenAsync` runs. A release that itself fails still ends the hold.
 

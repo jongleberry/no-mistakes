@@ -15,7 +15,7 @@ export async function callerReturnAwaitValid(id: string) {
   await tx.query(`SELECT 1 FROM users WHERE id = $1 FOR UPDATE`, [id]);
   return await writeCallable(tx.query, id);
 }
-export async function callerCallableShape(id: string) {
+export async function callerCallableTransactionValid(id: string) {
   await using tx = await beginTransaction();
   await tx.query(`SELECT 1 FROM users WHERE id = $1 FOR UPDATE`, [id]);
   await writeCallable(tx, id);

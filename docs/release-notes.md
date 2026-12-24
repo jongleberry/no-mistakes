@@ -375,6 +375,10 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Checks that can start reporting
 
+- [`github-actions-docker-host-ports`](rules/github-actions-docker-host-ports.md)
+  now judges a `-p` written after a redirect, such as
+  `docker run -d 2>&1 -p 8081:80 nginx`. An unquoted `<name>` placeholder is read
+  as a redirect, as Bash reads it, so a port after one is no longer reported.
 - [`github-actions-download-integrity`](rules/github-actions-download-integrity.md)
   now judges `curl`, `wget` and `downloadHelpers` inside `$(...)`, backticks,
   `<(...)`, `>(...)` and `-c` scripts. A common new finding is
@@ -415,6 +419,24 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   entry of `unboundedJobRetention` or `jobStateAsRecord` that suppresses nothing
   is now reported as an advisory too, and fails the check with
   `reportUnusedAllowEntries: report`.
+- Test globs with a leading `./` now match. A rule limited to a runner project
+  whose `include` starts with `./` judged no files, and can now report.
+  In the
+  [saved example](../fixtures/test-plan/dot-slash-globs/rule/.no-mistakes.yml),
+  `check` now exits 1 for an unmocked dynamic import. The same applies to
+  [the other test globs](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/tests.md):
+  an `exclude` with `./` now excludes, and test plans and impact queries can
+  select more or fewer files. This includes `include` and `exclude` globs read
+  from runner config files, so a repository with no `./` in its no-mistakes
+  configuration can see different plans and `check` results. For example, the
+  [saved Vitest config](../fixtures/test-plan/dot-slash-globs/runner-config/vitest.config.ts)
+  with `include: ["./src/**/*.check.ts"]` selected no test before, and now
+  selects the changed one. Playwright `selectorInclude` and `selectorExclude`
+  ignore `./` too, and so do the `paths` and `exclude` globs of `changes`
+  categories. A `selectorExclude` with `./` now excludes, so a plan can select
+  fewer tests. A Playwright config's `testIgnore` is read as Playwright reads
+  it, so one that starts with `./` still ignores nothing.
+
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
   can now report awaited calls through exported member aliases of **any**
   configured external module. This includes packages outside Bun. The check
@@ -561,6 +583,27 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   [saved example](../test-cases/codebase-analysis/queue-producer-forms) has a
   producer in a loop, one in a class method and a parameter that hides the
   queue.
+- [Cache key digests](rules/github-actions-cache-key-policy.md) written in
+  single quotes can now be reported. The shell writes `echo 'digest=${digest}'`
+  as it stands, so the key never changes with the lockfile. Use double quotes.
+  See the
+  [saved example](../test-cases/rules/github-actions-cache-key-policy/fixture/written-digest/.github/workflows/single-quoted-plain.yml).
+- [Workflow script paths](rules/github-actions-workflow-script-paths.md) can
+  now give an advisory for a script that pnpm, npm or npx runs in a workspace
+  package, such as `pnpm --filter web exec node dist/cli.js`. With
+  `unanalyzable: report` it fails the check. The opposite also holds: a missing
+  path trigger for such a script used to fail the check, and by default it is
+  now only this advisory. `unanalyzable: report` keeps it failing. The
+  [saved example](../test-cases/rules/github-actions-workflow-script-paths/fixture/workspace-packages/.github/workflows/web.yml)
+  also shows the commands that stay quiet.
+- [Workflow environment variables](rules/github-actions-env-policy.md) with
+  `unused` can now report that a variable cannot be proven unused, when its step
+  runs a script in a workspace package, such as `pnpm -r exec node
+  scripts/build.mjs`. The rule used to read the script of that name at the root
+  of the repository instead. With `unanalyzable: report` it fails the check.
+  Run the script with a literal `working-directory`, or list the variable in
+  `unused.allow`. See the
+  [saved example](../test-cases/rules/github-actions-env-policy/fixture/workspace-packages/.github/workflows/ci.yml).
 - [Queue calls in transactions](rules/queue-no-enqueue-in-transaction.md#when-an-override-can-return-a-queue)
   previously treated as local can now report `unanalyzable` when an override
   may return a queue. This includes exported concrete and abstract bases and
@@ -624,6 +667,21 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   relative `root` such as `.`. The
   [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
   holds two such pages.
+- [Locks on written rows](rules/postgres-lock-written-rows-only.md) now
+  follows a helper that calls the transaction directly, as in
+  `await saveOrder(id, query)` with `query` from a transaction factory. `check`
+  can newly fail in these ways:
+  - A lock finding inside the helper was hidden before. Fix the lock.
+  - A new `unanalyzable` appears where there was none, because the helper is now
+    followed to a call where its transaction is not known. One case: the helper
+    is also called inside `withTransaction`, and another caller passes a
+    `beginTransaction()` result from inside a callback given to `retry()`. Open
+    the transaction in the function that calls the helper, here inside that
+    callback.
+  - A saved baseline holds an `unanalyzable` entry for a call that is now
+    followed. The entry is stale: run `check` with `--write-baseline`.
+  - A disable comment for such an `unanalyzable` is now unused. Delete it. With
+    `reportUnusedDisableDirectives: report`, it makes `check` exit 1.
 - [Foreign key indexes](rules/postgres-fk-index.md) are now judged by the schema
   that all migrations leave. A repository can newly fail without a change to its
   configuration:
@@ -677,6 +735,16 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Migration notes
 
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in
+  Python, C# and Swift: a handler no longer reports a connection that was
+  checked out before its `try` or `do` when every error of the body left it
+  released. The usual form is an inner handler for the same error type, or an
+  inner `finally`, that releases. A `try` inside a handler or `finally` body
+  still starts with the connection held. With an existing baseline, a
+  suppressed finding of this kind becomes stale and `check` exits 1; run
+  `no-mistakes check --write-baseline` and commit the result. The
+  [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/outer-handler-same-type)
+  holds the quiet form and the forms that stay reported.
 - [`require-storybook-stories`](rules/require-storybook-stories.md) now counts
   more `import()` forms in a story, so some findings go away. Where the rule is
   advisory and uses `baselineRatchet`, the rows for those findings are stale and

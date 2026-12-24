@@ -7,10 +7,10 @@ case "${1:-}" in
   build) extra=(--lib --bins --tests --no-run) ;;
   test) extra=(--lib --bins --tests) ;;
   test-unit) extra=(--lib --bins) ;;
-  test-integration) extra=(--test "*") ;;
+  test-integration-postgres|test-integration-rules|test-integration-rest) extra=() ;;
   doc) extra=(--doc) ;;
   doc-build) extra=(--lib --tests) ;;
-  *) echo 'Usage: rust-validation.sh {build|test|test-unit|test-integration|doc|doc-build}' >&2; exit 2 ;;
+  *) echo 'Usage: rust-validation.sh {build|test|test-unit|test-integration-{postgres|rules|rest}|doc|doc-build}' >&2; exit 2 ;;
 esac
 if [[ $# != 1 ]]; then
   echo 'Expected exactly one validation mode' >&2
@@ -44,10 +44,10 @@ case "$1" in
     # Inherited references must never hide snapshots whose tests were deleted.
     references=$(mktemp)
     ;;
-  test-unit|test-integration)
+  test-unit|test-integration-*)
     references=${RUST_VALIDATION_REFERENCES_FILE:?Set RUST_VALIDATION_REFERENCES_FILE for split tests}
-    if [[ "$1" == test-integration && ! -f "$references" ]]; then
-      echo 'Run test-unit successfully before test-integration with the same references file' >&2
+    if [[ "$1" == test-integration-* && ! -f "$references" ]]; then
+      echo "Run test-unit successfully before $1 with the same references file" >&2
       exit 2
     fi
     ;;
@@ -57,10 +57,23 @@ if [[ "$1" == test-unit ]]; then
   : > "$references"
 fi
 export INSTA_SNAPSHOT_REFERENCES_FILE="$references"
-cargo test --locked --workspace --all-features "${extra[@]}"
-if [[ "$1" == test-unit ]]; then
+script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+if [[ "$1" == test-integration-* ]]; then
+  # Assign first so a selector failure fails the job instead of reading as an empty phase.
+  target_line=$(node "$script_dir/rust-integration-targets.mts" "${1#test-integration-}")
+  read -ra targets <<< "$target_line"
+  for target in "${targets[@]+"${targets[@]}"}"; do
+    extra+=(--test "$target")
+  done
+fi
+if [[ ${#extra[@]} -gt 0 ]]; then
+  cargo test --locked --workspace --all-features "${extra[@]}"
+else
+  echo "This source has no integration test target for $1."
+fi
+# The last phase audits the references of every phase.
+if [[ "$1" != test && "$1" != test-integration-rest ]]; then
   trap - EXIT
   exit 0
 fi
-script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 node "$script_dir/rust-snapshot-references.mts" "$references"

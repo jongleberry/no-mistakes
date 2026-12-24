@@ -71,6 +71,9 @@ binding-aware mock helper invocations such as `vi.mock()` and `vi.spyOn()`.
 Bans configured mocking libraries in integration tests.
 
 ```yaml
+projects:
+  web:
+    root: web
 rules:
   - rule: integration-test-no-mocks
     projects: [web]

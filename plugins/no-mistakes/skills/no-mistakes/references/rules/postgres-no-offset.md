@@ -8,6 +8,7 @@ module exporting the callable type and fallback. The saved example keeps
 the default `query` with `extraExecutorNames`:
 
 ```yaml
+# Partial: under the rule's `options`
 importSpecifier: '@db/psql'
 extraExecutorNames: [defaultQuery]
 executorTypeNames: [TransactionQuery]
@@ -416,6 +417,7 @@ Use `--write-baseline --allow-growth` only after reviewing all growth.
 Use this rule option block for a parameterized tag that also builds fragments.
 
 ```yaml
+# Partial: under the rule's `options`
 importSpecifier: "@example/driver"
 executorNames: [sql]
 executorFactoryNames: [SQL]

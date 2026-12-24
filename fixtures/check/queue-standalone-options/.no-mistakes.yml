@@ -1,0 +1,7 @@
+queues:
+  requiredJobOptions: [attempts]
+  requiredJobOptionsByQueue:
+    mail: [priority]
+  singleFlight:
+    "@shop/cleanup": [sweep, compact]
+    "./storage": [purge]

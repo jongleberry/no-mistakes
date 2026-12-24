@@ -445,3 +445,20 @@ fn prepared_discovery_normalizes_git_separators_before_visible_membership() {
     let visible = discover_files_from_visible(&root, &[], &[mixed]);
     assert_eq!(visible[0].as_os_str(), native.as_os_str());
 }
+
+#[cfg(windows)]
+#[test]
+fn snapshot_visible_paths_use_native_separators() {
+    let dir = saved_discovery_fixture("main-source");
+    git_init(dir.path());
+    git_add_all(dir.path());
+
+    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(dir.path());
+    let visible = snapshot.paths_for(dir.path());
+
+    // `Path` equality ignores the separator, and inventory lookups do not.
+    let native = dir.path().join("src").join("main.mts");
+    assert!(visible
+        .iter()
+        .any(|path| path.as_os_str() == native.as_os_str()));
+}

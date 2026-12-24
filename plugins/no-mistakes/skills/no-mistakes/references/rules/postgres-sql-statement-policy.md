@@ -266,7 +266,13 @@ alias or one `export … from` re-export:
   its negation.
 - A builder that returns `{ text, values }` with a constant `.map().join()`,
   as the whole `text` or part of it. The joined list must be declared in the
-  builder's own module. Any other `.join()` a query helper evaluates leaves the
+  builder's own module.
+- A helper that returns joined text, such as
+  `` (alias) => NAMES.map(name => `${alias}.${name}`).join(', ') ``. It may join
+  a closed list of its own module, an array literal, or a list it is given. The
+  separator and every element must be known strings, and a function called in the
+  callback may only format its arguments. A list that the module changes or
+  exports, also with `as const`, or an unknown one from the caller leaves the
   statement unanalyzable.
 
 - `const enabled = tables.filter(row => row.enabled)` then a guarded `.find`,

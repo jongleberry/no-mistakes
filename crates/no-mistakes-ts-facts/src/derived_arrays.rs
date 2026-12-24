@@ -7,9 +7,11 @@
 use crate::fx::FxHashMap;
 use crate::syntax_helpers::unwrap_ts_wrappers;
 use bind::bind;
+pub use builtins::object_read;
 pub use ctx::Ctx;
 use derive_call::spread_values;
 use eval::{child_env, eval, root_env, Env};
+pub use functions::{Function, Functions};
 use oxc_ast::ast::{
     ArrayExpression, ArrayExpressionElement, ArrowFunctionExpression, Expression, ObjectExpression,
 };
@@ -20,6 +22,7 @@ mod builtins;
 mod ctx;
 mod derive_call;
 mod eval;
+mod functions;
 mod limit;
 mod ops;
 mod template;

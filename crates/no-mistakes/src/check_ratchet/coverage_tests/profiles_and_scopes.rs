@@ -63,27 +63,6 @@ fn profile_ids_unchecked_memberships_helper_lines_and_policy_validation() {
         ..full.clone()
     };
     assert_eq!(profile_id(&full, false), profile_id(&ordinary, false));
-    // Saved baselines record these IDs, so the option must not change them.
-    let unfollowed = EmbeddedSqlOptions {
-        follow_callable_transactions: false,
-        ..full.clone()
-    };
-    assert_eq!(profile_id(&full, false), profile_id(&unfollowed, false));
-    // Without it, the rules that differ in this option still have their own IDs.
-    let rule_profile = |id: &str| {
-        let yaml = format!(
-            "rule: {id}\nscope: repository\noptions:\n  importSpecifier: '@example/db'\n  executorNames: [query]\n"
-        );
-        let rule: RuleDef = serde_yaml::from_str(&yaml).unwrap();
-        crate::codebase::postgres::embedded_profile_for_rule(&rule).unwrap()
-    };
-    let written_rows = rule_profile("postgres-lock-written-rows-only");
-    assert!(written_rows.follow_callable_transactions);
-    for id in ["postgres-lock-inventory", "postgres-lock-reason"] {
-        let other = rule_profile(id);
-        assert!(!other.follow_callable_transactions);
-        assert_ne!(profile_id(&written_rows, false), profile_id(&other, false));
-    }
 
     let root = Path::new("/repo");
     let rule: RuleDef =

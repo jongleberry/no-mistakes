@@ -2,6 +2,7 @@ mod cargo_targets;
 mod dotnet_ownership;
 mod dotnet_projects;
 mod filters;
+mod go_commands;
 mod lang_projects;
 mod lang_targets;
 mod named_projects;

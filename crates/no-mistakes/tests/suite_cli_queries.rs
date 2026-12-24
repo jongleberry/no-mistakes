@@ -140,6 +140,8 @@ include!("cli_queries_test_plans.rs");
 #[path = "cli_lock_fallback.rs"]
 mod cli_lock_fallback;
 
+#[path = "cli_go_command_folders.rs"]
+mod cli_go_command_folders;
 #[path = "cli_go_context.rs"]
 mod cli_go_context;
 #[path = "cli_unrelated_names.rs"]

@@ -178,6 +178,9 @@ fn discover_with_fallback(
                 .insert(targets::target_for(request.runner, None, false, None, &rel));
         }
     }
+    if request.runner == TestRunner::Go {
+        go_commands::name_module_folders(request, &mut targets_by_path);
+    }
     to_discovered(targets_by_path, used_fallback)
 }
 

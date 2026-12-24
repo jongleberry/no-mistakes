@@ -19,6 +19,10 @@ helper can select both runners, while a Bun preload affects the tests owned
 by its configuration. The selected runner determines the command even when
 a Bun test imports Vitest.
 
+A Go command names the folder of its module, or the package's path from the root
+when a `go.work` there lists the module. It then runs from the root as printed,
+and two modules with the same package path keep a command each.
+
 A known Playwright match can establish which project owns a file. An
 unresolved exclusion keeps broader selections in the plan.
 

@@ -23,7 +23,7 @@ fn python_tests_py_uses_unittest_module() {
 }
 
 #[test]
-fn go_target_is_relative_to_module() {
+fn go_target_is_the_package_path_from_the_root() {
     let target = target_for(
         TestRunner::Go,
         Some("worker"),
@@ -32,7 +32,8 @@ fn go_target_is_relative_to_module() {
         "worker/pkg/ping_test.go",
     );
     assert_eq!(target.base_command, vec!["go", "test"]);
-    assert_eq!(target.runner_args, vec!["./pkg"]);
+    assert_eq!(target.runner_args, vec!["./worker/pkg"]);
+    assert_eq!(target.config.as_deref(), Some("worker"));
 }
 
 #[test]

@@ -45,15 +45,16 @@ fn python_target_for(package: Option<&str>, test_file: &str) -> TestExecutionTar
     language_target(TestRunner::Python, package, None, base_command, runner_args)
 }
 
+/// The package's path from the root. `go_commands` names the module's folder
+/// where Go needs it.
 fn go_target_for(module: Option<&str>, test_file: &str) -> TestExecutionTarget {
     let package_dir = package_dir_from_test(test_file);
-    let rel = relative_to_config(module, &package_dir);
     language_target(
         TestRunner::Go,
         module,
         None,
         vec!["go".to_string(), "test".to_string()],
-        vec![format!("./{rel}")],
+        vec![format!("./{}", package_dir.trim_start_matches("./"))],
     )
 }
 

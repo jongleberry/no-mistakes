@@ -422,9 +422,19 @@ fn unexecuted_shared_fragments_preserve_active_appends_and_account_for_disabled_
 
 #[test]
 fn ordinary_append_alias_mutations_preserve_real_offset_origins_or_fail_closed() {
+    assert_offset_marks("alias-appends", "src/query.ts");
+}
+
+#[test]
+fn an_append_after_a_helper_that_took_the_builder_keeps_its_offset() {
+    assert_offset_marks("appends-after-helper", "src/pages.mts");
+}
+
+fn assert_offset_marks(name: &str, file: &str) {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/postgres-no-offset/variants/alias-appends");
-    let source = std::fs::read_to_string(root.join("src/query.ts")).unwrap();
+        .join("../../test-cases/rules/postgres-no-offset/variants")
+        .join(name);
+    let source = std::fs::read_to_string(root.join(file)).unwrap();
     let mut expected = source
         .lines()
         .enumerate()
@@ -434,7 +444,7 @@ fn ordinary_append_alias_mutations_preserve_real_offset_origins_or_fail_closed()
         })
         .collect::<Vec<_>>();
     expected.sort();
-    let report = check("postgres-no-offset", "alias-appends");
+    let report = check("postgres-no-offset", name);
     let mut actual = report["rules"]
         .as_array()
         .unwrap()

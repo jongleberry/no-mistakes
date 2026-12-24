@@ -666,9 +666,11 @@ files that call Vitest or Jest fake timers are exempt.
 ### `ts-no-const-aliases`
 
 `unanalyzable?: "finding" | "ignore"` defaults to `"finding"`. Differently
-named `const` aliases and value import-equals aliases are reported. A
-qualified or `require()` import-equals is unanalyzable instead of a silent
-pass. See [the rule reference](eslint-rules/ts-no-const-aliases.md).
+named `const` aliases and value import-equals aliases are reported, except a
+`const` copy of a same-file variable or parameter that is written again after
+its declaration. A qualified or `require()` import-equals is unanalyzable
+instead of a silent pass. See
+[the rule reference](eslint-rules/ts-no-const-aliases.md).
 
 ### `ts-no-export-renaming`
 

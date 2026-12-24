@@ -1,0 +1,11 @@
+version: 2
+projects:
+  app:
+    root: src
+    include: ["save.mts", "read.mts"]
+rules:
+  - rule: postgres-lock-inventory
+    projects: [app]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]

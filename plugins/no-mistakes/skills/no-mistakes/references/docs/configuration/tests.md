@@ -286,8 +286,8 @@ and trigger conservative project-bounded fallback. Jest does not copy Vitest
   folder's default config for it, so write `'<rootDir>'`.
 - When that folder is not the plan root, the folder's default config is planned
   as well, if there is one. Jest uses the listing config only when it is started
-  in that folder, and started elsewhere it reads the default config. A plan
-  cannot know which.
+  in that folder, and started elsewhere it looks for the folder's default config
+  instead. A plan cannot know which.
 - There the printed `--config` of the listing config does not run its tests,
   unless it is the folder's default config itself, and no command from the plan
   root does. The plan keeps the selection and warns. Remove `projects` from that

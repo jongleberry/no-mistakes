@@ -168,9 +168,10 @@ fn a_missing_root_dir_and_an_unrunnable_config_have_their_own_warnings() {
             "lone-own-folder-in-package-alone",
             "packages/a/src/login.js",
             "Jest uses `packages/a/jest.e2e.config.js` for its own `projects` list only when it \
-             is started in that list's folder. Started at the plan root, it reads the folder's \
-             default config, so the printed command does not run this config's tests. Remove \
-             `projects` from it: a list that names only its own folder adds nothing.",
+             is started in that list's folder. Started at the plan root, it looks for the \
+             folder's default config instead of this file, so the printed command does not run \
+             this config's tests. Remove `projects` from it: a list that names only its own \
+             folder adds nothing.",
             "A Jest config cannot be run from the plan root",
         ),
     ] {

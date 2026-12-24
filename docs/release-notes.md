@@ -53,10 +53,14 @@ review all sites and allowances against the old catalog, replace the original
 with the new file and restore the setting. Commit the replacement and the
 tool upgrade together.
 
-### Jest `projects` gaps can fail a strict test plan
+### Jest `projects` gaps can fail strict planning
 
-`no-mistakes tests plan jest --unresolved-config error` can now exit 2 where it
-previously exited 0, without a configuration change. A plan reports these gaps:
+With `testPlan.unresolvedConfig: error`, `no-mistakes tests plan` (Jest or all
+frameworks), `testsPlan()`, `no-mistakes impacted-checks` and `impactedChecks()`
+can now fail where they previously passed, without a configuration change. So
+can `tests plan --unresolved-config error` and the `unresolvedConfig: 'error'`
+option of `testsPlan()`; `impacted-checks` has no such override. `tests plan`
+exits 2. A plan reports these gaps:
 
 - A config listed in `projects` has its own `projects`, which Jest ignores. List
   it in `tests.jest.configs`. See the

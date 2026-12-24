@@ -24,7 +24,7 @@ fn describe(gap: &JestGap, config: &str) -> (&'static str, String) {
         ),
         JestGap::UnrunnableFromRoot => (
             UNRUNNABLE,
-            format!("Jest uses `{config}` for its own `projects` list only when it is started in that list's folder. Started at the plan root, it reads the folder's default config, so the printed command does not run this config's tests. Remove `projects` from it: a list that names only its own folder adds nothing."),
+            format!("Jest uses `{config}` for its own `projects` list only when it is started in that list's folder. Started at the plan root, it looks for the folder's default config instead of this file, so the printed command does not run this config's tests. Remove `projects` from it: a list that names only its own folder adds nothing."),
         ),
     }
 }

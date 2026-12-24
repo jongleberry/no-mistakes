@@ -135,7 +135,14 @@ Make project globs mutually exclusive, add the missing include, or enable
 ### Unanalyzable inputs
 
 The rule maps files to projects by glob. With `explicitProjectsOnly` off,
-a selected runner config that fails to load can make the check `incomplete`.
+a selected runner config that fails to load makes the check `incomplete`. So
+does a config whose projects are only partly read, such as
+`mergeConfig(createBase(), { ... })` or a callback that picks `include` by
+`mode`: the entry names the config and line, and the findings still use the
+projects that were read. See
+[Vitest config forms](../tests.md#vitest-config-forms) for what is read. Write
+the config in one of those forms, or declare `tests.vitest.projects` and set
+`explicitProjectsOnly: true`.
 The rule does not use `options.unanalyzable`.
 
 ## Suppression

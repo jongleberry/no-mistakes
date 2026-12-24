@@ -131,6 +131,7 @@ pub(super) fn materialize_project(
         exclude,
         directory_fallback: None,
         declared_deadlines: options.deadlines,
+        unproven_include: Vec::new(),
         matcher_warnings: compiler.warnings,
         vitest_concurrent: false,
         vitest_setup: setups,

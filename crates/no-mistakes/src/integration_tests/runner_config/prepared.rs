@@ -1,5 +1,5 @@
 use super::{
-    cache::{collect_analyses, with_request_program},
+    cache::{collect_analyses, with_request_program, with_unresolved_vitest_projects},
     ParsedRunnerConfigs, PreparedIntegrationRunnerConfigs, ProjectResult, RunnerConfigFileFacts,
     RunnerConfigSpec,
 };
@@ -61,38 +61,40 @@ impl PreparedIntegrationRunnerConfigs {
             &self.visible_files,
         )
         .with_shared_cache(self.visible_files.resolver_cache());
-        let (results, mut analyses) = collect_analyses(|| {
-            specs
-                .into_iter()
-                .map(|spec| {
-                    let projects = project_config::load_config_projects_from_program(
-                        ConfigProjectInput {
-                            root: &self.root,
-                            framework: spec.framework,
-                            raw: &spec.raw,
-                            path: &path,
-                            source,
-                            config_dir,
-                            resolver: &resolver,
-                        },
-                        program,
-                        Some(&self.visible_files),
-                        project_config::DirectoryPolicy::Strict,
-                    )
-                    .map_err(CheckInputFailure::from_error);
-                    ProjectResult {
-                        framework: spec.framework,
-                        raw: spec.raw.clone(),
-                        deadline_error: deadline_root::evidence_error(
-                            spec.framework,
-                            &path,
+        let ((results, mut analyses), unresolved_vitest) = with_unresolved_vitest_projects(|| {
+            collect_analyses(|| {
+                specs
+                    .into_iter()
+                    .map(|spec| {
+                        let projects = project_config::load_config_projects_from_program(
+                            ConfigProjectInput {
+                                root: &self.root,
+                                framework: spec.framework,
+                                raw: &spec.raw,
+                                path: &path,
+                                source,
+                                config_dir,
+                                resolver: &resolver,
+                            },
                             program,
-                            &projects,
-                        ),
-                        projects,
-                    }
-                })
-                .collect()
+                            Some(&self.visible_files),
+                            project_config::DirectoryPolicy::Strict,
+                        )
+                        .map_err(CheckInputFailure::from_error);
+                        ProjectResult {
+                            framework: spec.framework,
+                            raw: spec.raw.clone(),
+                            deadline_error: deadline_root::evidence_error(
+                                spec.framework,
+                                &path,
+                                program,
+                                &projects,
+                            ),
+                            projects,
+                        }
+                    })
+                    .collect()
+            })
         });
         analyses.insert(
             path.clone(),
@@ -103,6 +105,7 @@ impl PreparedIntegrationRunnerConfigs {
             results,
             analyses,
             has_config_export: Self::has_config_export(program),
+            unresolved_vitest,
         })
     }
 

@@ -1,3 +1,4 @@
+use super::super::function_returns::unresolved_entry;
 use super::super::ImportBinding;
 use super::{Ctx, Options};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
@@ -46,7 +47,7 @@ pub(super) fn workspace_exported_options(
                     .declaration
                     .as_expression()
                     .map(|expression| workspace_expression_options(expression, ctx))
-                    .unwrap_or_else(|| Ok(Vec::new()));
+                    .unwrap_or_else(|| Ok(vec![unresolved_entry()]));
             }
             Statement::ExportNamedDeclaration(export) if !export.export_kind.is_type() => {
                 for specifier in &export.specifiers {
@@ -94,6 +95,7 @@ pub(super) fn workspace_exported_options(
             _ => {}
         }
     }
+    let mut unread = Vec::new();
     for source in star_sources {
         let options = imported_workspace_options(
             &ImportBinding {
@@ -103,11 +105,12 @@ pub(super) fn workspace_exported_options(
             ctx,
         );
         let options = options?;
-        if !options.is_empty() {
+        if options.iter().any(|option| !option.unresolved_entry) {
             return Ok(options);
         }
+        unread.extend(options);
     }
-    Ok(Vec::new())
+    Ok(unread)
 }
 
 fn exported_declaration_expression<'a>(
@@ -135,7 +138,7 @@ fn workspace_expression_options(
             .first()
             .and_then(|argument| argument.as_expression())
             .map(|argument| super::super::expression_options(argument, ctx))
-            .unwrap_or_else(|| Ok(Vec::new())),
+            .unwrap_or_else(|| Ok(vec![unresolved_entry()])),
         Expression::Identifier(identifier) => {
             let name = identifier.name.to_string();
             if !ctx.local_seen.insert(name.clone()) {
@@ -145,7 +148,7 @@ fn workspace_expression_options(
             ctx.local_seen.remove(&name);
             result
         }
-        _ => Ok(Vec::new()),
+        _ => Ok(vec![unresolved_entry()]),
     }
 }
 
@@ -155,7 +158,7 @@ fn workspace_local_options(name: &str, ctx: &mut Ctx<'_, '_>) -> Result<Vec<Opti
     } else if let Some(import) = ctx.imports.get(name).cloned() {
         imported_workspace_options(&import, ctx)
     } else {
-        Ok(Vec::new())
+        Ok(vec![unresolved_entry()])
     }
 }
 

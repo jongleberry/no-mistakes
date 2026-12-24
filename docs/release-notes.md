@@ -37,8 +37,23 @@ and packaged components, so they can report new violations. `fetches` lists
 more calls. `./Button.client` is no longer read as `Button.tsx`, so
 `require-storybook-stories` can newly report a `Button.tsx` that only that
 import had covered. New
-`react-render` edges can widen `dependents` and test plans. Barrel files are
+`react-render` edges can widen `dependents`, and test plans that name no
+framework. Barrel files are
 still not followed by `fetches`, `react analyze` and `react check`.
+
+`tests plan vitest` and `tests plan playwright` can select fewer tests. A
+component that a page renders through a barrel now counts only by the names the
+page imports, as other imports from a barrel do. Before, a page that rendered
+`Button` from `./ui` was also selected when `./ui/modal.tsx` changed. A plan
+still selects the page when its names cannot be read, as with
+`import * as Ui from "./ui"`, when the barrel has code of its own, or when the
+changed component can act while it loads, as with a top-level call or an
+imported stylesheet.
+
+Vitest and Playwright plans from a diff also select that page when the patch
+only adds an import to the component. A Playwright plan can also newly warn
+`playwright-backend-unreachable` for a backend file that is called only by a
+component that no page renders.
 
 ### `resolve-check` can exit 1 for a missing worker script
 
@@ -117,6 +132,58 @@ is `note` in `{ module: "@example/db", name: "sql", note: "x" }`. Keep only
 time. An `assert-no-fetch` entry gives a warning while
 `reactTraits.assertNoFetch` is off; the exit code does not change.
 
+### `tsconfig-alias-folder-mapping` reads `baseDir` from the repository root
+
+The rule now compares the folder that a `paths` target names, not its text. An
+entry for a tsconfig in a subfolder can have a `baseDir` that is relative to
+that tsconfig. Such an entry passed before; now `no-mistakes check` exits 1,
+although the alias is right.
+
+```yaml
+- rule: tsconfig-alias-folder-mapping
+  scope: repository
+  options:
+    tsconfig: web/tsconfig.json
+    baseDir: . # change to: web
+    mappings:
+      - { prefix: '@', root: '' }
+```
+
+```json
+{ "compilerOptions": { "paths": { "@/*": ["./*"] } } }
+```
+
+Set `baseDir` to the path from the repository root, here `web`, and keep the
+target. In the same way, `baseDir: src` becomes `web/src` when the code is in
+`web/src`. The finding names the value to set. Make this change in the same step
+as the upgrade: the old version reports the new value, and the new version
+reports the old one.
+
+An entry can also have an alias that leads out of the tsconfig's folder, such as
+`@shared` at `../shared/src/index.ts`. A new `baseDir` would break that alias. The
+finding then names a `root` for the other mapping, such as
+`root: web/src for @app`. Leave `baseDir` as it is.
+
+When the folders on disk do not show which side is wrong, the finding also
+proposes another target. When a mapped folder exists only where the old value
+leads, the alias itself is wrong, and only the right target is proposed.
+
+When `baseUrl` names another folder than that of the tsconfig, the old `baseDir`
+was relative to `baseUrl`. The finding names both ways out: another target, or
+the value to set if the alias is right. For `baseUrl: ./src` in
+`web/tsconfig.json` with `baseDir: .`, that is `web/src`.
+
+The rule can also report wrong targets that it missed before. Correct the target
+in these cases:
+
+- A nested tsconfig names a repository path, such as `web/src/api/*` in
+  `web/tsconfig.json` without a `baseUrl`. TypeScript reads it as
+  `web/web/src/api/*`.
+- A bare alias such as `@api` leads outside the folder of its mapping or, with
+  `checkExists`, to nothing on disk.
+- A target that starts with `./` or `../` belongs to a mapping with another
+  prefix.
+
 ### `check` finds more unused and misplaced disable comments
 
 `check` now reads disable comments with the grammar of the file's language. A
@@ -158,11 +225,38 @@ worker or a forbidden dependency behind one is found.
 Without `--tsconfig`, `server routes` reads the root `tsconfig.json` in the same
 way. A router imported through such a `baseUrl` now gets its mount prefix:
 `/api/admin/*` instead of `/admin/*`. Update a saved list or a filter that holds
-the old route.
+the old route. Playwright checks and plans follow such a `baseUrl` without
+`--tsconfig` too, so they can find more route files and selector wrappers.
 
 When you upgrade: fix the reported finding, or suppress it with a reason. The
 [saved example](../crates/no-mistakes/fixtures/ts-resolver/load-tsconfig-expands-config-dir-in-base-url)
 has such a shared config.
+
+### Queue edges cover every queue of a definition file
+
+The queue dependency graph now records every queue that a definition file
+creates, where it recorded only the first.
+[Forbidden dependencies](rules/forbidden-dependencies.md) follows queue edges
+when `relationships` is omitted, so `check` can exit 1 where it exited 0. It now
+reports real dependencies that used to be missed: through the later queues of a
+file, through `addBulk(ids.map(...))`, and through a second processors module
+in one worker file.
+
+It can also report a module that the producer never runs. An import that does
+not show which queue it is, such as a `let` or a wrapped queue, counts for every
+queue of its file. A worker whose handler does not show its processors module,
+such as an imported one, counts for every processors module of its file. Import
+a `const` queue that the definition file exports,
+define the queues in separate files, or set `relationships` on the rule to a
+list without `queue`, such as `[import]`.
+
+The id of a job node changes in one case: two queues of one file both add and
+handle a job of the same name. Each queue then has its own job node. Its id
+names the queue, as in `queues.ts#emails:cleanup`, and its JSON entry in
+`dependencies`, `dependents`, `related` and `flow` gains `queueName`. The root
+`queues.ts#cleanup` still finds both. All other job nodes are unchanged. The
+[saved example](../test-cases/codebase-analysis/queue-worker-processors/shared-job-both-queues)
+shows the case.
 
 ### Stale SQL helper allowances can change the check exit code
 
@@ -241,6 +335,43 @@ const edges = await queueEdges({ root }); // skips the file that does not parse
 A separate React call also rejects if it reads that file; `targets` that leave
 the file out avoid this. `check` keeps its result either way. CLI commands do
 not change.
+
+### Vitest configs that cannot be fully read are reported
+
+Vitest configs exported through `mergeConfig` or a callback with parameters are
+now read, and a config that is not fully static is reported instead of ignored.
+With no change to the repository's configuration:
+
+- `check` can list the config under `incomplete` and exit 1, when a rule or
+  integration suite needs its projects.
+- `check` can report more, because more projects and tests are known. This can
+  happen for `vitest-project-mapping`, `vitest-ci-path-coverage`,
+  `test-no-unmocked-dynamic-imports`, for `forbidden-calls` and
+  `test-no-live-repository-scan` with a `vitest` root, for
+  `integration-test-no-mocks` with `tests.vitest`, and for integration suites.
+- With `testPlan.unresolvedConfig: error`, `tests plan vitest` and
+  `impacted-checks` can start to fail, whatever files changed. With the default
+  `warn` they add a `test-config-fallback` warning and set `fallback_triggered`.
+- `tests plan vitest` can select more tests: when a part of a config that can add
+  tests is not read, the tests that Vitest's default `include` matches stay planned.
+
+Write the config in one of the
+[forms that are read](../plugins/no-mistakes/skills/no-mistakes/references/tests.md#vitest-config-forms).
+If that is not possible, declare the projects in `tests.vitest.projects`, each
+with an `include`, so that a rule no longer depends on the config:
+
+- set `explicitProjectsOnly: true` on `vitest-project-mapping` and
+  `vitest-ci-path-coverage`;
+- name only declared projects in the `vitest` roots of `forbidden-calls` and
+  `test-no-live-repository-scan`, and in `tests.vitest` of
+  `integration-test-no-mocks`;
+- give each project with `integration_suites` its own `include`.
+
+`test-no-unmocked-dynamic-imports` needs the setup files of the config, so only a
+config that can be read clears it.
+
+The [saved examples](../fixtures/test-plan/vitest-config-packages) show packages
+that are not read next to one that is.
 
 ### PostgreSQL lock inventories use JSON Lines
 
@@ -426,6 +557,21 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   error, because the file may be valid. Update a baseline or script that matches
   the old text. See
   [what to do with such a file](../plugins/no-mistakes/skills/no-mistakes/references/limits-and-fallbacks.md#swift-files-that-cannot-be-parsed).
+- [Forbidden dependencies](rules/forbidden-dependencies.md) in a batched
+  `analyzeProject()` check can now report a read of an untracked file that Git
+  does not ignore, as `check()` and the CLI already did. In the
+  [saved example](../fixtures/gitignore/forbidden-dependencies-untracked-resource),
+  a rule forbids `data/**` and `src/api.ts` reads the untracked
+  `data/route.json`. The batch returned no finding and now returns one. A Node
+  caller that fails on findings can fail after an upgrade: remove the read, or
+  allow the file under `exceptions`. Files that Git ignores stay quiet.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) with `resource` in
+  its relationships can now report a TypeScript file behind a `.js` URL, also in
+  the CLI `check`. `new URL("./resize.worker.js", import.meta.url)` led only to
+  `resize.worker.js` when that file existed. It now leads to
+  `resize.worker.ts` too, which emits it. Remove the reference, or allow the
+  file under `exceptions`. The
+  [saved example](../fixtures/test-plan/module-url-beside-source) has both files.
 - [`github-actions-docker-host-ports`](rules/github-actions-docker-host-ports.md)
   now judges a `-p` written after a redirect, such as
   `docker run -d 2>&1 -p 8081:80 nginx`. An unquoted `<name>` placeholder is read
@@ -545,6 +691,11 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   those to files of another program in a `Bun.spawn` array (`git add x.mjs`),
   behind a wrapper with no runtime after it (`timeout 10 ./x.sh`), after
   `python -m`, and to the value of a flag such as `--env-file x.mjs`.
+- An import of `./panel.jsx` now also resolves to `panel.d.ts` when there is no
+  `panel.tsx`, `panel.ts` or `panel.jsx`, as in TypeScript. The graph gets an
+  edge to the declaration file, so
+  [Forbidden dependencies](rules/forbidden-dependencies.md) can report a path
+  through it, and a test plan can select more tests after a change to it.
 - [Forbidden dependencies](rules/forbidden-dependencies.md) follows `process`
   edges when `relationships` is omitted, so it can now fail on a file that a
   program is started with, for example `spawn("node", ["server/job.mjs"])`.
@@ -735,6 +886,22 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   a test. A change to a file that replaces a module in unit tests runs the
   package's tests also when an integration test mounts that file. A module that
   an `include!`d file declares again keeps the tests that use it.
+- [Go test plans](cli/tests-plan.md) can now select more tests, and in some cases
+  fewer:
+  - **More.** When a program (`package main`) uses the changed file, the tests of
+    the file's own package and of the program no longer count as proof that every
+    test was found, because an end-to-end test can start the program without
+    importing it. Without another test the plan runs the whole module, and the
+    module of the program, with a `fallback_reason`. A package that only its own
+    tests covered used to run just those.
+  - **Fewer.** A test is now linked to every file of its package, also when it
+    uses only unexported names. When such tests were the only ones to reach a
+    changed file, the plan used to run the whole module. It now runs just those
+    tests, unless a program needs more as above. For example, `cmd/server`
+    imports `internal/service`, which imports `internal/store`, and only `service`
+    has a test. A change to `store` now runs that test, and no longer the
+    end-to-end test that starts the program. Run end-to-end tests that every
+    change needs in a job of their own.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) can
   now report an external call that a transaction callback returns, or one that
   is awaited through `.then`. `return fetch(url)`, `() => fetch(url)`,
@@ -947,6 +1114,19 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   builder. Before, only a marker at the executor call counted. The
   [saved example](../test-cases/rules/postgres-lock-ordering/fixture/directive-builders-ts/src/waived.ts)
   shows the accepted places.
+
+## Test plans
+
+- [Resource impact](../plugins/no-mistakes/skills/no-mistakes/references/docs/graph-edges.md)
+  now includes untracked files that Git does not ignore, exactly as import
+  resolution already does. Adding a case file to a folder a test reads and
+  planning with it as a changed file selects the test before the file is
+  staged; previously the plan selected nothing and printed no warning. Ignored
+  files stay out of resource edges. A `.js` file in a literal
+  `new URL("./file.js", import.meta.url)` no longer hides the TypeScript source
+  that emits it: a change to either one selects the tests.
+  `dependencies`, `dependents` and `tests impact` show the same files on
+  `resource` edges.
 
 ## Migration notes
 

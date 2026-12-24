@@ -82,7 +82,8 @@ pub(super) fn return_type<'s>(declaration: Node<'_>, source: &'s str) -> &'s str
     }
 }
 
-fn is_target_type(returned: &str) -> bool {
+/// Whether a type without spaces is `Target` or a list of them.
+pub(super) fn is_target_type(returned: &str) -> bool {
     let item = returned
         .strip_prefix('[')
         .and_then(|list| list.strip_suffix(']'))

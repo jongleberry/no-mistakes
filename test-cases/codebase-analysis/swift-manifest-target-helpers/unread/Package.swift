@@ -89,3 +89,8 @@ for target in package.targets where target.isTest {
 for name in names {
     package.targets.append(.testTarget(name: "\(name)Tests"))
 }
+
+#if os(Linux)
+package.targets[0].dependencies.append("Shim")
+package.targets[0].dependencies += ["Shim"]
+#endif

@@ -102,6 +102,14 @@ func shadowed() -> [Target] {
     return targets
 }
 
+func hidden(_ name: String) -> [Target] {
+    [.target(name: name, dependencies: names.map { .target(name: $0) })] + variant(name)
+}
+
+func variant(_ name: String) -> [Target] {
+    isEmpty ? [.testTarget(name: "\(name)Tests")] : []
+}
+
 extension Target {
     static func screen(_ name: String) -> Self {
         .target(name: name)
@@ -132,4 +140,5 @@ let package = Package(
         + local()
         + partly(names[0])
         + shadowed()
+        + hidden("Kit")
 )

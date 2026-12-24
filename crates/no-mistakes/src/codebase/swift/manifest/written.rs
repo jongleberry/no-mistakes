@@ -75,12 +75,16 @@ pub(super) fn read_items<'t>(list: Node<'t>, read: &mut dyn FnMut(Node<'t>) -> b
             return true;
         }
         is_whole = false;
-        // `["Core"].filter { ... }` starts with a list that can be read.
+        // `["Core"].filter { ... }` starts with a list that can be read, and so
+        // does `(["Core"] + extra).filter { ... }`.
         let start = std::iter::successors(Some(item), |node| {
             let first = node.named_child(0)?;
             (first.start_byte() == item.start_byte()).then_some(first)
         })
-        .find(|node| node.kind() == "array_literal");
+        .find(|node| match node.kind() {
+            "tuple_expression" => node.named_child_count() == 1,
+            kind => kind == "array_literal",
+        });
         if let Some(start) = start {
             read_items(start, read);
         }

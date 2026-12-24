@@ -49,6 +49,19 @@ pub(super) fn called(call: Node<'_>) -> Option<Node<'_>> {
     }
 }
 
+/// Whether an expression has an operator outside of brackets.
+pub(super) fn is_operation(value: Node<'_>) -> bool {
+    match value.kind() {
+        "call_expression" => called(value) != value.named_child(0),
+        "additive_expression"
+        | "as_expression"
+        | "infix_expression"
+        | "nil_coalescing_expression"
+        | "ternary_expression" => true,
+        _ => false,
+    }
+}
+
 /// The name of the helper that `call` calls.
 pub(super) fn helper_callee<'t>(
     call: Node<'t>,

@@ -31,6 +31,13 @@ for name in ["Kit", "Theme"] {
     testDependencies.append(.target(name: name + "Mocks"))
 }
 
+var extraDependencies: [PackageDescription.Target] = []
+var moreDependencies = Array<Target>()
+for name in ["Kit", "Theme"] {
+    extraDependencies.append(.target(name: name + "Extras"))
+    moreDependencies += [.target(name: name + "Samples")]
+}
+
 let package = Package(
     name: "Shop",
     targets: [
@@ -41,5 +48,5 @@ let package = Package(
         .testTarget(name: "KitTests", dependencies: ["Kit"]),
         .testTarget(name: "ThemeTests", dependencies: ["Theme"]),
         feature(edition, uses: [.target(name: "Core")]),
-    ] + testDependencies
+    ] + testDependencies + extraDependencies + moreDependencies
 )

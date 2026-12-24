@@ -15,6 +15,8 @@ const CHOICES: &str = "swift-manifest-target-helpers/choices";
 const CONDITIONS: &str = "swift-manifest-target-helpers/conditions";
 const REFERENCES: &str = "swift-manifest-target-helpers/references";
 const DEPENDENCIES: &str = "swift-manifest-target-helpers/dependency-lists";
+const GROUPS: &str = "swift-manifest-target-helpers/groups";
+const GROUPS_LITERAL: &str = "swift-manifest-target-helpers/groups-literal";
 const UNREAD_TYPES: &str = "swift-manifest-target-helpers/unread-types";
 
 fn root(case: &str) -> PathBuf {
@@ -116,9 +118,6 @@ fn names_that_stay_unread_are_reported() {
 
 #[test]
 fn helper_targets_equal_the_same_targets_written_out() {
-    let helpers = manifest(HELPERS);
-    let expanded = expand_manifest(&helpers);
-    assert_eq!(expanded.gaps, []);
     let targets = |source: &str| {
         let mut targets = parse_manifest_targets(source);
         targets.sort_by(|a, b| a.name.cmp(&b.name));
@@ -137,9 +136,35 @@ fn helper_targets_equal_the_same_targets_written_out() {
             })
             .collect::<Vec<_>>()
     };
-    let literal = manifest(LITERAL);
-    assert_eq!(targets(&expanded.text), targets(&literal));
-    assert_eq!(expand_manifest(&literal).gaps, []);
+    for (helpers, literal) in [(HELPERS, LITERAL), (GROUPS, GROUPS_LITERAL)] {
+        let helpers = manifest(helpers);
+        let expanded = expand_manifest(&helpers);
+        assert_eq!(expanded.gaps, []);
+        let literal = manifest(literal);
+        assert_eq!(targets(&expanded.text), targets(&literal));
+        assert_eq!(expand_manifest(&literal).gaps, []);
+    }
+}
+
+#[test]
+fn a_condition_in_a_helper_keeps_the_dependencies_around_it() {
+    assert_test_targets(
+        GROUPS,
+        &[
+            (
+                "Sources/Core/CorePrice.swift",
+                &["AppTests", "CardTests", "DefaultTests", "SuiteTests"],
+            ),
+            (
+                "Sources/Crypto/CryptoPrice.swift",
+                &["AppTests", "CardTests", "SuiteAppleTests"],
+            ),
+            (
+                "Sources/Shim/ShimPrice.swift",
+                &["AppTests", "CardTests", "DefaultTests", "SuiteLinuxTests"],
+            ),
+        ],
+    );
 }
 
 #[test]
@@ -188,10 +213,13 @@ fn unread_helper_forms_are_reported_with_their_line() {
         (78, r#"+ endless("Tab")"#),
         (79, "+ names.map { feature($0) }"),
         (80, "+ names.map(feature)"),
+        (86, "target.dependencies.append(.target(name: flavor))"),
         (
             90,
             r#"package.targets.append(.testTarget(name: "\(name)Tests"))"#,
         ),
+        (94, r#"package.targets[0].dependencies.append("Shim")"#),
+        (95, r#"package.targets[0].dependencies += ["Shim"]"#),
     ];
     assert_eq!(gap_lines(&source), expected);
 }
@@ -233,6 +261,7 @@ fn no_literal_target_is_lost() {
         CHOICES,
         CONDITIONS,
         REFERENCES,
+        GROUPS,
     ] {
         let source = manifest(case);
         let names = |text: &str| -> BTreeSet<String> {
@@ -321,6 +350,8 @@ fn a_dependency_constant_does_not_change_its_target() {
         lines,
         [
             r#"testDependencies.append(.target(name: name + "Mocks"))"#,
+            r#"extraDependencies.append(.target(name: name + "Extras"))"#,
+            r#"moreDependencies += [.target(name: name + "Samples")]"#,
             r#"feature(edition, uses: [.target(name: "Core")]),"#,
         ]
     );
@@ -365,6 +396,7 @@ fn a_literal_target_does_not_hide_an_unread_one() {
         "+ local()",
         "+ partly(names[0])",
         "+ shadowed()",
+        r#"+ hidden("Kit")"#,
     ];
     assert_eq!(lines, expected);
 }

@@ -131,3 +131,17 @@ let package = Package(
 if isCI {
     package.targets += tools()
 }
+
+// None of these adds a dependency to a target.
+package.dependencies.append(.package(url: "https://example.com/lottie-ios", from: "4.0.0"))
+var dependencies: [Target.Dependency] = []
+dependencies.append("Core")
+dependencies += ["Core"]
+
+struct Module {
+    var dependencies: [Target.Dependency]
+
+    init(dependencies: [Target.Dependency]) {
+        self.dependencies = dependencies
+    }
+}

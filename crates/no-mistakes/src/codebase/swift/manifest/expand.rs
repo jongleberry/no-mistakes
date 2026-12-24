@@ -2,15 +2,14 @@ use super::constants::{static_text, top_level_constants, Constants};
 use super::edits::{apply, Edit};
 use super::gaps::{find_gaps, ManifestGap};
 use super::helpers::{Argument, Helpers};
-use super::names::{helper_callee, is_complete, is_value_name};
+use super::names::{helper_callee, is_complete, is_operation, is_value_name};
 use super::parser::target_calls;
 use crate::codebase::swift::source::parse_tree;
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use tree_sitter::{Node, Tree};
 
-/// Helpers that call helpers, and calls in all, before the rest stays unread.
-/// Both stop helpers that call themselves or multiply each other.
+/// Limits on nested and on all helper calls, for helpers that call themselves.
 const MAX_DEPTH: usize = 8;
 const MAX_CALLS: usize = 1000;
 
@@ -161,8 +160,8 @@ impl<'t> Expander<'_, 't> {
             self.bind(name, *value, &known, &mut inner);
         }
         let text = self.render(helper.result, &inner);
-        // Names inside a block (`if isCI { return all }`, a closure) keep their
-        // text, so the targets they stand for would be nowhere.
+        // Names inside a block (`if isCI { return all }`) keep their text, so the
+        // targets they stand for would be nowhere.
         let is_lost =
             |value: &String| !text.contains(value.as_str()) && !target_calls(value).is_empty();
         if inner.expressions.values().any(is_lost) {
@@ -177,17 +176,23 @@ impl<'t> Expander<'_, 't> {
         let text = static_text(value, self.source, &from.constants);
         into.expressions.remove(name);
         if text.is_none() {
-            let expression = self.render(value, from);
-            into.expressions.insert(name.to_string(), expression);
+            into.expressions
+                .insert(name.to_string(), self.render(value, from));
         }
         into.constants.insert(name.to_string(), text);
     }
 
-    fn render(&mut self, node: Node<'t>, scope: &Scope) -> String {
+    /// The text that takes the place of a name or a call. Without parentheses,
+    /// `["Core"] + extra` with `a ? b : c` as `extra` would lose `Core`.
+    fn render(&mut self, value: Node<'t>, scope: &Scope) -> String {
         let mut edits = Vec::new();
-        self.collect(node, scope, &mut edits);
+        self.collect(value, scope, &mut edits);
         edits.sort_by_key(|edit| edit.range.start);
-        apply(self.source, node.byte_range(), &edits)
+        let text = apply(self.source, value.byte_range(), &edits);
+        if is_operation(value) {
+            return format!("({text})");
+        }
+        text
     }
 }
 

@@ -1,4 +1,4 @@
-use super::helpers::return_type;
+use super::helpers::{is_target_type, return_type};
 use tree_sitter::Node;
 
 /// Whether `.target(name:)` at `offset` names a dependency of a target.
@@ -17,7 +17,7 @@ pub(super) fn is_dependency(root: Node<'_>, source: &str, offset: usize) -> bool
             // `dependencies: [...]`, or `uses: [...]` of a function or a type
             // that declares `uses` as dependencies.
             "value_argument" => label.is_some_and(|label| {
-                label == "dependencies" || is_declared_as("Target.Dependency", label, root, source)
+                label == "dependencies" || is_declared_as(is_dependency_list, label, root, source)
             }),
             "function_declaration" => is_dependency_type(return_type(node, source), node, source),
             "property_declaration" => node.named_children(&mut cursor).any(|child| {
@@ -31,9 +31,9 @@ pub(super) fn is_dependency(root: Node<'_>, source: &str, offset: usize) -> bool
             "call_expression" | "assignment" => node.named_child(0).is_some_and(|changed| {
                 let changed = text(changed);
                 let list = changed.strip_suffix(".append").unwrap_or(changed);
-                let holds = |item| is_declared_as(item, list, root, source);
-                holds("Target.Dependency")
-                    || (list.to_ascii_lowercase().ends_with("dependencies") && !holds("[Target]"))
+                is_declared_as(is_dependency_list, list, root, source)
+                    || (list.to_ascii_lowercase().ends_with("dependencies")
+                        && !is_declared_as(is_target_type, list, root, source))
             }),
             _ => false,
         };
@@ -45,9 +45,13 @@ pub(super) fn is_dependency(root: Node<'_>, source: &str, offset: usize) -> bool
     false
 }
 
-/// Whether every variable and parameter called `name` is declared as a `kind`:
-/// `var shared: [Target.Dependency] = []` or `= [Target.Dependency]()`.
-fn is_declared_as(kind: &str, name: &str, root: Node<'_>, source: &str) -> bool {
+fn is_dependency_list(declared: &str) -> bool {
+    declared.contains("Target.Dependency")
+}
+
+/// Whether `is_type` holds for the type of every variable and parameter called
+/// `name`: `var shared: [Target.Dependency] = []` or `= [Target.Dependency]()`.
+fn is_declared_as(is_type: fn(&str) -> bool, name: &str, root: Node<'_>, source: &str) -> bool {
     let text = |node: Node<'_>| &source[node.byte_range()];
     let mut is_declared = false;
     let mut pending = vec![root];
@@ -64,10 +68,13 @@ fn is_declared_as(kind: &str, name: &str, root: Node<'_>, source: &str) -> bool 
             _ => false,
         };
         if is_named {
-            let declaration = text(node);
-            let declared = declaration.split('=').next().unwrap_or_default();
-            let has_type = declared.contains(':');
-            if !(if has_type { declared } else { declaration }).contains(kind) {
+            let declaration: String = text(node).split_whitespace().collect();
+            let (head, value) = declaration.split_once('=').unwrap_or((&declaration, ""));
+            let declared = match head.split_once(':') {
+                Some((_, declared)) => declared.trim_start_matches("inout"),
+                None => value.split('(').next().unwrap_or_default(),
+            };
+            if !is_type(declared) {
                 return false;
             }
             is_declared = true;

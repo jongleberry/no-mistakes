@@ -58,6 +58,9 @@ pub(super) fn find_gaps(
         {
             report(start, call_message(name));
         }
+        if !in_helper(start) && adds_dependency(node, source) {
+            report(start, target_message(true));
+        }
         let mut cursor = node.walk();
         pending.extend(node.named_children(&mut cursor));
     }
@@ -76,6 +79,27 @@ pub(super) fn find_gaps(
     }
     let gap = |(line, message)| ManifestGap { line, message };
     gaps.into_iter().map(gap).collect()
+}
+
+/// Whether a statement changes the `dependencies` of a target that is declared
+/// elsewhere: `package.targets[0].dependencies.append("Shim")` or `+= [...]`.
+fn adds_dependency(node: Node<'_>, source: &str) -> bool {
+    let text = |node: Node<'_>| &source[node.byte_range()];
+    let Some(changed) = node.named_child(0).map(text) else {
+        return false;
+    };
+    let list = match node.kind() {
+        "assignment" => Some(changed),
+        "call_expression" => changed
+            .strip_suffix(".append")
+            .or_else(|| changed.strip_suffix(".insert")),
+        _ => None,
+    };
+    let owner = list.and_then(|list| list.trim_end().strip_suffix(".dependencies"));
+    // The packages that the manifest uses, and a field of a type of its own.
+    owner.is_some_and(|owner| {
+        !["package", "self"].contains(&owner.trim_end()) && !text(node).contains(".package(")
+    })
 }
 
 /// Where an offset of the expanded text is in the source. `None` in a helper

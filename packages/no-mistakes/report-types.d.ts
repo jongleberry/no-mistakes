@@ -128,7 +128,7 @@ export interface SwiftWarning {
   type: "swift-xcode-incomplete" | "swift-manifest-incomplete";
   /** Relative path to the package manifest, project, workspace, test plan, or scheme that could not be fully analyzed. */
   file: string;
-  /** Line of a package manifest whose targets could not be read. */
+  /** Line of a package manifest whose targets or dependencies could not be read. */
   line?: number;
   message: string;
 }

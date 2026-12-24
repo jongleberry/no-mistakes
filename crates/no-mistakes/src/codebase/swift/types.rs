@@ -16,7 +16,8 @@ pub(crate) struct SwiftPackageFacts {
     /// The manifest can offer products that `products` does not hold, or not
     /// completely.
     pub has_unread_products: bool,
-    /// Manifest lines that can add targets that `targets` does not hold.
+    /// Manifest lines that can add targets or dependencies that `targets` does
+    /// not hold.
     pub manifest_gaps: Vec<(PathBuf, super::manifest::ManifestGap)>,
     pub targets: BTreeMap<String, SwiftTargetFacts>,
     pub xcode: Option<super::xcode::SwiftXcodeOrigin>,

@@ -375,6 +375,10 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Checks that can start reporting
 
+- [`github-actions-docker-host-ports`](rules/github-actions-docker-host-ports.md)
+  now judges a `-p` written after a redirect, such as
+  `docker run -d 2>&1 -p 8081:80 nginx`. An unquoted `<name>` placeholder is read
+  as a redirect, as Bash reads it, so a port after one is no longer reported.
 - [`github-actions-download-integrity`](rules/github-actions-download-integrity.md)
   now judges `curl`, `wget` and `downloadHelpers` inside `$(...)`, backticks,
   `<(...)`, `>(...)` and `-c` scripts. A common new finding is

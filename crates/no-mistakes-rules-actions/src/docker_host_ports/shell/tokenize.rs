@@ -1,5 +1,6 @@
 use super::{Command, Word};
 use crate::command_lex::heredoc::Document;
+use crate::shell_words::redirect::{RedirectReader, Redirects};
 
 pub(super) fn commands(script: &str, keep_substitutions: bool) -> Vec<Command> {
     let chars: Vec<char> = script.chars().collect();
@@ -10,6 +11,7 @@ pub(super) fn commands(script: &str, keep_substitutions: bool) -> Vec<Command> {
 
 mod group;
 mod quote;
+mod redirect;
 
 struct Tok<'a> {
     chars: &'a [char],
@@ -19,6 +21,8 @@ struct Tok<'a> {
     word_line: usize,
     open: bool,
     word_dynamic: bool,
+    word_quoted: bool,
+    redirects: Redirects,
     quote: Option<char>,
     command: Command,
     commands: Vec<Command>,
@@ -36,6 +40,8 @@ impl<'a> Tok<'a> {
             word_line: 1,
             open: false,
             word_dynamic: false,
+            word_quoted: false,
+            redirects: Redirects::default(),
             quote: None,
             command: Command::default(),
             commands: Vec::new(),
@@ -64,6 +70,7 @@ impl<'a> Tok<'a> {
             || self.start_quote()
             || self.capture_backtick()
             || self.capture_dollar()
+            || self.redirect()
             || self.capture_process()
             || self.skip_heredoc()
             || self.comment()
@@ -87,6 +94,7 @@ impl<'a> Tok<'a> {
     fn escaped(&mut self) -> bool {
         if self.ch() == '\\' && self.index + 1 < self.chars.len() {
             self.mark_open();
+            self.word_quoted = true;
             self.word.push(self.chars[self.index + 1]);
             self.index += 2;
             return true;
@@ -98,6 +106,7 @@ impl<'a> Tok<'a> {
         let ch = self.ch();
         if ch == '\'' || ch == '"' {
             self.mark_open();
+            self.word_quoted = true;
             self.quote = Some(ch);
             self.index += 1;
             return true;
@@ -152,18 +161,25 @@ impl<'a> Tok<'a> {
     }
 
     fn flush_word(&mut self) {
-        if self.open {
+        if self.open && !self.is_redirect_operand() {
             self.command.words.push(Word {
                 text: std::mem::take(&mut self.word),
                 line: self.word_line,
                 dynamic: self.word_dynamic,
             });
-            self.word_dynamic = false;
-            self.open = false;
         }
+        self.clear_word();
+    }
+
+    fn clear_word(&mut self) {
+        self.word.clear();
+        self.word_dynamic = false;
+        self.word_quoted = false;
+        self.open = false;
     }
 
     fn flush_command(&mut self) {
+        self.end_redirect();
         if self.command.dynamic || !self.command.words.is_empty() {
             self.commands.push(std::mem::take(&mut self.command));
         }

@@ -1,5 +1,4 @@
 struct SymbolRuntimeEdgeInputs<'a> {
-    root: &'a Path,
     path: &'a Path,
     caller_exports: &'a [String],
     caller: &'a str,
@@ -21,13 +20,8 @@ fn collect_symbol_runtime_owner_file_edges(
     let Some(calls) = inputs.calls_by_caller.get(inputs.caller) else {
         return;
     };
-    let process_targets = symbol_process_targets(
-        inputs.root,
-        inputs.path,
-        calls,
-        inputs.process_spawns,
-        inputs.visible_files,
-    );
+    let process_targets =
+        symbol_process_targets(calls, inputs.process_spawns, inputs.visible_files);
     let http_targets = symbol_http_targets(inputs.path, calls, inputs.http_route_defs);
     if http_targets.is_empty() && process_targets.is_empty() {
         return;
@@ -51,46 +45,22 @@ fn collect_symbol_runtime_owner_file_edges(
     }
 }
 
+/// The entries launched by the caller's own calls. The spawn extractor alone
+/// decides what a launch is; a call owns the edges that start at its offset.
 fn symbol_process_targets(
-    root: &Path,
-    path: &Path,
     calls: &[FunctionCall],
     process_spawns: &[crate::codebase::ts_process_spawn::SpawnEdge],
     visible_files: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
 ) -> Vec<PathBuf> {
-    let mut targets = Vec::new();
-    for call in calls {
-        if !is_process_spawn_callee(&call.callee) {
-            continue;
-        }
-        let Some(static_arg) = call.static_arg.as_deref() else {
-            continue;
-        };
-        let resolved = if call.callee.ends_with("exec") || call.callee == "exec" {
-            crate::codebase::ts_process_spawn::resolve_entry_file_from_shell_from_visible(
-                static_arg,
-                call.static_cwd.as_deref(),
-                path,
-                root,
-                visible_files,
-            )
-        } else {
-            crate::codebase::ts_process_spawn::resolve_entry_file_from_visible(
-                static_arg,
-                call.static_cwd.as_deref(),
-                path,
-                root,
-                visible_files,
-            )
-        };
-        if let Some(resolved) = resolved {
-            for spawn in process_spawns {
-                if spawn.entry == resolved && visible_files.contains_visible(&spawn.entry) {
-                    targets.push(spawn.entry.clone());
-                }
-            }
-        }
-    }
+    let offsets: crate::fx::FxHashSet<u32> = calls.iter().map(|call| call.offset).collect();
+    let mut targets: Vec<PathBuf> = process_spawns
+        .iter()
+        .filter(|spawn| {
+            spawn.offset.is_some_and(|offset| offsets.contains(&offset))
+                && visible_files.contains_visible(&spawn.entry)
+        })
+        .map(|spawn| spawn.entry.clone())
+        .collect();
     targets.sort();
     targets.dedup();
     targets
@@ -126,12 +96,6 @@ fn is_http_callee(callee: &str) -> bool {
     const METHODS: &[&str] = &["delete", "get", "head", "options", "patch", "post", "put"];
     callee == "fetch"
         || dotted_callee_parts(callee).is_some_and(|(_, method)| METHODS.contains(&method))
-}
-
-fn is_process_spawn_callee(callee: &str) -> bool {
-    const FUNCTIONS: &[&str] = &["exec", "execFile", "fork", "spawn"];
-    FUNCTIONS.contains(&callee)
-        || dotted_callee_parts(callee).is_some_and(|(_, method)| FUNCTIONS.contains(&method))
 }
 
 fn dotted_callee_parts(callee: &str) -> Option<(&str, &str)> {

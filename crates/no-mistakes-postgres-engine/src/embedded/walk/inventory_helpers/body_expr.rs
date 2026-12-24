@@ -60,6 +60,7 @@ impl<'a> Visit<'a> for BodyWalker<'a, '_> {
 
     fn visit_return_statement(&mut self, stmt: &oxc_ast::ast::ReturnStatement<'a>) {
         if let Some(expr) = &stmt.argument {
+            self.record_returned(expr);
             self.visit_quiet(expr);
         }
     }

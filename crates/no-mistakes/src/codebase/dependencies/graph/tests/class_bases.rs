@@ -239,7 +239,6 @@ fn call(is_callback: bool, invocation: InvocationKind, owned: bool) -> FunctionC
         target_identity: CallTargetIdentity::Unknown,
         callee_binding_scope: None,
         static_arg: None,
-        static_cwd: None,
     }
 }
 

@@ -1,7 +1,7 @@
 // SQL written at a call of a library function is read like executor SQL. When it
 // cannot be read in full, or something else passed could be SQL, the call keeps
 // its advisory.
-import { beginTransaction, cursorRows, type TransactionQuery } from '@app/db'
+import { advisoryLock, beginTransaction, cursorRows, type TransactionQuery } from '@app/db'
 
 declare function filter(): string
 
@@ -85,4 +85,14 @@ export async function besideBare() {
 export async function heldClient() {
   await using query = await beginTransaction()
   await scanHeldClient({ query, client: query.client })
+}
+
+// A label with spaces is not SQL: its first word cannot start a statement.
+async function named(query: TransactionQuery) {
+  await advisoryLock('nightly billing', { query })
+}
+export async function labelled() {
+  await using query = await beginTransaction()
+  await advisoryLock('nightly billing', { query })
+  await named(query)
 }

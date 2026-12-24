@@ -513,8 +513,10 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   [saved example](../test-cases/rules/postgres-lock-reason/fixture/followed-helpers/src/library-sql.mts).
 
   The inventory can also report that it is incomplete, where such SQL cannot be
-  read in full. That includes a label with spaces, as in
-  `advisoryLock('nightly billing', { query })` inside a helper.
+  read in full. That includes SQL a helper passes by the name of a constant. A
+  label written in the call, as in
+  `advisoryLock('nightly billing', { query })`, is not read as SQL, because its
+  first word cannot start a statement.
   [`postgres-lock-written-rows-only`](rules/postgres-lock-written-rows-only.md)
   follows the same calls, so it can report more too.
 

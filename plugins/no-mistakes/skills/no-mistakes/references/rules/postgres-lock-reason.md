@@ -251,7 +251,10 @@ judged, also a later one in the same transaction.
 SQL written as the first argument of a library function, with nothing beside it
 but the transaction (`query`, `{ query }` or `{ client: query.client }`) and
 numbers, booleans or `null`, is judged like executor SQL. Put the `lock-reason:`
-comment above the call. The function must be imported by name.
+comment above the call. The function must be imported by name. A label written
+there, whose first word cannot start a statement (`'nightly billing'`), is not
+SQL and raises nothing. Inside a helper, SQL given by the name of a constant is
+not read; write it in the call.
 
 Inside a helper, an object built once is followed like the inline form:
 `const next = { ...options, query }`, `options ?? {}`, `options || {}` and

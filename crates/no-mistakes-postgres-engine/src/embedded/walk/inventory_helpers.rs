@@ -29,6 +29,7 @@ mod collect;
 mod invocation;
 mod invocation_callee;
 mod library_sql;
+mod library_sql_text;
 mod model;
 mod model_slot;
 mod sql_class;

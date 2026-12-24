@@ -102,7 +102,7 @@ fn query_of(mut binding: TrackedBinding) -> TrackedBinding {
 
 // The library runs the caller's SQL on this executor, and the rule does not.
 fn record_sql_passed<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<'a>) {
-    let passed = super::sql_text::summarize_arguments(call);
+    let passed = super::sql_text::summarize_arguments(call, true);
     let open = walker
         .ctx
         .sql_names

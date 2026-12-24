@@ -86,6 +86,11 @@ fn postgres_lock_reason_followed_helpers_check_json_snapshot() {
             let inventory = reports["inventory"].to_string();
             assert!(!inventory.contains("library-sql.mts:69"), "{inventory}");
             assert!(!inventory.contains("library-sql.mts:75"), "{inventory}");
+            // Nor does a label with spaces, which is not SQL.
+            for line in [92, 96, 97] {
+                let site = format!("library-sql.mts:{line}");
+                assert!(!inventory.contains(&site), "{inventory}");
+            }
         },
     );
 }

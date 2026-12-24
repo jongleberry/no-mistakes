@@ -173,7 +173,8 @@ names and values to one raises no advisory. Every other package keeps it.
 The library is trusted for its own code, not for SQL given to it. SQL written as
 its first argument, with only the transaction and literal values beside it, is
 judged like executor SQL: a lock there needs its reason, and SQL that cannot be
-read in full keeps the advisory.
+read in full keeps the advisory. A label written there, whose first word cannot
+start a statement (`'nightly billing'`), is not SQL.
 
 Some uses of a transaction cannot lock, so they raise nothing where the code
 proves what receives it: `assert` or `ok` imported from `node:assert`, `assert`

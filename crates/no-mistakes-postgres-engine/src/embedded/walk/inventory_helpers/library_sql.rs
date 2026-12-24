@@ -3,6 +3,7 @@
 
 use super::body::BodyWalker;
 use super::body_alias::resolve_tracked_expr;
+use super::library_sql_text::can_start_statement;
 use super::model::ExecutorOrigin;
 use crate::embedded::walk::{resolve, ScopeVisitor};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -95,14 +96,15 @@ impl ScopeVisitor<'_> {
             return;
         }
         let query = resolve::executor_call(self, call, name.clone());
-        // A single word, such as a savepoint name, is not SQL.
+        // A single word, such as a savepoint name, is not SQL, and neither is
+        // text whose first word cannot start a statement.
         let written = matches!(
             unwrap_ts_wrappers(sql),
             Expression::TaggedTemplateExpression(_)
         ) || query
             .sql_text
             .as_deref()
-            .is_some_and(|text| text.contains(char::is_whitespace));
+            .is_some_and(|text| text.contains(char::is_whitespace) && can_start_statement(text));
         if written && !query.is_unanalyzable() {
             resolve::push_confirmed(self, call, name);
         }

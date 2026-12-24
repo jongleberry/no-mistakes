@@ -375,6 +375,28 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Checks that can start reporting
 
+- [EXPLAIN write rollback](rules/postgres-explain-write-rollback.md)
+  (`postgres-explain-write-rollback`) and
+  [JSON relation ids](rules/postgres-json-relation-ids.md)
+  (`postgres-json-relation-ids`) now say when an executed query could not be
+  read. These are advisories by default. A repository that sets
+  `unanalyzable: report` can now fail on the EXPLAIN rule; the JSON rule stays
+  advisory. Set `unanalyzable: ignore` on either rule to turn them off. The
+  EXPLAIN rule stays quiet when the known start is another statement, and the
+  JSON rule when it cannot write a column. Both rules now also check a
+  `{ text, values }` query like the same text passed plainly, so an identifier
+  or a plan in one can be a new finding. The saved
+  [EXPLAIN](../test-cases/rules/postgres-explain-write-rollback/fixture/unread/src/use.mts)
+  and
+  [JSON](../test-cases/rules/postgres-json-relation-ids/fixture/unread/src/use.mts)
+  examples show both sides.
+- The EXPLAIN rule stops reporting a query or script that cannot be parsed when
+  `explain` is only in a comment, a string or a name, such as the body of a
+  function. A query with a `DO` block that may run an `EXPLAIN` is still
+  [reported](../test-cases/rules/postgres-explain-write-rollback/fixture/words/src/blocks.mts),
+  and a `.sql` script with one now is too. The rule also stops reporting a
+  script that cannot be split into tokens and never mentions the word, and a
+  plan without `ANALYZE` that has an unknown part or cannot be parsed.
 - [`container-image-policy`](rules/container-image-policy.md) can newly report
   more images, so `check` can go from exit 0 to exit 1:
   - The default BuildKit image, `moby/buildkit:buildx-stable-1`, of a plain
@@ -498,9 +520,15 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `OrderError`. If it cannot, the finding is false. Release with `defer`, or
   make the external call after the outer `do`. In Python and C#, an outer
   handler for the same type as the inner one stays quiet, also when a query
-  argument reads a property such as `order.id`. The
+  argument reads a property such as `order.id`. This does not
+  hold when a statement outside the inner `try` can fail while the connection is
+  held. The
   [saved examples](../test-cases/rules/postgres-held-client-imported-calls/fixture/native-swift/CatchAllHandlers.swift)
-  mark each reported line.
+  mark each reported line. In Swift, an inner `catch let error as Error` takes
+  one type where the same file declares its own `Error` in scope, such as a
+  nested `enum Error: Swift.Error`. An outer `catch` around it is then
+  [reported](../test-cases/rules/postgres-held-client-imported-calls/fixture/native-swift/ErrorNames.swift).
+  Write `as Swift.Error` or a plain `catch` to release for every error.
 
 - [Workflow script paths](rules/github-actions-workflow-script-paths.md) can
   now report a file that `node`, `tsx` or `ts-node` preloads with a flag such
@@ -825,6 +853,13 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `EXCLUDED.due + 7`. Three values that used to pass are now findings: a negated
   column of the stored row, a negated conflict column, and any negated `EXCLUDED`
   column under `ON CONFLICT ON CONSTRAINT`.
+- [Row identifiers in JSON](rules/postgres-json-relation-ids.md) are now found in
+  `SET (kind, payload) = ROW(…)` and `SET (kind, payload) = (SELECT …)`, in
+  `UPDATE` and in `ON CONFLICT … DO UPDATE`. Only the plain list `(…)` was read
+  before. The findings are advisories, so the exit code changes only with a
+  baseline ratchet. The
+  [saved example](../test-cases/rules/postgres-json-relation-ids/fixture/column-lists/db/fail.sql)
+  holds each form.
 - The ESLint rule
   [`postgres-no-unbounded-query-fanout`](eslint-rules/postgres-no-unbounded-query-fanout.md)
   reports two more forms of a mapped batch: one that is spread into the array of

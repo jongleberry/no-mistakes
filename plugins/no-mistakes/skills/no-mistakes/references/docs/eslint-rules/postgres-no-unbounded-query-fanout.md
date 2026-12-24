@@ -24,11 +24,15 @@ await Promise.all(statements.map(db.read));
 ```
 
 ```ts
+import { query } from "@example/db";
+
 const tasks = userIds.map((id) => query("SELECT * FROM users WHERE id = $1", [id]));
 await Promise.all(tasks);
 ```
 
 ```ts
+import { query } from "@example/db";
+
 await Promise.all([
   audit,
   ...userIds.map((id) => query("SELECT * FROM users WHERE id = $1", [id])),
@@ -46,6 +50,7 @@ for (const id of userIds) {
 ```
 
 ```ts
+import { query } from "@example/db";
 import pLimit from "p-limit";
 
 const limit = pLimit(5);
@@ -162,7 +167,8 @@ run the function without a limit, so the query inside is reported:
 - functions of the module in `importSpecifier`;
 - functions and methods named in `transactionCallbackNames`, from any module, the same file
   or an object, with the function at any argument position:
-  `this.db.inTransaction(() => query(sql, [id]), options)`.
+  `this.db.inTransaction(() => query(sql, [id]), options)`. List a renamed wrapper under its
+  local name: `tx` for `const tx = pool.inTransaction`.
 
 A local wrapper can take the mapped callback as a plain parameter. The rule
 follows direct calls to a stable local function when `map` receives that

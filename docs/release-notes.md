@@ -101,6 +101,16 @@ tool upgrade together.
   now produce unresolved-root advisories when a runtime child or unsafe
   suffix can escape an owned temporary directory. These can fail a baseline
   ratchet even if the test files have not changed.
+- The opt-in ESLint rule
+  [`postgres-no-unbounded-query-fanout`](eslint-rules/postgres-no-unbounded-query-fanout.md)
+  can now report a mapped query batch that is stored in a `const` before
+  `Promise.all(tasks)`, and one that is spread into its array, as in
+  `Promise.all([first, ...ids.map((id) => query(sql))])`. It no longer reports a
+  query inside a function that is passed to an unknown call, such as
+  `limit(() => query(sql))`, because that call can be a limiter. To keep the
+  finding for a transaction wrapper, list its name in `transactionCallbackNames`.
+  The [saved examples](../test-cases/eslint-snippets/fixture/postgres-no-unbounded-query-fanout/ordinary-forms)
+  show all three.
 - [Queue calls in transactions](rules/queue-no-enqueue-in-transaction.md#when-an-override-can-return-a-queue)
   previously treated as local can now report `unanalyzable` when an override
   may return a queue. This includes exported concrete and abstract bases and

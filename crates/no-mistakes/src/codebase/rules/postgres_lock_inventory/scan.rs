@@ -12,7 +12,7 @@ use no_mistakes_rule_kernel::source_access::reread_source;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
-mod gaps;
+pub(in crate::codebase::rules) mod gaps;
 
 pub(super) fn collect(
     root: &Path,

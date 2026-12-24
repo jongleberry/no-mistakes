@@ -518,14 +518,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/set-isolation-caller.ts",
-          "line": 16,
-          "message": "src/set-isolation-caller.ts:16: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "void setSerializable(tx.query);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/set-isolation-caller.ts",
           "line": 19,
           "message": "src/set-isolation-caller.ts:19: cannot verify postgres-lock-reason (transaction isolation for the UX lock is unknown). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",

@@ -1,7 +1,7 @@
 use super::super::program::Shared;
 use crate::codebase::postgres::embedded::walk::inventory_helpers::{
     EffectResolution, ExecutorSlot, HelperCallee, InventoryEffect, InventoryHelper,
-    InventoryHelperCall,
+    InventoryHelperCall, SqlSummary,
 };
 use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlFileFacts, EmbeddedSqlOptions};
 use crate::fx::FxHashSet;
@@ -23,6 +23,7 @@ pub(super) struct ResolveCtx<'a> {
     pub out: &'a mut Vec<InventoryHelperCall>,
     pub route: &'a mut super::GapPath,
     pub gaps: &'a mut Vec<super::GapPath>,
+    pub unread: &'a mut Vec<super::GapPath>,
 }
 
 pub(super) fn walk_helper(
@@ -70,7 +71,8 @@ pub(super) fn walk_helper(
         let span = match effect {
             InventoryEffect::ForwardCall { call_span, .. }
             | InventoryEffect::DirectSql { call_span, .. }
-            | InventoryEffect::Unresolved { call_span, .. } => *call_span,
+            | InventoryEffect::Unresolved { call_span, .. }
+            | InventoryEffect::UnreadUse { call_span, .. } => *call_span,
         };
         ctx.route.push((target_path.clone(), span));
         match resolution {
@@ -90,8 +92,32 @@ pub(super) fn walk_helper(
                 ctx,
             ),
             EffectResolution::Unresolved => ctx.gaps.push(ctx.route.clone()),
+            EffectResolution::Unread => {
+                if passes_sql(shared, &target_path, ctx.options, effect) {
+                    ctx.unread.push(ctx.route.clone());
+                }
+            }
         }
         ctx.route.pop();
+    }
+}
+
+/// A library call inside a helper may pass only imported names.
+fn passes_sql(
+    shared: &mut Shared<'_, impl FnMut(&str, &Path) -> Option<PathBuf>>,
+    from: &Path,
+    options: &EmbeddedSqlOptions,
+    effect: &InventoryEffect,
+) -> bool {
+    let InventoryEffect::UnreadUse { imports, .. } = effect else {
+        return true;
+    };
+    imports.is_empty() || {
+        let passed = SqlSummary {
+            possible: false,
+            names: imports.iter().cloned().collect(),
+        };
+        super::imports::can_be_sql(shared, from, options, &passed)
     }
 }
 
@@ -165,6 +191,7 @@ fn record_direct_sql(
         ctx.out.push(InventoryHelperCall {
             call: super::anchor_call(call, ctx.template),
             origin_file: direct.map(|_| target_path.to_path_buf()),
+            sql_file: target_path.to_path_buf(),
         });
     } else {
         ctx.gaps.push(ctx.route.clone());

@@ -31,7 +31,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "docs/control.md: missing required heading \"## Example\"",
           "rule": "required-doc-section",
-          "sourceLine": "# Example"
+          "sourceLine": "# Example",
+          "target": "## Example"
         },
         {
           "file": "tests/control.test.ts",
@@ -68,7 +69,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "docs/control.md: missing required heading \"## Example\"",
           "rule": "required-doc-section",
-          "sourceLine": "# Example"
+          "sourceLine": "# Example",
+          "target": "## Example"
         },
         {
           "file": "tests/control.test.ts",
@@ -105,7 +107,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "docs/control.md: missing required heading \"## Example\"",
           "rule": "required-doc-section",
-          "sourceLine": "# Example"
+          "sourceLine": "# Example",
+          "target": "## Example"
         },
         {
           "file": "docs/unavailable.md",

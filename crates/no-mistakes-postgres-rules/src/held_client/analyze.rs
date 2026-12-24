@@ -61,7 +61,7 @@ pub(super) fn collect_findings(
             let joined = site.awaited
                 || (callback_hold.is_some()
                     && site.callback_join
-                    && !file.detached_results.contains(&site.offset));
+                    && !file.detached_results.contains(&(site.offset, site.end)));
             let direct = direct_hit(project, options, pools, file_id, site, &held_pools, joined);
             if let Some((target, body)) = direct {
                 if reported.insert((site.offset, target)) {

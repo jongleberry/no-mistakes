@@ -1,3 +1,4 @@
+use super::super::project::has_test_signals;
 use super::regexes::{static_item_regex, xml_tag, xml_tag_last};
 use roxmltree::Document;
 use std::collections::BTreeSet;
@@ -42,26 +43,15 @@ pub(super) fn directory_build_import_enabled(source: &str, tag: &str) -> bool {
         && xml_tag_last(source, tag).is_none_or(|value| !value.eq_ignore_ascii_case("false"))
 }
 
+pub(super) fn tag_true(source: &str, tag: &str) -> bool {
+    xml_tag(source, tag).is_some_and(|value| value.eq_ignore_ascii_case("true"))
+}
+
 pub(super) fn is_test_project(source: &str, package_references: &BTreeSet<String>) -> bool {
-    let tag_true =
-        |tag| xml_tag(source, tag).is_some_and(|value| value.eq_ignore_ascii_case("true"));
-    if tag_true("IsTestProject")
-        || tag_true("EnableMSTestRunner")
-        || tag_true("EnableNUnitRunner")
-        || tag_true("UseMicrosoftTestingPlatformRunner")
-        || tag_true("TestingPlatformDotnetTestSupport")
+    tag_true(source, "IsTestProject")
         || has_mstest_sdk(source)
-    {
-        return true;
-    }
-    package_references.iter().any(|pkg| {
-        let lower = pkg.to_ascii_lowercase();
-        lower == "microsoft.net.test.sdk"
-            || lower == "microsoft.testing.platform"
-            || lower.starts_with("microsoft.testing.platform.")
-            || lower == "xunit"
-            || lower.starts_with("xunit.")
-    }) || source.contains("xunit")
+        || has_test_signals(|tag| tag_true(source, tag), package_references)
+        || source.contains("xunit")
         || source.contains("Microsoft.NET.Test.Sdk")
 }
 

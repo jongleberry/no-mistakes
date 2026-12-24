@@ -1,0 +1,17 @@
+name: help
+on: push
+jobs:
+  help:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Run git config --global user.email you@example.com"
+      - run: >
+          die "Run: git config
+          --global user.name you"
+      - run: |
+          cat <<'EOF'
+          git config --global user.name "Your Name"
+          EOF
+      - shell: bash
+        run: |
+          gh pr comment --body "git config user.name ${{ github.actor }}"

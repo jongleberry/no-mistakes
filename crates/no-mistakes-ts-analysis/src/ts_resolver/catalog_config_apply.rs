@@ -23,15 +23,15 @@ impl EffectiveConfig {
             self.files = Some(
                 string_list(files, path, "files")?
                     .into_iter()
-                    .map(|file| normalize_path(&dir.join(expand_config_dir(&file, dir))))
+                    .map(|file| resolve_config_path(&file, dir, &self.config_dir))
                     .collect(),
             );
         }
         if let Some(includes) = value.get("include") {
-            self.includes = Some(patterns(includes, path, "include", dir)?);
+            self.includes = Some(patterns(includes, path, "include", dir, &self.config_dir)?);
         }
         if let Some(excludes) = value.get("exclude") {
-            self.excludes = Some(patterns(excludes, path, "exclude", dir)?);
+            self.excludes = Some(patterns(excludes, path, "exclude", dir, &self.config_dir)?);
         }
         if let Some(references) = value.get("references") {
             self.references = reference_values(references, path)?
@@ -52,12 +52,13 @@ impl EffectiveConfig {
             self.custom_conditions = Some(parse_custom_conditions(conditions, path)?);
         }
         if let Some(paths) = compiler.get("paths") {
-            self.paths = Some((parse_paths(paths, dir)?, dir.to_path_buf()));
+            self.paths = Some((parse_paths(paths, &self.config_dir)?, dir.to_path_buf()));
         }
         if let Some(base_url) = compiler.get("baseUrl") {
             self.base_url = Some(config_relative_path(
                 base_url,
                 dir,
+                &self.config_dir,
                 "compilerOptions.baseUrl",
             )?);
         }
@@ -74,6 +75,7 @@ impl EffectiveConfig {
             self.out_dir = Some(config_relative_path(
                 out_dir,
                 dir,
+                &self.config_dir,
                 "compilerOptions.outDir",
             )?);
         }

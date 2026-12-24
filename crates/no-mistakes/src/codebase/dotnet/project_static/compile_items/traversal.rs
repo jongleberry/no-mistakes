@@ -127,9 +127,13 @@ impl Items<'_> {
                 items_applied,
             },
         );
-        let Some(xml) = SourceStore::read_msbuild(self.sources, &path).ok() else {
-            self.note_skipped_import(&path, "it could not be read", phase);
-            return;
+        let xml = match SourceStore::read_any_encoding(self.sources, &path) {
+            Ok(xml) => xml,
+            Err(error) => {
+                let reason = format!("it could not be read: {error}");
+                self.note_skipped_import(&path, &reason, phase);
+                return;
+            }
         };
         let mut recovered = String::new();
         let (document, error) = super::recovery::parse_project_xml(xml.as_ref(), &mut recovered);

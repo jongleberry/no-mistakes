@@ -54,6 +54,8 @@ configured `scriptDirs`:
   `yarn exec`, and `uv run`), plus nested `bash -c` / `sh -c` / `zsh -c` literal
   scripts and `$(...)` / backtick command substitutions. The step's `shell`
   takes precedence over the job and workflow defaults.
+- The modules and loaders that `node`, `tsx` and `ts-node` preload from the
+  repository: editing one changes what the step runs.
 - Bun resolves the first explicit input of `test`, `lint`, `fmt`, `build` and
   `run` relative to the step directory, including any literal `--cwd` override.
   For example, `bun --cwd app build --compile scripts/main.ts` checks

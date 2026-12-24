@@ -13,6 +13,9 @@ use std::collections::BTreeSet;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod tests;
+
 /// Moves the tests that are proven to hold none to `support`.
 #[doc(hidden)]
 pub fn split_python_support(
@@ -43,10 +46,16 @@ fn python_support_files(
         let name = path.file_name().and_then(OsStr::to_str).unwrap_or_default();
         name == "conftest.py"
             || !is_python_test_name(name)
-                && sources.read_path(path).is_ok_and(|source| {
-                    let module = sources.python_module(path, &source);
-                    module.is_ok_and(|module| !layout.may_hold_tests(path, &module))
-                })
+                && match sources.read_path(path) {
+                    Ok(source) => {
+                        let module = sources.python_module(path, &source);
+                        module.is_ok_and(|module| !layout.may_hold_tests(path, &module))
+                    }
+                    Err(error) => {
+                        sources.record_python_error(path, error.to_string());
+                        false
+                    }
+                }
     };
     let support = tests.par_iter().filter(|path| is_support(path));
     support.cloned().collect()

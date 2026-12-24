@@ -87,8 +87,15 @@ impl<'a> PythonLayout<'a> {
                 if !name.is_some_and(|name| PYTEST_CONFIGS.contains(&name)) {
                     continue;
                 }
-                let Ok(text) = self.sources.read_path(path) else {
-                    continue;
+                let text = match self.sources.read_source_path(path) {
+                    Ok(text) => text,
+                    // It can rename tests or give fixtures to all of them.
+                    Err(error) => {
+                        self.sources.record_python_error(path, error.to_string());
+                        configs.renamed.extend(path.parent());
+                        configs.use_fixtures = true;
+                        continue;
+                    }
                 };
                 if text.contains("python_functions") || text.contains("python_classes") {
                     configs.renamed.extend(path.parent());

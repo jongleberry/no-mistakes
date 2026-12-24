@@ -1,81 +1,7 @@
-pub fn resolve_entry_file_from_shell(
-    cmd: &str,
-    cwd: Option<&str>,
-    file_path: &Path,
-    root: &Path,
-) -> Option<PathBuf> {
-    resolve_entry_file(
-        shell_entry_token(cmd.split_whitespace())?,
-        cwd,
-        file_path,
-        root,
-    )
-}
-
-pub fn resolve_entry_file_from_shell_from_visible(
-    cmd: &str,
-    cwd: Option<&str>,
-    file_path: &Path,
-    root: &Path,
-    visible_files: &dyn crate::ts_resolver::VisiblePathLookup,
-) -> Option<PathBuf> {
-    resolve_entry_file_from_visible(
-        shell_entry_token(cmd.split_whitespace())?,
-        cwd,
-        file_path,
-        root,
-        visible_files,
-    )
-}
-
-fn resolve_entry_file_from_shell_inner(
-    cmd: &str,
-    cwd: Option<&str>,
-    file_path: &Path,
-    root: &Path,
-    visible_files: Option<&dyn crate::ts_resolver::VisiblePathLookup>,
-) -> Option<PathBuf> {
-    let token = shell_entry_token(cmd.split_whitespace())?;
-    resolve_entry_file_inner(token, cwd, file_path, root, visible_files)
-}
-
-fn shell_entry_token<'a>(tokens: impl Iterator<Item = &'a str>) -> Option<&'a str> {
-    tokens
-        .skip_while(|t| {
-            // Skip env var assignments like VAR=value or VAR=
-            if t.contains('=') {
-                return true;
-            }
-            // Skip runtime/tool prefixes
-            matches!(
-                *t,
-                "node" | "tsx" | "npx" | "pnpm" | "npm" | "yarn" | "bunx" | "bun" | "run"
-            )
-        })
-        .find(|t| looks_like_file_path(t))
-}
+use std::path::{Path, PathBuf};
 
 /// Resolve a file path token against `cwd ?? config_dir ?? root`.
-pub fn resolve_entry_file(
-    token: &str,
-    cwd: Option<&str>,
-    file_path: &Path,
-    root: &Path,
-) -> Option<PathBuf> {
-    resolve_entry_file_inner(token, cwd, file_path, root, None)
-}
-
-pub fn resolve_entry_file_from_visible(
-    token: &str,
-    cwd: Option<&str>,
-    file_path: &Path,
-    root: &Path,
-    visible_files: &dyn crate::ts_resolver::VisiblePathLookup,
-) -> Option<PathBuf> {
-    resolve_entry_file_inner(token, cwd, file_path, root, Some(visible_files))
-}
-
-fn resolve_entry_file_inner(
+pub(super) fn resolve_entry_file(
     token: &str,
     cwd: Option<&str>,
     file_path: &Path,
@@ -118,7 +44,7 @@ fn path_is_visible_file(
     )
 }
 
-fn looks_like_file_path(token: &str) -> bool {
+pub(super) fn looks_like_file_path(token: &str) -> bool {
     let has_file_shape = token.contains('.') || token.contains('/');
     let is_flag = token.starts_with('-');
     let is_url = token.starts_with("http");

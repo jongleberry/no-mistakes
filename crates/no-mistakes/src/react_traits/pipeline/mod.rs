@@ -3,9 +3,9 @@ pub mod glob;
 pub mod run;
 pub mod run_with_facts;
 pub mod usages;
-pub use check::run_check;
-pub use run::run_analyze;
-pub use usages::{run_usages, UsagesInclude};
+pub use check::{run_check, run_check_with_tsconfig};
+pub use run::{run_analyze, run_analyze_with_tsconfig};
+pub use usages::{run_usages, run_usages_with_tsconfig, UsagesInclude};
 
 use crate::react_traits::report::types::FileConfig;
 use anyhow::Result;

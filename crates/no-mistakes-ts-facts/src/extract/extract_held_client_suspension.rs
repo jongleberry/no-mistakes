@@ -109,7 +109,7 @@ impl<'a> Visit<'a> for JoinScan<'a> {
         walk::walk_variable_declaration(self, decl);
         if decl.kind.is_const() {
             for item in &decl.declarations {
-                self.uses.candidate(item);
+                self.uses.candidate(item, self.promise_is_global);
                 self.returns
                     .save(item, self.promise_is_global, &mut self.produced);
             }
@@ -135,7 +135,8 @@ impl<'a> Visit<'a> for JoinScan<'a> {
                 .iter()
                 .find(|block| stmt.span.start < block.start)
                 .map_or(value.span().end, |block| block.end);
-            self.returns.record(value, self.promise_is_global, end - 1);
+            self.returns
+                .record(value, self.promise_is_global, end - 1, &mut self.produced);
         }
         walk::walk_return_statement(self, stmt);
     }

@@ -67,7 +67,7 @@ fn relative_diagnostics_require_the_existing_package_scope_proof() {
     for resolved in [true, false] {
         let mut facts = initial.clone();
         let mut resolutions = 0;
-        super::project_relative_scoped_facts(&mut facts, &source, Some(&root), |specifier| {
+        super::project_relative_scoped_facts(&mut facts, Some(&root), |specifier| {
             resolutions += 1;
             resolved.then(|| root.join(specifier).with_extension("ts"))
         });
@@ -95,7 +95,7 @@ fn relative_diagnostics_require_the_existing_package_scope_proof() {
         assert!(facts.calls.is_empty());
     }
     let mut facts = initial;
-    super::project_relative_scoped_facts(&mut facts, &source, None, |_| None);
+    super::project_relative_scoped_facts(&mut facts, None, |_| None);
     assert_eq!(facts.undeclared_executor_types.len(), 1);
     assert_eq!(facts.undeclared_executor_types[0].type_name, "DirectClient");
 }

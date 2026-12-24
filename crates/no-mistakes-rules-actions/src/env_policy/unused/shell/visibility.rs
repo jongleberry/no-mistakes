@@ -1,6 +1,6 @@
 use super::tables::{BASIC_TOOLS, BUILTINS, INTERPRETERS, KEYWORDS, SCRIPT_EXTENSIONS, SHELLS};
 use super::ScopeScan;
-use crate::download_integrity::words::{self, Word};
+use crate::download_integrity::words::{self, lead::LEADING, Word};
 use std::collections::BTreeSet;
 
 pub(super) fn collect_functions(script: &str) -> BTreeSet<String> {
@@ -80,7 +80,6 @@ pub(super) fn scan_visibility(
 }
 
 fn bare_env(words: &[Word]) -> bool {
-    const LEADING: &[&str] = &["!", "time", "command", "exec", "nohup"];
     let mut index = 0;
     while index < words.len() {
         let text = words[index]
@@ -92,12 +91,15 @@ fn bare_env(words: &[Word]) -> bool {
             index += 1;
             continue;
         }
-        if text == "env" || text.ends_with("/env") {
-            return words[index + 1..]
-                .iter()
-                .all(|word| word.text.starts_with('-') || words::is_assignment(&word.text));
+        let env = text == "env" || text.ends_with("/env");
+        if !env && !matches!(text, "sudo" | "xargs") {
+            return false;
         }
-        return false;
+        index = words::skip_options(if env { "env" } else { text }, words, index + 1);
+        // Nothing is left for `env` to start, so it prints what it has.
+        if env && index >= words.len() {
+            return true;
+        }
     }
     false
 }

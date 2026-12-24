@@ -82,6 +82,7 @@ fn export_forms(
             Some(CjsValue::Member(local, name)) => bindings
                 .unchanged(local)
                 .filter(|import| symbols.imports[*import].imported == "*")
+                .filter(|_| !bindings.writes().replaces_member(local, name))
                 .map(|import| ExportForm::ImportMember(import, name.clone())),
             None => None,
         };
@@ -120,7 +121,7 @@ struct ImportBindings<'p, 'a> {
     /// The import of each local name. `None` when several imports share it.
     by_local: HashMap<&'p str, Option<usize>>,
     locals: OnceCell<TopLevelLocals>,
-    rewritten: OnceCell<HashSet<String>>,
+    writes: OnceCell<BindingWrites>,
 }
 
 impl<'p, 'a> ImportBindings<'p, 'a> {
@@ -132,7 +133,7 @@ impl<'p, 'a> ImportBindings<'p, 'a> {
                 .and_modify(|import| *import = None)
                 .or_insert(Some(index));
         }
-        Self { program, imports, by_local, locals: OnceCell::new(), rewritten: OnceCell::new() }
+        Self { program, imports, by_local, locals: OnceCell::new(), writes: OnceCell::new() }
     }
 
     /// The import that `local` still holds when the module has run. `None` for
@@ -151,7 +152,7 @@ impl<'p, 'a> ImportBindings<'p, 'a> {
 
     fn holds_required_value(&self, local: &str) -> bool {
         match self.locals().required.get(local) {
-            Some(can_change) => !(*can_change && self.rewritten().contains(local)),
+            Some(can_change) => !(*can_change && self.writes().rewritten.contains(local)),
             None => false,
         }
     }
@@ -160,11 +161,11 @@ impl<'p, 'a> ImportBindings<'p, 'a> {
         self.locals.get_or_init(|| TopLevelLocals::of(self.program))
     }
 
-    fn rewritten(&self) -> &HashSet<String> {
-        self.rewritten.get_or_init(|| {
+    fn writes(&self) -> &BindingWrites {
+        self.writes.get_or_init(|| {
             let mut writes = BindingWrites::default();
             writes.visit_program(self.program);
-            writes.rewritten
+            writes
         })
     }
 }
@@ -174,6 +175,8 @@ impl<'p, 'a> ImportBindings<'p, 'a> {
 struct BindingWrites {
     declared: HashSet<String>,
     rewritten: HashSet<String>,
+    /// The members of each name that are replaced, as in `lib.parse = wrap(lib.parse)`.
+    members: HashMap<String, HashSet<String>>,
 }
 
 include!("export_form_writes.rs");

@@ -39,6 +39,8 @@ fn language_frontend_str(kind: &EdgeKind) -> Option<&'static str> {
 
 fn other_domain_str(kind: &EdgeKind) -> &'static str {
     match kind {
+        EdgeKind::TrpcCall => "trpc-call",
+        EdgeKind::TrpcProcedure => "trpc-procedure",
         EdgeKind::HttpCall => "http",
         EdgeKind::ProcessSpawn => "process",
         EdgeKind::AssetImport => "asset",

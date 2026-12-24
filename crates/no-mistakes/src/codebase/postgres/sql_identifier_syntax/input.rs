@@ -151,7 +151,7 @@ pub(super) fn indirect_executor_call(parts: &[String]) -> bool {
     })
 }
 
-pub(super) fn literal_sql(expr: &Expression<'_>) -> Option<String> {
+pub(crate) fn literal_sql(expr: &Expression<'_>) -> Option<String> {
     let mut stack = vec![expr];
     let mut text = String::new();
     while let Some(part) = stack.pop() {
@@ -174,7 +174,7 @@ pub(super) fn literal_sql(expr: &Expression<'_>) -> Option<String> {
     Some(text)
 }
 
-pub(super) fn non_string_literal(expression: &Expression<'_>) -> bool {
+pub(crate) fn non_string_literal(expression: &Expression<'_>) -> bool {
     let value = unwrap_ts_wrappers(expression);
     value.is_literal() && !value.is_string_literal()
 }

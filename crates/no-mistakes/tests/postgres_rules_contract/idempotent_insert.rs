@@ -31,6 +31,7 @@ fn batch_api_judges_the_saved_replay_proof_fixtures() {
         "not-exists-polarity",
         "atomic-declarations",
         "do-lock-table",
+        "batch-comments",
     ] {
         let fixture = cases.join(name);
         let read = |path| std::fs::read_to_string(path).unwrap();

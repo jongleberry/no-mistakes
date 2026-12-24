@@ -15,6 +15,7 @@ pub(super) struct SelectorAnalysisOptions<'a> {
     )>,
     pub(super) graph_file_universe: Option<&'a [PathBuf]>,
     pub(super) skip_test_file_errors: bool,
+    pub(super) session: Option<&'a crate::codebase::analysis_session::AnalysisSession>,
     pub(super) snapshot: &'a VisiblePathSnapshot,
 }
 
@@ -31,6 +32,7 @@ pub(super) fn analyze_selectors_with_options(
         graph_file_universe,
         skip_test_file_errors,
         snapshot,
+        session,
     } = options;
     analyze_with_policy_and_optional_facts(
         root,
@@ -38,6 +40,7 @@ pub(super) fn analyze_selectors_with_options(
         test_policy,
         unique_selector_policy,
         AnalysisOptions {
+            session,
             require_routes: false,
             skip_test_file_errors,
             facts,

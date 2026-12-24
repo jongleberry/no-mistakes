@@ -62,7 +62,8 @@ calls and the router files that declared them. Virtual IDs are
 disable extraction; `--relationship all` omits these edges.
 
 Use `--relationship resource` to find runtime consumers of a tracked resource.
-Only literal supported filesystem and static glob calls become resource edges;
+Only literal supported filesystem and static glob calls, and
+`new URL("./file", import.meta.url)` references, become resource edges;
 dynamic paths are reported by test-impact diagnostics rather than guessed here.
 
 Key options match [`dependencies`](dependencies.md): `--root`, `--tsconfig`,

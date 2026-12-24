@@ -51,6 +51,10 @@ prepares facts for them.
 wrapper analysis. `low` checks literal settings directly at the use site:
 
 ```yaml
+projects:
+  web:
+    type: nextjs
+    root: web
 rules:
   - rule: nextjs-no-caching
     projects: [web]
@@ -182,6 +186,10 @@ Bans Next.js caching features such as cache directives, cache wrappers, and
 cache-related fetch/config settings.
 
 ```yaml
+projects:
+  web:
+    type: nextjs
+    root: web
 rules:
   - rule: nextjs-no-caching
     projects: [web]

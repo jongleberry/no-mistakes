@@ -55,6 +55,10 @@ helpers known to interrupt navigation when their bodies are unavailable.
 The default list is empty.
 
 ```yaml
+projects:
+  web:
+    type: nextjs
+    root: web
 rules:
   - rule: nextjs-no-interrupt-below-loading
     projects: [web]

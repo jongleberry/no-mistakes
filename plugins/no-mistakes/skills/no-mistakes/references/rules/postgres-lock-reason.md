@@ -18,6 +18,13 @@ directly above the statement or executor/helper call. Begin the reason with
 the configured marker, which defaults to `lock-reason`, followed by a colon and
 two non-empty labelled parts.
 
+In TypeScript and TSX, put the comment above the whole statement, however it is
+wrapped, or directly above the line that appends the lock. One reason above a
+statement covers every lock in it, such as two queries in one `Promise.all`; to
+give each lock its own reason, put it beside that lock or split the statement.
+A reason above an `if`, a function, or a statement with a callback body does not
+cover the locks inside those blocks; put it above the statement inside.
+
 Give each sibling arrow its own reason beside the lock call, even when the
 arrows share a line. A trailing reason after a standalone arrow declaration
 also counts. Inside a callback, put the reason on the local declaration.
@@ -109,7 +116,9 @@ scope (never inferred from hardcoded test globs).
 - `unanalyzable` (`report`, `advise`, or `ignore`; default `advise`): policy
   for dynamic executor SQL, unparseable SQL or TypeScript, unsupported routine
   bodies (`CREATE FUNCTION` / `CREATE PROCEDURE`), truncated SQL alternatives,
-  unresolved executor receivers, and unknown transaction isolation for UX locks. Unresolved SQL and helpers are never
+  unresolved executor receivers, and unknown transaction isolation for UX locks
+  (see [helpers that take an executor](#helpers-that-take-an-executor) for calls
+  that only pass a transaction on). Unresolved SQL and helpers are never
   treated as reasoned, even when a `lock-reason:` comment appears nearby.
   Legacy `unanalyzableSql` is also accepted (`fail` maps to `report`).
 - `reportUnmatchedExecutorNames`: report configured `executorFactoryNames` or
@@ -214,6 +223,68 @@ for locks before the change, since those locks can run again. When the lock's
 isolation cannot be determined locally, `unanalyzable` governs the diagnostic.
 Recovered locks in stored routine bodies use that policy because isolation
 depends on the caller's transaction.
+
+## Helpers that take an executor
+
+A call that only passes a transaction to a helper is silent when the helper is
+read: put the `lock-reason:` comment at the lock in the helper, not at the call.
+Functions imported from the `importSpecifier` package are trusted library calls,
+as in `postgres-lock-inventory`: they are not read. Passing them a transaction,
+names and values (`savepoint(query, 'sp1')`) raises no advisory. Each call is
+judged, also a later one in the same transaction.
+
+A helper in a file outside `include` is silent at the call, even when its SQL
+cannot be read or takes a lock. `postgres-lock-inventory` differs: it counts such
+SQL at the nearest call inside its scope. Add the file to `include` to judge it.
+
+An `executor SQL could not be resolved` advisory stays at the call when:
+
+- the callee cannot be followed, such as a function parameter, a function from a
+  package other than `importSpecifier`, a missing import, or an optional call or
+  a call with a spread argument before the transaction;
+- the helper stores the transaction or hands it to such a callee, and nothing in
+  the helper reports that place itself;
+- the helper's parameter has no configured executor type and its SQL takes a
+  lock or cannot be read in full;
+- the helper uses the result of a method without arguments on the transaction
+  (`tx.client().query(...)`, `tx.select().from(jobs).for('update')`);
+  `await tx.commit()` and `if (tx.isOpen())` drop or only test it and are fine;
+- the helper returns the transaction, alone or inside an object;
+- the call, or a call in the helper, passes a library function an argument that
+  can be SQL.
+
+An argument can be SQL unless its shape shows that it is not. These cannot be: a
+number, a boolean, `null`, `undefined`, a regular expression, a comparison or
+other arithmetic, a single word such as `'sp1'`, a template or sum that starts
+with such text and has no spaces (`sp_${id}`), a function or class, and a
+parameter. A name is judged by what is assigned to it in its file, also through
+`import` and re-exports, and a property by its object. A call result, `this`, a
+package import and a name the analyzer cannot look up can be SQL.
+A property read of a class takes its static values, those it inherits included;
+a static getter or block, and a base class that is not a plain name, can be SQL.
+The class passed itself, and its instance fields and methods, do not count.
+
+To fix it, call a function that the analyzer can follow, give the helper's
+parameter a type listed in `executorTypeNames`, run static SQL on the
+transaction itself, or keep the lock out of a returned transaction.
+
+What is still not seen:
+
+- A local helper that runs SQL it receives as a parameter keeps its advisory
+  inside the helper only, not at the caller that wrote the SQL.
+- SQL passed to a library function as a parameter or a property of one.
+- A callback given to a library function is judged by what it runs, not by text
+  it returns.
+- A rest parameter, `arguments` or `this` used other than by spread.
+- A property read that gives back a client, as in `return tx.client`.
+- An executor put in a local object and read back from it.
+- A method without arguments that runs SQL itself and whose result is dropped or
+  tested. It belongs to the transaction type of the configured library, which is
+  trusted.
+- Text that another function writes into an object it receives, as in
+  `fill(options)` followed by `options.sql`.
+- An object a library function builds from the transaction, as in
+  `wrap(query).run('...')`.
 
 ## Valid example
 

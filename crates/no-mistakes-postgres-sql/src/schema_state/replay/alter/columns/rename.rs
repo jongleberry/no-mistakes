@@ -53,7 +53,9 @@ pub(in crate::schema_state::replay::alter) fn rename(
         for fk in relation.foreign_keys.values_mut() {
             rename_key_columns(&mut fk.columns, old, &new);
         }
-        for index in relation.indexes.values_mut() {
+        // A dropped index still tells which column it was for.
+        let removed = relation.removed_indexes.iter_mut().map(|(index, _)| index);
+        for index in relation.indexes.values_mut().chain(removed) {
             expressions::rename_index_column(index, key, old, &new);
         }
         for check in relation.check_constraints.values_mut() {

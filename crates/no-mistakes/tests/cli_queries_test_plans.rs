@@ -125,3 +125,5 @@ mod cli_test_plan_playwright_helpers;
 mod cargo_live_why;
 #[path = "cargo_unproven_traces.rs"]
 mod cargo_unproven_traces;
+#[path = "cli_native_plan_tsconfig.rs"]
+mod cli_native_plan_tsconfig;

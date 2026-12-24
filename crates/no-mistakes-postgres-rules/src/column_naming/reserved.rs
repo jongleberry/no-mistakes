@@ -3,6 +3,7 @@ use super::compiled::{Compiled, ReservedCheck};
 use super::follow::{leads_to, FollowEvidence};
 use super::singular::join_or;
 use no_mistakes_postgres_engine::{CatalogColumn, CatalogForeignKey, CatalogTable, SchemaCatalog};
+use no_mistakes_postgres_sql::decoded_parts;
 
 pub(super) fn reserved_texts(
     column: &CatalogColumn,
@@ -28,6 +29,13 @@ pub(super) fn hits(name: &str, suffix: &str) -> bool {
     name.ends_with(suffix) || suffix.strip_prefix('_').is_some_and(|bare| name == bare)
 }
 
+/// Whether the configured names include a table. The catalog spells the table as SQL
+/// (`"Users"`), and the options name it without quotes (`Users`).
+pub(super) fn lists_table(names: &[String], table: &str) -> bool {
+    let decoded = decoded_parts(table).join(".");
+    names.iter().any(|name| name == table || *name == decoded)
+}
+
 fn type_ok(data_type: &str, entry: &ReservedCheck) -> bool {
     entry.types.is_empty() || lists_type(&entry.types, data_type)
 }
@@ -40,11 +48,7 @@ fn satisfied(
     entry: &ReservedCheck,
 ) -> bool {
     let sole = table.foreign_keys.iter().any(|foreign_key| {
-        sole(foreign_key, &column.name)
-            && entry
-                .tables
-                .iter()
-                .any(|name| name == &foreign_key.referenced_table)
+        sole(foreign_key, &column.name) && lists_table(&entry.tables, &foreign_key.referenced_table)
     });
     sole || (compiled.follow
         && !matches!(
@@ -103,10 +107,7 @@ fn first_sole_other<'a>(
     tables: &[String],
 ) -> Option<&'a CatalogForeignKey> {
     table.foreign_keys.iter().find(|foreign_key| {
-        sole(foreign_key, column)
-            && !tables
-                .iter()
-                .any(|name| name == &foreign_key.referenced_table)
+        sole(foreign_key, column) && !lists_table(tables, &foreign_key.referenced_table)
     })
 }
 

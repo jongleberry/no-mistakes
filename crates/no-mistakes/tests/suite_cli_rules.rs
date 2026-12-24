@@ -435,6 +435,9 @@ mod cli_check_queue_wait_wrappers;
 #[path = "cli_check_queue_required_options.rs"]
 mod cli_check_queue_required_options;
 
+#[path = "cli_check_queue_standalone_policies.rs"]
+mod cli_check_queue_standalone_policies;
+
 #[path = "cli_check_queue_followups.rs"]
 mod cli_check_queue_followups;
 
@@ -476,6 +479,9 @@ mod cli_react_nested_controls_snapshot;
 #[cfg(unix)]
 #[path = "cli_unreadable_rule_inputs.rs"]
 mod cli_unreadable_rule_inputs;
+
+#[path = "cli_conditional_require_consumers.rs"]
+mod cli_conditional_require_consumers;
 
 #[path = "cli_test_correspondence.rs"]
 mod cli_test_correspondence;

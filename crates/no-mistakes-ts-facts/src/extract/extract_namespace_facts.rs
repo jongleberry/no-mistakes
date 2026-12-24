@@ -84,6 +84,9 @@ pub struct NamespaceFacts {
     pub import_equals_members: Vec<(String, String, String)>,
     /// `import Local = Other` as `(local, target)`.
     pub import_equals_aliases: Vec<(String, String)>,
+    /// `import Local = require("specifier")` as module references for the graph.
+    /// `import type` is a type reference.
+    pub import_equals: Vec<ExtractedImport>,
     /// `import Local = require("specifier")` as `(local, specifier)`.
     pub import_equals_requires: Vec<(String, String)>,
     /// `(local, byte offset)` of a local `export` statement that names `local`.

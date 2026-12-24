@@ -37,6 +37,9 @@ schema and use a throwing injected executor to test failure handling.
 ## Configuration, options, and defaults
 
 ```yaml
+projects:
+  database-tests:
+    root: .
 rules:
   - rule: postgres-no-test-state-mutation
     projects: [database-tests]

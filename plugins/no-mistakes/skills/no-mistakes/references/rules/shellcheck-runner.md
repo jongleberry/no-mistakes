@@ -45,7 +45,11 @@ not silently make the rule pass.
 `shellFiles` adds explicit existing repository-relative script paths; it
 defaults to `[]`. `shebangDirs` adds non-`.sh` files below the listed
 repository-relative directories when their first line is a supported Bash or
-sh shebang; it also defaults to `[]`. Selected `.sh` files are always checked.
+sh shebang; it also defaults to `[]`. A supported shebang names an absolute
+interpreter called `bash` or `sh` (`#!/bin/sh`, `#!/usr/bin/bash`,
+`#!/usr/local/bin/bash -e`), or `env` starting one, with any `env` options and
+assignments before it (`#!/usr/bin/env bash`, `#!/usr/bin/env -S bash -eu`).
+Other interpreters, such as `zsh`, `fish`, or `python`, are not selected. Selected `.sh` files are always checked.
 Use `.` to look below the repository root for shebangs. Config loading rejects
 absolute paths and parent-directory segments in `shellFiles`, `shebangDirs`,
 and `skillsLockfile`. Each `shellFiles` entry must resolve to a file within

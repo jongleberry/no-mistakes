@@ -1,10 +1,10 @@
-use super::super::graph::GraphBuildPlan;
-use super::super::{
+use crate::cli::Format;
+use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::dependencies::graph::GraphBuildPlan;
+use crate::codebase::dependencies::{
     collect_and_filter_entries_shared, Direction, SharedTraversalContext, TraverseArgs,
     TraverseProjection,
 };
-use crate::cli::Format;
-use crate::codebase::analysis_session::AnalysisSession;
 use crate::diagnostics::InvocationObserver;
 use std::path::{Path, PathBuf};
 
@@ -136,7 +136,7 @@ fn a_package_import_with_a_source_target_does_not_move_to_the_admitted_dist() {
 fn an_import_only_walk_follows_skipped_files_with_and_without_bounds() {
     let (_copy, root) = repository("imported-skipped-files");
     let mut import_only = args(&root, "src/chain.ts");
-    import_only.relationships = vec![super::super::RelationshipArg::Import];
+    import_only.relationships = vec![crate::codebase::dependencies::RelationshipArg::Import];
     let expected = [
         "src/config.ts",
         "src/fixtures/first.ts",

@@ -7,5 +7,4 @@ mod framework_ownership;
 mod workspace_tsconfig;
 mod workspace_tsconfig_shared_diagnostics;
 
-mod skipped_imports;
 mod symbol_projection_boundaries;

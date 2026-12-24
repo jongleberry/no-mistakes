@@ -15,3 +15,5 @@ copy `fixture` and run `git init` on the copy.
 - `packages/lib`: a package import that resolves to `src` with a tracked `dist`
   beside it, while `src/uses-dist.ts` imports that `dist` file directly.
 - `packages/built`: a package whose only entry is a tracked `dist` file.
+
+`check.yml` shows that `check` graph rules answer as before.

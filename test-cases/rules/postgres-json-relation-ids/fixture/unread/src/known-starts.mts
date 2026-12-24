@@ -69,3 +69,22 @@ export async function writtenInFull(id: string, archive: boolean, next: string) 
   await query(assigned);
   await query({ text: `INSERT INTO jobs (id) VALUES ${tail(id)}`, values: [] });
 }
+
+export async function otherName(id: string, next: string) {
+  const client = await getClient();
+  const request = { text: "INSERT INTO jobs (id) VALUES ($1)", values: [id] };
+  const other = request;
+  other.text = next;
+  await client.query(request);
+  await query("EXPLAIN ANALYZE " + statement(id));
+}
+
+const shared = { text: "UPDATE jobs SET state = 'old'" };
+
+export async function sharedRequest() {
+  await query(shared);
+}
+
+export function changeShared(next: string) {
+  shared.text = next;
+}

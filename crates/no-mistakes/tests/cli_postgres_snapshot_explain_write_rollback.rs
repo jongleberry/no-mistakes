@@ -358,13 +358,14 @@ fn postgres_explain_write_rollback_unread_queries_check_json_snapshot() {
     // In `use.mts`, line 12 is a finding, and lines 18 to 22 start as another
     // statement. In `known-starts.mts`, object queries, `WITH` builders and
     // other statements are quiet unless an `EXPLAIN` may be in them.
-    let mut expected: Vec<_> = [43, 44, 48, 78, 81]
+    let mut expected: Vec<_> = [43, 44, 48, 78, 81, 90, 105]
         .map(|line| ("src/known-starts.mts", line))
         .into();
     expected.extend([6, 7, 8, 9, 10, 11, 13, 14].map(|line| ("src/use.mts", line)));
     assert_eq!(sites("unread"), expected);
-    // An object whose whole text is written is checked, and a `ROLLBACK` in one counts.
-    let written = [42, 58, 59].map(|line| ("src/known-starts.mts", line));
+    // An object whose whole text is written is checked, and a `ROLLBACK` in one
+    // counts, but not at line 96, where another name may have changed the object.
+    let written = [42, 58, 59, 96].map(|line| ("src/known-starts.mts", line));
     let mut findings = listed("unread", "rules");
     findings.retain(|(file, _)| *file == "src/known-starts.mts");
     assert_eq!(findings, written);

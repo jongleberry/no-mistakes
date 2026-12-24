@@ -44,14 +44,19 @@ fn statement_may_write(tokens: &[&TokenWithSpan]) -> bool {
             let text: Vec<String> = tokens.iter().map(|t| t.token.to_string()).collect();
             recovered_sql_may_write_columns(Some(&text.join(" ")))
         }
-        Keyword::EXPLAIN => statement_may_write(explained(rest)),
+        Keyword::EXPLAIN => inner_may_write(explained(rest)),
         // `PREPARE name (types) AS statement`
         Keyword::PREPARE => rest
             .iter()
             .position(|token| keyword(token) == Some(Keyword::AS))
-            .is_none_or(|at| statement_may_write(&rest[at + 1..])),
+            .is_none_or(|at| inner_may_write(&rest[at + 1..])),
         _ => false,
     }
+}
+
+/// The statement in an `EXPLAIN` or a `PREPARE`. The known text may end before it.
+fn inner_may_write(tokens: &[&TokenWithSpan]) -> bool {
+    tokens.is_empty() || statement_may_write(tokens)
 }
 
 /// The statement after `EXPLAIN` and its options.

@@ -193,7 +193,8 @@ for `default_transaction_read_only` and `transaction_read_only` respecting
 Embedded analysis reuses the request's prepared embedded SQL facts with no
 second parse. Supported SQL argument forms include string literals, template
 literals, `const` bindings, and `{ text, values }` objects, also a `const`
-object and each arm of a ternary.
+object and each arm of a ternary. A `const` object that is also used in another
+way that could change it, such as under a second name, is not read.
 
 #### Unread and unparsed queries
 

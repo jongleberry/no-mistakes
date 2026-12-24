@@ -40,7 +40,11 @@ pub(super) fn assemble(
     collected.typed.module = executors.parameters.module.clone();
     let executes = !collected.calls.is_empty() || !collected.pending_calls.is_empty();
     let object_starts = if executes {
-        super::super::object_starts::collect(program)
+        let executors = (collected.call_spans.iter())
+            .chain(collected.pending_spans.values())
+            .copied()
+            .collect();
+        super::super::object_starts::collect(program, &executors)
     } else {
         Default::default()
     };

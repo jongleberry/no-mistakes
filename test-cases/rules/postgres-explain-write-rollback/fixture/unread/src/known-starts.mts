@@ -81,3 +81,30 @@ export async function replacedText(id: string, next: string) {
   await query(assigned);
   await query({ text: `INSERT INTO jobs (id) VALUES ${tail(id)}`, values: [] });
 }
+
+export async function otherName(id: string, next: string) {
+  const client = await getClient();
+  const request = { text: "EXPLAIN ANALYZE DELETE FROM jobs", values: [id] };
+  const other = request;
+  other.text = next;
+  await client.query(request);
+  const end = { text: "ROLLBACK" };
+  const close = end;
+  close.text = next;
+  await client.query("BEGIN");
+  try {
+    await client.query("EXPLAIN ANALYZE DELETE FROM jobs");
+  } finally {
+    await client.query(end);
+  }
+}
+
+const shared = { text: "UPDATE jobs SET state = 'old'" };
+
+export async function sharedRequest() {
+  await query(shared);
+}
+
+export function changeShared(next: string) {
+  shared.text = next;
+}

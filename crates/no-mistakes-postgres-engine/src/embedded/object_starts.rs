@@ -2,42 +2,52 @@
 //! `text` of an object query, `{ text, values }`, and the arms of a choice. It is
 //! for queries that were not read.
 
-use crate::fx::FxHashMap;
+use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{
-    Argument, AssignmentExpression, AssignmentTarget, BinaryOperator, BindingIdentifier,
-    CallExpression, Expression, Program, VariableDeclaration,
-};
-use oxc_ast_visit::{walk, Visit};
-use oxc_syntax::scope::{ScopeFlags, ScopeId};
-use std::cell::Cell;
+use oxc_ast::ast::{BinaryOperator, Expression, Program};
+use oxc_ast_visit::Visit;
 use std::collections::BTreeMap;
 
 mod read;
 pub use read::KnownStart;
 use read::Written;
+mod uses;
+use uses::Uses;
+mod visit;
 
 /// What a name holds. A value that is not read off a constant is `Unknown`.
 enum Value {
     Text(Written),
-    Object(Written),
+    /// With the offset of its declaration.
+    Object(Written, u32),
     Unknown,
 }
 
-#[derive(Default)]
-struct Starts {
+struct Starts<'e> {
+    executors: &'e FxHashSet<(u32, u32)>,
+    uses: Uses,
     scopes: Vec<FxHashMap<String, Value>>,
     found: BTreeMap<(u32, u32), KnownStart>,
 }
 
 /// What is known about the first argument of each call, keyed by the call span.
-pub(super) fn collect(program: &Program<'_>) -> BTreeMap<(u32, u32), KnownStart> {
-    let mut starts = Starts::default();
+/// `executors` holds the spans of the calls that run a query.
+pub(super) fn collect(
+    program: &Program<'_>,
+    executors: &FxHashSet<(u32, u32)>,
+) -> BTreeMap<(u32, u32), KnownStart> {
+    let mut starts = Starts {
+        executors,
+        uses: Uses::default(),
+        scopes: Vec::new(),
+        found: BTreeMap::new(),
+    };
     starts.visit_program(program);
+    starts.uses.apply(&mut starts.found);
     starts.found
 }
 
-impl Starts {
+impl Starts<'_> {
     fn declare(&mut self, name: &str, value: Value) {
         if let Some(scope) = self.scopes.last_mut() {
             scope.insert(name.to_string(), value);
@@ -82,10 +92,39 @@ impl Starts {
         match unwrap_ts_wrappers(expression) {
             Expression::ObjectExpression(object) => self.text(super::unproven::text_of(object)?),
             Expression::Identifier(name) => match self.lookup(name.name.as_str()) {
-                Some(Value::Object(text)) => Some(text.clone()),
+                Some(Value::Object(text, _)) => Some(text.clone()),
                 _ => None,
             },
             _ => None,
+        }
+    }
+
+    fn object_id(&self, expression: &Expression<'_>) -> Option<u32> {
+        let Expression::Identifier(name) = unwrap_ts_wrappers(expression) else {
+            return None;
+        };
+        match self.lookup(name.name.as_str())? {
+            Value::Object(_, id) => Some(*id),
+            _ => None,
+        }
+    }
+
+    /// Note each object that the query at `span` names, also in an arm of a choice.
+    fn note_named(&mut self, expression: &Expression<'_>, span: (u32, u32)) {
+        match unwrap_ts_wrappers(expression) {
+            Expression::ConditionalExpression(choice) => {
+                self.note_named(&choice.consequent, span);
+                self.note_named(&choice.alternate, span);
+            }
+            Expression::Identifier(name) => {
+                if let Some(id) = self.object_id(expression) {
+                    self.uses.query(span, id, name.name.as_str());
+                    if self.executors.contains(&span) {
+                        self.uses.harmless(id);
+                    }
+                }
+            }
+            _ => {}
         }
     }
 
@@ -101,91 +140,6 @@ impl Starts {
                 out.extend(written.map(|written| written.text));
                 complete
             }
-        }
-    }
-
-    /// The object that `expression` names may hold another `text` from here on.
-    fn forget(&mut self, expression: &Expression<'_>) {
-        let Expression::Identifier(name) = unwrap_ts_wrappers(expression) else {
-            return;
-        };
-        let name = name.name.as_str();
-        let scope = self.scopes.iter_mut().rev().find(|s| s.contains_key(name));
-        if let Some(value) = scope.and_then(|scope| scope.get_mut(name)) {
-            *value = Value::Unknown;
-        }
-    }
-}
-
-impl<'a> Visit<'a> for Starts {
-    fn enter_scope(&mut self, _: ScopeFlags, _: &Cell<Option<ScopeId>>) {
-        self.scopes.push(FxHashMap::default());
-    }
-
-    fn leave_scope(&mut self) {
-        self.scopes.pop();
-    }
-
-    fn visit_binding_identifier(&mut self, identifier: &BindingIdentifier<'a>) {
-        self.declare(identifier.name.as_str(), Value::Unknown);
-    }
-
-    fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
-        walk::walk_variable_declaration(self, declaration);
-        if !declaration.kind.is_const() {
-            return;
-        }
-        for declarator in &declaration.declarations {
-            let (Some(name), Some(init)) =
-                (declarator.id.get_binding_identifier(), &declarator.init)
-            else {
-                continue;
-            };
-            if let Some(text) = self.object(init) {
-                self.declare(name.name.as_str(), Value::Object(text));
-            } else if let Some(text) = self.text(init) {
-                self.declare(name.name.as_str(), Value::Text(text));
-            }
-        }
-    }
-
-    /// A written member may replace the `text` of a constant object.
-    fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
-        walk::walk_assignment_expression(self, assignment);
-        match &assignment.left {
-            AssignmentTarget::StaticMemberExpression(member) if member.property.name == "text" => {
-                self.forget(&member.object);
-            }
-            AssignmentTarget::ComputedMemberExpression(member) => self.forget(&member.object),
-            _ => {}
-        }
-    }
-
-    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        walk::walk_call_expression(self, call);
-        let Some(argument) = call.arguments.first().and_then(Argument::as_expression) else {
-            return;
-        };
-        if call.callee.is_specific_member_access("Object", "assign") {
-            self.forget(argument);
-            return;
-        }
-        let mut start = KnownStart::default();
-        if let Some(object) = self.object(argument) {
-            if !object.partial {
-                start.complete.push(object.text.clone());
-            }
-            start.object = Some(object.text);
-        }
-        if matches!(
-            unwrap_ts_wrappers(argument),
-            Expression::ConditionalExpression(_)
-        ) && self.arms(argument, &mut start.arms)
-        {
-            start.complete.clone_from(&start.arms);
-        }
-        if start != KnownStart::default() {
-            self.found.insert((call.span.start, call.span.end), start);
         }
     }
 }

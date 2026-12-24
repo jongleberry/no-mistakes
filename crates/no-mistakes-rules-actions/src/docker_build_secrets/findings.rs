@@ -77,7 +77,7 @@ pub(super) fn cli_variable_message(
 ) -> String {
     let label = variable_label(arg_name, source);
     format!(
-        "{file}:{line}: `{subcommand}` passes secret {label} via `--build-arg`, which persists in image history or layers. Use `--secret id={variable},env={variable}` with `RUN --mount=type=secret,id={variable}` instead."
+        "{file}:{line}: `{subcommand}` passes secret {label} via `--build-arg`, which persists in image history or layers. Use `--secret id={variable},env={variable}` with `RUN --mount=type=secret,id={variable}` instead. `env=` reads only the environment, so `export {variable}` if only the shell sets it."
     )
 }
 

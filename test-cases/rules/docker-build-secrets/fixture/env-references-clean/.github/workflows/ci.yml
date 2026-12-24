@@ -103,3 +103,25 @@ jobs:
           docker build --build-arg A=$grown .
       - run: |
           id=$(REGISTRY_KEY=public; docker build -q --build-arg A=$REGISTRY_KEY .)
+      - env:
+          APP_KEY: placeholder
+        run: |
+          APP_KEY=$VERSION
+          docker build --build-arg APP_KEY .
+          local_key=$NPM_TOKEN
+          docker build --build-arg local_key .
+      # What a subshell, pipeline or background job sets stays in it.
+      - run: |
+          T=ok
+          id=$(T=$REGISTRY_KEY; curl -s "https://example.com/?t=$T")
+          docker build --build-arg T=$T .
+      - run: |
+          X=$REGISTRY_KEY
+          (export X)
+          docker build --build-arg X .
+      - run: |
+          Y=ok
+          (Y=$REGISTRY_KEY)
+          Y=$REGISTRY_KEY | cat
+          Y=$REGISTRY_KEY &
+          docker build --build-arg Y=$Y .

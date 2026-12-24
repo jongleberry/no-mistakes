@@ -1,11 +1,18 @@
 //! Commands that start the command named after their own options.
 
+mod folder;
+mod narrow;
+
+pub(crate) use narrow::{nice, timeout};
+
 /// How one launcher reads its options.
 pub(crate) struct Launcher {
     /// Options that take no value.
     flags: &'static [&'static str],
     /// Options that take the next word, or an attached value.
     values: &'static [&'static str],
+    /// Those of `values` that name the folder the command starts in.
+    folders: &'static [&'static str],
     pub(crate) assignments: bool,
 }
 
@@ -24,17 +31,19 @@ pub(crate) fn launcher(name: &str) -> Option<Launcher> {
                 "--null",
                 "--debug",
             ],
-            &["-u", "-C", "--unset", "--chdir"],
+            &["-u", "-C", "-a", "--unset", "--chdir", "--argv0"],
             true,
         ),
         "sudo" => (
             &[
                 "-A",
+                "-B",
                 "-b",
                 "-E",
                 "-H",
                 "-i",
                 "-k",
+                "-N",
                 "-n",
                 "-P",
                 "-s",
@@ -49,13 +58,41 @@ pub(crate) fn launcher(name: &str) -> Option<Launcher> {
                 "--set-home",
             ],
             &[
-                "-C", "-D", "-g", "-h", "-p", "-R", "-r", "-T", "-t", "-U", "-u", "--user",
-                "--group", "--chdir",
+                "-C",
+                "-D",
+                "-g",
+                "-h",
+                "-p",
+                "-R",
+                "-r",
+                "-T",
+                "-t",
+                "-U",
+                "-u",
+                "--chdir",
+                "--chroot",
+                "--close-from",
+                "--command-timeout",
+                "--group",
+                "--host",
+                "--other-user",
+                "--prompt",
+                "--role",
+                "--type",
+                "--user",
             ],
             true,
         ),
         "time" => (
-            &["-p", "-a", "-v", "--verbose", "--portability", "--append"],
+            &[
+                "-p",
+                "-a",
+                "-q",
+                "-v",
+                "--verbose",
+                "--portability",
+                "--append",
+            ],
             &["-f", "-o", "--format", "--output"],
             false,
         ),
@@ -91,27 +128,17 @@ pub(crate) fn launcher(name: &str) -> Option<Launcher> {
         ),
         _ => return None,
     };
+    let folders: &[&str] = match name {
+        "env" => &["-C", "--chdir"],
+        // `sudo -C` closes file descriptors.
+        "sudo" => &["-D", "--chdir"],
+        _ => &[],
+    };
     Some(Launcher {
         flags,
         values,
+        folders,
         assignments,
-    })
-}
-
-/// GNU `timeout`, whose command follows its options and a duration. Only the
-/// configured wrapper is read this way.
-pub(crate) fn timeout(name: &str) -> Option<Launcher> {
-    matches!(name, "timeout" | "gtimeout").then_some(Launcher {
-        flags: &[
-            "-f",
-            "-p",
-            "-v",
-            "--foreground",
-            "--preserve-status",
-            "--verbose",
-        ],
-        values: &["-k", "-s", "--kill-after", "--signal"],
-        assignments: false,
     })
 }
 

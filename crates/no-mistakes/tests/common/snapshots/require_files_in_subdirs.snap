@@ -27,7 +27,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "agents/email",
           "line": 1,
           "message": "agents/email: missing required file: README.md",
-          "rule": "require-files-in-subdirs"
+          "rule": "require-files-in-subdirs",
+          "target": "README.md"
         }
       ],
       "warnings": []
@@ -131,13 +132,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "queues/email",
           "line": 1,
           "message": "queues/email: missing required file: enqueues.mts",
-          "rule": "require-files-in-subdirs"
+          "rule": "require-files-in-subdirs",
+          "target": "enqueues.mts"
         },
         {
           "file": "queues/email",
           "line": 1,
           "message": "queues/email: missing required file: queues.mts",
-          "rule": "require-files-in-subdirs"
+          "rule": "require-files-in-subdirs",
+          "target": "queues.mts"
         }
       ],
       "warnings": []
@@ -192,7 +195,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "queues/email",
           "line": 1,
           "message": "queues/email: missing required file: queues.mts",
-          "rule": "require-files-in-subdirs"
+          "rule": "require-files-in-subdirs",
+          "target": "queues.mts"
         }
       ],
       "warnings": []
@@ -211,7 +215,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "packages/email",
           "line": 1,
           "message": "packages/email: missing required file: workers/*.mts",
-          "rule": "require-files-in-subdirs"
+          "rule": "require-files-in-subdirs",
+          "target": "workers/*.mts"
         }
       ],
       "warnings": []
@@ -254,7 +259,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "agents/email",
           "line": 1,
           "message": "agents/email: missing required file: README.md",
-          "rule": "require-files-in-subdirs"
+          "rule": "require-files-in-subdirs",
+          "target": "README.md"
         }
       ],
       "warnings": []
@@ -285,7 +291,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "queues/email",
           "line": 1,
           "message": "queues/email: missing required file: enqueues.mts, consumers.mts",
-          "rule": "require-files-in-subdirs"
+          "rule": "require-files-in-subdirs",
+          "target": "enqueues.mts, consumers.mts"
         }
       ],
       "warnings": []

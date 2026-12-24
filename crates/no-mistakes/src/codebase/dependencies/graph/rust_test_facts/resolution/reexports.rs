@@ -5,6 +5,10 @@ use crate::codebase::dependencies::graph::{Edge, EdgeKind, NodeId, PathInterner}
 use crate::fx::{FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
 
+/// A rival name as a path met it: the module, the name, the rest of the path and
+/// the alias steps left.
+pub(super) type Expansion<'a> = (Module<'a>, String, Vec<String>, usize);
+
 impl<'a> Resolver<'a, '_> {
     /// Adds the edges of every path in `file`, and records in `added` the
     /// files it uses only because a glob or conditional import may supply them.
@@ -45,6 +49,7 @@ impl<'a> Resolver<'a, '_> {
         self.through.borrow_mut().clear();
         self.targets.borrow_mut().clear();
         self.searched.borrow_mut().clear();
+        self.expanded.borrow_mut().clear();
         let target = self.resolve(path, file).map(|target| target.file);
         let mut targets = self.targets.take();
         let mut through = self.through.take();
@@ -82,6 +87,17 @@ impl<'a> Resolver<'a, '_> {
         suffix: &[String],
         aliases_left: usize,
     ) {
+        // Rivals that expand alike are followed once for each path. The rest of
+        // the path is part of the key: the same alias can be met again further in.
+        let key = (
+            module.clone(),
+            name.to_string(),
+            suffix.to_vec(),
+            aliases_left,
+        );
+        if !self.plan_mode || !self.expanded.borrow_mut().insert(key) {
+            return;
+        }
         for binding in self.modules.bindings_named(module, name) {
             let target = self.resolve_binding(module.clone(), binding, suffix, aliases_left);
             if let Some(target) = target {
@@ -99,7 +115,7 @@ impl<'a> Resolver<'a, '_> {
         segments: &[String],
         aliases_left: usize,
     ) -> bool {
-        let Some(left) = aliases_left.checked_sub(1) else {
+        let Some(left) = aliases_left.checked_sub(1).filter(|_| self.plan_mode) else {
             return false;
         };
         let (Some(name), Some((_, parsed))) =

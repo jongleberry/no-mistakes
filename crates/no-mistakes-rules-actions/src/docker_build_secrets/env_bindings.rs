@@ -8,10 +8,11 @@ use super::secret_expr::env_references;
 use serde_yaml::{Mapping, Value};
 use std::collections::BTreeMap;
 
-/// `true`: the variable holds a secret. `false`: it is bound to a literal under
-/// a `secretNames` name, or to a test of a secret.
+/// Every name an `env:` sets. `Some(true)`: it holds a secret. `Some(false)`:
+/// it is bound to a literal under a `secretNames` name, or to a test of a
+/// secret. `None`: the value says nothing about it.
 #[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) struct EnvBindings(BTreeMap<String, bool>);
+pub(super) struct EnvBindings(BTreeMap<String, Option<bool>>);
 
 impl EnvBindings {
     /// These bindings with `mapping`'s `env:` on top.
@@ -33,15 +34,16 @@ impl EnvBindings {
                 || references
                     .iter()
                     .any(|other| self.holds_secret(other, options));
-            if secret {
-                layered.0.insert(name.to_owned(), true);
+            let holds = if secret {
+                Some(true)
             } else if is_test_value(text)
                 || (!text.contains("${{") && options.matches_secret_name(name))
             {
-                layered.0.insert(name.to_owned(), false);
+                Some(false)
             } else {
-                layered.0.remove(name);
-            }
+                None
+            };
+            layered.0.insert(name.to_owned(), holds);
         }
         layered
     }
@@ -52,7 +54,13 @@ impl EnvBindings {
         self.0
             .get(name)
             .copied()
+            .flatten()
             .unwrap_or_else(|| options.matches_secret_name(name))
+    }
+
+    /// An `env:` sets `name`, so it is exported to the step's commands.
+    pub(super) fn sets(&self, name: &str) -> bool {
+        self.0.contains_key(name)
     }
 
     /// The first `${{ env.NAME }}` in `text` whose variable holds a secret.

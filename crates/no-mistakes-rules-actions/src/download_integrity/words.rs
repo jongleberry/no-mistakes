@@ -18,7 +18,8 @@ pub struct Word {
 
 impl Word {
     /// The script a shell receives when it is handed this word to run. `text`
-    /// can keep the backslashes that Bash removes inside `"…"`. They are
+    /// keeps the backslashes that Bash removes inside `"…"`, except in words
+    /// read along with their nested commands, which already lack them. They are
     /// removed here only when the word holds a `\"`.
     pub fn script(&self) -> Cow<'_, str> {
         if !self.quotes.escaped() {
@@ -161,10 +162,21 @@ fn flush_command(current: &mut Command, commands: &mut Vec<Command>, wordless: b
     }
 }
 
-mod lead;
+pub mod lead;
 
 pub fn command_at(words: &[Word]) -> Option<(String, usize)> {
     lead::command_at(words)
+}
+
+/// The folders that `env -C` and `sudo -D` move to before the command.
+pub fn command_folders(words: &[Word]) -> Vec<lead::Folder<'_>> {
+    lead::folders(words)
+}
+
+/// The index past the options of the launcher `name` and their values, which
+/// start at `index`.
+pub fn skip_options(name: &str, words: &[Word], index: usize) -> usize {
+    lead::skip_options(name, words, index, &mut Vec::new())
 }
 
 pub fn is_assignment(text: &str) -> bool {

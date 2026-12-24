@@ -31,6 +31,7 @@ pub fn scan_application(
         if non_enforcing.contains(project) {
             findings.push(project_finding(
                 project,
+                "no-check",
                 format!(
                     "{project}: effective compilerOptions.noCheck is true, so tsc cannot enforce ordinary type errors; remove or disable noCheck, or add a reasoned allowProjects entry"
                 ),
@@ -40,6 +41,7 @@ pub fn scan_application(
         if !ci_projects.contains(project) {
             findings.push(project_finding(
                 project,
+                "ci-typecheck",
                 format!(
                     "{project}: tsconfig has no CI typecheck registration; add a static `tsc --noEmit --project {project}` command to a configured workflow, or add a reasoned `allowProjects` entry"
                 ),
@@ -48,6 +50,7 @@ pub fn scan_application(
         if !local_projects.contains(project) {
             findings.push(project_finding(
                 project,
+                "local-typecheck",
                 format!(
                     "{project}: tsconfig has no local typecheck registration; add an `always: true` `checks.commands` entry with `fileArgs: none` that statically runs `tsc --noEmit --project {project}`, or add a reasoned `allowProjects` entry"
                 ),
@@ -101,7 +104,7 @@ fn validate_allowlist(
     let mut findings = Vec::new();
     for (raw_path, reason) in &opts.allow_projects {
         let Some(path) = command_scan::normalize_repo_relative(raw_path) else {
-            findings.push(config_finding(
+            findings.push(project_finding(
                 config_file,
                 raw_path,
                 format!(
@@ -111,7 +114,7 @@ fn validate_allowlist(
             continue;
         };
         if !is_tsconfig_path(&path) {
-            findings.push(config_finding(
+            findings.push(project_finding(
                 config_file,
                 raw_path,
                 format!("allowProjects entry `{raw_path}` is not a tsconfig path"),
@@ -119,7 +122,7 @@ fn validate_allowlist(
             continue;
         }
         if reason.trim().is_empty() {
-            findings.push(config_finding(
+            findings.push(project_finding(
                 config_file,
                 raw_path,
                 format!("allowProjects entry `{raw_path}` must include a non-empty reason"),
@@ -127,7 +130,7 @@ fn validate_allowlist(
             continue;
         }
         if let Some(first) = normalized.insert(path.clone(), raw_path.clone()) {
-            findings.push(config_finding(
+            findings.push(project_finding(
                 config_file,
                 raw_path,
                 format!(
@@ -137,7 +140,7 @@ fn validate_allowlist(
             continue;
         }
         if !tracked.contains(&path) {
-            findings.push(config_finding(
+            findings.push(project_finding(
                 config_file,
                 raw_path,
                 format!(
@@ -152,20 +155,7 @@ fn validate_allowlist(
 }
 
 #[doc(hidden)]
-pub fn project_finding(file: &str, message: String) -> RuleFinding {
-    RuleFinding {
-        causes: Vec::new(),
-        uncovered_lines: Vec::new(),
-        rule: RULE_ID.to_string(),
-        file: file.to_string(),
-        line: 1,
-        message,
-        import: None,
-        target: None,
-    }
-}
-
-fn config_finding(file: &str, target: &str, message: String) -> RuleFinding {
+pub fn project_finding(file: &str, target: &str, message: String) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),

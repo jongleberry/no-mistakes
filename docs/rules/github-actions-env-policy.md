@@ -28,7 +28,9 @@ Set `unused` to opt in to unused-env analysis. The check reads `${{ env.NAME }}`
 expressions, `if:` conditions with or without `${{ }}`, shell and PowerShell
 variables in `run:` blocks, `with:` input values, and tracked scripts and
 local actions invoked in the variable's scope, including the `runs.pre` and
-`runs.post` entry points of local JavaScript actions. JavaScript, Python, and
+`runs.post` entry points of local JavaScript actions. The repository files that
+`node`, `tsx` and `ts-node` preload (`--import ./x.mjs`) are read too.
+JavaScript, Python, and
 shell files are parsed for environment reads. `shell` and `working-directory`
 resolve from step to job to workflow defaults; when no shell is configured,
 the default is chosen from `runs-on` — bash on Linux and macOS, PowerShell on

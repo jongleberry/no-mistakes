@@ -58,11 +58,18 @@ impl TsConfigCatalog {
             Some(path) => path,
             None => normalize_path(&config.dir.join("tsconfig.json")),
         };
+        let configs = vec![CatalogConfig::forced(path, config, effective)];
+        let indexes = ownership_indexes(&configs);
         Self {
             empty: empty_config(&root),
-            configs: vec![CatalogConfig::forced(path, config, effective)],
+            configs,
+            ownership_by_dir: indexes.ownership_by_dir,
+            fallback_by_dir: indexes.fallback_by_dir,
+            unrestricted_ownership: indexes.unrestricted_ownership,
             broken_dirs: Vec::new(),
+            held: Vec::new(),
             forced: true,
+            covering_ownership: false,
             build_diagnostics: BTreeSet::new(),
             diagnostics: Mutex::new(BTreeSet::new()),
             runtime_diagnostics_gate: Mutex::new(()),
@@ -86,6 +93,9 @@ impl TsConfigCatalog {
         let config = self.configs.first()?;
         if self.forced {
             return Some(&config.config);
+        }
+        if self.covering_ownership {
+            return None;
         }
         if self.configs.len() != 1 || !self.broken_dirs.is_empty() {
             return None;
@@ -138,50 +148,6 @@ impl TsConfigCatalog {
                 &config.identity,
             )
         })
-    }
-
-    pub fn diagnostics(&self) -> Vec<TsConfigDiagnostic> {
-        let mut diagnostics = self.build_diagnostics.iter().cloned().collect::<Vec<_>>();
-        diagnostics.extend(self.runtime_diagnostics());
-        diagnostics
-    }
-
-    pub fn runtime_diagnostics(&self) -> Vec<TsConfigDiagnostic> {
-        self.diagnostics
-            .lock()
-            .expect("tsconfig catalog diagnostics mutex poisoned")
-            .iter()
-            .cloned()
-            .collect()
-    }
-
-    pub fn clear_runtime_diagnostics(&self) {
-        self.diagnostics
-            .lock()
-            .expect("tsconfig catalog diagnostics mutex poisoned")
-            .clear();
-    }
-
-    /// Run `compute` with a private runtime-diagnostic set so concurrent
-    /// reports cannot clear or snapshot each other's resolver diagnostics.
-    pub fn isolate_runtime_diagnostics<T>(
-        &self,
-        compute: impl FnOnce() -> T,
-    ) -> (T, Vec<TsConfigDiagnostic>) {
-        let _gate = self
-            .runtime_diagnostics_gate
-            .lock()
-            .expect("tsconfig catalog diagnostics gate poisoned");
-        let previous = self.runtime_diagnostics();
-        self.clear_runtime_diagnostics();
-        let result = compute();
-        let produced = self.runtime_diagnostics();
-        *self
-            .diagnostics
-            .lock()
-            .expect("tsconfig catalog diagnostics mutex poisoned") =
-            previous.into_iter().collect();
-        (result, produced)
     }
 
     pub fn is_forced(&self) -> bool {

@@ -20,7 +20,9 @@ impl ShellVariables<'_, '_> {
                 .is_some_and(|value| self.carries_secret(value, &assigned));
         }
         self.holds(name, &assigned)
-            && (self.env.holds_secret(name, self.options) || self.exported(name))
+            && (self.env.sets(name)
+                || self.env.holds_secret(name, self.options)
+                || self.exported(name))
     }
 
     fn names(&self, assignment: Node<'_>, name: &str) -> bool {
@@ -42,6 +44,7 @@ impl ShellVariables<'_, '_> {
             let text = &self.script[node.byte_range()];
             if node.kind() == "declaration_command"
                 && (text.starts_with("export") || text.starts_with("declare -x"))
+                && super::scope::visible(node, self.command)
                 && node.named_children(&mut node.walk()).any(|child| {
                     self.names(child, name) || &self.script[child.byte_range()] == name
                 })

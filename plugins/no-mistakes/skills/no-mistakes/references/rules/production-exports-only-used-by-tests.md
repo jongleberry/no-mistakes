@@ -34,6 +34,7 @@ Set it to `true` to count a call, value read, recursive call, or type-position
 reference to the exported binding in its own configured production root:
 
 ```yaml
+# Partial: in the rule's entry
 options:
   productionRoots: [src]
   testGlobs: ["tests/**/*.test.mts"]
@@ -365,8 +366,10 @@ position establishes that the command invokes a bundler; an argument named
 vite` are not resolved. The bundler may be a path whose
 basename is one of those tools (`node_modules/.bin/esbuild`). A flag, including
 `--outfile=dist/worker.js`, is not an entry. The separate value of `-o`,
-`--outfile`, `--outdir`, `--out-dir`, `--out`, `--config`, `-c`, `--format`,
-`--platform`, `--target`, or `--tsconfig` is not an entry. `node`, environment
+`--outfile`, `--outdir`, `--out-dir`, `--out`, `-c`, `--format`,
+`--platform`, `--target`, or `--tsconfig` is not an entry. A source file given
+to `--config` is an entry for every command, because the command loads that
+module. `node`, environment
 assignments, globs, unquoted expansions, paths outside the analysis root, and a
 command with an unbalanced quote are not entries. A `package.json` that is not
 JSON contributes no entry.
@@ -655,6 +658,7 @@ For platform entry points consumed through deployment metadata, declare only the
 exports the platform reads:
 
 ```yaml
+# Partial: in the rule's entry
 options:
   productionRoots: [src]
   testGlobs: ["tests/**"]

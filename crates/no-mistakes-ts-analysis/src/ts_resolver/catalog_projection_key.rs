@@ -3,6 +3,7 @@
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub struct CatalogProjectionKey {
     forced: bool,
+    covering_ownership: bool,
     broken_dirs: Vec<PathBuf>,
     configs: Vec<(PathBuf, ResolverCacheScopeKey)>,
 }
@@ -11,6 +12,7 @@ impl TsConfigCatalog {
     pub fn projection_key(&self) -> CatalogProjectionKey {
         CatalogProjectionKey {
             forced: self.forced,
+            covering_ownership: self.covering_ownership,
             broken_dirs: self.broken_dirs.clone(),
             configs: self
                 .configs

@@ -1,6 +1,6 @@
 use super::body::BodyWalker;
 use super::body_alias::resolve_tracked_expr;
-use super::model::{ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
+use super::model::{ExecutorSlot, HelperCallee, InventoryEffect};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     CallExpression, Expression, MemberExpression, ObjectExpression, ObjectPropertyKind,
@@ -81,51 +81,6 @@ pub(super) fn properties(
         }
     }
     (!fields.is_empty()).then_some(fields)
-}
-
-pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<'a>) {
-    use super::body::ScopeBinding;
-    use oxc_ast::ast::{ArrowFunctionBody, BindingPattern};
-    if let [first, second] = call.arguments.as_slice() {
-        if let (Some(arg), Some(Expression::ArrowFunctionExpression(callback))) =
-            (first.as_expression(), second.as_expression())
-        {
-            let binding = match unwrap_ts_wrappers(arg) {
-                Expression::ObjectExpression(obj) => properties(walker, obj).and_then(|fields| {
-                    fields
-                        .into_iter()
-                        .find(|(k, _)| k == "query")
-                        .map(|(_, b)| b)
-                }),
-                _ => resolve_tracked_expr(walker, arg).map(|mut b| {
-                    if let ExecutorOrigin::Param(i) | ExecutorOrigin::Rest(i, _) = b.origin {
-                        b.origin = ExecutorOrigin::ParamProp(i, "query".into());
-                    }
-                    b
-                }),
-            };
-            if let (Some(binding), [param]) = (binding, callback.params.items.as_slice()) {
-                if let BindingPattern::BindingIdentifier(id) = &param.pattern {
-                    walker.push_scope();
-                    walker.bind_in_scope(id.name.to_string(), ScopeBinding::Tracked(binding));
-                    if let Some(expr) = callback.body.as_expression() {
-                        walker.visit_quiet(expr);
-                    } else if let ArrowFunctionBody::FunctionBody(block) = &callback.body {
-                        walker.walk_statements(&block.statements);
-                    }
-                    walker.pop_scope();
-                    return;
-                }
-            }
-        }
-    }
-    for arg in &call.arguments {
-        if let Some(expr) = arg.as_expression() {
-            walker.visit_quiet(expr);
-        } else {
-            walker.visit_argument(arg);
-        }
-    }
 }
 
 pub(super) fn bind_import(

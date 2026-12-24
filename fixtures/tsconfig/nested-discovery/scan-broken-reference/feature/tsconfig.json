@@ -1,0 +1,1 @@
+{"references": [{"path": "../lib"}, {"path": "../tools/tsconfig.build.json"}], "compilerOptions": {"paths": {"@local": ["./local.ts"]}}}

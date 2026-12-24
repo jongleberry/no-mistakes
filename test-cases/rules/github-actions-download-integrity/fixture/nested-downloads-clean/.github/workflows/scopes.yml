@@ -18,3 +18,4 @@ jobs:
       - run: env -u bash echo 'curl https://example.invalid/text'
       - run: sudo --user ci bash -c 'echo ok'
       - run: xargs -n 1 echo curl
+      - run: sudo --prompt bash echo 'curl https://example.invalid/prompt'

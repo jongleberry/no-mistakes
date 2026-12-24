@@ -2,7 +2,9 @@
 //! command runs.
 
 mod bare;
+mod scope;
 
+use self::scope::{runs_before, visible};
 use super::super::env_bindings::EnvBindings;
 use super::super::expr_values::passes_secret;
 use super::super::flag_value::is_test_value;
@@ -57,10 +59,9 @@ impl ShellVariables<'_, '_> {
     fn assigned(&self) -> BTreeMap<&str, bool> {
         let mut assigned = BTreeMap::new();
         for node in self.assignments {
-            if node.end_byte() > self.command.start_byte() {
-                continue;
+            if node.end_byte() <= self.command.start_byte() && visible(*node, self.command) {
+                self.assign(*node, &mut assigned);
             }
-            self.assign(*node, &mut assigned);
         }
         assigned
     }
@@ -103,30 +104,6 @@ impl ShellVariables<'_, '_> {
             assigned.insert(name, false);
         }
     }
-}
-
-/// An assignment replaces the value only when the command cannot run without
-/// it: it sits in the command's block or in one around it. `+=` keeps it.
-fn runs_before(assignment: Node<'_>, command: Node<'_>) -> bool {
-    if assignment.child(1).is_some_and(|op| op.kind() == "+=") {
-        return false;
-    }
-    let mut block = assignment.parent();
-    if block
-        .is_some_and(|node| matches!(node.kind(), "declaration_command" | "variable_assignments"))
-    {
-        block = block.and_then(|node| node.parent());
-    }
-    let Some(block) = block else {
-        return false;
-    };
-    // The other branches of an `if` run without its first one.
-    std::iter::successors(Some(command), Node::parent)
-        .find(|node| {
-            node.parent()
-                .is_some_and(|parent| parent.id() == block.id())
-        })
-        .is_some_and(|branch| !matches!(branch.kind(), "elif_clause" | "else_clause"))
 }
 
 fn is_literal(value: Node<'_>, text: &str) -> bool {

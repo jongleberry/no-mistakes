@@ -1,3 +1,3 @@
 package pkg
 
-import . "mail"
+import . "example.com/worker/worker/mail"

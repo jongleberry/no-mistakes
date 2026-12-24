@@ -59,6 +59,8 @@ impl SharedTraversalContext {
                 &root_visible_paths,
             ),
         );
+        // Discovery stops early once time is up.
+        crate::invocation::check_timeout()?;
         let tsconfig = session
             .tsconfig(&root, tsconfig_path)
             .map(|config| (*config).clone())

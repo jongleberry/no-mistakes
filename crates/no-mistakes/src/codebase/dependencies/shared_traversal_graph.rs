@@ -4,9 +4,9 @@ impl SharedTraversalContext {
         self.invalidate_analysis_caches();
     }
 
-    pub fn ensure_facts(&mut self) {
+    pub fn ensure_facts(&mut self) -> Result<()> {
         self.ensure_ordinary_facts();
-        self.admit_skipped_imports();
+        self.admit_skipped_imports()
     }
 
     fn ensure_ordinary_facts(&mut self) {
@@ -82,7 +82,7 @@ impl SharedTraversalContext {
         facts: &crate::codebase::check_facts::CheckFactMap,
     ) -> Result<std::sync::Arc<graph::DepGraph>> {
         let vitest_setup_projects = self.prepared_vitest_setup_projects();
-        // `check` does not follow imports into skipped folders.
+        // `check` keeps its own file set, which this step does not change.
         let graph_files = self.graph_files.ordinary();
         let key = EffectiveGraphPlanKey::new(plan, graph_files);
         let (graph, built) = self.graph_cache.get_or_build_status(key, || {

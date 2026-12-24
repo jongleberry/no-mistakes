@@ -1,11 +1,12 @@
 impl SharedTraversalContext {
     /// Add the files in built-in skipped folders that analyzed files import.
-    fn admit_skipped_imports(&mut self) {
+    /// Call it after the facts of this universe are installed.
+    pub fn admit_skipped_imports(&mut self) -> Result<()> {
         if !self.fact_plan.imports || self.graph_files.skipped_candidates().is_empty() {
-            return;
+            return Ok(());
         }
-        let Some(mut facts) = self.facts.take() else {
-            return;
+        let Some(facts) = self.facts.as_ref() else {
+            return Ok(());
         };
         let sources = self.dataset.sources_for(&self.root);
         let workspace = self.dataset.workspace();
@@ -17,7 +18,7 @@ impl SharedTraversalContext {
                 import_resolution_cache: Some(&self.import_resolution_cache),
                 session: &self.session,
             },
-            &mut facts,
+            facts,
             |paths| {
                 crate::codebase::ts_source::facts::collect_ts_facts_with_context_sources_and_session(
                     &self.session,
@@ -27,13 +28,14 @@ impl SharedTraversalContext {
                     &sources,
                 )
             },
-        );
-        self.facts = Some(facts);
-        if admitted {
+        )?;
+        if let (Some(admitted), Some(facts)) = (admitted, self.facts.as_mut()) {
+            facts.extend(admitted);
             self.fact_context
                 .set_visible_file_set(self.graph_files.visible_path_set());
             self.graph = None;
             self.graph_ambiguities = Default::default();
         }
+        Ok(())
     }
 }

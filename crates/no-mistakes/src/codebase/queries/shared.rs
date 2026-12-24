@@ -5,6 +5,7 @@ use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
+mod skipped;
 mod targets;
 pub(crate) use targets::{
     resolve_input_file_checked, resolve_input_files_checked, resolve_targets,
@@ -125,7 +126,7 @@ impl Target {
             &[],
             &visible_paths,
         );
-        let graph_files =
+        let mut graph_files =
             crate::codebase::dependencies::graph::GraphFiles::from_files_with_resource_candidates(
                 all,
                 self.visible_paths
@@ -133,6 +134,7 @@ impl Target {
                     .as_ref()
                     .clone(),
             );
+        graph_files.set_skipped_candidates(self.skipped_import_candidates(&visible_paths)?);
         let runtime_workspace = self.dataset.workspace();
         let workspace = runtime_workspace.for_reverse_queries();
         let tsconfig_catalog = match &self.explicit_tsconfig {

@@ -477,6 +477,14 @@ that rule checks, and `unique-exports` is reopened only by its own.
 
 ## Migration notes
 
+- `dependencies`, `dependents`, `related`, `flow`, `importers`, `exports-of`,
+  `dead-exports` and `call-sites` now follow an import into `build`, `coverage`,
+  `dist`, `fixtures` and `target`, also through the Node API. Their results can
+  hold more files, and an export that only such a file uses is no longer
+  reported as dead. To keep a folder out, list it in
+  [`filesystem.skipDirectories`](configuration/filesystem.md). See
+  [discovery](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/discovery.md#imported-files-in-built-in-skip-directories).
+
 - [`unique-exports`](rules/unique-exports.md) no longer reports an import that is
   exported again unchanged, nor a CommonJS name that no checked file reads. Delete a
   `unique-exports` disable comment if the audit flags it. With

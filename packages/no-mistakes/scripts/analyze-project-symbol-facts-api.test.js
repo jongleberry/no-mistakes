@@ -40,3 +40,45 @@ test(
     }
   },
 );
+
+const skippedRoot = join(__dirname, "../../../test-cases/codebase-analysis/imported-skipped-files/fixture");
+const skippedFile = "src/config.ts";
+
+const skippedRequests = [
+  ["dependents", { files: [skippedFile] }],
+  ["dependencies", { files: ["src/cli.ts"] }],
+  ["dependencies", { files: ["src/chain.ts"], relationships: ["import"] }],
+  ["dependencies", { files: ["test/value.test.ts"], relationships: ["all"] }],
+  ["flow", { target: "src/cli.ts" }],
+  ["importers", { file: skippedFile }],
+  ["exportsOf", { file: skippedFile }],
+  ["deadExports", { file: skippedFile }],
+  ["callSites", { file: skippedFile, exportName: "read" }],
+];
+
+test(
+  "analyzeProject follows imports into skipped folders like the standalone reports",
+  { skip: !compiled, timeout: 20_000 },
+  async () => {
+    const api = require("../index.js");
+    const expected = [];
+    for (const [type, options] of skippedRequests) {
+      expected.push(await api[type]({ root: skippedRoot, ...options }));
+    }
+    assert.ok(JSON.stringify(expected[0]).includes("src/build/index.ts"));
+
+    // One batch, then each report alone: neither may depend on the others.
+    const batches = [skippedRequests, ...skippedRequests.map((request) => [request])];
+    for (const batch of batches) {
+      const { reports } = await api.analyzeProject({
+        root: skippedRoot,
+        reports: batch.map(([type, options]) => ({ type, ...options })),
+      });
+      assert.deepEqual(
+        reports.map((report) => report.result),
+        batch.map((request) => expected[skippedRequests.indexOf(request)]),
+        batch.map(([type]) => type).join(", "),
+      );
+    }
+  },
+);

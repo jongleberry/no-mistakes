@@ -6,6 +6,8 @@ struct SkippedFiles {
     tiers: std::sync::OnceLock<std::sync::Arc<SkippedTiers>>,
     /// Imports of this universe resolve in two steps.
     tiered: bool,
+    /// Every import of this universe was tried and none admits a candidate.
+    probed: bool,
 }
 
 /// The two resolution views. An import resolves against `ordinary` first and
@@ -19,7 +21,9 @@ pub(crate) struct SkippedTiers {
 }
 
 impl GraphFiles {
-    pub(crate) fn set_skipped_candidates(&mut self, candidates: Vec<PathBuf>) {
+    pub(crate) fn set_skipped_candidates(&mut self, mut candidates: Vec<PathBuf>) {
+        // `may_name_candidate` searches them by path prefix.
+        crate::codebase::ts_source::sort_os_str_paths(&mut candidates);
         self.skipped = SkippedFiles {
             candidates: std::sync::Arc::new(candidates),
             ..SkippedFiles::default()
@@ -28,6 +32,12 @@ impl GraphFiles {
 
     pub(crate) fn skipped_candidates(&self) -> &[PathBuf] {
         &self.skipped.candidates
+    }
+
+    /// The universe changed, so what was resolved over it no longer holds.
+    fn forget_skipped_resolution(&mut self) {
+        self.skipped.tiers.take();
+        self.skipped.probed = false;
     }
 
     /// This universe without the admitted files.
@@ -74,6 +84,7 @@ impl GraphFiles {
             candidates,
             tiers: std::sync::OnceLock::from(tiers),
             tiered: true,
+            probed: false,
         };
     }
 

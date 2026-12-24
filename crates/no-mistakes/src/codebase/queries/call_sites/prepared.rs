@@ -10,17 +10,9 @@ pub(super) struct CallSitesAnalysis {
 }
 
 pub(super) fn prepare(target: &Target) -> anyhow::Result<CallSitesAnalysis> {
-    let prepared = target.prepare_reverse()?;
-    let facts = super::super::reverse::collect_prepared_reverse_facts(
-        target,
-        &prepared,
-        TsFactPlan {
-            function_calls: true,
-            value_flow: true,
-            call_sites: true,
-            ..Default::default()
-        },
-    );
+    let mut prepared = target.prepare_reverse()?;
+    let facts =
+        super::super::reverse::collect_prepared_reverse_facts(target, &mut prepared, fact_plan())?;
     let graph = build_graph(
         target,
         &prepared.graph_files,
@@ -34,6 +26,16 @@ pub(super) fn prepare(target: &Target) -> anyhow::Result<CallSitesAnalysis> {
         graph,
         files: prepared.graph_files,
     })
+}
+
+/// The call facts that the query reads besides imports and symbols.
+fn fact_plan() -> TsFactPlan {
+    TsFactPlan {
+        function_calls: true,
+        value_flow: true,
+        call_sites: true,
+        ..Default::default()
+    }
 }
 
 fn prepare_diagnostics(

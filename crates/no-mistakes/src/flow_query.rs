@@ -90,7 +90,7 @@ pub fn run(options: &FlowOptions) -> Result<FlowReport> {
             framework_plan,
         );
     let mut traversal = traversal?;
-    traversal.ensure_facts();
+    traversal.ensure_facts()?;
     traversal.flow_report(options)
 }
 

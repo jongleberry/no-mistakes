@@ -15,6 +15,12 @@ pub(crate) fn discover_skipped_import_candidates(
         .iter()
         .take_while(|_| crate::invocation::check_timeout().is_ok())
         .map(|path| normalized_visible_path(path))
+        // The cheap test first: the matcher calls below see only source files.
+        .filter(|path| {
+            path.extension()
+                .and_then(|extension| extension.to_str())
+                .is_some_and(|extension| TS_JS_EXTENSIONS.contains(&extension))
+        })
         .filter(|path| {
             path.strip_prefix(&root).is_ok_and(|relative| {
                 let mut names = relative.components().filter_map(|part| part.as_os_str().to_str());
@@ -22,11 +28,6 @@ pub(crate) fn discover_skipped_import_candidates(
                     && !matcher.matches(&root, path, false)
                     && !names.any(|name| NEVER_ADMITTED_DIRS.contains(&name))
             })
-        })
-        .filter(|path| {
-            path.extension()
-                .and_then(|extension| extension.to_str())
-                .is_some_and(|extension| TS_JS_EXTENSIONS.contains(&extension))
         })
         .collect()
 }

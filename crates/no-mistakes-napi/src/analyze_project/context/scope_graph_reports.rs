@@ -175,7 +175,10 @@ impl PreparedScope {
             symbols,
             no_mistakes::codebase::queries::call_sites::PreparedCallSitesProjection {
                 graph: &projection.graph,
-                facts: self.traversal.prepared_facts(),
+                facts: projection
+                    .facts
+                    .as_deref()
+                    .unwrap_or_else(|| self.traversal.prepared_facts()),
                 files: projection.files.indexable(),
                 diagnostics: &projection.diagnostics,
             },

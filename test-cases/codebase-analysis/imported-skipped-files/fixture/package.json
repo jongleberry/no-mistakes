@@ -1,1 +1,1 @@
-{ "name": "app", "private": true, "workspaces": ["packages/*"] }
+{ "name": "app", "private": true, "workspaces": ["packages/*"], "imports": { "#built/*": "./src/build/*" } }

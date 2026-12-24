@@ -77,60 +77,38 @@ fn query(root: &Path, entry: &str, direction: Direction) -> Vec<String> {
     files(&mut context(root).0, &args(root, entry), direction)
 }
 
-const DEPENDENTS_OF_CONFIG: &[&str] = &[
-    "src/build/index.ts",
-    "src/chain.ts",
-    "src/cli.ts",
-    "src/fixtures/first.ts",
-    "src/fixtures/second.ts",
-    "test/fixtures/value.ts",
-    "test/value.test.ts",
-];
-
 #[test]
-fn imported_skipped_files_join_both_directions() {
+fn dependency_reports_follow_imports_into_skipped_folders() {
     let (_copy, root) = repository("imported-skipped-files");
 
-    // Nothing unimported, configured out or ignored is in the list.
-    for entry in ["src/config.ts", "src/config.ts#read"] {
-        assert_eq!(
-            query(&root, entry, Direction::Dependents),
-            DEPENDENTS_OF_CONFIG,
-            "{entry}"
-        );
-    }
-    for (entry, expected) in [
-        ("src/cli.ts", &["src/build/index.ts", "src/config.ts"][..]),
-        (
-            "src/chain.ts",
-            &[
-                "src/config.ts",
-                "src/fixtures/first.ts",
-                "src/fixtures/second.ts",
-            ],
-        ),
-        (
-            "test/value.test.ts",
-            &["src/config.ts", "test/fixtures/value.ts"],
-        ),
-        ("src/excluded.ts", &[]),
+    // Nothing unimported, configured out, installed or ignored is listed. The
+    // package import of `src/uses-lib.ts` stays on `src` although
+    // `src/uses-dist.ts` admits the `dist` file beside it.
+    let mut report = Vec::new();
+    for (entry, direction) in [
+        ("src/config.ts", Direction::Dependents),
+        ("src/config.ts#read", Direction::Dependents),
+        ("src/cli.ts", Direction::Deps),
+        ("src/chain.ts", Direction::Deps),
+        ("test/value.test.ts", Direction::Deps),
+        ("src/excluded.ts", Direction::Deps),
+        ("src/uses-installed.ts", Direction::Deps),
+        ("src/uses-alias.ts", Direction::Deps),
+        ("src/uses-subpath.ts", Direction::Deps),
+        ("src/uses-lib.ts", Direction::Deps),
+        ("src/uses-dist.ts", Direction::Deps),
+        ("src/uses-built.ts", Direction::Deps),
     ] {
-        assert_eq!(query(&root, entry, Direction::Deps), expected, "{entry}");
+        let command = match direction {
+            Direction::Deps => "dependencies",
+            Direction::Dependents => "dependents",
+        };
+        report.push(format!("{command} {entry}"));
+        for file in query(&root, entry, direction) {
+            report.push(format!("  {file}"));
+        }
     }
-}
-
-#[test]
-fn a_package_import_with_a_source_target_does_not_move_to_the_admitted_dist() {
-    let (_copy, root) = repository("imported-skipped-files");
-
-    // `src/uses-dist.ts` admits the dist file; the package import stays put.
-    for (entry, expected) in [
-        ("src/uses-lib.ts", "packages/lib/src/index.ts"),
-        ("src/uses-dist.ts", "packages/lib/dist/index.js"),
-        ("src/uses-built.ts", "packages/built/dist/index.js"),
-    ] {
-        assert_eq!(query(&root, entry, Direction::Deps), [expected], "{entry}");
-    }
+    insta::assert_snapshot!(report.join("\n"));
 }
 
 #[test]
@@ -210,8 +188,8 @@ fn only_a_repository_with_skipped_sources_probes_imports() {
         &args(&root, "src/config.ts"),
         Direction::Dependents,
     );
-    // Six files under `build`, `dist` and `fixtures` are imported.
-    assert_eq!(observer.snapshot().work["graph.skipped_files_admitted"], 6);
+    // Eight files under `build`, `dist` and `fixtures` are imported.
+    assert_eq!(observer.snapshot().work["graph.skipped_files_admitted"], 8);
 }
 
 #[test]
@@ -228,7 +206,40 @@ fn a_universe_without_skipped_sources_is_left_alone() {
         session: &session,
     };
 
-    assert!(!files.admit_skipped_imports(probe, &mut Default::default(), |_| {
-        Default::default()
-    }));
+    let facts = crate::codebase::ts_source::facts::TsFactMap::default();
+    let admitted = files.admit_skipped_imports(probe, &facts, |_| Default::default());
+    assert!(admitted.unwrap().is_none());
+}
+
+#[test]
+fn a_universe_that_admits_nothing_is_probed_once() {
+    let (_copy, root) = repository("skipped-files");
+    let (mut shared, observer) = context(&root);
+    let source = args(&root, "src/source.mts");
+    let probes = || observer.snapshot().work["graph.skipped_import_probes"];
+
+    files(&mut shared, &source, Direction::Dependents);
+    let first = probes();
+    files(&mut shared, &source, Direction::Deps);
+    assert_eq!(probes(), first);
+
+    // A named skipped file is a new universe, so its imports are tried.
+    let named = args(&root, "fixtures/hidden.mts");
+    files(&mut shared, &named, Direction::Deps);
+    assert!(probes() > first);
+}
+
+#[test]
+fn an_expired_deadline_fails_the_request_instead_of_admitting_a_part() {
+    let (_copy, root) = repository("imported-skipped-files");
+    let (mut shared, _) = context(&root);
+    let visible = shared.graph_files().visible_len();
+    let error = {
+        let _deadline = crate::invocation::install_test_deadline(std::time::Duration::ZERO)
+            .expect("test deadline installs");
+        shared.ensure_facts().unwrap_err()
+    };
+
+    assert_eq!(crate::invocation::timeout_exit_code(&error), Some(124));
+    assert_eq!(shared.graph_files().visible_len(), visible);
 }

@@ -61,14 +61,14 @@ pub struct ImportersReport {
 fn test_impact(
     args: &ImportersArgs,
     target: &Target,
-    ordinary_reverse: &ReversePrepared,
+    ordinary_reverse: &mut ReversePrepared,
 ) -> Result<(
     TestImpact,
     crate::codebase::dependencies::graph::SymbolIndex,
     super::diagnostics::QueryDiagnostics,
 )> {
     let config = target.config(None)?;
-    let (tests, facts) =
+    let (tests, mut facts) =
         (testing_analysis::hooks().reverse_query_test_impact)(ReverseQueryTestImpactInput {
             root: &target.root,
             abs_file: &target.abs_file,
@@ -81,6 +81,11 @@ fn test_impact(
         })?;
     // The impact planner consumes its graph. Build the ordinary projection
     // afterwards so the large graph and SymbolIndex are not live together.
+    // After the planner, so test impact keeps the files it had.
+    let plan = crate::codebase::ts_source::facts::TsFactPlan::imports_and_symbols();
+    if let Some(admitted) = ordinary_reverse.admit_skipped_imports(target, &facts, plan)? {
+        facts.extend(admitted);
+    }
     let ordinary_index = build_reverse_index_from_prepared(target, ordinary_reverse, &facts);
     let diagnostics = super::diagnostics::QueryDiagnostics::from_prepared(
         ordinary_reverse.graph_files.indexable(),
@@ -103,8 +108,8 @@ fn compute(args: &ImportersArgs) -> Result<ImportersReport> {
         // Test impact adds runner/project resolver scopes. Collect a single
         // union fact map, then project it through the ordinary reverse catalog
         // so pre-existing importer fields keep their original semantics.
-        let ordinary_reverse = target.prepare_reverse()?;
-        let (impact, index, diagnostics) = test_impact(args, &target, &ordinary_reverse)?;
+        let mut ordinary_reverse = target.prepare_reverse()?;
+        let (impact, index, diagnostics) = test_impact(args, &target, &mut ordinary_reverse)?;
         let importers: Vec<String> = index
             .file_importers(&target.abs_file)
             .iter()

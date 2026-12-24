@@ -26,6 +26,7 @@ include!("context/supplemental_call_sites.rs");
 include!("context/scope_materialize.rs");
 include!("context/scope_seed_shared_graph.rs");
 include!("context/scope_seed_import.rs");
+include!("context/scope_admit_skipped.rs");
 include!("context/scope_seed_symbols.rs");
 include!("context/traversal_report_keys.rs");
 include!("context/scope_derived_resolve.rs");

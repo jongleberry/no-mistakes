@@ -9,7 +9,7 @@ pub fn collect_and_filter_entries_shared(
     validate_candidate_bounds(args, direction)?;
     let import_only = !args.include_symbols && relationships_are_import_only(&args.relationships);
     if !(import_only && matches!(direction, Direction::Deps)) {
-        shared.ensure_facts();
+        shared.ensure_facts()?;
     }
     let result = collect_and_filter_entries_prepared(args, direction, cwd_early, shared)?;
     let collected = shared

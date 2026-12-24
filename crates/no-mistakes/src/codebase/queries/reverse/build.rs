@@ -40,8 +40,8 @@ pub(crate) fn build_reverse_analysis_with_plan(
     target: &Target,
     additional_plan: crate::codebase::ts_source::facts::TsFactPlan,
 ) -> anyhow::Result<ReverseAnalysis> {
-    let prepared = target.prepare_reverse()?;
-    let facts = collect_prepared_reverse_facts(target, &prepared, additional_plan);
+    let mut prepared = target.prepare_reverse()?;
+    let facts = collect_prepared_reverse_facts(target, &mut prepared, additional_plan)?;
     let index = build_reverse_index_from_prepared(target, &prepared, &facts);
     Ok(ReverseAnalysis::from_prepared(
         index,
@@ -51,21 +51,20 @@ pub(crate) fn build_reverse_analysis_with_plan(
     ))
 }
 
-/// Collect the full query demand through the existing prepared reverse owner.
+/// Collect the full query demand through the existing prepared reverse owner,
+/// with the skipped files that the collected imports admit.
 pub(crate) fn collect_prepared_reverse_facts(
     target: &Target,
-    prepared: &ReversePrepared,
+    prepared: &mut ReversePrepared,
     additional_plan: crate::codebase::ts_source::facts::TsFactPlan,
-) -> crate::codebase::ts_source::facts::TsFactMap {
+) -> anyhow::Result<crate::codebase::ts_source::facts::TsFactMap> {
     let mut plan = crate::codebase::ts_source::facts::TsFactPlan::imports_and_symbols();
     plan.include(additional_plan);
-    crate::codebase::ts_source::facts::collect_ts_facts_with_context_sources_and_session(
-        &target.session,
-        prepared.graph_files.indexable(),
-        plan,
-        &crate::codebase::ts_source::facts::TsFactContext::default(),
-        &target.sources,
-    )
+    let mut facts = target.collect_reverse_facts(prepared.graph_files.indexable(), plan);
+    if let Some(admitted) = prepared.admit_skipped_imports(target, &facts, plan)? {
+        facts.extend(admitted);
+    }
+    Ok(facts)
 }
 
 /// Project already-collected facts through the ordinary reverse-query catalog.

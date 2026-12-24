@@ -3,6 +3,7 @@ use super::{
     GraphImportResolver, ImportKind, ImportResolution, SkippedTiers, TsConfig, TsFactMap,
     TsFactLookup, TsFileFacts,
 };
+use anyhow::Result;
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -20,18 +21,20 @@ pub(crate) struct SkippedImportProbe<'a> {
 impl GraphFiles {
     /// Admit the files in built-in skipped folders that analyzed files import,
     /// and then the ones those import, until nothing is added. `facts` must
-    /// cover this universe; `collect` parses each admitted file once.
+    /// cover this universe; `collect` parses each admitted file once. Returns
+    /// the facts of the files it parsed, or `None` when nothing was admitted.
+    /// A timeout is an error and leaves this universe as it was.
     pub(crate) fn admit_skipped_imports(
         &mut self,
         probe: SkippedImportProbe<'_>,
-        facts: &mut TsFactMap,
+        facts: &dyn TsFactLookup,
         collect: impl Fn(&[PathBuf]) -> TsFactMap,
-    ) -> bool {
-        if self.skipped.tiered {
-            return false;
+    ) -> Result<Option<TsFactMap>> {
+        if self.skipped.tiered || self.skipped.probed {
+            return Ok(None);
         }
         let Some(view) = self.lazy_view() else {
-            return false;
+            return Ok(None);
         };
         let tiers = self.tiers();
         let resolver = GraphImportResolver::new(
@@ -43,6 +46,7 @@ impl GraphFiles {
             probe.session,
         );
         let mut admitted: BTreeSet<PathBuf> = BTreeSet::new();
+        let mut parsed = TsFactMap::default();
         let mut frontier = self.indexable.as_ref().clone();
         while !frontier.is_empty() && crate::invocation::check_timeout().is_ok() {
             probe
@@ -51,7 +55,8 @@ impl GraphFiles {
             let found: BTreeSet<PathBuf> = frontier
                 .par_iter()
                 .flat_map_iter(|path| {
-                    facts.get_ts_facts(path).map_or_else(Vec::new, |file| {
+                    let file = parsed.get_ts_facts(path).or_else(|| facts.get_ts_facts(path));
+                    file.map_or_else(Vec::new, |file| {
                         skipped_targets(path, file, &resolver, probe.workspace, &tiers)
                     })
                 })
@@ -66,11 +71,14 @@ impl GraphFiles {
                 .cloned()
                 .collect();
             if !unparsed.is_empty() {
-                facts.extend(collect(&unparsed));
+                parsed.extend(collect(&unparsed));
             }
         }
+        // The loop stops early and `collect` drops files once time is up.
+        crate::invocation::check_timeout()?;
         if admitted.is_empty() {
-            return false;
+            self.skipped.probed = true;
+            return Ok(None);
         }
         probe
             .session
@@ -79,7 +87,7 @@ impl GraphFiles {
         let candidates = std::sync::Arc::clone(&self.skipped.candidates);
         *self = tiers.ordinary.with_files(&admitted);
         self.mark_tiered(candidates, tiers);
-        true
+        Ok(Some(parsed))
     }
 }
 

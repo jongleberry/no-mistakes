@@ -1,7 +1,10 @@
 //! The expression shapes around an `import()`.
 
 use crate::codebase::storybook::local_name;
-use oxc_ast::ast::{Expression, ImportDeclarationSpecifier, ImportExpression, Program, Statement};
+use oxc_ast::ast::{
+    ArrowFunctionExpression, Expression, ImportDeclarationSpecifier, ImportExpression, Program,
+    Statement,
+};
 use std::collections::HashSet;
 
 pub(super) fn import_expression<'e, 'a>(
@@ -20,6 +23,20 @@ pub(super) fn awaited_import<'e, 'a>(
         Expression::AwaitExpression(awaited) => import_expression(&awaited.argument),
         _ => None,
     }
+}
+
+/// The `import()` that a callback returns, awaited or not: an expression body,
+/// or a block that only returns.
+pub(super) fn returned_import<'e, 'a>(
+    callback: &'e ArrowFunctionExpression<'a>,
+) -> Option<&'e ImportExpression<'a>> {
+    let returned = callback.body.as_expression().or_else(|| {
+        match callback.body.as_function_body()?.statements.as_slice() {
+            [Statement::ReturnStatement(statement)] => statement.argument.as_ref(),
+            _ => None,
+        }
+    })?;
+    awaited_import(returned).or_else(|| import_expression(returned))
 }
 
 pub(super) fn then_import<'e, 'a>(callee: &'e Expression<'a>) -> Option<&'e ImportExpression<'a>> {

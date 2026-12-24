@@ -212,6 +212,44 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "issue_8754": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "<repo>/test-cases/rules/react-no-nested-buttons-and-links/configs/check.yml",
+          "import": "react-no-nested-buttons-and-links",
+          "line": 5,
+          "message": "stale react-no-nested-buttons-and-links exclude entry `outside/**` matched no visible file; remove the unused glob",
+          "rule": "unused-allow-entry",
+          "sourceLine": "exclude: [\"outside/**\"]",
+          "target": "outside/**"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/bad.tsx",
+          "line": 6,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/items\">Items</a>"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "other_renders": {
     "exitCode": 1,
     "report": {

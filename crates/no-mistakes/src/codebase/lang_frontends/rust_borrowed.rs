@@ -121,7 +121,7 @@ pub(super) fn record_borrowed(
     for (file, dir, names) in lost {
         let package = (dir.clone(), workspace.name_of(root, &dir));
         let mut lost = UnreadInclude::lost_names(file, package, names);
-        declared_lost_names(facts, &mut lost);
+        lost.names = declared_lost_names(facts, &lost);
         if !lost.names.is_empty() {
             facts.unread_includes.push(lost);
         }

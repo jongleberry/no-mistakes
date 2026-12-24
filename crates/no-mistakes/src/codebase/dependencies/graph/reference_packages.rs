@@ -97,18 +97,34 @@ fn lost_name_can_be(
         && name_match(facts, package.as_slice().into(), target) != NameMatch::Never
 }
 
-/// Keeps the lost names that a listed file declares where that package can use it.
-pub(crate) fn declared_lost_names(facts: &LangFactMap, lost: &mut rust_test_facts::UnreadInclude) {
-    let declared = |name: &String| {
+/// The lost names that hide a link: a listed file declares one where that
+/// package can use it, and nothing else links the two files. A module is linked
+/// by its path, so it hides none.
+pub(crate) fn declared_lost_names(
+    facts: &LangFactMap,
+    lost: &rust_test_facts::UnreadInclude,
+) -> BTreeSet<String> {
+    let Some(user) = facts.files.get(&lost.file) else {
+        return BTreeSet::new();
+    };
+    let item = |target: &LangFileFacts, name: &String| {
+        let mut declared = target.declarations.iter().zip(&target.declaration_kinds);
+        declared.any(|(declared, kind)| declared == name && *kind != "module")
+    };
+    let hides = |name: &String| {
         let files = facts.declarations.get(name).into_iter().flatten();
         let mut files = files.filter_map(|path| facts.files.get(path));
         files.any(|target| {
             let packages = compiling_packages(EdgeKind::RustUse, facts, target, &[]);
-            target.path != lost.file && lost_name_can_be(facts, lost, name, packages.as_deref())
+            target.path != lost.file
+                && item(target, name)
+                && lost_name_can_be(facts, lost, name, packages.as_deref())
+                && !reference_target_allowed(EdgeKind::RustUse, facts, user, target, name, &[])
         })
     };
-    let names = lost.names.iter().filter(|name| declared(name));
-    lost.names = names.cloned().collect();
+    let hiding = lost.names.iter();
+    let hiding = hiding.filter(|name| user.references.contains(name) && hides(name));
+    hiding.cloned().collect()
 }
 
 impl ReferenceFacts<'_> {

@@ -69,6 +69,9 @@ fn names_follow_the_package_that_compiles_the_file() {
             "{file}"
         );
     }
+    // `loner` is not listed, but its dependency leads to the declaration.
+    let linked = ["dependencies", "crates/kit/src/by_loner.rs"];
+    assert!(!stderr(&query(&root, &linked)).contains("may be incomplete"));
     let nobody = direct(&root, "crates/kit/src/alone.rs");
     assert!(nobody.is_empty(), "{nobody:?}");
 }

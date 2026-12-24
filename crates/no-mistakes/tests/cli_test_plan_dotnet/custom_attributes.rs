@@ -71,3 +71,94 @@ fn custom_test_attributes_and_scenarios() {
         serde_json::to_string_pretty(&report).unwrap()
     );
 }
+
+fn dependents(root: &Path) -> Vec<String> {
+    output(
+        root,
+        &["dependents", "src/Shop/Price.cs", "--format", "paths"],
+    )
+    .lines()
+    .map(str::to_owned)
+    .collect()
+}
+
+// `check` exits non-zero when it has findings, so its status is not asserted.
+fn forbidden_findings(root: &Path) -> Vec<Value> {
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .env("PATH", root)
+        .args(["check", "--format", "json", "--root"])
+        .arg(root)
+        .output()
+        .unwrap();
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+    report
+        .as_object()
+        .unwrap()
+        .values()
+        .filter_map(Value::as_array)
+        .flatten()
+        .filter(|finding| finding["rule"] == "forbidden-dependencies")
+        .cloned()
+        .collect()
+}
+
+#[test]
+fn steps_in_a_library_run_the_feature_project_whole() {
+    let root = saved_fixture::materialize("test-plan", "dotnet-feature-library");
+    let report = plan(root.path(), "src/Shop/Price.cs");
+    assert_eq!(
+        report["commands"],
+        json!([
+            "dotnet test tests/Shop.Plain/Shop.Plain.csproj --no-restore --filter 'FullyQualifiedName~PlainSmokeTests'",
+            "dotnet test tests/Shop.Specs/Shop.Specs.csproj --no-restore",
+        ])
+    );
+    insta::assert_snapshot!(
+        "steps_in_a_library",
+        serde_json::to_string_pretty(&report).unwrap()
+    );
+}
+
+// A hook attribute is not a test, and a declared name stays in the scope of
+// the project that declares it. Production code must not become a test.
+#[test]
+fn declared_attribute_names_do_not_reach_unrelated_projects() {
+    for (fixture, expected) in [
+        (
+            "dotnet-hook-attribute",
+            vec!["tests/Orders.Tests/OrderTests.cs"],
+        ),
+        (
+            "dotnet-attribute-scope",
+            vec![
+                "tests/Billing.Tests/BillingTests.cs",
+                "tests/Orders.Tests/OrderTests.cs",
+            ],
+        ),
+    ] {
+        let root = saved_fixture::materialize("test-plan", fixture);
+        let dependents = dependents(root.path());
+        let findings = forbidden_findings(root.path());
+        assert_eq!(dependents, expected, "{fixture}");
+        assert_eq!(findings, Vec::<Value>::new(), "{fixture}");
+        let report = json!({
+            "source": plan(root.path(), "src/Shop/Price.cs"),
+            "dependents": dependents,
+            "findings": findings,
+        });
+        insta::assert_snapshot!(fixture, serde_json::to_string_pretty(&report).unwrap());
+    }
+}
+
+#[test]
+fn generic_test_attributes_keep_their_classes() {
+    let root = saved_fixture::materialize("test-plan", "dotnet-custom-test-attributes");
+    let report = plan(root.path(), "src/Shop/Price.cs");
+    let commands = report["commands"].to_string();
+    for class in ["GenericCasesTests", "NUnitCasesTests"] {
+        assert!(
+            commands.contains(&format!("FullyQualifiedName~{class}")),
+            "{commands}"
+        );
+    }
+}

@@ -29,3 +29,7 @@ public class FirstAttribute : SecondAttribute
 public class SecondAttribute : FirstAttribute
 {
 }
+
+public sealed class CasesAttribute<T> : TheoryAttribute
+{
+}

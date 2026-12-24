@@ -2,7 +2,7 @@ use super::CspPolicy;
 
 mod header;
 mod quoted;
-use header::HeaderName;
+pub(super) use header::HeaderName;
 
 pub(super) fn parse_policies_from_text(text: &str) -> Vec<CspPolicy> {
     let mut reader = TextReader::default();

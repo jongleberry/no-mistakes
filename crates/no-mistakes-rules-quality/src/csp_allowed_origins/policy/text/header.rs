@@ -1,12 +1,12 @@
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum HeaderName {
+pub(in super::super) enum HeaderName {
     Enforced,
     ReportOnly,
 }
 
 impl HeaderName {
     /// The CSP header that `text` names last.
-    pub(super) fn last_in(text: &str) -> Option<Self> {
+    pub(in super::super) fn last_in(text: &str) -> Option<Self> {
         const ENFORCED: &str = "content-security-policy";
         let text = text.to_ascii_lowercase();
         let rest = &text[text.rfind(ENFORCED)? + ENFORCED.len()..];

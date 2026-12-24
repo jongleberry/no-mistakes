@@ -1,7 +1,9 @@
 use std::collections::BTreeMap;
+use std::path::Path;
 
 mod origin;
 mod source;
+mod structured;
 mod text;
 
 pub(crate) use origin::CspDirective;
@@ -33,6 +35,13 @@ impl CspPolicySet {
             policies.extend(CspPolicy::parse_list(text));
         }
         Self { policies }
+    }
+
+    pub(crate) fn parse_file(path: &Path, text: &str) -> Self {
+        match structured::parse_policies(path, text) {
+            Some(policies) => Self { policies },
+            None => Self::parse_from_text(text),
+        }
     }
 
     pub(crate) fn parse_from_text(text: &str) -> Self {

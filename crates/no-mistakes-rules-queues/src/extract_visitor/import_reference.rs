@@ -5,8 +5,8 @@ use crate::extract_model::LocalQueue;
 use crate::facts::class_fields::BOUND_DEFAULT;
 use oxc_ast::ast::{Argument, Expression};
 
-/// Keeps these references apart from imported names, so that a direct call on
-/// the import is read as before.
+/// Keeps these references apart from imported names, which direct calls on an
+/// import use.
 const PREFIX: &str = "bound:";
 
 impl QueueVisitor<'_> {

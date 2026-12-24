@@ -47,6 +47,7 @@ impl<'a> QueueVisitor<'a> {
                 if let Some(process) = process {
                     let span = process.span;
                     self.processor_spans.push((span.start, span.end, index));
+                    self.note_rate_limit_method(span.start, index);
                 }
             }
             None => {}

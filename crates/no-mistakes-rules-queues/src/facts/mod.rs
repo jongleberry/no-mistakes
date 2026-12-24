@@ -37,7 +37,7 @@ pub struct ProducerSite {
     /// Local name of an imported string constant used as the job name.
     pub job_import: Option<String>,
     pub raw_job: Option<String>,
-    /// Index of the factory or `new Worker` processor that contains this enqueue.
+    /// Index of the worker (factory, `new Worker` or class) whose processor enqueues this.
     pub worker_index: Option<usize>,
     /// Ordering key for concurrency one. Templates retain their static parts.
     pub ordering_key: Option<OrderingKey>,

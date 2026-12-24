@@ -157,7 +157,9 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        self.index.worker(&call.callee, &call.arguments, false);
+        let imports = &self.class_imports;
+        self.index
+            .worker(&call.callee, &call.arguments, false, imports);
         walk::walk_call_expression(self, call);
     }
 
@@ -182,7 +184,9 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
     }
 
     fn visit_new_expression(&mut self, expr: &NewExpression<'a>) {
-        self.index.worker(&expr.callee, &expr.arguments, true);
+        let imports = &self.class_imports;
+        self.index
+            .worker(&expr.callee, &expr.arguments, true, imports);
         walk::walk_new_expression(self, expr);
     }
 }

@@ -7,8 +7,8 @@ use oxc_ast::ast::{Expression, TSType, TSTypeName};
 pub(super) enum Kind {
     Queue,
     Flow,
-    /// An alias that ends in a named import. Only cross-file resolution can
-    /// tell whether it is a queue.
+    /// An alias that ends in an import, or a member of one. Only cross-file
+    /// resolution can tell whether it is a queue.
     Imported,
     Other,
 }

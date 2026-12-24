@@ -85,21 +85,29 @@ impl Index {
         }
     }
 
-    pub fn worker(&mut self, callee: &Expression<'_>, args: &[Argument<'_>], constructed: bool) {
-        if let Expression::Identifier(id) = callee {
-            if !self.factories.contains_key(id.name.as_str()) {
-                return;
+    /// `new ns.Worker(...)` is noted without a callee name, like a class worker.
+    pub fn worker(
+        &mut self,
+        callee: &Expression<'_>,
+        args: &[Argument<'_>],
+        constructed: bool,
+        imports: &ClassImports,
+    ) {
+        let name = match callee {
+            Expression::Identifier(id) if self.factories.contains_key(id.name.as_str()) => {
+                id.name.to_string()
             }
-            let args = args
-                .iter()
-                .map(|arg| match arg.as_expression()?.get_inner_expression() {
-                    Expression::Identifier(id) => Some(id.name.to_string()),
-                    _ => None,
-                })
-                .collect();
-            self.workers
-                .push((self.scope, id.name.to_string(), constructed, args));
-        }
+            _ if constructed && imports.is_namespace_worker(callee) => String::new(),
+            _ => return,
+        };
+        let args = args
+            .iter()
+            .map(|arg| match arg.as_expression()?.get_inner_expression() {
+                Expression::Identifier(id) => Some(id.name.to_string()),
+                _ => None,
+            })
+            .collect();
+        self.workers.push((self.scope, name, constructed, args));
     }
 
     pub fn hoist_variables(&mut self, declaration: &VariableDeclaration<'_>) {

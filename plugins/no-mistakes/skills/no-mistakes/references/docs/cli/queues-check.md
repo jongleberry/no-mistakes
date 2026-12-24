@@ -330,10 +330,12 @@ local barrel re-exports (named re-exports, `export *`, namespace re-exports,
 default exports, and `const` aliases). A direct or literal computed `rateLimit`
 call must resolve to the associated worker. A configured worker factory can
 also pass a parameter typed as an imported `Worker` or `TestWorker`. A local
-processor shared by multiple worker instances is checked for each queue. Calls
-on a different receiver, such as an API client that exposes its own `rateLimit`
-method, and throws of a proven local non-queue `RateLimitError` declaration do
-not trigger this finding. A `RateLimitError` throw on a multi-job, unknown-job,
+processor shared by multiple worker instances is checked for each queue. The
+`process` method of a NestJS `@Processor` class is a processor too, but
+`this.worker.rateLimit()` in it is not followed. Calls on a different receiver,
+such as an API client that exposes its own `rateLimit` method, and throws of a
+proven local non-queue `RateLimitError` declaration do not trigger this
+finding. A `RateLimitError` throw on a multi-job, unknown-job,
 or unresolved queue that cannot be traced to a queue package or a local
 non-queue declaration (such as an unresolvable import, an external non-queue
 package, or an opaque expression) abstains with a warning diagnostic instead of

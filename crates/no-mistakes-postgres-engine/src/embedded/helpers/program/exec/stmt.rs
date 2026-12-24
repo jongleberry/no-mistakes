@@ -15,7 +15,7 @@ impl Machine<'_> {
                     next.extend(self.statement(statement, path)?);
                 }
             }
-            if next.len() > MAX_EMBEDDED_SQL_VARIANTS {
+            if crate::embedded::forms_limit::over(next.len(), MAX_EMBEDDED_SQL_VARIANTS) {
                 return None;
             }
             paths = next;
@@ -96,7 +96,7 @@ impl Machine<'_> {
                     }
                 }
             }
-            if out.len() > MAX_EMBEDDED_SQL_VARIANTS { return None; }
+            if crate::embedded::forms_limit::over(out.len(), MAX_EMBEDDED_SQL_VARIANTS) { return None; }
         }
         Some(out)
     }

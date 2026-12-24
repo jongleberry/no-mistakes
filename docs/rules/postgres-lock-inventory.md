@@ -92,6 +92,16 @@ fragments, so a `FOR SHARE` in any part of the query is listed where it is
 written, and a query without one needs no baseline entry. A fragment whose text
 is not known leaves a gap at the query.
 
+A helper can pick between constant texts by an option, such as one conditional
+that chooses one of two `sql` templates. Every combination of the constant
+choices is a form of the statement, and the inventory reads each form, so a
+lock that exists in only one of them is still found. The number of forms is
+bounded; a statement whose forms pass the bound stays unresolved, as before,
+but its gap says "executor SQL alternatives exceed the analysis limit"
+instead of "executor SQL could not be resolved", so a bounded explosion can
+be told apart from genuinely dynamic SQL. The bound is 16 forms, or 64 where
+the statement is composed from a frozen object record.
+
 ## Valid example
 
 This configuration scopes the inventory to application and migration SQL,

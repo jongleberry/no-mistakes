@@ -57,6 +57,7 @@ type Completed = (PathBuf, usize, (u32, u32), EmbeddedSqlCall, Vec<u32>);
 type LockCompleted = (PathBuf, usize, (u32, u32), Vec<EmbeddedSqlCall>);
 type CompletedBatch = (
     Vec<Completed>,
+    Vec<(PathBuf, usize, (u32, u32))>,
     Vec<(PathBuf, SqlSourcePrerequisites)>,
     Vec<LockCompleted>,
     lock_helpers::Definitions,
@@ -68,8 +69,16 @@ pub(super) fn project(
     mut resolve: impl FnMut(&str, &Path) -> Option<PathBuf>,
 ) {
     members::project(files, &mut resolve);
-    let (completed, prerequisites, locks, definitions, invalidations) =
+    let (completed, limited_spans, prerequisites, locks, definitions, invalidations) =
         complete(files, &mut resolve);
+    for (path, profile, span) in limited_spans {
+        let embedded = &mut files.get_mut(&path).unwrap().postgres_mut().embedded_sql[profile].1;
+        for (call, call_span) in embedded.calls.iter_mut().zip(&embedded.call_spans) {
+            if *call_span == span {
+                call.forms_limit_exceeded = true;
+            }
+        }
+    }
     for ((path, profile), spans) in definitions {
         let embedded = &mut files.get_mut(&path).unwrap().postgres_mut().embedded_sql[profile].1;
         for (call, span) in embedded.calls.iter_mut().zip(&embedded.call_spans) {
@@ -118,6 +127,7 @@ fn complete(
     let mut shared = Shared::new(files, Locator::new(files, resolve));
     constants::collect_poisoned_records(&mut shared);
     let mut completed = Vec::new();
+    let mut limited_spans = Vec::new();
     let mut prerequisites = Vec::new();
     let mut locks = Vec::new();
     let mut definitions = lock_helpers::Definitions::default();
@@ -149,7 +159,9 @@ fn complete(
             }
             for pending in &embedded.pending_imported {
                 shared.failures.clear();
+                no_mistakes_postgres_engine::embedded::forms_limit::clear();
                 let call = complete_call(&mut shared, path, profile, options, pending);
+                let limited = no_mistakes_postgres_engine::embedded::forms_limit::hit();
                 provenance.record(
                     &SqlSourceKey::profile(SqlProjection::Embedded, options),
                     pending.span,
@@ -157,6 +169,8 @@ fn complete(
                 );
                 if let Some((call, lines)) = call {
                     completed.push((path.clone(), profile, pending.span, call, lines));
+                } else if limited {
+                    limited_spans.push((path.clone(), profile, pending.span));
                 }
             }
         }
@@ -164,5 +178,12 @@ fn complete(
             prerequisites.push((path.clone(), provenance));
         }
     }
-    (completed, prerequisites, locks, definitions, invalidations)
+    (
+        completed,
+        limited_spans,
+        prerequisites,
+        locks,
+        definitions,
+        invalidations,
+    )
 }

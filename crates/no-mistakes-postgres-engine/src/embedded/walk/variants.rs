@@ -182,6 +182,7 @@ fn combine(left: Vec<Recovered>, right: Vec<Recovered>) -> Option<Vec<Recovered>
             value.append_sql(suffix);
             out.push(value);
             if !append && out.len() > MAX_EMBEDDED_SQL_VARIANTS {
+                crate::embedded::forms_limit::note();
                 return None;
             }
         }

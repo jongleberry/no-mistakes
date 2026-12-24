@@ -62,8 +62,11 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
             strict,
         );
         let program = helper_program(self.shared, self.options, &origin, &local);
-        if let Some((outcomes, failures)) = self.shared.cache.get(&key) {
+        if let Some((outcomes, failures, limited)) = self.shared.cache.get(&key) {
             self.shared.failures.extend(failures.iter().cloned());
+            if *limited {
+                no_mistakes_postgres_engine::embedded::forms_limit::set();
+            }
             return match (outcomes, program) {
                 (Some(outcomes), _) => Callee::Done(outcomes.clone()),
                 (None, Some(program)) => program.failure(),
@@ -89,9 +92,11 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
         };
         let stamp = (origin != self.root).then_some(origin.as_path());
         let outcomes = run_helper_program(&program, args, stamp, &mut child, strict);
-        self.shared
-            .cache
-            .insert(key, (outcomes.clone(), self.shared.failures.clone()));
+        let limited = no_mistakes_postgres_engine::embedded::forms_limit::hit();
+        self.shared.cache.insert(
+            key,
+            (outcomes.clone(), self.shared.failures.clone(), limited),
+        );
         self.shared.failures.extend(previous);
         outcomes.map_or_else(|| program.failure(), Callee::Done)
     }

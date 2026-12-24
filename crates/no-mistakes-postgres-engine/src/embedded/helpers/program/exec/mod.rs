@@ -131,5 +131,6 @@ pub fn run<'a>(
             outcomes.push(outcome);
         }
     }
-    (outcomes.len() <= MAX_EMBEDDED_SQL_VARIANTS).then_some(outcomes)
+    (!crate::embedded::forms_limit::over(outcomes.len(), MAX_EMBEDDED_SQL_VARIANTS))
+        .then_some(outcomes)
 }

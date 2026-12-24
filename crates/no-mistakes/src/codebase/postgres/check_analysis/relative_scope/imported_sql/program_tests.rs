@@ -95,6 +95,7 @@ fn missing_modules_and_void_programs_fail_closed() {
                 suffixes: Vec::new(),
             }]),
             Default::default(),
+            false,
         ),
     );
     let site = ImportedSite {
@@ -129,6 +130,7 @@ fn missing_modules_and_void_programs_fail_closed() {
                 },
             ]),
             Default::default(),
+            false,
         ),
     );
     let duplicate = ImportedSite {
@@ -149,7 +151,7 @@ fn missing_modules_and_void_programs_fail_closed() {
             Vec::new(),
             true,
         ),
-        (Some(Vec::new()), Default::default()),
+        (Some(Vec::new()), Default::default(), false),
     );
     let abrupt = ImportedSite {
         local: "abrupt".to_string(),

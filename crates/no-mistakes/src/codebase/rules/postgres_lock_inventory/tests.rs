@@ -381,3 +381,88 @@ fn routine_reasons_stay_local_and_configured_helpers_keep_a_gap() {
         1
     );
 }
+
+// Regression coverage for #8945: SQL picking between constant texts through
+// helper calls resolves into one form per combination, a lock present in only
+// one form is still found, and a statement whose forms exceed the analysis
+// bound stays unresolved with a gap reason naming the limit.
+#[test]
+fn constant_text_choices_resolve_through_helper_calls() {
+    let report = report("constant-choices", &["queries.ts", "cross.ts", "filters.ts"]);
+    assert!(
+        report
+            .unanalyzed
+            .iter()
+            .all(|site| site.line != 41 && site.line != 49 && site.line != 57),
+        "the issue's literal-option shapes resolve: {:?}",
+        report.unanalyzed
+    );
+    for line in [41, 49, 57, 80, 88, 135, 152] {
+        assert!(
+            report
+                .sites
+                .iter()
+                .any(|site| site.line == line && site.category == "for-update"),
+            "for-update site at line {line}: {:?}",
+            report.sites
+        );
+    }
+    // The literal option at the call site picks one arm: fewer forms than the
+    // opaque parameter, which keeps every combination.
+    let opaque = report
+        .sites
+        .iter()
+        .filter(|site| site.line == 49)
+        .count();
+    assert_eq!(opaque, 4, "four forms of the undecidable option");
+    // `FOR SHARE` exists in only one arm of the conditional tail; the lock
+    // must be found even though the other arm has none.
+    assert!(
+        report
+            .sites
+            .iter()
+            .any(|site| site.line == 120 && site.category == "for-share"),
+        "lock in only one form: {:?}",
+        report.sites
+    );
+    // The same shapes resolve when the helpers live in another module; the
+    // lock position is the line of the `FOR UPDATE` text in the template.
+    for line in [9, 17, 25] {
+        assert!(
+            report.sites.iter().any(|site| site.file == "cross.ts"
+                && site.line == line
+                && site.category == "for-update"),
+            "cross-module for-update at line {line}: {:?}",
+            report.sites
+        );
+    }
+}
+
+#[test]
+fn constant_text_choices_over_bound_names_the_limit() {
+    let report = report("constant-choices", &["queries.ts"]);
+    // Five independent boolean-ish options multiply into 32 forms, over the
+    // bound; four options stay at the bound and still resolve (line 152).
+    let over: Vec<_> = report
+        .unanalyzed
+        .iter()
+        .filter(|site| site.line == 115)
+        .collect();
+    assert_eq!(
+        over.len(),
+        1,
+        "only the over-bound statement stays unresolved: {:?}",
+        report.unanalyzed
+    );
+    assert_eq!(
+        over[0].reason, "executor SQL alternatives exceed the analysis limit",
+        "the gap names the limit so it can be told apart from dynamic SQL"
+    );
+    // The over-bound line is the only unresolved executor call in the file.
+    assert_eq!(
+        report.unanalyzed.len(),
+        1,
+        "every other shape resolves: {:?}",
+        report.unanalyzed
+    );
+}

@@ -1,0 +1,66 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "package_import_forms": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/ui/src/AsyncBlockLazy.tsx",
+          "line": 5,
+          "message": "React component `AsyncBlockLazyOther` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function AsyncBlockLazyOther() {",
+          "target": "packages/ui/src/AsyncBlockLazy.tsx#AsyncBlockLazyOther"
+        },
+        {
+          "file": "packages/ui/src/AsyncLazy.tsx",
+          "line": 5,
+          "message": "React component `AsyncLazyOther` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function AsyncLazyOther() {",
+          "target": "packages/ui/src/AsyncLazy.tsx#AsyncLazyOther"
+        },
+        {
+          "file": "packages/ui/src/BlockLazy.tsx",
+          "line": 5,
+          "message": "React component `BlockLazyOther` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function BlockLazyOther() {",
+          "target": "packages/ui/src/BlockLazy.tsx#BlockLazyOther"
+        },
+        {
+          "file": "packages/ui/src/kept.tsx",
+          "line": 13,
+          "message": "React component `KeptShadowed` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function KeptShadowed() {",
+          "target": "packages/ui/src/kept.tsx#KeptShadowed"
+        },
+        {
+          "file": "packages/ui/src/kept.tsx",
+          "line": 9,
+          "message": "React component `KeptOther` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function KeptOther() {",
+          "target": "packages/ui/src/kept.tsx#KeptOther"
+        },
+        {
+          "file": "packages/ui/src/then.tsx",
+          "line": 5,
+          "message": "React component `ThenTagOther` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function ThenTagOther() {",
+          "target": "packages/ui/src/then.tsx#ThenTagOther"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -184,6 +184,12 @@ exits 2. A plan reports these gaps:
 
 ## Migration notes
 
+- [`require-storybook-stories`](rules/require-storybook-stories.md) now counts
+  more `import()` forms in a story, so some findings go away. Where the rule is
+  advisory and uses `baselineRatchet`, the rows for those findings are stale and
+  `check` exits 1 until `--write-baseline` prunes them. The
+  [saved example](../test-cases/rules/require-storybook-stories/fixture/story-import-forms)
+  shows each form.
 - [Pooled patch coverage](rules/coverage-patch.md#upgrading-to-pooled-coverage)
   can make a suppression unnecessary. Four covered lines and one uncovered
   line meet an 80% pooled threshold. Delete the unused directive if the audit

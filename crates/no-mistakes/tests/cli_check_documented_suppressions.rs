@@ -21,12 +21,21 @@ fn case(name: &'static str) -> (&'static str, PathBuf, PathBuf) {
 #[test]
 fn findings_are_on_the_line_a_suppression_can_name() {
     let manifests = saved("test-cases/rules/package-json-nested-workspace-coverage");
-    let config = manifests.join("configs/invalid-utf8.yml");
+    let config = |name: &str| manifests.join("configs").join(name);
     assert_saved_fixture(
         "documented_suppressions_reported",
         &[
             case("reported"),
-            ("invalid-utf8-manifest", manifests, config),
+            (
+                "invalid-utf8-manifest",
+                manifests.clone(),
+                config("invalid-utf8.yml"),
+            ),
+            (
+                "unparsed-manifest-out-of-scope",
+                manifests.clone(),
+                config("unparsed-out-of-scope.yml"),
+            ),
         ],
     );
 }

@@ -34,30 +34,23 @@ pub(super) fn findings(
         let Some(raw) = step.get(Value::String("timeout-minutes".to_string())) else {
             continue;
         };
+        let problem = match timeout_minutes(raw) {
+            None => "has no supported literal upper bound".to_owned(),
+            Some(minutes) if minutes > job_timeout => {
+                format!("is {minutes}, exceeding its job timeout of {job_timeout}")
+            }
+            Some(_) => continue,
+        };
         let label = step_label(step, index);
+        // The lookup parses the workflow again, so only a finding pays for it.
         // Steps behind an alias have no line of their own; use the job.
         let line = first_key_line(source, job_id, index, &["timeout-minutes"]).max(job_line);
-        let Some(minutes) = timeout_minutes(raw) else {
-            findings.push(finding(
-                rel,
-                line,
-                format!(
-                    "{rel}: job \"{job_id}\" step \"{label}\" timeout-minutes has no supported literal upper bound"
-                ),
-                job_id,
-            ));
-            continue;
-        };
-        if minutes > job_timeout {
-            findings.push(finding(
-                rel,
-                line,
-                format!(
-                    "{rel}: job \"{job_id}\" step \"{label}\" timeout-minutes is {minutes}, exceeding its job timeout of {job_timeout}"
-                ),
-                job_id,
-            ));
-        }
+        findings.push(finding(
+            rel,
+            line,
+            format!("{rel}: job \"{job_id}\" step \"{label}\" timeout-minutes {problem}"),
+            job_id,
+        ));
     }
     findings
 }

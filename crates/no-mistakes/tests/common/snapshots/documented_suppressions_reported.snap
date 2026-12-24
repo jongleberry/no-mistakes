@@ -14,7 +14,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "invalid-utf8/package.json",
           "line": 1,
-          "message": "invalid-utf8/package.json: cannot be parsed as JSON, so its workspaces and dependencies are not checked: invalid utf-8 sequence of 1 bytes from index 31. Fix the file; JSON allows no comments",
+          "message": "invalid-utf8/package.json: cannot be parsed as JSON, so its workspaces and dependencies are not checked: invalid utf-8 sequence of 1 bytes from index 31. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
           "rule": "package-json-nested-workspace-coverage"
         }
       ],
@@ -144,16 +144,23 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "apps/shop/package.json",
           "line": 3,
-          "message": "apps/shop/package.json: cannot be parsed as JSON, so its workspaces and dependencies are not checked: key must be a string at line 3 column 3. Fix the file; JSON allows no comments",
+          "message": "apps/shop/package.json: cannot be parsed as JSON, so its workspaces and dependencies are not checked: key must be a string at line 3 column 3. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
           "rule": "package-json-nested-workspace-coverage",
           "sourceLine": "// no-mistakes-disable-next-line package-json-nested-workspace-coverage"
         },
         {
           "file": "apps/site/admin/package.json",
           "line": 1,
-          "message": "apps/site/admin/package.json: cannot be parsed as JSON, so its workspaces and dependencies are not checked: trailing comma at line 1 column 74. Fix the file; JSON allows no comments",
+          "message": "apps/site/admin/package.json: cannot be parsed as JSON, so its workspaces and dependencies are not checked: trailing comma at line 1 column 74. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
           "rule": "package-json-nested-workspace-coverage",
           "sourceLine": "{ \"name\": \"site-admin\", \"dependencies\": { \"@shared/ui\": \"workspace:*\" }, }"
+        },
+        {
+          "file": "apps/site/templates/service/package.json",
+          "line": 1,
+          "message": "apps/site/templates/service/package.json: cannot be parsed as JSON, so its workspaces and dependencies are not checked: key must be a string at line 1 column 34. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
+          "rule": "package-json-nested-workspace-coverage",
+          "sourceLine": "{ \"name\": \"service\", \"private\": {{ private }} }"
         },
         {
           "file": "db/001_comments.sql",
@@ -237,6 +244,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "db/001_comments.sql",
+          "line": 41,
+          "message": "db/001_comments.sql:41: foreign keys must declare an explicit ON DELETE action",
+          "rule": "postgres-require-fk-on-delete",
+          "sourceLine": "FOREIGN KEY (owner_id) REFERENCES users (id)",
+          "target": "exports.owner_id"
+        },
+        {
+          "file": "db/001_comments.sql",
+          "line": 41,
+          "message": "exports.owner_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE owner_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "FOREIGN KEY (owner_id) REFERENCES users (id)",
+          "target": "exports.owner_id"
+        },
+        {
+          "file": "db/001_comments.sql",
           "line": 6,
           "message": "comments.author_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE author_id IS NOT NULL`)",
           "rule": "postgres-fk-index",
@@ -311,6 +334,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ]
         }
       ],
+      "warnings": []
+    }
+  },
+  "unparsed-manifest-out-of-scope": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   }

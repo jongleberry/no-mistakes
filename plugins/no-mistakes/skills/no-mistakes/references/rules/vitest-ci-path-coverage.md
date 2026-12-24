@@ -257,7 +257,8 @@ only when another CI gate intentionally owns the coverage. Put it in the file
 the finding names:
 
 - the workflow, at line 1, when a selected workflow has a path filter;
-- the no-mistakes config file when none has one.
+- the no-mistakes config file when none has one. A `.no-mistakes.json` allows no
+  comments: use a YAML or `.jsonc` config (`//` instead of `#` there).
 
 ## Limitations
 

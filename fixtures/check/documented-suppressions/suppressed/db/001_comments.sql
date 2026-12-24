@@ -33,3 +33,14 @@ BEGIN
   );
 END
 $$;
+
+DO $$
+BEGIN
+  EXECUTE '
+    CREATE TABLE exports (
+      id uuid PRIMARY KEY,
+      owner_id uuid,
+      FOREIGN KEY (owner_id) REFERENCES users (id) ON DELETE CASCADE -- fk-index-allow: small table
+    )';
+END
+$$;

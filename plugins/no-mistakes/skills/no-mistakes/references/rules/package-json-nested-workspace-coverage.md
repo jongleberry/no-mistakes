@@ -15,8 +15,9 @@ the configured dependency package inventory.
 `roots` selects package manifests, `dependencyNamePrefixes` limits dependency
 names, and `dependencyFields` selects manifest fields. `dependencyFields`
 defaults to `dependencies`, `devDependencies`, and `optionalDependencies`;
-the other lists default to empty. Shared rule `include`/`exclude` filters still
-apply.
+the other lists default to empty. The rule entry's `include` and `exclude` limit
+only which manifests are reported as impossible to parse. `roots` selects the
+manifests whose `workspaces` are compared.
 
 ```yaml
 rules:
@@ -98,7 +99,8 @@ package manifests.
 Add the exact POSIX-relative package directory to the root's `workspaces`
 array, remove a stale matching entry, replace a wildcard with explicit paths,
 or make the dependency target visible. For a manifest that cannot be parsed, fix
-the file: `package.json` allows no comments or trailing commas.
+the file: `package.json` allows no comments or trailing commas. Leave out a
+template that is right as it is; see [Suppression](#suppression).
 
 ## Analysis
 
@@ -114,7 +116,20 @@ A `package.json` in a directory `roots` selects, or below one, that cannot be re
 
 `package.json` allows no comments, so no directive can suppress these findings.
 Narrow `roots`, `dependencyNamePrefixes`, or `dependencyFields` for an
-intentional exception.
+intentional exception in `workspaces`.
+
+Leave out a template that is not JSON yet with the rule entry's `exclude`, which
+stands beside `options`:
+
+```yaml
+rules:
+  - rule: package-json-nested-workspace-coverage
+    scope: repository
+    exclude: ["apps/templates/**"]
+    options:
+      roots: [apps]
+      dependencyNamePrefixes: ['@shared/']
+```
 
 ## Invalid UTF-8
 

@@ -71,9 +71,14 @@ did not work. A comment placed at the old line no longer covers them, so
   workflow has a path filter, the finding is in the no-mistakes config file, not
   in `.github/workflows`.
 
+A saved baseline holds the old place of the job timeout and Vitest findings. Run
+`no-mistakes check --write-baseline --allow-growth` once and review the change;
+the moved findings count as new entries.
+
 [`package-json-nested-workspace-coverage`](rules/package-json-nested-workspace-coverage.md)
 now reports a `package.json` that cannot be parsed in or below a configured
-root. It used to skip the file.
+root. It used to skip the file. Leave out a template with the rule entry's
+`exclude`.
 
 The [saved example](../fixtures/check/documented-suppressions/suppressed) shows
 where each comment goes.

@@ -35,7 +35,7 @@ pub fn unparsed_findings(
         .map(|manifest| {
             let file = relative_slash_path(root, &manifest.path);
             let message = format!(
-                "{file}: cannot be parsed as JSON, so its workspaces and dependencies are not checked: {}. Fix the file; JSON allows no comments",
+                "{file}: cannot be parsed as JSON, so its workspaces and dependencies are not checked: {}. Fix the file (JSON allows no comments), or leave out a template with the rule entry's `exclude`",
                 manifest.error
             );
             finding(&file, manifest.line, message)

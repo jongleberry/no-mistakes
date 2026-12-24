@@ -43,6 +43,7 @@ rules:
       rejectStepExceedingJob: true
   - rule: package-json-nested-workspace-coverage
     scope: repository
+    exclude: ["apps/site/templates/**"]
     options:
       roots: ["apps/site"]
       dependencyNamePrefixes: ["@shared/"]

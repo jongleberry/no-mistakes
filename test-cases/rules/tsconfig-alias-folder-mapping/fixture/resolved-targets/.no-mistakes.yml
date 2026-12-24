@@ -25,6 +25,20 @@ rules:
   - rule: tsconfig-alias-folder-mapping
     scope: repository
     options:
+      tsconfig: bare-entry.json
+      baseDir: src
+      checkExists: true
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: bare-entry-base-url.json
+      baseDir: src
+      checkExists: true
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
       tsconfig: base-url-src.json
       baseDir: src
       checkExists: true

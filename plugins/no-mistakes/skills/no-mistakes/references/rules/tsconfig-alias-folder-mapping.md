@@ -30,7 +30,9 @@ Each configured alias prefix must map to the configured target root/folder and
 match the declared prefix policy. For alias `@api/<suffix>` under root `src/api`,
 accepted targets are `src/api/<suffix>`, `src/api/<suffix>.<ext>`, and
 `src/api/<suffix>/index.<ext>`. The bare alias `@api` belongs to the same
-mapping: it must name `src/api` or `src/api/index.<ext>`. Wildcards such as `@api/<dir>/*` also accept
+mapping: it must name `src/api`, `src/api.<ext>` or a file anywhere below
+`src/api` (such as `src/api/client.ts`), without a wildcard. With `checkExists`,
+a target below the folder must be a file. Wildcards such as `@api/<dir>/*` also accept
 `src/api/<dir>/*.<ext>` alongside `src/api/<dir>/*`. Extensions are nonempty
 filename suffixes, including compound suffixes such as `d.ts`; they cannot add
 another directory or wildcard. Mismatched roots, names, and wildcard shapes

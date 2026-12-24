@@ -33,6 +33,19 @@ pub(super) fn target_matches(expected: &str, target: &str) -> bool {
         && (!expected.contains('*') || expected.ends_with('*'))
 }
 
+/// The bare prefix names an entry into its folder: the folder by the rules of
+/// `target_matches`, or any file below it.
+pub(super) fn bare_target_matches(folder: &str, target: &str) -> bool {
+    if target_matches(folder, target) {
+        return true;
+    }
+    let below = folder.is_empty()
+        || target
+            .strip_prefix(folder)
+            .is_some_and(|rest| rest.starts_with('/'));
+    below && !target.contains('*')
+}
+
 /// `target` is the repository path of a `paths` target.
 pub(super) fn target_exists(root: &Path, expected: &str, target: &str) -> bool {
     if let Some((directory, _)) = target.split_once('*') {

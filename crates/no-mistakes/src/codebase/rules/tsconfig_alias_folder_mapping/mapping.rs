@@ -1,5 +1,6 @@
 use super::{
-    build_path, make_finding, target_exists, target_matches, AliasMapping, Anchor, Options,
+    bare_target_matches, build_path, make_finding, target_exists, target_matches, AliasMapping, Anchor,
+    Options,
     RuleFinding,
 };
 
@@ -12,9 +13,30 @@ fn alias_suffix<'a>(alias: &'a str, prefix: &str) -> Option<&'a str> {
     alias.strip_prefix(prefix)?.strip_prefix('/')
 }
 
-fn expected_path(alias: &str, mapping: &AliasMapping, opts: &Options) -> Option<String> {
-    let suffix = alias_suffix(alias, &mapping.prefix)?;
-    Some(build_path(&[&opts.base_dir, &mapping.root, suffix]))
+/// Where `mapping` says `alias` must lead.
+struct Expected {
+    path: String,
+    bare: bool,
+}
+
+impl Expected {
+    fn of(alias: &str, mapping: &AliasMapping, opts: &Options) -> Option<Self> {
+        let suffix = alias_suffix(alias, &mapping.prefix)?;
+        Some(Self {
+            path: build_path(&[&opts.base_dir, &mapping.root, suffix]),
+            bare: suffix.is_empty(),
+        })
+    }
+
+    fn matches(&self, repo_path: &Option<String>) -> bool {
+        repo_path.as_deref().is_some_and(|repo_path| {
+            if self.bare {
+                bare_target_matches(&self.path, repo_path)
+            } else {
+                target_matches(&self.path, repo_path)
+            }
+        })
+    }
 }
 
 pub(super) fn check_alias(
@@ -31,23 +53,18 @@ pub(super) fn check_alias(
         .iter()
         .map(|target| (target.as_str(), anchor.repo_path(target)))
         .collect();
-    let matches = |expected: &str, repo_path: &Option<String>| {
-        repo_path
-            .as_deref()
-            .is_some_and(|repo_path| target_matches(expected, repo_path))
-    };
     let report = |message: String| {
         make_finding(tsconfig_str, line, &format!("{tsconfig_str}: {message}"))
     };
 
     // Check alias → target direction
     for mapping in &opts.mappings {
-        let Some(expected) = expected_path(alias, mapping, opts) else {
+        let Some(expected) = Expected::of(alias, mapping, opts) else {
             continue;
         };
         for (target, repo_path) in &targets {
-            if !matches(&expected, repo_path) {
-                let spelling = anchor.spelling(&expected);
+            if !expected.matches(repo_path) {
+                let spelling = anchor.spelling(&expected.path);
                 findings.push(report(format!(
                     "{alias} must target {spelling}, not {target}"
                 )));
@@ -55,7 +72,7 @@ pub(super) fn check_alias(
             } else if opts.check_exists
                 && !repo_path
                     .as_deref()
-                    .is_some_and(|path| target_exists(&anchor.root, &expected, path))
+                    .is_some_and(|path| target_exists(&anchor.root, &expected.path, path))
             {
                 findings.push(report(format!(
                     "{alias} targets {target}, which does not exist on disk"
@@ -67,10 +84,10 @@ pub(super) fn check_alias(
 
     // An alias with a right target for its own prefix may also point elsewhere.
     let valid = opts.mappings.iter().any(|mapping| {
-        expected_path(alias, mapping, opts).is_some_and(|expected| {
+        Expected::of(alias, mapping, opts).is_some_and(|expected| {
             targets
                 .iter()
-                .any(|(_, repo_path)| matches(&expected, repo_path))
+                .any(|(_, repo_path)| expected.matches(repo_path))
         })
     });
 

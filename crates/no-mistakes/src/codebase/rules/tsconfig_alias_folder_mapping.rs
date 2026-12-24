@@ -30,7 +30,7 @@ mod mapping;
 mod targets;
 use anchor::Anchor;
 use mapping::check_alias;
-use targets::{build_path, target_exists, target_matches};
+use targets::{bare_target_matches, build_path, target_exists, target_matches};
 
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
     super::selected_files::run_parallel_rule_applications(config, RULE_ID, &|rule| {

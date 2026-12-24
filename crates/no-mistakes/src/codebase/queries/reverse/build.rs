@@ -25,6 +25,20 @@ pub(crate) fn collect_target_import_facts(
     )
 }
 
+impl ReversePrepared {
+    pub(crate) fn glob_inputs<'a>(
+        &'a self,
+        target: &'a Target,
+    ) -> crate::codebase::dependencies::graph::GlobMatchInputs<'a> {
+        crate::codebase::dependencies::graph::GlobMatchInputs::new(
+            &target.root,
+            self.tsconfig_catalog.config_for(&target.abs_file),
+            Some(&self.tsconfig_catalog),
+            &self.graph_files,
+        )
+    }
+}
+
 /// Build the reverse import index for the whole project in one parallel scan.
 /// Cheaper than a full `DepGraph` — it only resolves import/re-export edges.
 pub(crate) fn build_reverse_analysis(target: &Target) -> anyhow::Result<ReverseAnalysis> {
@@ -49,15 +63,9 @@ pub(crate) fn build_reverse_analysis_with_plan(
     let files = prepared.graph_files.indexable();
     let mut analysis = ReverseAnalysis::from_prepared(index, facts, files, &target.root);
     analysis.diagnostics.record_computed_loads(
-        files,
+        &prepared.glob_inputs(target),
         &analysis.facts,
         &target.abs_file,
-        &target.root,
-    );
-    analysis.diagnostics.record_unresolved_glob_loaders(
-        analysis.index.unresolved_glob_loaders(),
-        &target.abs_file,
-        &target.root,
     );
     Ok(analysis)
 }
@@ -88,12 +96,7 @@ pub(crate) fn build_reverse_index_from_prepared(
     facts: &crate::codebase::ts_source::facts::TsFactMap,
 ) -> SymbolIndex {
     SymbolIndex::build_from_facts_workspace_resolution_cache_and_session(
-        crate::codebase::dependencies::graph::GlobMatchInputs::new(
-            &target.root,
-            prepared.tsconfig_catalog.config_for(&target.abs_file),
-            Some(&prepared.tsconfig_catalog),
-            &prepared.graph_files,
-        ),
+        prepared.glob_inputs(target),
         facts,
         crate::codebase::dependencies::graph::SymbolIndexWorkspaceProjections {
             workspace: &prepared.workspace,

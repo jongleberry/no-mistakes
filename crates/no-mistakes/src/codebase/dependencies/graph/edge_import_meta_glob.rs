@@ -1,10 +1,10 @@
-/// The resolve inputs a glob match needs, shared by the edge builder and the
-/// reverse symbol index.
+/// The resolve inputs a glob match needs, shared by the edge builder, the
+/// reverse symbol index and the reverse query diagnostics.
 pub(crate) struct GlobMatchInputs<'a> {
-    root: &'a Path,
+    pub(crate) root: &'a Path,
     tsconfig: &'a TsConfig,
     tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
-    graph_files: &'a GraphFiles,
+    pub(crate) graph_files: &'a GraphFiles,
 }
 
 impl<'a> GlobMatchInputs<'a> {

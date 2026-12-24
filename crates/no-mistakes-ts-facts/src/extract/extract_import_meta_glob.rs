@@ -35,7 +35,7 @@ fn record_import_meta_glob(collector: &mut ImportCollector, call: &CallExpressio
     };
     let Some(first) = first_argument.as_expression() else {
         // `import.meta.glob(...patterns)`: the patterns are not readable.
-        collector.push_computed("<computed>", ImportKind::Dynamic, offset);
+        push_computed_glob(collector, "<computed>", offset, &[], false);
         return;
     };
     let patterns = match crate::syntax_helpers::unwrap_ts_wrappers(first) {
@@ -48,13 +48,13 @@ fn record_import_meta_glob(collector: &mut ImportCollector, call: &CallExpressio
     };
     let Some(patterns) = patterns else {
         // A computed exclusion can change every match, so never expand a partial array.
-        collector.push_computed(&computed_import_specifier(first), ImportKind::Dynamic, offset);
+        push_computed_glob(collector, &computed_import_specifier(first), offset, &[], false);
         return;
     };
     // Vite expands braces before it matches, so a form that cannot be expanded
     // exactly, or is not a glob at all, is unknown, never a partial guess.
     if let Some(pattern) = patterns.iter().find(|pattern| !glob_pattern_is_readable(pattern)) {
-        collector.push_computed(pattern, ImportKind::Dynamic, offset);
+        push_computed_glob(collector, pattern, offset, &patterns, false);
         return;
     }
     let mut glob = ImportMetaGlob {
@@ -71,7 +71,7 @@ fn record_import_meta_glob(collector: &mut ImportCollector, call: &CallExpressio
                 if apply_glob_options(object, &mut options).is_some() => {}
             _ => {
                 let specifier = options.unreadable_base.as_deref().unwrap_or("<computed>");
-                collector.push_computed(specifier, ImportKind::Dynamic, offset);
+                push_computed_glob(collector, specifier, offset, &glob.patterns, false);
                 return;
             }
         }
@@ -89,7 +89,14 @@ fn record_import_meta_glob(collector: &mut ImportCollector, call: &CallExpressio
     // root, so no file of this project is provable; other patterns still apply.
     unknown.extend(glob.patterns.iter().filter(|pattern| pattern.starts_with("**")).cloned());
     for specifier in unknown {
-        collector.push_computed(&specifier, ImportKind::Dynamic, offset);
+        // An unmodeled option may move where a pattern is matched from.
+        let rooted = specifier.starts_with("**");
+        let patterns = if rooted {
+            std::slice::from_ref(&specifier)
+        } else {
+            glob.patterns.as_slice()
+        };
+        push_computed_glob(collector, &specifier, offset, patterns, rooted);
     }
     glob.alias_inputs = glob
         .patterns

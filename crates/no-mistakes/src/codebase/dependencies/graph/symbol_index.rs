@@ -5,9 +5,6 @@ pub type ImporterRecord = (Arc<Path>, Arc<str>, bool);
 /// Index mapping (source_file, exported_symbol) → list of files importing that symbol.
 pub struct SymbolIndex {
     sources: FxHashMap<Arc<Path>, SourceIndex>,
-    /// Files whose `import.meta.glob` call could not be fully evaluated, so
-    /// its matches are unknown and reverse results may omit them.
-    unresolved_glob_loaders: Vec<Arc<Path>>,
 }
 
 struct SourceIndex {
@@ -40,7 +37,7 @@ impl SymbolIndex {
             }
         }
 
-        Self::from_source_buckets_and_globs(source_buckets, Vec::new())
+        Self::from_source_buckets(source_buckets)
     }
 
     /// Build a symbol import index for every indexable file under `root`.
@@ -124,10 +121,52 @@ impl SymbolIndex {
         )
     }
 
-    /// Files whose `import.meta.glob` matches cannot be proven; their targets
-    /// are unknown, so reverse results may omit real importers.
-    pub(crate) fn unresolved_glob_loaders(&self) -> &[Arc<Path>] {
-        &self.unresolved_glob_loaders
+    fn from_source_buckets(source_buckets: SourceBuckets) -> Self {
+        let mut sources = crate::fx::fx_map_with_capacity(source_buckets.len());
+
+        for (source, entries) in source_buckets {
+            let mut importers = Vec::with_capacity(entries.len());
+            // Many importer rows can share a symbol; grow by distinct keys
+            // instead of reserving a hash bucket for every import occurrence.
+            let mut by_symbol = fx_map();
+            let mut readers = Vec::new();
+            let mut barrel_exports = fx_set();
+            for entry in entries {
+                let (imported_name, importer) = match entry {
+                    SourceBucketEntry::File(path) => {
+                        importers.push(path);
+                        continue;
+                    }
+                    SourceBucketEntry::Reader(reader) => {
+                        readers.push(reader);
+                        continue;
+                    }
+                    SourceBucketEntry::BarrelExport(name) => {
+                        barrel_exports.insert(name);
+                        continue;
+                    }
+                    SourceBucketEntry::Symbol(name, record) => (name, record),
+                };
+                importers.push(importer.0.clone());
+                by_symbol
+                    .entry(imported_name)
+                    .or_insert_with(Vec::new)
+                    .push(importer);
+            }
+            importers.sort_by(|left, right| left.as_os_str().cmp(right.as_os_str()));
+            importers.dedup();
+            sources.insert(
+                source,
+                SourceIndex {
+                    by_symbol,
+                    file_importers: importers,
+                    readers,
+                    barrel_exports,
+                },
+            );
+        }
+
+        Self { sources }
     }
 
     pub fn importers_of(&self, source: &Path, symbol: &str) -> Option<&Vec<ImporterRecord>> {

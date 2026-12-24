@@ -309,6 +309,17 @@ fn import_meta_glob_import_option_reads_only_the_named_export() {
     let unused = report.results.iter().find(|r| r.name == "unused").unwrap();
     assert!(title.referenced);
     assert!(!unused.referenced);
+    let report = glob_report("default/modules/page.ts");
+    let referenced = |name| {
+        report
+            .results
+            .iter()
+            .find(|r| r.name == name)
+            .unwrap()
+            .referenced
+    };
+    assert!(referenced("default"));
+    assert!(!referenced("unused"));
 }
 
 #[test]

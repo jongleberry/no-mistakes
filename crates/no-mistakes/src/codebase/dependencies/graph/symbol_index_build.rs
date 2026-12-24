@@ -7,22 +7,17 @@ impl SymbolIndex {
         created_require_workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     ) -> Self {
         let graph_files = glob_inputs.graph_files;
-        let (source_buckets, _, unresolved) = graph_files
+        let source_buckets = graph_files
             .indexable()
             .par_iter()
             .fold(
-                Default::default,
-                |(mut buckets, mut intern, mut unresolved): (
-                    SourceBuckets,
-                    SymbolIndexInterner,
-                    Vec<Arc<Path>>,
-                ),
-                 path| {
+                || (SourceBuckets::default(), SymbolIndexInterner::default()),
+                |(mut buckets, mut intern), path| {
                     let Some((file, symbols)) = facts
                         .get_ts_facts(path)
                         .and_then(|file| file.symbols.as_ref().map(|symbols| (file, symbols)))
                     else {
-                        return (buckets, intern, unresolved);
+                        return (buckets, intern);
                     };
 
                     let expected_entries = symbols.imports.len()
@@ -128,31 +123,21 @@ impl SymbolIndex {
                     };
                     readers.insert_reads(file, symbols);
                     readers.insert_barrel(symbols);
-                    insert_glob_readers(
-                        &mut buckets,
-                        &mut intern,
-                        glob_inputs,
-                        &importer,
-                        path,
-                        file,
-                        &mut unresolved,
-                    );
-                    (buckets, intern, unresolved)
+                    insert_glob_readers(&mut buckets, &mut intern, glob_inputs, &importer, file);
+                    (buckets, intern)
                 },
             )
             .reduce(
-                Default::default,
-                |(left, _, mut left_unresolved), (right, _, right_unresolved)| {
-                    left_unresolved.extend(right_unresolved);
+                || (SourceBuckets::default(), SymbolIndexInterner::default()),
+                |(left, _), (right, _)| {
                     (
                         merge_source_buckets(left, right),
                         SymbolIndexInterner::default(),
-                        left_unresolved,
                     )
                 },
-            );
+            )
+            .0;
 
-        Self::from_source_buckets_and_globs(source_buckets, unresolved)
+        Self::from_source_buckets(source_buckets)
     }
 }
-

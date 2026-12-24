@@ -19,12 +19,7 @@ References are counted from import edges, including re-export barrels (named and
 whole-module `require()` and `import.meta.glob`. A glob counts as a load of
 every export of each file its patterns match, eager or lazy, in a single
 pattern or an array, with negated patterns excluding their matches; with
-`{ import: "name" }` only that export counts. A glob whose pattern or options
-cannot be read gives no importer, so a "dead" verdict means "no file imports
-this symbol." When such a call may name the queried file, the report sets
-`partial: true` and lists the loading file with the reason `computed-import`;
-an alias pattern or base that no tsconfig `paths` entry names is listed with
-the reason `unresolved-glob`. A load counts for the exports it reads (by member,
+`{ import: "name" }` only that export counts. A load counts for the exports it reads (by member,
 destructuring, `.then`, or `React.lazy` and `next/dynamic` for `default`), and
 for every export when the module is passed on whole. A preload that reads nothing
 does not count, and neither does an `import()` that only names a module for
@@ -46,7 +41,15 @@ name the queried file, the report sets `partial: true` and lists the loading
 file with the reason `computed-import`. A template that starts with `./` or
 `../`, such as `` `./pages/${name}.tsx` ``, may name only files under that fixed
 start. A variable (also a constant one), a concatenation or an alias may name any
-file. Wildcard edges are counted conservatively: an
+file. An `import.meta.glob` call that cannot be read (a non-literal argument or
+option, an extglob group, or a pattern that starts with `**`) is listed with the
+same reason, unless its literal patterns end in another extension or a `**`
+pattern does not match the queried file. A glob whose pattern, exclusion or
+`base` uses an alias that no tsconfig `paths` entry names gives no importer
+either, because only the Vite config may know that alias. It is listed with the
+reason `unresolved-glob`, unless its patterns end in another extension: an
+`@assets/*.svg` glob leaves a `.ts` file certain. To fix it, add the alias to
+`paths`. Wildcard edges are counted conservatively: an
 `export *` barrel or `import * as ns` that may forward a symbol keeps it
 "referenced" even if that specific symbol is shadowed or unused through the
 barrel — `dead-exports` favors a false "referenced" over a false "dead".

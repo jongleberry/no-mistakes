@@ -186,7 +186,6 @@ include!("symbol_index_intern.rs");
 include!("symbol_index_build.rs");
 include!("symbol_index_glob_readers.rs");
 include!("symbol_index_redirects.rs");
-include!("symbol_index_construct.rs");
 include!("symbol_index_readers.rs");
 
 impl DepGraph {

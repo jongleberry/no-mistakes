@@ -26,9 +26,9 @@ export type QueryIncompleteReason =
   | "missing-facts"
   | "missing-symbols"
   | "computed-created-require"
+  | "incomplete-cjs-exports"
   | "computed-import"
-  | "unresolved-glob"
-  | "incomplete-cjs-exports";
+  | "unresolved-glob";
 
 export interface QueryIncompleteFile {
   /** Root-relative candidate path; relevance can be unknown when imports are missing. */

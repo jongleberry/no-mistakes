@@ -23,6 +23,19 @@ await Promise.all(userIds.map((id) => execute("SELECT * FROM users WHERE id = $1
 await Promise.all(statements.map(db.read));
 ```
 
+```ts
+import { query } from "@example/db";
+
+await Promise.all([first, ...userIds.map((id) => query("SELECT 1", [id]))]);
+```
+
+```ts
+import { query } from "@example/db";
+
+const tasks = userIds.map((id) => query("SELECT 1", [id]));
+await Promise.all(tasks);
+```
+
 ## Allowed
 
 ```ts
@@ -31,6 +44,13 @@ import { query } from "@example/db";
 for (const id of userIds) {
   await query("SELECT * FROM users WHERE id = $1", [id]);
 }
+```
+
+```ts
+import { query } from "@example/db";
+import { limit } from "./limits";
+
+await Promise.all(userIds.map((id) => limit(() => query("SELECT 1", [id]))));
 ```
 
 ## Options
@@ -70,7 +90,9 @@ for (const id of userIds) {
 - `chunkFunctionNames` lists approved chunk helpers and defaults to
   `["chunkArray"]`.
 - `transactionCallbackNames` lists transaction-wrapper exports of
-  `importSpecifier` and defaults to `[]`.
+  `importSpecifier` and defaults to `[]`. A query inside a mapped call to one of
+  these names is reported, because a transaction wrapper is not a limiter. For
+  that check, the name counts whatever module it comes from.
 - `unanalyzable` is `advise` (the default), `report`, or `ignore`. A dynamic
   module whose mapped callback calls a configured executor is reported as
   `unanalyzable` instead of `unboundedFanout`. `advise` and `report` use the
@@ -81,6 +103,37 @@ for (const id of userIds) {
   default or named object imports from `importSpecifier`, and factory or
   constructor results traced to `importSpecifier` or a dynamic `require`.
   `ignore` omits these findings. A traced local stays quiet.
+
+## Limiters
+
+A query inside a function that is handed to another call is not reported when
+that call can be a limiter: `limit(fn)`, `queue.add(fn)`,
+`limiter.schedule(options, fn)`, or `limit(load)` where `load` is a function of
+the callback. Pass a function: `limit(query(sql))` has already started the query
+and is reported.
+
+These calls run the function without a limit, so the query is reported:
+
+- `.then`, `.catch`, `.finally`, array methods such as `.map` and `.forEach`,
+  `Array.from`, `Promise.try`, `process.nextTick`, `setTimeout`, `setImmediate`
+  and `queueMicrotask`;
+- `withTransaction`, `withTransactionOptions` and each name in
+  `transactionCallbackNames`;
+- a function of the same file that runs its parameter at once, such as
+  `const run = (task) => task()`. A branch or an `await` before that call can hold
+  it back, so such a function can be a limiter. One after the call cannot: a
+  wrapper that logs a slow query or returns `rows[0] ?? null` has no limit;
+- a method that does the same, when it is a `#private` method of the class, or
+  belongs to an object literal in a `const` that is not exported and is only used
+  to call its methods, none of which uses `this`.
+
+Any other method counts as a possible limiter, also one of the same file: a
+subclass can override `this.timed(fn)`, and another file can replace a method of
+an exported object.
+
+A clean result does not prove that an imported `retry(fn)`, `span(fn)` or
+`withTx(fn)` limits anything: the rule reads one file. Add transaction wrappers
+to `transactionCallbackNames`.
 
 ## Limits
 
@@ -132,6 +185,18 @@ async function runBatch(ids: string[], update: (id: string) => Promise<unknown>)
 await runBatch(userIds, (id) => query("UPDATE users SET ready = true WHERE id = $1", [id]));
 ```
 
+Every `.map` call that is spread into the array of `Promise.all` is judged like
+one passed directly, also through nested array literals. One `Promise.all` gives
+one finding.
+
+A batch stored in a `const` is reported at the `Promise.all(tasks)` or
+`Promise.all([first, ...tasks])` that waits for it in the same function. These
+stored batches are not reported:
+
+- one in a `let` or `var`;
+- one that is changed above the wait, as in `tasks.push(other)`,
+  `tasks.length = 5` or `tasks[0] = other`.
+
 `Promise["all"]` and a no-expression ``Promise[`all`]`` are `Promise.all`.
 Static `.call` and literal-array `.apply` wrappers on both `Promise.all` and
 `map` retain the check, including optional calls, comma callees, and TypeScript
@@ -161,8 +226,8 @@ are also not followed. Rewrite these to the static calls above.
 ## Fix
 
 Use a static array (whose spread operands are themselves statically bounded), a
-SCREAMING_CASE bounded collection, sequential work, or a configured chunk
-helper before the mapped executor calls. `[...rows]` and `[0, ...rows]` stay
+SCREAMING_CASE bounded collection, sequential work, a limiter around each
+query, or a configured chunk helper before the mapped executor calls. `[...rows]` and `[0, ...rows]` stay
 unbounded unless `rows` is statically bounded. Only the loop variable itself is
 bounded: `for (const ids of chunkArray(...))`. A `let` or `var` declared in the
 loop body, or a reassigned binding, is still unbounded.

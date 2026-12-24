@@ -2756,7 +2756,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-explicit-reassignment.ts",
           "line": 21,
-          "reason": "non-executor union member: not a configured executor",
+          "reason": "unresolved type PoolClient from @example/db",
           "receiver": "client",
           "sourceLine": "if (client) client.query('SELECT nullable_receiver');"
         },
@@ -3959,7 +3959,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-explicit-reassignment.ts",
           "line": 21,
-          "reason": "non-executor union member: not a configured executor",
+          "reason": "unresolved type PoolClient from @example/db",
           "receiver": "client",
           "sourceLine": "if (client) client.query('SELECT nullable_receiver');"
         },
@@ -5243,7 +5243,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-explicit-reassignment.ts",
           "line": 21,
-          "reason": "non-executor union member: not a configured executor",
+          "reason": "unresolved type PoolClient from @example/db",
           "receiver": "client",
           "sourceLine": "if (client) client.query('SELECT nullable_receiver');"
         },

@@ -24,7 +24,7 @@ fn scan_nested_impl(script: &str, scan: &mut ScopeScan, depth: usize) {
         scan.hide("shell expansions nest more than 4 levels deep, so environment readers cannot be proven");
         return;
     }
-    let parsed = words::parse_with_quoted_variadics(script);
+    let parsed = words::parse_variadics_step(script, scan.literal_backslash);
     if parsed.unterminated_quote || parsed.unterminated_substitution || parsed.unterminated_heredoc
     {
         scan.hide("shell syntax cannot be parsed completely, so environment readers cannot be proven absent");

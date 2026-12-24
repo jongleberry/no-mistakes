@@ -1,6 +1,7 @@
 # Agent Defaults
 
-- Pass `root` explicitly.
+- Pass `root` explicitly. A relative `root` is resolved from the working
+  directory, so `.`, `../repo` and an absolute path give the same result.
 - Omit `tsconfig` to use automatic per-workspace resolution; pass it explicitly
   only to force one config for debugging or compatibility.
 - Use `analyzeProject()` when several reports share the same root/config.

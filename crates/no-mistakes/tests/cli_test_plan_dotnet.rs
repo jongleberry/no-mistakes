@@ -6,6 +6,8 @@ mod class_filters;
 mod compile_item_boundaries;
 #[path = "cli_test_plan_dotnet/compile_items.rs"]
 mod compile_items;
+#[path = "cli_test_plan_dotnet/custom_attributes.rs"]
+mod custom_attributes;
 #[path = "cli_test_plan_dotnet/duplicate_imports.rs"]
 mod duplicate_imports;
 #[path = "cli_test_plan_dotnet/helper_files.rs"]

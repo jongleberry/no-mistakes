@@ -4,11 +4,16 @@ use tree_sitter::{Node, Parser};
 
 /// The word scanner treats shell separators as command boundaries. Hide only
 /// parser-proven expression ranges, retaining line numbers and executable bodies.
-pub(super) fn parse(script: &str, offset: usize, hits: &mut Vec<Hit>) -> words::Parse {
+pub(super) fn parse(
+    script: &str,
+    offset: usize,
+    literal: bool,
+    hits: &mut Vec<Hit>,
+) -> words::Parse {
     // GitHub expands expressions before Bash runs. Only the grammar sees the
     // byte-aligned mask, so dynamic command names retain their original text.
     let Some(masked) = mask_github_expressions(script) else {
-        return words::parse_with_quoted_variadics(script);
+        return words::parse_variadics_step(script, literal);
     };
     let Some(tree) = bash_tree(&masked) else {
         hits.push(unanalyzable(
@@ -61,7 +66,7 @@ pub(super) fn parse(script: &str, offset: usize, hits: &mut Vec<Hit>) -> words::
         from = end;
     }
     projected.push_str(&script[from..]);
-    let mut parsed = words::parse_with_quoted_variadics(&projected);
+    let mut parsed = words::parse_variadics_step(&projected, literal);
     parsed.substitutions.extend(bodies);
     parsed
 }

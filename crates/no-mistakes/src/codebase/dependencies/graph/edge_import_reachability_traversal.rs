@@ -37,6 +37,11 @@ fn import_scopes(
                     ImportRoots::Evaluation => {
                         facts.callback_arguments.binary_search(&call.offset).is_ok()
                     }
+                    // A test body is a module-level callback, and what it
+                    // reads is an input of the test.
+                    ImportRoots::Resource => {
+                        facts.uncalled_closures.binary_search(&call.offset).is_err()
+                    }
                     _ => {
                         (call.caller.is_some() || !call.callee.starts_with("<anonymous:"))
                             && (roots != ImportRoots::Exported
@@ -68,7 +73,7 @@ fn import_scopes(
         .filter(|transition| !transition.requires_constructed_caller)
         .map(|transition| (transition.callee, transition.constructs_callee))
         .collect();
-    if roots == ImportRoots::Exported {
+    if matches!(roots, ImportRoots::Exported | ImportRoots::Resource) {
         queue.extend(facts.callable_scope_ids.iter().filter_map(|(id, scope)| {
             // A consumer can construct an exported subclass, including its base.
             exported_function_scope(facts, Some(scope), Some(*id))
@@ -183,15 +188,4 @@ fn resolve_callee_scope(
         }
     }
     target_function.to_string()
-}
-
-fn bare_module_node_in(interner: &PathInterner, specifier: &str) -> Option<NodeId> {
-    if specifier.starts_with('.')
-        || specifier.starts_with('/')
-        || specifier.starts_with('#')
-        || specifier.starts_with("node:")
-    {
-        return None;
-    }
-    Some(NodeId::module_in(interner, specifier))
 }

@@ -93,6 +93,8 @@ pub struct EmbeddedSqlFileFacts {
     /// Lowered bodies of the same helpers, run per call site by the projection.
     pub exported_programs:
         crate::fx::FxHashMap<String, std::sync::Arc<super::helpers::program::Program>>,
+    /// Functions without a program whose bodies are known not to change SQL.
+    pub silent_functions: crate::fx::FxHashSet<String>,
     pub exported_constants: crate::fx::FxHashMap<String, super::helpers::ExportedConstant>,
     pub exported_const_records: crate::fx::FxHashMap<String, super::helpers::ExportedConstRecord>,
     pub imported_record_escapes: Vec<super::helpers::ImportedRecordEscape>,

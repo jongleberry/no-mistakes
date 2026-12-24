@@ -40,6 +40,12 @@ mod cli_test_plan_playwright_computed_accessors;
 mod cli_test_plan_scope_workflow_devdeps;
 #[path = "cli_test_plan_selector_grouping.rs"]
 mod cli_test_plan_selector_grouping;
+#[path = "cli_test_plan_swift_graph_bounce.rs"]
+mod cli_test_plan_swift_graph_bounce;
+#[path = "cli_test_plan_swift_graph_scope.rs"]
+mod cli_test_plan_swift_graph_scope;
+#[path = "cli_test_plan_swift_graph_scope_cases.rs"]
+mod cli_test_plan_swift_graph_scope_cases;
 #[path = "cli_test_plan_swift_native_fallback.rs"]
 mod cli_test_plan_swift_native_fallback;
 #[path = "cli_test_plan_swift_native_source.rs"]
@@ -96,6 +102,8 @@ mod cli_tests_plan_timings;
 mod cli_tests_targets_json_workspace;
 #[path = "cli_jest_projects.rs"]
 mod cli_jest_projects;
+#[path = "cli_jest_project_forms.rs"]
+mod cli_jest_project_forms;
 #[path = "cli_jest_precision.rs"]
 mod cli_jest_precision;
 #[path = "cli_vitest_config_extends.rs"]

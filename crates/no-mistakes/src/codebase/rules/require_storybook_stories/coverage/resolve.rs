@@ -1,6 +1,7 @@
 use super::{Path, CheckFactMap, HashSet, ImportResolution, PathBuf, relative_slash_path, component_key, ExportKind, normalize_path};
+use crate::codebase::ts_symbols::{Export, FileSymbols};
 
-pub(super) fn resolve_component_key(
+pub(in crate::codebase::rules::require_storybook_stories) fn resolve_component_key(
     project_root: &Path,
     shared: &CheckFactMap,
     file: &Path,
@@ -32,21 +33,21 @@ pub(super) fn resolve_component_key(
     }
     let facts = shared.ts.get(file)?;
     let symbols = facts.symbols.as_ref()?;
-    for export in &symbols.exports {
-        let ExportKind::ReExport { source, imported } = &export.kind else {
+    // As in ES modules, a named export hides a star export of the same name,
+    // and `export *` never passes on `default`.
+    let exports = || symbols.exports.iter().filter(|export| !export.is_type_only);
+    let named = exports().any(|export| public_name(export) == export_name);
+    if !named && export_name == "default" {
+        return None;
+    }
+    let wanted = if named { export_name } else { "*" };
+    for export in exports().filter(|export| public_name(export) == wanted) {
+        let Some((source, target_name)) = export_origin(symbols, export, export_name) else {
             continue;
         };
-        if export.is_type_only {
+        // `export * from "some-library"` says nothing about the exports after it.
+        let Some(target_path) = resolver.resolve(source, file).map(|p| normalize_path(&p)) else {
             continue;
-        }
-        if export.name != export_name && export.name != "*" {
-            continue;
-        }
-        let target_path = resolver.resolve(source, file).map(|p| normalize_path(&p))?;
-        let target_name = if imported == "*" {
-            export_name
-        } else {
-            imported
         };
         if let Some(key) = resolve_component_key(
             project_root,
@@ -61,4 +62,33 @@ pub(super) fn resolve_component_key(
         }
     }
     None
+}
+
+/// The name importers use. A default export is recorded under the name of its
+/// local binding.
+fn public_name(export: &Export) -> &str {
+    match export.kind {
+        ExportKind::Default => "default",
+        _ => &export.name,
+    }
+}
+
+/// The import source and the name in it that `export` passes on as
+/// `export_name`: `export { A } from "./a"`, or `import { A } from "./a"` with
+/// a separate `export { A }` or `export default A`.
+fn export_origin<'a>(
+    symbols: &'a FileSymbols,
+    export: &'a Export,
+    export_name: &'a str,
+) -> Option<(&'a str, &'a str)> {
+    if let ExportKind::ReExport { source, imported } = &export.kind {
+        let name = if imported == "*" { export_name } else { imported };
+        return Some((source, name));
+    }
+    let local = export.local.as_ref().unwrap_or(&export.name);
+    let import = symbols
+        .imports
+        .iter()
+        .find(|import| import.local == *local && !import.is_type_only && import.imported != "*")?;
+    Some((&import.source, &import.imported))
 }

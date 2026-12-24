@@ -132,7 +132,7 @@ fn judge(history: &MigrationHistory, relation: &SchemaRelation, fk: &Recorded<'_
                 || history.is_rollback(&index.provenance, at, fk.table, &index.name)
         });
         // Without a drop on record, the replay may never have applied the index.
-        return match dropped().last() {
+        return match dropped().next_back() {
             Some((_, at)) if !doubtful => match history.index_doubts(relation).first() {
                 Some(statement) => undecided(*statement),
                 None => IndexVerdict::Missing(Some(at.clone())),

@@ -1,0 +1,9 @@
+check: exit 0
+packages/web/src/cart.ts: fallback=false
+  packages/web/src/cart.test.ts
+packages/api/src/order.ts: fallback=false
+  packages/api/src/order.test.ts
+packages/jobs/src/mail.ts: fallback=false
+  packages/jobs/src/mail.test.ts
+tools/lint/src/rule.ts: fallback=false
+  tools/lint/src/rule.test.ts

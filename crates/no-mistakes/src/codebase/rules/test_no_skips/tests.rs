@@ -126,6 +126,23 @@ fn scan_source_handles_single_rust_file() {
 }
 
 #[test]
+fn csharp_incompatible_preprocessor_branches_keep_outer_findings() {
+    let root = fixture_root("fixture");
+    let path = root.join("csharp_preproc_tests.cs");
+    let source = std::fs::read_to_string(&path).expect("read saved C# preprocessor fixture");
+    let findings = scan_source(
+        "csharp_preproc_tests.cs",
+        &path,
+        &source,
+        &Options::default(),
+    )
+    .expect("ordinary preprocessor alternatives should not invalidate the file");
+    assert_eq!(findings.len(), 1, "{findings:#?}");
+    assert_eq!(findings[0].line, 5);
+    assert!(findings[0].message.contains("skips test execution"));
+}
+
+#[test]
 fn external_glob_fails_strict_check() {
     let root = fixture_root("rust-modules");
     let config = load_v2_config(&root, Some(Path::new("partial.yml"))).expect("load config");
@@ -303,11 +320,15 @@ fn broken_child_keeps_proven_skip_in_partial_check() {
     assert_eq!(failures.len(), 2, "{failures:#?}");
     assert!(failures.iter().any(|failure| {
         failure.file.as_deref() == Some(Path::new("unreadable.rs"))
-            && failure.message.contains("failed to read Rust module `harness`")
+            && failure
+                .message
+                .contains("failed to read Rust module `harness`")
     }));
     assert!(failures.iter().any(|failure| {
         failure.file.as_deref() == Some(Path::new("syntax.rs"))
-            && failure.message.contains("failed to parse Rust module `harness`")
+            && failure
+                .message
+                .contains("failed to parse Rust module `harness`")
     }));
 }
 

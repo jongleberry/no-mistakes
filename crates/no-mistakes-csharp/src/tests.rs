@@ -122,20 +122,17 @@ fn conditional_access_context_distinguishes_initial_and_nested_calls() {
         let context = crate::conditional_access_context(invocation(text)).unwrap();
         assert_eq!(context.nearest.start_byte(), start, "{text}");
         assert_eq!(context.outermost.start_byte(), start, "{text}");
-        assert!(context.initial_chain, "{text}");
     }
     let nested_start = source.find("service?.First").unwrap();
     let first = crate::conditional_access_context(invocation(".First()")).unwrap();
     assert_eq!(first.nearest.start_byte(), nested_start);
     assert_eq!(first.outermost.start_byte(), nested_start);
-    assert!(first.initial_chain);
     let second = crate::conditional_access_context(invocation(".Second()")).unwrap();
     assert_eq!(
         second.nearest.start_byte(),
         source.find(".First()").unwrap()
     );
     assert_eq!(second.outermost.start_byte(), nested_start);
-    assert!(!second.initial_chain);
 }
 
 #[test]
@@ -149,4 +146,21 @@ fn conditional_ranges_intersect_partial_and_full_nodes() {
     assert!(analyzed.has_conditional_code(one - 2..one + 5));
     assert!(analyzed.has_conditional_code(two..two + 5));
     assert!(!analyzed.has_conditional_code(after..after + 7));
+    let group = analyzed.overlapping_conditional_groups(one..one + 5);
+    assert!(group.iter().any(|range| range.contains(&one)));
+    assert!(group.iter().any(|range| range.contains(&two)));
+    assert!(!group.iter().any(|range| range.contains(&after)));
+}
+
+#[test]
+fn incompatible_preprocessor_branches_use_the_clean_grammar_tree() {
+    let source = "public class C {\n  public int Limit()\n#if DEBUG\n  { return 1; }\n#else\n  => 2;\n#endif\n}\n";
+    let tree = crate::parse_union(source).unwrap();
+    assert!(!tree.root_node().has_error());
+}
+
+#[test]
+fn damaged_trees_keep_their_error_for_caller_policy() {
+    let tree = crate::parse_union("public class Broken {").unwrap();
+    assert!(tree.root_node().has_error());
 }

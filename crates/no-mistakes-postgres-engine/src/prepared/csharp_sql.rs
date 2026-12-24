@@ -68,4 +68,7 @@ mod tests;
 mod branch_tests;
 
 #[cfg(test)]
+mod conditional_tests;
+
+#[cfg(test)]
 mod grammar_tests;

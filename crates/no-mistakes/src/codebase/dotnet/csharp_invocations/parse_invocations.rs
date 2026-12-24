@@ -11,12 +11,6 @@ use tree_sitter::Node;
 
 impl WalkCtx<'_> {
     pub(super) fn record_invocation(&mut self, node: Node<'_>) {
-        if node.parent().is_some_and(|parent| {
-            parent.kind() == "conditional_access_expression"
-                && parent.child_by_field_name("condition") == Some(node)
-        }) {
-            return;
-        }
         let Some(func) = node.child_by_field_name("function") else {
             return;
         };
@@ -28,11 +22,7 @@ impl WalkCtx<'_> {
                 .to_string();
         }
         let (kind, type_arity) = if let Some(context) = conditional {
-            if context.initial_chain {
-                extract_conditional_invocation(func, context.nearest, self.source)
-            } else {
-                (CSharpCallKind::Unknown, 0)
-            }
+            extract_conditional_invocation(func, context.nearest, context.outermost, self.source)
         } else {
             match func.kind() {
                 "identifier" | "generic_name" => (

@@ -5,11 +5,12 @@ pub(super) fn call_target<'a>(call: Node<'a>, source: &'a str) -> Option<(Node<'
     let func = call.child_by_field_name("function")?;
     let conditional = no_mistakes_csharp::conditional_access_context(call);
     let (receiver, name_node) = if let Some(context) = conditional {
-        if !context.initial_chain {
-            return None;
-        }
         match func.kind() {
-            "member_access_expression" | "member_binding_expression" => (
+            "member_access_expression" => (
+                func.child_by_field_name("expression")?,
+                func.child_by_field_name("name")?,
+            ),
+            "member_binding_expression" => (
                 context.nearest.child_by_field_name("condition")?,
                 func.child_by_field_name("name")?,
             ),

@@ -186,7 +186,8 @@ impl<'a> ScopeStack<'a> {
         self.scopes
             .iter()
             .rev()
-            .find_map(|scope| scope.bindings.get(name).copied().flatten())
+            .find(|scope| scope.bindings.contains_key(name))
+            .and_then(|scope| scope.bindings.get(name).copied().flatten())
     }
 
     fn lookup_member(&self, name: &str) -> Option<&'a str> {

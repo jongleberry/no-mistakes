@@ -2,6 +2,11 @@ use super::tree::{first_executable_line_from_spans, named_children, push_node_sp
 use std::collections::BTreeSet;
 use tree_sitter::Node;
 
+mod conditional;
+mod fields;
+use conditional::{body_inside_conditional, collect_conditional_bodies, has_preproc};
+use fields::{has_initialized_declarator, is_const_field};
+
 pub(super) fn first_executable_line(source: &str, added: &BTreeSet<u32>) -> Option<Option<u32>> {
     let (tree, spans) = executable_spans(source)?;
     Some(first_executable_line_from_spans(
@@ -14,28 +19,52 @@ pub(super) fn first_executable_line(source: &str, added: &BTreeSet<u32>) -> Opti
 }
 
 pub(super) fn executable_spans(source: &str) -> Option<(tree_sitter::Tree, Vec<(u32, u32)>)> {
-    let tree = no_mistakes_csharp::parse_union(source)?;
+    let conditional = no_mistakes_csharp::analyze(source);
+    let tree = no_mistakes_csharp::parse_conditional(&conditional)?;
+    if tree.root_node().has_error() {
+        return None;
+    }
     let mut spans = Vec::new();
-    collect_nodes(&named_children(tree.root_node()), source, &mut spans);
+    collect_nodes(
+        &named_children(tree.root_node()),
+        source,
+        &conditional,
+        &mut spans,
+    );
     Some((tree, spans))
 }
 
 fn is_non_code(node: Node<'_>, _source: &str) -> bool {
     matches!(
         node.kind(),
-        "comment" | "attribute_list" | "preproc_if_in_attribute_list"
+        "comment"
+            | "documentation_comment"
+            | "attribute_list"
+            | "preproc_if_in_attribute_list"
+            | "preproc_endif"
     )
 }
 
-fn collect_nodes(nodes: &[Node<'_>], source: &str, spans: &mut Vec<(u32, u32)>) {
+fn collect_nodes(
+    nodes: &[Node<'_>],
+    source: &str,
+    conditional: &no_mistakes_csharp::ConditionalSource<'_>,
+    spans: &mut Vec<(u32, u32)>,
+) {
     for &node in nodes {
-        collect_node(node, source, spans);
+        collect_node(node, source, conditional, spans);
     }
 }
 
-fn collect_node(node: Node<'_>, source: &str, spans: &mut Vec<(u32, u32)>) {
+fn collect_node(
+    node: Node<'_>,
+    source: &str,
+    conditional: &no_mistakes_csharp::ConditionalSource<'_>,
+    spans: &mut Vec<(u32, u32)>,
+) {
     match node.kind() {
         "comment"
+        | "documentation_comment"
         | "using_directive"
         | "extern_alias_directive"
         | "global_attribute"
@@ -45,6 +74,7 @@ fn collect_node(node: Node<'_>, source: &str, spans: &mut Vec<(u32, u32)>) {
         | "delegate_declaration"
         | "empty_statement"
         | "preproc_define"
+        | "preproc_endif"
         | "preproc_undef"
         | "preproc_nullable"
         | "preproc_pragma"
@@ -57,12 +87,17 @@ fn collect_node(node: Node<'_>, source: &str, spans: &mut Vec<(u32, u32)>) {
         "extension_declaration" => {
             for child in named_children(node) {
                 if child.kind() == "extension_body" {
-                    collect_node(child, source, spans);
+                    collect_node(child, source, conditional, spans);
                 }
             }
         }
         "file_scoped_namespace_declaration" => {
-            collect_nodes(&named_children(node), source, spans);
+            let name = node.child_by_field_name("name");
+            for child in named_children(node) {
+                if Some(child) != name {
+                    collect_node(child, source, conditional, spans);
+                }
+            }
         }
         "namespace_declaration"
         | "class_declaration"
@@ -71,17 +106,17 @@ fn collect_node(node: Node<'_>, source: &str, spans: &mut Vec<(u32, u32)>) {
         | "record_declaration" => {
             collect_base_calls(node, spans);
             if let Some(body) = node.child_by_field_name("body") {
-                collect_node(body, source, spans);
+                collect_node(body, source, conditional, spans);
             }
         }
         "declaration_list" | "extension_body" => {
-            collect_nodes(&named_children(node), source, spans);
+            collect_nodes(&named_children(node), source, conditional, spans);
         }
         "preproc_if" | "preproc_elif" | "preproc_else" => {
             let condition = node.child_by_field_name("condition");
             for child in named_children(node) {
                 if Some(child) != condition {
-                    collect_node(child, source, spans);
+                    collect_node(child, source, conditional, spans);
                 }
             }
         }
@@ -90,10 +125,10 @@ fn collect_node(node: Node<'_>, source: &str, spans: &mut Vec<(u32, u32)>) {
         | "destructor_declaration"
         | "operator_declaration"
         | "conversion_operator_declaration" => {
-            if node.child_by_field_name("body").is_some() {
+            if has_preproc(node) || body_inside_conditional(node, conditional) {
+                collect_conditional_bodies(node, source, conditional, spans);
+            } else if node.child_by_field_name("body").is_some() {
                 push_csharp_span(spans, node);
-            } else {
-                collect_conditional_bodies(node, spans);
             }
         }
         "property_declaration" | "indexer_declaration" | "event_declaration" => {
@@ -102,10 +137,10 @@ fn collect_node(node: Node<'_>, source: &str, spans: &mut Vec<(u32, u32)>) {
             } else if let Some(accessors) = node.child_by_field_name("accessors") {
                 for accessor in named_children(accessors) {
                     if accessor.kind() == "accessor_declaration" {
-                        if accessor.child_by_field_name("body").is_some() {
+                        if has_preproc(accessor) || body_inside_conditional(accessor, conditional) {
+                            collect_conditional_bodies(accessor, source, conditional, spans);
+                        } else if accessor.child_by_field_name("body").is_some() {
                             push_csharp_span(spans, accessor);
-                        } else {
-                            collect_conditional_bodies(accessor, spans);
                         }
                     }
                 }
@@ -134,45 +169,6 @@ fn collect_base_calls(node: Node<'_>, spans: &mut Vec<(u32, u32)>) {
             }
         }
     }
-}
-
-fn collect_conditional_bodies(node: Node<'_>, spans: &mut Vec<(u32, u32)>) {
-    for child in named_children(node) {
-        if child.kind() == "constructor_initializer" {
-            push_csharp_span(spans, child);
-        } else if child.kind() == "preproc_if" {
-            collect_preproc_branch_bodies(child, spans);
-        }
-    }
-}
-
-fn collect_preproc_branch_bodies(branch: Node<'_>, spans: &mut Vec<(u32, u32)>) {
-    if let Some(body) = branch.child_by_field_name("body") {
-        push_csharp_span(spans, body);
-    }
-    if let Some(alt) = branch.child_by_field_name("alternative") {
-        collect_preproc_branch_bodies(alt, spans);
-    }
-}
-
-fn is_const_field(node: Node<'_>, source: &str) -> bool {
-    named_children(node).into_iter().any(|child| {
-        child.kind() == "modifier" && &source[child.start_byte()..child.end_byte()] == "const"
-    })
-}
-
-fn has_initialized_declarator(node: Node<'_>) -> bool {
-    named_children(node).into_iter().any(|child| {
-        child.kind() == "variable_declaration"
-            && named_children(child)
-                .into_iter()
-                .filter(|decl| decl.kind() == "variable_declarator")
-                .any(|decl| {
-                    let mut cursor = decl.walk();
-                    let has_assign = decl.children(&mut cursor).any(|tok| tok.kind() == "=");
-                    has_assign
-                })
-    })
 }
 
 fn push_csharp_span(spans: &mut Vec<(u32, u32)>, node: Node<'_>) {

@@ -4,10 +4,12 @@ use std::ops::Range;
 pub(super) struct Region {
     pub(super) range: Range<usize>,
     pub(super) conditions: Vec<(String, bool)>,
+    pub(super) group: usize,
 }
 
 #[derive(Clone)]
 pub(super) struct Frame {
+    pub(super) group: usize,
     pub(super) inherited: Vec<(String, bool)>,
     pub(super) prior: Vec<(String, bool)>,
     pub(super) current: Option<Region>,

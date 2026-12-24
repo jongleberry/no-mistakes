@@ -203,6 +203,19 @@ class LocalVarAndExpressions
     }
 }
 
+class ConditionalAccessHolders
+{
+    void Produce(
+        IProducer<string, string> producer,
+        Holder holder,
+        Message<string, string> message)
+    {
+        producer?.ProduceAsync("cs.scope.conditional_simple", message);
+        holder?.Producer?.ProduceAsync("cs.scope.conditional_twice", message);
+        holder?.Producer.ProduceAsync("cs.scope.conditional_once", message);
+    }
+}
+
 class PrimaryWorker(IConsumer<string, string> consumer)
 {
     void Run()

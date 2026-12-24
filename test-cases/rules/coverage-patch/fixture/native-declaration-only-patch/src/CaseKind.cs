@@ -1,5 +1,6 @@
 namespace Example;
 
+/// <summary>Moderation outcome kind.</summary>
 public enum CaseKind
 {
     Report,

@@ -42,34 +42,38 @@ pub(super) fn extract_member_binding_call(
 
 pub(super) fn extract_conditional_invocation(
     func: Node<'_>,
-    cond_access: Node<'_>,
+    nearest: Node<'_>,
+    outermost: Node<'_>,
     source: &str,
 ) -> (CSharpCallKind, usize) {
-    if func.kind() == "member_binding_expression" {
-        return extract_member_binding_call(cond_access, func, source);
-    }
-    if func.kind() != "member_access_expression" {
+    if !matches!(
+        func.kind(),
+        "member_binding_expression" | "member_access_expression"
+    ) {
         return (CSharpCallKind::Unknown, 0);
     }
-    let (Some(name_node), Some(expr)) = (
-        func.child_by_field_name("name"),
-        func.child_by_field_name("expression"),
-    ) else {
+    let Some(name_node) = func.child_by_field_name("name") else {
         return (CSharpCallKind::Unknown, 0);
     };
     let Some(member) = callable_ident_name(name_node, source) else {
         return (CSharpCallKind::Unknown, 0);
     };
-    let Some(mut binding_chain) = conditional_binding_chain(expr, source) else {
+    let mut binding_chain = if func.kind() == "member_access_expression" {
+        let Some(expr) = func.child_by_field_name("expression") else {
+            return (CSharpCallKind::Unknown, 0);
+        };
+        let Some(chain) = conditional_binding_chain(expr, source) else {
+            return (CSharpCallKind::Unknown, 0);
+        };
+        chain
+    } else {
+        Vec::new()
+    };
+    let Some((mut receiver_chain, receiver_created_type, is_this)) =
+        conditional_receiver_chain(nearest, outermost, source)
+    else {
         return (CSharpCallKind::Unknown, 0);
     };
-    let Some(cond) = cond_access.child_by_field_name("condition") else {
-        return (CSharpCallKind::Unknown, 0);
-    };
-    let (mut receiver_chain, receiver_created_type, is_this) = extract_receiver(cond, source);
-    if receiver_chain.is_empty() && receiver_created_type.is_none() && !is_this {
-        return (CSharpCallKind::Unknown, 0);
-    }
     receiver_chain.append(&mut binding_chain);
     (
         CSharpCallKind::Member {
@@ -80,6 +84,33 @@ pub(super) fn extract_conditional_invocation(
         },
         callable_type_arity(name_node),
     )
+}
+
+fn conditional_receiver_chain(
+    nearest: Node<'_>,
+    outermost: Node<'_>,
+    source: &str,
+) -> Option<(Vec<String>, Option<String>, bool)> {
+    let cond = outermost.child_by_field_name("condition")?;
+    let (mut receiver_chain, receiver_created_type, is_this) = extract_receiver(cond, source);
+    if receiver_chain.is_empty() && receiver_created_type.is_none() && !is_this {
+        return None;
+    }
+    let mut nested = Vec::new();
+    let mut current = nearest;
+    while current != outermost {
+        if current.kind() != "conditional_access_expression" {
+            return None;
+        }
+        nested.push(current);
+        current = current.parent()?;
+    }
+    for access in nested.into_iter().rev() {
+        let mut chain =
+            conditional_binding_chain(access.child_by_field_name("condition")?, source)?;
+        receiver_chain.append(&mut chain);
+    }
+    Some((receiver_chain, receiver_created_type, is_this))
 }
 
 fn conditional_binding_chain(node: Node<'_>, source: &str) -> Option<Vec<String>> {

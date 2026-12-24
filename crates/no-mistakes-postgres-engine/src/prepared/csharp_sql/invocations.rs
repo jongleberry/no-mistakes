@@ -8,10 +8,7 @@ use tree_sitter::Node;
 pub(super) fn executed_method_parts(node: Node<'_>) -> Option<(Node<'_>, Option<Node<'_>>, usize)> {
     let function = node.child_by_field_name("function")?;
     let conditional = no_mistakes_csharp::conditional_access_context(node);
-    let (method_node, receiver) = if let Some(context) = conditional {
-        if !context.initial_chain {
-            return None;
-        }
+    let (method_node, receiver) = if conditional.is_some() {
         match function.kind() {
             "member_access_expression" | "member_binding_expression" => {
                 (function.child_by_field_name("name")?, None)

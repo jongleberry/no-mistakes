@@ -39,29 +39,8 @@ fn csharp_extensions_and_primary_constructor_base_calls() {
 
 #[test]
 fn csharp_conditional_bodies_and_attributes() {
-    let conditional_method = concat!(
-        "public class C {\n",           // 1
-        "    public C(int x)\n",        // 2
-        "        : base(x)\n",          // 3 (constructor initializer)
-        "    #if DEBUG\n",              // 4
-        "        { }\n",                // 5
-        "    #endif\n",                 // 6
-        "    public int Get()\n",       // 7
-        "    #if DEBUG\n",              // 8
-        "        { return 1; }\n",      // 9
-        "    #else\n",                  // 10
-        "        => 2;\n",              // 11
-        "    #endif\n",                 // 12
-        "    public int P {\n",         // 13
-        "        set\n",                // 14
-        "        #if DEBUG\n",          // 15
-        "            { _ = value; }\n", // 16
-        "        #else\n",              // 17
-        "            => _ = value;\n",  // 18
-        "        #endif\n",             // 19
-        "    }\n",                      // 20
-        "}\n",                          // 21
-    );
+    let conditional_method =
+        include_str!("../../../../../test-cases/csharp-coverage/ConditionalBodies.cs");
     assert_eq!(
         spans(conditional_method),
         Some(vec![(3, 3), (5, 5), (9, 9), (11, 11), (16, 16), (18, 18)])
@@ -82,16 +61,8 @@ fn csharp_conditional_bodies_and_attributes() {
         Some(Some(11))
     );
 
-    let attributed = concat!(
-        "public class A {\n",                            // 1
-        "    #if DEBUG\n",                               // 2
-        "    [Obsolete(\"conditional\")]\n",             // 3
-        "    #endif\n",                                  // 4
-        "    public void M(\n",                          // 5
-        "        [System.Runtime.InteropServices.In]\n", // 6
-        "        int value) {}\n",                       // 7
-        "}\n",                                           // 8
-    );
+    let attributed =
+        include_str!("../../../../../test-cases/csharp-coverage/ConditionalAttributes.cs");
     assert_eq!(spans(attributed), Some(vec![(5, 7)]));
     assert_eq!(
         csharp::first_executable_line(attributed, &BTreeSet::from([2, 3, 4, 6])),

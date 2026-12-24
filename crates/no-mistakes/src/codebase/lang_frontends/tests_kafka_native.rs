@@ -76,6 +76,9 @@ fn csharp_kafka_receiver_types_are_scoped_per_block_method_and_class() {
     assert_eq!(
         produced,
         vec![
+            "cs.scope.conditional_once",
+            "cs.scope.conditional_simple",
+            "cs.scope.conditional_twice",
             "cs.scope.method_kafka_pub",
             "cs.scope.method_kafka_sync",
             "cs.scope.property_producer",

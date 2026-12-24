@@ -50,11 +50,11 @@ fn bind_literal_params(literal: Node<'_>, call: Node<'_>, ctx: &GoCtx<'_>, out: 
                 binding: binding.clone(),
             },
         });
+        // The declared type shows the fields. Known fields of the argument then replace them.
+        push_fields(&binding, ty, ctx, out);
         out.push(StmtIr::Declare {
-            binding: binding.clone(),
+            binding,
             source: arg,
         });
-        // The declared type shows the fields, whatever the argument is.
-        push_fields(&binding, ty, ctx, out);
     }
 }

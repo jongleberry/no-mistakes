@@ -2570,6 +2570,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "driver/valued.go",
+          "import": "flush",
+          "line": 118,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "flush(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "driver/valued.go",
           "import": "s.pool.Acquire",
           "line": 26,
           "message": "Could not prove which pgxpool pool `s.pool.Acquire` acquires from, so its checkout is not tracked",
@@ -2701,6 +2710,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "driver/valued.go",
+          "import": "s.pool.Exec",
+          "line": 102,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "_, _ = s.pool.Exec(ctx, \"SELECT 1\")",
           "target": "held-pool-query"
         },
         {

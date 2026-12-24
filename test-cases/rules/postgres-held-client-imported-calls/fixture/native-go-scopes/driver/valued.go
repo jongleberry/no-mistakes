@@ -92,3 +92,28 @@ func Kept(ctx context.Context, s *Cache, build func() *Cache) {
 		defer two.Release()
 	}(build())
 }
+
+// Save is reported: the argument of the deferred function has the pool that is held, and the query
+// runs before the release.
+func Save(ctx context.Context, s *Cache) {
+	conn, _ := s.pool.Acquire(ctx)
+	defer conn.Release()
+	defer func(s *Cache) {
+		_, _ = s.pool.Exec(ctx, "SELECT 1")
+	}(s)
+}
+
+var app *Cache
+
+func flush(ctx context.Context) {
+	defer func(s *Cache) {
+		_, _ = s.pool.Exec(ctx, "SELECT 1")
+	}(app)
+}
+
+// Close is reported at the call: flush queries the pool of app.
+func Close(ctx context.Context) {
+	conn, _ := app.pool.Acquire(ctx)
+	defer conn.Release()
+	flush(ctx)
+}

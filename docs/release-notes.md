@@ -247,9 +247,15 @@ exits 2. A plan reports these gaps:
   `OrderError`. If it cannot, the finding is false. Release with `defer`, or
   make the external call after the outer `do`. In Python and C#, an outer
   handler for the same type as the inner one stays quiet, also when a query
-  argument reads a property such as `order.id`. The
+  argument reads a property such as `order.id`. This holds only when the
+  checkout is inside the outer `try` body and nothing between the checkout and
+  the inner `try` can fail. The
   [saved examples](../test-cases/rules/postgres-held-client-imported-calls/fixture/native-swift/CatchAllHandlers.swift)
-  mark each reported line.
+  mark each reported line. In Swift, an inner `catch let error as Error` takes
+  one type where the same file declares its own `Error` in scope, such as a
+  nested `enum Error: Swift.Error`. An outer `catch` around it is then
+  [reported](../test-cases/rules/postgres-held-client-imported-calls/fixture/native-swift/ErrorNames.swift).
+  Write `as Swift.Error` or a plain `catch` to release for every error.
 
 - [Workflow script paths](rules/github-actions-workflow-script-paths.md) can
   now report a file that `node`, `tsx` or `ts-node` preloads with a flag such

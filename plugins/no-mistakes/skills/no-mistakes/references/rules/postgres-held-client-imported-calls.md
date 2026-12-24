@@ -520,7 +520,9 @@ of a `try` or `do` block: an error before that line, also from `yield conn` or
 between the checkout and an inner `try`, such as `cur = conn.cursor()`: move it
 inside. A release in `except` or `catch` counts for every error only when the
 handler takes every error, not one type; in Python, release in `finally` or
-`except BaseException` when an outer handler takes `CancelledError`. In Go, a
+`except BaseException` when an outer handler takes `CancelledError`. In Swift,
+where the file declares its own `Error` in scope, `catch let error as Error`
+takes only that type: use `as Swift.Error` or a plain `catch`. In Go, a
 deferred rollback under `if err != nil` does not run after `return nil`, or when
 an inner `err :=` hides the one it reads; `defer tx.Rollback(ctx)` without a
 condition always runs. Put `defer courier.Send(ctx)` before the checkout, so

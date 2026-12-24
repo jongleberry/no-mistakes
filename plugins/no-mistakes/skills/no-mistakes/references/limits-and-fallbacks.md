@@ -126,6 +126,18 @@ A Rust method call (`store.read()`) adds no edge to the file that holds the
 treat an empty Rust `dependents` answer as complete, search for the method name
 with `rg`. The full list is in [Rust names](docs/graph-edges.md#rust-names).
 
+A shared name does not link a Rust or Go file to a package it cannot use: Rust
+needs the package in its Cargo dependency closure, unless that closure cannot
+be proven, and Go needs an import. Two connected Rust crates can still be linked
+by a name that only repeats, such as a method. A Go folder with no `go.mod` at or
+above it, or whose nearest one names no module, is matched by the end of the
+import path, so it can be linked by an import that only shares that end. An
+`include!` that cannot be followed and whose literals end in no file name, in a
+listed package or not, makes names match across all packages. If an expected edge
+is missing, check that each Rust crate under `tests.rust.packages` has its
+`Cargo.toml` and lists the dependency; the dependency itself need not be listed
+there. See [Names that repeat](docs/graph-edges.md#names-that-repeat).
+
 Markdown files, CI YAML workflows, Terraform/OpenTofu, and process spawn
 configs participate via their own edge kinds (`md`, `ci`, `workflow`,
 `terraform`, `process`) and are not walked for TS/JS import-style edges.

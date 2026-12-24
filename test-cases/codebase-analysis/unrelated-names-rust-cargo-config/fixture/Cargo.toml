@@ -1,0 +1,3 @@
+[workspace]
+members = ["app", "shared", "lookalike"]
+resolver = "2"

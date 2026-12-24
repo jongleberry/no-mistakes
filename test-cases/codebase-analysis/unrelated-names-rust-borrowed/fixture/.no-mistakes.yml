@@ -1,0 +1,7 @@
+version: 2
+tests:
+  rust:
+    packages:
+      - crates/app
+      - crates/kit
+      - crates/app/nested

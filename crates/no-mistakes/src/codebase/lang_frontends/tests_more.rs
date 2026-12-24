@@ -94,7 +94,8 @@ fn go_skips_test_files_and_scopes_package_modules() {
         .values()
         .find(|file| file.path.ends_with("pkg/dot.go"))
         .expect("dot import");
-    assert!(dot.imports.iter().any(|import| import == "mail"));
+    let mail = "example.com/worker/worker/mail";
+    assert!(dot.imports.iter().any(|import| import == mail));
     let pkg_user = facts
         .files
         .values()

@@ -368,6 +368,136 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "qualified_drop": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0001.sql",
+          "line": 11,
+          "message": "audit.audited_kept.audited_kept_a: redundant index — its columns are a strict prefix of audited_kept_a_b with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX audited_kept_a ON audit.audited_kept (a);",
+          "target": "audit.audited_kept.audited_kept_a"
+        },
+        {
+          "file": "migrations/0001.sql",
+          "line": 17,
+          "message": "other.other_a: redundant index — its columns are a strict prefix of other_a_b with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX other_a ON other (a);",
+          "target": "other.other_a"
+        },
+        {
+          "file": "migrations/0001.sql",
+          "line": 19,
+          "message": "app_table.app_a: redundant index — its columns are a strict prefix of app_a_b with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX app_a ON app_table (a);",
+          "target": "app_table.app_a"
+        },
+        {
+          "file": "migrations/0001.sql",
+          "line": 7,
+          "message": "kept.kept_a: redundant index — its columns are a strict prefix of kept_a_b with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX kept_a ON kept (a);",
+          "target": "kept.kept_a"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "qualified_drop_app_schema": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0001.sql",
+          "line": 11,
+          "message": "audit.audited_kept.audited_kept_a: redundant index — its columns are a strict prefix of audited_kept_a_b with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX audited_kept_a ON audit.audited_kept (a);",
+          "target": "audit.audited_kept.audited_kept_a"
+        },
+        {
+          "file": "migrations/0001.sql",
+          "line": 13,
+          "message": "removed.removed_a: redundant index — its columns are a strict prefix of removed_a_b with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX removed_a ON removed (a);",
+          "target": "removed.removed_a"
+        },
+        {
+          "file": "migrations/0001.sql",
+          "line": 15,
+          "message": "public.qualified.qualified_a: redundant index — its columns are a strict prefix of qualified_a_b with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX qualified_a ON public.qualified (a);",
+          "target": "public.qualified.qualified_a"
+        },
+        {
+          "file": "migrations/0001.sql",
+          "line": 17,
+          "message": "other.other_a: redundant index — its columns are a strict prefix of other_a_b with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX other_a ON other (a);",
+          "target": "other.other_a"
+        },
+        {
+          "file": "migrations/0001.sql",
+          "line": 3,
+          "message": "named.named_a: redundant index — its columns are a strict prefix of named_a_b with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX named_a ON named (a);",
+          "target": "named.named_a"
+        },
+        {
+          "file": "migrations/0001.sql",
+          "line": 5,
+          "message": "mixed.\"Mixed_a\": redundant index — its columns are a strict prefix of Mixed_a_b with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX \"Mixed_a\" ON mixed (a);",
+          "target": "mixed.\"Mixed_a\""
+        },
+        {
+          "file": "migrations/0001.sql",
+          "line": 7,
+          "message": "kept.kept_a: redundant index — its columns are a strict prefix of kept_a_b with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX kept_a ON kept (a);",
+          "target": "kept.kept_a"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "quoted_table_allowed_indexes": {
     "exitCode": 1,
     "report": {

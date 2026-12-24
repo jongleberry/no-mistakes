@@ -14,9 +14,9 @@ use crate::lock_reason::{
     Policy,
 };
 use no_mistakes_postgres_engine::lock_inventory::Positions;
-use no_mistakes_postgres_engine::{EmbeddedSqlCall, SqlByteOrigins, SqlStatementFileFacts};
+use no_mistakes_postgres_engine::lock_reason::LockReasonSyntax;
+use no_mistakes_postgres_engine::{EmbeddedSqlCall, EmbeddedSqlVariant, SqlStatementFileFacts};
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
-use origins::merge_local_ts_reason;
 
 struct VariantContext<'a> {
     rel: &'a str,
@@ -25,7 +25,8 @@ struct VariantContext<'a> {
     call_start: u32,
     marker: &'a str,
     sql_comments: &'a CommentIndex,
-    variant_offsets: Option<&'a SqlByteOrigins>,
+    variant: Option<&'a EmbeddedSqlVariant>,
+    syntax: Option<&'a LockReasonSyntax>,
     ts_index: Option<&'a CommentIndex>,
     call_status: ReasonStatus,
     isolation: Option<SqlIsolation>,
@@ -66,6 +67,7 @@ pub(super) fn check_variant<'c>(
     }
     let sql_comments = CommentIndex::for_sql(variant_sql_text(call, variant_index))
         .with_marker(ctx.options.marker);
+    let syntax = ctx.ts_comments.syntax;
     let ts_index = ctx.ts_comments.get();
     let call_status = ts_index.map_or(ReasonStatus::Absent, |comments| {
         let mut status = comments.status_for_ts_offset(call.line as usize, call.execution_range.0);
@@ -82,10 +84,8 @@ pub(super) fn check_variant<'c>(
         call_start: call.execution_range.0,
         marker: ctx.options.marker,
         sql_comments: &sql_comments,
-        variant_offsets: call
-            .variants
-            .get(variant_index)
-            .map(|variant| &variant.sql_source_offsets),
+        variant: call.variants.get(variant_index),
+        syntax,
         ts_index,
         call_status,
         isolation: inherited,
@@ -154,16 +154,13 @@ fn check_embedded_locks(
                 lock.statement_end_line,
             )
             .merge(check.call_status);
-        let status = merge_local_ts_reason(
-            base,
-            origins::local_site(
-                positions,
-                lock.statement_start_line,
-                lock.statement_start_column,
-                check.helper_application,
-            ),
-            check,
-        );
+        // Where the SQL starts and where the lock is: an appended lock can be
+        // in another statement, or follow SQL from another file.
+        let sites = [
+            (lock.statement_start_line, lock.statement_start_column),
+            (lock.line, lock.column),
+        ];
+        let status = origins::merge_site_reasons(base, positions, sites, check);
         let identity_column = if source_file.is_some() {
             fragment_column
         } else {

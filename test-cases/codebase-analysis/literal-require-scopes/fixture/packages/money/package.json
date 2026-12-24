@@ -1,0 +1,4 @@
+{
+  "name": "@store/money",
+  "main": "./index.js"
+}

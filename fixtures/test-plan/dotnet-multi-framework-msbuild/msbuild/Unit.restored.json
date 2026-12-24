@@ -1,0 +1,19 @@
+{
+  "Properties": {
+    "AssemblyName": "Unit",
+    "RootNamespace": "Unit",
+    "IsTestProject": "true",
+    "RestoreSuccess": "True",
+    "TestingPlatformDotnetTestSupport": "true",
+    "TargetFramework": "",
+    "TargetFrameworks": "net9.0;net10.0"
+  },
+  "Items": {
+    "Compile": [],
+    "ProjectReference": [{ "Identity": "../../src/Lib/Lib.csproj" }],
+    "PackageReference": [
+      { "Identity": "Microsoft.NET.Test.Sdk" },
+      { "Identity": "xunit" }
+    ]
+  }
+}

@@ -1,8 +1,8 @@
 #[derive(Clone, Default)]
 struct RouteHelperBindings {
-    identifiers: HashSet<String>,
-    namespaces: HashSet<String>,
-    aliases: HashMap<String, String>,
+    identifiers: Rc<HashSet<String>>,
+    namespaces: Rc<HashSet<String>>,
+    aliases: Rc<HashMap<String, String>>,
 }
 
 fn collect_route_helper_bindings(
@@ -11,13 +11,13 @@ fn collect_route_helper_bindings(
 ) -> RouteHelperBindings {
     let mut bindings = RouteHelperBindings::default();
     for helper in helpers {
-        bindings.identifiers.insert(helper.name.clone());
+        insert_shared(&mut bindings.identifiers, helper.name.clone());
     }
     for import in imports {
         if import.imported == "*" {
-            bindings.namespaces.insert(import.local.clone());
+            insert_shared(&mut bindings.namespaces, import.local.clone());
         } else {
-            bindings.identifiers.insert(import.local.clone());
+            insert_shared(&mut bindings.identifiers, import.local.clone());
         }
     }
     bindings
@@ -43,9 +43,9 @@ fn bound_helper_callee_name(callee: &str, bindings: &RouteHelperBindings) -> Opt
 }
 
 fn remove_shadowed_helper_name(name: &str, bindings: &mut RouteHelperBindings) {
-    bindings.identifiers.remove(name);
-    bindings.namespaces.remove(name);
-    bindings.aliases.remove(name);
+    remove_shared(&mut bindings.identifiers, name);
+    remove_shared(&mut bindings.namespaces, name);
+    remove_shared_alias(&mut bindings.aliases, name);
 }
 
 fn remove_shadowed_helper_binding(pattern: &BindingPattern, bindings: &mut RouteHelperBindings) {
@@ -69,7 +69,6 @@ fn remove_shadowed_helper_parameters(
 fn remove_shadowed_helper_function_binding(
     func: &oxc_ast::ast::Function,
     bindings: &mut RouteHelperBindings,
-    _local_helpers: &HashSet<String>,
 ) {
     if let Some(id) = &func.id {
         remove_shadowed_helper_name(id.name.as_str(), bindings);
@@ -101,21 +100,29 @@ fn remove_shadowed_helper_var_bindings(
             continue;
         };
         if let Some(target) = helper_alias_target(init, bindings) {
-            bindings.identifiers.insert(name.to_string());
-            bindings.aliases.insert(name.to_string(), target);
+            insert_shared(&mut bindings.identifiers, name.to_string());
+            insert_shared_alias(&mut bindings.aliases, name.to_string(), target);
         }
     }
 }
 
 fn helper_alias_target(expr: &Expression, bindings: &RouteHelperBindings) -> Option<String> {
     match expr {
-        Expression::ParenthesizedExpression(paren) => helper_alias_target(&paren.expression, bindings),
-        Expression::TSAsExpression(type_expr) => helper_alias_target(&type_expr.expression, bindings),
+        Expression::ParenthesizedExpression(paren) => {
+            helper_alias_target(&paren.expression, bindings)
+        }
+        Expression::TSAsExpression(type_expr) => {
+            helper_alias_target(&type_expr.expression, bindings)
+        }
         Expression::TSSatisfiesExpression(type_expr) => {
             helper_alias_target(&type_expr.expression, bindings)
         }
-        Expression::TSNonNullExpression(type_expr) => helper_alias_target(&type_expr.expression, bindings),
-        Expression::TSTypeAssertion(type_expr) => helper_alias_target(&type_expr.expression, bindings),
+        Expression::TSNonNullExpression(type_expr) => {
+            helper_alias_target(&type_expr.expression, bindings)
+        }
+        Expression::TSTypeAssertion(type_expr) => {
+            helper_alias_target(&type_expr.expression, bindings)
+        }
         other => route_helper_callee_name_from_callee(other)
             .and_then(|callee| bound_helper_callee_name(&callee, bindings)),
     }

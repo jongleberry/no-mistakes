@@ -19,7 +19,9 @@ pub(crate) fn parse_csharp_file_with_sources(
     sources: Option<&crate::codebase::ts_source::SourceStore>,
     include_invocations: bool,
 ) -> Option<DotnetFileFacts> {
-    let source = crate::codebase::ts_source::SourceStore::read_optional(sources, path)?;
+    // The caller records the file as unread.
+    // ast-grep-ignore: no-discarded-source-read
+    let source = crate::codebase::ts_source::SourceStore::read_any_encoding(sources, path).ok()?;
     let tree = parse_csharp_tree(&source);
     let ns_facts = csharp_namespaces::extract(&tree, &source);
     let code_mask = crate::codebase::rules::csharp_code_mask(&source);

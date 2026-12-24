@@ -21,6 +21,7 @@ fn edge_kind_str_all_variants() {
         "conditional-dynamic-import"
     );
     assert_eq!(EdgeKind::Require.as_str(), "require");
+    assert_eq!(EdgeKind::ConditionalRequire.as_str(), "conditional-require");
     assert_eq!(EdgeKind::RequireResolve.as_str(), "require-resolve");
     assert_eq!(EdgeKind::TestOf.as_str(), "test");
     assert_eq!(
@@ -71,6 +72,7 @@ fn serialized_edge_kinds_are_documented() {
         EdgeKind::ConditionalDynamicImport,
         EdgeKind::RouteImport,
         EdgeKind::Require,
+        EdgeKind::ConditionalRequire,
         EdgeKind::RequireResolve,
         EdgeKind::TestOf,
         EdgeKind::VitestSetup(crate::codebase::dependencies::graph::VitestSetupField::SetupFiles),
@@ -146,6 +148,7 @@ fn serialized_edge_kinds_are_documented() {
             | EdgeKind::ConditionalDynamicImport
             | EdgeKind::RouteImport
             | EdgeKind::Require
+            | EdgeKind::ConditionalRequire
             | EdgeKind::RequireResolve
             | EdgeKind::TestOf
             | EdgeKind::VitestSetup(_)

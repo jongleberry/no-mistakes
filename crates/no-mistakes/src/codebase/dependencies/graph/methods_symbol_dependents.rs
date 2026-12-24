@@ -160,6 +160,7 @@ fn is_module_import(kind: EdgeKind) -> bool {
             | EdgeKind::DynamicImport
             | EdgeKind::ConditionalDynamicImport
             | EdgeKind::Require
+            | EdgeKind::ConditionalRequire
             | EdgeKind::RouteImport
             | EdgeKind::WorkspaceImport
             | EdgeKind::WorkspaceTypeImport

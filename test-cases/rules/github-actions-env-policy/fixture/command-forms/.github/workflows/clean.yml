@@ -22,3 +22,9 @@ jobs:
       - name: subshell-body
         run: |
           run_it() (echo "$USED" "$UNUSED")
+  repository-preload:
+    runs-on: ubuntu-latest
+    env:
+      PRELOAD_TOKEN: one
+    steps:
+      - run: node --import ./scripts/preload.mjs scripts/run.mjs

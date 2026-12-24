@@ -31,7 +31,7 @@ fn collect(
 ) -> QueueFileFacts {
     let queue_usage = plan
         .queue_usage
-        .then(|| extract_queue_usage_from_program(program, source));
+        .then(|| extract_queue_usage_from_program(program, source, scoping));
     let (queue_create_line, queue_name) = queue_factory_facts(program, path, source, plan, context);
     let queue_project = plan.queue_project.then(|| {
         extract_program_with_scoping(

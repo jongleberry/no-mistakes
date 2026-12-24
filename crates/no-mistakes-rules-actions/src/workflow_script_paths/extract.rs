@@ -1,10 +1,10 @@
 use crate::download_integrity::words::{self, Word};
 mod options;
-use options::{
-    directory_flag, noop_directory_flag, workspace_flag, NODE_INLINE_FLAGS, NODE_VAL_FLAGS,
-    PERL_VAL_FLAGS, PYTHON_VAL_FLAGS, RUBY_VAL_FLAGS, SHELL_INLINE_FLAGS, SHELL_VAL_FLAGS,
-    TSX_INLINE_FLAGS, TSX_VAL_FLAGS, TS_NODE_VAL_FLAGS,
+use no_mistakes_ts_facts::runtime_flags::{
+    NODE_INLINE_FLAGS, NODE_VAL_FLAGS, PERL_VAL_FLAGS, PYTHON_VAL_FLAGS, RUBY_VAL_FLAGS,
+    SHELL_INLINE_FLAGS, SHELL_VAL_FLAGS, TSX_INLINE_FLAGS, TSX_VAL_FLAGS, TS_NODE_VAL_FLAGS,
 };
+use options::{directory_flag, in_workspace_packages, noop_directory_flag, workspace_flag};
 
 pub(super) enum ScriptArg<'a> {
     Path(&'a Word),
@@ -53,6 +53,8 @@ pub(super) fn interpreter_script_arg<'a>(
     }
 }
 
+mod preload;
+pub(super) use preload::preloads;
 mod subcommand;
 use subcommand::unwrap_subcommand_runner;
 
@@ -98,8 +100,7 @@ fn unwrap_package_runner<'a>(name: &str, words: &'a [Word], start: usize) -> Opt
             .then(|| interpreter_script_arg(&nested, words, idx + 1))
             .flatten()?
     };
-    // The command runs in the directory of each selected workspace package.
-    Some(workspace.map_or(script, ScriptArg::DirectoryFlag))
+    Some(in_workspace_packages(workspace, script))
 }
 
 const TS_NODE_BOOL_FLAGS: &str = "pHTshiv";

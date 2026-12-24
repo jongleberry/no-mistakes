@@ -18,6 +18,7 @@ mod parse_path;
 mod parse_scope;
 mod parse_use;
 mod resolve;
+mod resolve_enums;
 mod resolve_glob_targets;
 mod resolve_globs;
 mod resolve_helpers;

@@ -94,7 +94,32 @@ impl RustCallIndex<'_> {
                 state,
             );
             match target_module {
-                None => undecided = true,
+                None => {
+                    // `use Enum::*` targets no module, but a proven enum glob
+                    // is still decidable: it brings in only the variants.
+                    match self.resolve_enum_variants(
+                        binding_scope,
+                        &binding.segments,
+                        binding.absolute,
+                        depth - 1,
+                        state,
+                    ) {
+                        Some(variants) => {
+                            if variants.iter().any(|variant| variant == &segments[0]) {
+                                // The glob supplies the called variant itself:
+                                // it shadows outer levels, but a variant has
+                                // no callable body to link.
+                                return GlobLevelOutcome::Settled((
+                                    ResolvedCallTarget::Unknown,
+                                    None,
+                                ));
+                            }
+                            // Proven empty for this name: the binding
+                            // contributes nothing and outer levels decide.
+                        }
+                        None => undecided = true,
+                    }
+                }
                 Some((target_file, target_mod)) => {
                     let gate = GlobGate::UseSite {
                         file: scope.file,

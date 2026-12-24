@@ -142,7 +142,14 @@ impl RustCallIndex<'_> {
         else {
             return RustVisibilityCheck::Visible;
         };
-        let item = self.visible_from(use_file, use_mod, cur_file, cur_mod, decl.visibility);
+        // A function in a trait impl or trait body carries no visibility of
+        // its own (`pub` is not allowed there); the visibility of the type or
+        // trait decides instead.
+        let item = if decl.trait_member {
+            RustVisibilityCheck::Visible
+        } else {
+            self.visible_from(use_file, use_mod, cur_file, cur_mod, decl.visibility)
+        };
         if item != RustVisibilityCheck::Visible {
             return item;
         }
@@ -155,7 +162,14 @@ impl RustCallIndex<'_> {
             .find(|(m, n, _)| m == cur_mod && n == owner)
             .map(|(_, _, vis)| *vis);
         let Some(type_visibility) = type_visibility else {
-            return item;
+            // The owner type or trait is declared outside this file, so its
+            // visibility cannot be read here: undecided for a trait member,
+            // whose own visibility is never a signal.
+            return if decl.trait_member {
+                RustVisibilityCheck::Undecided
+            } else {
+                item
+            };
         };
         match self.visible_from(use_file, use_mod, cur_file, cur_mod, type_visibility) {
             RustVisibilityCheck::Visible => item,

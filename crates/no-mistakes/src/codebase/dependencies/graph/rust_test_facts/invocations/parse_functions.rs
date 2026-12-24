@@ -40,11 +40,13 @@ impl WalkCtx<'_> {
             start_byte: node.start_byte(),
             is_local_fn,
             visibility: parse_visibility_modifier(node, self.source),
+            trait_member: self.impl_is_trait && !is_local_fn,
         });
-        let (prev_caller, prev_block, prev_impl_type_is_concrete) = (
+        let (prev_caller, prev_block, prev_impl_type_is_concrete, prev_impl_is_trait) = (
             self.caller_scope.replace(scope),
             self.push_block(),
             self.impl_type_is_concrete,
+            self.impl_is_trait,
         );
         let in_impl_or_trait = node.parent().is_some_and(|parent| {
             parent.kind() == "declaration_list"
@@ -54,12 +56,22 @@ impl WalkCtx<'_> {
         });
         if !in_impl_or_trait {
             self.impl_type_is_concrete = false;
+            self.impl_is_trait = false;
         }
         record_fn_parameters(node, self.source, self.block_id, &mut self.out.locals);
         if let Some(body) = node.child_by_field_name("body") {
             self.walk_children(body);
         }
-        (self.block_id, self.caller_scope, self.impl_type_is_concrete) =
-            (prev_block, prev_caller, prev_impl_type_is_concrete);
+        (
+            self.block_id,
+            self.caller_scope,
+            self.impl_type_is_concrete,
+            self.impl_is_trait,
+        ) = (
+            prev_block,
+            prev_caller,
+            prev_impl_type_is_concrete,
+            prev_impl_is_trait,
+        );
     }
 }

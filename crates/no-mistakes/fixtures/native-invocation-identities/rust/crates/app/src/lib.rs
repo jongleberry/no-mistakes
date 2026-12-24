@@ -2,6 +2,7 @@ extern crate std as std_alias;
 
 pub mod ambiguity_and_patterns;
 pub mod call_scopes;
+pub mod enum_glob_scope;
 pub mod glob_alias_api;
 pub mod glob_api;
 pub mod glob_left;
@@ -18,6 +19,9 @@ pub mod signature_syntax_gaps;
 pub mod syntax_gaps;
 pub mod top_level_file_gaps;
 pub mod top_level_signature_gap;
+pub mod trait_api;
+pub mod trait_glob_calls;
+pub mod workspace_crate_paths;
 
 use crate::risky_api::run as risky_alias;
 use crate::safe_api::{self as safe_mod, run as safe_run, *};

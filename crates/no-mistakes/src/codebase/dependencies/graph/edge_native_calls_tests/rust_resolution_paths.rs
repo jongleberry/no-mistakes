@@ -178,3 +178,30 @@ fn rust_self_paths_self_imports_and_self_as_aliases_resolve() {
         "run"
     ));
 }
+
+#[test]
+fn rust_workspace_self_import_prefers_module_over_crate_root_item() {
+    let root = fixture_dir("rust");
+    let file = rel(&root, "crates/app/src/workspace_crate_paths.rs");
+    let parser_lib = rel(&root, "crates/parser/src/lib.rs");
+    let graph = build_native_graph(&root, native_plan());
+
+    // `use parser::parser` imports the module, so `parser::parse()` is the
+    // module's function, not the crate root's same-named function.
+    assert!(has_call_edge(
+        &graph,
+        &file,
+        "runs_workspace_module",
+        &parser_lib,
+        "parser::parse"
+    ));
+    let site = sites_in_caller(&graph, &file, "runs_workspace_module")
+        .into_iter()
+        .find(|s| s.source_callee == "parser::parse")
+        .expect("parser::parse call site");
+    assert!(matches!(
+        &site.target,
+        ResolvedCallTarget::ModuleExport { repository_target: Some((f, s)), .. }
+            if f == &parser_lib && s == "parser::parse"
+    ));
+}

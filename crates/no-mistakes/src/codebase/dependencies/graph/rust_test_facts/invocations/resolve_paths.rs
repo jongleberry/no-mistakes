@@ -61,7 +61,34 @@ impl RustCallIndex<'_> {
                             let self_referential = binding.segments.first() == Some(head);
                             let ambiguous_self_import =
                                 self_referential && binding.segments.len() > 1 && !rest.is_empty();
-                            if !ambiguous_self_import && state.enter_use(binding) {
+                            let proven_module = ambiguous_self_import && {
+                                // A workspace crate can hold a module named
+                                // after it (`parser::parser`); the import is
+                                // that module only when the path resolves as
+                                // one. The use stays entered during the proof
+                                // so the binding cannot recurse into itself;
+                                // when the outer expansion already holds it,
+                                // the proof must not release that guard.
+                                let entered = state.enter_use(binding);
+                                let proof_scope = ResolveScope {
+                                    file: scope.file,
+                                    mod_path: &binding.mod_path,
+                                    block_id: binding.block_id,
+                                };
+                                let proof = self.resolve_module_path(
+                                    proof_scope,
+                                    &binding.segments,
+                                    binding.absolute,
+                                    depth - 1,
+                                    state,
+                                );
+                                if entered {
+                                    state.exit_use(binding);
+                                }
+                                proof.is_some()
+                            };
+                            if (!ambiguous_self_import || proven_module) && state.enter_use(binding)
+                            {
                                 let mut expanded = binding.segments.clone();
                                 expanded.extend_from_slice(rest);
                                 let next_scope = ResolveScope {

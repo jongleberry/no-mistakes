@@ -36,6 +36,7 @@ fn workspace_package_cycles_json_matches_snapshot() {
         case("workspace_self", "workspace-self-cycle", "default.yml"),
         case("star", "star-cycle", "default.yml"),
         case("range", "range-cycle", "default.yml"),
+        case("range_forms", "range-forms", "default.yml"),
         case("file_path", "file-cycle", "default.yml"),
         case("link_path", "link-cycle", "default.yml"),
         case("portal_path", "portal-cycle", "default.yml"),

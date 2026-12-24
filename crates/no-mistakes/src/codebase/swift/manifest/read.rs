@@ -1,4 +1,5 @@
 use super::super::scanner::{find_label_colon, find_matching_delimiter, string_arg, Scanner};
+use super::super::source::parse_tree;
 use super::super::SwiftTargetFacts;
 use super::parser::{dependencies_body, manifest_dependencies};
 
@@ -68,6 +69,32 @@ pub(crate) fn parse_manifest_products(
         scanner.skip_to(close + 1);
     }
     products
+}
+
+/// Whether the manifest can offer products beyond the `read` ones: an item or a
+/// list that is not a literal, or a use of `products` outside `Package(...)`.
+pub(crate) fn has_unread_products(source: &str, read: usize) -> bool {
+    let tree = parse_tree(source);
+    let text = |node: tree_sitter::Node<'_>| &source[node.byte_range()];
+    let mut declared = 0;
+    let mut pending = vec![tree.root_node()];
+    while let Some(node) = pending.pop() {
+        let mut cursor = node.walk();
+        let label = node.child_by_field_name("name").map(text);
+        if node.kind() == "value_argument" && label == Some("products") {
+            let list = node.child_by_field_name("value");
+            let Some(list) = list.filter(|list| list.kind() == "array_literal") else {
+                return true;
+            };
+            let items = list.named_children(&mut cursor);
+            declared += items.filter(|item| !item.is_extra()).count();
+        } else if node.kind() == "simple_identifier" && text(node) == "products" {
+            return true;
+        } else {
+            pending.extend(node.named_children(&mut cursor));
+        }
+    }
+    declared != read
 }
 
 fn labeled_array_body<'a>(body: &'a str, label: &str) -> Option<&'a str> {

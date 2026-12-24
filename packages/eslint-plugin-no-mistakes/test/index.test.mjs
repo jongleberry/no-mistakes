@@ -20,6 +20,7 @@ it.each([
   ["playwright-require-exported-component-attribute", "layouts.tsx"],
   ["playwright-require-interaction", "retried.spec.ts"],
   ["playwright-require-interactive-test-id", "sign-in.tsx"],
+  ["postgres-no-unbounded-query-fanout", "load.ts"],
   ["test-no-delayed-rejects", "load.test.ts"],
 ])(
   "%s judges ordinary forms in %s",

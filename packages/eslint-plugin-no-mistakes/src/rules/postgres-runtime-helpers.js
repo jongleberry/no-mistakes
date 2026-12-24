@@ -119,11 +119,14 @@ function mapCallArgument(node) {
   };
 }
 
-function databaseCallStatus(node, bindings, invokedOnly = false) {
+// `nested` selects the functions inside `node` that count as its own work: "all" of them,
+// the "arguments" of a call, or "none". One that runs on the spot always counts.
+function databaseCallStatus(node, bindings, nested = "all") {
   let unresolved = false;
   const visit = (current) => {
     if (!current || typeof current !== "object") return null;
-    if (invokedOnly && current !== node && isFunction(current)) {
+    if (nested !== "all" && current !== node && isFunction(current)) {
+      if (nested === "none") return null;
       const argument = unwrapTransparentParent(current);
       const call = argument.parent;
       if (call?.type !== "CallExpression" || !call.arguments.includes(argument)) return null;
@@ -133,7 +136,7 @@ function databaseCallStatus(node, bindings, invokedOnly = false) {
       if (disposition === "call") return "call";
       if (disposition === "unresolved") unresolved = true;
       const callee = unwrapExpression(current.callee);
-      if (invokedOnly && isFunction(callee) && visit(callee.body) === "call") return "call";
+      if (nested !== "all" && isFunction(callee) && visit(callee.body) === "call") return "call";
     }
     for (const child of childNodes(current)) {
       if (visit(child) === "call") return "call";
@@ -170,7 +173,7 @@ function functionFromDefinition(def) {
   return null;
 }
 
-function callbackContainsExecutor(callback, bindings, context, invokedOnly = false) {
+function callbackContainsExecutor(callback, bindings, context, nested = "all") {
   callback = unwrapExpression(callback);
   if (!callback) return false;
   if (
@@ -178,7 +181,7 @@ function callbackContainsExecutor(callback, bindings, context, invokedOnly = fal
     callback.type === "FunctionExpression" ||
     callback.type === "FunctionDeclaration"
   ) {
-    const status = databaseCallStatus(callback, bindings, invokedOnly);
+    const status = databaseCallStatus(callback, bindings, nested);
     if (status === "call") return true;
     return status === "unresolved" ? "unresolved" : false;
   }
@@ -197,7 +200,7 @@ function callbackContainsExecutor(callback, bindings, context, invokedOnly = fal
     return false;
   for (const def of variable?.defs ?? []) {
     const fn = functionFromDefinition(def);
-    const status = fn ? databaseCallStatus(fn, bindings, invokedOnly) : null;
+    const status = fn ? databaseCallStatus(fn, bindings, nested) : null;
     if (status === "call") return true;
     if (status === "unresolved") return "unresolved";
   }

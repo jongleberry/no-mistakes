@@ -29,3 +29,10 @@ array, `Map` or `Set` no longer hides it.
 `playwright-assertion-timeout-cap`, which is in the strict preset, reads a timeout
 from a `const` of the file and from arithmetic such as `60 * SECOND`, and checks the
 timeout of `expect.configure`.
+
+### Fixes
+
+`postgres-no-unbounded-query-fanout`, which no preset turns on, reports a mapped query
+batch that is stored in a `const` before `Promise.all` waits for it. A batch in a `let`,
+one that is changed before the wait, and one whose queries go through a limiter such as
+`limit(() => query(sql))` stay unreported.

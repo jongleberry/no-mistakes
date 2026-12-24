@@ -23,6 +23,11 @@ await Promise.all(userIds.map((id) => execute("SELECT * FROM users WHERE id = $1
 await Promise.all(statements.map(db.read));
 ```
 
+```ts
+const tasks = userIds.map((id) => query("SELECT * FROM users WHERE id = $1", [id]));
+await Promise.all(tasks);
+```
+
 ## Allowed
 
 ```ts
@@ -67,6 +72,17 @@ An executor reference passed directly to `map` is checked, including `db.read`.
 Passing `query.call` or `query.apply` as an unbound callback does not establish
 an executor invocation. Direct local callback bodies are also scanned for executor calls; that existing check does
 not need to recover SQL arguments through the callback's parameters.
+
+A batch stored in a `const` is reported at the `Promise.all(tasks)` or
+`Promise.all([first, ...tasks])` that waits for it in the same function. These stored
+batches are not reported:
+
+- one in a `let` or `var`;
+- one that is changed above the wait, as in `tasks.push(other)`, `tasks.length = 5` or
+  `tasks[0] = other`;
+- one whose query is inside a function passed to another call, as in
+  `ids.map((id) => limit(() => query(sql, [id])))`, because that call can be a limiter.
+  Written directly inside `Promise.all`, the same `map` call is reported.
 
 A local wrapper can take the mapped callback as a plain parameter. The rule
 follows direct calls to a stable local function when `map` receives that

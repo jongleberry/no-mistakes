@@ -1,12 +1,14 @@
 "use strict";
 
 const { rule } = require("../helpers");
+const { unwrapTransparentParent } = require("./async-ast");
 const { ruleSuppression } = require("../rule-suppression");
 const helpers = require("./postgres-runtime-helpers");
-const { fanoutMapCall } = require("./postgres-fanout-calls");
+const { fanoutMapCall, mappedCall } = require("./postgres-fanout-calls");
 const { mappedParameterCalls } = require("./postgres-fanout-parameters");
 const { containsConcurrentTransactionQueries } = require("./postgres-transaction-fanout");
 const { reportUnanalyzable, unanalyzablePolicy } = require("./postgres-unanalyzable");
+const { changedBefore, storedBatchLists } = require("./stored-batch");
 
 const {
   callbackContainsExecutor,
@@ -52,6 +54,51 @@ module.exports = Object.assign(
       const suppressed = ruleSuppression(context, "postgres-no-unbounded-query-fanout");
       let bindings = new Set();
       const parameterCalls = new Map();
+      // Each `Promise.all(tasks)`, with the batches declared above it that it waits for.
+      const storedBatches = new Map();
+
+      function rememberStoredBatch(node) {
+        const mapped = mappedCall(node, context);
+        if (!mapped) return;
+        const batch = unwrapTransparentParent(node);
+        for (const list of storedBatchLists(context, batch)) {
+          const wait = list.parent;
+          if (
+            wait.type === "CallExpression" &&
+            wait.arguments[0] === list &&
+            isPromiseAllCallee(wait.callee) &&
+            !changedBefore(context, batch, wait)
+          )
+            storedBatches.set(wait, [...(storedBatches.get(wait) ?? []), mapped]);
+        }
+      }
+
+      // True when it reports the wait. `nested` and `nestedArgument` select the inner
+      // functions to read, see `databaseCallStatus`.
+      function judge(node, mapped, nested, nestedArgument) {
+        if (isStaticallyBounded(mapped.source, options.chunkFunctionNames, context)) return false;
+        const hit = callbackContainsExecutor(mapped.callback, bindings, context, nested);
+        if (hit === "unresolved") {
+          reportUnanalyzable(context, node, unanalyzablePolicy(context.options?.[0]));
+          return true;
+        }
+        if (hit === true) {
+          context.report({ node, messageId: "unboundedFanout" });
+          return true;
+        }
+        for (const { call, argument, collection, unresolved } of mappedParameterCalls(
+          mapped,
+          context,
+        )) {
+          if (parameterCalls.get(call) === true || suppressed(call)) continue;
+          if (isStaticallyBounded(collection, options.chunkFunctionNames, context)) continue;
+          const argumentHit = unresolved
+            ? "unresolved-helper"
+            : callbackContainsExecutor(argument, bindings, context, nestedArgument);
+          if (argumentHit) parameterCalls.set(call, argumentHit);
+        }
+        return false;
+      }
 
       return {
         Program(node) {
@@ -72,6 +119,7 @@ module.exports = Object.assign(
           }
         },
         CallExpression(node) {
+          rememberStoredBatch(node);
           if (suppressed(node)) return;
           const transaction = containsConcurrentTransactionQueries(node, context, options);
           if (transaction === "unresolved") {
@@ -91,28 +139,9 @@ module.exports = Object.assign(
           const mapped =
             (isPromiseAllCallee(node.callee) && mapCallArgument(node)) ||
             fanoutMapCall(node, isPromiseAllCallee, context);
-          if (!mapped) return;
-          if (isStaticallyBounded(mapped.source, options.chunkFunctionNames, context)) return;
-          const hit = callbackContainsExecutor(mapped.callback, bindings, context);
-          if (hit === "unresolved") {
-            reportUnanalyzable(context, node, unanalyzablePolicy(context.options?.[0]));
-            return;
-          }
-          if (hit === true) {
-            context.report({ node, messageId: "unboundedFanout" });
-            return;
-          }
-          for (const { call, argument, collection, unresolved } of mappedParameterCalls(
-            mapped,
-            context,
-          )) {
-            if (parameterCalls.get(call) === true || suppressed(call)) continue;
-            if (isStaticallyBounded(collection, options.chunkFunctionNames, context)) continue;
-            const argumentHit = unresolved
-              ? "unresolved-helper"
-              : callbackContainsExecutor(argument, bindings, context, true);
-            if (argumentHit) parameterCalls.set(call, argumentHit);
-          }
+          if (mapped) judge(node, mapped, "all", "arguments");
+          // `limit(() => query(id))` may bound a stored batch, so its inner function is not read.
+          storedBatches.get(node)?.some((batch) => judge(node, batch, "none", "none"));
         },
       };
     },

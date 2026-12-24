@@ -61,7 +61,11 @@ function invokedMethod(call, context) {
 function fanoutMapCall(call, isPromiseAll, context) {
   const outer = invokedMethod(call, context);
   if (!outer || !isPromiseAll(outer.callee)) return null;
-  const mapped = invokedMethod(outer.arguments[0], context);
+  return mappedCall(outer.arguments[0], context);
+}
+
+function mappedCall(call, context) {
+  const mapped = invokedMethod(call, context);
   if (mapped?.name !== "map") return null;
   return {
     source: mapped.receiver ?? unwrapTs(mapped.callee.object),
@@ -69,4 +73,4 @@ function fanoutMapCall(call, isPromiseAll, context) {
   };
 }
 
-module.exports = { fanoutMapCall };
+module.exports = { fanoutMapCall, mappedCall };

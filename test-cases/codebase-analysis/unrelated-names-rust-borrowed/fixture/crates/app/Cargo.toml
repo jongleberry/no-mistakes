@@ -12,5 +12,9 @@ name = "flow"
 path = "../kit/tests/flow.rs"
 
 [[test]]
+name = "inner"
+path = "nested/tests/inner.rs"
+
+[[test]]
 name = "written"
 path = "../kit/tests/written.rs"

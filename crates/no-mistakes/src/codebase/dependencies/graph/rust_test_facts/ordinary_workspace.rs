@@ -7,14 +7,17 @@ use super::manifests::workspace_deps_resolve::{workspace_patterns, WorkspaceReso
 use super::manifests::Package;
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, PathSet};
-use load::{load_manifests, other_manifests, outside_targets, package_display_name};
+use load::{borrowed_targets, load_manifests, other_manifests, package_display_name};
+use load::{nearest, package_dirs};
 use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub(crate) struct OrdinaryWorkspace {
     pub(crate) target_roots: PathSet,
-    /// Targets that a manifest takes from outside its own folder.
-    pub(crate) outside_targets: PathSet,
+    /// Targets that a manifest takes from another package, or from no package.
+    pub(crate) borrowed_targets: PathSet,
+    /// The folder of every package in the inventory, listed or not.
+    pub(crate) package_dirs: PathSet,
     pub(crate) packages: FxHashMap<PathBuf, OrdinaryPackage>,
     pub(crate) excluded_dirs: Vec<PathBuf>,
     pub(crate) failed_manifests: PathSet,
@@ -36,6 +39,12 @@ impl OrdinaryWorkspace {
     pub(crate) fn owner_dir<'a>(&self, path: &'a Path) -> Option<&'a Path> {
         path.ancestors()
             .find(|anc| self.packages.contains_key(*anc))
+    }
+
+    /// The package that holds `path`. Unlike `owner_dir`, this counts a nested
+    /// package that is not listed.
+    pub(crate) fn package_dir<'a>(&self, path: &'a Path) -> Option<&'a Path> {
+        nearest(&self.package_dirs, path)
     }
 
     pub(crate) fn is_excluded_file(&self, path: &Path) -> bool {
@@ -62,7 +71,8 @@ pub(crate) fn ordinary_workspace(
         };
     }
     let others = other_manifests(all_files, &raw, &failed_manifests, sources);
-    let outside_targets = outside_targets(raw.iter().chain(&others.0));
+    let package_dirs = package_dirs(raw.iter().chain(&others.0));
+    let borrowed_targets = borrowed_targets(raw.iter().chain(&others.0), &package_dirs);
     let ws_excludes: FxHashMap<PathBuf, globset::GlobSet> = raw
         .iter()
         .filter_map(|(dir, val)| Some((dir.clone(), workspace_patterns(val, "exclude")?)))
@@ -175,7 +185,8 @@ pub(crate) fn ordinary_workspace(
     }
     OrdinaryWorkspace {
         target_roots: roots,
-        outside_targets,
+        borrowed_targets,
+        package_dirs,
         packages,
         excluded_dirs,
         failed_manifests,

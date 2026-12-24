@@ -201,6 +201,21 @@ fn rust_files_compiled_from_another_folder_keep_their_names() {
         ],
         &widget,
     );
+    // A package inside a listed one, and a target in a package inside its own.
+    assert_direct(
+        name,
+        &[
+            "crates/kit/src/fuzzed.rs",
+            "crates/kit/src/fuzz_part.rs",
+            "crates/app/nested/tests/inner.rs",
+        ],
+        &widget,
+    );
+    assert_direct(
+        name,
+        &["crates/kit/plain/src/local.rs"],
+        &["crates/kit/plain/src/lib.rs"],
+    );
     // A module below a borrowed test file.
     assert_direct(
         name,

@@ -1034,9 +1034,9 @@ cannot be proven:
   not parse, or an inherited dependency has no workspace entry;
 - the workspace root has `[patch]` or `[replace]`, or a Cargo config overrides a
   source;
-- another package compiles the file, listed or not: through a manifest target
-  or `package.build` outside its folder, through `#[path]`, also in a
-  `cfg_attr`, or through `include!`.
+- another package compiles the file, listed or not: through a manifest target,
+  `package.build`, `#[path]`, also in a `cfg_attr`, or `include!`. A file belongs
+  to the nearest package at or above it, so a nested package counts as another.
 
 An `include!` whose argument cannot be followed takes every file with the name
 its last literal ends in, and every file when it has none. One built on

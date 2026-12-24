@@ -7,6 +7,9 @@ use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{FxHashMap, FxHashSet, PathSet};
 use std::path::{Path, PathBuf};
 
+/// Whether an `include!` of any file counts outside the listed packages too.
+const UNLISTED_ANY_INCLUDE_COUNTS: bool = true;
+
 /// Those files and the modules below them: taken by a manifest target, by
 /// `#[path]`, or by `include!`. `unlisted` holds the files outside the listed
 /// packages that can name another file.
@@ -20,12 +23,14 @@ pub(crate) fn borrowed_files(
         inventory: all().map(|(path, _)| path.clone()).collect(),
         declarations: all().map(|(path, links)| (path.as_path(), links)).collect(),
     };
-    let targets = workspace.outside_targets.iter();
+    let targets = workspace.borrowed_targets.iter();
     let mut pending: Vec<_> = targets.map(|path| (path.clone(), true)).collect();
     let mut names = FxHashSet::default();
-    for (file, links) in all() {
+    let listed = files.iter().map(|file| (true, file));
+    for (listed, (file, links)) in listed.chain(unlisted.iter().map(|file| (false, file))) {
+        let package = workspace.package_dir(file);
         let mut found = graph.children(file, false);
-        found.retain(|(child, _)| workspace.owner_dir(child) != workspace.owner_dir(file));
+        found.retain(|(child, _)| workspace.package_dir(child) != package);
         pending.extend(found);
         for include in links
             .parsed()
@@ -35,14 +40,15 @@ pub(crate) fn borrowed_files(
             match include {
                 Borrowed::Path(path) => {
                     let target = normalize_path(&file.parent().unwrap_or(file).join(path));
-                    if workspace.owner_dir(&target) != workspace.owner_dir(file) {
+                    if workspace.package_dir(&target) != package {
                         pending.push((target, true));
                     }
                 }
                 Borrowed::Name(name) => {
                     names.insert(name.as_str());
                 }
-                Borrowed::Any => return graph.inventory,
+                Borrowed::Any if listed || UNLISTED_ANY_INCLUDE_COUNTS => return graph.inventory,
+                Borrowed::Any => {}
             }
         }
     }

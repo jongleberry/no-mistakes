@@ -49,15 +49,14 @@ impl Manifest {
         }
     }
 
-    /// The files this manifest compiles from outside its folder.
-    pub(in super::super) fn outside_targets(&self, directory: &Path) -> Vec<PathBuf> {
+    /// The files this manifest names as a target or a build script.
+    pub(in super::super) fn declared_paths(&self, directory: &Path) -> Vec<PathBuf> {
         let build = self.package.as_ref().and_then(|package| {
             let path = package.build.as_ref()?.as_str()?;
             Some(normalize_path(&directory.join(path)))
         });
         let mut targets = self.explicit_target_paths(directory);
         targets.extend(build);
-        targets.retain(|path| !path.starts_with(directory));
         targets
     }
 

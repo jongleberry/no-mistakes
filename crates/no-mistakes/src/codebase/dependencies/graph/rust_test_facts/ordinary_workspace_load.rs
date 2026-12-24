@@ -104,13 +104,32 @@ pub(super) fn other_manifests(
     others
 }
 
-pub(super) fn outside_targets<'a>(
+/// The folders whose manifest declares a package, listed or not.
+pub(super) fn package_dirs<'a>(
     manifests: impl Iterator<Item = (&'a PathBuf, &'a toml::Value)>,
+) -> PathSet {
+    manifests
+        .filter(|(_, value)| value.get("package").is_some())
+        .map(|(dir, _)| dir.clone())
+        .collect()
+}
+
+/// The nearest of `dirs` at or above `path`.
+pub(super) fn nearest<'a>(dirs: &PathSet, path: &'a Path) -> Option<&'a Path> {
+    path.ancestors().find(|dir| dirs.contains(*dir))
+}
+
+/// Targets that a manifest takes from another package, or from no package.
+pub(super) fn borrowed_targets<'a>(
+    manifests: impl Iterator<Item = (&'a PathBuf, &'a toml::Value)>,
+    package_dirs: &PathSet,
 ) -> PathSet {
     manifests
         .filter_map(|(dir, value)| {
             let manifest = Manifest::deserialize(value.clone()).ok()?;
-            Some(manifest.outside_targets(dir))
+            let mut targets = manifest.declared_paths(dir);
+            targets.retain(|path| nearest(package_dirs, path) != Some(dir.as_path()));
+            Some(targets)
         })
         .flatten()
         .collect()

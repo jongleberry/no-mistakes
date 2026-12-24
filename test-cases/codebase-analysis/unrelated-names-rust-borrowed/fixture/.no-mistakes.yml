@@ -4,3 +4,4 @@ tests:
     packages:
       - crates/app
       - crates/kit
+      - crates/app/nested

@@ -46,7 +46,7 @@ fn with_prepared_flow_in(
         plan: GraphBuildPlan { calls: true, ..Default::default() },
         workspace: None, graph_files: &graph_files, config_options: None,
         playwright_settings: Default::default(), config_path: None, dotnet_facts: None,
-        swift_facts: None, import_resolution_cache: None, visible_paths: None,
+        swift_facts: None, swift_reverse_seeds: None, import_resolution_cache: None, visible_paths: None,
         workflow_documents: None, interner: std::sync::Arc::new(PathInterner::new()),
     };
     let indexes = CallableResolutionIndexes::default();

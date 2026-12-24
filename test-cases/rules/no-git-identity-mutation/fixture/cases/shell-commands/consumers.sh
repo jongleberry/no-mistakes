@@ -37,3 +37,9 @@ EOF
 ssh -qi "$KEY" "$DEPLOY_HOST" <<'EOF'
 git config --global user.email bot@example.com
 EOF
+ssh $SSH_OPTS -p "$PORT" "$DEPLOY_HOST" <<'EOF'
+git config --global user.email bot@example.com
+EOF
+ssh $SSH_OPTS $EXTRA_OPTS "$DEPLOY_HOST" <<'EOF'
+git config --global user.email bot@example.com
+EOF

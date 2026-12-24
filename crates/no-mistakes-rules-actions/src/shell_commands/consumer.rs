@@ -88,10 +88,15 @@ fn sudo_opens_shell(args: &[Word]) -> bool {
 
 fn ssh_reads_input(args: &[Word], depth: usize) -> bool {
     let remote = ssh_command(args);
-    // In `ssh $OPTS "$HOST"` the word taken as the host may hold the options,
-    // which leaves the next word as the host and no command.
-    let host = args.len().checked_sub(remote.len() + 1);
-    let options = remote.len() <= 1 && host.is_some_and(|at| args[at].splits);
+    let host = args.len().checked_sub(remote.len() + 1).map(|at| &args[at]);
+    // A word with a space is a command that the second reading below took for
+    // the host.
+    if host.is_some_and(|word| word.text().contains(' ')) {
+        return false;
+    }
+    // In `ssh $OPTS -p 22 "$HOST"` the word taken as the host may hold options,
+    // so the words after it are read as arguments of `ssh` too.
+    let options = host.is_some_and(|word| word.splits) && ssh_reads_input(remote, depth);
     options || remote_reads_input(remote, depth)
 }
 

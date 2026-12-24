@@ -161,7 +161,7 @@ impl Evidence {
         if let Expr::IsNotNull(column) = unwrap_expr(predicate) {
             if let Some(name) = plain_column(column) {
                 let equated =
-                    self.strict_not_null(&name) || arm_rejects_null(item, &name, alternative);
+                    self.strict_not_null(&name) || arm_rejects_null(item, &name, alternative, table);
                 if super::not_null::proves(&name, item, table, equated) {
                     return true;
                 }
@@ -181,12 +181,14 @@ impl Evidence {
     }
 }
 
-fn arm_rejects_null(item: &SqlBoundItem, column: &str, alternative: usize) -> bool {
+fn arm_rejects_null(
+    item: &SqlBoundItem,
+    column: &str,
+    alternative: usize,
+    table: &CatalogTable,
+) -> bool {
     item.pins.iter().any(|pin| {
-        !pin.unqualified_candidate
-            && pin.column == column
-            && pin.expression.is_none()
-            && !pin.null_safe
-            && pin.alternative.is_none_or(|owner| owner == alternative)
+        pin.alternative.is_none_or(|owner| owner == alternative)
+            && super::folded::rejects_null(pin, column, table)
     })
 }

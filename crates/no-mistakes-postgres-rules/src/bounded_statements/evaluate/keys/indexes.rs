@@ -17,6 +17,7 @@ struct Pins<'a> {
     owners: &'a BTreeMap<String, usize>,
     table: &'a CatalogTable,
     sources: &'a [Option<Vec<usize>>],
+    columns: &'a [Option<String>],
 }
 
 pub(super) fn append(
@@ -25,7 +26,7 @@ pub(super) fn append(
     item_index: usize,
     owners: &BTreeMap<String, usize>,
     (name, table, mut widths): (&str, &CatalogTable, Option<&mut StatementWidths>),
-    sources: &[Option<Vec<usize>>],
+    (sources, columns): (&[Option<Vec<usize>>], &[Option<String>]),
     catalog: &SchemaCatalog,
 ) {
     let pins = Pins {
@@ -34,6 +35,7 @@ pub(super) fn append(
         owners,
         table,
         sources,
+        columns,
     };
     for index in catalog.bounded_unique_indexes_for_scan(name, item.only) {
         // Positional aliases can exchange physical predicate columns while retaining the same
@@ -110,14 +112,13 @@ fn pinned_key(
                 .pins
                 .iter()
                 .zip(pins.sources)
-                .filter_map(|(pin, source)| {
+                .zip(pins.columns)
+                .filter_map(|((pin, source), column)| {
                     let matches = match &visible {
-                        Some(visible) => pin.expression.is_none() && pin.column == *visible,
+                        Some(visible) => column.as_deref() == Some(*visible),
                         None => {
                             pin.expression.as_ref() == Some(expression)
-                                || implied.as_ref().is_some_and(|column| {
-                                    pin.expression.is_none() && &pin.column == column
-                                })
+                                || implied.is_some() && &implied == column
                         }
                     };
                     (matches

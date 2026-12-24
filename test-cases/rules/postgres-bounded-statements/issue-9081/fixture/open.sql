@@ -1,0 +1,43 @@
+-- Each query can return any number of rows.
+-- The condition of the partial index is not proven, or is proven in the other arm only.
+SELECT id FROM live_members WHERE LOWER(handle) = ANY($1);
+SELECT id FROM live_members WHERE (id = $1 AND deleted_at IS NULL) OR LOWER(handle) = ANY($2);
+-- One arm tests a column that is not unique.
+SELECT id FROM members WHERE LOWER(handle) = ANY($1) OR city = $2;
+SELECT id FROM members WHERE LOWER(handle) = ANY($1) OR LOWER(city) = ANY($2);
+SELECT id FROM hosts WHERE LOWER(name) = ANY($1) OR id IS NOT NULL;
+-- The list excludes rows.
+SELECT id FROM members WHERE NOT (LOWER(handle) = ANY($1));
+SELECT id FROM members WHERE LOWER(handle) NOT IN ($1, $2);
+SELECT id FROM members WHERE LOWER(handle) <> ANY($1);
+SELECT id FROM hosts WHERE NOT (LOWER(name) = ANY($1));
+-- The cast or the function gives many rows the same value.
+SELECT id FROM members WHERE LOWER(handle)::varchar(3) = ANY($1);
+SELECT id FROM members WHERE LOWER(handle::varchar(3)) = ANY($1);
+SELECT id FROM hosts WHERE LOWER(name::varchar(3)) = ANY($1);
+SELECT id FROM hosts WHERE LOWER(name)::varchar(3) = $1;
+SELECT id FROM hosts WHERE LEFT(name, 3) = ANY($1);
+SELECT id FROM hosts WHERE UPPER(name) = ANY($1) OR BTRIM(name) = $2;
+-- A null handle matches, and the index does not hold null handles.
+SELECT id FROM members WHERE LOWER(handle) IS NOT DISTINCT FROM $1;
+SELECT id FROM members WHERE id = $1 OR LOWER(handle) IS NOT DISTINCT FROM $2;
+SELECT id FROM loose_names WHERE LOWER(name) IS NOT DISTINCT FROM $1;
+SELECT id FROM members WHERE COALESCE(LOWER(handle), '') = ANY($1);
+-- The list comes from rows without a limit.
+SELECT id FROM members WHERE LOWER(handle) IN (SELECT LOWER(name) FROM hosts);
+SELECT id FROM members WHERE LOWER(handle) = ANY(ARRAY(SELECT LOWER(name) FROM hosts));
+SELECT id FROM members WHERE LOWER(handle) = ANY(ARRAY[city]);
+-- Only one column of the key is fixed.
+SELECT id FROM teams WHERE UPPER(name) = ANY($1);
+SELECT id FROM racks WHERE LOWER(name) = ANY($1);
+-- No CHECK makes the column equal to its lower-case form for each row.
+SELECT id FROM raw_names WHERE LOWER(name) = ANY($1);
+SELECT id FROM late_names WHERE LOWER(name) = ANY($1);
+SELECT id FROM either_names WHERE LOWER(name) = ANY($1);
+SELECT id FROM upper_names WHERE LOWER(name) = ANY($1);
+SELECT id FROM cut_names WHERE LOWER(name) = ANY($1);
+SELECT id FROM other_names WHERE LOWER(name) = ANY($1);
+SELECT id FROM other_names WHERE LOWER(alias) = ANY($1);
+-- A positional alias gives the name to another column.
+SELECT handle FROM members AS m(handle, id, city) WHERE LOWER(handle) = ANY($1);
+SELECT name FROM hosts AS h(name, id) WHERE LOWER(name) = ANY($1);

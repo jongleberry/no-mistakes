@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      executorNames: [query]
+      sqlInclude: [lookups.sql, open.sql]
+      include: [src/**/*.ts]
+      unanalyzableSql: fail

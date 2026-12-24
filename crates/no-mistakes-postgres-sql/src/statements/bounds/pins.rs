@@ -122,7 +122,7 @@ fn extract_conjunct(
                     .collect();
                 pin(expr, sources.map(merge), false);
             }
-            candidate::pin(expr, false, resolver, restricted, out, |item| {
+            expression::pin_any(expr, resolver, restricted, out, |item| {
                 list.iter()
                     .map(|value| resolver.source(value, item))
                     .collect::<Option<Vec<_>>>()
@@ -143,7 +143,7 @@ fn extract_conjunct(
             } else {
                 pin(expr, Some(source.clone()), false);
             }
-            candidate::pin(expr, false, resolver, restricted, out, |_| {
+            expression::pin_any(expr, resolver, restricted, out, |_| {
                 Some(source.clone())
             });
         }
@@ -153,10 +153,6 @@ fn extract_conjunct(
             right,
             ..
         } => {
-            let left_column = resolver.column(left);
-            if left_column.is_none() && resolver.candidate_column(left).is_none() {
-                return;
-            }
             let shared = resolver
                 .projected_array(right)
                 .or_else(|| query_array::source(right, resolver, scope, positions))
@@ -166,10 +162,10 @@ fn extract_conjunct(
                     .clone()
                     .or_else(|| any_source::other(right, item, resolver, positions))
             };
-            if let Some((item, _)) = left_column {
+            if let Some((item, _)) = resolver.column(left) {
                 pin(left, source_for(item), false);
             }
-            candidate::pin(left, false, resolver, restricted, out, source_for);
+            expression::pin_any(left, resolver, restricted, out, source_for);
         }
         // A bare boolean predicate is true only for one value. The catalog later decides
         // whether this column completes a primary or unique key; non-key columns get no credit.

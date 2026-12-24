@@ -29,6 +29,9 @@ pub(super) fn resolve_project_entries(
         visible_files,
         resolver: input.resolver,
     };
+    if is_own_folder_only(&parent_root_dir, entries) {
+        return Ok(vec![materialize_project(context(), root_options.clone())?]);
+    }
     let own_path = normalize_path(input.path);
     let mut added_own = false;
     let mut projects = Vec::new();
@@ -101,6 +104,41 @@ pub(super) fn resolve_project_entries(
         }
     }
     Ok(projects)
+}
+
+/// Whether Jest answers `entries` with the listing config itself: its one entry is the
+/// config's own `rootDir` folder, written so that it is an absolute path. Jest compares
+/// that path with the folder it is started in, so a spelling such as `.` does not match.
+fn is_own_folder_only(root_dir: &Path, entries: &[JestProjectEntry]) -> bool {
+    let [JestProjectEntry::Path(raw)] = entries else {
+        return false;
+    };
+    let expanded = expand_root_dir_in_value(raw, root_dir);
+    let expanded = Path::new(&expanded);
+    expanded.is_absolute() && normalize_path(expanded) == normalize_path(root_dir)
+}
+
+/// Whether a project config's own `projects` name nothing but that config, so that
+/// ignoring them loses no test.
+pub(super) fn names_only_itself(
+    input: &ConfigProjectInput<'_>,
+    root_dir: Option<&str>,
+    entries: &[JestProjectEntry],
+    visible_files: Option<&PathSet>,
+) -> bool {
+    let root_dir = resolve_effective_root_dir(input.config_dir, root_dir);
+    let own_path = normalize_path(input.path);
+    is_own_folder_only(&root_dir, entries)
+        || entries.iter().all(|entry| {
+            let JestProjectEntry::Path(raw) = entry else {
+                return false;
+            };
+            resolve_project_path_configs(input.root, &root_dir, raw, visible_files).is_ok_and(
+                |found| {
+                    !found.is_empty() && found.iter().all(|path| normalize_path(path) == own_path)
+                },
+            )
+        })
 }
 
 /// The folder an inline project's `rootDir` names, or `None` when a relative value

@@ -9,8 +9,9 @@ Neither runner is selected by an import alone.
 
 Jest `projects` are read as Jest reads them, so a plan does not silently lose the
 tests of a project that Jest would run. As in Jest, the list is expanded once: the
-`projects` of a config that is itself listed as a project are ignored. One value
-Jest reads from the folder it is started in, a relative inline `rootDir`, is found
+`projects` of a config that is itself listed as a project are ignored, and the
+plan warns, because the tests that only those projects name are not planned. One
+value Jest reads from the folder it is started in, a relative inline `rootDir`, is found
 by looking for the folder, because a plan cannot know where Jest will start. The
 parent's `rootDir` is tried first, so a value that exists everywhere, such as `.`,
 keeps the meaning plans have always given it.

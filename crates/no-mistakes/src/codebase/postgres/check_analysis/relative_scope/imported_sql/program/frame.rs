@@ -59,18 +59,17 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
             local.clone(),
             args.to_vec(),
         );
+        if let Some(known) = self.shared.cache.get(&key) {
+            self.shared.failures.extend(known.1.iter().cloned());
+            if let Some(outcomes) = known.0.clone() {
+                return Callee::Done(outcomes);
+            }
+            let program = helper_program(self.shared, self.options, &origin, &local);
+            return unread(program.as_deref());
+        }
         let Some(program) = helper_program(self.shared, self.options, &origin, &local) else {
             return Callee::Unresolved;
         };
-        let settle = |outcomes: Option<Vec<_>>| match outcomes {
-            Some(outcomes) => Callee::Done(outcomes),
-            None if program.join_only => Callee::Unresolved,
-            None => Callee::Failed,
-        };
-        if let Some(known) = self.shared.cache.get(&key) {
-            self.shared.failures.extend(known.1.iter().cloned());
-            return settle(known.0.clone());
-        }
         let mut stack = self.stack.clone();
         stack.push((origin.clone(), local));
         let previous = std::mem::take(&mut self.shared.failures);
@@ -89,7 +88,17 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
             .cache
             .insert(key, (outcomes.clone(), self.shared.failures.clone()));
         self.shared.failures.extend(previous);
-        settle(outcomes)
+        outcomes.map_or_else(|| unread(Some(&program)), Callee::Done)
+    }
+}
+
+/// What a call without outcomes says: nothing about SQL when the helper only
+/// joins a list.
+fn unread(program: Option<&HelperProgram>) -> Callee {
+    if program.is_some_and(|program| program.join_only) {
+        Callee::Unresolved
+    } else {
+        Callee::Failed
     }
 }
 

@@ -509,6 +509,22 @@ Review each new finding: fix it, or suppress it with a reason.
   [object](../test-cases/rules/postgres-lock-reason/fixture/statement-above/src/object-arrow.ts)
   and the
   [casts](../test-cases/rules/postgres-lock-reason/fixture/followed-helpers/src/arguments-reported.mts).
+- [Locks on written rows](rules/postgres-lock-written-rows-only.md) now follows
+  a helper that calls the transaction directly, as in `await saveOrder(id, query)`
+  with `query` from a transaction factory. `check` can newly fail in these ways:
+  - A lock finding inside the helper was hidden before. Fix the lock.
+  - A lock in the calling function can newly be reported too, because what the
+    helper writes is now known.
+  - A new `unanalyzable` appears where there was none, because the helper is now
+    followed to a call where its transaction is not known. One case: the helper
+    is also called inside `withTransaction`, and another caller passes a
+    `beginTransaction()` result from inside a callback given to `retry()`. Open
+    the transaction in the function that calls the helper, here inside that
+    callback.
+  - A saved baseline holds an `unanalyzable` entry for a call that is now
+    followed. The entry is stale: run `check` with `--write-baseline`.
+  - A disable comment for such an `unanalyzable` is now unused. Delete it. With
+    `reportUnusedDisableDirectives: report`, it makes `check` exit 1.
 - A copy, child or partition of a table now stays known after a migration
   statement that `check` cannot read.
   [`postgres-column-naming`](rules/postgres-column-naming.md) and other catalog

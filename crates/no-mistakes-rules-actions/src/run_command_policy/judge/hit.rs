@@ -36,10 +36,12 @@ pub(in crate::run_command_policy) enum HitKind {
         /// The name an `except` entry needs, when one can excuse the command.
         except: Option<String>,
     },
-    /// The step can start more wrapped commands in turn than `maxPerStep`.
+    /// The step starts more wrapped commands in turn than `maxPerStep`.
     OverLimit {
         wrapper: String,
         max: usize,
+        /// Whether a path over the limit exists, or only may exist.
+        certain: bool,
     },
     Unanalyzable {
         token: String,
@@ -48,6 +50,14 @@ pub(in crate::run_command_policy) enum HitKind {
 }
 
 impl Hit {
+    /// Whether this is a diagnostic instead of a finding.
+    pub(in crate::run_command_policy) fn is_unanalyzable(&self) -> bool {
+        matches!(
+            self.kind,
+            HitKind::Unanalyzable { .. } | HitKind::OverLimit { certain: false, .. }
+        )
+    }
+
     pub(in crate::run_command_policy) fn token(&self) -> Option<&str> {
         match &self.kind {
             HitKind::MissingRequired { command, .. }

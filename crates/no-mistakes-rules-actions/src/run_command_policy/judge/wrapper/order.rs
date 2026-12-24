@@ -3,38 +3,84 @@
 
 use super::resolve::Run;
 use super::Node;
-use std::cell::RefCell;
-use std::collections::BTreeMap;
+use flow::Jump;
+use std::cell::{Cell, RefCell};
+use std::collections::{BTreeMap, BTreeSet};
 
 mod count;
+mod flow;
+mod limit;
+mod path;
 mod read;
 #[cfg(test)]
 mod tests;
 
-/// The wrapped commands a part of a script starts.
+pub(super) use limit::Counts;
+
+/// What a part of a script does that matters for the count.
 pub(super) enum Runs {
-    /// This many in turn, at a line.
-    Wrapped(usize, usize),
+    /// Wrapped commands in turn, at a line.
+    Wrapped(Counts, usize),
     /// A call of a function, at a line.
     Call(String, usize),
-    /// A loop, which can run its body any number of times.
-    Repeated(Box<Runs>),
+    Jump(Jump),
+    /// `break 2`, `continue "$n"`: a jump to a place that is not followed.
+    AnyJump,
+    /// `wait`, for all jobs or only some.
+    Wait {
+        all: bool,
+    },
     InTurn(Vec<Runs>),
-    /// Parts that run at the same time, or of which only one runs.
-    Longest(Vec<Runs>),
+    /// In a shell of its own, which `exit` ends.
+    Subshell(Box<Runs>),
+    Background(Box<Runs>),
+    /// A command, and what runs at the same time.
+    Beside(Box<Runs>, Vec<Runs>),
+    /// `if`: conditions with their branches, then `else`.
+    Branches(Vec<(Runs, Runs)>, Box<Runs>),
+    /// `a && b || c`. `and` holds whether each operator is `&&`. `test` is set
+    /// when an operand decides about the next one without the wrapper.
+    List {
+        first: Box<Runs>,
+        rest: Vec<(bool, Runs)>,
+        test: bool,
+    },
+    /// A loop over a literal list of this length.
+    Times(usize, Box<Runs>),
+    /// A loop with a condition, for an unknown number of rounds.
+    Repeated(Box<Runs>, Box<Runs>),
+    /// A `trap` action, and whether the shell surely runs it at its end.
+    Trap {
+        exit: bool,
+        action: Box<Runs>,
+    },
 }
 
 impl Runs {
     pub(super) fn none() -> Self {
         Self::InTurn(Vec::new())
     }
+
+    /// Without the parts that do nothing, such as `;` and words.
+    fn in_turn(mut parts: Vec<Self>) -> Self {
+        parts.retain(|part| !matches!(part, Self::InTurn(parts) if parts.is_empty()));
+        match parts.len() {
+            1 => parts.remove(0),
+            _ => Self::InTurn(parts),
+        }
+    }
 }
 
-/// The functions of one shell. A here-document and a `trap` action share them
-/// with the script they are in.
+/// What one shell shares with its here-documents and `trap` actions.
 #[derive(Default)]
 pub(super) struct Shell {
     bodies: RefCell<BTreeMap<String, Vec<Runs>>>,
+    /// The lines that start something.
+    lines: RefCell<BTreeSet<usize>>,
+    pub(super) traps: Cell<usize>,
+    jobs: Cell<bool>,
+    /// A part did not parse, so nothing can be said about the count.
+    pub(super) unparsed: Cell<bool>,
 }
 
 /// What each command and here-document of one text starts, by node.
@@ -53,6 +99,10 @@ impl Order {
 impl Run<'_, '_> {
     /// Record what this command starts under the wrapper.
     pub(super) fn starts(&self, runs: Runs) {
+        if let Runs::Wrapped(_, line) | Runs::Call(_, line) = &runs {
+            let mut lines = self.script.context.shell.lines.borrow_mut();
+            lines.insert(*line);
+        }
         self.script.order.add(self.node, runs);
     }
 
@@ -60,7 +110,8 @@ impl Run<'_, '_> {
     pub(super) fn repeats(&self) {
         let mut started = self.script.order.started.borrow_mut();
         if let Some(runs) = started.remove(&self.node.id()) {
-            let repeated = Runs::Repeated(Box::new(Runs::InTurn(runs)));
+            let body = Box::new(Runs::InTurn(runs));
+            let repeated = Runs::Repeated(Box::new(Runs::none()), body);
             started.insert(self.node.id(), vec![repeated]);
         }
     }

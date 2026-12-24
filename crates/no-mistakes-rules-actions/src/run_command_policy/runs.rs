@@ -34,7 +34,7 @@ pub fn check_parsed(
         for hit in judge::scan_script_with_env(&body.script, compiled, &state) {
             let line = report_line(source, step_lines, &body.script, &hit);
             let finding = build_finding(rel, line, Some(&place), &hit, rule_message);
-            if matches!(hit.kind, HitKind::Unanalyzable { .. }) {
+            if hit.is_unanalyzable() {
                 diagnostics.unanalyzable(unanalyzable, finding);
             } else {
                 diagnostics.findings.push(finding);
@@ -59,7 +59,7 @@ pub fn check_shell_source(
     for hit in hits {
         let line = hit.line.max(1);
         let finding = build_finding(rel, line, None, &hit, rule_message);
-        if matches!(hit.kind, HitKind::Unanalyzable { .. }) {
+        if hit.is_unanalyzable() {
             diagnostics.unanalyzable(unanalyzable, finding);
         } else {
             diagnostics.findings.push(finding);

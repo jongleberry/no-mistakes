@@ -66,6 +66,11 @@ struct Script<'a> {
 }
 
 impl Script<'_> {
+    fn unparsed(&self, line: usize, hits: &mut Vec<Hit>) {
+        self.context.shell.unparsed.set(true);
+        hits.push(unparsed(line));
+    }
+
     /// `except` is the name an entry needs, or `None` when no entry can help.
     fn report(
         &self,
@@ -108,14 +113,7 @@ pub(super) fn scan(
     };
     let mut found = Vec::new();
     let runs = scan_at(script, context, BTreeSet::new(), 0, 0, &mut found);
-    let over = wrapper.max_per_step.and_then(|max| {
-        let line = shell.after(&runs, max)?;
-        let wrapper = wrapper.command.clone();
-        Some(Hit {
-            line,
-            kind: HitKind::OverLimit { wrapper, max },
-        })
-    });
+    let over = shell.over(&runs, wrapper);
     found.extend(over);
     hits.append(&mut found);
     for hit in replaced.into_inner() {
@@ -137,6 +135,7 @@ fn scan_at(
     hits: &mut Vec<Hit>,
 ) -> Runs {
     let Some((text, tree)) = parse::parse(text) else {
+        context.shell.unparsed.set(true);
         hits.push(unparsed(line_offset + 1));
         return Runs::none();
     };
@@ -168,7 +167,7 @@ fn scan_at(
     }
     let unparsed_line = unparsed_line.or(script.has_error.then_some(line_offset + 1));
     if let Some(line) = unparsed_line {
-        hits.push(unparsed(line));
+        script.unparsed(line, hits);
     }
     if script.context.wrapper.max_per_step.is_none() {
         return Runs::none();

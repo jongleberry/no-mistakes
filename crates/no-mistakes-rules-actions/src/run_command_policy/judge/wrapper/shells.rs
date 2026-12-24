@@ -70,7 +70,10 @@ impl Run<'_, '_> {
                     depth,
                     hits,
                 );
-                self.starts(Runs::Wrapped(shell.count(&runs), line + 1));
+                if shell.unparsed.get() {
+                    self.script.context.shell.unparsed.set(true);
+                }
+                self.starts(Runs::Wrapped(shell.counts(&runs), line + 1));
                 if self.under {
                     // The command pass judges every shell it is given.
                     self.judge(index, hits);

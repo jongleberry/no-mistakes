@@ -144,5 +144,7 @@ mod cli_lock_fallback;
 mod cli_go_command_folders;
 #[path = "cli_go_context.rs"]
 mod cli_go_context;
+#[path = "cli_go_program_plans.rs"]
+mod cli_go_program_plans;
 #[path = "cli_unrelated_names.rs"]
 mod cli_unrelated_names;

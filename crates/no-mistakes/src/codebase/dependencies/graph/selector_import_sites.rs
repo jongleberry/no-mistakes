@@ -15,6 +15,7 @@ struct SelectorImportSites {
     star_reexport_relays: FxHashSet<(FileNode, FileNode)>,
     star_intermediate_relays: FxHashSet<(FileNode, NodeId)>,
     pure_barrel_files: Option<FxHashSet<FileNode>>,
+    inert_modules: Option<FxHashSet<FileNode>>,
     /// Edges from `collect_module_read_edges`, for traversals that leave them out.
     module_read_edges: FxHashSet<Edge>,
 }

@@ -19,6 +19,11 @@ fn a_list_is_formatted_with_the_arguments_of_the_call() {
         text("callbackForms", &[lit("w"), SiteArg::Scalar]),
         Some(vec!["str:id, label".into(), "str:id, w.label".into()])
     );
+    // A constant of the module is a value, whatever it is.
+    assert_eq!(
+        text("constantTest", &[lit("w")]),
+        Some(vec!["str:id, w.label".into(), "str:id, label".into()])
+    );
 }
 
 #[test]

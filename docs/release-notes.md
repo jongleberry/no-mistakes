@@ -55,6 +55,11 @@ tool upgrade together.
 
 ## Checks that can start reporting
 
+- [Queue checks](cli/queues-check.md) now see a BullMQ queue that a class
+  holds in a field, as in `this.queue.add("send", {})`. `unmatched-producer`
+  needs no configuration, so `queues check` can exit 1 where it previously
+  exited 0. When you upgrade, add the missing worker for each reported job. If
+  only a test enqueues it, declare that file in a `tests.*` scope.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
   can now report awaited calls through exported member aliases of **any**
   configured external module. This includes packages outside Bun. The check

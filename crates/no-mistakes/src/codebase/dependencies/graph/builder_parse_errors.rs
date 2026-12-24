@@ -67,6 +67,7 @@ fn record_go_diagnostics(
             let go = &mut fact_diagnostics.go;
             go.record_subjects(&native.go, symbols, &inputs.interner);
         }
+        fact_diagnostics.go.record_programs(&native.go);
         for path in &native.go.unread_files {
             fact_diagnostics
                 .parse_errors

@@ -45,6 +45,7 @@ fn postgres_json_relation_ids_check_json_snapshot() {
         ("wildcards", "wildcards", "ids.yml"),
         ("conflict_fail", "conflict-fail", "ids.yml"),
         ("conflict_pass", "conflict-pass", "ids.yml"),
+        ("column_lists", "column-lists", "ids.yml"),
         ("constructor_text", "constructor-text", "ids.yml"),
         ("literal_keys", "literal-keys", "ids.yml"),
         ("opaque_keys", "opaque-keys", "ids.yml"),
@@ -103,6 +104,18 @@ fn postgres_json_relation_ids_check_json_snapshot() {
         cases.push((label, root.clone(), rules_path(rule, "configs", config)));
     }
     assert_saved_fixture("postgres_json_relation_ids", &cases);
+}
+
+#[test]
+fn postgres_json_relation_ids_unread_queries_check_json_snapshot() {
+    let root = rules_path("postgres-json-relation-ids", "fixture", "unread");
+    assert_saved_fixture(
+        "postgres_json_relation_ids_unread",
+        &[
+            ("unread", root.clone(), root.join(".no-mistakes.yml")),
+            ("ignored", root.clone(), root.join("ignore.yml")),
+        ],
+    );
 }
 
 #[test]

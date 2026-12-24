@@ -39,8 +39,23 @@ and packaged components, so they can report new violations. `fetches` lists
 more calls. `./Button.client` is no longer read as `Button.tsx`, so
 `require-storybook-stories` can newly report a `Button.tsx` that only that
 import had covered. New
-`react-render` edges can widen `dependents` and test plans. Barrel files are
+`react-render` edges can widen `dependents`, and test plans that name no
+framework. Barrel files are
 still not followed by `fetches`, `react analyze` and `react check`.
+
+`tests plan vitest` and `tests plan playwright` can select fewer tests. A
+component that a page renders through a barrel now counts only by the names the
+page imports, as other imports from a barrel do. Before, a page that rendered
+`Button` from `./ui` was also selected when `./ui/modal.tsx` changed. A plan
+still selects the page when its names cannot be read, as with
+`import * as Ui from "./ui"`, when the barrel has code of its own, or when the
+changed component can act while it loads, as with a top-level call or an
+imported stylesheet.
+
+Vitest and Playwright plans from a diff also select that page when the patch
+only adds an import to the component. A Playwright plan can also newly warn
+`playwright-backend-unreachable` for a backend file that is called only by a
+component that no page renders.
 
 ### `resolve-check` can exit 1 for a missing worker script
 
@@ -499,9 +514,14 @@ Review each new finding: fix it, or suppress it with a reason.
   cannot, the finding is false. Release with `defer`, or make the external call
   after the outer `do`. In Python and C#, an outer handler for the same type as
   the inner one stays quiet, also when a query argument reads a property such as
-  `order.id`. The
+  `order.id`. This does not hold when a statement outside the inner `try` can
+  fail while the connection is held. The
   [saved examples](../test-cases/rules/postgres-held-client-imported-calls/fixture/native-swift/CatchAllHandlers.swift)
-  mark each reported line.
+  mark each reported line. In Swift, an inner `catch let error as Error` takes
+  one type where the same file declares its own `Error` in scope, such as a
+  nested `enum Error: Swift.Error`. An outer `catch` around it is then
+  [reported](../test-cases/rules/postgres-held-client-imported-calls/fixture/native-swift/ErrorNames.swift).
+  Write `as Swift.Error` or a plain `catch` to release for every error.
 - It can also report an external call that a transaction callback returns, or one
   that is awaited through `.then`. `return fetch(url)`, `() => fetch(url)`,
   `return Promise.all(urls.map(notify))` and `await fetch(url).then(parse)` used
@@ -624,6 +644,35 @@ Review each new finding: fix it, or suppress it with a reason.
 - The PostgreSQL rules now read `EXECUTE format('...', a || b)` in a `DO` block. A
   joined argument used to hide the whole statement, so a rule that already judges
   `EXECUTE format('...', a)` can report one more statement.
+- [EXPLAIN write rollback](rules/postgres-explain-write-rollback.md)
+  (`postgres-explain-write-rollback`) and
+  [JSON relation ids](rules/postgres-json-relation-ids.md)
+  (`postgres-json-relation-ids`) now say when an executed query could not be
+  read. These are advisories by default. A repository that sets
+  `unanalyzable: report` can now fail on the EXPLAIN rule; the JSON rule stays
+  advisory. Set `unanalyzable: ignore` on either rule to turn them off. The
+  EXPLAIN rule stays quiet when the known start is another statement, and the
+  JSON rule when it cannot write a column. Both rules now also check a
+  `{ text, values }` query like the same text passed plainly, so an identifier
+  or a plan in one can be a new finding. The saved
+  [EXPLAIN](../test-cases/rules/postgres-explain-write-rollback/fixture/unread/src/use.mts)
+  and
+  [JSON](../test-cases/rules/postgres-json-relation-ids/fixture/unread/src/use.mts)
+  examples show both sides.
+- The EXPLAIN rule stops reporting a query or script that cannot be parsed when
+  `explain` is only in a comment, a string or a name, such as the body of a
+  function. A query with a `DO` block that may run an `EXPLAIN` is still
+  [reported](../test-cases/rules/postgres-explain-write-rollback/fixture/words/src/blocks.mts),
+  and a `.sql` script with one now is too. The rule also stops reporting a
+  script that cannot be split into tokens and never mentions the word, and a
+  plan without `ANALYZE` that has an unknown part or cannot be parsed.
+- [Row identifiers in JSON](rules/postgres-json-relation-ids.md) are now found in
+  `SET (kind, payload) = ROW(…)` and `SET (kind, payload) = (SELECT …)`, in
+  `UPDATE` and in `ON CONFLICT … DO UPDATE`. Only the plain list `(…)` was read
+  before. The findings are advisories, so the exit code changes only with a
+  baseline ratchet. The
+  [saved example](../test-cases/rules/postgres-json-relation-ids/fixture/column-lists/db/fail.sql)
+  holds each form.
 
 ### Dependencies, exports and imports
 
@@ -679,6 +728,22 @@ Review each new finding: fix it, or suppress it with a reason.
 - [`package-json-nested-workspace-coverage`](rules/package-json-nested-workspace-coverage.md)
   now reads `workspaces.packages`, so it can report unused and wildcard entries
   there.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) in a batched
+  `analyzeProject()` check can now report a read of an untracked file that Git
+  does not ignore, as `check()` and the CLI already did. In the
+  [saved example](../fixtures/gitignore/forbidden-dependencies-untracked-resource),
+  a rule forbids `data/**` and `src/api.ts` reads the untracked
+  `data/route.json`. The batch returned no finding and now returns one. A Node
+  caller that fails on findings can fail after an upgrade: remove the read, or
+  allow the file under `exceptions`. Files that Git ignores stay quiet.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) with `resource` in
+  its relationships, or with no `relationships` set, can now report a TypeScript
+  file behind a `.js` URL and what that file imports, also in the CLI `check`.
+  `new URL("./resize.worker.js", import.meta.url)` led only to
+  `resize.worker.js` when that file existed. It now leads to
+  `resize.worker.ts` too, which emits it. Remove the reference, or allow the
+  reported file under `exceptions`. The
+  [saved example](../fixtures/test-plan/module-url-beside-source) has both files.
 
 ### GitHub Actions and `run:` scripts
 
@@ -950,10 +1015,8 @@ change is needed unless an entry says so.
   longer left out. A project with `.feature` files runs whole when its Reqnroll
   or SpecFlow steps are affected, and `.feature` files count as test files, so
   `dependents` can list them.
-- **Go:** a changed file runs the tests of its own package, also when a test
-  reaches it only through an unexported name. A package that fell back to its
-  whole module now runs only its own tests. `dependents` of a Go file now lists
-  every `_test.go` file of its package.
+- **Go:** `dependents` of a Go file now lists every `_test.go` file of its
+  package.
 - **Swift:** a change in a local package of an Xcode workspace selects the tests
   of the apps that use it. Targets built by a helper in `Package.swift` are read.
   What cannot be read gives a `swift-manifest-incomplete` or
@@ -973,7 +1036,32 @@ change is needed unless an entry says so.
   call whose URL static code does not define. Pass that call a
   [URL that static code defines](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md#backend-changes-in-playwright-plans),
   or run the specs that the warning names.
-
+- [Go test plans](cli/tests-plan.md) can now select more tests, and in some cases
+  fewer:
+  - **More.** When a program (`package main`) uses the changed file, the tests of
+    the file's own package and of the program no longer count as proof that every
+    test was found, because an end-to-end test can start the program without
+    importing it. Without another test the plan runs the whole module, and the
+    module of the program, with a `fallback_reason`. A package that only its own
+    tests covered used to run just those.
+  - **Fewer.** A test is now linked to every file of its package, also when it
+    uses only unexported names. When such tests were the only ones to reach a
+    changed file, the plan used to run the whole module. It now runs just those
+    tests, unless a program needs more as above. For example, `cmd/server`
+    imports `internal/service`, which imports `internal/store`, and only `service`
+    has a test. A change to `store` now runs that test, and no longer the
+    end-to-end test that starts the program. Run end-to-end tests that every
+    change needs in a job of their own.
+- [Resource impact](../plugins/no-mistakes/skills/no-mistakes/references/docs/graph-edges.md)
+  now includes untracked files that Git does not ignore, exactly as import
+  resolution already does. Adding a case file to a folder a test reads and
+  planning with it as a changed file selects the test before the file is
+  staged; previously the plan selected nothing and printed no warning. Ignored
+  files stay out of resource edges. A `.js` file in a literal
+  `new URL("./file.js", import.meta.url)` no longer hides the TypeScript source
+  that emits it: a change to either one selects the tests.
+  `dependencies`, `dependents` and `tests impact` show the same files on
+  `resource` edges.
 
 ## Comments that are now read
 

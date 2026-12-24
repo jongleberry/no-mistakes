@@ -2,6 +2,30 @@
 
 ## Breaking
 
+### React reports and `fetches` can fail on a file that does not parse
+
+`fetches`, `react analyze`, `react check` and the React results of `check` now
+follow imports through tsconfig `paths`, `baseUrl` and workspace package names.
+A file reached that way which does not parse now fails the command, where it was
+ignored before. `fetches`, for example, can now exit 2 where it exited 0.
+`react analyze` and `react check` also fail on a file that does not parse two or
+more components below an explicit target. The same applies to `reactAnalyze()`,
+`reactCheck()` and `fetches()`. Fix the file named in the error.
+
+### `reactUsages({ tsconfig })` rejects a missing or invalid file
+
+The standalone Node API call ignored the option before. Pass an existing,
+valid tsconfig, or remove the option.
+
+### Imports through aliases and packages can change results
+
+`react usages` lists callsites, stories and tests it missed before.
+`react check --assert-no-fetch` and the `assert-no-fetch` rule follow aliased
+and packaged components, so they can report new violations. `fetches` lists
+more calls. `./Button.client` is no longer read as `Button.tsx`. New
+`react-render` edges can widen `dependents` and test plans. Barrel files are
+still not followed by `fetches`, `react analyze` and `react check`.
+
 ### Stale SQL helper allowances can change the check exit code
 
 With an existing baseline, `no-mistakes check` can now exit 1 where it

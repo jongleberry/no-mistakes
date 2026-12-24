@@ -17,4 +17,8 @@ name is part of the file name: `./Button.client` is `Button.client.tsx`, never
 `Button.tsx`. An npm package, an alias with no target and `import type` are not
 followed.
 
+Barrel files (`export ... from`) are not followed by this command: a component
+imported through one is reported as the barrel file, with none of its traits or
+fetches.
+
 Node API: `reactAnalyze(options)`.

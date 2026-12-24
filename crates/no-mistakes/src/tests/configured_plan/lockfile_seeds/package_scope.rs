@@ -42,6 +42,7 @@ impl PackageSubpaths {
         package_name: &str,
         manifest_scopes: &[PathBuf],
         workspace_map: &WorkspaceMap,
+        one_search: bool,
     ) -> Vec<ScopedImporterStart> {
         let exact = NodeId::module(package_name.to_string());
         let named = if graph.has_reverse_node(&exact) {
@@ -54,12 +55,20 @@ impl PackageSubpaths {
         let starts = named.iter().chain(subpaths).flat_map(|node| {
             scoped_importer_start_nodes(graph, node, manifest_scopes, workspace_map)
         });
-        as_one_module(strongest_per_node(starts))
+        let starts = strongest_per_node(starts);
+        if one_search {
+            as_one_module(starts)
+        } else {
+            starts
+        }
     }
 }
 
 /// Without manifest scopes, every imported module of a package is a start.
 /// One search covers them all, so a test gets one reason for the package.
+/// A graph with symbol nodes keeps one search and reason per module: there a
+/// file first reached through its own symbol passes on only some dependents,
+/// and one search would drop those that another module reaches directly.
 fn as_one_module(starts: Vec<ScopedImporterStart>) -> Vec<ScopedImporterStart> {
     let (modules, mut others): (Vec<_>, Vec<_>) = starts
         .into_iter()

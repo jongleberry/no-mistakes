@@ -435,3 +435,45 @@ fn a_yarn_package_with_subpath_imports_is_traced_once() {
     expected.as_array_mut().unwrap().remove(3);
     assert_eq!(reason_paths(&plan), expected, "{plan:#}");
 }
+
+/// With symbol nodes, `zod/mini` first reaches each shared file through its own
+/// symbol, past the `export *` barrels, and such a file passes on only some
+/// dependents. The `zod/v4` import, longer in one chain and lazy in the other,
+/// is searched on its own and still reaches both tests.
+#[test]
+fn a_symbol_plan_searches_each_subpath_so_no_test_is_lost() {
+    let repo = tempfile::tempdir().unwrap();
+    let fixture = fixture_dir("package-subpaths-symbols");
+    copy_dir_all(&fixture.join("initial"), repo.path());
+    setup_git_repo(repo.path());
+    copy_dir_all(&fixture.join("after"), repo.path());
+    let changed = ["--changed-file", "package-lock.json", "--base", "HEAD"];
+    let plan = run(
+        repo.path(),
+        &[&["tests", "plan", "--symbols"][..], &changed].concat(),
+    );
+    let lazy = [
+        "zod/v4",
+        "src/lazy-shared.ts",
+        "src/lazy-consumer.ts",
+        "src/lazy.test.ts",
+    ];
+    let short = [
+        "zod/v4",
+        "src/short-farthest.ts",
+        "src/short-farther.ts",
+        "src/short-far.ts",
+        "src/short-shared.ts",
+        "src/short-consumer.ts",
+        "src/short.test.ts",
+    ];
+    assert_eq!(
+        reason_paths(&plan),
+        json!([
+            ["src/lazy.test.ts", "medium", [lazy]],
+            ["src/short.test.ts", "high", [short]],
+        ]),
+        "{plan:#}"
+    );
+    assert_eq!(plan["warnings"], json!([]));
+}

@@ -1,6 +1,6 @@
 {
   "jsPlugins": [{ "name": "no-mistakes", "specifier": "../../../../../packages/eslint-plugin-no-mistakes/src/index.js" }],
   "rules": {
-    "no-mistakes/postgres-no-unbounded-query-fanout": ["error", { "importSpecifier": "@example/db" }]
+    "no-mistakes/postgres-no-unbounded-query-fanout": ["error", { "importSpecifier": "@example/db", "transactionCallbackNames": ["inTransaction"] }]
   }
 }

@@ -38,6 +38,15 @@ for (const id of userIds) {
 }
 ```
 
+```ts
+import pLimit from "p-limit";
+
+const limit = pLimit(5);
+await Promise.all(
+  userIds.map((id) => limit(() => query("SELECT * FROM users WHERE id = $1", [id]))),
+);
+```
+
 ## Limits
 
 The executor calls above include same-file immutable `const` aliases,
@@ -79,10 +88,17 @@ batches are not reported:
 
 - one in a `let` or `var`;
 - one that is changed above the wait, as in `tasks.push(other)`, `tasks.length = 5` or
-  `tasks[0] = other`;
-- one whose query is inside a function passed to another call, as in
-  `ids.map((id) => limit(() => query(sql, [id])))`, because that call can be a limiter.
-  Written directly inside `Promise.all`, the same `map` call is reported.
+  `tasks[0] = other`.
+
+A query inside a function that is passed to another call is not reported, because that
+call can be a limiter: `limit(() => query(sql, [id]))`, `queue.add(() => query(sql, [id]))`.
+One file does not show what an unknown call does, so a wrapper that does not limit, such
+as `withRetry(() => query(sql, [id]))`, is not reported either. These calls are known to
+run the function without a limit, so the query inside is reported:
+
+- `.then`, `.catch` and `.finally`;
+- array methods that take the function first, such as `rows.map(fn)` and `rows.forEach(fn)`;
+- functions of the module in `importSpecifier`, and wrappers in `transactionCallbackNames`.
 
 A local wrapper can take the mapped callback as a plain parameter. The rule
 follows direct calls to a stable local function when `map` receives that

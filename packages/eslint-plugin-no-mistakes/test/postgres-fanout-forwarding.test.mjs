@@ -68,7 +68,7 @@ it("reports configured queries passed to a local per-item callback parameter", a
     { line: 98, messageId: "unanalyzableHelperCall" },
     { line: 103, messageId: "unboundedFanout" },
     { line: 104, messageId: "unboundedFanout" },
-    { line: 105, messageId: "unboundedFanout" },
+    // Line 105 calls an unknown `withTx(fn)`, which can be a limiter.
   ]);
   await expect(snapshotDocument(actual)).toMatchFileSnapshot(
     "snapshots/postgres-fanout-callback-parameter.snap",

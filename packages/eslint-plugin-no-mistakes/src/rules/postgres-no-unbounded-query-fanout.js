@@ -5,6 +5,7 @@ const { unwrapTransparentParent } = require("./async-ast");
 const { ruleSuppression } = require("../rule-suppression");
 const helpers = require("./postgres-runtime-helpers");
 const { fanoutMapCall, mappedCall } = require("./postgres-fanout-calls");
+const { mayBeLimited } = require("./postgres-fanout-limiters");
 const { mappedParameterCalls } = require("./postgres-fanout-parameters");
 const { containsConcurrentTransactionQueries } = require("./postgres-transaction-fanout");
 const { reportUnanalyzable, unanalyzablePolicy } = require("./postgres-unanalyzable");
@@ -52,6 +53,7 @@ module.exports = Object.assign(
       const options = executorOptionDefaults(configured);
       options.transactionCallbackNames = configured.transactionCallbackNames ?? [];
       const suppressed = ruleSuppression(context, "postgres-no-unbounded-query-fanout");
+      const skips = (fn) => mayBeLimited(fn, context, options);
       let bindings = new Set();
       const parameterCalls = new Map();
       // Each `Promise.all(tasks)`, with the batches declared above it that it waits for.
@@ -73,11 +75,10 @@ module.exports = Object.assign(
         }
       }
 
-      // True when it reports the wait. `nested` and `nestedArgument` select the inner
-      // functions to read, see `databaseCallStatus`.
-      function judge(node, mapped, nested, nestedArgument) {
+      // True when it reports the wait.
+      function judge(node, mapped) {
         if (isStaticallyBounded(mapped.source, options.chunkFunctionNames, context)) return false;
-        const hit = callbackContainsExecutor(mapped.callback, bindings, context, nested);
+        const hit = callbackContainsExecutor(mapped.callback, bindings, context, { skips });
         if (hit === "unresolved") {
           reportUnanalyzable(context, node, unanalyzablePolicy(context.options?.[0]));
           return true;
@@ -94,7 +95,7 @@ module.exports = Object.assign(
           if (isStaticallyBounded(collection, options.chunkFunctionNames, context)) continue;
           const argumentHit = unresolved
             ? "unresolved-helper"
-            : callbackContainsExecutor(argument, bindings, context, nestedArgument);
+            : callbackContainsExecutor(argument, bindings, context, { invokedOnly: true, skips });
           if (argumentHit) parameterCalls.set(call, argumentHit);
         }
         return false;
@@ -139,9 +140,8 @@ module.exports = Object.assign(
           const mapped =
             (isPromiseAllCallee(node.callee) && mapCallArgument(node)) ||
             fanoutMapCall(node, isPromiseAllCallee, context);
-          if (mapped) judge(node, mapped, "all", "arguments");
-          // `limit(() => query(id))` may bound a stored batch, so its inner function is not read.
-          storedBatches.get(node)?.some((batch) => judge(node, batch, "none", "none"));
+          const batches = mapped ? [mapped] : (storedBatches.get(node) ?? []);
+          batches.some((batch) => judge(node, batch));
         },
       };
     },

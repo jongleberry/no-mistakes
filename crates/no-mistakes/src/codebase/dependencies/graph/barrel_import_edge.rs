@@ -47,7 +47,8 @@ impl DepGraph {
                 | EdgeKind::ConditionalDynamicImport
                 | EdgeKind::Resource
                 | EdgeKind::AssetImport
-                | EdgeKind::Require,
+                | EdgeKind::Require
+                | EdgeKind::ConditionalRequire,
                 NodeId::File(importer),
                 NodeId::File(loaded),
             ) => self
@@ -105,6 +106,7 @@ fn is_runtime_dependency(kind: EdgeKind) -> bool {
             | EdgeKind::Resource
             | EdgeKind::AssetImport
             | EdgeKind::Require
+            | EdgeKind::ConditionalRequire
             | EdgeKind::SymbolImport
             | EdgeKind::SymbolReexport
             | EdgeKind::VitestSetup(_)

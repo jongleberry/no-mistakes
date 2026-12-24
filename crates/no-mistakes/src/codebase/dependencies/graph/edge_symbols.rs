@@ -18,7 +18,6 @@ fn collect_symbol_edges(
         .par_iter()
         .flat_map(|path| {
             collect_symbol_edges_for_file(SymbolFileEdgeInputs {
-                root,
                 path,
                 facts,
                 resolver,
@@ -33,7 +32,6 @@ fn collect_symbol_edges(
 }
 
 struct SymbolFileEdgeInputs<'a> {
-    root: &'a Path,
     path: &'a Path,
     facts: &'a dyn TsFactLookup,
     resolver: &'a dyn ImportResolution,

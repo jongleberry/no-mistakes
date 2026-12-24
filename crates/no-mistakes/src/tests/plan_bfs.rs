@@ -184,7 +184,9 @@ pub(crate) fn path_confidence(edges: &[EdgeKind]) -> Confidence {
             | EdgeKind::TerraformReference
             | EdgeKind::TerraformModuleRef
             | EdgeKind::TerraformOutputRef => return Confidence::Low,
-            EdgeKind::DynamicImport | EdgeKind::ConditionalDynamicImport => {
+            EdgeKind::DynamicImport
+            | EdgeKind::ConditionalDynamicImport
+            | EdgeKind::ConditionalRequire => {
                 conf = Confidence::Medium;
             }
             _ => {}

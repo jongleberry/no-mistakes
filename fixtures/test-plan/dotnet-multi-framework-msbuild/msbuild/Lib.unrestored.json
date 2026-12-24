@@ -1,0 +1,15 @@
+{
+  "Properties": {
+    "AssemblyName": "Lib",
+    "RootNamespace": "Lib",
+    "IsTestProject": "",
+    "RestoreSuccess": "",
+    "TestingPlatformDotnetTestSupport": "true",
+    "TargetFramework": "",
+    "TargetFrameworks": "net9.0;net10.0"
+  },
+  "Items": {
+    "Compile": [{ "Identity": "../Shared/Clock.cs" }],
+    "PackageReference": []
+  }
+}

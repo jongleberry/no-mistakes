@@ -209,7 +209,7 @@ fn queue_empty_glob_check_json_snapshot() {
     }
 }
 
-/// A glob that names a folder matches no file, which switches its side off.
+/// A glob that names a folder matches no file; alone on its side, it leaves that side off.
 #[test]
 fn queue_directory_glob_check_json_snapshot() {
     let root = fixture("test-cases/queue-ast-hop/empty-glob-directory/fixture");

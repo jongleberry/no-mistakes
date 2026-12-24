@@ -10,7 +10,8 @@ A conditional, logical expression, assignment or final comma operand can pass an
 
 Storing the batch first changes nothing: `const tasks = pieces.map(dip)` followed by
 `Promise.all(tasks)` or `Promise.all([first, ...tasks])` in the same function is reported.
-A `let`, or a batch handed to another function, is not followed.
+A `let`, or a batch handed to another function, as in
+`const jobs = await loadJobs(pieces.map(dip))`, is not followed.
 
 ## Disallowed
 

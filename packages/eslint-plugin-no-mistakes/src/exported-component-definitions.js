@@ -16,8 +16,8 @@ function collectTopLevelDefinition(statement, definitions, opts, aliases, export
     }
     const fn = functionFromExpression(declaration.init, opts);
     if (fn) definitions.set(declaration.id.name, { name: declaration.id.name, fn });
-    // `memo(Inner, areEqual)` also has an inline function; a component named `Inner` in this
-    // file replaces it. In `withOptions(settings, () => <a />)` the name is no component.
+    // `withTheme(Layout, () => <a />)` also has an inline function. Either can be the component,
+    // so both are checked.
     const target = wrappedComponentName(declaration.init, opts);
     if (target && declaration.parent?.kind === "const")
       aliases.push({ name: declaration.id.name, target, exported });

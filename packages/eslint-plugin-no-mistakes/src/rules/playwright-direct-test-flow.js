@@ -1,5 +1,6 @@
 "use strict";
 
+const { traverse } = require("./async-ast");
 const { resolveVariable } = require("./async-target-bindings");
 const { assertion, call, member, subject } = require("./playwright-direct-subject");
 const { assertionKind, imported } = require("./playwright-registration");
@@ -69,18 +70,37 @@ function scanStatements(statements, page, context, flow) {
   });
 }
 
+// `expect(await page.getByRole("row").count()).toBe(3)` compares a value that can come from
+// the page. `expect(locator)` without `await` compares nothing.
+function comparesValue(callee, page, context) {
+  const object = member(callee.object);
+  const expect = call(object?.property.name === "not" ? object.object : callee.object);
+  const value = expect.arguments[0];
+  let reads = false;
+  if (!subject(value, page, context))
+    traverse(context, value, ({ type }) => {
+      if (type === "AwaitExpression" || type === "CallExpression") reads = true;
+    });
+  return reads;
+}
+
 function scanRetried(callback, page, context, flow) {
   if (!["FunctionExpression", "ArrowFunctionExpression"].includes(callback?.type)) return false;
   const { body } = callback;
-  if (body.type === "BlockStatement") return scanStatements(body.body, page, context, flow);
-  // `toPass` awaits the promise that an expression body returns.
-  return scanCall(
-    body.type === "AwaitExpression" ? body.argument : body,
-    true,
-    page,
-    context,
-    flow,
-  );
+  const inside = { ...flow, retried: true };
+  const known =
+    body.type === "BlockStatement"
+      ? scanStatements(body.body, page, context, inside)
+      : // `toPass` awaits the promise that an expression body returns.
+        scanCall(
+          body.type === "AwaitExpression" ? body.argument : body,
+          true,
+          page,
+          context,
+          inside,
+        );
+  Object.assign(flow, inside, { retried: flow.retried });
+  return known;
 }
 
 function scanCall(node, awaited, page, context, flow) {
@@ -91,7 +111,9 @@ function scanCall(node, awaited, page, context, flow) {
   if (retried !== undefined) return scanRetried(retried, page, context, flow);
   const checked = assertion(callee, page, context);
   if (checked !== null) {
-    if (checked && awaited) flow.pending = undefined;
+    // A retried block runs until a plain comparison holds too.
+    if ((checked && awaited) || (flow.retried && comparesValue(callee, page, context)))
+      flow.pending = undefined;
     return true;
   }
   const target = subject(callee.object, page, context);

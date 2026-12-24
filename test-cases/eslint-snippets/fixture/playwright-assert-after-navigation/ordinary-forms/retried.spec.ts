@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { checkOrders } from "./orders";
+import { checkOrders, countOrders, expectedRows } from "./orders";
 
 test("retries a block of assertions", async ({ page }) => {
   await page.goto("/orders");
@@ -55,6 +55,63 @@ test("does not await the retried block", async ({ page }) => {
   await page.goto("/orders"); // report
   expect(async () => {
     await expect(page.getByRole("row")).toHaveCount(3);
+  }).toPass();
+});
+
+test("retries a comparison of a count", async ({ page }) => {
+  await expect(async () => {
+    await page.goto("/orders");
+    expect(await page.getByRole("row").count()).toBe(3);
+  }).toPass();
+});
+
+test("retries comparisons of other values", async ({ page }) => {
+  await expect(async () => {
+    await page.goto("/orders");
+    expect(page.url()).toContain("/orders");
+  }).toPass();
+  await page.goto("/orders/1");
+  await expect(async () => {
+    expect((await page.getByRole("heading").textContent())?.trim()).not.toBe("");
+  }).toPass();
+  await page.goto("/orders/2");
+  await expect(async () => expect(await page.title()).toBe("Order 2")).toPass();
+});
+
+test("compares a value without a retry", async ({ page }) => {
+  await page.goto("/orders"); // report
+  expect(await page.getByRole("row").count()).toBe(3);
+});
+
+test("compares a value after the retried block", async ({ page }) => {
+  await expect(async () => {
+    await page.goto("/orders"); // report
+  }).toPass();
+  expect(await page.getByRole("row").count()).toBe(3);
+});
+
+test("retries a comparison through a helper", async ({ page }) => {
+  await expect(async () => {
+    await page.goto("/orders");
+    expect(await countOrders(page)).toBe(3);
+  }).toPass();
+});
+
+test("retries comparisons that read nothing", async ({ page }) => {
+  await expect(async () => {
+    await page.goto("/orders"); // report
+    expect(expectedRows).toBe(3);
+    expect(page.getByRole("row")).toHaveCount(3);
+    expect(page.getByRole("dialog")).not.toBeVisible();
+    expect(page).toHaveURL("/orders");
+  }).toPass();
+});
+
+test("declares a value in the retried block", async ({ page, request }) => {
+  await page.goto("/orders");
+  await expect(async () => {
+    const response = await request.get("/api/orders");
+    expect(response.status()).toBe(200);
   }).toPass();
 });
 

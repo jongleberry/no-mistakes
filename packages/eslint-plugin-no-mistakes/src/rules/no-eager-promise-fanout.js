@@ -199,7 +199,7 @@ module.exports = policy(
           }
           if (
             aggregateArgument(context, child, combinators) ||
-            storedForAggregate(context, child, combinators)
+            (unwrap(child) === node && storedForAggregate(context, child, combinators))
           )
             aggregate = true;
         }

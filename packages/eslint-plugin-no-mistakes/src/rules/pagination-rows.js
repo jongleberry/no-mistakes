@@ -12,12 +12,13 @@ const { always } = require("./pagination-statement-lists");
 
 // Returns the fetch call behind `rows`. `trimmed` is set when a row property was reassigned
 // to a sliced list after the fetch, so the comparison reads the trimmed list, not the fetch.
+// `destructured` is set for `const { rows } = await fetch()`.
 function fetchedListCall(rows, context, bounds) {
   const direct = directListCall(rows, context);
   if (direct) return { call: direct, trimmed: false, size: null };
   const target = unwrapExpression(rows);
   const destructured = destructuredListCall(target, context, bounds);
-  if (destructured) return { call: destructured, trimmed: false, size: null };
+  if (destructured) return { call: destructured, trimmed: false, size: null, destructured: true };
   if (
     bounds.rows.size === 0 ||
     target?.type !== "MemberExpression" ||

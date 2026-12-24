@@ -7,6 +7,7 @@ it.each([
   ["async-try-catch-return-await", "route.ts"],
   ["no-eager-promise-fanout", "send.ts"],
   ["pagination-no-exact-limit-has-next", "users.ts"],
+  ["pagination-no-exact-limit-has-next", "users.ts", "unverified-lengths"],
   ["playwright-assert-after-navigation", "retried.spec.ts"],
   ["playwright-assertion-timeout-cap", "doubled.spec.ts"],
   ["playwright-assertion-timeout-cap", "e2e/configure.spec.ts"],
@@ -16,16 +17,17 @@ it.each([
   ["playwright-require-exported-component-attribute", "default-memo.tsx"],
   ["playwright-require-exported-component-attribute", "default-options.tsx"],
   ["playwright-require-exported-component-attribute", "default-memo-tagged.tsx"],
+  ["playwright-require-exported-component-attribute", "layouts.tsx"],
   ["playwright-require-interaction", "retried.spec.ts"],
   ["playwright-require-interactive-test-id", "sign-in.tsx"],
   ["test-no-delayed-rejects", "load.test.ts"],
 ])(
   "%s judges ordinary forms in %s",
-  async (rule, file) => {
-    const cases = compareMarkedSnippets({ rule, dir: `${rule}/ordinary-forms`, files: [file] });
+  async (rule, file, folder = "ordinary-forms") => {
+    const cases = compareMarkedSnippets({ rule, dir: `${rule}/${folder}`, files: [file] });
     for (const { expected, reported } of cases) expect(reported).toEqual(expected);
     await expect(snapshotDocument(cases)).toMatchFileSnapshot(
-      `snapshots/ordinary-forms/${rule}/${file}.snap`,
+      `snapshots/${folder}/${rule}/${file}.snap`,
     );
   },
   30_000,

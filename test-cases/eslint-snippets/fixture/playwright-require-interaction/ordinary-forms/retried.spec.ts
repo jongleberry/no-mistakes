@@ -30,6 +30,14 @@ test("retries the navigation and only looks", async ({ page }) => { // report
   }).toPass();
 });
 
+test("declares a value in the retried block", async ({ page, request }) => {
+  await page.goto("/orders");
+  await expect(async () => {
+    const response = await request.get("/api/orders");
+    expect(response.status()).toBe(200);
+  }).toPass();
+});
+
 test("retries the navigation and an action", async ({ page }) => {
   await expect(async () => {
     await page.goto("/orders");

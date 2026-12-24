@@ -44,6 +44,17 @@
         "messageId": "restricted",
         "ruleId": "no-mistakes/no-eager-promise-fanout",
         "severity": 2
+      },
+      {
+        "column": 18,
+        "endColumn": 54,
+        "endLine": 58,
+        "file": "send.ts",
+        "line": 58,
+        "message": "Await each item in a serial loop.",
+        "messageId": "restricted",
+        "ruleId": "no-mistakes/no-eager-promise-fanout",
+        "severity": 2
       }
     ],
     "expected": {
@@ -51,13 +62,15 @@
         "4 report",
         "8 report",
         "13 report",
-        "19 report"
+        "19 report",
+        "58 report"
       ],
       "oxlint": [
         "4 report",
         "8 report",
         "13 report",
-        "19 report"
+        "19 report",
+        "58 report"
       ]
     },
     "file": "send.ts",
@@ -66,13 +79,15 @@
         "4 report",
         "8 report",
         "13 report",
-        "19 report"
+        "19 report",
+        "58 report"
       ],
       "oxlint": [
         "4 report",
         "8 report",
         "13 report",
-        "19 report"
+        "19 report",
+        "58 report"
       ]
     }
   }

@@ -1,4 +1,4 @@
-import { sendEmail, sendInOrder, type User } from "./email";
+import { loadJobs, sendEmail, sendInOrder, type User } from "./email";
 
 export async function direct(users: User[]) {
   await Promise.all(users.map((user) => sendEmail(user))); // report
@@ -47,6 +47,16 @@ export function handedOver(users: User[], queue: { add(tasks: Promise<void>[]): 
 export function laterCallback(users: User[]) {
   const tasks = users.map((user) => sendEmail(user));
   return () => Promise.all(tasks);
+}
+
+export async function loaded(users: User[]) {
+  const jobs = await loadJobs(users.map((user) => user.id));
+  await Promise.all(jobs);
+}
+
+export async function copied(users: User[]) {
+  const tasks = (users.map((user) => sendEmail(user)) as Promise<void>[])!; // report
+  await Promise.all(tasks);
 }
 
 export async function replaced(users: User[]) {

@@ -23,6 +23,7 @@ mod project_calls_tests;
 mod project_facts;
 mod project_facts_bun;
 mod project_targets;
+mod project_types;
 mod rust_sites;
 
 pub use self::options::{checkout_methods, factory_end_groups};

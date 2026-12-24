@@ -212,3 +212,24 @@ fn postgres_held_client_helper_below_caller_json_matches_snapshot() {
         .filter(|finding| finding["file"] == "src/reported.ts");
     assert_eq!(reported.count(), 15);
 }
+
+#[test]
+fn postgres_held_client_typed_parameters_json_matches_snapshot() {
+    let cases = ["typed-parameter-pool", "connect-lookalikes"].map(|case| {
+        let root = rules_path(RULE, "fixture", case);
+        (case, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    let reports =
+        assert_saved_fixture_report("postgres_held_client_typed_parameters", &cases, &[], &[]);
+    let quiet = |file: &str| {
+        reports
+            .as_object()
+            .unwrap()
+            .values()
+            .flat_map(|case| case["report"]["rules"].as_array().unwrap())
+            .all(|finding| finding["file"] != file)
+    };
+    for file in ["src/quiet.ts", "src/local-class.ts"] {
+        assert!(quiet(file), "{file}: {reports}");
+    }
+}

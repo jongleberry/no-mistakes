@@ -95,8 +95,9 @@ pub fn render_markdown_plan(plan: &TestPlan) -> String {
     if !plan.warnings.is_empty() {
         out.push_str(&format!("## Warnings (Total: {})\n\n", plan.warnings.len()));
         for w in &plan.warnings {
+            let line = w.line.map(|line| format!(":{line}")).unwrap_or_default();
             out.push_str(&format!(
-                "- ⚠️ **{}**: {} (`{}`)\n",
+                "- ⚠️ **{}**: {} (`{}{line}`)\n",
                 w.r#type, w.message, w.file
             ));
         }

@@ -2,6 +2,6 @@
   "name": "legacy",
   "private": true,
   "dependencies": {
-    "zod": "3.22.0"
+    "@fixture/schema": "3.22.0"
   }
 }

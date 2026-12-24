@@ -93,8 +93,9 @@ impl WorkspaceMap {
         if let Some(subpath) = subpath {
             return package.resolve_subpath_for_load(&subpath, visible_files, load, conditions);
         }
-        let base = package.root_base_for_load(load, conditions)?;
-        resolve_workspace_path(&base, visible_files)
+        package.resolve_root_for_load(load, conditions, |base| {
+            resolve_workspace_path(base, visible_files)
+        })
     }
 
     /// Resolve a package specifier from the importing file's package context.
@@ -168,8 +169,9 @@ impl WorkspaceMap {
         if let Some(subpath) = subpath {
             return package.resolve_subpath_for_load(&subpath, visible_files, load, conditions);
         }
-        let base = package.root_base_for_load(load, conditions)?;
-        resolve_workspace_path(&base, visible_files)
+        package.resolve_root_for_load(load, conditions, |base| {
+            resolve_workspace_path(base, visible_files)
+        })
     }
 }
 

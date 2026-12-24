@@ -1,0 +1,18 @@
+filesystem:
+  skipDirectories: [generated]
+projects:
+  web:
+    type: nextjs
+    root: web
+  api:
+    type: server
+    root: api
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: [src/direct.ts, src/indirect.ts, src/types-only.ts]
+      forbiddenFiles: [src/server/**]
+effects:
+  fetch:
+    functions: [fetch]

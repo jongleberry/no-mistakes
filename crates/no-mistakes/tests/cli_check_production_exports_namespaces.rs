@@ -23,6 +23,7 @@ const STATIC: &[&str] = &[
     "for-of-source",
     "property-key",
     "default-read",
+    "jsx",
 ];
 const UNKNOWN: &[&str] = &[
     "passed",

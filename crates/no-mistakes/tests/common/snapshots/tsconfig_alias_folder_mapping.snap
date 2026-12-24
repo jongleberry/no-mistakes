@@ -78,7 +78,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tsconfig.json",
           "line": 6,
-          "message": "tsconfig.json: @agents/sms must target backend/agents/sms, not backend/legacy/sms",
+          "message": "tsconfig.json: @agents/sms must target ./backend/agents/sms, not backend/legacy/sms",
           "rule": "tsconfig-alias-folder-mapping",
           "sourceLine": "\"@agents/sms\": [\"backend/legacy/sms\"]"
         }
@@ -175,7 +175,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tsconfig.json",
           "line": 1,
-          "message": "tsconfig.json: @agents/email must target backend/agents/email, not backend/modules/email",
+          "message": "tsconfig.json: @agents/email must target ./backend/agents/email, not backend/modules/email",
           "rule": "tsconfig-alias-folder-mapping",
           "sourceLine": "{\"compilerOptions\": {\"paths\": {\"@agents/email\": [\"backend/modules/email\"]}}}"
         }
@@ -319,6 +319,145 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "misresolved_targets": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bare-missing-module.json",
+          "line": 4,
+          "message": "bare-missing-module.json: @api targets ./src/api/missing-client, which does not exist on disk",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@api\": [\"./src/api/missing-client\"]"
+        },
+        {
+          "file": "bare-missing.json",
+          "line": 4,
+          "message": "bare-missing.json: @api targets ./src/api/missing-client.ts, which does not exist on disk",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@api\": [\"./src/api/missing-client.ts\"]"
+        },
+        {
+          "file": "bare-sibling.json",
+          "line": 4,
+          "message": "bare-sibling.json: @api must target ./src/api, not ./src/api-old/index.ts",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@api\": [\"./src/api-old/index.ts\"]"
+        },
+        {
+          "file": "bare-wildcard.json",
+          "line": 4,
+          "message": "bare-wildcard.json: @api must target ./src/api, not ./src/api/*",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@api\": [\"./src/api/*\"]"
+        },
+        {
+          "file": "bare.json",
+          "line": 4,
+          "message": "bare.json: @api must target ./src/api, not ./src/web/index.ts",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@api\": [\"./src/web/index.ts\"]"
+        },
+        {
+          "file": "base-url-src.json",
+          "line": 5,
+          "message": "base-url-src.json: @api/* must target api/*, not src/api/*",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@api/*\": [\"src/api/*\"]"
+        },
+        {
+          "file": "base-url.json",
+          "line": 5,
+          "message": "base-url.json: @web/* must use prefix @api, not target src/api/* directly",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@web/*\": [\"src/api/*\"],"
+        },
+        {
+          "file": "base-url.json",
+          "line": 6,
+          "message": "base-url.json: @other/pair must use prefix @api, not target src/api/a directly",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@other/pair\": [\"src/api/ab\", \"src/api/a\"]"
+        },
+        {
+          "file": "base-url.json",
+          "line": 6,
+          "message": "base-url.json: @other/pair must use prefix @api, not target src/api/ab directly",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@other/pair\": [\"src/api/ab\", \"src/api/a\"]"
+        },
+        {
+          "file": "config/paths.json",
+          "line": 4,
+          "message": "config/paths.json: @api/* must target ../src/api/*, not ./src/api/*",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@api/*\": [\"./src/api/*\"]"
+        },
+        {
+          "file": "relative.json",
+          "line": 4,
+          "message": "relative.json: @web/* must use prefix @api, not target ./src/api/* directly",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@web/*\": [\"./src/api/*\"],"
+        },
+        {
+          "file": "relative.json",
+          "line": 5,
+          "message": "relative.json: @api/a must target ./src/api/a, not ./src/web/a",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@api/a\": [\"./src/web/a\"],"
+        },
+        {
+          "file": "relative.json",
+          "line": 6,
+          "message": "relative.json: @api/ab must target ./src/api/ab, not ./src/web/ab",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@api/ab\": [\"./src/web/ab\"],"
+        },
+        {
+          "file": "relative.json",
+          "line": 7,
+          "message": "relative.json: @api/* must target ./src/api/*, not ../src/api/*",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@api/*\": [\"../src/api/*\"]"
+        },
+        {
+          "file": "web/tsconfig.json",
+          "line": 4,
+          "message": "web/tsconfig.json: @api/* must target ./src/api/*, not web/src/api/*",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@api/*\": [\"web/src/api/*\"],"
+        },
+        {
+          "file": "web/tsconfig.json",
+          "line": 5,
+          "message": "web/tsconfig.json: @api/missing targets ./src/api/missing.ts, which does not exist on disk",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@api/missing\": [\"./src/api/missing.ts\"]"
+        },
+        {
+          "file": "web/tsconfig.plain.json",
+          "line": 4,
+          "message": "web/tsconfig.plain.json: @api/* must target ../src/api/*, not src/api/*",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@api/*\": [\"src/api/*\"]"
+        },
+        {
+          "file": "web/tsconfig.repository-base.json",
+          "line": 5,
+          "message": "web/tsconfig.repository-base.json: @api/* must target ../src/api/*, not src/api/*",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@api/*\": [\"src/api/*\"]"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "multiple_targets": {
     "exitCode": 1,
     "report": {
@@ -331,7 +470,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tsconfig.json",
           "line": 4,
-          "message": "tsconfig.json: @agents/email must target backend/agents/email, not backend/modules/email",
+          "message": "tsconfig.json: @agents/email must target ./backend/agents/email, not backend/modules/email",
           "rule": "tsconfig-alias-folder-mapping",
           "sourceLine": "\"@agents/email\": ["
         }
@@ -352,6 +491,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "no_paths": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "resolved_targets": {
     "exitCode": 0,
     "report": {
       "advisories": [],
@@ -387,7 +538,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tsconfig.json",
           "line": 4,
-          "message": "tsconfig.json: @agents/email must target backend/agents/email, not backend/workers/email",
+          "message": "tsconfig.json: @agents/email must target ./backend/agents/email, not backend/workers/email",
           "rule": "tsconfig-alias-folder-mapping",
           "sourceLine": "\"@agents/email\": ["
         }
@@ -431,35 +582,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tsconfig.json",
           "line": 10,
-          "message": "tsconfig.json: @agents/nested must target backend/agents/nested, not backend/agents/nested/other.ts",
+          "message": "tsconfig.json: @agents/nested must target ./backend/agents/nested, not backend/agents/nested/other.ts",
           "rule": "tsconfig-alias-folder-mapping",
           "sourceLine": "\"@agents/nested\": ["
         },
         {
           "file": "tsconfig.json",
           "line": 13,
-          "message": "tsconfig.json: @agents/empty must target backend/agents/empty, not backend/agents/empty.",
+          "message": "tsconfig.json: @agents/empty must target ./backend/agents/empty, not backend/agents/empty.",
           "rule": "tsconfig-alias-folder-mapping",
           "sourceLine": "\"@agents/empty\": ["
         },
         {
           "file": "tsconfig.json",
           "line": 16,
-          "message": "tsconfig.json: @agents/jobs/* must target backend/agents/jobs/*, not backend/agents/jobs/*.ts/child",
+          "message": "tsconfig.json: @agents/jobs/* must target ./backend/agents/jobs/*, not backend/agents/jobs/*.ts/child",
           "rule": "tsconfig-alias-folder-mapping",
           "sourceLine": "\"@agents/jobs/*\": ["
         },
         {
           "file": "tsconfig.json",
           "line": 16,
-          "message": "tsconfig.json: @agents/jobs/* must target backend/agents/jobs/*, not backend/agents/jobs/*/index.ts",
+          "message": "tsconfig.json: @agents/jobs/* must target ./backend/agents/jobs/*, not backend/agents/jobs/*/index.ts",
           "rule": "tsconfig-alias-folder-mapping",
           "sourceLine": "\"@agents/jobs/*\": ["
         },
         {
           "file": "tsconfig.json",
           "line": 16,
-          "message": "tsconfig.json: @agents/jobs/* must target backend/agents/jobs/*, not backend/agents/jobs/index.ts",
+          "message": "tsconfig.json: @agents/jobs/* must target ./backend/agents/jobs/*, not backend/agents/jobs/index.ts",
           "rule": "tsconfig-alias-folder-mapping",
           "sourceLine": "\"@agents/jobs/*\": ["
         },
@@ -473,21 +624,21 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "tsconfig.json",
           "line": 24,
-          "message": "tsconfig.json: @agents/slash must target backend/agents/slash, not backend/agents/slash.//ts",
+          "message": "tsconfig.json: @agents/slash must target ./backend/agents/slash, not backend/agents/slash.//ts",
           "rule": "tsconfig-alias-folder-mapping",
           "sourceLine": "\"@agents/slash\": ["
         },
         {
           "file": "tsconfig.json",
           "line": 4,
-          "message": "tsconfig.json: @agents/email must target backend/agents/email, not backend/modules/email/index.ts",
+          "message": "tsconfig.json: @agents/email must target ./backend/agents/email, not backend/modules/email/index.ts",
           "rule": "tsconfig-alias-folder-mapping",
           "sourceLine": "\"@agents/email\": ["
         },
         {
           "file": "tsconfig.json",
           "line": 7,
-          "message": "tsconfig.json: @agents/sms must target backend/agents/sms, not backend/agents/sms-other.ts",
+          "message": "tsconfig.json: @agents/sms must target ./backend/agents/sms, not backend/agents/sms-other.ts",
           "rule": "tsconfig-alias-folder-mapping",
           "sourceLine": "\"@agents/sms\": ["
         }

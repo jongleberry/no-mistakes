@@ -390,10 +390,62 @@ connection handle stays quiet, while a second acquisition or query on the same
 pool, a same-file helper or alias that acquires from that pool, or a call to a
 configured external module while the client may still be held is reported.
 One-arm releases, wrong-pool releases, and releases through an ambiguous handle
-never clear a possible hold. Deferred cleanup (`defer conn.Release()` /
-`defer { conn.close() }`) keeps the checkout held until the enclosing function
-or closure exits, while scoped constructs (`await using`, `withConnection`,
-`with pool.connection()`, `try`/`finally`) clear the hold on exit. Unreadable or unparseable files, C# files with top-level statements (such as a
+never clear a possible hold. A release that may not run, such as
+`flag and await pool.release(conn)`, leaves the connection held too, unless the test is
+whether the connection exists. Scoped constructs (`await using`, `withConnection`,
+`with pool.connection()`, `try`/`finally`) clear the hold on exit.
+
+Deferred cleanup (`defer conn.Release()` / `defer { conn.close() }`) keeps the
+checkout held until its scope exits. Every deferred body runs there, last-in,
+first-out, so a `defer courier.Send(ctx)` registered after `defer conn.Release()`
+sends while the connection is still held. Registered before the checkout, it runs
+after the release and stays quiet. A deferred call on a type the file does not
+declare, such as `defer tracer.Begin(ctx).End()`, stays quiet too.
+
+Where these languages leave a path undecided, the rule prefers the quiet result: a false
+report blocks a build, and a rare miss does not. So a deferred release under a
+condition, such as `if !committed { tx.Rollback(ctx) }`, counts as run for the deferred
+calls after it. So does a call that receives the connection, such as `defer
+rollback(ctx, tx)`, because it may release it, and a test of the checkout's error that
+is not a plain `err != nil` right after it. A call outside `defer` is still reported
+there. The exception is a Go `if err != nil` on a return that leaves that `err` nil:
+`return nil` with a named result, or an inner `err :=` that hides it. A returned field
+that is often nil, such as `return res.Err`, is not told apart from an error, so a
+transaction left open there is missed.
+
+An error can skip a release. When a query throws between the checkout and `close()`, the
+`catch` block starts with the connection still held, even if both sit in a nested block,
+branch or loop. A `defer`, `using`, `with` or `finally` that releases on the way out
+keeps the handler clean. So does an inner handler that releases, if it takes every error
+(`except Exception`, `catch (Exception)`, `catch let error`); one for a single error
+type lets the others past with the connection held. An outer handler for the same type
+stays clean, because no such error gets past the inner one, unless the body between them
+also has an undecided statement, described below. Whether two different types are
+related cannot be told from one file, so an outer handler for another type is reported
+only when the checkout is a direct statement of its `try` body, not inside a loop or
+branch. Python's `except Exception` does not take `CancelledError`, `KeyboardInterrupt`
+or `SystemExit`, so an outer handler for one of those, for `BaseException`, or without a
+type still starts with the connection held. An outer `finally` is not reported for that
+path alone. Calls that a handler or `finally` makes before it releases what was already
+held, such as logging or a rollback, are taken to succeed, except a Swift call marked
+`try`. If the handler never releases it, those calls might throw, like the undecided
+statements below. A connection checked out inside the handler gets no such allowance.
+When the checkout is the last thing in the `try` body that can fail, the handler starts
+without a connection. In Python and C#, any call can throw, and so can `yield`, `await
+task`, `assert` and a subscript. Names, literals and plain assignments cannot, if the
+release follows in the same body. Anything else, such as a property read or a loop over
+a name, might run code that throws, so it counts only when the checkout is a direct
+statement of the `try` body. In Swift only code marked `try` can throw. In C#, a
+connection declared with `using` ends with the block that declares it, wherever
+`OpenAsync` runs. A release that itself fails still ends the hold.
+
+A Go query on a computed receiver, such as `getPool().Exec(ctx, sql)`, is reported
+as `unanalyzable` while a connection is held if the same file declares that
+`getPool` returns a pool, because it might be the held one. A receiver whose type
+the file does not show, such as `tx.StmtContext(ctx, insert).ExecContext(ctx, 1)`,
+is no evidence of a pool and stays quiet.
+
+Unreadable or unparseable files, C# files with top-level statements (such as a
 top-level `Program.cs`), unresolved imported helpers passed a held pool, and
 uncertain pool identities are reported through the rule's `unanalyzable`
 policy.

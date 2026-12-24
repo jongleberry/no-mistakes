@@ -107,6 +107,7 @@ fn serialized_edge_kinds_are_documented() {
         EdgeKind::GoImplements,
         EdgeKind::RustUse,
         EdgeKind::RustMod,
+        EdgeKind::RustReexport,
         EdgeKind::RustPackage,
         EdgeKind::RubyRequire,
         EdgeKind::RubyReference,
@@ -180,6 +181,7 @@ fn serialized_edge_kinds_are_documented() {
             | EdgeKind::GoImplements
             | EdgeKind::RustUse
             | EdgeKind::RustMod
+            | EdgeKind::RustReexport
             | EdgeKind::RustPackage
             | EdgeKind::RubyRequire
             | EdgeKind::RubyReference

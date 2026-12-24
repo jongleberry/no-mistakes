@@ -86,19 +86,26 @@ pub(super) fn is_local_policy_doc_ref(expr: &Expression, local_docs: &FxHashSet<
     if !matches!(&traversal.expr, Expression::Variable(root) if root.as_str() == "data") {
         return false;
     }
-    let [a, b, c] = traversal.operators.as_slice() else {
+    let [kind, name, index @ .., attr] = traversal.operators.as_slice() else {
         return false;
     };
-    matches!(
-        (a.value(), b.value(), c.value()),
-        (
-            TraversalOperator::GetAttr(kind),
-            TraversalOperator::GetAttr(name),
-            TraversalOperator::GetAttr(attr),
-        ) if kind.as_str() == "aws_iam_policy_document"
-            && matches!(attr.as_str(), "json" | "minified_json")
-            && local_docs.contains(name.as_str())
-    )
+    // `count` and `for_each` make every instance from the one scanned document.
+    let selects_one_document = match index {
+        [] => true,
+        [index] => matches!(index.value(), TraversalOperator::Index(_)),
+        _ => false,
+    };
+    selects_one_document
+        && matches!(
+            (kind.value(), name.value(), attr.value()),
+            (
+                TraversalOperator::GetAttr(kind),
+                TraversalOperator::GetAttr(name),
+                TraversalOperator::GetAttr(attr),
+            ) if kind.as_str() == "aws_iam_policy_document"
+                && matches!(attr.as_str(), "json" | "minified_json")
+                && local_docs.contains(name.as_str())
+        )
 }
 
 pub(super) fn has_wildcard(mut value: &str) -> bool {

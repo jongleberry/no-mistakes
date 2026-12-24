@@ -12,6 +12,12 @@ retaining explicit allowlists.
 
 ## Options and defaults
 
+Target the rule with `scope: repository`, `projects`, `tests.vitest`, or
+`tests.playwright`. The test selectors check the files of the named runner
+projects, and limit the files when `scope` or `projects` is also set. A name
+that neither `tests.<runner>.projects` nor a runner config declares selects no
+files, and `check` warns about it.
+
 `forbiddenModules` is the only rule-local option. When it is empty, the rule
 uses its built-in defaults: `msw`, `nock`, and `sinon`. Shared rule
 `include`/`exclude` filters and the selected test project determine the files.

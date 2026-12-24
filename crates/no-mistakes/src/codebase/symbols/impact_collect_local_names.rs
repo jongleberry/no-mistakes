@@ -53,19 +53,10 @@ fn imported_target_local_names(
             if import.is_type_only {
                 return None;
             }
-            let exported_symbols = resolver
-                .resolve(&import.source, file)
-                .or_else(|| {
-                    workspace.resolve_from_with_conditions(
-                        &import.source,
-                        file,
-                        Some(resolver.visible_files()?),
-                        crate::codebase::workspace_resolution::WorkspaceLoadKind::Import,
-                        resolver.custom_conditions(file),
-                    )
-                })
-                .and_then(|resolved| remapper.remap(&resolved))
-                .and_then(|resolved| target_symbols.get(&resolved))?;
+            let kind = crate::codebase::workspace_resolution::WorkspaceLoadKind::Import;
+            let exported_symbols =
+                resolve_import_target(&import.source, file, kind, resolver, workspace, remapper)
+                    .and_then(|resolved| target_symbols.get(&resolved))?;
             if exported_symbols.is_empty() {
                 return None;
             }

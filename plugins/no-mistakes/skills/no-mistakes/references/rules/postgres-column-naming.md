@@ -97,7 +97,9 @@ enable composite-key checks.
 
 `reservedSuffixes` require the column to be the sole column of a foreign key
 to one of `tables`. With `followCompositeForeignKeys`, a composite foreign key
-that leads to one of those tables also counts. `requireForeignKey` requires a
+that leads to one of those tables also counts. Write a table name without SQL
+quotes: `Users` for `"Users"`, `other.Users` for `other."Users"`.
+`requireForeignKey` requires a
 matching column to appear in some foreign key. Generated columns are always
 skipped by that check. Tables matching `ignoreTablePatterns` are not checked.
 

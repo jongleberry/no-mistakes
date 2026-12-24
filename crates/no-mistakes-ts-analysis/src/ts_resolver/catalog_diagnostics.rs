@@ -10,17 +10,38 @@ impl TsConfigCatalog {
     /// reads runner configs in folders that only the scan found. A report names
     /// such a folder when it reads a file there, not always.
     pub fn request_diagnostics(&self) -> Vec<TsConfigDiagnostic> {
-        let rooted = |candidate: &PathBuf| {
-            self.configs
-                .iter()
-                .any(|config| config.rooted && config.path == *candidate)
-        };
         let mut diagnostics = self.diagnostics();
-        diagnostics.retain(|diagnostic| {
-            diagnostic.kind != TsConfigDiagnosticKind::AmbiguousOwnership
-                || diagnostic.candidates.iter().any(rooted)
-        });
+        diagnostics.retain(|diagnostic| !self.is_scanned_ambiguity(diagnostic));
         diagnostics
+    }
+
+    /// Building a graph selects a config for every test file, wherever it is.
+    /// Keep the ambiguities of folders that only the scan found for `files`, the
+    /// ones a report read. They are selected again because a report can reuse a
+    /// graph that another one built.
+    pub fn scope_scanned_ambiguities<'a>(&self, files: impl IntoIterator<Item = &'a Path>) {
+        if !self.covering_ownership {
+            return;
+        }
+        self.diagnostics
+            .lock()
+            .expect("tsconfig catalog diagnostics mutex poisoned")
+            .retain(|diagnostic| !self.is_scanned_ambiguity(diagnostic));
+        for file in files.into_iter().filter(|file| is_config_source(file, true)) {
+            self.select(file, &|file, candidates| {
+                if !candidates.iter().any(|index| self.configs[*index].rooted) {
+                    self.ambiguous(file, candidates);
+                }
+            });
+        }
+    }
+
+    fn is_scanned_ambiguity(&self, diagnostic: &TsConfigDiagnostic) -> bool {
+        diagnostic.kind == TsConfigDiagnosticKind::AmbiguousOwnership
+            && !self
+                .configs
+                .iter()
+                .any(|config| config.rooted && diagnostic.candidates.contains(&config.path))
     }
 
     pub fn runtime_diagnostics(&self) -> Vec<TsConfigDiagnostic> {

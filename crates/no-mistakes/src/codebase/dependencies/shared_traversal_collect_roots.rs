@@ -43,12 +43,14 @@ fn record_held_configs(
     entries: &[graph::NodeEntry],
 ) {
     match direction {
-        Direction::Deps => shared.tsconfig_catalog.record_held_configs(
-            entrypoints
+        Direction::Deps => {
+            let read = entrypoints
                 .iter()
                 .map(|entrypoint| entrypoint.file.as_path())
-                .chain(entries.iter().filter_map(|entry| entry.node.as_file())),
-        ),
+                .chain(entries.iter().filter_map(|entry| entry.node.as_file()));
+            shared.tsconfig_catalog.record_held_configs(read.clone());
+            shared.tsconfig_catalog.scope_scanned_ambiguities(read);
+        }
         Direction::Dependents => shared
             .tsconfig_catalog
             .record_held_configs(shared.graph_files.indexable().iter().map(PathBuf::as_path)),

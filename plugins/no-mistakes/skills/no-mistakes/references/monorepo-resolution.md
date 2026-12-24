@@ -57,7 +57,8 @@ file resolves to. Make a config cover the file when that matters.
 When the search ends without any config, the report names the first folder that
 could not decide as `ambiguous-ownership` (`tsconfig-ambiguous-ownership` in
 `tests plan`). It also does so when a config above is used but does not cover the
-file, if the undecided folder is rooted. To fix it, make one config cover the
+file, if the undecided folder is rooted. For a folder that is not rooted,
+`dependencies` names only the files it read. To fix it, make one config cover the
 file, or declare the aliases in the folder's `tsconfig.json`.
 
 ### Broken configs

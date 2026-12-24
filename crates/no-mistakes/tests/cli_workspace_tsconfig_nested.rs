@@ -415,3 +415,30 @@ fn a_plan_warns_when_an_undecided_solution_folder_leaves_a_test_without_a_config
         );
     }
 }
+
+#[test]
+fn an_unrelated_query_never_names_a_test_in_an_undecided_scanned_folder() {
+    let root = nested_discovery_fixture_root("solution-undecided-blocked");
+    let kinds = |report: &serde_json::Value| {
+        report["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|diagnostic| diagnostic["kind"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
+    let unrelated = dependencies(&root, "src/root.ts", None);
+    assert_eq!(kinds(&unrelated), ["invalid-config"], "{unrelated:#?}");
+    let followed = dependencies(&root, "mid/web/src/a.test.ts", None);
+    assert_eq!(
+        kinds(&followed),
+        ["invalid-config", "ambiguous-ownership"],
+        "{followed:#?}"
+    );
+    let missed = dependents(&root, "src/root.ts");
+    assert_eq!(
+        kinds(&missed),
+        ["invalid-config", "ambiguous-ownership"],
+        "{missed:#?}"
+    );
+}

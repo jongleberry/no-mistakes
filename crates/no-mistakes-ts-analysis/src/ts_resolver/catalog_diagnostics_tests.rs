@@ -76,3 +76,23 @@ fn an_ambiguity_found_while_preparing_waits_for_a_report_that_reads_the_file() {
         [(AmbiguousOwnership, String::new())]
     );
 }
+
+#[test]
+fn a_dependency_report_keeps_only_the_scanned_ambiguities_of_files_it_read() {
+    let root = fixture("solution-undecided-blocked");
+    let unrelated = root.join("src/root.ts");
+    let undecided = root.join("mid/web/src/a.test.ts");
+    let found = |catalog: &TsConfigCatalog, read: &Path| {
+        let ((), found) = catalog.isolate_runtime_diagnostics(|| {
+            catalog.provenance_for(&undecided);
+            catalog.scope_scanned_ambiguities([read]);
+        });
+        found.len()
+    };
+    let scanned = covering(&root, &["mid"]);
+    assert_eq!(found(&scanned, &unrelated), 0);
+    assert_eq!(found(&scanned, &undecided), 1);
+    // A rooted folder reports to every query, as in the legacy catalog.
+    let rooted = covering(&root, &["mid", "mid/web"]);
+    assert_eq!(found(&rooted, &unrelated), 1);
+}

@@ -71,7 +71,9 @@ impl<'a> Registry<'a> {
         glob: &PackageGlob,
         location: Option<&str>,
     ) {
-        let at = location.map(|location| format!("in {location} ")).unwrap_or_default();
+        let at = location
+            .map(|location| format!("in {location} "))
+            .unwrap_or_default();
         if let Some(name) = self
             .lock_names
             .iter()
@@ -101,7 +103,9 @@ pub(super) fn invalid_glob(
     value: &str,
     location: Option<&str>,
 ) {
-    let at = location.map(|location| format!("in {location} ")).unwrap_or_default();
+    let at = location
+        .map(|location| format!("in {location} "))
+        .unwrap_or_default();
     push(
         issues,
         file,

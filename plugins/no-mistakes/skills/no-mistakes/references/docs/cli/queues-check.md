@@ -60,6 +60,21 @@ queue reached from outside its class (`service.queue.add()`, `Holder.queue.add()
 Also not followed: `this.queue.name`, and destructuring (`const { queue } = this`).
 `no-mistakes dependents` and `tests plan` do not yet read calls inside classes.
 
+**Workers of a field-only queue.** A queue is field-only when a class field (or
+a flow producer held in one) declares it and no variable, or other producer the
+checks read, names it. A worker on such a queue with a job that has no producer
+gets neither `unmatched-worker` nor `unmatched-worker-unresolved-producers`.
+It gets one `unmatched-worker was not judged because only a class field declares
+this queue` diagnostic instead, which `queues check --include-diagnostics`
+prints. Do not delete such a worker on the strength of a clean check.
+
+**Workers that are not read.** NestJS `@Processor("name")` classes and classes
+that extend `Worker` do not count as workers, so a job enqueued on a field queue
+for them is reported as `unmatched-producer` although the worker exists. In
+`no-mistakes check`, put `// no-mistakes-disable-next-line queues-check` above
+the enqueue call, or `// no-mistakes-disable-file queues-check` in the file.
+Standalone `queues check` ignores these comments and has no per-call way out.
+
 The `defaultJobOptions` of a queue are checked wherever it is constructed, also
 in an object literal, an `export default`, or an argument. Such a queue has no
 name a producer can reach it by, so its defaults never apply to a producer.
@@ -80,8 +95,8 @@ Findings use these
 | `kind` | Meaning |
 | --- | --- |
 | `unmatched-producer` | A production job is enqueued and no production worker handles it. Files matched by configured `tests.*` scopes are excluded by default; see [Producer and worker matching](#producer-and-worker-matching). |
-| `unmatched-worker` | A production worker handles a job that no production producer enqueues. Files matched by configured `tests.*` scopes are excluded by default; see [Producer and worker matching](#producer-and-worker-matching). |
-| `unmatched-worker-unresolved-producers` | A producer for this handler did not resolve, so the handler is not known to be dead. The message names those producer lines. A producer with neither a resolved queue nor a resolved job is listed on every unmatched worker. |
+| `unmatched-worker` | A production worker handles a job that no production producer enqueues. Files matched by configured `tests.*` scopes are excluded by default; see [Producer and worker matching](#producer-and-worker-matching). Not judged for a [field-only queue](#queues-held-in-a-class-field). |
+| `unmatched-worker-unresolved-producers` | A producer for this handler did not resolve, so the handler is not known to be dead. The message names those producer lines. A producer with neither a resolved queue nor a resolved job is listed on every unmatched worker. Not reported for a [field-only queue](#queues-held-in-a-class-field). |
 | `self-dedup-enqueue` | A processor enqueues its own job on its own queue with `deduplication.id` or `jobId` taken from the active job. The job binding is a parameter named `job`, or otherwise the processor's first parameter: `task.id` / `task.deduplicationId`, or a destructured `{ name, id }`. A nested callback is not that binding unless one of its parameters is named `job`. A local function or `const` callback passed by name is tied to its configured worker even when declared earlier. A copied `const id = task.id` or `const id = task.deduplicationId` remains a job token within its lexical scope, as does a destructured `const { id } = task` or `const { deduplicationId } = task`. A defaulted binding such as `const { deduplicationId: dedup = "fallback" } = task` is not a token. Unrelated values and shadowed parameters do not. A configured enqueue factory does the same check on its `options` argument. The queue drops that add while the job is active. Publish a new id, or enqueue a different job. The same job name on a different queue is not a finding. If the worker queue or the target queue does not resolve, the check abstains and emits a diagnostic. |
 | `enqueue-and-wait` | Waiting on a job result holds a worker or request slot. Return control instead of blocking on the result. The check covers calls to `addAndWait`, `waitUntilFinished`, and explicitly configured wrappers. |
 | `shared-queue-rate-limit` | A processor throws a queue package's `RateLimitError` (including renamed, namespace, or local barrel re-export imports and `Worker.RateLimitError()`) or calls `.rateLimit()` / `["rateLimit"]()` on its worker for a queue whose producers enqueue more than one job name. That limit stalls every job on the queue. Move that job kind to its own queue, or use per-group rate limits. One known job name is not a finding. A producer on that queue with no resolved job name, a worker queue that does not resolve, or a `RateLimitError` throw that cannot be traced to a queue package or a local non-queue declaration abstains with a diagnostic instead of a finding. A local processor shared by multiple worker instances is checked for each queue; a helper outside a worker processor or a `.rateLimit()` call on an unrelated receiver is not a finding. See [Shared queue rate limit](#shared-queue-rate-limit). |

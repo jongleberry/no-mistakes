@@ -15,7 +15,8 @@ Services often keep a queue in a class field. The checks follow a field that
 gets its queue in one place, so the same code is judged the same way with or
 without the class. A field that is a queue of unknown origin, such as an
 injected one, gives a warning instead of a silent pass. Other fields stay
-quiet.
+quiet. A worker whose queue only a class field declares is not judged as
+unused, because such a queue can be reached in ways the checks do not read.
 
 ## Overlapping ordering keys
 

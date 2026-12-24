@@ -1,4 +1,5 @@
 use super::QueueVisitor;
+use crate::class_fields::FIELD_ID;
 use crate::extract_factory::note_self_dedup;
 use crate::extract_model::ProducerBinding;
 use crate::extract_record::{record_enqueue, record_flow};
@@ -42,6 +43,15 @@ impl<'a> QueueVisitor<'a> {
                 &mut self.facts,
                 call,
             );
+            // A queue that only a flow field names is not judged for unmatched workers.
+            if let ProducerBinding::Local(FIELD_ID..) = binding {
+                for producer in &self.facts.producers[recorded..] {
+                    if let ProducerBinding::Flow(queue) = &producer.binding {
+                        let flows = &mut self.facts.class_fields.flow_queues;
+                        *flows.entry(queue.clone()).or_default() += 1;
+                    }
+                }
+            }
         } else {
             record_enqueue(
                 &binding,

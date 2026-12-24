@@ -128,6 +128,10 @@ pub(crate) fn definition_files(
     out
 }
 
+#[path = "factory_resolve_field_only.rs"]
+mod field_only;
+pub(crate) use field_only::field_only_queue_names;
+
 pub(super) fn star_and_job_updates<R: ImportResolverFacade>(
     facts: &std::collections::HashMap<PathBuf, FileFacts>,
     resolver: &R,

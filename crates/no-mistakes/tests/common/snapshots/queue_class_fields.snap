@@ -599,6 +599,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "return this.queue.add(\"static\", {});"
         },
         {
+          "file": "src/unread-workers.ts",
+          "job": "control-both-unsent",
+          "kind": "unmatched-worker",
+          "line": 28,
+          "message": "static queue worker has no matching producer",
+          "queueFile": "src/unread-callers.ts",
+          "queueName": "control-both",
+          "sourceLine": "new Worker(\"control-both\", async (job) => {"
+        },
+        {
+          "file": "src/unread-workers.ts",
+          "job": "control-const-unsent",
+          "kind": "unmatched-worker",
+          "line": 24,
+          "message": "static queue worker has no matching producer",
+          "queueFile": "src/unread-callers.ts",
+          "queueName": "control-const",
+          "sourceLine": "new Worker(\"control-const\", async (job) => {"
+        },
+        {
           "file": "src/unresolved.ts",
           "job": "two",
           "kind": "unbounded-job-retention",
@@ -658,6 +678,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "queues-check: src/held.ts:51 unbounded-job-retention was not judged for call options because a required retention value is not statically known",
         "queues-check: src/scopes.ts:63 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
         "queues-check: src/typed.ts:7 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
+        "queues-check: src/unread-callers.ts:47 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
         "queues-check: src/unresolved.ts:12 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
         "queues-check: src/unresolved.ts:25 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
         "queues-check: src/unresolved.ts:33 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",

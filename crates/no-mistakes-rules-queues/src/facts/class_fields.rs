@@ -1,5 +1,5 @@
 use super::{LocalCheck, QueueDefaultOptions};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 /// What queues outside variable declarations add to a file's facts.
 #[derive(Debug, Default, Clone)]
@@ -13,6 +13,8 @@ pub struct ClassFieldFacts {
     pub imported: HashSet<u32>,
     /// Notes of calls on such a field, kept until the import is resolved.
     pub held: Vec<(u32, HeldNote)>,
+    /// Per queue name, the flow jobs recorded through a flow producer field.
+    pub flow_queues: HashMap<String, usize>,
 }
 
 /// A fact about a call that names no receiver.

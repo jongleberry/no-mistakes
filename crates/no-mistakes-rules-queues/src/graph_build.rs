@@ -64,7 +64,9 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
         &workers,
         &producer_index,
         &producers,
+        &crate::factory_resolve::field_only_queue_names(facts),
         test_scope,
+        &mut report_diagnostics,
     ));
     let (job_state_checks, job_state_diagnostics) =
         crate::job_state::findings_and_diagnostics(root, facts, test_scope);

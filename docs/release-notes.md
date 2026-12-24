@@ -294,6 +294,13 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   below a parent `go.mod` and a vendored package now have an import path, and a
   blank or other import now reaches a folder without `go.mod` by the end of its
   path, as a use of its names already did.
+- [`require-storybook-stories`](rules/require-storybook-stories.md) can now
+  follow a `.stories.` or `.story.` file outside the `stories` globs for the
+  first time, when a story loads it with one of the newly counted `import()`
+  forms. A finding in that file, such as an ambiguous namespace import, then
+  appears. The
+  [saved example](../test-cases/rules/require-storybook-stories/fixture/story-import-forms)
+  holds such a file.
 - [Git identity writes](rules/no-git-identity-mutation.md) after `&&`, `||`,
   `;` or `|`, inside `$(…)` and in folded `run` steps can now be reported.
   `echo "x" && git config user.name bot` used to pass. Fix the script or
@@ -532,6 +539,14 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Migration notes
 
+- [`require-storybook-stories`](rules/require-storybook-stories.md) now counts
+  more `import()` forms in a story, so some findings go away. Where the rule is
+  advisory and uses `baselineRatchet`, the rows for those findings are stale and
+  `check` exits 1 until `--write-baseline` prunes them. A disable comment that
+  hid such a finding is no longer needed, and with
+  `reportUnusedDisableDirectives: report` it makes `check` exit 1. The
+  [saved example](../test-cases/rules/require-storybook-stories/fixture/story-import-forms)
+  shows each form.
 - [`unique-exports`](rules/unique-exports.md) no longer reports an import that is
   exported again unchanged, nor a CommonJS name that no checked file reads. Delete a
   `unique-exports` disable comment if the audit flags it. With

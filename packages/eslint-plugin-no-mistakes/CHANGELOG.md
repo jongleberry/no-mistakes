@@ -21,6 +21,7 @@ nullish check on a `ReactNode` prop in more places:
 when the imported type declares its own narrower `children`, such as
 `children?: string`, because the rule reads one file. Disable the rule on that line.
 
-`test-no-shared-state`, which is in the strict preset, reports a mutating call such
-as `list.push(1)` after the same test, also in a nested callback, assigns `list` a
-value that can be shared, even when a hook assigns `list = []`.
+`test-no-shared-state`, which is in the strict preset, reports a mutating call, such
+as `list.push(1)` or `map.set(key, value)`, when the same test assigns the variable a
+value that can be shared, also in a nested callback. A hook that assigns a new
+array, `Map` or `Set` no longer hides it.

@@ -2138,9 +2138,20 @@
       {
         "column": 3,
         "endColumn": 15,
-        "endLine": 14,
+        "endLine": 16,
         "file": "grouped-values.test.ts",
-        "line": 14,
+        "line": 16,
+        "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+        "messageId": "shared",
+        "ruleId": "no-mistakes/test-no-shared-state",
+        "severity": 2
+      },
+      {
+        "column": 3,
+        "endColumn": 22,
+        "endLine": 32,
+        "file": "grouped-values.test.ts",
+        "line": 32,
         "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
         "messageId": "shared",
         "ruleId": "no-mistakes/test-no-shared-state",
@@ -2149,19 +2160,23 @@
     ],
     "expected": {
       "eslint": [
-        "14 report"
+        "16 report",
+        "32 report"
       ],
       "oxlint": [
-        "14 report"
+        "16 report",
+        "32 report"
       ]
     },
     "file": "grouped-values.test.ts",
     "reported": {
       "eslint": [
-        "14 report"
+        "16 report",
+        "32 report"
       ],
       "oxlint": [
-        "14 report"
+        "16 report",
+        "32 report"
       ]
     }
   },

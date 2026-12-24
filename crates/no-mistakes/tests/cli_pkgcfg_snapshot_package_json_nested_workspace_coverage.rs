@@ -46,3 +46,25 @@ fn package_json_nested_workspace_coverage_json_matches_snapshot() {
         ],
     );
 }
+
+/// The filters choose which roots are reported. `reports` and `money`, which
+/// `include` leaves out, still show what `admin` depends on.
+#[test]
+fn package_json_nested_workspace_coverage_filters_json_matches_snapshot() {
+    let cases = [
+        "none",
+        "exclude",
+        "include",
+        "two-entries",
+        "project",
+        "project-exclude",
+    ]
+    .map(|name| {
+        (
+            name,
+            root("filters"),
+            config(&format!("filters-{name}.yml")),
+        )
+    });
+    assert_saved_fixture("package_json_nested_workspace_coverage_filters", &cases);
+}

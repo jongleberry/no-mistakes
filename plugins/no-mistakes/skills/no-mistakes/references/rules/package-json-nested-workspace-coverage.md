@@ -16,8 +16,15 @@ the configured dependency package inventory. Entries are read from a
 `roots` selects package manifests, `dependencyNamePrefixes` limits dependency
 names, and `dependencyFields` selects manifest fields. `dependencyFields`
 defaults to `dependencies`, `devDependencies`, and `optionalDependencies`;
-the other lists default to empty. Shared rule `include`/`exclude` filters still
-apply.
+the other lists default to empty.
+
+The shared `include` and `exclude` filters, on the rule entry or on its project,
+decide which roots are reported. Match the root's own `package.json`, such as
+`apps/admin/package.json` or `apps/admin/**`. A manifest that they leave out is
+still read, so its dependencies still count for the reported roots. Each entry
+reports only roots of its own `projects`. Name the projects of the dependency
+packages there too: when no entry of this rule selects their project, the rule
+reports that the dependency has no visible `package.json`.
 
 ```yaml
 rules:

@@ -14,7 +14,14 @@ pub(super) fn check_with_files_and_sources(
     sources: &SourceStore,
 ) -> Result<Vec<RuleFinding>> {
     super::super::selected_files::run_parallel_rule_applications(config, RULE_ID, &|rule| {
-        scan(root, &rule.try_rule_options()?, all_files, sources)
+        let filter = super::super::path_filter::RulePathFilter::new(root, config, rule)?;
+        let mut findings = scan(root, &rule.try_rule_options()?, all_files, sources)?;
+        // The filters choose what is reported. A manifest that they leave out still
+        // says what the others depend on.
+        findings.retain(|finding| {
+            filter.is_match(&crate::config::resolve(root, Path::new(&finding.file)))
+        });
+        Ok(findings)
     })
 }
 

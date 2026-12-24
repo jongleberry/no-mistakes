@@ -10,6 +10,11 @@ packages a selected workspace depends on.
 It reports missing, extra, or mis-scoped nested workspace entries relative to
 the configured dependency package inventory.
 
+The filters of the rule entry and of its projects choose which roots are
+reported, never which manifests are read. A package that they leave out still
+shows what the reported roots depend on. Otherwise, a filter could hide a missing
+entry or make a needed one look unused.
+
 ## Valid example
 
 A selected package whose nested workspace entries exactly cover its configured

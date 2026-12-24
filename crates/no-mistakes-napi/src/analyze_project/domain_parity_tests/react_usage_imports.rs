@@ -104,6 +104,25 @@ fn react_usages_names_the_files_it_cannot_parse_both_ways() {
     }
 }
 
+/// The parser recovers from this error, so the declared types are known.
+#[test]
+fn a_target_with_a_recovered_error_keeps_its_prop_types_both_ways() {
+    let root = category_fixture("react-traits-usages", "recovered-target");
+    let target = "lib/Tag.tsx#Tag";
+    let options = json!({ "root": root, "target": target });
+    let standalone = parse_json(
+        crate::react_usages_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
+    );
+    assert_eq!(standalone["propTypes"], json!(["TagProps"]));
+    assert_eq!(standalone["incompleteFiles"][0]["file"], "lib/Tag.tsx");
+
+    let report = json!({ "type": "reactUsages", "target": target });
+    let request = json!({ "root": root, "reports": [report] });
+    let output =
+        analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
+    assert_eq!(report_results(&output), [standalone]);
+}
+
 #[test]
 fn an_unread_target_is_named_both_ways() {
     let root = category_fixture("react-traits-usages", "unread-target");

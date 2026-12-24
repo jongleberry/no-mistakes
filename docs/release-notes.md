@@ -24,9 +24,14 @@ command when it was a target.
   `check` with a Playwright rule is then incomplete and exits 1.
 - `react check` still exits 2 when a target does not parse, and now also prints
   the violations of the other files. `reactCheck()` still rejects.
-- `react check` can exit 0 when only a component that a target renders does not
-  parse. A warning on stderr names it. `reactCheck()` then returns the violations
-  it found, which can be none.
+- **Exit 2 where it was 0:** `react check --assert-no-fetch`, when a target has
+  no violation and a component below it does not parse. 0.117.0 passed without a
+  message, and `reactCheck()` returned an empty array. The call now rejects, as it
+  already did in `analyzeProject()`, unless `includeDiagnostics` is set. Fix the
+  file that the message names.
+- **Exit 2 where it was 0:** `react check --assert-no-fetch` without a target, when
+  a `.mjs` or `.cjs` file does not parse. These files are now read by default, as
+  they are by `react analyze`. Name the targets to leave them out.
 - **More findings:** `react check --assert-no-fetch` and the `assert-no-fetch`
   rule can report components in `.js` files, and calls behind them.
 
@@ -41,7 +46,9 @@ an existing, valid tsconfig, or remove the option.
 `react usages` lists callsites, stories and tests it missed before. It also reads
 `.js` files that contain JSX, which it left out without a word. A file that
 cannot be read or parsed, the target included, is named in the new
-`incompleteFiles`, and on stderr by the CLI.
+`incompleteFiles`, and on stderr by the CLI. In `analyzeProject()` such a target
+keeps the `propTypes` that can still be read, as in `reactUsages()`; the list was
+empty before.
 
 `react usages`, `react analyze`, `react check` and the `assert-no-fetch` rule now
 also take `.mjs` and `.cjs` files, by default and in a glob or path you pass.

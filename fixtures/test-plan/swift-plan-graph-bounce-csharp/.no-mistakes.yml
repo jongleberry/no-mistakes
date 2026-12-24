@@ -1,0 +1,18 @@
+version: 2
+projects:
+  backend:
+    type: server
+    root: .
+    routes:
+      - server/routes/*.ts
+      - dotnet-proxy/*.cs
+tests:
+  swift:
+    packages:
+      - swift-packages/isolated
+      - swift-packages/clients
+  dotnet:
+    projects:
+      proxy:
+        project: dotnet-proxy/Proxy.csproj
+        test: false

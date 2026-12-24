@@ -1,5 +1,3 @@
-use crate::codebase::swift::source::parse_tree;
-use std::borrow::Cow;
 use std::collections::HashMap;
 use tree_sitter::Node;
 
@@ -7,42 +5,30 @@ use tree_sitter::Node;
 /// stops constants that repeat each other from growing without end.
 const MAX_TEXT_BYTES: usize = 255;
 
-/// Value of each top-level name, or `None` when it is not one fixed string.
-type Constants = HashMap<String, Option<String>>;
+/// Value of each name in scope, or `None` when it is not one fixed string.
+pub(super) type Constants = HashMap<String, Option<String>>;
 
-/// Writes out the string arguments and list items of a manifest that are built
-/// from top-level string constants (`name: login`, `"\(login)Tests"`), so the
-/// manifest reader sees literals. Everything else keeps its text, including
-/// `path:`, for which the reader has its own fallback.
-pub(in crate::codebase::swift) fn expand_constants(source: &str) -> Cow<'_, str> {
-    let tree = parse_tree(source);
+/// String constants declared by top-level statements.
+pub(super) fn top_level_constants(root: Node<'_>, source: &str) -> Constants {
     let mut constants = Constants::new();
-    let mut cursor = tree.root_node().walk();
-    for statement in tree.root_node().named_children(&mut cursor) {
+    let mut cursor = root.walk();
+    for statement in root.named_children(&mut cursor) {
         read_constant(statement, source, &mut constants);
     }
-    let mut edits = Vec::new();
-    collect_edits(tree.root_node(), source, &constants, &mut edits);
-    if edits.is_empty() {
-        return Cow::Borrowed(source);
-    }
-    let mut expanded = String::new();
-    let mut position = 0;
-    for (range, text) in edits {
-        expanded.push_str(&source[position..range.start]);
-        expanded.push_str(&text);
-        position = range.end;
-    }
-    expanded.push_str(&source[position..]);
-    Cow::Owned(expanded)
+    constants
 }
 
-fn read_constant(statement: Node<'_>, source: &str, constants: &mut Constants) {
+/// One declaration can hold several: `let login = "Login", cart = "Cart"`.
+pub(super) struct Declaration<'t> {
+    pub(super) is_let: bool,
+    pub(super) bindings: Vec<(Node<'t>, Option<Node<'t>>)>,
+}
+
+pub(super) fn read_declaration<'t>(statement: Node<'t>, source: &str) -> Option<Declaration<'t>> {
     if statement.kind() != "property_declaration" {
-        return;
+        return None;
     }
-    // One declaration can hold several: `let login = "Login", cart = "Cart"`.
-    let mut bindings: Vec<(Node<'_>, Option<Node<'_>>)> = Vec::new();
+    let mut bindings: Vec<(Node<'t>, Option<Node<'t>>)> = Vec::new();
     let mut cursor = statement.walk();
     for (index, child) in (0..).zip(statement.children(&mut cursor)) {
         match (statement.field_name_for_child(index), bindings.last_mut()) {
@@ -56,9 +42,16 @@ fn read_constant(statement: Node<'_>, source: &str, constants: &mut Constants) {
             .split_whitespace()
             .any(|word| word == "let")
     });
-    for (name, value) in bindings {
+    Some(Declaration { is_let, bindings })
+}
+
+fn read_constant(statement: Node<'_>, source: &str, constants: &mut Constants) {
+    let Some(declaration) = read_declaration(statement, source) else {
+        return;
+    };
+    for (name, value) in declaration.bindings {
         let value = value
-            .filter(|_| is_let)
+            .filter(|_| declaration.is_let)
             .and_then(|value| static_text(value, source, constants));
         // `#if` branches can declare one name twice; neither value is certain then.
         constants
@@ -68,43 +61,7 @@ fn read_constant(statement: Node<'_>, source: &str, constants: &mut Constants) {
     }
 }
 
-fn collect_edits(
-    node: Node<'_>,
-    source: &str,
-    constants: &Constants,
-    edits: &mut Vec<(std::ops::Range<usize>, String)>,
-) {
-    // Parameters and local names can hide a constant inside a block or a type.
-    if matches!(node.kind(), "statements" | "class_declaration") {
-        return;
-    }
-    // Only a complete value: in `login.lowercased()` the name is just a part.
-    let complete = node.parent().is_some_and(|parent| {
-        parent.kind() == "array_literal"
-            || (parent.kind() == "value_argument" && !is_path(parent, source))
-    });
-    if complete {
-        if let Some(text) = static_text(node, source, constants) {
-            let literal = format!("\"{text}\"");
-            if literal != source[node.byte_range()] {
-                edits.push((node.byte_range(), literal));
-            }
-            return;
-        }
-    }
-    let mut cursor = node.walk();
-    for child in node.named_children(&mut cursor) {
-        collect_edits(child, source, constants, edits);
-    }
-}
-
-fn is_path(argument: Node<'_>, source: &str) -> bool {
-    argument
-        .child_by_field_name("name")
-        .is_some_and(|name| &source[name.byte_range()] == "path")
-}
-
-fn static_text(node: Node<'_>, source: &str, constants: &Constants) -> Option<String> {
+pub(super) fn static_text(node: Node<'_>, source: &str, constants: &Constants) -> Option<String> {
     let text = &source[node.byte_range()];
     match node.kind() {
         "line_str_text" => Some(text.to_string()),
@@ -138,6 +95,3 @@ fn join_texts(parts: impl Iterator<Item = Option<String>>) -> Option<String> {
     }
     Some(text)
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod tests;

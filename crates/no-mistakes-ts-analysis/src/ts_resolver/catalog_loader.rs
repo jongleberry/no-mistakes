@@ -1,12 +1,3 @@
-/// What a chain that uses `${configDir}` needs: its result differs with the
-/// folder of the config that is loaded, so it is evaluated once per folder.
-#[derive(Default)]
-struct ByConfigFolder {
-    states: BTreeMap<(PathBuf, PathBuf), EffectiveConfig>,
-    // Kept so that evaluating for another folder does not read the file again.
-    values: BTreeMap<PathBuf, std::sync::Arc<serde_json::Value>>,
-}
-
 impl CatalogBuilder<'_> {
     #[doc(hidden)]
     pub fn load_effective(&mut self, path: &Path) -> Result<EffectiveConfig, String> {
@@ -22,14 +13,8 @@ impl CatalogBuilder<'_> {
             Some(path) => path,
             None => return Err(format!("cannot resolve {}", path.display())),
         };
-        if let Some(state) = self.states.get(&path) {
-            return state.clone();
-        }
-        if !self.by_folder.states.is_empty() {
-            let key = (path.clone(), config_dir.to_path_buf());
-            if let Some(state) = self.by_folder.states.get(&key) {
-                return Ok(state.clone());
-            }
+        if let Some(result) = self.cached_load(&path, config_dir) {
+            return result;
         }
         if !self.loading.insert(identity.clone()) {
             return Err(format!(
@@ -37,42 +22,16 @@ impl CatalogBuilder<'_> {
                 path.display()
             ));
         }
+        // Several configs can extend this one. Each must report its problems, so
+        // the cache keeps what this load added next to its result.
+        let outer = std::mem::take(&mut self.diagnostics);
         let result = self.parse_effective(&path, config_dir);
+        let diagnostics = std::mem::replace(&mut self.diagnostics, outer);
+        self.diagnostics.extend(diagnostics.iter().cloned());
         self.loading.remove(&identity);
-        match &result {
-            Ok(config) if config.uses_config_dir => {
-                let key = (path, config_dir.to_path_buf());
-                self.by_folder.states.insert(key, config.clone());
-            }
-            _ => {
-                self.states.insert(path, result.clone());
-            }
-        }
+        let loaded = LoadedConfig { result: result.clone(), diagnostics };
+        self.cache_load(path, config_dir, loaded);
         result
-    }
-
-    fn read_config(&self, path: &Path) -> Result<std::sync::Arc<serde_json::Value>, String> {
-        if let Some(value) = self.by_folder.values.get(path) {
-            return Ok(value.clone());
-        }
-        let content = match self.sources {
-            Some(sources) => match sources.read_path(path) {
-                Ok(content) => content,
-                Err(error) => return Err(format!("reading {}: {error}", path.display())),
-            },
-            None => match std::fs::read_to_string(path) {
-                Ok(content) => std::sync::Arc::<str>::from(content),
-                Err(error) => return Err(format!("reading {}: {error}", path.display())),
-            },
-        };
-        let value: Option<serde_json::Value> = match jsonc_parser::parse_to_serde_value(
-            &content,
-            &jsonc_parser::ParseOptions::default(),
-        ) {
-            Ok(value) => value,
-            Err(error) => return Err(format!("parsing {}: {error}", path.display())),
-        };
-        Ok(std::sync::Arc::new(value.unwrap_or(serde_json::Value::Null)))
     }
 
     fn parse_effective(
@@ -122,13 +81,9 @@ impl CatalogBuilder<'_> {
         Ok(effective)
     }
 
-    fn queue_references(
-        &mut self,
-        path: &Path,
-        references: &[PathBuf],
-        referenced_configs: &mut BTreeSet<PathBuf>,
-        pending: &mut Vec<PathBuf>,
-    ) {
+    /// Return the references that can be loaded and report the others.
+    fn valid_references(&mut self, path: &Path, references: &[PathBuf]) -> Vec<PathBuf> {
+        let mut valid = Vec::new();
         for reference in references {
             let lexical = normalize_path(reference);
             match real_path(&lexical) {
@@ -152,10 +107,7 @@ impl CatalogBuilder<'_> {
                         ),
                     ));
                 }
-                Some(_) => {
-                    referenced_configs.insert(lexical.clone());
-                    pending.push(lexical);
-                }
+                Some(_) => valid.push(lexical),
                 None => {
                     self.diagnostics.insert(TsConfigDiagnostic::config(
                         TsConfigDiagnosticKind::InvalidReference,
@@ -165,6 +117,7 @@ impl CatalogBuilder<'_> {
                 }
             }
         }
+        valid
     }
 }
 
@@ -172,15 +125,6 @@ fn parent_dir(path: &Path) -> PathBuf {
     path.parent()
         .expect("tsconfig paths are files, so they always have a parent directory")
         .to_path_buf()
-}
-
-fn mentions_config_dir(value: &serde_json::Value) -> bool {
-    match value {
-        serde_json::Value::String(value) => value.contains(CONFIG_DIR),
-        serde_json::Value::Array(values) => values.iter().any(mentions_config_dir),
-        serde_json::Value::Object(values) => values.values().any(mentions_config_dir),
-        _ => false,
-    }
 }
 
 fn is_package_extends(dir: &Path, value: &str) -> bool {

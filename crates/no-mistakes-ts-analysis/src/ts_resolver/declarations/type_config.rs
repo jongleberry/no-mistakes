@@ -45,7 +45,7 @@ pub fn inherited(
             acc = merge(acc, parent);
         }
     }
-    // In `types` and `typeRoots`, `${configDir}` is the entry config's folder.
+    // In `typeRoots`, but not in `types`, `${configDir}` is the entry config's folder.
     let config_dir = stack[0].parent().unwrap_or(Path::new("")).to_path_buf();
     acc = merge(acc, own(&value, &dir, &config_dir));
     stack.pop();
@@ -62,29 +62,20 @@ fn merge(base: PartialTypes, overlay: PartialTypes) -> PartialTypes {
 fn own(value: &Value, dir: &Path, config_dir: &Path) -> PartialTypes {
     let options = value.get("compilerOptions").and_then(Value::as_object);
     PartialTypes {
-        names: names(options, dir, config_dir),
+        names: names(options, dir),
         type_roots: type_roots(options, dir, config_dir),
     }
-}
-
-fn expand(value: &str, config_dir: &Path) -> String {
-    no_mistakes_invocation::RepoPath::expand_native_dir_placeholder(
-        value,
-        "${configDir}",
-        config_dir,
-    )
 }
 
 fn names(
     options: Option<&serde_json::Map<String, Value>>,
     dir: &Path,
-    config_dir: &Path,
 ) -> Option<(Vec<String>, PathBuf)> {
     match options.and_then(|options| options.get("types")) {
         Some(Value::Array(entries)) => Some((
             entries
                 .iter()
-                .filter_map(|entry| entry.as_str().map(|entry| expand(entry, config_dir)))
+                .filter_map(|entry| entry.as_str().map(str::to_string))
                 .collect(),
             dir.to_path_buf(),
         )),
@@ -103,7 +94,14 @@ fn type_roots(
             entries
                 .iter()
                 .filter_map(|entry| entry.as_str())
-                .map(|entry| rooted(dir, &expand(entry, config_dir)))
+                .map(|entry| {
+                    let entry = no_mistakes_invocation::RepoPath::expand_native_dir_placeholder(
+                        entry,
+                        "${configDir}",
+                        config_dir,
+                    );
+                    rooted(dir, &entry)
+                })
                 .collect(),
         ),
         Some(_) => Some(Vec::new()),

@@ -1,3 +1,4 @@
+use super::reserved::lists_table;
 use no_mistakes_postgres_engine::SchemaCatalog;
 use no_mistakes_postgres_sql::SchemaCoverageCategory as Category;
 
@@ -76,19 +77,13 @@ fn foreign_evidence(
     stack: &mut Vec<(String, String)>,
 ) -> FollowEvidence {
     if foreign_key.columns.len() == 1 {
-        return if targets
-            .iter()
-            .any(|target| target == &foreign_key.referenced_table)
-        {
+        return if lists_table(targets, &foreign_key.referenced_table) {
             FollowEvidence::Leads
         } else {
             FollowEvidence::DeadEnd
         };
     }
-    if targets
-        .iter()
-        .any(|target| target == &foreign_key.referenced_table)
-    {
+    if lists_table(targets, &foreign_key.referenced_table) {
         return FollowEvidence::Leads;
     }
     foreign_key

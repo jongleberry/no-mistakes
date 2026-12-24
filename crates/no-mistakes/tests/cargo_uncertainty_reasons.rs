@@ -32,11 +32,31 @@ fn a_widened_plan_names_the_condition_and_line() {
     }
 }
 
+// `tool` is not listed. `client` depends on it and `app` does not, so only
+// `client` is added, and nothing when no listed package depends on it.
 #[test]
-fn an_unowned_reader_names_its_line_and_why_the_suite_is_selected() {
+fn an_unlisted_crates_reader_counts_for_its_listed_dependents() {
+    for (key, changed, config) in [
+        ("uncertain", "app/tests/a.rs", "dependent.yml"),
+        ("changed", "tool/src/lib.rs", "dependent.yml"),
+        ("no-dependent", "tool/src/lib.rs", ".no-mistakes.yml"),
+    ] {
+        insta::assert_snapshot!(
+            format!("unlisted-{key}"),
+            selection(
+                "reader-scope",
+                &["--changed-file", changed, "--config", config]
+            )
+        );
+    }
+}
+
+// A test of any package can read a fixture, so dependents do not bound it.
+#[test]
+fn an_unlisted_crates_fixture_keeps_the_whole_suite() {
     insta::assert_snapshot!(selection(
-        "reader-scope",
-        &["--changed-file", "app/tests/a.rs", "--config", "dependent.yml"],
+        "unlisted-fixture-reader",
+        &["--changed-file", "tool/fixtures/read.rs"],
     ));
 }
 
@@ -61,6 +81,42 @@ fn a_shared_file_counts_only_when_cargo_cannot_judge_it() {
         insta::assert_snapshot!(
             format!("shared-{key}"),
             selection("shared-kinds", &args)
+        );
+    }
+}
+
+// `starts` runs `cargo run -p tool` without depending on `tool`, so the
+// dependents do not bound a changed file that such a binary is built from.
+#[test]
+fn an_unlisted_crates_changed_binary_keeps_the_whole_suite() {
+    for (key, changed) in [
+        ("main", "tool/src/main.rs"),
+        ("automatic", "binonly/src/bin/x.rs"),
+        ("declared", "declared/cli/run.rs"),
+        ("library-beside-main", "mixed/src/lib.rs"),
+        ("library-only", "plain/src/lib.rs"),
+        ("library-under-binary", "base/src/lib.rs"),
+        ("unchanged", "other/tests/unit.rs"),
+        ("autobins-off", "manual/src/bin/x.rs"),
+    ] {
+        insta::assert_snapshot!(
+            format!("binary-{key}"),
+            selection("unlisted-binary", &["--changed-file", changed])
+        );
+    }
+}
+
+// `paths` puts the local `tool` in place of the registry one, so no manifest
+// shows that `app` depends on it.
+#[test]
+fn a_paths_override_keeps_the_whole_suite() {
+    for (key, fixture) in [
+        ("override", "paths-override"),
+        ("none", "paths-override-none"),
+    ] {
+        insta::assert_snapshot!(
+            format!("paths-{key}"),
+            selection(fixture, &["--changed-file", "tool/src/lib.rs"])
         );
     }
 }

@@ -36,6 +36,18 @@ pub(super) fn merge_local_ts_reason(
     status
 }
 
+pub(super) fn merge_site_reasons(
+    status: ReasonStatus,
+    positions: &Positions<'_>,
+    sites: [(usize, usize); 2],
+    check: &VariantContext<'_>,
+) -> ReasonStatus {
+    sites.into_iter().fold(status, |status, (line, column)| {
+        let site = local_site(positions, line, column, check.helper_application);
+        merge_local_ts_reason(status, site, check)
+    })
+}
+
 pub(in super::super) fn prepare<'c>(
     ctx: &mut EmbeddedCtx<'_, '_>,
     call: &'c EmbeddedSqlCall,
@@ -71,6 +83,7 @@ pub(in super::super) fn prepare<'c>(
                             lock.statement_start_column,
                             false,
                         );
+                        register(lock.line, lock.column, false);
                     }
                 }
                 for (i, function) in statement.function_calls.iter().enumerate() {

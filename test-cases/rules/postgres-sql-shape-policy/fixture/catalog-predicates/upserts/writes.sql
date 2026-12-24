@@ -74,3 +74,8 @@ ON CONFLICT ON CONSTRAINT Events_Case_Key DO UPDATE SET user_id = EXCLUDED.user_
 
 INSERT INTO public.events (id, user_id, meta.user_id) VALUES ($1, $2, $3)
 ON CONFLICT (id) DO UPDATE SET user_id = EXCLUDED.user_id;
+
+INSERT INTO public.events (id, user_id, item_id) VALUES ($1, $2, $3)
+ON CONFLICT (id) DO UPDATE SET (user_id, item_id) = ROW(EXCLUDED.user_id, EXCLUDED.item_id);
+INSERT INTO public.events (id, user_id, item_id) VALUES ($1, $2, $3)
+ON CONFLICT (id) DO UPDATE SET (user_id, item_id) = ROW(EXCLUDED.user_id, events.item_id);

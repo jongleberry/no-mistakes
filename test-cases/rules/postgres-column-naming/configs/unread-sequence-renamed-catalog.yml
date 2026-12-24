@@ -1,0 +1,11 @@
+version: 2
+postgresCatalog:
+  sqlInclude: ["migrations/0001_tables.sql", "migrations/sequence-renamed/*.sql"]
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      schemaCatalogPath: renamed.json
+      typeRules:
+        - types: ["timestamp with time zone"]
+          namePattern: "_at$"

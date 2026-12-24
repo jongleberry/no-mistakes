@@ -74,7 +74,7 @@ fn inspect_script(script: &str, depth: usize, checks: &mut Vec<Check>) {
                     [flag, script, ..]
                         if flag.text == "-c" && !dynamic(script, command.dynamic) =>
                     {
-                        inspect_script(&script.text, depth + 1, checks);
+                        inspect_script(&script.script(), depth + 1, checks);
                         None
                     }
                     _ if mentions_insta

@@ -42,7 +42,7 @@ pub(super) fn scan_shell_command(
                 ));
                 return;
             }
-            scan_nested(&operand.text, scan, depth + 1);
+            scan_nested(&operand.script(), scan, depth + 1);
             return;
         }
         index += 1 + usize::from(matches!(text, "-o" | "-O" | "--rcfile" | "--init-file"));

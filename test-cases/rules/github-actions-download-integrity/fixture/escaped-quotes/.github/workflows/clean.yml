@@ -1,0 +1,40 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: control
+        run: |
+          echo "plain"
+          curl -fsSLO https://downloads.example.com/control.tar
+          sha256sum -c control.tar.sha256
+      - name: abandoned
+        run: |
+          echo "\""
+          curl -fsSLO https://downloads.example.com/abandoned.tar
+          sha256sum -c abandoned.tar.sha256
+      - name: silent
+        run: |
+          echo \"
+          curl -fsSLO https://downloads.example.com/silent.tar
+          sha256sum -c silent.tar.sha256
+          echo \"
+      - name: quoted text
+        run: |
+          echo "\""; echo "first; curl -fsSLO https://downloads.example.com/text.tar"; echo "\""
+      - name: apostrophe
+        run: |
+          echo it\'s done
+          curl -fsSLO https://downloads.example.com/apostrophe.tar
+          sha256sum -c apostrophe.tar.sha256
+      - name: backslash in single quotes
+        run: |
+          echo 'C:\'; curl -fsSLO https://downloads.example.com/single.tar
+          sha256sum -c single.tar.sha256
+      - name: even backslashes
+        run: |
+          echo "a\\"; curl -fsSLO https://downloads.example.com/even.tar
+          sha256sum -c even.tar.sha256
+      - name: quoted text in backticks in double quotes
+        run: |
+          echo "`echo \"first; curl -fsSLO https://downloads.example.com/backticks.tar\"`"

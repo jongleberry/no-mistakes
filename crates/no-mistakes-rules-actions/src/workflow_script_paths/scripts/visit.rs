@@ -116,7 +116,7 @@ pub(super) fn try_shell_c(
         ));
     }
     descend(
-        &operand.text,
+        &operand.script(),
         dir.clone(),
         op_line,
         pipeline,

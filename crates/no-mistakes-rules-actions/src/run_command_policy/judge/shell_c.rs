@@ -29,7 +29,7 @@ pub(super) fn try_scan_shell_c(
         hits.push(unanalyzable(op_line, operand.text.clone(), detail));
     } else {
         scan_nested_body(
-            &operand.text,
+            &operand.script(),
             op_line,
             "a literal shell script",
             depth,

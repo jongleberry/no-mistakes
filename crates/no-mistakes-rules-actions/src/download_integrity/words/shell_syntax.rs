@@ -19,6 +19,15 @@ pub(super) fn is_escaped(chars: &[char], index: usize) -> bool {
         != 0
 }
 
+/// Text written inside `"…"`, without the backslash Bash removes before `"` or `\`.
+pub(super) fn unescape_quoted(chars: &[char]) -> String {
+    let removed = |at: usize| {
+        chars[at] == '\\' && matches!(chars.get(at + 1), Some('"' | '\\')) && !is_escaped(chars, at)
+    };
+    let kept = (0..chars.len()).filter(|&at| !removed(at));
+    kept.map(|at| chars[at]).collect()
+}
+
 pub(super) fn is_special_parameter(next: Option<&char>) -> bool {
     matches!(next, Some(&('@' | '*' | '#' | '?' | '-' | '$' | '!')))
 }

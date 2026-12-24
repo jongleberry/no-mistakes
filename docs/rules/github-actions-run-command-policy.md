@@ -31,7 +31,9 @@ a forbidden value in a positional argument. Commands outside the repository's
 policy pass without a finding.
 A command counts wherever the shell runs it, including the body of a one-line
 function, a substitution in an unquoted here-document and a `bash -c` script
-after other shell options, so a layout choice cannot hide a call.
+after other shell options, so a layout choice cannot hide a call. An escaped
+quote (`\"`, `\'`) is read as Bash reads it, so it neither hides the commands
+after it nor turns quoted text into one.
 
 With `requireWrapper`, every external command must start under the wrapper,
 whether or not any entry names it. The rule follows what Bash runs: pipes,

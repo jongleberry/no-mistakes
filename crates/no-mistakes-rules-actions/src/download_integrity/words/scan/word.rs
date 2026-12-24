@@ -2,7 +2,7 @@ mod variadic;
 use super::super::expansion::{take_expansion, ANSI_C};
 use super::super::shell_syntax::{
     is_ansi_c_start, is_dollar_expansion_starter, is_escaped, quoted_reference_len,
-    quoted_special_len,
+    quoted_special_len, unescape_quoted,
 };
 use super::super::{push_char, Word};
 use super::Scan;
@@ -26,9 +26,12 @@ impl Scan<'_> {
             self.index += 2;
             return true;
         }
-        if ch == quote || (quote == ANSI_C && ch == '\'') {
+        // Only `"…"` has escapes here: a backslash in `'…'` is literal.
+        if (ch == quote && !(quote == '"' && self.escaped())) || (quote == ANSI_C && ch == '\'') {
             self.quoting = None;
         } else {
+            // A `"` kept inside `"…"` was escaped.
+            self.word_escaped_quotes |= quote == '"' && ch == '"';
             push_char(&mut self.word, &mut self.word_line, self.line, ch);
             if ch == '\n' {
                 self.line += 1;
@@ -39,7 +42,7 @@ impl Scan<'_> {
     }
 
     pub(super) fn start_quote(&mut self, ch: char) -> bool {
-        if ch != '\'' && ch != '"' {
+        if (ch != '\'' && ch != '"') || self.escaped() {
             return false;
         }
         if self.word.is_empty() && !self.word_quoted {
@@ -87,7 +90,12 @@ impl Scan<'_> {
         if ch == '`' {
             self.current.dynamic = true;
             if let Some((start, start_line)) = self.backtick_start.take() {
-                let body: String = self.chars[start..self.index].iter().collect();
+                let raw = &self.chars[start..self.index];
+                // Inside `"…"`, Bash unescapes `\"` before it runs the body.
+                let body = match self.quoting {
+                    Some('"') => unescape_quoted(raw),
+                    _ => raw.iter().collect(),
+                };
                 self.substitutions.push((start_line, start, body));
             } else {
                 self.backtick_start = Some((self.index + 1, self.line));
@@ -159,6 +167,7 @@ impl Scan<'_> {
         let quoted_expansion = self.word_quoted_expansion.take();
         let bare_expansion = self.word_bare_expansion.take();
         let parameter_expansions = std::mem::take(&mut self.word_parameter_expansions);
+        let escaped_quotes = std::mem::take(&mut self.word_escaped_quotes);
         if quoted || !self.word.is_empty() {
             self.current.words.push(Word {
                 text: std::mem::take(&mut self.word),
@@ -168,6 +177,7 @@ impl Scan<'_> {
                 bare_expansion,
                 parameter_expansions,
                 header: false,
+                escaped_quotes,
             });
             if !quoted {
                 self.mark_header();
@@ -181,5 +191,6 @@ impl Scan<'_> {
         self.word_quoted_expansion = None;
         self.word_bare_expansion = None;
         self.word_parameter_expansions.clear();
+        self.word_escaped_quotes = false;
     }
 }

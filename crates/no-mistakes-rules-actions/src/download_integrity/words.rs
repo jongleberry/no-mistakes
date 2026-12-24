@@ -1,4 +1,4 @@
-use std::ops::Range;
+use std::{borrow::Cow, ops::Range};
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct Word {
@@ -13,6 +13,20 @@ pub struct Word {
     /// Part of a function definition's header, `name()` or `function name`:
     /// it declares a name and runs nothing.
     pub header: bool,
+    /// `text` holds a `\"` written inside `"…"`.
+    pub escaped_quotes: bool,
+}
+
+impl Word {
+    /// The script a shell receives when it is handed this word to run. `text`
+    /// keeps the backslashes that Bash removes inside `"…"`.
+    pub fn script(&self) -> Cow<'_, str> {
+        if !self.escaped_quotes {
+            return Cow::Borrowed(&self.text);
+        }
+        let chars: Vec<char> = self.text.chars().collect();
+        Cow::Owned(shell_syntax::unescape_quoted(&chars))
+    }
 }
 
 pub struct Command {

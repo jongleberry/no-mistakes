@@ -76,6 +76,7 @@ impl Words {
                 bare_expansion: None,
                 parameter_expansions: Vec::new(),
                 header: false,
+                escaped_quotes: false,
             });
         // `<(...)` is a path Bash only makes at run time.
         let dynamic = node.kind() == "process_substitution"

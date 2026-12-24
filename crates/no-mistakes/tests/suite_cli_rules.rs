@@ -210,6 +210,8 @@ mod cli_gha_snapshot_docker_host_ports;
 mod cli_gha_snapshot_download_integrity;
 #[path = "cli_gha_snapshot_env_policy.rs"]
 mod cli_gha_snapshot_env_policy;
+#[path = "cli_gha_snapshot_escaped_quotes.rs"]
+mod cli_gha_snapshot_escaped_quotes;
 #[path = "cli_gha_snapshot_inline_script_alignment.rs"]
 mod cli_gha_snapshot_inline_script_alignment;
 #[path = "cli_gha_snapshot_inline_script_lines.rs"]

@@ -10,6 +10,10 @@ pub struct ModuleNameMapping {
 #[derive(Debug, Clone)]
 pub struct ConfigProject<W, S, D, P> {
     pub config: Option<String>,
+    /// The config the runner is started with, when that is not `config`: the list that
+    /// names a Jest config with `projects` of its own. Only command building reads it, so
+    /// `config` stays the identity that owns tests.
+    pub run_config: Option<String>,
     /// The Vitest runner source is a workspace/project-array file and must be
     /// passed with `--workspace` rather than `--config`.
     pub workspace: bool,
@@ -34,6 +38,13 @@ pub struct ConfigProject<W, S, D, P> {
     pub module_name_mapper: Vec<ModuleNameMapping>,
 }
 
+impl<W, S, D, P> ConfigProject<W, S, D, P> {
+    /// The config that a runner command names.
+    pub fn command_config(&self) -> Option<&str> {
+        self.run_config.as_deref().or(self.config.as_deref())
+    }
+}
+
 #[cfg(test)]
 mod tests;
 
@@ -51,6 +62,7 @@ pub fn merge_explicit_project<W, S, D, P>(
 
     if project.config.is_some() {
         existing.config = project.config;
+        existing.run_config = project.run_config;
     }
     if project.runner_project_arg.is_some() {
         existing.runner_project_arg = project.runner_project_arg;

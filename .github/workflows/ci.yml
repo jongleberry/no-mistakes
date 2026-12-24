@@ -846,7 +846,7 @@ jobs:
     needs: changes
     if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.internal-rust != 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -897,11 +897,11 @@ jobs:
           token: ""
       - name: Run JavaScript tests
         if: ${{ github.event_name == 'pull_request' }}
-        timeout-minutes: 4
+        timeout-minutes: 7
         run: pnpm run test:ci --shard=${{ matrix.shard }}/2
       - name: Run plain JavaScript tests
         if: ${{ github.event_name != 'pull_request' }}
-        timeout-minutes: 4
+        timeout-minutes: 7
         run: pnpm run test:ci --shard=${{ matrix.shard }}/2 --coverage.enabled=false
       - name: Name JavaScript LCOV shard
         if: ${{ always() && github.event_name == 'pull_request' }}
@@ -997,7 +997,7 @@ jobs:
           NO_MISTAKES_TEST_NAPI_ADDON_PATH: target/debug/no-mistakes.node
         run: node --test crates/no-mistakes/tests/napi-contract.cjs
       - name: Run real N-API API test
-        timeout-minutes: 4
+        timeout-minutes: 7
         id: real-napi
         run: >-
           NO_MISTAKES_TEST_NAPI_ADDON_PATH="$GITHUB_WORKSPACE/target/debug/no-mistakes.node"

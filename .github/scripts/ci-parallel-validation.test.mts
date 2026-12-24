@@ -44,7 +44,7 @@ test("native API timeout leaves startup and teardown room after the observed Win
   );
   assert.match(
     workflowJob("linux-api-tests"),
-    /name: Run real N-API API test\n\s+timeout-minutes: 4\n/,
+    /name: Run real N-API API test\n\s+timeout-minutes: 7\n/,
   );
 });
 

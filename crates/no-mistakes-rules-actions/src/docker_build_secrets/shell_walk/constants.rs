@@ -1,7 +1,9 @@
 mod script_dir;
+mod script_path;
 
 pub(in super::super) use script_dir::ResolvedDir;
 pub(crate) use script_dir::ScriptOrigin;
+pub(super) use script_path::script_path;
 
 use script_dir::{cd_target_arg, eval_dir_expr};
 use std::collections::BTreeMap;

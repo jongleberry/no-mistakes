@@ -13,7 +13,9 @@ const commands = {
   "Run Clippy": "cargo clippy --locked --workspace --all-targets --all-features -- -D warnings",
   "Build Rust tests": `bash "${tools}rust-validation.sh" build`,
   "Run Rust tests (unit)": `bash "${tools}rust-validation.sh" test-unit`,
-  "Run Rust tests (integration)": `bash "${tools}rust-validation.sh" test-integration`,
+  "Run Rust tests (integration, PostgreSQL)": `bash "${tools}rust-validation.sh" test-integration-postgres`,
+  "Run Rust tests (integration, rules)": `bash "${tools}rust-validation.sh" test-integration-rules`,
+  "Run Rust tests (integration, rest)": `bash "${tools}rust-validation.sh" test-integration-rest`,
   "Run Rust doctests": `bash "${tools}rust-validation.sh" doc`,
 };
 const settings = {

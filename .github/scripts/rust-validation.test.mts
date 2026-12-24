@@ -259,7 +259,10 @@ test("release archives retain orphan auditing and ignore generated snapshots", (
     const audit = (references, packages) =>
       spawnSync(
         process.execPath,
-        [path.join(import.meta.dirname, "rust-snapshot-references.mts"), path.join(archive, references)],
+        [
+          path.join(import.meta.dirname, "rust-snapshot-references.mts"),
+          path.join(archive, references),
+        ],
         {
           cwd: archive,
           encoding: "utf8",
@@ -295,7 +298,14 @@ test("development and test profiles omit debugger symbols by default", () => {
 test("release retains the shared all-feature test and doctest scopes", () => {
   const workflow = readFileSync(path.join(root, ".github/workflows/release.yml"), "utf8");
   const body = workflow.split("\n  validate-rust:\n")[1].split(/\n  [a-z][a-z-]*:\n/)[0];
-  for (const mode of ["build", "test-unit", "test-integration", "doc"])
+  for (const mode of [
+    "build",
+    "test-unit",
+    "test-integration-postgres",
+    "test-integration-rules",
+    "test-integration-rest",
+    "doc",
+  ])
     assert.ok(
       body.includes(
         `bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" ${mode}\n`,

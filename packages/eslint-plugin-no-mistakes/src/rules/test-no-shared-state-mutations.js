@@ -11,13 +11,11 @@ const {
   mutationRootName,
   mutationSegments,
 } = require("./test-no-shared-state-helpers");
-const { assignmentResets } = require("./test-no-shared-state-resets");
 
 function createMutationHandlers({
   cleanupTracker,
   context,
   depths,
-  roleOf,
   mutableTopLevel,
   registryReports,
 }) {
@@ -31,15 +29,15 @@ function createMutationHandlers({
     for (const name of collectPatternNames(target)) rememberWrite(node, name, null);
   }
 
-  function rememberSetupCleanup(node, name, cleanup) {
+  function rememberSetupCleanup(node, name, path) {
     if (
       name &&
       depths.setup() > 0 &&
       mutableTopLevel.has(name) &&
       isModuleMutable({ context, mutableTopLevel, node, name })
     ) {
-      cleanupTracker.remember(cleanup);
-      cleanupTracker.rememberPendingBeforeAll(cleanup);
+      cleanupTracker.remember(path);
+      cleanupTracker.rememberPendingBeforeAll(path);
     }
   }
 
@@ -53,8 +51,6 @@ function createMutationHandlers({
 
   function rememberAssignmentCleanup(node) {
     if (depths.setup() === 0) return;
-    for (const reset of assignmentResets(node, roleOf, context))
-      rememberSetupCleanup(node, reset.name, reset);
     if (!isResetAssignment(node, isMutableInitializer)) return;
     if (node.left.type === "Identifier") {
       rememberSetupCleanup(node, node.left.name, node.left.name);

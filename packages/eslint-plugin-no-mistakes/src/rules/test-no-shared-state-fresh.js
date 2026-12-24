@@ -1,134 +1,117 @@
 "use strict";
 
-const { unwrapExpression } = require("./async-ast");
+const { isFunction, unwrapExpression } = require("./async-ast");
 const { localFunction } = require("./async-consumer-local-proof");
 const { resolveVariable, stableConstInitializer } = require("./async-target-bindings");
-const { freshCall, freshInstance, freshResult } = require("./test-no-shared-state-calls");
-const { propertyName } = require("./test-no-shared-state-callees");
-const { memberKey } = require("./test-no-shared-state-helpers");
-const { ANYWHERE, below, contains } = require("./test-no-shared-state-paths");
-const { freshWrites } = require("./test-no-shared-state-writes");
+const { memberPropertyName } = require("./logical-call");
+const { rootIdentifier } = require("./import-member");
 
-const MAX_STEPS = 2000;
 const PRIMITIVES = new Set(["BinaryExpression", "Literal", "TemplateLiteral", "UnaryExpression"]);
+const DEEP_COPIES = new Set(["cloneDeep", "structuredClone"]);
 
-function freshObject(value, path, state) {
-  if (path.length === 0) return true;
-  const key = path[0] === ANYWHERE ? null : path[0];
-  // What a getter returns is unknown.
-  const freshProperty = (property) =>
-    property.kind === "init" && state.isFresh(property.value, below(path, 1), state);
-  for (const property of value.properties.toReversed()) {
-    if (property.type === "SpreadElement") {
-      if (!state.isFresh(property, path, state)) return false;
-      continue;
+function isRequire(node) {
+  const call = unwrapExpression(node);
+  return call?.type === "CallExpression" && call.callee.name === "require";
+}
+
+// How a name reaches this file: "global", a "module" object, an "import" from one, or null when
+// this file declares it.
+function originOf(id, context) {
+  const defs = resolveVariable(id, context)?.defs ?? [];
+  if (defs.length === 0) return "global";
+  const [{ node, type }] = defs;
+  if (type === "ImportBinding")
+    return node.type === "ImportNamespaceSpecifier" ? "module" : "import";
+  if (type !== "Variable" || !isRequire(node.init)) return null;
+  return node.id.type === "Identifier" ? "module" : "import";
+}
+
+// `makeUser` from an import or `require`, or `factories.makeUser` on a whole module. A method of
+// an imported object, such as `users.find` or `store.getState`, is not an imported function.
+function isImported(callee, context) {
+  if (callee.type === "Identifier") return ["import", "module"].includes(originOf(callee, context));
+  const object = callee.type === "MemberExpression" ? unwrapExpression(callee.object) : null;
+  return object?.type === "Identifier" && originOf(object, context) === "module";
+}
+
+function isDeepCopy(callee, context) {
+  const name = callee.type === "MemberExpression" ? memberPropertyName(callee) : callee.name;
+  const root = rootIdentifier(callee);
+  return DEEP_COPIES.has(name) && Boolean(root) && originOf(root, context) !== null;
+}
+
+// Tells whether a value, with everything in it, is made on the spot and visible in this file.
+// Everything it does not know is not new. An imported function counts as a factory when all its
+// arguments are new.
+function createFreshness(context) {
+  const functions = new Map();
+
+  // Does the function do nothing but return a new value?
+  function returnsNew(fn) {
+    if (functions.has(fn)) return functions.get(fn);
+    functions.set(fn, false);
+    const { body } = fn;
+    const [statement, ...rest] = body.type === "BlockStatement" ? body.body : [];
+    const isEmpty = body.type === "BlockStatement" && !statement;
+    const value = statement?.type === "ReturnStatement" ? statement.argument : null;
+    const returned = body.type === "BlockStatement" ? value : body;
+    const result =
+      !fn.generator && rest.length === 0 && (isEmpty || Boolean(returned && isNew(returned)));
+    functions.set(fn, result);
+    return result;
+  }
+
+  function isNewCall({ arguments: args, callee: called }) {
+    const callee = unwrapExpression(called);
+    const fn = isFunction(callee) ? callee : localFunction(callee, context);
+    if (fn) return returnsNew(fn);
+    return isDeepCopy(callee, context) || (isImported(callee, context) && args.every(isNew));
+  }
+
+  function isNewInstance({ arguments: args, callee: called }) {
+    const callee = unwrapExpression(called);
+    const isGlobal = callee.type === "Identifier" && originOf(callee, context) === "global";
+    return (isGlobal || isImported(callee, context)) && args.every(isNew);
+  }
+
+  function isNew(node) {
+    const value = unwrapExpression(node);
+    if (PRIMITIVES.has(value.type)) return true;
+    switch (value.type) {
+      case "ArrowFunctionExpression":
+      case "FunctionExpression":
+        return returnsNew(value);
+      case "AwaitExpression":
+      case "SpreadElement":
+        return isNew(value.argument);
+      case "ConditionalExpression":
+        return isNew(value.consequent) && isNew(value.alternate);
+      case "LogicalExpression":
+        return isNew(value.left) && isNew(value.right);
+      case "ArrayExpression":
+        return value.elements.every((element) => !element || isNew(element));
+      case "ObjectExpression":
+        // What a getter returns is unknown.
+        return value.properties.every((property) =>
+          property.type === "SpreadElement"
+            ? isNew(property)
+            : property.kind === "init" && isNew(property.value),
+        );
+      case "CallExpression":
+        return isNewCall(value);
+      case "NewExpression":
+        return isNewInstance(value);
+      case "Identifier":
+        return (
+          (value.name === "undefined" && originOf(value, context) === "global") ||
+          PRIMITIVES.has(unwrapExpression(stableConstInitializer(value, context, new Set()))?.type)
+        );
+      default:
+        return false;
     }
-    const name = property.computed ? null : propertyName(property.key);
-    if (name !== null && name === key) return freshProperty(property);
-    if ((name === null || key === null) && !freshProperty(property)) return false;
   }
-  return true;
+
+  return isNew;
 }
 
-function freshArray(value, path, state) {
-  if (path.length === 0) return true;
-  return value.elements.every(
-    (element) =>
-      !element ||
-      state.isFresh(element, element.type === "SpreadElement" ? path : below(path, 1), state),
-  );
-}
-
-// Is every default between a pattern's name and its declaration new, as in `{ user = admin }`?
-function freshDefaults(def, path, state) {
-  for (let node = def.name; node !== def.node; node = node.parent)
-    if (node.type === "AssignmentPattern" && !state.isFresh(node.right, path, state)) return false;
-  return true;
-}
-
-function freshVariable(def, path, state) {
-  const { init } = def.node;
-  const loop = def.parent.parent;
-  if (loop.type === "ForOfStatement" && loop.left === def.parent)
-    return state.isFresh(loop.right, [null, ...path], state);
-  const from = def.node.id.type === "Identifier" ? [] : [null];
-  return state.isFresh(init, [...from, ...path], state);
-}
-
-function freshIdentifier(node, path, state) {
-  if (node.name === "undefined") return true;
-  const { context, given, scope, seen } = state;
-  const constant = unwrapExpression(stableConstInitializer(node, context, new Set()));
-  if (PRIMITIVES.has(constant?.type)) return true;
-  const variable = resolveVariable(node, context);
-  const def = variable?.defs.length === 1 ? variable.defs[0] : null;
-  if (!def || seen.has(variable)) return false;
-  if (path[0] === ANYWHERE) {
-    const fn = localFunction(node, context);
-    if (fn) return freshResult(fn, path, () => true, state);
-    if (def.type === "ClassName" || def.type === "TSEnumName") return true;
-  }
-  if (!scope || !contains(scope, def.name)) return false;
-  if (variable.references.some((reference) => reference.isWrite() && !reference.init)) return false;
-  const inside = { ...state, seen: new Set(seen).add(variable) };
-  if (!freshWrites(variable, path, inside)) return false;
-  if (def.type !== "Parameter" && def.type !== "Variable") return false;
-  if (!freshDefaults(def, path, inside)) return false;
-  return def.type === "Parameter"
-    ? Boolean(given.get(def.node)?.())
-    : freshVariable(def, path, inside);
-}
-
-// Is the object at `path` inside `node` made by the function in `state`? Not proven after
-// MAX_STEPS, so values that refer to each other many times stay quick to read.
-function isFresh(node, path, state) {
-  const value = unwrapExpression(node);
-  state.steps.left -= 1;
-  if (!value || state.steps.left < 0) return false;
-  if (PRIMITIVES.has(value.type)) return true;
-  const again = (next, rest = path) => isFresh(next, rest, state);
-  switch (value.type) {
-    case "ArrowFunctionExpression":
-    case "FunctionExpression":
-      return path[0] !== ANYWHERE || freshResult(value, path, () => true, state);
-    case "ClassExpression":
-      return true;
-    case "AwaitExpression":
-    case "SpreadElement":
-      return again(value.argument);
-    case "AssignmentExpression":
-      return value.operator === "=" && again(value.right);
-    case "ConditionalExpression":
-      return again(value.consequent) && again(value.alternate);
-    case "LogicalExpression":
-      return again(value.left) && again(value.right);
-    case "MemberExpression":
-      return again(value.object, [memberKey(value), ...path]);
-    case "ArrayExpression":
-      return freshArray(value, path, state);
-    case "ObjectExpression":
-      return freshObject(value, path, state);
-    case "NewExpression":
-      return freshInstance(value, path, state);
-    case "CallExpression":
-      return freshCall(value, path, state);
-    case "Identifier":
-      return freshIdentifier(value, path, state);
-    default:
-      return false;
-  }
-}
-
-// `scope` is the function whose own objects count as new. Only a hook gets new arguments.
-function freshState(context, scope, isHook) {
-  return {
-    context,
-    given: new Map(isHook ? [[scope, () => true]] : []),
-    isFresh,
-    scope,
-    seen: new Set(),
-    steps: { left: MAX_STEPS },
-  };
-}
-
-module.exports = { freshState, isFresh };
+module.exports = { createFreshness };

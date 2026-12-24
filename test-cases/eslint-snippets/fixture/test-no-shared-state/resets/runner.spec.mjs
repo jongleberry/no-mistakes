@@ -17,7 +17,7 @@ test.beforeAll(async ({ browser }) => {
 });
 
 test("filters rows", async () => {
-  list.filter = "open";
+  list.filter = "open"; // report
   requests = requests.filter((url) => url.includes("/rows"));
   shared.count = 1; // report
   expect(requests).toHaveLength(1);

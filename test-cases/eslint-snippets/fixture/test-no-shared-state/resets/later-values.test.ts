@@ -77,8 +77,8 @@ describe("a suite that adds the shared team", () => {
 });
 
 describe("a suite without the shared team", () => {
-  it("changes its own team", () => {
-    member.team.name = "Core";
+  it("changes its own team, which a hook elsewhere uses", () => {
+    member.team.name = "Core"; // report
     expect(member.team.name).toBe("Core");
   });
 });

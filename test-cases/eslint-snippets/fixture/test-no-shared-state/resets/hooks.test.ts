@@ -36,7 +36,7 @@ describe("nested suite", () => {
   });
 
   it("uses the suite hook", () => {
-    nested.count += 1;
+    nested.count += 1; // report
     expect(nested.count).toBe(1);
   });
 });

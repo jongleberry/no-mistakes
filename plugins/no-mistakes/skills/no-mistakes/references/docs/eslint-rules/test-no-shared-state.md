@@ -92,37 +92,43 @@ The same callback-local rewrite applies to direct calls, `.call`, and literal
 
 ## Limits
 
-An assignment in `beforeEach` or `afterEach` is a reset when every call of the
-hook runs it and the new value does not read the variable. It covers later
-assignments, updates, property writes, and mutating calls on that variable in
-the tests the hook applies to. An assignment behind a condition, loop, `catch`,
-or earlier `return` is not that reset, and neither is `??=`,
-`list = list.concat(item)`, or a value that reads the variable through a local,
-as in `const next = id + 1; id = next`. Assigning a property in the hook, such as
-`state.items = []`, is not a reset of `state`.
+An assignment in `beforeEach` or `afterEach` is a reset when the hook runs for
+every test in the file that uses the variable: it stands at the top of the file,
+or directly in a suite that holds every use. A hook in another suite, in an
+unknown wrapper such as `describeDb(...)`, in a helper function, or behind a
+condition is not a reset. Neither is an assignment behind a condition, loop,
+`catch`, or earlier `return`, nor `??=`, `list = list.concat(item)`, or a value
+that reads the variable through a local, as in `const next = id + 1; id = next`.
+`beforeAll` is not such a reset, and an assignment in a `describe` body is always
+reported.
 
-A reset covers only new objects. An object the hook takes from elsewhere is
-still shared:
+A reset allows a test to assign the variable itself. Writes below the variable,
+such as `user.name = "a"` or `users.push(user)`, are allowed only when every value
+that the variable can hold in that test is new and visible in this file:
 
-- After `state = { ...defaults }`, `state.count = 1` is allowed and
-  `state.items.push(1)` is reported.
-- A lookup, such as `users.find(...)`, `users.at(0)`, `cache.get(id)` or
-  `store.getState()`, an element of a copied list, such as `[...users][0]`, and
-  a function of this file that returns a shared object give a shared object.
-- `users = []; users.push(admin)` and `Object.assign(state, defaults)` put a
-  shared object into a new one, in the hook, the test or a function of this file.
-- The result of any other call or constructor counts as new, so an imported
-  factory that returns a cached object is not detected. What the call was given
-  stays shared: after `store = createStore(defaults)`, `store.name = "a"` is
-  allowed and `store.items.push(1)` is reported.
-- With `afterEach` alone, the first test gets the value from the declaration, so
-  that value has to be new too.
+- a literal, array or object of new values, `new Map()`, `structuredClone(...)`,
+  `cloneDeep(...)`, or a function of this file that does nothing but return one;
+- a call of an imported function or class whose arguments are all new, such as
+  `makeUser()` or `new Cart([])`.
+
+This includes what the test itself assigns, and the first value in the
+declaration when only `afterEach` resets. Every other value keeps the report:
+`{ ...defaults }`, `users.find(...)`, `store.getState()`,
+`vi.importActual("./config")`, `makeUser(defaults)`, a local or parameter of the
+hook. So does any other use of the object outside the tests, such as
+`users.push(admin)`, `cart.open()` or `state.items = []` in the hook. In a test,
+adding a shared object, `users.push(admin)`, or handing the object to other code
+than `expect` keeps the report for deeper writes, such as `users[0].name = "a"`.
+
+Two shared values are not detected: an imported function that returns a cached
+object, and `id = nextId()` where `nextId` reads `id`.
 
 A reset does not cover concurrent tests, which share the value of the last hook
 call: `it.concurrent`, `describe.concurrent`, or the `concurrent` option, unless
 an inner call turns it off. Options that this file cannot read count as
-concurrent, and only a literal `sequential: true` counts as sequential. Concurrency set in the Vitest configuration is not
-visible here.
+concurrent, and only a literal `sequential: true` counts as sequential.
+Concurrency set in the Vitest configuration, and the `concurrency` option of
+`node:test`, are not visible here.
 
 A new array, such as `list = []`, is an older and looser case: it counts as
 cleanup behind a condition and for concurrent tests too.

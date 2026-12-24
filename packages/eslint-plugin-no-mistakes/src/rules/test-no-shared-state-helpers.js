@@ -192,7 +192,6 @@ module.exports = {
   calleeName,
   isTestCall,
   isKnownTestCallee,
-  memberKey,
   mutatingCallPropertyName,
   mutatingCallTarget,
   mutationPath,

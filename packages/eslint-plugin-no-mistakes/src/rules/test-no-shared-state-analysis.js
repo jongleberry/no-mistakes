@@ -11,7 +11,6 @@ const {
   isInlineSetupCallback,
   isInlineTestCallback,
 } = require("./test-no-shared-state-helpers");
-const { resetCovers } = require("./test-no-shared-state-resets");
 
 function isInsideUncalledNestedFunction(node, testDepth, setupDepth, isInlineCallback, context) {
   if (testDepth === 0 && setupDepth === 0) return false;
@@ -134,20 +133,18 @@ function createRegistryReports(
   cleanupTracker,
   isCaptured,
   suppressed = () => false,
-  roleOf = () => null,
+  resets,
 ) {
   const pending = [];
 
   return {
     flush() {
       for (const { node, name, path, segments, suiteKey, concurrent } of pending) {
-        const resets = cleanupTracker.cleanups(suiteKey).filter((item) => item.name === name);
-        if (
-          !cleanupTracker.has(path, suiteKey) &&
-          // Concurrent tests share the value that the last hook call assigned.
-          (concurrent || !resetCovers(resets, segments, node, roleOf, context)) &&
-          !suppressed(node)
-        ) {
+        // Concurrent tests share the value that the last hook call assigned.
+        const covered = cleanupTracker.has(path, suiteKey)
+          ? concurrent || !resets.hidesSharedValue(name, node)
+          : !concurrent && resets.covers(name, segments, node);
+        if (!covered && !suppressed(node)) {
           context.report({ node, messageId: "shared" });
         }
       }

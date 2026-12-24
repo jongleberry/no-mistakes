@@ -50,19 +50,19 @@ afterEach(async () => {
   server = undefined;
 });
 
-test("changes values made by the hook", () => {
-  app.add("route");
+test("changes values made by the hook, or values the rule cannot read", () => {
+  app.add("route"); // report
   account.name = "Ada";
-  copied.push({ id: 2 });
-  first.tags.push("new");
-  form.count += 1;
-  form.fields.push("name");
+  copied.push({ id: 2 }); // report
+  first.tags.push("new"); // report
+  form.count += 1; // report
+  form.fields.push("name"); // report
   handlers.save = () => {};
-  merged.count = 2;
+  merged.count = 2; // report
   rows[0].tags.push("new");
-  user.name = "Ada";
+  user.name = "Ada"; // report
   settings.theme = "blue";
-  session.user = "Ada";
+  session.user = "Ada"; // report
   expect(rows).toHaveLength(1);
 });
 

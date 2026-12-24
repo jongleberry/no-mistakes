@@ -18,6 +18,8 @@ const files = [
   "taken-values.test.ts",
   "filled-values.test.ts",
   "later-values.test.ts",
+  "every-value.test.ts",
+  "every-test.test.ts",
   "runner.spec.mjs",
 ];
 
@@ -29,10 +31,10 @@ it("treats a value assigned before every test as a reset", async () => {
   );
 }, 30_000);
 
-it("counts beforeAll assignments only with allowBeforeAllAssignments", () => {
+it("never counts a beforeAll assignment as a reset", () => {
   const source = fixture(`${dir}/before-all.test.ts`);
   const lines = (option) =>
     pluginFindings(source, rule, option, "before-all.test.ts").map((finding) => finding.line);
-  expect(lines({ allowBeforeAllAssignments: false })).toEqual([12]);
-  expect(lines({ allowBeforeAllAssignments: true })).toEqual([]);
+  expect(lines({ allowBeforeAllAssignments: false })).toEqual([12, 22]);
+  expect(lines({ allowBeforeAllAssignments: true })).toEqual([12, 22]);
 });

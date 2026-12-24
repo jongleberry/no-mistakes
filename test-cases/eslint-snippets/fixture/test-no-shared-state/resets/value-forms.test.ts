@@ -30,10 +30,10 @@ beforeEach(() => {
   styles = css`light`;
 });
 
-it("changes values that the hook made", () => {
-  active.push({ name: "Grace" });
-  primary.theme = "dark";
-  curried.theme = "dark";
+it("changes values that the hook made, or values the rule cannot read", () => {
+  active.push({ name: "Grace" }); // report
+  primary.theme = "dark"; // report
+  curried.theme = "dark"; // report
   filled.fields.push("name");
   options.theme = "dark";
   typed.theme = "dark";

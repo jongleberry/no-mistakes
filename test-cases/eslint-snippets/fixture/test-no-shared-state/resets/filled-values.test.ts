@@ -99,12 +99,12 @@ it("changes shared objects inside the new ones", () => {
   expect(pushed[0].name).toBe("Grace");
 });
 
-it("changes only the new objects", () => {
+it("changes objects that the hook also used", () => {
   pushed.push(createUser());
-  assigned.theme = "dark";
-  nested.items.push(createUser());
-  destructured.owner = createUser();
-  cart.owner = "Ada";
+  assigned.theme = "dark"; // report
+  nested.items.push(createUser()); // report
+  destructured.owner = createUser(); // report
+  cart.owner = "Ada"; // report
   expect(pushed).toHaveLength(2);
 });
 
@@ -128,10 +128,10 @@ beforeEach(() => {
   vi.spyOn(cleanCart, "save");
 });
 
-it("changes what the hook added itself", () => {
-  cleanRows[0].name = "Grace";
-  cleanState.fields.push("email");
-  cleanLooped[0].name = "Grace";
-  cleanCart.items.push({ id: 1, quantity: 1 });
+it("changes objects that the hook filled with new values", () => {
+  cleanRows[0].name = "Grace"; // report
+  cleanState.fields.push("email"); // report
+  cleanLooped[0].name = "Grace"; // report
+  cleanCart.items.push({ id: 1, quantity: 1 }); // report
   expect(cleanRows).toHaveLength(3);
 });

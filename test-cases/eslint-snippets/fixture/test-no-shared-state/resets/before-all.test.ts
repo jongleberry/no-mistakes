@@ -19,7 +19,7 @@ describe.serial("ordered steps", () => {
   });
 
   it("moves to the next step", () => {
-    ordered.step += 1;
+    ordered.step += 1; // report
     expect(ordered.step).toBe(1);
   });
 });

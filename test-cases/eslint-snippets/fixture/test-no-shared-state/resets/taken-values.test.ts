@@ -121,17 +121,17 @@ beforeEach(async () => {
   cleanSpy = spy;
 });
 
-it("changes objects that the hook made", () => {
-  cleanFound.name = "Grace";
-  cleanCopies[0].tags.push("new");
-  cleanRows[0].tags.push("new");
-  cleanSorted.pop();
+it("changes objects that the hook made, or calls the rule cannot read", () => {
+  cleanFound.name = "Grace"; // report
+  cleanCopies[0].tags.push("new"); // report
+  cleanRows[0].tags.push("new"); // report
+  cleanSorted.pop(); // report
   cleanClone.fields.push("name");
-  cleanJson.fields.push("name");
-  cleanMerged.theme = "dark";
+  cleanJson.fields.push("name"); // report
+  cleanMerged.theme = "dark"; // report
   cleanPage.rows.push(1);
-  cleanInput.value = "Ada";
-  cleanStore.name = "other";
-  cleanSpy.calls.push("save");
+  cleanInput.value = "Ada"; // report
+  cleanStore.name = "other"; // report
+  cleanSpy.calls.push("save"); // report
   expect(cleanSpy.calls).toEqual(["save"]);
 });

@@ -17,17 +17,14 @@ function createCleanupTracker(options = {}) {
     return replaySuiteKey ?? suiteStack.join("/");
   }
 
-  // Cleared paths and assignment resets from hooks that run for this suite's tests.
-  function cleanups(suiteKey) {
-    return [...pathsBySuite].flatMap(([cleanupSuiteKey, paths]) =>
-      !cleanupSuiteKey || suiteKey === cleanupSuiteKey || suiteKey.startsWith(`${cleanupSuiteKey}/`)
-        ? [...paths]
-        : [],
-    );
-  }
-
   function has(path, suiteKey) {
-    return Boolean(path) && cleanups(suiteKey).includes(path);
+    if (!path) return false;
+    for (const [cleanupSuiteKey, paths] of pathsBySuite) {
+      if (!paths.has(path)) continue;
+      if (!cleanupSuiteKey || suiteKey === cleanupSuiteKey) return true;
+      if (suiteKey.startsWith(`${cleanupSuiteKey}/`)) return true;
+    }
+    return false;
   }
 
   function suiteIsSerial(suiteKey) {
@@ -59,7 +56,6 @@ function createCleanupTracker(options = {}) {
       pendingBeforeAllKey =
         kind === "before-once" && activeSuiteKey === undefined ? suiteKey : undefined;
     },
-    cleanups,
     clearReplaySuite() {
       replaySuiteKey = undefined;
     },

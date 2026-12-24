@@ -66,9 +66,9 @@ it("changes objects that every test shares", () => {
   expect(alias.theme).toBe("dark");
 });
 
-it("changes only the copy or the variable", () => {
-  spread.count = 2;
-  nestedLiteral.items = [];
+it("changes a copy that holds shared objects, or the variable", () => {
+  spread.count = 2; // report
+  nestedLiteral.items = []; // report
   spreadRows.push({ name: "Grace" });
   alias = { theme: "blue" };
   expect(spread.count).toBe(2);

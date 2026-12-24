@@ -98,13 +98,13 @@ beforeEach(() => {
   cleanCart = created;
 });
 
-it("changes what the hook made new", () => {
-  cleanLocal.items.push("a");
-  cleanWrite.items.push("a");
-  cleanGetter.items.push("a");
-  cleanPicked.name = "Grace";
-  cleanTable.row.name = "Grace";
+it("changes new objects that the hook held in a local or used", () => {
+  cleanLocal.items.push("a"); // report
+  cleanWrite.items.push("a"); // report
+  cleanGetter.items.push("a"); // report
+  cleanPicked.name = "Grace"; // report
+  cleanTable.row.name = "Grace"; // report
   cleanCount++;
-  cleanCart.items.push("a");
+  cleanCart.items.push("a"); // report
   expect(cleanCount).toBe(1);
 });

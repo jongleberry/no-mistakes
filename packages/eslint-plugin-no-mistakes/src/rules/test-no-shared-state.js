@@ -25,7 +25,6 @@ const {
   isKnownTestCallee,
   isTestExtendCall,
   isTestCall,
-  callbackCall,
   namedCallbackArgument,
   registrationCall,
   setupCallbackKind,
@@ -37,6 +36,8 @@ const {
   recordImportedTests,
   recordTopLevelBindings,
 } = require("./test-no-shared-state-aliases");
+const { createResets } = require("./test-no-shared-state-resets");
+const { createRoles } = require("./test-no-shared-state-roles");
 const { createRuleHelpers } = require("./test-no-shared-state-rule-helpers");
 
 module.exports = rule(meta, (context) => {
@@ -46,18 +47,12 @@ module.exports = rule(meta, (context) => {
   const testAliases = createImportedTestAliases(context);
   const pendingNamedCallbacks = [];
   const pendingNamedSetupCallbacks = [];
+  // Every callback passed by name, with the call that registers it.
+  const named = [];
   const ruleOptions = context.options?.[0] ?? {};
   const cleanupTracker = createCleanupTracker(ruleOptions);
   const viMockTracker = createViMockTracker(context, mutableTopLevel);
   const suppressed = ruleSuppression(context, "test-no-shared-state");
-  const registryReports = createRegistryReports(
-    context,
-    mutableTopLevel,
-    cleanupTracker,
-    (name) => viMockTracker.isCaptured(name),
-    suppressed,
-    roleOf,
-  );
   const depth = { test: 0, setup: 0 };
   const {
     calleeHasProperty,
@@ -66,25 +61,30 @@ module.exports = rule(meta, (context) => {
     isInlineCallback,
     resolveFunctionCallback,
   } = createRuleHelpers(context, testCalleeNames, namespaces, testAliases);
+  const isSuite = (call) => isDescribeCall(call) || testAliases.isDescribeAliasCall(call.callee);
+  const registryReports = createRegistryReports(
+    context,
+    mutableTopLevel,
+    cleanupTracker,
+    (name) => viMockTracker.isCaptured(name),
+    suppressed,
+    createResets(
+      context,
+      createRoles({ context, isSuite, named, namespaces, testAliases, testCalleeNames }),
+    ),
+  );
   const mutationHandlers = createMutationHandlers({
     cleanupTracker,
     context,
     depths: { setup: () => depth.setup, test: () => depth.test },
     mutableTopLevel,
     registryReports,
-    roleOf,
   });
-  // What runs this function: a hook "before" or "after" the test, a "test", a "suite" or null.
-  function roleOf(fn) {
-    const named = pendingNamedSetupCallbacks.find(({ declaration }) => declaration === fn);
-    const call = named?.call ?? callbackCall(fn);
-    if (!call || testAliases.isShadowed(call.callee)) return null;
-    if (setupCallbackKind(call, testCalleeNames, namespaces))
-      return /\bafter/.test(context.sourceCode.getText(call.callee)) ? "after" : "before";
-    if (isSuite(call)) return "suite";
-    return isTestCall(call, testCalleeNames, namespaces) ? "test" : null;
+  function rememberNamed(call, callback) {
+    const declaration = resolveFunctionCallback(call, callback);
+    named.push({ call, declaration });
+    return declaration;
   }
-  const isSuite = (call) => isDescribeCall(call) || testAliases.isDescribeAliasCall(call.callee);
   const nested = (node) =>
     isInsideUncalledNestedFunction(node, depth.test, depth.setup, isInlineCallback, context);
 
@@ -146,7 +146,7 @@ module.exports = rule(meta, (context) => {
         );
         if (callback && !setupCallbackKind(node, testCalleeNames, namespaces))
           pendingNamedCallbacks.push({
-            declaration: resolveFunctionCallback(node, callback),
+            declaration: rememberNamed(node, callback),
             suiteKey: cleanupTracker.currentSuiteKey(),
             concurrent: cleanupTracker.isConcurrent(),
           });
@@ -155,8 +155,7 @@ module.exports = rule(meta, (context) => {
       const setupCallback = setupKind && firstNamedCallbackArgument(node.arguments);
       if (setupCallback) {
         pendingNamedSetupCallbacks.push({
-          call: node,
-          declaration: resolveFunctionCallback(node, setupCallback),
+          declaration: rememberNamed(node, setupCallback),
           suiteKey: cleanupTracker.currentSuiteKey(),
           kind: setupKind,
         });

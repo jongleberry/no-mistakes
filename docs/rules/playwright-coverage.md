@@ -92,8 +92,13 @@ A selector counts when its value can be read from the source without running it:
 
 - a string or template literal written in the attribute, the string branches of
   a ternary or logical expression, and a prop's literal default
-- a name from any enclosing scope that is bound to a string; when the name is
-  also assigned, every assigned value must be a string, `null`, or `undefined`
+- a name from any enclosing scope that is bound to a string, with every string
+  assigned to it. Assigning `null` or `undefined` changes nothing. Assigning
+  anything else hides the name's strings only when that write always runs: a
+  plain assignment, `+=`, `++` or destructuring that stands directly where the
+  name is declared, or the head of a `for…of` or `for…in` there. A write inside
+  `if`, `switch`, a loop, `try` or a nested function, and one with `??=`, `||=`
+  or `&&=`, hides nothing
 - one member of an object literal (`IDS.save`, `IDS["save"]`), or every member
   for a computed read such as `IDS[kind]`
 - a direct call of a function declared in the file, or of an unchanged `const`
@@ -103,10 +108,11 @@ A selector counts when its value can be read from the source without running it:
 
 Only relative import paths are followed, not tsconfig aliases, packages, or
 `export ... from`. Names are resolved by scope, so a prop or parameter that
-shadows a constant is not read as that constant. Nothing is read from an object
-that is written to, from a member that a later spread may replace, from a
-missing key, from a whole object or function, or from a function that returns
-its argument.
+shadows a constant is not read as that constant. No named member is read from an
+object with a written member, and nothing from a member that a later spread may
+replace, from a missing key, from a whole object or function, or from a function
+that returns its argument. A computed read still gives the object literal's
+strings after a member write; a reassigned object gives nothing.
 
 ## Limitations
 

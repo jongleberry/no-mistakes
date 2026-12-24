@@ -11,8 +11,12 @@ pub(super) fn collect(
     plan: &PlaywrightFactPlan,
     imports: &[crate::codebase::dependencies::extract::ImportedBinding],
     collect_exports: bool,
+    semantic: &Option<oxc_semantic::SemanticBuilderReturn<'_>>,
 ) -> SourceFacts {
-    let values = crate::playwright::selectors::FileValues::new(program);
+    let values = crate::playwright::selectors::FileValues::with_prepared(
+        program,
+        semantic.as_ref().map(|built| &built.semantic),
+    );
     let mut selectors = HashMap::new();
     let mut text_targets = HashMap::new();
     let mut integration_routes = Vec::new();

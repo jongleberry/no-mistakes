@@ -25,16 +25,6 @@ export function MapProp({ MAP }: { MAP: string }) {
   return <button id={MAP} />;
 }
 
-export function Mixed({ big, other }: { big: boolean; other: () => string }) {
-  let mixed: string;
-  if (big) {
-    mixed = "mixed-branch";
-  } else {
-    mixed = other();
-  }
-  return <button id={mixed} />;
-}
-
 export function Objects() {
   return (
     <form>

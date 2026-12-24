@@ -1,4 +1,4 @@
-use super::{writes, Access, Resolver};
+use super::{distinct, writes, Access, Resolver};
 use oxc_ast::ast::{BindingPattern, Expression};
 use oxc_ast::AstKind;
 use oxc_syntax::symbol::SymbolId;
@@ -6,14 +6,19 @@ use oxc_syntax::symbol::SymbolId;
 impl<'a> Resolver<'_, 'a> {
     pub(super) fn symbol(&mut self, symbol: SymbolId, access: &Access) -> Vec<String> {
         let key = (symbol, access.clone());
+        if let Some(values) = self.memo.get(&key) {
+            return values.clone();
+        }
         if self.visiting.contains(&key) {
             return Vec::new();
         }
-        self.visiting.push(key);
-        let values = self
+        self.visiting.push(key.clone());
+        let mut values = self
             .imported(symbol, access)
             .unwrap_or_else(|| self.local(symbol, access));
         self.visiting.pop();
+        distinct(&mut values);
+        self.memo.insert(key, values.clone());
         values
     }
 
@@ -35,16 +40,16 @@ impl<'a> Resolver<'_, 'a> {
     }
 
     fn local(&mut self, symbol: SymbolId, access: &Access) -> Vec<String> {
-        let semantic = self.file.semantic();
         if matches!(access, Access::Value) {
             return self.assigned_values(symbol);
         }
-        // A rebound name may hold anything, and so may a changed object.
-        if writes::is_rebound(semantic, symbol)
-            || (!matches!(access, Access::Call) && writes::has_member_write(semantic, symbol))
-        {
+        let writes = self.file.writes(symbol);
+        // A rebound name may hold anything. A written member only hides a read
+        // of one named member; any member may still be one of the literal's.
+        if !writes.assigned.is_empty() || (matches!(access, Access::Member(_)) && writes.member) {
             return Vec::new();
         }
+        let semantic = self.file.semantic();
         let mut values = Vec::new();
         for declaration in semantic.scoping().symbol_declarations(symbol) {
             match semantic.nodes().kind(declaration) {
@@ -80,25 +85,26 @@ impl<'a> Resolver<'_, 'a> {
         }
     }
 
-    /// The initializer and every assignment. One assignment that is not a
-    /// string leaves the whole binding unknown.
+    /// The initializer and every assignment. A write that always runs and is
+    /// not a string leaves the whole binding unknown; a conditional one only
+    /// adds what it may assign.
     fn assigned_values(&mut self, symbol: SymbolId) -> Vec<String> {
+        let writes = self.file.writes(symbol);
         let semantic = self.file.semantic();
-        let Some(assignments) = writes::assignments(semantic, symbol) else {
-            return Vec::new();
-        };
         let mut values = Vec::new();
         for declaration in semantic.scoping().symbol_declarations(symbol) {
             if let Some(init) = self.initializer(declaration, symbol) {
                 values.extend(self.expression(init, &Access::Value));
             }
         }
-        for assigned in assignments {
-            if writes::is_no_value(assigned) {
+        for write in &writes.assigned {
+            if write.value.is_some_and(writes::is_no_value) {
                 continue;
             }
-            let assigned = self.expression(assigned, &Access::Value);
-            if assigned.is_empty() {
+            let assigned = write
+                .value
+                .map_or_else(Vec::new, |value| self.expression(value, &Access::Value));
+            if assigned.is_empty() && write.always {
                 return Vec::new();
             }
             values.extend(assigned);

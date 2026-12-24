@@ -26,6 +26,20 @@ export function Recovered() {
   );
 }
 
+// One literal twin for each value in writes.tsx.
+export function Written() {
+  return (
+    <form>
+      <button id="mixed-branch" />
+      <button id="braceless-if" />
+      <button id="callback-write" />
+      <button id="nullish-fallback" />
+      <button id="any-member" />
+      <button id="exported-any" />
+    </form>
+  );
+}
+
 // One literal twin for each value that silent.tsx must not produce.
 export function Unresolved() {
   return (
@@ -35,7 +49,6 @@ export function Unresolved() {
       <button id="callback-local" />
       <button id="changed" />
       <button id="prop-map" />
-      <button id="mixed-branch" />
       <button id="written-map" />
       <button id="spread-map" />
       <button id="partial-map" />

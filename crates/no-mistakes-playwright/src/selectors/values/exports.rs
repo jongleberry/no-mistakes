@@ -3,7 +3,7 @@ use super::{Access, FileValues, Resolver};
 use crate::facts::static_exports::{StaticExport, StaticExportValues};
 use oxc_ast::ast::{
     BindingPattern, Declaration, ExportDefaultDeclarationKind, Expression, ModuleExportName,
-    ObjectPropertyKind, Statement, VariableDeclaration, VariableDeclarationKind,
+    Statement, VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_syntax::symbol::SymbolId;
 
@@ -22,7 +22,7 @@ pub fn collect_static_export_values(file: &FileValues<'_>) -> StaticExportValues
                 Declaration::FunctionDeclaration(function) => {
                     if let Some(id) = &function.id {
                         let export = StaticExport {
-                            returns: resolver.returns(function),
+                            returns: resolver.fresh().returns(function),
                             ..Default::default()
                         };
                         facts.insert(&id.name, export);
@@ -50,7 +50,7 @@ pub fn collect_static_export_values(file: &FileValues<'_>) -> StaticExportValues
             Statement::ExportDefaultDeclaration(export) => {
                 let export = match &export.declaration {
                     ExportDefaultDeclarationKind::FunctionDeclaration(function) => StaticExport {
-                        returns: resolver.returns(function),
+                        returns: resolver.fresh().returns(function),
                         ..Default::default()
                     },
                     declaration => declaration
@@ -77,89 +77,60 @@ impl<'a> Resolver<'_, 'a> {
             else {
                 continue;
             };
-            let mut export = self.export_value(init);
-            // Only a later write can take a value back, and seeing writes needs symbols.
-            let changeable =
-                variable.kind != VariableDeclarationKind::Const || !export.all_members.is_empty();
-            if changeable && !export.is_empty() {
+            // A later write can take a value back, and so can one through the
+            // name of an object; seeing writes needs the name's symbol.
+            let changeable = variable.kind != VariableDeclarationKind::Const
+                || matches!(
+                    unwrap(init),
+                    Expression::ObjectExpression(_) | Expression::Identifier(_)
+                );
+            let export = if changeable {
                 self.file.semantic();
-                if let Some(symbol) = id.symbol_id.get() {
-                    export = self.export_symbol(symbol);
-                }
-            }
+                id.symbol_id
+                    .get()
+                    .map_or_else(StaticExport::default, |symbol| self.export_symbol(symbol))
+            } else {
+                self.export_value(init)
+            };
             facts.insert(&id.name, export);
         }
     }
 
     fn export_symbol(&mut self, symbol: SymbolId) -> StaticExport {
-        let keys = self.symbol_keys(symbol, 0);
+        let value = self.fresh().symbol(symbol, &Access::Value);
+        let returns = self.fresh().symbol(symbol, &Access::Call);
+        let (members, all_members) = self.fresh().export_members(symbol);
         StaticExport {
-            value: self.symbol(symbol, &Access::Value),
-            members: keys
-                .into_iter()
-                .map(|key| {
-                    let values = self.symbol(symbol, &Access::Member(key.clone()));
-                    (key, values)
-                })
-                .collect(),
-            all_members: self.symbol(symbol, &Access::Members),
-            returns: self.symbol(symbol, &Access::Call),
+            value,
+            members,
+            all_members,
+            returns,
         }
     }
 
     fn export_value(&mut self, value: &Expression<'a>) -> StaticExport {
-        if let Expression::Identifier(identifier) = unwrap(value) {
-            self.file.semantic();
-            let scoping = self.file.semantic().scoping();
-            return identifier
-                .reference_id
-                .get()
-                .and_then(|reference| scoping.get_reference(reference).symbol_id())
-                .map_or_else(StaticExport::default, |symbol| self.export_symbol(symbol));
-        }
-        StaticExport {
-            value: self.expression(value, &Access::Value),
-            members: object_keys(value)
-                .into_iter()
-                .map(|key| {
-                    let values = self.expression(value, &Access::Member(key.clone()));
-                    (key, values)
-                })
-                .collect(),
-            all_members: self.expression(value, &Access::Members),
-            returns: self.expression(value, &Access::Call),
-        }
-    }
-
-    /// Keys of the object behind a name, following `const A = B`.
-    fn symbol_keys(&self, symbol: SymbolId, depth: usize) -> Vec<String> {
-        let semantic = self.file.semantic();
-        let declaration = semantic.scoping().symbol_declaration(symbol);
-        let Some(init) = self.initializer(declaration, symbol).map(unwrap) else {
-            return Vec::new();
-        };
-        match init {
-            Expression::Identifier(identifier) if depth < 8 => identifier
-                .reference_id
-                .get()
-                .and_then(|reference| semantic.scoping().get_reference(reference).symbol_id())
-                .map_or_else(Vec::new, |next| self.symbol_keys(next, depth + 1)),
-            _ => object_keys(init),
+        match unwrap(value) {
+            Expression::Identifier(identifier) => {
+                let scoping = self.file.semantic().scoping();
+                identifier
+                    .reference_id
+                    .get()
+                    .and_then(|reference| scoping.get_reference(reference).symbol_id())
+                    .map_or_else(StaticExport::default, |symbol| self.export_symbol(symbol))
+            }
+            Expression::ObjectExpression(object) => {
+                let (members, all_members) = self.fresh().literal_members(object);
+                StaticExport {
+                    members,
+                    all_members,
+                    ..Default::default()
+                }
+            }
+            _ => StaticExport {
+                value: self.fresh().expression(value, &Access::Value),
+                returns: self.fresh().expression(value, &Access::Call),
+                ..Default::default()
+            },
         }
     }
-}
-
-fn object_keys(value: &Expression<'_>) -> Vec<String> {
-    let Expression::ObjectExpression(object) = unwrap(value) else {
-        return Vec::new();
-    };
-    object
-        .properties
-        .iter()
-        .filter_map(|property| match property {
-            ObjectPropertyKind::ObjectProperty(property) => property.key.static_name(),
-            _ => None,
-        })
-        .filter_map(|name| name.as_str().map(str::to_string))
-        .collect()
 }

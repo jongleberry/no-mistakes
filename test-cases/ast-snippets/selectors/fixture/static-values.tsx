@@ -71,6 +71,38 @@ export function Page({ show, ids, list }) {
   const { destructured } = ids;
   const named = ids.make("member-call-argument");
   const flag = "flag";
+  // Writes that may not run keep what the name can already hold.
+  let braceless = "braceless-start";
+  if (show) braceless = list();
+  let chosenBy;
+  if (show) chosenBy = "then-value";
+  else chosenBy = list();
+  let called = "callback-start";
+  list.forEach(() => {
+    called = show;
+  });
+  let fallen = "or-start";
+  fallen ||= show;
+  let guarded = "guarded-start";
+  show && (guarded = list());
+  let tried = "tried-start";
+  try {
+    tried = list();
+  } catch {}
+  let repeated = "repeated-start";
+  for (const item of list) repeated = item;
+  let switched = "switched-start";
+  switch (show) {
+    case 1:
+      switched++;
+  }
+  // These run whenever the component does.
+  let always = "always-start";
+  void 0, (always = list());
+  let headed = "headed-start";
+  for ([headed] in ids) void 0;
+  const WRITTEN_MAP = { a: "written-any" };
+  WRITTEN_MAP.b = window.name;
   return (
     <div
       data-alias={ALIAS}
@@ -114,6 +146,18 @@ export function Page({ show, ids, list }) {
       data-or={show || BASE}
       data-wrapped={(BASE as string)!}
       data-satisfies={BASE satisfies string}
+      data-braceless={braceless}
+      data-chosen-by={chosenBy}
+      data-called={called}
+      data-fallen={fallen}
+      data-guarded={guarded}
+      data-tried={tried}
+      data-repeated={repeated}
+      data-switched={switched}
+      data-always={always}
+      data-headed={headed}
+      data-written-any={WRITTEN_MAP[show]}
+      data-written-named={WRITTEN_MAP.a}
     />
   );
 }

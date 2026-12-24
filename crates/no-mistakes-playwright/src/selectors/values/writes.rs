@@ -1,3 +1,4 @@
+use super::always::always_runs;
 use oxc_ast::ast::Expression;
 use oxc_ast::AstKind;
 use oxc_semantic::Semantic;
@@ -6,54 +7,57 @@ use oxc_syntax::node::NodeId;
 use oxc_syntax::operator::{AssignmentOperator, UnaryOperator};
 use oxc_syntax::symbol::SymbolId;
 
-/// The right side of every write to the name, or `None` when a write is not a
-/// plain or logical assignment (`++`, `+=`, destructuring, a loop head).
-pub(super) fn assignments<'a>(
-    semantic: &Semantic<'a>,
-    symbol: SymbolId,
-) -> Option<Vec<&'a Expression<'a>>> {
-    semantic
-        .symbol_references(symbol)
-        .filter(|reference| reference.is_write())
-        .map(|reference| {
-            let node = reference.node_id();
-            let target = semantic.nodes().kind(node).span();
-            match semantic.nodes().parent_kind(node) {
-                AstKind::AssignmentExpression(assignment)
-                    if assignment.left.span() == target
-                        && matches!(
-                            assignment.operator,
-                            AssignmentOperator::Assign
-                                | AssignmentOperator::LogicalOr
-                                | AssignmentOperator::LogicalAnd
-                                | AssignmentOperator::LogicalNullish
-                        ) =>
-                {
-                    Some(&assignment.right)
-                }
-                _ => None,
-            }
-        })
-        .collect()
+/// How one name is written to anywhere in its file.
+pub(super) struct Writes<'a> {
+    /// One entry for each write to the name itself.
+    pub(super) assigned: Vec<Assigned<'a>>,
+    /// `name.key = ...`, `delete name.key`, `name[key]++` or `Object.assign(name, ...)`.
+    pub(super) member: bool,
+}
+
+pub(super) struct Assigned<'a> {
+    /// The right side of a plain or logical assignment; `++`, `+=`,
+    /// destructuring and a loop head give none.
+    pub(super) value: Option<&'a Expression<'a>>,
+    pub(super) always: bool,
+}
+
+pub(super) fn of<'a>(semantic: &Semantic<'a>, symbol: SymbolId) -> Writes<'a> {
+    let mut writes = Writes {
+        assigned: Vec::new(),
+        member: false,
+    };
+    for reference in semantic.symbol_references(symbol) {
+        let node = reference.node_id();
+        if reference.is_write() {
+            writes.assigned.push(Assigned {
+                value: right_side(semantic, node),
+                always: always_runs(semantic, symbol, node),
+            });
+        }
+        writes.member |= writes_member(semantic, node);
+    }
+    writes
+}
+
+fn right_side<'a>(semantic: &Semantic<'a>, reference: NodeId) -> Option<&'a Expression<'a>> {
+    let target = semantic.nodes().kind(reference).span();
+    match semantic.nodes().parent_kind(reference) {
+        AstKind::AssignmentExpression(assignment)
+            if assignment.left.span() == target
+                && (assignment.operator == AssignmentOperator::Assign
+                    || assignment.operator.is_logical()) =>
+        {
+            Some(&assignment.right)
+        }
+        _ => None,
+    }
 }
 
 /// `let id = null` and `id = undefined` add no string and hide none.
 pub(super) fn is_no_value(expression: &Expression<'_>) -> bool {
     matches!(expression, Expression::NullLiteral(_))
         || matches!(expression, Expression::Identifier(id) if id.name == "undefined")
-}
-
-pub(super) fn is_rebound(semantic: &Semantic<'_>, symbol: SymbolId) -> bool {
-    semantic
-        .symbol_references(symbol)
-        .any(|reference| reference.is_write())
-}
-
-/// `name.key = ...`, `delete name.key`, `name[key]++` or `Object.assign(name, ...)`.
-pub(super) fn has_member_write(semantic: &Semantic<'_>, symbol: SymbolId) -> bool {
-    semantic
-        .symbol_references(symbol)
-        .any(|reference| writes_member(semantic, reference.node_id()))
 }
 
 fn writes_member(semantic: &Semantic<'_>, reference: NodeId) -> bool {

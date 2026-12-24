@@ -118,6 +118,7 @@ type CollectSourceFacts = fn(
     &PlaywrightFactPlan,
     &[ImportedBinding],
     bool,
+    &Option<SemanticBuilderReturn<'_>>,
 ) -> SourceFacts;
 type CollectTestFacts = fn(
     &Path,

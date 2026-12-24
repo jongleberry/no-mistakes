@@ -68,6 +68,15 @@ fn only_static_values_of_one_file_are_resolved() {
         ("data-or", "base"),
         ("data-wrapped", "base"),
         ("data-satisfies", "base"),
+        ("data-braceless", "braceless-start"),
+        ("data-chosen-by", "then-value"),
+        ("data-called", "callback-start"),
+        ("data-fallen", "or-start"),
+        ("data-guarded", "guarded-start"),
+        ("data-tried", "tried-start"),
+        ("data-repeated", "repeated-start"),
+        ("data-switched", "switched-start"),
+        ("data-written-any", "written-any"),
     ];
     let mut expected: Vec<(&str, String)> = expected
         .iter()
@@ -102,9 +111,35 @@ fn exports_say_what_each_way_of_reading_them_gives() {
         );
     }
     assert!(member("mutated", "key").is_empty());
+    // A written member is still one of those a computed read may give.
+    assert_eq!(exports.values("mutated", &Access::Members), ["mutated"]);
     assert!(member("overridden", "key").is_empty());
     assert_eq!(exports.values("helper", &Access::Call), ["helper-return"]);
     assert!(exports.values("deferred", &Access::Call).is_empty());
+}
+
+#[test]
+fn functions_that_call_each_other_are_walked_once() {
+    let path = snippet(&["call-graph.tsx"]);
+    let source = std::fs::read_to_string(&path).unwrap();
+    let names = ["data-parsed".to_string()];
+    let selectors = extract_app_selectors(&path, &source, &names, &BTreeMap::new()).unwrap();
+    let mut resolved: Vec<String> = selectors
+        .iter()
+        .map(|selector| selector.display_value())
+        .collect();
+    let mut every: Vec<String> = (0..25).map(|index| format!("parse{index}")).collect();
+    resolved.sort();
+    every.sort();
+    assert_eq!(resolved, every);
+
+    let exports = crate::ast::with_program(&path, &source, |program, _| {
+        collect_static_export_values(&FileValues::new(program))
+    })
+    .unwrap();
+    for name in &every {
+        assert_eq!(exports.values(name, &Access::Call).len(), 25, "{name}");
+    }
 }
 
 #[test]

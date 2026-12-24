@@ -1,5 +1,6 @@
 use super::{Access, Resolver};
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
+use no_mistakes_ts_facts::fx::FxHashMap;
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectProperty, ObjectPropertyKind};
 
 impl<'a> Resolver<'_, 'a> {
     pub(super) fn object(&mut self, expression: &Expression<'a>, access: &Access) -> Vec<String> {
@@ -7,10 +8,10 @@ impl<'a> Resolver<'_, 'a> {
             return Vec::new();
         };
         match access {
-            Access::Member(key) => match property(object, key) {
-                Some(value) => self.expression(value, &Access::Value),
-                None => Vec::new(),
-            },
+            Access::Member(key) => {
+                let value = certain_members(object, |property| &property.value).remove(key);
+                value.map_or_else(Vec::new, |value| self.expression(value, &Access::Value))
+            }
             _ => object
                 .properties
                 .iter()
@@ -26,24 +27,34 @@ impl<'a> Resolver<'_, 'a> {
     }
 }
 
-/// The value `key` has for certain: a later spread or computed key may replace it.
-fn property<'e, 'a>(object: &'e ObjectExpression<'a>, key: &str) -> Option<&'e Expression<'a>> {
-    let mut found = None;
+/// What `read` gives for each key that has a value for certain: a later spread
+/// or computed key may replace any earlier one. One pass over the properties.
+pub(super) fn certain_members<'e, 'a, T>(
+    object: &'e ObjectExpression<'a>,
+    mut read: impl FnMut(&'e ObjectProperty<'a>) -> T,
+) -> FxHashMap<String, T> {
+    let mut members = FxHashMap::default();
     for property in &object.properties {
-        let (key_node, value) = match property {
-            ObjectPropertyKind::ObjectProperty(property) => (&property.key, Some(&property.value)),
+        let (key, value) = match property {
+            ObjectPropertyKind::ObjectProperty(property) => (&property.key, Some(read(property))),
             // A method or accessor has no string to give.
             ObjectPropertyKind::MethodProperty(method) => (&method.key, None),
             ObjectPropertyKind::SpreadProperty(_) => {
-                found = None;
+                members.clear();
                 continue;
             }
         };
-        if key_node.is_specific_static_name(key) {
-            found = value;
-        } else if key_node.static_name().is_none() {
-            found = None;
-        }
+        let Some(name) = key.static_name() else {
+            members.clear();
+            continue;
+        };
+        let Some(name) = name.as_str() else {
+            continue;
+        };
+        match value {
+            Some(value) => members.insert(name.to_string(), value),
+            None => members.remove(name),
+        };
     }
-    found
+    members
 }

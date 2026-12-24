@@ -104,11 +104,13 @@ pub(crate) fn collect_with_postgres(
     let (mut playwright_source, playwright) = playwright
         .map(|plan| {
             let hooks = playwright_hooks::hooks();
-            let bindings = &ts.imported_bindings;
             let exports = playwright_fetch.is_some();
-            let source_facts =
-                (hooks.source_facts)(root, path, source, program, plan, bindings, exports);
-            let test_facts = (hooks.test_facts)(path, program, source, plan, &prepared.semantic);
+            let semantic = &prepared.semantic;
+            let imports = &ts.imported_bindings;
+            let source_facts = (hooks.source_facts)(
+                root, path, source, program, plan, imports, exports, semantic,
+            );
+            let test_facts = (hooks.test_facts)(path, program, source, plan, semantic);
             (source_facts, test_facts)
         })
         .unwrap_or_default();

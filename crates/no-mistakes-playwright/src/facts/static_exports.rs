@@ -2,7 +2,7 @@ use no_mistakes_ts_facts::fx::FxHashMap;
 use serde::{Deserialize, Serialize};
 
 /// How an importer reads a name: itself, one member, any member, or a call.
-#[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize)]
+#[derive(Clone, Debug, Eq, Hash, PartialEq, Deserialize, Serialize)]
 pub enum Access {
     Value,
     Member(String),

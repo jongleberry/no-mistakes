@@ -1,4 +1,4 @@
-use super::{collect_static_export_values, Access, FileValues, Resolver};
+use super::{collect_static_export_values, distinct, Access, FileValues, Resolver};
 use crate::facts::static_exports::StaticExportValues;
 use no_mistakes_ts_analysis::source_access::SourceAccess;
 use no_mistakes_ts_facts::fx::PathSet;
@@ -90,8 +90,7 @@ pub(in super::super) fn resolve<'a>(
         imports.read(specifier, exported, access)
     };
     let mut values = Resolver::new(file, &read).expression(expression, &Access::Value);
-    let mut seen = no_mistakes_ts_facts::fx::FxHashSet::default();
-    values.retain(|value| seen.insert(value.clone()));
+    distinct(&mut values);
     if !values.iter().any(|value| value.starts_with(PENDING_PREFIX)) {
         return values;
     }
@@ -123,8 +122,7 @@ pub fn resolve_deferred_import(
             values.extend_from_slice(file.values(&pending.exported, &pending.access));
         }
     }
-    let mut seen = no_mistakes_ts_facts::fx::FxHashSet::default();
-    values.retain(|value| seen.insert(value.clone()));
+    distinct(&mut values);
     Some(DeferredValues {
         values,
         raw: deferred.raw,

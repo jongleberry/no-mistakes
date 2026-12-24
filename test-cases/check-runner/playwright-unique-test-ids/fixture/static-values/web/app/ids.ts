@@ -7,3 +7,6 @@ export { LATER };
 
 export const PROP_NAMED = "prop-named";
 export const MAP = { only: "prop-map" };
+
+export const TABLE = { save: "exported-any" };
+TABLE.save = window.name;

@@ -1,0 +1,9 @@
+tests:
+  go:
+    modules: ["."]
+rules:
+  - rule: test-correspondence
+    scope: repository
+    options:
+      language: go
+      direction: test-to-source

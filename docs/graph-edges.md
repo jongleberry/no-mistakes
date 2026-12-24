@@ -357,6 +357,11 @@ await queue.add(jobName, payload);
 new Worker(prefix + queueName, processor);
 ```
 
+A producer or worker counts wherever it is written, for example in a loop, a
+class method, or another worker's handler, so that dependents of a processor do
+not miss a producer because of the syntax around it. A local name that hides an
+imported queue gives no edge.
+
 Static tRPC routers and client calls produce virtual procedure nodes:
 
 ```ts

@@ -157,14 +157,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 3,
           "message": "apps/package.json: missing nested workspace entries: ../packages/utils",
           "rule": "package-json-nested-workspace-coverage",
-          "sourceLine": "\"workspaces\": {"
+          "sourceLine": "\"workspaces\": {",
+          "target": "missing nested workspace entries: ../packages/utils"
         },
         {
           "file": "apps/package.json",
           "line": 3,
           "message": "apps/package.json: unused nested workspace entries: ../packages/unused",
           "rule": "package-json-nested-workspace-coverage",
-          "sourceLine": "\"workspaces\": {"
+          "sourceLine": "\"workspaces\": {",
+          "target": "unused nested workspace entries: ../packages/unused"
         }
       ],
       "warnings": []

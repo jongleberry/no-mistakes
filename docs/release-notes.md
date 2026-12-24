@@ -207,10 +207,11 @@ the config file or the baseline file that holds it:
   `require-storybook-stories` and `tsconfig-file-coverage`
 - `github-actions-job-timeouts`, `github-actions-step-timeouts`,
   `github-actions-test-timeout-literals` and `workflow-topology-policy`
-- `postgres-array-columns`, `postgres-column-check-constraints`,
-  `postgres-column-naming`, `postgres-column-requires-trigger`,
-  `postgres-duplicate-function-body`, `postgres-finite-text-columns`,
-  `postgres-fk-index`, `postgres-key-column-types`, `postgres-no-add-column`,
+- `postgres-array-columns`, `postgres-bounded-statements`,
+  `postgres-column-check-constraints`, `postgres-column-naming`,
+  `postgres-column-requires-trigger`, `postgres-duplicate-function-body`,
+  `postgres-finite-text-columns`, `postgres-fk-index`,
+  `postgres-key-column-types`, `postgres-no-add-column`,
   `postgres-object-naming`, `postgres-polymorphic-target`,
   `postgres-redundant-index`, `postgres-relational-storage`,
   `postgres-required-comments`, `postgres-required-predicates`,

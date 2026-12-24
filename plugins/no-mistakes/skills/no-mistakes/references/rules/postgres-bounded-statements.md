@@ -295,7 +295,7 @@ defaults to `[select, update, delete]`; an empty list, an unknown kind or a dupl
 a configuration error. `allow` defaults to `[]`: each entry is `{object, reason}`
 with an object such as `table:currencies` or `view:public.small_codes`. An empty reason, an object that is not a
 catalog ref, or a duplicate is a configuration error, and an entry that suppresses
-nothing is reported as stale at the catalog path. An entry whose every covered
+nothing is reported as stale at its line in the config file. An entry whose every covered
 statement the domain proof accepts on its own is reported once, on that allow
 entry in the rules file. The catalog's name for the table is the object ref.
 

@@ -270,8 +270,9 @@ allow:
 
 One allow entry covers every finding on that object. An unused entry reports
 `stale postgres-column-naming allow entry`. An unused
-`requireForeignKey.exempt` pattern reports `stale postgres-column-naming
-requireForeignKey exempt entry`.
+`requireForeignKey.exempt` pattern reports
+`stale postgres-column-naming foreignKeys.requireForeignKey.exempt entry`. Both
+findings are on the line of the entry in the config file.
 
 ## Related rules
 

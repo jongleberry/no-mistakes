@@ -108,8 +108,9 @@ also after `request.text += …` and in each arm of a ternary. Only the start of
 the `text` decides when a part is unknown, or when the object can change out of
 order: under a second name, in other code that gets it, in another function, or
 in a loop that also runs the query. An object that is imported or returned by a
-function is unread. To fix a finding, make the query text static and bind the values. To turn these
-advisories off, set `options.unanalyzable: ignore`; suppress one with
+function is unread. To fix a finding, make the query text static and bind the
+values. To turn these advisories off, set `options.unanalyzable: ignore`;
+suppress one with
 `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`. Unread
 Rust queries are not reported.
 

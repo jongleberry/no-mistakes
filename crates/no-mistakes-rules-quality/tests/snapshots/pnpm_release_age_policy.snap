@@ -2,6 +2,271 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "dependabot_both_extensions_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "dependabot_directories_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/dependabot.yml",
+          "line": 1,
+          "message": ".github/dependabot.yml: \"@acme/core\" is not covered by npm cooldown.exclude",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "updates:",
+          "target": "@acme/core"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dependabot_directories_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "dependabot_explicit_path_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "dependabot_merge_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "dependabot_multiple_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/dependabot.yml",
+          "line": 1,
+          "message": ".github/dependabot.yml: \"@acme/core\" is not covered by npm updates[1].cooldown.exclude",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "updates:",
+          "target": "@acme/core"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dependabot_multiple_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "dependabot_nonroot_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "dependabot_recursive_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/dependabot.yml",
+          "line": 1,
+          "message": ".github/dependabot.yml: \"@acme/core\" is not covered by npm cooldown.exclude",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "updates:",
+          "target": "@acme/core"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dependabot_recursive_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "dependabot_singular_glob_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "dependabot_star_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/dependabot.yml",
+          "line": 1,
+          "message": ".github/dependabot.yml: \"@acme/core\" is not covered by npm cooldown.exclude",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "updates:",
+          "target": "@acme/core"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dependabot_star_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "dependabot_yaml_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/dependabot.yaml",
+          "line": 1,
+          "message": ".github/dependabot.yaml: \"@acme/core\" is not covered by npm cooldown.exclude",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "updates:",
+          "target": "@acme/core"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dependabot_yaml_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "disable_file": {
     "exitCode": 0,
     "report": {

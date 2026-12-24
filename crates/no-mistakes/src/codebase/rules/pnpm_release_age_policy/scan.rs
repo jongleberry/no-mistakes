@@ -1,3 +1,4 @@
+use super::dependabot_path::dependabot_scan_path;
 use super::inputs::{active_names, cooldown, lockfile_keys};
 use super::policy::{check_with_complete_names, ExcludeEntry, FileKind, Issue, Snapshot};
 use super::{rel, ClassifiedFinding, Options, RULE_ID};
@@ -96,7 +97,8 @@ pub(super) fn finish_scan(
         complete_names,
         mut findings,
     } = inputs;
-    let cooldown = match by_rel.get(opts.dependabot_path()) {
+    let dependabot_path = dependabot_scan_path(opts, by_rel);
+    let cooldown = match by_rel.get(&dependabot_path) {
         Some(path) => match cooldown(sources, path) {
             Ok(value) => value,
             Err(error) => {
@@ -117,7 +119,15 @@ pub(super) fn finish_scan(
     findings.extend(
         check_with_complete_names(opts, &snapshot, complete_names)
             .into_iter()
-            .map(|issue| ClassifiedFinding::Definite(issue_finding(root, opts, by_rel, issue))),
+            .map(|issue| {
+                ClassifiedFinding::Definite(issue_finding(
+                    root,
+                    opts,
+                    by_rel,
+                    &dependabot_path,
+                    issue,
+                ))
+            }),
     );
     findings
 }
@@ -139,11 +149,12 @@ fn issue_finding(
     root: &Path,
     opts: &Options,
     by_rel: &HashMap<String, &PathBuf>,
+    dependabot_path: &str,
     issue: Issue,
 ) -> RuleFinding {
     let rel_path = match issue.file {
         FileKind::Workspace => opts.source_path().to_string(),
-        FileKind::Dependabot => opts.dependabot_path().to_string(),
+        FileKind::Dependabot => dependabot_path.to_string(),
         FileKind::Lockfile => opts.lockfile_path().to_string(),
     };
     let file = by_rel

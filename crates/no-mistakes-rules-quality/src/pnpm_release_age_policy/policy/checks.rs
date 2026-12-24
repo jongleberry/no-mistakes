@@ -1,6 +1,6 @@
 use super::package_glob::PackageGlob;
 use super::registry::{invalid_glob, Registry};
-use super::{push, CooldownEntry, ExcludeEntry, FileKind, Issue, Options};
+use super::{push, CooldownEntry, CooldownPolicy, ExcludeEntry, FileKind, Issue, Options};
 use std::collections::HashSet;
 
 #[derive(Default)]
@@ -90,9 +90,18 @@ pub(super) fn exclude(
     }
 }
 
-pub(super) fn dependabot(issues: &mut Vec<Issue>, cooldown: &[CooldownEntry], registry: &Registry) {
+pub(super) fn dependabot(
+    issues: &mut Vec<Issue>,
+    cooldown: &CooldownPolicy,
+    registry: &Registry,
+    update_index: Option<usize>,
+) {
+    let location = match update_index {
+        Some(index) => format!("updates[{index}].cooldown.exclude"),
+        None => "cooldown.exclude".to_string(),
+    };
     let mut exemptions = Exemptions::default();
-    for entry in cooldown {
+    for entry in &cooldown.entries {
         match entry {
             CooldownEntry::Pattern(pattern) => {
                 exemptions.insert(issues, FileKind::Dependabot, pattern, registry);
@@ -100,7 +109,7 @@ pub(super) fn dependabot(issues: &mut Vec<Issue>, cooldown: &[CooldownEntry], re
             CooldownEntry::Other => push(
                 issues,
                 FileKind::Dependabot,
-                "cooldown.exclude",
+                &location,
                 "must be a string glob pattern",
             ),
         }
@@ -111,7 +120,7 @@ pub(super) fn dependabot(issues: &mut Vec<Issue>, cooldown: &[CooldownEntry], re
                 issues,
                 FileKind::Dependabot,
                 name,
-                "is not covered by npm cooldown.exclude",
+                &format!("is not covered by npm {location}"),
             );
         }
     }

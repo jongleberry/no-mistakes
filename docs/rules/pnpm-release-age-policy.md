@@ -40,6 +40,19 @@ exceptions must identify a package version, reason, and removal date. A local
 root workspace file and the included file both claim the setting, the check
 reports the conflict and skips the policy comparison for that list.
 
+### Dependabot entries
+
+The Dependabot comparison reads `.github/dependabot.yml`, or
+`.github/dependabot.yaml` when the first file is absent. `dependabotPath`
+selects another file explicitly. Every npm update entry that covers the
+repository root is compared: `directory: /`, a `directories` item of `/`, or a
+`directories` glob whose match includes the root. GitHub supports globbing and
+`*` only in `directories`; `directory` remains a single literal path. Entries
+for other ecosystems or only for other directories do not count for the root.
+When several entries cover the root, each `cooldown.exclude` list must cover
+the registry independently. YAML merge keys are applied before the cooldown is
+read.
+
 ### Package-name patterns
 
 The registry, pnpm `minimumReleaseAgeExclude`, and Dependabot npm

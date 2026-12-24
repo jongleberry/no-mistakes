@@ -1,4 +1,4 @@
-use super::policy::CooldownEntry;
+use super::policy::{CooldownEntry, CooldownPolicy};
 use super::{ClassifiedFinding, Path, PathBuf, Result, RULE_ID};
 use crate::codebase::ts_source::SourceStore;
 use serde_json::Value as Json;
@@ -15,7 +15,7 @@ const DEP_FIELDS: [&str; 4] = [
 pub(super) fn cooldown(
     sources: &SourceStore,
     path: &Path,
-) -> Result<Option<Vec<CooldownEntry>>, String> {
+) -> Result<Option<Vec<CooldownPolicy>>, String> {
     let yaml = sources.parse_yaml_path(path).map_err(|error| {
         if error.is_io() {
             error.to_string()
@@ -23,27 +23,68 @@ pub(super) fn cooldown(
             format!("failed to parse YAML: {error}")
         }
     })?;
+    let mut yaml = yaml.as_ref().clone();
+    crate::codebase::structured_value::expand_merge_keys(&mut yaml)
+        .map_err(|error| format!("failed to apply YAML merge keys: {error}"))?;
     let Some(updates) = yaml.get("updates").and_then(Yaml::as_sequence) else {
         return Ok(None);
     };
-    let Some(npm) = updates.iter().find(|entry| {
-        entry.get("package-ecosystem").and_then(Yaml::as_str) == Some("npm")
-            && entry.get("directory").and_then(Yaml::as_str) == Some("/")
-    }) else {
-        return Ok(None);
-    };
-    Ok(Some(
-        match npm.get("cooldown").and_then(|c| c.get("exclude")) {
-            Some(Yaml::Sequence(seq)) => seq
+    let policies: Vec<_> = updates
+        .iter()
+        .enumerate()
+        .filter_map(|(update_index, entry)| {
+            if entry.get("package-ecosystem").and_then(Yaml::as_str) != Some("npm")
+                || !covers_root(entry)
+            {
+                return None;
+            }
+            let entries = match entry.get("cooldown").and_then(|c| c.get("exclude")) {
+                Some(Yaml::Sequence(seq)) => seq
+                    .iter()
+                    .map(|entry| match entry.as_str() {
+                        Some(pattern) => CooldownEntry::Pattern(pattern.to_string()),
+                        None => CooldownEntry::Other,
+                    })
+                    .collect(),
+                _ => Vec::new(),
+            };
+            Some(CooldownPolicy {
+                entries,
+                update_index,
+            })
+        })
+        .collect();
+    Ok((!policies.is_empty()).then_some(policies))
+}
+
+fn covers_root(entry: &Yaml) -> bool {
+    if entry.get("directory").and_then(Yaml::as_str) == Some("/") {
+        return true;
+    }
+    entry
+        .get("directories")
+        .and_then(Yaml::as_sequence)
+        .is_some_and(|directories| {
+            directories
                 .iter()
-                .map(|entry| match entry.as_str() {
-                    Some(pattern) => CooldownEntry::Pattern(pattern.to_string()),
-                    None => CooldownEntry::Other,
-                })
-                .collect(),
-            _ => Vec::new(),
-        },
-    ))
+                .filter_map(Yaml::as_str)
+                .any(directory_covers_root)
+        })
+}
+
+fn directory_covers_root(directory: &str) -> bool {
+    if directory == "/" {
+        return true;
+    }
+    if !directory
+        .chars()
+        .any(|character| matches!(character, '*' | '?' | '['))
+    {
+        return false;
+    }
+    let pattern = directory.strip_prefix('/').unwrap_or(directory);
+    no_mistakes_rule_kernel::validate_options::repository_glob(pattern)
+        .is_ok_and(|glob| glob.compile_matcher().is_match("."))
 }
 
 pub(super) fn active_names(

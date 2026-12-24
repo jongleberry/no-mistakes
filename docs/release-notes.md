@@ -234,6 +234,13 @@ exits 2. A plan reports these gaps:
 
 ## Checks that can start reporting
 
+- [`pnpm-release-age-policy`](rules/pnpm-release-age-policy.md) now compares
+  every npm Dependabot update entry that covers the repository root, including
+  an entry that uses `directories` with `/` or a root-matching glob. It also
+  reads `.github/dependabot.yaml` when `.github/dependabot.yml` is absent. A
+  repository using one of these forms can newly fail when any covering entry
+  leaves a registered package out of `cooldown.exclude`. YAML merge keys are
+  applied, so a cooldown supplied through `<<` no longer counts as empty.
 - [Git identity writes](rules/no-git-identity-mutation.md) after `&&`, `||`,
   `;` or `|`, inside `$(…)` and in folded `run` steps can now be reported.
   `echo "x" && git config user.name bot` used to pass. Fix the script or

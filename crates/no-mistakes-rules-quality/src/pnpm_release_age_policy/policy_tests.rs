@@ -32,10 +32,13 @@ fn policy_checks_report_each_cross_file_drift_kind() {
             policy::ExcludeEntry::Name("unknown-package".to_string()),
             policy::ExcludeEntry::Other,
         ],
-        cooldown: Some(vec![
-            policy::CooldownEntry::Pattern("@acme/**".to_string()),
-            policy::CooldownEntry::Other,
-        ]),
+        cooldown: Some(vec![policy::CooldownPolicy {
+            entries: vec![
+                policy::CooldownEntry::Pattern("@acme/**".to_string()),
+                policy::CooldownEntry::Other,
+            ],
+            update_index: 0,
+        }]),
         manifest_names: HashSet::from(["@acme/covered".to_string(), "@acme/new-tool".to_string()]),
         lockfile_keys: Some(vec!["temporary-present@1.0.0".to_string()]),
     };
@@ -96,7 +99,10 @@ fn invalid_dependabot_globs_do_not_cover_permanent_packages() {
     };
     let snapshot = policy::Snapshot {
         exclude: vec![policy::ExcludeEntry::Name("acme-lib".to_string())],
-        cooldown: Some(vec![policy::CooldownEntry::Pattern("[".to_string())]),
+        cooldown: Some(vec![policy::CooldownPolicy {
+            entries: vec![policy::CooldownEntry::Pattern("[".to_string())],
+            update_index: 0,
+        }]),
         manifest_names: HashSet::from(["acme-lib".to_string()]),
         lockfile_keys: None,
     };
@@ -110,5 +116,41 @@ fn invalid_dependabot_globs_do_not_cover_permanent_packages() {
             .iter()
             .any(|message| message.contains("acme-lib\" is not covered by npm cooldown.exclude")),
         "{messages:#?}"
+    );
+}
+
+#[test]
+fn multiple_root_dependabot_entries_name_their_update_index() {
+    let opts = Options {
+        permanent_packages: vec![super::PermanentPackage {
+            name: "acme-lib".to_string(),
+            reason: "first-party".to_string(),
+            pattern: None,
+        }],
+        ..Default::default()
+    };
+    let snapshot = policy::Snapshot {
+        exclude: vec![policy::ExcludeEntry::Name("acme-lib".to_string())],
+        cooldown: Some(vec![
+            policy::CooldownPolicy {
+                entries: vec![policy::CooldownEntry::Pattern("acme-lib".to_string())],
+                update_index: 0,
+            },
+            policy::CooldownPolicy {
+                entries: Vec::new(),
+                update_index: 1,
+            },
+        ]),
+        manifest_names: HashSet::from(["acme-lib".to_string()]),
+        lockfile_keys: None,
+    };
+
+    let messages = policy::check_with_complete_names(&opts, &snapshot, true)
+        .into_iter()
+        .map(|issue| issue.message)
+        .collect::<Vec<_>>();
+    assert_eq!(
+        messages,
+        vec!["\"acme-lib\" is not covered by npm updates[1].cooldown.exclude"]
     );
 }

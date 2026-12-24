@@ -52,6 +52,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
         graph_file_universe,
         occurrence_selection,
         snapshot,
+        session,
     } = options;
     unique_selector_policy.configured_html_id_selector =
         config::has_configured_html_id_selector(settings);
@@ -190,7 +191,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
         setup,
         test_analysis,
         facts,
-        snapshot,
+        (snapshot, session),
     )?;
     analysis.coverage.warnings = std::sync::Arc::unwrap_or_clone(matcher_warnings);
     analysis.coverage.browser_setting_warnings =

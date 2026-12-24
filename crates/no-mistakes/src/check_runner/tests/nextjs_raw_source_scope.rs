@@ -56,7 +56,7 @@ fn api_route_demand_keeps_react_parse_failures_incomplete_without_candidates() {
 }
 
 #[test]
-fn raw_api_route_checks_audit_selected_source_without_parsing() {
+fn raw_api_route_checks_parse_only_files_with_an_unknown_directive() {
     let fixture = fixture();
     let root = fixture.path().canonicalize().unwrap();
     let mut expected = [
@@ -95,7 +95,8 @@ fn raw_api_route_checks_audit_selected_source_without_parsing() {
             "jobs={jobs}: {work:#?}"
         );
         assert_eq!(work.get("source.read_errors"), Some(&1), "{work:#?}");
-        assert_eq!(work.get("parse.files").copied().unwrap_or_default(), 0);
+        // Only the file whose directive names an unknown rule needs its comments read.
+        assert_eq!(work.get("parse.files").copied().unwrap_or_default(), 1);
         assert_eq!(
             work.get("parse.files_after_extract")
                 .copied()
@@ -110,7 +111,7 @@ fn raw_api_route_checks_audit_selected_source_without_parsing() {
 }
 
 #[test]
-fn raw_route_hygiene_reuses_scoped_source_without_adding_ts_parses() {
+fn raw_route_hygiene_parses_only_files_with_a_directive() {
     let fixture = fixture();
     let root = fixture.path().canonicalize().unwrap();
     for jobs in [1, 4] {
@@ -130,7 +131,8 @@ fn raw_route_hygiene_reuses_scoped_source_without_adding_ts_parses() {
         // Known hygiene and unknown-name diagnostics read through the same store.
         assert_eq!(work.get("source.reads"), Some(&20), "{work:#?}");
         assert_eq!(work.get("source.read_errors"), Some(&1), "{work:#?}");
-        assert_eq!(work.get("parse.files").copied().unwrap_or_default(), 0);
+        // Only the two files with a directive need their comments read.
+        assert_eq!(work.get("parse.files").copied().unwrap_or_default(), 2);
         assert_eq!(
             work.get("parse.files_after_extract")
                 .copied()

@@ -23,13 +23,12 @@ pub mod route_analysis;
 pub use file_facts::ParsedFileCache;
 #[doc(hidden)]
 pub use import_routes::{
-    route_reaches_target_from_visible_with_facts,
     route_reaches_target_from_visible_with_facts_and_session, RouteTargetFacts,
 };
 #[doc(hidden)]
 pub use route_analysis::{
     collect_route_fetches_from_visible_with_facts,
-    collect_route_fetches_from_visible_with_facts_and_session,
+    collect_route_fetches_from_visible_with_facts_and_session, PreparedImports,
 };
 
 pub fn configured_http_client_helpers(

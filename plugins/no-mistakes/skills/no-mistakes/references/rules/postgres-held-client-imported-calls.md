@@ -525,9 +525,29 @@ Go `pgxpool.Pool` / `sql.DB` (`Acquire`/`Release`, `defer`), C#
 (`with`/`async with`, `getconn`/`putconn`, `acquire`/`release`,
 `try`/`finally`). Equal connection strings are treated as distinct pools.
 Ambiguous handles, wrong-pool releases, and one-arm releases do not clear a
-hold. Unparseable files, C# files with top-level statements, unresolved imported
-helpers passed a held pool, and uncertain pool origins follow the configured
-`unanalyzable` policy.
+hold. Unresolved imported helpers passed a held pool and uncertain pool origins
+follow the configured `unanalyzable` policy. So do unparseable files and C#
+files with top-level statements when they use a driver.
+
+A receiver of unknown type is reported only when its own file uses a driver, or
+while a known connection is held. These count as a driver:
+
+| Language | Driver                                                                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Go       | an import of `database/sql`, `github.com/jackc/pgx`, `github.com/jackc/pgconn`, `github.com/jmoiron/sqlx` or `github.com/lib/pq`, or of a package below them |
+| C#       | any name that contains `Npgsql`, `DbDataSource`, or `System.Data.Common`                                                                                     |
+| Swift    | an import of `PostgresNIO`, `PostgresKit` or `FluentPostgresDriver`                                                                                          |
+| Python   | an import of `asyncpg`, `psycopg`, `psycopg2`, `psycopg_pool` or `aiopg`, also in a function or under `if TYPE_CHECKING:`                                    |
+
+A file that only gets its pool from another module, such as `from .db import pool`,
+is therefore not checked. Declare the type to have it checked:
+`def load(pool: ConnectionPool)`. In Go, struct fields and package variables
+with a declared type are known in all files of the package, without an import.
+So are the fields of a variable that shows its struct type, such as
+`var app *App`, `s := &Store{pool: pool}` or a receiver `r *Repo[T]`. `a.store.pool.Acquire(ctx)`,
+`db.Pool.Acquire(ctx)` from another package, `pool := getPool()` and
+`s := NewStore()` are not. Pass the pool as a parameter instead:
+`func Load(ctx context.Context, pool *pgxpool.Pool)`.
 
 Release with `defer`, `using`, `with` or `finally` instead of on the last line
 of a `try` or `do` block: an error before that line, also from `yield conn` or
@@ -535,11 +555,16 @@ of a `try` or `do` block: an error before that line, also from `yield conn` or
 between the checkout and an inner `try`, such as `cur = conn.cursor()`: move it
 inside. A release in `except` or `catch` counts for every error only when the
 handler takes every error, not one type; in Python, release in `finally` or
-`except BaseException` when an outer handler takes `CancelledError`. In Go, a
+`except BaseException` when an outer handler takes `CancelledError`. An inner
+handler for one type that releases keeps an outer handler for that type quiet,
+with the checkout before the outer `try` or `do` or inside its body; a handler
+for another type can still be reported, so release in `finally` there. A `try`
+inside `except`, `catch` or `finally` starts with the connection held, so keep
+external calls out of its handler even when it only guards the release. In Go, a
 deferred rollback under `if err != nil` does not run after `return nil`, or when
 an inner `err :=` hides the one it reads; `defer tx.Rollback(ctx)` without a
 condition always runs. Put `defer courier.Send(ctx)` before the checkout, so
 that it runs after the deferred release. "Could not prove which pool" marks a
 checkout the rule cannot follow; give the receiver a declared pool type in the
-same file. When Go reports `getPool().Exec(ctx, sql)`, run the query on the held
+same file, or in Go in any file of the package. When Go reports `getPool().Exec(ctx, sql)`, run the query on the held
 connection, or release it first. A factory from another package is not followed.

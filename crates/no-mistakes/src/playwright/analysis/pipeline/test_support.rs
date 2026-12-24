@@ -40,6 +40,7 @@ pub fn analyze_with_policy_and_optional_facts(
         test_policy,
         unique_selector_policy,
         AnalysisOptions {
+            session: None,
             require_routes,
             skip_test_file_errors: false,
             one_app_of_several: false,

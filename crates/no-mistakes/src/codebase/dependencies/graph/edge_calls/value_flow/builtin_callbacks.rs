@@ -125,7 +125,6 @@ impl CallableFileIndex {
                     target_identity: identity,
                     callee_binding_scope: scope,
                     static_arg: None,
-                    static_cwd: None,
                 });
             }
         }

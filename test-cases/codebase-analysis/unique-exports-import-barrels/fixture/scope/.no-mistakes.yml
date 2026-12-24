@@ -1,0 +1,9 @@
+version: 2
+projects:
+  web:
+    type: server
+    root: web
+rules:
+  - rule: unique-exports
+    projects: [web]
+    exclude: ["web/generated/**"]

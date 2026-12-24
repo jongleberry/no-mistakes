@@ -10,6 +10,10 @@ a malformed imported MSBuild file such as `Directory.Build.props` is reported
 once under its own path with the configured projects it affects. The warning
 leaves test selection and fallback policy unchanged.
 
+A .NET plan made before `dotnet restore` still selects the tests of projects
+that reference a recognized test package or enable a test runner themselves. A
+project with several target frameworks gets its files from the project file.
+
 Configured Bun and Node projects use the same dependency graph. A shared
 helper can select both runners, while a Bun preload affects the tests owned
 by its configuration. The selected runner determines the command even when
@@ -89,6 +93,13 @@ local package it links, so a change in the package also selects the tests of the
 app. This holds when the project and the package are only side by side in one
 workspace and the project file stores nothing but the product name.
 
+A `Package.swift` is a program, and many packages build their targets with a
+small helper function. The plan reads such calls, so these modules select their
+tests like targets written out. Code that only a Swift run can answer, such as a
+loop or a name from an environment value, gives a warning with its line instead.
+Without the warning, a plan that misses a test target looks the same as a
+complete one.
+
 Swift and .NET plans use the classes declared in each selected file to
 limit the runner command. Swift Testing selects suites by type and top-level
 tests by function name. A parameterized test runs all its cases.
@@ -101,6 +112,17 @@ aliased XCTest owners, inherited .NET tests, NUnit namespace setup and
 VSTest filters over 16 KiB. The filter budget leaves room for the rest
 of the Windows command line and is independent for each linked project
 target, so one oversized project does not widen another target's filter.
+
+A .NET class that the filter leaves out does not run, so the plan counts
+attributes that may mark a test: the built-in ones, classes that extend them in
+the project itself or in one it references, and, in test projects, package
+attributes named like a test such as `[SkippableFact]`. Elsewhere a name alone is
+not enough, and a name declared in an unrelated project does not count, which
+keeps production code from being read as a test and gaining dependencies.
+Reqnroll and SpecFlow generate their test classes from `.feature` files, so
+those files count as tests of their test project, which runs whole. Where the
+step definitions live in another project, a change to the project or to one it
+references selects it, because a scenario names no class or method to follow.
 
 Swift plans keep helper files in the dependency paths and mark them as
 support. A static factory such as
@@ -123,11 +145,27 @@ modules, merging module filters per target command and failing closed to
 unfiltered crate or workspace runs whenever static soundness breaks (macros,
 build scripts, manifests, unparseable files, or unmatched fixtures).
 
+A source file's own inline tests say nothing about the tests of its users, and
+in a package with integration tests neither do its other unit tests. Integration
+tests that run a binary name no source file, so a file the binary uses needs
+them. A re-export decides which item a name means, so changing it selects the
+tests that use that name, though they say nothing about the rest of the file.
+
 An unchanged file that Cargo cannot judge statically still widens a plan, because
 a file read is not limited by Cargo dependencies. The plan names that file, the
 condition and, where one place is at fault, the line, so the cause of a wide
 selection can be found. A file that several packages compile counts for each of
 them.
+
+A workspace can list only some of its packages in `tests.rust.packages`. A file
+that Cargo cannot judge in an unlisted package, changed or not, counts for the
+listed packages that depend on it, since only those can use its library. With no
+listed dependent it adds nothing, as an ordinary file there does. The configured
+suite is still selected when the dependents do not bound the file: a dependency
+override can hide some of them, a test of any package can read a fixture, and a
+test of any package can start the binary of the package, or of a package that
+depends on it, when either has a binary. That last case needs the file itself to
+be changed.
 
 Cargo’s default test harness matches substrings. A filter for `first::`
 can also run `other::the_first::case`. When module names overlap in one

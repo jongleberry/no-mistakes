@@ -185,7 +185,7 @@ fn collect_dependencies(
                 diagnostics.push(SwiftXcodeDiagnostic {
                     path: ctx.pbxproj_path.to_path_buf(),
                     message: format!(
-                        "Target `{name}` links package product `{product_name}` from package reference `{pkg_id}`, which is missing or incomplete in the project"
+                        "Target `{name}` links package product `{product_name}` from package reference `{pkg_id}`, which is missing or incomplete in the project. In Xcode, remove the product from the target and add it again"
                     ),
                 });
             }

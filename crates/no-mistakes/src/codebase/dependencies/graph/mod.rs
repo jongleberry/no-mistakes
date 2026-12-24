@@ -92,6 +92,7 @@ include!("builder_entrypoints.rs");
 include!("methods_lazy_vitest_setup.rs");
 include!("methods_lazy.rs");
 include!("methods_lazy_exclusions.rs");
+include!("methods_symbol_dependents.rs");
 include!("lazy_import_types.rs");
 include!("lazy_import_entrypoints.rs");
 include!("lazy_imports.rs");
@@ -133,6 +134,7 @@ include!("edge_symbol_import_selectors_assets.rs");
 include!("edge_symbol_import_selectors_file.rs");
 include!("edge_symbol_import_selectors_namespace.rs");
 include!("edge_symbol_import_selectors_types.rs");
+include!("edge_symbols_module_reads.rs");
 include!("edge_symbols_file_walk.rs");
 include!("edge_symbols_file.rs");
 include!("edge_symbols_call_graph.rs");
@@ -166,6 +168,7 @@ include!("edge_trpc.rs");
 include!("edge_queue_processors.rs");
 include!("edge_playwright_http_process.rs");
 include!("edge_react.rs");
+include!("edge_resource_types.rs");
 include!("edge_resources.rs");
 include!("edge_resource_resolution.rs");
 include!("edge_dotnet_scope.rs");
@@ -181,6 +184,7 @@ include!("filter.rs");
 include!("symbol_index.rs");
 include!("symbol_index_intern.rs");
 include!("symbol_index_build.rs");
+include!("symbol_index_readers.rs");
 
 impl DepGraph {
     #[doc(hidden)]

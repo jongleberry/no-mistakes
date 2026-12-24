@@ -686,7 +686,8 @@ these edges. Do not reuse queue virtual nodes or `--relationship queue`.
 Rust v1 is a language frontend for configured `tests.rust.packages`: `use
 crate/super/self` and `pub` declarations emit `rust-use` / `rust-mod` edges.
 Names lead through re-exports, globs and included fragments to the declaring
-file, see [Rust names](graph-edges.md#rust-names).
+file, see [Rust names](graph-edges.md#rust-names). Cargo test plans also emit
+`rust-reexport`, to each file with an import on the way to what a path names.
 `#[path]` mods emit `rust-mod`. Static Cargo `path =` deps and `tests/`
 integration files emit `rust-package` from the crate root (not an n² clique).
 The existing `rust-*` filesystem rules, `--test cargo` globs, and `ci` Cargo
@@ -701,7 +702,8 @@ documented limit. The TS/JS command is the reference behavior.
 
 **Module graph.** `dependencies`, `dependents`, and `related` over typed
 edges in the canonical `DepGraph`. TS/JS uses `import`, `type-import`,
-`dynamic-import`, `conditional-dynamic-import`, `require`, `workspace`, and `package`. Swift and .NET
+`dynamic-import`, `conditional-dynamic-import`, `require`, `conditional-require`,
+`workspace`, and `package`. Swift and .NET
 already show the non-TS pattern: language-specific edge kinds behind
 `--relationship swift` or `--relationship dotnet`. `importers` stays the
 fast TS/JS-only reverse static-import scan; it does not walk language

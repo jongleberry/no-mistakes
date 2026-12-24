@@ -1,6 +1,9 @@
 //! Checkout- and scope-aware state lattice for same-file helper summaries.
 use super::super::model::CallIr;
 use super::calls::resolve_call_arg;
+use super::control::FlowState;
+use super::deferrals::{join_deferrals, Deferrals};
+use super::exits::join_handles;
 use super::state::{HandleTarget, HelperSummary, ParamKey};
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -20,7 +23,7 @@ pub(super) struct SummaryState {
     pub(super) aliases: AliasMap,
     pub(super) handles: BTreeMap<String, HandleTarget>,
     pub(super) held: BTreeMap<usize, SummaryCheckout>,
-    pub(super) deferred: Vec<(String, Option<String>)>,
+    pub(super) deferred: Deferrals,
     next_id: Rc<Cell<usize>>,
 }
 
@@ -91,23 +94,9 @@ impl SummaryState {
         self.held.remove(&id);
     }
 
-    pub(super) fn cleanup_scope(
-        &mut self,
-        scoped: &[usize],
-        saved_deferred: Option<&Vec<(String, Option<String>)>>,
-    ) {
-        for id in scoped {
-            self.held.remove(id);
-        }
-        if let Some(prev) = saved_deferred {
-            let local = std::mem::replace(&mut self.deferred, prev.clone());
-            for (handle, pool) in local.into_iter().rev() {
-                self.release(&handle, pool.as_deref(), true);
-            }
-        }
-    }
-
     pub(super) fn join(mut a: Self, b: Self) -> Self {
+        a.deferred = join_deferrals((a.deferred, &a.held), (&b.deferred, &b.held));
+        a.handles = join_handles((&a.handles, &a.held), (&b.handles, &b.held));
         for (id, c) in b.held {
             a.held
                 .entry(id)
@@ -121,17 +110,27 @@ impl SummaryState {
         for (k, v) in b.aliases {
             a.aliases.entry(k).or_default().extend(v);
         }
-        let hkeys: BTreeSet<_> = a.handles.keys().chain(b.handles.keys()).cloned().collect();
-        for key in hkeys {
-            match (a.handles.get(&key).copied(), b.handles.get(&key).copied()) {
-                (Some(HandleTarget::Exact(x)), Some(HandleTarget::Exact(y))) if x == y => {}
-                _ => {
-                    a.handles.insert(key, HandleTarget::Ambiguous);
-                }
-            }
-        }
-        a.deferred.retain(|def| b.deferred.contains(def));
         a
+    }
+}
+
+impl FlowState for SummaryState {
+    type Checkout = SummaryCheckout;
+
+    fn join_states(a: Self, b: Self) -> Self {
+        Self::join(a, b)
+    }
+
+    fn held_mut(&mut self) -> &mut BTreeMap<usize, SummaryCheckout> {
+        &mut self.held
+    }
+
+    fn handles_mut(&mut self) -> &mut BTreeMap<String, HandleTarget> {
+        &mut self.handles
+    }
+
+    fn deferred_mut(&mut self) -> &mut Deferrals {
+        &mut self.deferred
     }
 }
 
@@ -160,7 +159,10 @@ pub(super) fn summarize_call(
     };
     let Some(callee) = known.get(name) else {
         if call.external_modules.is_empty() {
-            out.has_unresolved = true;
+            let passes_pool = call
+                .passed_names()
+                .any(|name| st.aliases.contains_key(name));
+            out.has_unresolved |= passes_pool || !st.deferred.running;
         }
         return;
     };

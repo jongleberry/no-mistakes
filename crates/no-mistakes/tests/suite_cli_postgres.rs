@@ -81,8 +81,12 @@ mod cli_postgres_lock_inventory_lifecycle;
 mod cli_postgres_lock_inventory_rust_sqlx;
 #[path = "cli_postgres_lock_reason.rs"]
 mod cli_postgres_lock_reason;
+#[path = "cli_postgres_lock_reason_followed.rs"]
+mod cli_postgres_lock_reason_followed;
 #[path = "cli_postgres_lock_reason_ordering_rust_sqlx.rs"]
 mod cli_postgres_lock_reason_ordering_rust_sqlx;
+#[path = "cli_postgres_lock_reason_statement_above.rs"]
+mod cli_postgres_lock_reason_statement_above;
 #[path = "cli_postgres_python_psycopg.rs"]
 mod cli_postgres_python_psycopg;
 
@@ -133,6 +137,8 @@ mod cli_postgres_snapshot_domain_identity;
 mod cli_postgres_snapshot_explicit_columns_row_wildcards;
 #[path = "cli_postgres_snapshot_idempotent_insert_unread_ddl.rs"]
 mod cli_postgres_snapshot_idempotent_insert_unread_ddl;
+#[path = "cli_postgres_snapshot_migration_order.rs"]
+mod cli_postgres_snapshot_migration_order;
 
 #[test]
 fn generated_schema_move_check_json_snapshot() {
@@ -418,6 +424,16 @@ fn caller_alias_offset_check_json_snapshot() {
             ("ignore", root.clone(), root.join("ignore.yml")),
             ("advise", root.clone(), root.join("advise.yml")),
         ],
+    );
+}
+
+#[test]
+fn caller_alias_offset_latin1_check_json_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/caller-alias-offset-latin1");
+    check_json_snapshot::assert_saved_fixture(
+        "caller_alias_offset_latin1",
+        &[("advise", root.clone(), root.join("advise.yml"))],
     );
 }
 

@@ -67,7 +67,6 @@ pub(super) fn require_call(offset: u32, specifier: Option<&str>) -> FunctionCall
         target_identity: CallTargetIdentity::Global,
         callee_binding_scope: None,
         static_arg: specifier.map(str::to_owned),
-        static_cwd: None,
     }
 }
 

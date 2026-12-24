@@ -307,11 +307,16 @@ scoped handle, await the commit before calling the publisher.
 import { beginTransaction } from "@sample/database";
 import { enqueue } from "@sample/jobs";
 
-const tx = await beginTransaction();
-const receiptId = await tx.insertReceipt();
-await tx.commit();
-await enqueue({ receiptId });
+export async function saveReceipt() {
+  const tx = await beginTransaction();
+  const receiptId = await tx.insertReceipt();
+  await tx.commit();
+  await enqueue({ receiptId });
+}
 ```
+
+Keep the transaction in a function. A handle declared at module level is
+reported as `unanalyzable`, because other code can reach it.
 
 ## Suppression
 

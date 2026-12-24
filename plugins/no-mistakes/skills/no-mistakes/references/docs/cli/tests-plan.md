@@ -465,11 +465,20 @@ provide only a changed filename, or whose historical configuration cannot be
 reconstructed and parsed, conservatively retain the configured global fallback.
 
 For TypeScript and JavaScript workspaces, omitting `--tsconfig` resolves each
-import with the config that owns its importing file among the discovered
-configs; otherwise the root tsconfig. A shared project change can
-therefore select tests from every workspace that actually imports it, even when
-their path aliases conflict. Supplying `--tsconfig <FILE>` forces one config for
-the whole plan and is intended as a debugging or compatibility override.
+import with the nearest valid visible config whose `files`, `include`, and
+`exclude` cover its importing file, walking upward through ancestor configs.
+Project-referenced configs can also own files their project covers. Every valid
+git-visible `tsconfig.json` participates. A `jsconfig.json` participates when no
+visible `tsconfig.json` shares its directory, project references add their
+configs. When no config covers a file, the nearest valid ancestor config is
+used. A folder with several configs has its own rule, and the plan warns with
+`tsconfig-ambiguous-ownership` when it leaves a file without a config; see
+[Folders with several configs](../../monorepo-resolution.md#folders-with-several-configs).
+A shared project change can therefore select tests from every workspace that actually
+imports it, even when their path aliases conflict. Supplying `--tsconfig <FILE>`
+forces one config for the whole plan and is intended as a debugging or
+compatibility override.
+
 
 A native test target can contain helpers alongside runnable tests. JSON marks
 a selected helper with `kind: "support"`. Use each selected file's
@@ -521,8 +530,44 @@ arrays or `String` do not establish XCTest eligibility. A matching type alias
 in any candidate test target keeps the method eligible. A discarded expression
 in a `Void` method does not change its signature. An explicit `@Test` still wins.
 An incomplete Swift or C# parse keeps the file eligible.
-The .NET check recognizes test methods with xUnit, NUnit
-or MSTest attributes such as `[Fact]`, `[Test]`, `[TestMethod]` and `[STATestMethod]`.
+The .NET check treats a method as a test when its attribute is one of these:
+
+- A built-in xUnit, NUnit or MSTest attribute such as `[Fact]`, `[Test]`,
+  `[TestMethod]` or `[STATestMethod]`, or `[Property]` from `FsCheck.Xunit` or
+  `FsCheck.NUnit`.
+- A class that extends one, directly or through other classes, or that lists
+  `ITestBuilder` or `ISimpleTestBuilder`. It must be declared by the project
+  itself or by a project it references, such as a shared test library, and so
+  must each class between it and the built-in attribute. Each of those projects
+  must be configured, in `tests.dotnet.projects` or `tests.dotnet.solutions`:
+  no other project is read, even through a project reference. A generic use such as
+  `[Cases<int>]` matches `CasesAttribute<T>`.
+- In a test project only, a name that ends in `Fact`, `Theory`, `Test`,
+  `TestCase` or `TestMethod` with that capitalization, such as
+  `[SkippableFact]`. A test project is marked `test: true`, sets a test
+  property, references an xUnit, NUnit, MSTest, TUnit, Reqnroll, SpecFlow or
+  `Microsoft.NET.Test.Sdk` package, or holds a test found by the two rules above.
+
+xUnit's `BeforeAfterTestAttribute` is a hook around a test, so neither it nor a
+class that extends it counts.
+
+For any other test attribute, extend a built-in one or give it such a name.
+Otherwise its class is left out of `--filter`.
+
+Reqnroll and SpecFlow scenarios have no class in a `.cs` file to list. When a
+project folder holds a `.feature` file, a `.cs` file with `Given`, `When`,
+`Then` or `StepDefinition` methods in a `[Binding]` class selects the whole
+project, with `full_suite_reason` "Scenarios in .feature files have no class to
+list". The `.feature` files of a test project are test files of it, so a direct
+edit of one selects the whole project. A project with its own `include` has only
+the test files that `include` matches.
+
+When the folder holds a `.feature` file and no file of the project has a step
+definition, for example because the steps live in a referenced library, a change
+to any `.cs` file of the project, or of a project it references directly or
+through others, selects the whole project. An edit to an ordinary test class of
+such a project runs the whole project too.
+
 Without explicit includes, .NET discovery keeps every compile member of
 the configured test project, including linked helpers. A direct edit to a
 shared helper selects each compiling test project even when their directories
@@ -531,6 +576,29 @@ the plan combines the owners reached by each change. A direct edit or a
 reason that cannot be attributed to a project keeps every discovered owner.
 Adding a recognized test method never removes a sibling file from discovery.
 Explicit includes and exclusions still control the configured scope.
+
+A plan works before `dotnet restore`. Test packages set `IsTestProject` in their
+build files, so MSBuild can report it empty. An explicit value is kept. An empty
+one makes a test project in these cases:
+
+- Before a restore, the project references `TUnit`, `MSTest`,
+  `Microsoft.Testing.Platform` or a package below it,
+  `Microsoft.NET.Test.Sdk`, or xUnit (`xunit` or `xunit.*`).
+- After a restore, for a project with several target frameworks, it references
+  `TUnit` or `MSTest`. No other package counts here.
+- In both cases, `EnableMSTestRunner`, `EnableNUnitRunner`,
+  `UseMicrosoftTestingPlatformRunner` or `TestingPlatformDotnetTestSupport` is
+  `true`, and either the project file itself sets it, or the project references
+  a package named in the first case, `NUnit`, `NUnit3TestAdapter` or
+  `MSTest.TestFramework`. A property that only `Directory.Build.props` or
+  another import sets does not make a test project without such a package.
+
+Mark any other test project `test: true`, such as one whose only test package is
+`NUnit`.
+
+A project with several target frameworks takes its default files from the
+project file, because MSBuild lists none until one framework is chosen.
+
 When MSBuild is unavailable, static discovery collects top-level properties
 before compile items, so a later property group wins. A property assigned
 inside a `Target` does not replace that value. Includes and removals then
@@ -605,8 +673,8 @@ uses only its exact spelling. Escapes on qualifiers such as `[@Suite.Fact]`
 leave both spellings available. A linked file stays eligible if any compiling
 project recognizes a test method.
 These are syntax checks. A helper named `MockTests.swift` can be marked even if it
-mentions `@Test` in a string. Indirect base classes and custom attributes
-may need separate handling. Missing or incomplete parses leave the field
+mentions `@Test` in a string. For Swift, indirect base classes and custom
+attributes may need separate handling. Missing or incomplete parses leave the field
 absent, so absence alone does not guarantee a runnable class.
 
 Dotnet and Swift plans require explicit config to build the native source graph
@@ -1016,6 +1084,9 @@ tests:
 - **Module-level selection:** `tests plan cargo` walks `Cargo.toml` target entrypoints, `mod`/`#[path]` declarations, `use`/`crate::` imports, `include!()` fragments, and static `fixtures/` or `test-cases/` references (`include_str!`, `include_bytes!`, `CARGO_MANIFEST_DIR`, saved-fixture helpers).
 - **Filterset merging:** Selected test modules under the same Cargo target are merged into one command per target with `-E 'test(/^(?:mod_a|mod_b)::/)'` for `nextest` (or `-- mod_a:: mod_b::` for `cargo-test`). Harness container roots (such as `tests/suite.rs` that declare `#[path]` submodules with no direct tests) stay excluded from sibling reverse-edge selection unless edited directly or included by a fallback.
 - **Fail-closed fallbacks (`fallback_triggered: true`):** Changes or parse failures in root `Cargo.toml` or `Cargo.lock` expand to all configured packages unfiltered; member `Cargo.toml`, `build.rs`/`package.build`, `#[macro_export]`, or `proc-macro = true` crates expand to the owning crate plus its transitive workspace dependents unfiltered; local `macro_rules!`, dynamic `include!`, unparseable `.rs` files, unmatched `test-cases/`/`fixtures/` files, and untraced `.rs` files expand to their owning crate unfiltered (or full workspace if unowned).
+- **Unit tests are not proof:** a changed source file's own `#[cfg(test)]` tests never count as tracing it. In a package with a selectable `--test` target, neither do other `--lib` or `--bin` tests of that package. Such a file widens to its package. A file that a binary uses also widens when that package has integration tests and none was traced, because they can run the binary without naming the file. A binary of another package adds that package's integration tests instead. A changed integration test or test-only module is its own proof. A file that a library or binary also builds is source even when a test mounts it with `#[path]`, and the mounting test counts like a unit test. `fallback_reason` says which case applied.
+- **Re-exports:** a path through `use` or `pub use` (renamed, grouped, glob, conditional or from another workspace package) links the test to each file holding one of them, so changing the re-exporting file selects it. These added links only add tests. A file reached only through them still widens to its package.
 - **Unchanged uncertain files:** after any change, an unchanged file with an unresolved fixture read, an include Cargo cannot resolve, a macro call it cannot judge, or (for a test module or helper) a parse failure still selects the tests of its package and dependents. `fallback_reason` names the file, the condition and the line; a shadowed macro or a missing include may have no line. To stop the widening, rewrite that place statically: read saved files through a literal `fixtures/` or `test-cases/` path, and replace the opaque macro or include with ordinary code.
+- **Uncertain files in unlisted packages:** when the package that owns such a file (changed or not) is not in `tests.rust.packages`, only its listed transitive dependents are selected, and nothing when it has none, since only those can use its library. The configured suite is selected when a `[patch]`, `[replace]` or `.cargo/config` (`paths`, `patch`) override can hide dependents, when the file is an untraced `.rs` file under `test-cases/` or `fixtures/`, or when the file is itself changed and its package, or a package that depends on it, has a binary (`[[bin]]`, `src/main.rs` or an automatic `src/bin` file), which a test of any package can start. `fallback_reason` names the owning crate. To have that package's own tests planned, add it to `tests.rust.packages`.
 - **Shared files:** a `.rs` file several packages compile, for example through `#[path]`, counts for each of them.
 - **Programmatic N-API parity:** `testsPlan({ framework: "cargo", ... })` returns camelCase equivalents including `executionTargets`, `fallbackTriggered`, and `fallbackReason`. Each Cargo `TestExecutionTarget` has `runner: "cargo"`. Its `baseCommand` identifies Nextest or Cargo test.

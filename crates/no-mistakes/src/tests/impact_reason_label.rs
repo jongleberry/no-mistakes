@@ -11,6 +11,7 @@ pub(crate) fn impact_reason_label(edge: EdgeKind) -> &'static str {
         | EdgeKind::ConditionalDynamicImport
         | EdgeKind::RouteImport
         | EdgeKind::Require
+        | EdgeKind::ConditionalRequire
         | EdgeKind::RequireResolve
         | EdgeKind::WorkspaceImport
         | EdgeKind::WorkspaceTypeImport => "dependency",
@@ -23,7 +24,10 @@ pub(crate) fn impact_reason_label(edge: EdgeKind) -> &'static str {
         EdgeKind::DotnetProjectDependency => "dotnet project dependency",
         EdgeKind::PythonImport | EdgeKind::PythonReference => "python",
         EdgeKind::GoImport | EdgeKind::GoReference | EdgeKind::GoImplements => "go",
-        EdgeKind::RustUse | EdgeKind::RustMod | EdgeKind::RustPackage => "rust",
+        EdgeKind::RustUse
+        | EdgeKind::RustMod
+        | EdgeKind::RustReexport
+        | EdgeKind::RustPackage => "rust",
         EdgeKind::RubyRequire | EdgeKind::RubyReference => "ruby",
         EdgeKind::PhpUse | EdgeKind::PhpPackage => "php",
         EdgeKind::JavaImport | EdgeKind::JavaReference => "java",

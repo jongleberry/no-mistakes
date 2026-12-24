@@ -1,0 +1,5 @@
+rules:
+  - rule: test-no-retries
+    scope: repository
+    tests:
+      vitest: [unit]

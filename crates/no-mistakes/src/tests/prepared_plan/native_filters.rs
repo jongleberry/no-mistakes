@@ -104,6 +104,7 @@ impl PreparedTestPlanRequest {
     fn classes(&self, test: &SelectedTest) -> Result<&BTreeSet<String>, &'static str> {
         let path = crate::config::resolve(&self.root, Path::new(&test.test_file));
         let facts = match path.extension().and_then(|ext| ext.to_str()) {
+            Some("feature") => return Err(no_mistakes::codebase::dotnet::SCENARIO_BLOCKER),
             Some("swift") => self
                 .prepared_test_projects
                 .swift_facts()

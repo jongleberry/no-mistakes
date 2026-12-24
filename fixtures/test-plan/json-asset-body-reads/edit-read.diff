@@ -1,0 +1,9 @@
+diff --git a/labels/read.json b/labels/read.json
+--- a/labels/read.json
++++ b/labels/read.json
+@@ -1,4 +1,4 @@
+ [
+-  {"id": "harbor.title", "value": "Harbor"},
++  {"id": "harbor.title", "value": "The harbor"},
+   {"id": "forest.title", "value": "The forest"}
+ ]

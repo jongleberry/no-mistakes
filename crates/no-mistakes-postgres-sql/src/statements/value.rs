@@ -1,9 +1,6 @@
 use super::SqlValueForm;
 use crate::idents::{ident_key, unwrap_expr};
-use sqlparser::ast::{
-    Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, Ident, ObjectNamePart,
-    UnaryOperator, Value, ValueWithSpan,
-};
+use sqlparser::ast::{Expr, Function, Ident, ObjectNamePart, UnaryOperator, Value, ValueWithSpan};
 pub(crate) type PlaceholderPositions<'a> = Option<&'a [(u32, u32)]>;
 
 /// Whether this identifier is a bind for the current source mode.
@@ -35,9 +32,9 @@ pub(super) fn from_expr_at(expr: &Expr, positions: PlaceholderPositions<'_>) -> 
         Expr::CompoundIdentifier(parts) => compound_form(parts),
         Expr::Function(function) => from_function(function, positions),
         Expr::UnaryOp {
-            op: UnaryOperator::Plus | UnaryOperator::Minus,
+            op: op @ (UnaryOperator::Plus | UnaryOperator::Minus),
             expr,
-        } => signed_literal(expr, positions),
+        } => signed(*op, from_expr_at(expr, positions)),
         inner if super::value_form::is_subquery_value(inner) => SqlValueForm::Subquery,
         _ => SqlValueForm::Other,
     }
@@ -84,10 +81,13 @@ fn ident_form(ident: &Ident, positions: PlaceholderPositions<'_>) -> SqlValueFor
     }
 }
 
-fn signed_literal(expr: &Expr, positions: PlaceholderPositions<'_>) -> SqlValueForm {
-    match from_expr_at(expr, positions) {
+/// A negated column is another value than the column.
+fn signed(op: UnaryOperator, form: SqlValueForm) -> SqlValueForm {
+    match form {
         SqlValueForm::Literal | SqlValueForm::Null => SqlValueForm::Literal,
-        form => form,
+        SqlValueForm::Placeholder | SqlValueForm::Volatile { .. } | SqlValueForm::Subquery => form,
+        form if op == UnaryOperator::Plus => form,
+        _ => SqlValueForm::Other,
     }
 }
 
@@ -136,28 +136,6 @@ fn builtin_function_ident(function: &Function) -> Option<&Ident> {
     }
 }
 
-pub(super) fn function_arg_exprs(function: &Function) -> Vec<&Expr> {
-    let FunctionArguments::List(list) = &function.args else {
-        return Vec::new();
-    };
-    list.args.iter().filter_map(named_or_unnamed_expr).collect()
-}
-
-fn named_or_unnamed_expr(arg: &FunctionArg) -> Option<&Expr> {
-    match arg {
-        FunctionArg::Unnamed(FunctionArgExpr::Expr(expr))
-        | FunctionArg::Named {
-            arg: FunctionArgExpr::Expr(expr),
-            ..
-        }
-        | FunctionArg::ExprNamed {
-            arg: FunctionArgExpr::Expr(expr),
-            ..
-        } => Some(expr),
-        _ => None,
-    }
-}
-
 pub(super) fn self_ref_column_at(
     expr: &Expr,
     positions: PlaceholderPositions<'_>,
@@ -196,5 +174,7 @@ pub fn form_is_stable(form: &SqlValueForm) -> bool {
         _ => false,
     }
 }
+mod arguments;
 pub(super) mod conflict_assignment;
+pub(super) use arguments::function_arg_exprs;
 pub(super) use conflict_assignment::{column_name, from_assignments_at, overwritten_columns};

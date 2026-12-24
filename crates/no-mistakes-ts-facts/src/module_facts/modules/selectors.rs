@@ -6,22 +6,22 @@ use super::{
 use oxc_syntax::node::NodeId;
 
 mod all;
+mod collect;
 pub(super) mod discarded;
 mod loader;
 mod member;
 mod registry;
 mod returned;
+mod wrapped;
+
+pub(super) use collect::collect;
 
 type Parent<'a> = (NodeId, AstKind<'a>);
 
 /// Export names a dynamic `import()` provably consumes, or `None` when the
 /// module namespace escapes or is read dynamically. Recognized forms are
 /// documented in `docs/rules/production-exports-only-used-by-tests.md`.
-pub(super) fn proven(
-    node: NodeId,
-    semantic: &Semantic<'_>,
-    calls: &mut Vec<String>,
-) -> Option<Vec<String>> {
+fn proven(node: NodeId, semantic: &Semantic<'_>, calls: &mut Vec<String>) -> Option<Vec<String>> {
     let (id, kind) = parent(node, semantic)?;
     match kind {
         AstKind::StaticMemberExpression(member)

@@ -1,8 +1,13 @@
 //! C# statement lowering for held-client analysis.
+use super::super::effect::note_effect;
 use super::super::model::StmtIr;
-use super::control::{extract_do, extract_lock, extract_switch, extract_try};
+use super::super::null_check::push_branch;
+use super::control::{extract_do, extract_lock, extract_switch};
+use super::effects::stmt_effect;
 use super::exprs::extract_expr;
 use super::helpers::extract_var_decl;
+use super::try_stmt::extract_try;
+use super::types::null_check;
 use super::using_stmt::{extract_fallback_stmt, extract_using};
 use super::{find_child, CsCtx};
 use tree_sitter::Node;
@@ -34,9 +39,11 @@ pub(super) fn extract_stmt(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<St
         "if_statement" => extract_if(node, ctx, out),
         "for_statement" => extract_for(node, ctx, out),
         "foreach_statement" => {
+            let start = out.len();
             if let Some(right) = node.child_by_field_name("right") {
                 extract_expr(right, None, false, None, ctx, out);
             }
+            note_effect(stmt_effect(node), start, out);
             if let Some(body) = node.child_by_field_name("body") {
                 out.push(StmtIr::Loop {
                     body: extract_stmt_or_block(body, ctx),
@@ -46,7 +53,10 @@ pub(super) fn extract_stmt(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<St
         "while_statement" => extract_while(node, ctx, out),
         "switch_statement" => extract_switch(node, ctx, out),
         "do_statement" => extract_do(node, ctx, out),
-        "lock_statement" => extract_lock(node, ctx, out),
+        "lock_statement" => {
+            out.push(StmtIr::Undecided);
+            extract_lock(node, ctx, out);
+        }
         "try_statement" => extract_try(node, ctx, out),
         "block" => out.push(StmtIr::Block {
             body: extract_block(node, ctx),
@@ -57,9 +67,16 @@ pub(super) fn extract_stmt(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<St
             if let Some(expr) = node.named_child(0) {
                 extract_expr(expr, None, false, None, ctx, out);
             }
-            out.push(StmtIr::Return);
+            out.push(match node.kind() {
+                "throw_statement" => StmtIr::Throw,
+                _ => StmtIr::Return,
+            });
         }
-        _ => extract_fallback_stmt(node, ctx, out),
+        _ => {
+            let start = out.len();
+            extract_fallback_stmt(node, ctx, out);
+            note_effect(stmt_effect(node), start, out);
+        }
     }
 }
 
@@ -75,7 +92,7 @@ fn extract_if(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {
     if let Some(alt) = node.child_by_field_name("alternative") {
         arms.push(extract_stmt_or_block(alt, ctx));
     }
-    out.push(StmtIr::Branch { arms, exhaustive });
+    push_branch(null_check(node, ctx), arms, exhaustive, out);
 }
 
 fn extract_while(node: Node<'_>, ctx: &mut CsCtx<'_>, out: &mut Vec<StmtIr>) {

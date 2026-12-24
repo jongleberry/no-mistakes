@@ -3,6 +3,7 @@ use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::rules::test_no_duplicate_bodies;
 use crate::codebase::ts_source::{DisableCommentIndex, DisableDirective};
 use dashmap::DashMap;
+use no_mistakes_rule_kernel::source_access::reread_source;
 use no_mistakes_rule_kernel::suppression::{
     SuppressionDirective, SuppressionIndex, SuppressionSources,
 };
@@ -146,7 +147,7 @@ impl SourceStore {
         let slots = self.disable_comments.get_or_init(DashMap::new);
         let slot = once_lock_slot(slots, normalized.clone());
         slot.get_or_init(|| {
-            self.read_source_path(path).ok().map(|source| {
+            reread_source(self, path).map(|source| {
                 Arc::new(SourceDisableComments {
                     physical: DisableCommentIndex::new_observed(
                         Arc::clone(&source),

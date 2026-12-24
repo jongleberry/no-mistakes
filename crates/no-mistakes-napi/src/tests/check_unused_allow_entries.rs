@@ -284,7 +284,7 @@ fn rows_of_deleted_files_match_batched_check() {
     };
     assert_eq!(
         ["complexity.json", "crap.json", "duplication.json"].map(deleted),
-        [3, 2, 3],
+        [3, 2, 4],
         "{report}"
     );
     let batch: Value = serde_json::from_str(

@@ -5,6 +5,8 @@
     {"file": "src/price.ts", "symbol": "src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8", "max": 40},
     {"file": "src/old.ts", "symbol": "src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8", "max": 40},
     {"file": "src/shipping-copy.ts", "symbol": "src/shiping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8", "max": 40},
-    {"file": "src/legacy/old.ts", "symbol": "src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8", "max": 40}
+    {"file": "src/legacy/old.ts", "symbol": "src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8", "max": 40},
+    {"file": "src/price.ts", "symbol": "src/shipping.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2", "max": 40},
+    {"file": "src/shipping.ts", "symbol": "src/gone.ts#67372eae6eb2f6e8:67372eae6eb2f6e8#2", "max": 40}
   ]
 }

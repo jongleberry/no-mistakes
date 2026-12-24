@@ -12,7 +12,7 @@ use no_mistakes_rule_kernel::baseline::{read_baseline_file, BaselineEntry, Basel
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::sort_findings;
 use no_mistakes_rule_kernel::source_access::unanalyzable_source;
-use no_mistakes_rules_quality::duplication::{evaluate_audited, CompiledDuplicationOptions};
+use no_mistakes_rules_quality::duplication::{evaluate_audited, partner_file, CompiledDuplicationOptions};
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -151,9 +151,8 @@ fn evaluate_application(
     Ok(output)
 }
 
-/// A row's symbol is `<other file>#<token hashes>`.
 fn clone_files(row: &BaselineEntry) -> Vec<String> {
-    let other = row.symbol.rsplit_once('#').map(|(file, _)| file.to_owned());
+    let other = partner_file(&row.symbol).map(str::to_owned);
     std::iter::once(row.file.clone()).chain(other).collect()
 }
 

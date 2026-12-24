@@ -73,6 +73,7 @@ fn files_left_out_of_a_sparse_checkout_are_not_deleted() {
         ("crap.json", 4),
         ("duplication.json", 4),
         ("duplication.json", 5),
+        ("duplication.json", 9),
     ];
     assert_eq!(added, expected);
 }

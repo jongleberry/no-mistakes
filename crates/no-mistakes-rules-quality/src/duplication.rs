@@ -132,6 +132,17 @@ fn key(first: &CloneSpan, second: &CloneSpan) -> String {
     )
 }
 
+/// The other file of a finding's target, `<file>#<hash>:<hash>` with an optional `#<occurrence>`.
+pub fn partner_file(target: &str) -> Option<&str> {
+    let (mut file, mut hashes) = target.rsplit_once('#')?;
+    if hashes.bytes().all(|byte| byte.is_ascii_digit()) {
+        (file, hashes) = file.rsplit_once('#')?;
+    }
+    let (first, second) = hashes.split_once(':')?;
+    let hex = |hash: &str| !hash.is_empty() && hash.bytes().all(|byte| byte.is_ascii_hexdigit());
+    (hex(first) && hex(second)).then_some(file)
+}
+
 fn eligible_matches(
     sources: &[DuplicationSource<'_>],
     options: &CompiledDuplicationOptions,

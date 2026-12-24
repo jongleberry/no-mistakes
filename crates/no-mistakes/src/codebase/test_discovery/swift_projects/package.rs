@@ -43,7 +43,13 @@ fn glob_matches_package(glob: &str, package: &str) -> bool {
     if package.is_empty() {
         return true;
     }
-    without_dot_slash(glob)
-        .strip_prefix(package)
+    // `./` is what names a package declared as `.`: without it the tests
+    // would also run from the first package.
+    let glob = if package == "." {
+        glob
+    } else {
+        without_dot_slash(glob)
+    };
+    glob.strip_prefix(package)
         .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }

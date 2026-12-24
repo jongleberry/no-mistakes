@@ -16,6 +16,8 @@ fn swift_unit_value_check_json_snapshot() {
             case("broken"),
             // Swift and C#: the parser adds the missing name without showing it.
             case("missing-name"),
+            // Only the grammar finds the comments after the raw string.
+            case("directives"),
             ("broken_scan", broken.clone(), broken.join("scan.yml")),
         ],
         &[],

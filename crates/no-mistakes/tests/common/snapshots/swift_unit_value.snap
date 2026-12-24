@@ -98,6 +98,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "directives": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Sources/Demo/Saver.swift",
+          "line": 7,
+          "message": "directive for `complexity` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "func save(_ done: (Void) -> Void) { // no-mistakes-disable-line complexity: no longer needed",
+          "target": "complexity"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "missing-name": {
     "exitCode": 1,
     "report": {

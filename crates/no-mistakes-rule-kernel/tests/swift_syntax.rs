@@ -47,6 +47,8 @@ fn other_errors_are_still_errors() {
         "import ",
         "func f(item: ) {}",
         "let = 3\nlet done: Void = ()",
+        "let = ()",
+        "func f(item: = ()) {}",
         // Valid Swift that the grammar does not recover from.
         "let all = [()]",
         "let run = { () }",

@@ -46,6 +46,7 @@ use `keyPath` with an array of literal key segments instead of `key`. Add
 unrecognized `kind` is a configuration error.
 
 ```yaml
+# Partial: under the rule's `options`
 policies:
   - files: ["packages/*/package.json"]
     when:
@@ -100,6 +101,7 @@ when that path is absent, as one literal key. So this passes on
 `{"exports": {"./a": null}}`:
 
 ```yaml
+# Partial: in a `policies` entry
 valueAssertions:
   - key: exports
     kind: object-shape
@@ -136,6 +138,7 @@ be overridden with `extendsKey`, `overridesKey`, `filesKey`, `excludeFilesKey`,
 and `rulesKey`.
 
 ```yaml
+# Partial: under the rule's `options`
 policies:
   - files: [.oxlintrc.json]
     valueAssertions:
@@ -300,6 +303,7 @@ one. A banned key that exists only after that copy is a finding. A required
 key that exists only after that copy is present.
 
 ```yaml
+# config/app.yml
 defaults: &defaults
   legacy:
     enabled: true
@@ -327,6 +331,7 @@ JSONC; when the source location scan stops before classifying a quoted `"<<"`
 key, that key is also treated as unanalyzable.
 
 ```yaml
+# config/app.yml
 label: &label plain
 runtime:
   <<: *label

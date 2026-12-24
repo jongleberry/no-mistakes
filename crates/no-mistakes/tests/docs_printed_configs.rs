@@ -30,6 +30,26 @@ const CONFIG_KEYS: &[&str] = &[
     "unanalyzableSql",
 ];
 
+/// Keys of a workflow, an action, a job or a step, for examples without a file name.
+const ACTIONS_KEYS: &[&str] = &[
+    "defaults",
+    "description",
+    "env",
+    "inputs",
+    "jobs",
+    "name",
+    "on",
+    "permissions",
+    "run",
+    "runs",
+    "steps",
+    "uses",
+    "with",
+];
+
+/// First line of an example that shows only some lines of a file.
+const PARTIAL: &str = "# Partial: ";
+
 /// Configurations printed to show the error they give: page and error text.
 const PRINTED_ERRORS: &[(&str, &str)] = &[(
     "references/rules/no-mistakes-config.md",
@@ -40,8 +60,25 @@ fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
+/// Whether every key belongs to GitHub Actions, in a mapping or a list of steps.
+fn is_actions_yaml(yaml: &serde_yaml::Value) -> bool {
+    match yaml {
+        serde_yaml::Value::Sequence(steps) => steps.iter().all(is_actions_yaml),
+        serde_yaml::Value::Mapping(map) => map
+            .keys()
+            .all(|key| key.as_str().is_some_and(|key| ACTIONS_KEYS.contains(&key))),
+        _ => false,
+    }
+}
+
+fn names_its_file(code: &str) -> bool {
+    let name = regex::Regex::new(r"(?m)^# [\w./@-]+\.ya?ml\b").unwrap();
+    name.is_match(code)
+}
+
 /// The fence as a file set that starts with `.no-mistakes.yml`, or `None` when
-/// it holds some other YAML file.
+/// it holds some other YAML file. An error for a fence that is neither, so a
+/// misspelled key cannot hide a configuration.
 fn printed_config(code: &str) -> Result<Option<String>, String> {
     if code.lines().any(|line| line.trim() == "# .no-mistakes.yml") {
         return Ok(Some(code.to_owned()));
@@ -62,7 +99,11 @@ fn printed_config(code: &str) -> Result<Option<String>, String> {
             Ok(Some(format!("# .no-mistakes.yml\n{code}")))
         }
         _ if lists_rules => Err("lists rules but is not a configuration".to_owned()),
-        _ => Ok(None),
+        Ok(yaml) if is_actions_yaml(&yaml) => Ok(None),
+        _ if names_its_file(code) || code.starts_with(PARTIAL) => Ok(None),
+        _ => Err(format!(
+            "is no configuration: correct the key, name the file, or start with `{PARTIAL}<where it goes>`"
+        )),
     }
 }
 
@@ -210,12 +251,25 @@ fn only_configurations_are_run() {
         ("queues:\n  unboundedJobRetention: true", true),
         ("# .no-mistakes.yml\nrules: []\n# src/a.ts\nx();", true),
         ("on: push\njobs: {}", false),
-        ("allow:\n  - table: orders", false),
-        ("export const a = [];\nb: c: d", false),
+        ("- uses: actions/checkout@v4\n- run: pnpm test", false),
+        ("# pnpm-workspace.yaml\npackages: [apps/*]", false),
+        (
+            "# Partial: under `options`\nallow:\n  - table: orders",
+            false,
+        ),
     ] {
         assert_eq!(printed_config(code).unwrap().is_some(), config, "{code}");
     }
-    assert!(printed_config("rules:\n- rule: a\n  b: c: d").is_err());
+    for unknown in [
+        "analysis:\n  unanalyzable: report",
+        "allow:\n  - table: orders",
+        "on: push\njob: {}",
+        "- table: orders",
+        "just text",
+        "rules:\n- rule: a\n  b: c: d",
+    ] {
+        assert!(printed_config(unknown).is_err(), "{unknown}");
+    }
 }
 
 /// `rule file:line` for every finding and advisory, sorted.

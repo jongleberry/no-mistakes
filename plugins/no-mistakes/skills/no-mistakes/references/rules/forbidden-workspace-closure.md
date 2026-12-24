@@ -167,6 +167,7 @@ A catalog entry that is only a semver range is not walked, because
 the three workspace wildcards.
 
 ```yaml
+# pnpm-workspace.yaml
 catalog:
   "@acme/domain": ^1.0.0
 ```
@@ -184,6 +185,7 @@ This rule does not read `node_modules`. A source whose key does not start with
 `./` or `../` is ignored.
 
 ```yaml
+# pnpm-workspace.yaml
 include:
   "@acme/pnpm-policy":
     - catalog

@@ -58,9 +58,8 @@ queues:
 - `allowPaths`: relative glob patterns skipped by the retention check. Defaults
   to `[]`.
 
-This key alone is enough for `no-mistakes check`. It does not turn on producer
-and worker matching or the other queue findings; those need
-`projects.<name>.queues.enqueues` or `workers`.
+This key alone is enough for `no-mistakes check`. See
+[policies that need no globs](../docs/configuration/queues.md#policies-that-need-no-globs).
 
 ### Shared test-file scope
 

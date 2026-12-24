@@ -34,6 +34,7 @@ Set it to `true` to count a call, value read, recursive call, or type-position
 reference to the exported binding in its own configured production root:
 
 ```yaml
+# Partial: in the rule's entry
 options:
   productionRoots: [src]
   testGlobs: ["tests/**/*.test.mts"]
@@ -657,6 +658,7 @@ For platform entry points consumed through deployment metadata, declare only the
 exports the platform reads:
 
 ```yaml
+# Partial: in the rule's entry
 options:
   productionRoots: [src]
   testGlobs: ["tests/**"]

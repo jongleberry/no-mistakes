@@ -734,6 +734,7 @@ A custom rule `message` prefixes proven findings only.
 Prefer a function-scoped allowance for a reviewed exception:
 
 ```yaml
+# Partial: under the rule's `options`
 allow:
   - file: src/tasks.ts
     function: backfillPage

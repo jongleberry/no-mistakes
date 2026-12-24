@@ -750,6 +750,7 @@ configuration. These names select properties in an options argument; bare
 executor binding resolution remains independent, including same-spelled aliases:
 
 ```yaml
+# Partial: under the rule's `options`
 executorOptions:
   - name: query
 ```

@@ -92,6 +92,7 @@ still reported.
 The equivalent base-SHA fallback fits in a single environment entry.
 
 ```yaml
+# Partial: under `env`
 BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
 ```
 

@@ -126,6 +126,7 @@ does not select `schemaCatalogPath` skips that catalog. A rule `message`
 replaces the built-in finding text.
 
 ```yaml
+# Partial: under the rule's `options`
 nameTypeRules:
   - namePattern: '(^|_)price($|_)'
     forbiddenTypes: ['numeric', 'real', 'double precision']
@@ -259,6 +260,7 @@ disables this rule for the whole catalog. For example:
 Suppress a finding with `allow` when comments are not appropriate:
 
 ```yaml
+# Partial: under the rule's `options`
 allow:
   - object: "column:sessions.expires"
     reason: "Name mirrors an external protocol field"

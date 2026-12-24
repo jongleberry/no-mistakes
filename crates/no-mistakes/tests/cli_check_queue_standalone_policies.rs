@@ -1,5 +1,5 @@
-//! `queues.unboundedJobRetention` and `queues.jobStateAsRecord` run in `check`
-//! without producer or worker globs.
+//! Every queue policy with its own `queues` key runs in `check` without producer
+//! or worker globs.
 use serde_json::Value;
 use std::path::PathBuf;
 
@@ -116,4 +116,67 @@ fn standalone_queue_policies_check_json_snapshot() {
         assert_eq!(reports[name]["exitCode"], 0, "{name}");
         assert!(queues(name).is_empty(), "{name}");
     }
+}
+
+#[test]
+fn standalone_queue_options_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/check/queue-standalone-options");
+    let config = |name: &str| root.join("configs").join(name);
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "queue_standalone_options",
+        &[
+            ("all", root.clone(), PathBuf::new()),
+            (
+                "required-options",
+                root.clone(),
+                config("required-options.yml"),
+            ),
+            (
+                "required-by-queue",
+                root.clone(),
+                config("required-by-queue.yml"),
+            ),
+            ("exempt-queue", root.clone(), config("exempt-queue.yml")),
+            ("single-flight", root.clone(), config("single-flight.yml")),
+            ("with-retention", root.clone(), config("with-retention.yml")),
+            ("empty-lists", root.clone(), config("empty-lists.yml")),
+            ("producer-globs", root.clone(), config("producer-globs.yml")),
+        ],
+        &[],
+        &["--include-suppressed"],
+    );
+    let queues = |name: &str| locations(&reports[name]["report"]["queues"], "kind");
+    let missing = |file: &str, line| ("missing-job-option".into(), file.into(), line);
+    let single_flight = (
+        "single-flight-ordering".into(),
+        "src/maintenance.ts".into(),
+        8,
+    );
+
+    assert_eq!(
+        queues("all"),
+        [
+            missing("src/mail.ts", 12),
+            single_flight.clone(),
+            missing("src/orders.ts", 6),
+        ]
+    );
+    assert_eq!(queues("required-options"), [missing("src/orders.ts", 6)]);
+    assert_eq!(queues("required-by-queue"), [missing("src/mail.ts", 12)]);
+    assert_eq!(queues("single-flight"), [single_flight]);
+    let warnings = &reports["single-flight"]["report"]["warnings"];
+    assert_eq!(warnings.as_array().unwrap().len(), 1, "{warnings}");
+    assert!(
+        queues("with-retention").contains(&missing("src/orders.ts", 6)),
+        "a second policy must not hide the first"
+    );
+    for name in ["exempt-queue", "empty-lists"] {
+        assert_eq!(reports[name]["exitCode"], 0, "{name}");
+        assert!(queues(name).is_empty(), "{name}");
+    }
+    // Producer globs still opt into every queue finding.
+    assert!(queues("producer-globs")
+        .iter()
+        .any(|(kind, _, _)| kind == "unmatched-producer"));
 }

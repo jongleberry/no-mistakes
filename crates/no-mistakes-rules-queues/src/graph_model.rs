@@ -43,14 +43,16 @@ impl CheckFinding {
     }
 }
 
-const STANDALONE_POLICIES: [&str; 2] = ["unbounded-job-retention", "job-state-as-record"];
+const STANDALONE_POLICIES: [&str; 4] = [
+    "job-state-as-record",
+    "missing-job-option",
+    "single-flight-ordering",
+    "unbounded-job-retention",
+];
 
 impl Diagnostic {
-    /// An abstention names its rule first: `<rule> was not judged ...`.
     pub fn is_standalone_policy(&self) -> bool {
-        self.message
-            .split_once(' ')
-            .is_some_and(|(rule, _)| STANDALONE_POLICIES.contains(&rule))
+        self.kind == DiagnosticKind::PolicyAbstention
     }
 }
 
@@ -69,10 +71,11 @@ pub fn format_diagnostic(diagnostic: &Diagnostic) -> String {
 }
 
 pub fn is_check_warning(diagnostic: &Diagnostic) -> bool {
-    matches!(
-        diagnostic.kind,
-        DiagnosticKind::WorkerRateLimitUnresolved | DiagnosticKind::CheckAbstention
-    )
+    diagnostic.is_standalone_policy()
+        || matches!(
+            diagnostic.kind,
+            DiagnosticKind::WorkerRateLimitUnresolved | DiagnosticKind::CheckAbstention
+        )
 }
 
 pub fn format_aggregate_warning(diagnostic: &Diagnostic) -> String {
@@ -121,7 +124,7 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
                 facts
                     .check_abstentions
                     .iter()
-                    .map(|&(line, message)| (line, message, DiagnosticKind::CheckAbstention))
+                    .map(|&(line, message)| (line, message, DiagnosticKind::PolicyAbstention))
                     .chain(
                         facts.debounce_ttl_abstentions.iter().map(|&line| {
                             (line, DEBOUNCE_TTL_ABSTENTION, DiagnosticKind::AnalysisNote)

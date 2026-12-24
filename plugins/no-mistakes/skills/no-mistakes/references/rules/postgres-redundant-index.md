@@ -213,6 +213,7 @@ to `false`, and `narrowerPartialTwinReasons` defaults to an empty map.
 configuration error.
 
 ```yaml
+# Partial: in the rule's entry
 options:
   detectRepeatedDefinitions: true
   migrationRunner:
@@ -400,6 +401,7 @@ benefit warrants the extra write and storage cost. Record that reason if its
 creator is generated.
 
 ```yaml
+# Partial: under the rule's `options`
 narrowerPartialTwinReasons:
   events.events_active_trial: The trial dashboard reads fewer buffers with this index.
 ```

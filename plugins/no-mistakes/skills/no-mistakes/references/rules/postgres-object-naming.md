@@ -279,6 +279,7 @@ suppresses findings anchored to that migration.
 For an intentional exception, add an entry under the rule's `options.allow`:
 
 ```yaml
+# Partial: under the rule's `options`
 allow:
   - object: "table:legacy_cfg_values"
     reason: "Name owned by an external replication tool"
@@ -287,6 +288,7 @@ allow:
 Snapshot findings have no source comments. Suppress one object with `allow`:
 
 ```yaml
+# Partial: under the rule's `options`
 allow:
   - object: table:accounts
     reason: core entity owned by this service

@@ -255,6 +255,7 @@ LIMIT uses the same fixed-count proofs as any other LIMIT, including a provably
 non-null qualified column of a visible parent relation.
 
 ```yaml
+# Partial: in the rule's entry
 options:
   schemaCatalogPath: schema.json
   materializedBodies: report
@@ -364,6 +365,7 @@ children of one parent. Map the catalog table name to its parent column.
 The column must lead a valid, ready, live, non-partial B-tree index.
 
 ```yaml
+# Partial: under the rule's `options`
 completeSetWrites:
   public.entries: parent_id
 ```
@@ -386,6 +388,7 @@ make the catalog evidence unavailable for the check.
 for a catalog column, even when that column is not unique:
 
 ```yaml
+# Partial: under the rule's `options`
 columnBounds:
   orders.account_id:
     reason: "Each account has at most 20 orders enforced by the application policy"

@@ -39,12 +39,12 @@ pub fn project(
         if live.is_some() || !scope.path.is_empty() {
             reports.warnings.insert(format!(
                 "PostgreSQL sqlInclude matched no migration files: {:?}; the supplement could not be compared with migration evidence",
-                scope.migrations
+                scope.authored_migrations()
             ));
         } else if scope.shape {
             reports.warnings.insert(format!(
                 "PostgreSQL sqlInclude matched no migration files: {:?}",
-                scope.migrations
+                scope.authored_migrations()
             ));
         }
     }

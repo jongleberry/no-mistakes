@@ -1,0 +1,7 @@
+projects:
+  notifications:
+    root: src
+    include: ["db.ts", "notify.ts", "reported.ts"]
+rules:
+  - rule: postgres-held-client-imported-calls
+    projects: [notifications]

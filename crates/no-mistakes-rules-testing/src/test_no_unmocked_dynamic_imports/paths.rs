@@ -1,3 +1,4 @@
+use no_mistakes_rule_kernel::paths::{literal_path_glob, rebase_glob, relative_slash_path};
 use std::path::{Path, PathBuf};
 pub fn normalize_matcher_patterns(root: &Path, base: &Path, patterns: Vec<String>) -> Vec<String> {
     patterns
@@ -8,13 +9,13 @@ pub fn normalize_matcher_patterns(root: &Path, base: &Path, patterns: Vec<String
 
 fn normalize_matcher_pattern(root: &Path, base: &Path, pattern: String) -> String {
     if pattern == "<rootDir>" {
-        return no_mistakes_rule_kernel::paths::relative_slash_path(root, base);
+        return literal_path_glob(&relative_slash_path(root, base));
     }
     if let Some(rest) = pattern.strip_prefix("<rootDir>/") {
-        return no_mistakes_rule_kernel::paths::relative_slash_path(root, &base.join(rest));
+        return rebase_glob(root, base, rest);
     }
     if let Some(rest) = pattern.strip_prefix("./") {
-        return no_mistakes_rule_kernel::paths::relative_slash_path(root, &base.join(rest));
+        return rebase_glob(root, base, rest);
     }
     pattern
 }

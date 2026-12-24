@@ -3,6 +3,8 @@ use super::super::BaseDir;
 pub enum PathMatch {
     Path,
     PathOrGlob,
+    /// Match this glob; `Extracted::value` is its spelling for messages.
+    Glob(String),
     RepositoryFileGlob,
 }
 

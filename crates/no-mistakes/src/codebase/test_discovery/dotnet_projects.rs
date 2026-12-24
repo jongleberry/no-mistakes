@@ -174,6 +174,13 @@ fn project_includes(
         .get(project_path)
         .into_iter()
         .flatten()
+        .chain(
+            facts
+                .feature_projects
+                .get(project_path)
+                .into_iter()
+                .flat_map(|found| &found.files),
+        )
         .map(|path| super::literal_path_glob(&relative_slash_path(root, path)))
         .collect()
 }

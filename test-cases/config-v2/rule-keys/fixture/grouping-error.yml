@@ -1,3 +1,4 @@
 rules:
   - rule: postgres-grouping-not-aggregation
     severity: error
+    scope: repository

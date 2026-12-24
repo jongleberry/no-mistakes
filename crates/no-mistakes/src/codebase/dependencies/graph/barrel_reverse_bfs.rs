@@ -76,7 +76,9 @@ impl DepGraph {
                 reachable.push((current.node.clone(), walk.path(current)));
             }
             for (neighbor, kind) in self.dependents_of_node(current.node).into_iter().flatten() {
-                if *kind == EdgeKind::RustMod {
+                if *kind == EdgeKind::RustMod
+                    || (*kind == EdgeKind::RustReexport && current.node != start)
+                {
                     continue;
                 }
                 let Some(reachability) =

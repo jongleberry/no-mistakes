@@ -1,0 +1,5 @@
+rules:
+  - rule: integration-test-no-mocks
+    scope: repository
+    tests:
+      dotnet: [Api.Tests]

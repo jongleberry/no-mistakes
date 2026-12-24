@@ -161,7 +161,7 @@ fn command_options_forward_top_level_tsconfig_and_config() {
 
     let registry = options::command_options(&options.reports[4], &options).unwrap();
     assert!(registry.get("tsconfig").is_none());
-    assert_eq!(registry["config"], format!("{root}/no-mistakes.json"));
+    assert!(registry.get("config").is_none());
 
     let keep_tsconfig = options::command_options(&options.reports[5], &options).unwrap();
     assert_eq!(keep_tsconfig["tsconfig"], "keep.json");

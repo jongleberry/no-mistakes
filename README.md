@@ -142,9 +142,11 @@ max because this rule has no low implementation" and runs at `max`.
 effort: max # repo default
 rules:
   - rule: postgres-require-query-annotation
+    scope: repository
     options:
       effort: low # fast literal-only proof for this rule
   - rule: playwright-unique-test-ids # stays at max
+    scope: repository
 ```
 
 **`unanalyzable`** accepts `report` (the default), `advise`, `ignore`, and

@@ -4,7 +4,7 @@ const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { reportsUnanalyzable } = require("./import-resolution");
 const { createReactNodeFacts } = require("../react-node-types");
-const { createNullishState } = require("./react-nullish-scope");
+const { createNullishReadings } = require("./react-nullish-readings");
 
 module.exports = rule(
   {
@@ -29,7 +29,7 @@ module.exports = rule(
   },
   (context) => {
     const suppressed = ruleSuppression(context, "react-no-nullish-react-node");
-    const state = createNullishState(context);
+    const state = createNullishReadings(context);
     return {
       Program(node) {
         state.setFacts(createReactNodeFacts(node, context));

@@ -42,17 +42,17 @@ Run locally:
 ```sh
 ast-grep test --skip-snapshot-tests
 ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg --off=no-raw-path-string-outside-platform-crate --off=no-discarded-source-read
-python3 .ast-grep/check-inline-fixture-writes.py --base origin/main
-python3 .ast-grep/check-raw-path-strings.py --base origin/main
+python3 .ast-grep/check-inline-fixture-writes.py --base "$(git merge-base HEAD origin/main)"
+python3 .ast-grep/check-raw-path-strings.py --base "$(git merge-base HEAD origin/main)"
 ```
 
 All rules but one use `severity: error`, so a plain `ast-grep scan` exits
 non-zero on any finding. `no-discarded-source-read` is a `hint`: its baseline
 still has entries, and an older checkout's hook scans without turning it off.
-Pre-push and CI turn the rules that have a
-baseline off in that scan. The checkers above are what fail a new violation. Pass the pull
-request's base commit, or `FETCH_HEAD` after the pre-push fetch of `main`. The
-first revision that adds the baseline skips the shrink check because the file
+Pre-push and CI turn the rules that have a baseline off in that scan. The
+checkers above are what fail a new violation. Pass the pull request's base
+commit, or the merge base with `main` as the pre-push hook does. The first
+revision that adds the baseline skips the shrink check because the file
 is absent at that base. An empty file is an existing baseline, not an absent
 one: after completion, any new baseline path fails the gate.
 

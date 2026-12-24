@@ -112,8 +112,7 @@ pub(crate) fn retain_findings(findings: &mut Vec<CheckFinding>, scope: &dyn Test
             "unmatched-worker" | "unmatched-worker-unresolved-producers" => {
                 (QueueSide::Workers, Some(QueueSide::Enqueues))
             }
-            "self-dedup-enqueue"
-            | "invalid-job-id"
+            "invalid-job-id"
             | "debounce-ttl"
             | "scheduler-template-option"
             | "missing-job-option"
@@ -121,7 +120,8 @@ pub(crate) fn retain_findings(findings: &mut Vec<CheckFinding>, scope: &dyn Test
             | "mixed-priority"
             | "job-state-as-record"
             | "single-flight-ordering" => (QueueSide::Enqueues, None),
-            "shared-queue-rate-limit" | "worker-rate-limit-per-process" => {
+            // `self-dedup-enqueue` judges the worker whose processor enqueues.
+            "self-dedup-enqueue" | "shared-queue-rate-limit" | "worker-rate-limit-per-process" => {
                 (QueueSide::Workers, None)
             }
             _ => return true,

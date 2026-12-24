@@ -20,20 +20,16 @@ pub(super) fn findings(
     test_scope: &dyn crate::TestScopeMatcher,
 ) -> (Vec<CheckFinding>, Vec<Diagnostic>) {
     let (mut checks, mut diagnostics) = self_dedup_findings(root, producers, workers, test_scope);
-    crate::file_scope::retain_diagnostics(&mut diagnostics, crate::QueueSide::Enqueues, test_scope);
-    let (rate_checks, mut rate_diagnostics) =
+    let (rate_checks, rate_diagnostics) =
         shared_rate_limits(root, producers, workers, facts, test_scope);
     checks.extend(rate_checks);
     let (worker_checks, worker_diagnostics) =
         crate::worker_rate_limit::findings(root, workers, facts, test_scope);
     checks.extend(worker_checks);
-    rate_diagnostics.extend(worker_diagnostics);
-    crate::file_scope::retain_diagnostics(
-        &mut rate_diagnostics,
-        crate::QueueSide::Workers,
-        test_scope,
-    );
     diagnostics.extend(rate_diagnostics);
+    diagnostics.extend(worker_diagnostics);
+    // Every check here judges a worker, so its notes follow `workers`.
+    crate::file_scope::retain_diagnostics(&mut diagnostics, crate::QueueSide::Workers, test_scope);
     (checks, diagnostics)
 }
 

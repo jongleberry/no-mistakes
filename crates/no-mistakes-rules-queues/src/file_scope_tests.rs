@@ -23,9 +23,8 @@ impl TestScopeMatcher for OneSide {
     }
 }
 
-const PRODUCER: [&str; 10] = [
+const PRODUCER: [&str; 9] = [
     "unmatched-producer",
-    "self-dedup-enqueue",
     "invalid-job-id",
     "debounce-ttl",
     "scheduler-template-option",
@@ -35,11 +34,12 @@ const PRODUCER: [&str; 10] = [
     "job-state-as-record",
     "single-flight-ordering",
 ];
-const WORKER: [&str; 4] = [
+const WORKER: [&str; 5] = [
     "unmatched-worker",
     "unmatched-worker-unresolved-producers",
     "shared-queue-rate-limit",
     "worker-rate-limit-per-process",
+    "self-dedup-enqueue",
 ];
 /// Scoped elsewhere or by another setting.
 const OTHER: [&str; 4] = [

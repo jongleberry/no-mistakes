@@ -5,8 +5,14 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn fixture() -> PathBuf {
+    saved("file-scope")
+}
+
+fn saved(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/queue-ast-hop/file-scope/fixture")
+        .join("../../test-cases/queue-ast-hop")
+        .join(name)
+        .join("fixture")
         .canonicalize()
         .unwrap()
 }
@@ -25,7 +31,11 @@ fn run(root: &Path, args: &[&str]) -> Value {
 
 /// One `kind file:line job` line per `queues check` finding.
 fn findings(config: &str) -> Vec<String> {
-    let report = run(&fixture(), &["queues", "check", "--config", config]);
+    findings_in(&fixture(), config)
+}
+
+fn findings_in(root: &Path, config: &str) -> Vec<String> {
+    let report = run(root, &["queues", "check", "--config", config]);
     report
         .as_array()
         .unwrap()
@@ -142,4 +152,21 @@ fn queue_file_scope_commands_agree() {
     // The producer of `refund` is in scope and its worker is not: no edge.
     let dependents = run(&root, &["dependents", "jobs/tools/processors.mts"]);
     assert!(!dependents.to_string().contains("api/src/refund.ts"));
+}
+
+/// `self-dedup-enqueue` and `queue-cycle` judge a processor, so they follow
+/// `workers` also when the processor's file is outside `enqueues`.
+#[test]
+fn queue_file_scope_processor_checks_follow_workers() {
+    let root = saved("file-scope-processor");
+    for config in [".no-mistakes.yml", "enqueues-off.yml"] {
+        assert_eq!(
+            findings_in(&root, config),
+            [
+                "queue-cycle workers/invoices.ts:4 -",
+                "self-dedup-enqueue workers/orders.ts:7 ship",
+            ],
+            "{config}"
+        );
+    }
 }

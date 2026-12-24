@@ -14,9 +14,7 @@ pub(super) fn queue_cycles(
     let mut outgoing: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let mut origin: HashMap<String, (PathBuf, usize)> = HashMap::new();
     for producer in producers {
-        if test_scope.is_match(root, &producer.site.file)
-            || !crate::file_scope::producer_in_scope(root, producer, test_scope)
-        {
+        if test_scope.is_match(root, &producer.site.file) {
             continue;
         }
         let Some(target) = &producer.queue else {

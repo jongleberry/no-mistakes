@@ -69,6 +69,16 @@ export async function lockWide(id: string, options?: Wide) {
   await write(statement);
 }
 
+export async function lockFiveVariable(o: Wide) {
+  const text = `SELECT id FROM posts WHERE ${o.pinned ? "a" : "b"} AND ${o.reviewed ? "c" : "d"} AND ${o.entered ? "e" : "f"} AND ${o.approved ? "g" : "h"} AND ${o.current ? "i" : "j"} FOR UPDATE`;
+  await write(text);
+}
+
+export async function lockFourVariable(o: Wide) {
+  const text = `SELECT id FROM posts WHERE ${o.pinned ? "a" : "b"} AND ${o.reviewed ? "c" : "d"} AND ${o.entered ? "e" : "f"} AND ${o.approved ? "g" : "h"} FOR UPDATE`;
+  await write(text);
+}
+
 export async function runAnything(text: string) {
   await write(text);
 }

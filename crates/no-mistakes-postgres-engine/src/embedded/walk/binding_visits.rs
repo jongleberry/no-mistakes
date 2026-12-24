@@ -141,10 +141,12 @@ impl<'a> ScopeVisitor<'a> {
             .as_ref()
             .is_some_and(|init| self.namespace_expression(init));
         self.refresh_builder_identity(declaration);
-        let variants = declaration
-            .init
-            .as_ref()
-            .and_then(|init| self.recover_variants(init));
+        let (variants, variants_limit) = crate::embedded::forms_limit::capture(|| {
+            declaration
+                .init
+                .as_ref()
+                .and_then(|init| self.recover_variants(init))
+        });
         let exemptions = self.builder_reference_exemptions.len();
         if matches!(declaration.id, ast::BindingPattern::BindingIdentifier(_)) {
             if let Some(init) = &declaration.init {
@@ -166,7 +168,7 @@ impl<'a> ScopeVisitor<'a> {
         self.literal_objects.read_spans.truncate(literal_reads);
         self.literal_objects.member_uses.truncate(member_reads);
         self.builder_reference_exemptions.truncate(exemptions);
-        self.initialize_variants(declaration, variants);
+        self.initialize_variants(declaration, variants, variants_limit);
         self.initialize_executor_alias(declaration, executor, namespace);
         resolve::bind_query_property(declaration, self.declaring_const, self);
         self.initialize_detached_query(declaration, self.declaring_const);

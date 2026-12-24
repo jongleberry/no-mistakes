@@ -443,26 +443,41 @@ fn constant_text_choices_over_bound_names_the_limit() {
     let report = report("constant-choices", &["queries.ts"]);
     // Five independent boolean-ish options multiply into 32 forms, over the
     // bound; four options stay at the bound and still resolve (line 152).
-    let over: Vec<_> = report
-        .unanalyzed
-        .iter()
-        .filter(|site| site.line == 115)
-        .collect();
-    assert_eq!(
-        over.len(),
-        1,
-        "only the over-bound statement stays unresolved: {:?}",
+    // Line 115 multiplies inline at the call; line 158 composes the same 32
+    // forms in a variable first — the limit must be named for both, because
+    // the variable's declaration remembers the hit.
+    for line in [115, 158] {
+        let over: Vec<_> = report
+            .unanalyzed
+            .iter()
+            .filter(|site| site.line == line)
+            .collect();
+        assert_eq!(
+            over.len(),
+            1,
+            "the over-bound statement at line {line} stays unresolved: {:?}",
+            report.unanalyzed
+        );
+        assert_eq!(
+            over[0].reason, "executor SQL alternatives exceed the analysis limit",
+            "the gap at line {line} names the limit so it can be told apart from dynamic SQL"
+        );
+    }
+    // Four options in a variable stay at the bound and resolve; the lock
+    // position is the line of the `FOR UPDATE` text inside the template.
+    assert!(
+        report
+            .sites
+            .iter()
+            .any(|site| site.line == 162 && site.category == "for-update"),
+        "the at-bound variable form resolves: {:?}",
         report.unanalyzed
     );
-    assert_eq!(
-        over[0].reason, "executor SQL alternatives exceed the analysis limit",
-        "the gap names the limit so it can be told apart from dynamic SQL"
-    );
-    // The over-bound line and the genuinely dynamic call are the only
+    // The over-bound lines and the genuinely dynamic call are the only
     // unresolved executor calls in the file.
     assert_eq!(
         report.unanalyzed.len(),
-        2,
+        3,
         "every other shape resolves: {:?}",
         report.unanalyzed
     );
@@ -472,7 +487,7 @@ fn constant_text_choices_over_bound_names_the_limit() {
     let dynamic: Vec<_> = report
         .unanalyzed
         .iter()
-        .filter(|site| site.line == 157)
+        .filter(|site| site.line == 167)
         .collect();
     assert_eq!(
         dynamic.len(),

@@ -12,10 +12,12 @@ impl ScopeVisitor<'_> {
         &mut self,
         name: &str,
         variants: Option<Vec<Recovered>>,
+        variants_limit: bool,
     ) {
         for scope in self.scopes.iter_mut().rev() {
             if let Some(binding) = scope.get_mut(name) {
                 binding.variants = variants;
+                binding.variants_limit = variants_limit;
                 return;
             }
         }
@@ -24,6 +26,7 @@ impl ScopeVisitor<'_> {
         &mut self,
         declaration: &VariableDeclarator<'_>,
         variants: Option<Vec<Recovered>>,
+        variants_limit: bool,
     ) {
         if self.head_calls_only {
             return;
@@ -47,7 +50,7 @@ impl ScopeVisitor<'_> {
                 variants.as_deref(),
             )
             .or(variants);
-            self.set_variants(id.name.as_str(), variants);
+            self.set_variants(id.name.as_str(), variants, variants_limit);
         }
     }
     pub(in crate::embedded::walk) fn assigned_variants(
@@ -66,7 +69,11 @@ impl ScopeVisitor<'_> {
         match assignment.operator {
             AssignmentOperator::Assign => Some(right),
             AssignmentOperator::Addition => {
-                combine(self.lookup(id.name.as_str())?.variants?, right)
+                let binding = self.lookup(id.name.as_str())?;
+                if binding.variants_limit {
+                    crate::embedded::forms_limit::note();
+                }
+                combine(binding.variants?, right)
             }
             _ => None,
         }
@@ -81,7 +88,11 @@ impl ScopeVisitor<'_> {
         if self.append_crosses_function(name) {
             return None;
         }
-        let prefix = self.lookup(name)?.variants?;
+        let binding = self.lookup(name)?;
+        if binding.variants_limit {
+            crate::embedded::forms_limit::note();
+        }
+        let prefix = binding.variants?;
         if !prefix.iter().all(|value| value.fragment) {
             return None;
         }
@@ -122,8 +133,13 @@ impl ScopeVisitor<'_> {
         };
         let variants = self
             .lookup(id.name.as_str())
-            .and_then(|binding| binding.variants)
-            .and_then(|prefix| self.append_step(id.name.as_str(), prefix, call));
+            .map(|binding| {
+                if binding.variants_limit {
+                    crate::embedded::forms_limit::note();
+                }
+                binding.variants
+            })
+            .and_then(|prefix| self.append_step(id.name.as_str(), prefix?, call));
         Some((id.name.to_string(), variants))
     }
 

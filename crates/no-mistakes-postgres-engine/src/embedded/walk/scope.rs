@@ -84,6 +84,7 @@ impl ScopeVisitor<'_> {
                         builder_effect_revision: 0,
                         condition_key: None,
                         variants: None,
+                        variants_limit: false,
                         sql: None,
                         kind: EmbeddedSqlKind::Dynamic,
                         line: 0,
@@ -120,6 +121,7 @@ impl ScopeVisitor<'_> {
                     builder_effect_revision: 0,
                     condition_key: None,
                     variants: None,
+                    variants_limit: false,
                     sql: None,
                     kind: EmbeddedSqlKind::Dynamic,
                     line: 0,
@@ -149,6 +151,7 @@ impl ScopeVisitor<'_> {
                 binding.kind = EmbeddedSqlKind::Dynamic;
                 binding.condition_key = None;
                 binding.variants = None;
+                binding.variants_limit = false;
                 binding.builder_identity = None;
                 binding.sql_builder = false;
                 binding.sql = None;

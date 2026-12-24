@@ -43,3 +43,18 @@ pub fn clear() {
 pub fn set() {
     note();
 }
+
+/// Runs one variable-binding computation and reports whether the limit was
+/// hit inside it, restoring any earlier note so an enclosing scope is not
+/// clobbered. The hit is stored on the binding, so a later executor call that
+/// reads the variable can re-note it inside its own resolution boundary.
+pub(crate) fn capture<T>(compute: impl FnOnce() -> T) -> (T, bool) {
+    let prior = hit();
+    clear();
+    let value = compute();
+    let hit = hit();
+    if prior {
+        set();
+    }
+    (value, hit)
+}

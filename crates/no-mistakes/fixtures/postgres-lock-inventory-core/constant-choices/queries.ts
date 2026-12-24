@@ -153,6 +153,16 @@ export async function lockPostNarrow(id: string, options?: Wide) {
   await query(statement);
 }
 
+export async function constFiveVariable(o: Wide) {
+  const text = `SELECT id FROM posts WHERE ${o.a ? "a" : "b"} AND ${o.b ? "c" : "d"} AND ${o.c ? "e" : "f"} AND ${o.d ? "g" : "h"} AND ${o.e ? "i" : "j"} FOR UPDATE`;
+  await query(text);
+}
+
+export async function constFourVariable(o: Wide) {
+  const text = `SELECT id FROM posts WHERE ${o.a ? "a" : "b"} AND ${o.b ? "c" : "d"} AND ${o.c ? "e" : "f"} AND ${o.d ? "g" : "h"} FOR UPDATE`;
+  await query(text);
+}
+
 export async function runAnything(text: string) {
   await query(text);
 }

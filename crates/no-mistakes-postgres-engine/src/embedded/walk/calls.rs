@@ -69,15 +69,16 @@ impl<'a> ScopeVisitor<'a> {
                 }
             }
         }
-        let variants = match (&statement_append, &links) {
-            (Some((name, hole)), _) => Some((
-                name.clone(),
-                self.appended_hole_variants(name, hole, call.span.start),
-            )),
-            (None, Some(chain)) => Some((chain.root.clone(), self.chain_variants(chain))),
-            (None, None) if consumed => None,
-            (None, None) => self.appended_variants(call),
-        };
+        let (variants, variants_limit) =
+            crate::embedded::forms_limit::capture(|| match (&statement_append, &links) {
+                (Some((name, hole)), _) => Some((
+                    name.clone(),
+                    self.appended_hole_variants(name, hole, call.span.start),
+                )),
+                (None, Some(chain)) => Some((chain.root.clone(), self.chain_variants(chain))),
+                (None, None) if consumed => None,
+                (None, None) => self.appended_variants(call),
+            });
         match (&statement_append, &links) {
             (Some((name, hole)), _) => resolve::apply_hole_append(self, name, hole),
             (None, Some(chain)) => self.apply_chain(chain),
@@ -85,7 +86,7 @@ impl<'a> ScopeVisitor<'a> {
             (None, None) => resolve::apply_append(self, call),
         }
         if let Some((name, values)) = variants {
-            self.set_variants(&name, values);
+            self.set_variants(&name, values, variants_limit);
         }
         let first_call = self.calls.len();
         let first_pending = self.pending_calls.len();

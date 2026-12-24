@@ -1,0 +1,16 @@
+# The rule entry is scoped to `api`. That must not turn the files of `api` into
+# test files for the other commands.
+version: 2
+projects:
+  api:
+    root: apps/api
+    type: server
+    routes: ["src/**/*.ts"]
+  web:
+    root: apps/web
+tests:
+  vitest:
+    configs: [vitest.config.ts]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    projects: [api]

@@ -26,6 +26,7 @@ mod barrel_bfs;
 mod barrel_import_edge;
 mod barrel_index;
 mod barrel_reverse_bfs;
+mod go_graph_facts;
 #[doc(hidden)]
 pub mod rust_test_facts;
 pub use crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap;

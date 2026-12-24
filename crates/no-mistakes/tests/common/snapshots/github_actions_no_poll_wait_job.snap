@@ -116,6 +116,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "redirects": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/wait.yml",
+          "line": 14,
+          "message": ".github/workflows/wait.yml:14: job `leading-redirect-sleep` step 1 waits in a `while` loop that sleeps and runs `gh run list`. A job that polls another job or workflow burns runner minutes. Depend on the work with `needs`, or react to an event (`workflow_run`, `merge_group`) instead of polling.",
+          "rule": "github-actions-no-poll-wait-job",
+          "sourceLine": "while true; do",
+          "target": "leading-redirect-sleep"
+        },
+        {
+          "file": ".github/workflows/wait.yml",
+          "line": 23,
+          "message": ".github/workflows/wait.yml:23: job `herestring-substitution` step 1 waits in a `until` loop that sleeps and runs `gh run view`. A job that polls another job or workflow burns runner minutes. Depend on the work with `needs`, or react to an event (`workflow_run`, `merge_group`) instead of polling.",
+          "rule": "github-actions-no-poll-wait-job",
+          "sourceLine": "until [[ $state == completed ]]; do",
+          "target": "herestring-substitution"
+        },
+        {
+          "file": ".github/workflows/wait.yml",
+          "line": 8,
+          "message": ".github/workflows/wait.yml:8: job `leading-redirect-poll` step 1 waits in a `until` loop that sleeps and runs `gh run view`. A job that polls another job or workflow burns runner minutes. Depend on the work with `needs`, or react to an event (`workflow_run`, `merge_group`) instead of polling.",
+          "rule": "github-actions-no-poll-wait-job",
+          "sourceLine": "- run: until 2>/dev/null gh run view 123; do sleep 30; done",
+          "target": "leading-redirect-poll"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-no-poll-wait-job"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "report": {
     "exitCode": 1,
     "report": {

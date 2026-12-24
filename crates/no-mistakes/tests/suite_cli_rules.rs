@@ -80,6 +80,8 @@ mod cli_check_react_empty_components;
 mod cli_check_redirect_delegation;
 #[path = "cli_check_repository_inventory.rs"]
 mod cli_check_repository_inventory;
+#[path = "cli_check_rule_scope_test_files.rs"]
+mod cli_check_rule_scope_test_files;
 #[path = "cli_check_rules.rs"]
 mod cli_check_rules;
 #[path = "cli_check_rules2.rs"]

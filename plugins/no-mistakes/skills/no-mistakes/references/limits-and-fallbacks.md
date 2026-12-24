@@ -178,6 +178,26 @@ Text-based Playwright selector edges are approximate. Prefer exact configured
 test ID attributes and literal locator values for strong route/component
 coverage.
 
+### Route references and backend registrations
+
+Frontend route references (`route` edges) and backend route registrations are
+read from any expression or statement: inline JSX handlers, `try`, `switch`,
+loops, `await`, `new Promise`, callbacks, class members, and exported arrow or
+default functions.
+
+A name is followed by scope. A parameter or local declaration that reuses the
+name of a router, `redirect`, axios object, route helper, or backend register
+object hides it, so calls on it give nothing. All cases of a `switch` share one
+scope. Known limits:
+
+- A register object received as a function parameter, as in
+  `(app) => app.get("/users", handler)`, gives no route. Register on a
+  file-level or function-local object.
+- A call on the register object with exactly one argument that does not start
+  with `/`, such as `app.get("env")`, reads a setting and is not a route.
+- Any call named `fetch` with a local path counts, including a local wrapper or
+  a parameter named `fetch`.
+
 `check` can follow cross-module type re-exports with `no-placeholder-never-type-reexports` and JSX component props with `playwright-consistent-component-attribute`. Unresolved exports and opaque spreads use the configured `unanalyzable` policy.
 
 `check` can run the opt-in `react-no-nested-buttons-and-links` rule for native buttons and links in selected JSX and TSX files. Custom render paths and dynamic destinations are outside its scope.

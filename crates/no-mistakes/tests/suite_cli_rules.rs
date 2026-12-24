@@ -196,6 +196,8 @@ mod cli_gha_snapshot_cache_fd_redirects;
 mod cli_gha_snapshot_cache_key_policy;
 #[path = "cli_gha_snapshot_cache_setup_policy.rs"]
 mod cli_gha_snapshot_cache_setup_policy;
+#[path = "cli_gha_snapshot_case_patterns.rs"]
+mod cli_gha_snapshot_case_patterns;
 #[path = "cli_gha_snapshot_checkout_credentials.rs"]
 mod cli_gha_snapshot_checkout_credentials;
 #[path = "cli_gha_snapshot_command_forms.rs"]
@@ -212,6 +214,8 @@ mod cli_gha_snapshot_docker_host_ports;
 mod cli_gha_snapshot_download_integrity;
 #[path = "cli_gha_snapshot_env_policy.rs"]
 mod cli_gha_snapshot_env_policy;
+#[path = "cli_gha_snapshot_escaped_quotes.rs"]
+mod cli_gha_snapshot_escaped_quotes;
 #[path = "cli_gha_snapshot_inline_script_alignment.rs"]
 mod cli_gha_snapshot_inline_script_alignment;
 #[path = "cli_gha_snapshot_inline_script_lines.rs"]
@@ -340,6 +344,8 @@ mod cli_snapshot_dependabot_cooldown_policy;
 mod cli_snapshot_complexity;
 #[path = "cli_snapshot_coverage_patch.rs"]
 mod cli_snapshot_coverage_patch;
+#[path = "cli_snapshot_coverage_patch_invalid_utf8.rs"]
+mod cli_snapshot_coverage_patch_invalid_utf8;
 #[path = "cli_snapshot_coverage_patch_lcov_globs.rs"]
 mod cli_snapshot_coverage_patch_lcov_globs;
 #[path = "cli_snapshot_coverage_patch_native.rs"]
@@ -416,6 +422,8 @@ mod cli_check_rules_test_no_live_repository_scan_issue_3355;
 #[path = "cli_check_rules_test_no_live_repository_scan_test_origins.rs"]
 mod cli_check_rules_test_no_live_repository_scan_test_origins;
 
+#[path = "cli_check_queue_globs.rs"]
+mod cli_check_queue_globs;
 #[path = "cli_check_queue_waits.rs"]
 mod cli_check_queue_waits;
 #[path = "cli_check_rules_test_no_live_repository_scan_issue_3354.rs"]

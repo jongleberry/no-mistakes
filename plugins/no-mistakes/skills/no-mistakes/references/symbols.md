@@ -106,6 +106,10 @@ src/queues.mts:3:withRetry
 - Default `--include` is `exports` because the most common question is "what does this module expose?"
 - `--kind` filter only applies to exports, not imports
 - `--mode signature-impact` requires exactly one file and one exported symbol (supported for TypeScript, Rust, Swift, and .NET)
+- Signature-impact callers include files that may read the symbol from a whole
+  module, such as `import("x").then()`, `React.lazy()` or a namespace passed on
+  as a value, and files that read it outside any function. Such a row has no
+  `symbol`; for a whole module, `via` names the import kind
 - Source text is decoded lossily before parsing. Signature-impact JSON includes
   `unanalyzed: [{ file, reason }]` and an `unanalyzed-files` warning for unrelated
   failures with retained source. Failures that could change the target result are errors:

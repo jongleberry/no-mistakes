@@ -107,8 +107,8 @@ pub(crate) fn load_with_directory_policy(
     );
     // A closed list in one file cannot rule out policies in another config.
     let single_config = configs.is_some() && config_values.len() == 1;
-    for raw in config_values {
-        let path = resolve_config_path(root, &raw);
+    for raw in &config_values {
+        let path = resolve_config_path(root, raw);
         if !visible_files.contains(&path) {
             anyhow::bail!(
                 "{} config does not exist: {}",
@@ -129,7 +129,7 @@ pub(crate) fn load_with_directory_policy(
             ConfigProjectInput {
                 root,
                 framework,
-                raw: &raw,
+                raw,
                 path: &path,
                 source: &source,
                 config_dir,
@@ -138,6 +138,12 @@ pub(crate) fn load_with_directory_policy(
             Some(&visible_files),
             policy,
         )?);
+    }
+    if framework == Framework::Jest {
+        for raw in &config_values {
+            let path = resolve_config_path(root, raw);
+            crate::integration_tests::runner_config::forget_ignored_jest_projects(&path);
+        }
     }
     if !single_config {
         for directory in projects

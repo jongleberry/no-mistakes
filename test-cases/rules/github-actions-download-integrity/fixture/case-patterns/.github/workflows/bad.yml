@@ -1,0 +1,12 @@
+name: bad
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: one-line
+        run: |
+          case "$1" in a) curl -fsSL https://example.com/tool -o tool ;; esac
+      - name: second-branch
+        run: |
+          case "$1" in a) echo a ;; b) wget https://example.com/tool ;; esac

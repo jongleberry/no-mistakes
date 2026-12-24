@@ -28,7 +28,11 @@ fn report(state: &str, args: &[&str]) -> serde_json::Value {
 #[test]
 fn multi_framework_projects_keep_the_files_of_their_project_file() {
     for state in ["unrestored", "restored"] {
-        for changed in ["tests/Unit/OrderTests.cs", "src/Lib/Order.cs"] {
+        for changed in [
+            "tests/Unit/OrderTests.cs",
+            "src/Lib/Order.cs",
+            "src/Shared/Clock.cs",
+        ] {
             let plan = report(state, &["tests", "plan", "dotnet", "--changed-file", changed]);
             let selected: Vec<_> = plan["selected_tests"]
                 .as_array()

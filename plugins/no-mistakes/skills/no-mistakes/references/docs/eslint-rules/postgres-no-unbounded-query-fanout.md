@@ -28,6 +28,13 @@ const tasks = userIds.map((id) => query("SELECT * FROM users WHERE id = $1", [id
 await Promise.all(tasks);
 ```
 
+```ts
+await Promise.all([
+  audit,
+  ...userIds.map((id) => query("SELECT * FROM users WHERE id = $1", [id])),
+]);
+```
+
 ## Allowed
 
 ```ts

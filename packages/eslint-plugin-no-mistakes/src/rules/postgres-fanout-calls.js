@@ -73,4 +73,14 @@ function mappedCall(call, context) {
   };
 }
 
-module.exports = { fanoutMapCall, mappedCall };
+// The `ids.map(run)` calls in `Promise.all([first, ...ids.map(run)])`.
+function spreadMapCalls(call, isPromiseAll, context) {
+  const list = isPromiseAll(call.callee) ? unwrapTs(call.arguments[0]) : null;
+  if (list?.type !== "ArrayExpression") return [];
+  return list.elements
+    .filter((element) => element?.type === "SpreadElement")
+    .map((element) => mappedCall(element.argument, context))
+    .filter(Boolean);
+}
+
+module.exports = { fanoutMapCall, mappedCall, spreadMapCalls };

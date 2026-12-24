@@ -36,6 +36,8 @@ No preset turns on `postgres-no-unbounded-query-fanout`. Where it is on, its fin
 
 - New: a mapped query batch that is stored in a `const` before `Promise.all` waits for it.
   A batch in a `let` and one that is changed before the wait stay unreported.
+- New: a mapped query batch that is spread into the array of `Promise.all`, as in
+  `Promise.all([first, ...ids.map((id) => query(sql))])`.
 - Gone: a query inside a function that is passed to an unknown call, such as
   `limit(() => query(sql))`, because that call can be a limiter. This includes wrappers that
   do not limit, such as `withRetry(() => query(sql))`. List transaction wrappers in

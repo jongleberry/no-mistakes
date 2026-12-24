@@ -22,6 +22,7 @@ it.each([
   ["playwright-require-interactive-test-id", "sign-in.tsx"],
   ["postgres-no-unbounded-query-fanout", "limited.ts"],
   ["postgres-no-unbounded-query-fanout", "load.ts"],
+  ["postgres-no-unbounded-query-fanout", "spread.ts"],
   ["test-no-delayed-rejects", "load.test.ts"],
 ])(
   "%s judges ordinary forms in %s",

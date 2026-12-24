@@ -4,7 +4,7 @@ const { rule } = require("../helpers");
 const { unwrapTransparentParent } = require("./async-ast");
 const { ruleSuppression } = require("../rule-suppression");
 const helpers = require("./postgres-runtime-helpers");
-const { fanoutMapCall, mappedCall } = require("./postgres-fanout-calls");
+const { fanoutMapCall, mappedCall, spreadMapCalls } = require("./postgres-fanout-calls");
 const { mayBeLimited } = require("./postgres-fanout-limiters");
 const { mappedParameterCalls } = require("./postgres-fanout-parameters");
 const { containsConcurrentTransactionQueries } = require("./postgres-transaction-fanout");
@@ -140,7 +140,12 @@ module.exports = Object.assign(
           const mapped =
             (isPromiseAllCallee(node.callee) && mapCallArgument(node)) ||
             fanoutMapCall(node, isPromiseAllCallee, context);
-          const batches = mapped ? [mapped] : (storedBatches.get(node) ?? []);
+          const batches = mapped
+            ? [mapped]
+            : [
+                ...spreadMapCalls(node, isPromiseAllCallee, context),
+                ...(storedBatches.get(node) ?? []),
+              ];
           batches.some((batch) => judge(node, batch));
         },
       };

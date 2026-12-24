@@ -258,6 +258,12 @@ exits 2. A plan reports these gaps:
   that uses the catalog runs, with a `json-asset-key-fallback` warning. A
   catalog that no test body reads is still narrowed by key. See the
   [saved example](../fixtures/test-plan/json-asset-body-reads/src/entries.test.ts).
+- `tests plan python` can now select more tests. A helper or `conftest.py` that a
+  diff deletes from a nested folder such as `shop/tests/` runs the tests of its
+  package, as one deleted from the top-level `tests/` already did. A changed
+  `conftest.py` also selects tests that are static methods and use its fixtures. The
+  [saved example](../test-cases/codebase-analysis/python-test-helpers/deleted/fixture)
+  has one diff per case.
 - [Forwarded globs](rules/test-no-live-repository-scan.md#new-advisories-for-forwarded-globs)
   now produce unresolved-root advisories when a runtime child or unsafe
   suffix can escape an owned temporary directory. These can fail a baseline

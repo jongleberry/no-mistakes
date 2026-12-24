@@ -1,0 +1,8 @@
+diff --git a/shop/tests/conftest.py b/shop/tests/conftest.py
+deleted file mode 100644
+index 1111111..0000000
+--- a/shop/tests/conftest.py
++++ /dev/null
+@@ -1,2 +0,0 @@
+-def cart():
+-    return []

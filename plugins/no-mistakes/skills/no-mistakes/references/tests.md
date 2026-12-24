@@ -718,7 +718,8 @@ Set `tests.python.packages` to the package roots that own the tests and
 their `conftest.py` files. Run `no-mistakes tests plan python --root .
 --changed-file studio/conftest.py --format json` to inspect consumers.
 Required parameters follow local and ancestor fixtures, including literal
-`name=` aliases. `autouse=True` applies to every test below the `conftest.py` that
+`name=` aliases. The first parameter of a method is its instance or class, except
+on a `@staticmethod`, where it names a fixture too. `autouse=True` applies to every test below the `conftest.py` that
 belongs to the same `tests.python.packages` entry, not to tests of a nested entry.
 `pytest.mark.usefixtures("db")` counts on a function, on a class and in
 `pytestmark`. Check `warnings` for `python-fixture-unanalyzable` and fix
@@ -731,6 +732,12 @@ nothing traced uses the file, the plan falls back to the tests of its package.
 `include`, `exclude` and `--include-glob` choose the tests to run: a changed
 helper that they leave out still causes the fallback for the tests in scope. Name
 a helper that generates tests at run time `test_*.py`, so it is always planned.
+
+A deleted or moved helper or `conftest.py` always causes the fallback: a test can
+still import it, and its content is gone. Deleting a `test_*.py`, `*_test.py` or
+`tests.py` causes none. Pass a diff, such as `--base origin/main` or `--diff`:
+`--changed-file` skips a path that no longer exists and lists it in
+`unaccounted_changed_files`.
 
 The plan also falls back when the changed file is, or is imported by, a
 `conftest.py` whose users are not all known (`fallback_triggered` is `true`, and

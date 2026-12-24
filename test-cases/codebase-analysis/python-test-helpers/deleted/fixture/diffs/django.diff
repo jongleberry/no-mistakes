@@ -1,0 +1,8 @@
+diff --git a/shop/tests/tests.py b/shop/tests/tests.py
+deleted file mode 100644
+index 1111111..0000000
+--- a/shop/tests/tests.py
++++ /dev/null
+@@ -1,2 +0,0 @@
+-def test_old():
+-    return []

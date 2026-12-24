@@ -1,5 +1,8 @@
 //! Python helpers outside the requested scope, and as the target of a command.
 
+#[path = "python_deleted.rs"]
+mod deleted;
+
 use super::python::{layout, plan, selected, DEFAULT};
 use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};

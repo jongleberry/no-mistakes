@@ -22,6 +22,8 @@ Which tests a changed `conftest.py`, or a file it imports, reaches.
   another file. `clean/tests/strategies.py` has an ordinary library decorator.
   In `factory` a function of `shared.py` creates the automatic fixture, and in
   `branched` it stands under an `if`.
+- `static`: tests and a fixture that are a `@staticmethod`. A normal method and a
+  `@classmethod` name their first parameter `db` too, which is no fixture there.
 - `packages`: `services/api/tests/conftest.py` has a hook and imports
   `libs/core`, so a change there runs both packages. `services/web` stays out.
 - `any-*`: a form that can name any fixture, so no `conftest.py` is traced.

@@ -1,4 +1,5 @@
 use super::environment::framework_name;
+use super::native_fallback_lang::is_python_helper_name;
 use super::relative_path;
 use crate::tests::configured_plan_candidates::{
     group_candidates, merge_selected, selected_from_paths, CandidateContext,
@@ -137,7 +138,7 @@ pub(super) fn native_fallback_selection(
 /// are not all known.
 pub(super) fn untraced_native_changes(
     scope: NativeFallbackScope<'_>,
-    changed_and_deleted: [&[PathBuf]; 2],
+    [changed, deleted]: [&[PathBuf]; 2],
     selected_map: &BTreeMap<PathBuf, SelectedTest>,
     extra_traced_changed_files: &HashSet<String>,
 ) -> BTreeMap<PathBuf, BTreeSet<PathBuf>> {
@@ -164,10 +165,11 @@ pub(super) fn untraced_native_changes(
     traced_changed_files.extend(extra_traced_changed_files.iter().cloned());
 
     let mut triggers = BTreeMap::new();
-    for changed in changed_and_deleted.into_iter().flatten() {
+    for changed in changed.iter().chain(deleted) {
         let rel = slash_path(&relative_path(root, changed));
         if !discovered.support.contains(changed)
             && !is_native_source_or_project_change(framework, root, config, &rel)
+            && !(deleted.contains(changed) && is_python_helper_name(framework, config, &rel))
         {
             continue;
         }

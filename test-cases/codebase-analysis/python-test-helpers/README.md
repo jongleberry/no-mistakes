@@ -17,6 +17,9 @@ the tests that use it and is never planned as a test itself.
 - `tests/forms/`: one file per statement form that can define a test.
 - `custom/fixture`: pytest is configured with its own test names, so no file is
   proven to hold no tests. `toml/fixture` has the same in a `pytest.toml`.
+- `deleted/fixture`: `diffs/` deletes one file each. `shop/tests/test_cart.py` still
+  imports the deleted `factories.py`. `billing` is another package and `tools` is not
+  listed. `scoped.yml` leaves out `cases.py`, which exists and holds a test.
 - `mixed/fixture`: Python tests beside Go and Vitest ones. `tests/conftest.py` has
   a hook and calls the Go route, and Vitest runs in full for other `tests/**` files.
   `excluded.yml` leaves every `conftest.py` out of the scope.

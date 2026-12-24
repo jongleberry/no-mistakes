@@ -1,0 +1,8 @@
+diff --git a/shop/tests/factories.py b/shop/tests/factories.py
+deleted file mode 100644
+index 1111111..0000000
+--- a/shop/tests/factories.py
++++ /dev/null
+@@ -1,2 +0,0 @@
+-def make_cart():
+-    return []

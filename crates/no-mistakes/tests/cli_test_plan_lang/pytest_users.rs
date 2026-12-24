@@ -81,6 +81,17 @@ fn automatic_fixtures_apply_below_their_definition() {
     );
 }
 
+/// pytest passes no instance to a static method, so its first parameter is a
+/// fixture. `test_method.py` and `test_classmethod.py` name `self` and `cls` `db`.
+#[test]
+fn a_static_method_asks_for_all_its_parameters() {
+    assert_traced(
+        &layout("static"),
+        "conftest.py",
+        &["test_plain.py", "test_static.py", "test_static_fixture.py"],
+    );
+}
+
 #[test]
 fn a_conftest_with_unknown_users_falls_back_to_its_package() {
     let root = layout("unknown");

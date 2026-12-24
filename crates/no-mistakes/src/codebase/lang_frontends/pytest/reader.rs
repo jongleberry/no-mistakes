@@ -151,13 +151,18 @@ fn is_test_class(class: &StmtClassDef) -> bool {
         })
 }
 
-/// Parameters without a default, which pytest fills from fixtures.
+/// Parameters without a default, which pytest fills from fixtures. A method gets
+/// its instance or class first, unless it is a `@staticmethod`.
 pub(super) fn required(function: &StmtFunctionDef, method: bool) -> Vec<String> {
+    let bound = method
+        && !function.decorator_list.iter().any(|decorator| {
+            matches!(&decorator.expression, Expr::Name(name) if name.id == "staticmethod")
+        });
     let params = &function.parameters;
     params
         .args
         .iter()
-        .skip(usize::from(method))
+        .skip(usize::from(bound))
         .chain(&params.kwonlyargs)
         .filter(|param| param.default.is_none())
         .map(|param| param.parameter.name.to_string())

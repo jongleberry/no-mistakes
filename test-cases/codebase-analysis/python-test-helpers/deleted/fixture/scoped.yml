@@ -1,0 +1,2 @@
+tests: { python: { packages: ["shop", "billing"] } }
+testPlan: { python: { environments: { scoped: { exclude: ["shop/tests/cases.py"] } } } }

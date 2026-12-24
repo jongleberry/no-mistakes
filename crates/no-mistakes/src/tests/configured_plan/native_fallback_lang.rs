@@ -74,12 +74,6 @@ pub(super) fn language_fallback_tests(
         .collect()
 }
 
-fn is_python_native(rel: &str, root: &Path, config: &NoMistakesConfig) -> bool {
-    under_roots(rel, &config.tests.python.packages)
-        && (is_python_manifest(rel) || (rel.ends_with(".py") && !is_python_test(rel)))
-        || is_named_manifest(root, &config.tests.python.packages, rel, "pyproject.toml")
-}
-
 fn is_go_native(rel: &str, root: &Path, config: &NoMistakesConfig) -> bool {
     under_roots(rel, &config.tests.go.modules)
         && (rel.ends_with("go.mod") || (rel.ends_with(".go") && !rel.ends_with("_test.go")))
@@ -114,6 +108,7 @@ fn is_java_native(rel: &str, root: &Path, config: &NoMistakesConfig) -> bool {
         || is_named_manifest(root, &config.tests.java.packages, rel, "pom.xml")
 }
 
+include!("native_fallback_lang_python.rs");
 include!("native_fallback_lang_kotlin.rs");
 include!("native_fallback_lang_elixir.rs");
 include!("native_fallback_lang_dart.rs");
@@ -176,11 +171,6 @@ fn is_named_manifest(root: &Path, roots: &[String], rel: &str, name: &str) -> bo
     })
 }
 
-fn is_python_test(rel: &str) -> bool {
-    let name = rel.rsplit('/').next().unwrap_or(rel);
-    name.ends_with(".py") && (is_python_test_name(name) || rel.contains("/tests/"))
-}
-
 fn is_java_test(rel: &str) -> bool {
     let name = rel.rsplit('/').next().unwrap_or(rel);
     name.ends_with("Test.java")
@@ -193,10 +183,6 @@ fn is_cargo_test(rel: &str) -> bool {
     rel.contains("/tests/") && rel.ends_with(".rs")
         || rel.ends_with("/tests.rs")
         || rel.ends_with("_test.rs")
-}
-
-fn is_python_manifest(rel: &str) -> bool {
-    rel.ends_with("pyproject.toml") || rel.ends_with("setup.cfg") || rel.ends_with("setup.py")
 }
 
 fn normalize_root(value: &str) -> String {

@@ -4,8 +4,13 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 #[test]
-fn tunit_is_a_test_package_but_its_assertion_library_is_not() {
-    for (package, expected) in [("TUnit", true), ("TUnit.Assertions", false)] {
+fn meta_packages_are_test_packages_by_their_exact_name() {
+    for (package, expected) in [
+        ("TUnit", true),
+        ("TUnit.Assertions", false),
+        ("MSTest", true),
+        ("MSTest.TestFramework", false),
+    ] {
         let packages = BTreeSet::from([package.to_owned()]);
 
         assert_eq!(
@@ -17,13 +22,16 @@ fn tunit_is_a_test_package_but_its_assertion_library_is_not() {
 }
 
 #[test]
-fn an_empty_is_test_project_is_judged_by_packages_only_without_package_files() {
+fn an_empty_is_test_project_is_judged_by_packages_msbuild_could_not_import() {
     // Saved `dotnet msbuild -getProperty -getItem` output, one project each.
     let saved = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/dotnet-msbuild-evaluation");
     for (name, expected) in [
         ("unrestored-xunit", true),
         ("unrestored-tunit", true),
+        ("unrestored-mstest", true),
+        ("restored-multi-framework-mstest", true),
+        ("restored-multi-framework-assert-library", false),
         ("unrestored-runner", true),
         ("unrestored-library", false),
         ("unrestored-opted-out", false),

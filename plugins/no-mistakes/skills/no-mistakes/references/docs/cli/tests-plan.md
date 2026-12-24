@@ -569,12 +569,21 @@ Adding a recognized test method never removes a sibling file from discovery.
 Explicit includes and exclusions still control the configured scope.
 
 A plan works before `dotnet restore`. Test packages set `IsTestProject` in their
-build files, so when MSBuild reports it empty for a project that is not restored,
-or that targets several frameworks, the project is a test project if it
-references `Microsoft.NET.Test.Sdk`, `Microsoft.Testing.Platform`, xUnit or
-`TUnit`, or sets `EnableMSTestRunner`, `EnableNUnitRunner`,
-`UseMicrosoftTestingPlatformRunner` or `TestingPlatformDotnetTestSupport` to
-`true`. An explicit `false` is kept; mark any other test project `test: true`.
+build files, so MSBuild can report it empty. An explicit value is kept. An empty
+one makes a test project in these cases:
+
+- Before a restore, the project references `TUnit`, `MSTest`,
+  `Microsoft.Testing.Platform` or a package below it,
+  `Microsoft.NET.Test.Sdk`, or xUnit (`xunit` or `xunit.*`).
+- After a restore, for a project with several target frameworks, it references
+  `TUnit`, `MSTest`, `Microsoft.Testing.Platform` or a package below it. xUnit
+  packages do not count here.
+- In both cases, it sets `EnableMSTestRunner`, `EnableNUnitRunner`,
+  `UseMicrosoftTestingPlatformRunner` or `TestingPlatformDotnetTestSupport` to
+  `true`.
+
+Mark any other test project `test: true`, such as one whose only test package is
+`NUnit`.
 
 When MSBuild is unavailable, static discovery collects top-level properties
 before compile items, so a later property group wins. A property assigned

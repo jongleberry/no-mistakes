@@ -14,16 +14,34 @@ pub(in crate::codebase::dotnet) fn has_test_signals(
     enabled: impl Fn(&str) -> bool,
     package_references: &BTreeSet<String>,
 ) -> bool {
-    RUNNER_PROPERTIES.iter().any(|name| enabled(name))
-        || package_references.iter().any(|package| {
-            let lower = package.to_ascii_lowercase();
-            lower == "microsoft.net.test.sdk"
-                || lower == "microsoft.testing.platform"
-                || lower.starts_with("microsoft.testing.platform.")
-                || lower == "xunit"
-                || lower.starts_with("xunit.")
-                || lower == "tunit"
+    has_per_framework_signals(enabled, package_references)
+        || any_package(package_references, |package| {
+            package == "microsoft.net.test.sdk"
+                || package == "xunit"
+                || package.starts_with("xunit.")
         })
+}
+
+// The signals that still count when a restored project is evaluated without one
+// of its frameworks: these packages report nothing there. The other test
+// packages set `IsTestProject` even then.
+fn has_per_framework_signals(
+    enabled: impl Fn(&str) -> bool,
+    package_references: &BTreeSet<String>,
+) -> bool {
+    RUNNER_PROPERTIES.iter().any(|name| enabled(name))
+        || any_package(package_references, |package| {
+            package == "tunit"
+                || package == "mstest"
+                || package == "microsoft.testing.platform"
+                || package.starts_with("microsoft.testing.platform.")
+        })
+}
+
+fn any_package(package_references: &BTreeSet<String>, matches: impl Fn(&str) -> bool) -> bool {
+    package_references
+        .iter()
+        .any(|package| matches(&package.to_ascii_lowercase()))
 }
 
 pub(super) fn evaluated(
@@ -38,10 +56,12 @@ pub(super) fn evaluated(
     // Test packages set `IsTestProject` in their build files. MSBuild imports
     // those only after a restore, and some only for one target framework. When
     // they were imported, an empty value means "not a test project".
-    let one_of_many_frameworks_unchosen =
-        value("TargetFramework").is_empty() && !value("TargetFrameworks").is_empty();
-    (!enabled("RestoreSuccess") || one_of_many_frameworks_unchosen)
-        && has_test_signals(enabled, package_references)
+    if !enabled("RestoreSuccess") {
+        return has_test_signals(enabled, package_references);
+    }
+    value("TargetFramework").is_empty()
+        && !value("TargetFrameworks").is_empty()
+        && has_per_framework_signals(enabled, package_references)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

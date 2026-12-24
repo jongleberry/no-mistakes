@@ -274,7 +274,7 @@ fn playwright_baseline_and_narrowed_scope_shrink_graph_and_render_explain_invent
 }
 
 #[test]
-fn impacted_checks_generic_entrypoints_and_vitest_env_globs_stay_reachable() {
+fn impacted_checks_generic_entrypoints_stay_reachable_and_vitest_env_globs_apply() {
     let root = regressions_fixture();
     let root_str = root.to_str().unwrap();
 
@@ -310,14 +310,10 @@ fn impacted_checks_generic_entrypoints_and_vitest_env_globs_stay_reachable() {
         "--format",
         "json",
     ]);
+    // The environment's `./unit/**` exclude reads as `unit/**`.
     assert_eq!(
-        vitest_env["selected_tests"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|test| test["test_file"].as_str().unwrap())
-            .collect::<Vec<_>>(),
-        ["unit/value.test.ts"],
+        vitest_env["selected_tests"],
+        serde_json::json!([]),
         "{vitest_env:#}"
     );
 }

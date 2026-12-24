@@ -129,10 +129,13 @@ and property reads inside bindings could hide transaction side effects.
 Executor shapes must match: `q(sql)` accepts a query function such as
 `tx.query`, while `q.query(sql)` accepts a transaction object. A transaction from
 a configured factory, returned or passed to a callback, accepts both shapes, and
-so does a `const` alias of a returned one. The rule does not know which shape the
+so does a `const` alias of either. The rule does not know which shape the
 factory returns, just as it accepts both `tx(sql)` and `tx.query(sql)` written
 directly. A mismatch, such as `q.query(sql)` given `tx.query`, makes the entire
 helper call unanalyzable.
+A helper call that passes a returned transaction held in a `let` is not followed,
+so the call is not checked. The helper's lock is reported as unanalyzable only when no other call
+gives the helper a transaction. Declare the transaction with `const`.
 Use captured query functions directly in executor options; `.query` extraction
 requires a transaction object alias.
 

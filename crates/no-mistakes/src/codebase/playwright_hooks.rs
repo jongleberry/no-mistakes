@@ -20,7 +20,7 @@ use anyhow::Result;
 use dashmap::DashMap;
 use globset::GlobSet;
 use oxc_ast::ast::Program;
-use oxc_semantic::SemanticBuilderReturn;
+use oxc_semantic::{Semantic, SemanticBuilderReturn};
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
@@ -55,6 +55,12 @@ impl PlaywrightSelectorEdgeInputs<'_> {
     pub(crate) fn route_import(&self) -> Option<(&DepGraph, &TsConfig)> {
         self.partial_graph.zip(self.graph_tsconfig)
     }
+}
+
+/// What the request already knows or wants from the file `source_facts` reads.
+pub(crate) struct SourceRequest<'r, 'a> {
+    pub(crate) collect_exports: bool,
+    pub(crate) semantic: Option<&'r Semantic<'a>>,
 }
 
 #[derive(Default)]
@@ -117,8 +123,7 @@ type CollectSourceFacts = fn(
     &Program<'_>,
     &PlaywrightFactPlan,
     &[ImportedBinding],
-    bool,
-    &Option<SemanticBuilderReturn<'_>>,
+    SourceRequest<'_, '_>,
 ) -> SourceFacts;
 type CollectTestFacts = fn(
     &Path,

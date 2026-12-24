@@ -47,11 +47,12 @@ impl<'a> Resolver<'_, 'a> {
         (members, all)
     }
 
-    /// Reads each property of an object literal once.
+    /// Reads each property of an object literal once. Each member is kept on
+    /// its own, so each is a query of its own.
     pub(super) fn literal_members(&mut self, object: &ObjectExpression<'a>) -> ExportMembers {
         let mut all = Vec::new();
         let members = certain_members(object, |property| {
-            let values = self.expression(&property.value, &Access::Value);
+            let values = self.fresh().expression(&property.value, &Access::Value);
             if !property.key.is_computed() {
                 all.extend_from_slice(&values);
             }

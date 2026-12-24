@@ -92,13 +92,13 @@ A selector counts when its value can be read from the source without running it:
 
 - a string or template literal written in the attribute, the string branches of
   a ternary or logical expression, and a prop's literal default
-- a name from any enclosing scope that is bound to a string, with every string
-  assigned to it. Assigning `null` or `undefined` changes nothing. Assigning
-  anything else hides the name's strings only when that write always runs: a
-  plain assignment, `+=`, `++` or destructuring that stands directly where the
-  name is declared, or the head of a `for…of` or `for…in` there. A write inside
-  `if`, `switch`, a loop, `try` or a nested function, and one with `??=`, `||=`
-  or `&&=`, hides nothing
+- a name from any enclosing scope that is bound to a string. Every string
+  assigned to it adds a value. Assigning `null` or `undefined` adds nothing.
+  Assigning anything else hides the name's strings when the write always runs.
+  Such a write is a plain assignment, `+=`, `++` or destructuring that stands
+  directly where the name is declared. The head of a `for…of` or `for…in` there
+  counts too. A write inside `if`, `switch`, a loop, `try` or a nested function
+  hides nothing. Neither does one with `??=`, `||=` or `&&=`
 - one member of an object literal (`IDS.save`, `IDS["save"]`), or every member
   for a computed read such as `IDS[kind]`
 - a direct call of a function declared in the file, or of an unchanged `const`

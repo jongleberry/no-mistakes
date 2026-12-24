@@ -77,6 +77,8 @@ fn only_static_values_of_one_file_are_resolved() {
         ("data-repeated", "repeated-start"),
         ("data-switched", "switched-start"),
         ("data-written-any", "written-any"),
+        ("data-arrow-maybe", "arrow-maybe"),
+        ("data-module-maybe", "module-maybe"),
     ];
     let mut expected: Vec<(&str, String)> = expected
         .iter()
@@ -140,6 +142,10 @@ fn functions_that_call_each_other_are_walked_once() {
     for name in &every {
         assert_eq!(exports.values(name, &Access::Call).len(), 25, "{name}");
     }
+    // What one member found inside a cycle does not shorten the next.
+    let member = |key: &str| exports.values("IDS", &Access::Member(key.into()));
+    assert_eq!(member("a"), ["right", "left"]);
+    assert_eq!(member("b"), ["left", "right"]);
 }
 
 #[test]

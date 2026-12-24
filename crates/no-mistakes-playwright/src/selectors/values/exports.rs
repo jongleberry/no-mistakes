@@ -77,21 +77,26 @@ impl<'a> Resolver<'_, 'a> {
             else {
                 continue;
             };
+            let mut export = self.export_value(init);
             // A later write can take a value back, and so can one through the
-            // name of an object; seeing writes needs the name's symbol.
+            // name of an object. Seeing writes needs symbols, so only a value
+            // that gave a string asks.
             let changeable = variable.kind != VariableDeclarationKind::Const
                 || matches!(
                     unwrap(init),
                     Expression::ObjectExpression(_) | Expression::Identifier(_)
                 );
-            let export = if changeable {
+            if changeable && !export.is_empty() {
                 self.file.semantic();
-                id.symbol_id
-                    .get()
-                    .map_or_else(StaticExport::default, |symbol| self.export_symbol(symbol))
-            } else {
-                self.export_value(init)
-            };
+                if let Some(symbol) = id.symbol_id.get() {
+                    let writes = self.file.writes(symbol);
+                    if !writes.assigned.is_empty() {
+                        export = self.export_symbol(symbol);
+                    } else if writes.member {
+                        export.members.clear();
+                    }
+                }
+            }
             facts.insert(&id.name, export);
         }
     }

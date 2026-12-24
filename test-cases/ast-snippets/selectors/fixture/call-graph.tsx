@@ -76,6 +76,15 @@ export function parse24(k: number): string {
   return parse0(k) || parse1(k) || parse2(k) || "parse24";
 }
 
+// Each member reads the same pair from its other side.
+function left(k: number): string {
+  return right(k) || "left";
+}
+function right(k: number): string {
+  return left(k) || "right";
+}
+export const IDS = { a: left(1), b: right(1) };
+
 export function Parsed() {
   return <div data-parsed={parse0(1)} />;
 }

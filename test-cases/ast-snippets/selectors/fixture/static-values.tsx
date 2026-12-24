@@ -31,6 +31,26 @@ Object.assign({}, READ_ONLY);
 let REBOUND = { key: "rebound-object" };
 REBOUND = window.ids;
 
+let moduleChanged = "module-start";
+moduleChanged = window.name;
+let moduleMaybe = "module-maybe";
+if (window.flag) moduleMaybe = window.name;
+
+export const Arrow = ({ on, other }) => {
+  let arrowChanged = "arrow-start";
+  arrowChanged = other();
+  let arrowMaybe = "arrow-maybe";
+  if (on) arrowMaybe = other();
+  return (
+    <div
+      data-arrow-changed={arrowChanged}
+      data-arrow-maybe={arrowMaybe}
+      data-module-changed={moduleChanged}
+      data-module-maybe={moduleMaybe}
+    />
+  );
+};
+
 function recursive(n: number): string {
   return n ? recursive(n - 1) : "recursion-end";
 }

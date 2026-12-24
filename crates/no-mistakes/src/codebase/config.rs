@@ -1,5 +1,5 @@
 use anyhow::{Context, Result};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -10,6 +10,8 @@ use crate::config::v2::{find_config_root, load_v2_config};
 mod conversion;
 #[path = "config/discovery.rs"]
 mod discovery;
+#[path = "config/filesystem.rs"]
+mod filesystem;
 #[path = "config/prepared.rs"]
 mod prepared;
 #[path = "config/project.rs"]
@@ -19,6 +21,7 @@ mod project_inference;
 #[path = "config/rule_application.rs"]
 mod rule_application;
 
+pub use filesystem::FilesystemConfig;
 #[doc(hidden)]
 pub use prepared::config_from_loaded_v2;
 pub use project::{InferredRoots, ProjectConfig};
@@ -28,16 +31,6 @@ pub use project_inference::{
     is_remix_vite_config,
 };
 pub use rule_application::RuleApplicationConfig;
-
-#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct FilesystemConfig {
-    #[serde(default)]
-    pub skip_directories: Vec<String>,
-    /// The entries of `skip_directories` that came from `.gitignore`.
-    #[serde(skip)]
-    pub gitignore_directories: Vec<String>,
-}
 
 #[derive(Debug, Clone, Deserialize, Default, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", default)]

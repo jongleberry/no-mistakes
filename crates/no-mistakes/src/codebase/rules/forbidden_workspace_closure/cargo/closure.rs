@@ -16,9 +16,10 @@ pub(super) fn validated_roots<'a>(
     let mut starts = Vec::new();
     for start in &input.opts.packages {
         let Some(member) = ws.members.get(start) else {
-            out.push(scan::config_finding(
+            out.push(scan::config_finding_about(
                 input.anchor,
                 input.anchor.option_line("packages"),
+                format!("unknown member: {start}"),
                 &format!("unknown Cargo workspace member '{start}'"),
             ));
             continue;
@@ -32,9 +33,10 @@ pub(super) fn validated_roots<'a>(
                     "Unknown Cargo feature '{feature}' for package '{start}' in cargo.features. \
                      Choose a feature defined by '{start}' or remove the entry."
                 );
-                out.push(scan::config_finding(
+                out.push(scan::config_finding_about(
                     input.anchor,
                     input.anchor.option_key_line("cargo", "features"),
+                    format!("unknown feature: {start}/{feature}"),
                     &message,
                 ));
             }

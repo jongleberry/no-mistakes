@@ -1,5 +1,5 @@
 use super::call_bindings_map::{
-    check_declared_map, job_field_finding, unanalyzable_job_field, BindingCheck,
+    at_job_field, check_declared_map, unanalyzable_job_field, BindingCheck,
 };
 use super::call_bindings_yaml::RawWorkflows;
 use super::evaluate::Index;
@@ -59,12 +59,10 @@ fn check_call(
     let (caller_path, job_key) = call.from.rsplit_once('#').unwrap_or((&call.from, ""));
     let is_inherit = matches!(call.bindings.secrets, WorkflowCallSecretsBinding::Inherit);
     if is_inherit && !options.forbid_secrets_inherit {
-        out.findings.push(job_field_finding(
-            &call.from,
+        out.findings.push(at_job_field(
+            super::evaluate_secrets_inherit::inherited_secrets(&call.from),
             job_key,
             "secrets",
-            "forbidden secrets: inherit; map each secret explicitly on the reusable workflow call"
-                .to_string(),
         ));
     }
     let (true, Some(callee_path)) = (call.local, call.to.as_deref()) else {

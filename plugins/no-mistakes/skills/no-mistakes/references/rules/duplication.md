@@ -58,7 +58,8 @@ same lines in both files, even when their token offsets differ.
 Set `baselineFile` to a committed version 1 baseline JSON file. Use the
 finding's `file` and `target` for the entry's `file` and `symbol`.
 The `max` sets the greatest number of matched lines allowed in either
-fragment. Inline `exceptions` take the same entries. Both default to
+fragment. Inline `exceptions` take the same entries. `file` is a path and
+never a glob. Both default to
 empty. The target combines the partner path with both token fingerprints. Later
 occurrences with the same fingerprints in that file pair add a source-order
 ordinal to the target.

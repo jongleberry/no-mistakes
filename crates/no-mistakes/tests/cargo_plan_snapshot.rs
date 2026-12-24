@@ -53,7 +53,7 @@ fn every_saved_cargo_workspace_plans_as_recorded() {
     let mut jobs = Vec::new();
     for entry in std::fs::read_dir(&base).unwrap() {
         let root = entry.unwrap().path();
-        if root.join(".no-mistakes.yml").is_file() {
+        if root.join("Cargo.toml").is_file() {
             let mut files = Vec::new();
             changed_files(&root, &mut files);
             for file in files {

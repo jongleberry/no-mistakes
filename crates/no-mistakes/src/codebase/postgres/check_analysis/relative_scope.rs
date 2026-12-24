@@ -106,7 +106,7 @@ pub(crate) fn project_relative_executor_scopes(
             resolve_scoped_workspace(scoped, &workspace, &visible, specifier, from)
         });
     }
-    project_packages(files, sources, &workspace, &resolver);
+    project_packages(files, &workspace, &resolver);
     if let Some(resolver) = scoped {
         let resolve = |specifier: &str, from: &Path| {
             resolve_scoped_workspace(&resolver, &workspace, &visible, specifier, from)

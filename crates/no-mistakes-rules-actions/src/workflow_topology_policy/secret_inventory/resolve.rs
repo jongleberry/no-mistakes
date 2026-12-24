@@ -137,7 +137,12 @@ impl Resolver<'_> {
 
     fn push_undeclared(&mut self, path: &str, reference: &Reference, key: &str) {
         let name = reference.name.as_deref().unwrap_or(key);
-        self.findings.push(finding(path, reference.line, format!("undeclared secret {name}; declare its name in secretInventory.repository or the selected environment inventory")));
+        self.findings.push(finding(
+            path,
+            reference.line,
+            format!("undeclared secret {name}"),
+            "; declare its name in secretInventory.repository or the selected environment inventory",
+        ));
     }
 
     fn emit_incomplete(&mut self, path: &str, line: usize, reason: &str) {

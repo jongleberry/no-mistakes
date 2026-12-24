@@ -677,6 +677,16 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Migration notes
 
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in
+  Python, C# and Swift: a handler no longer reports a connection that was
+  checked out before its `try` or `do` when every error of the body left it
+  released. The usual form is an inner handler for the same error type, or an
+  inner `finally`, that releases. A `try` inside a handler or `finally` body
+  still starts with the connection held. With an existing baseline, a
+  suppressed finding of this kind becomes stale and `check` exits 1; run
+  `no-mistakes check --write-baseline` and commit the result. The
+  [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/outer-handler-same-type)
+  holds the quiet form and the forms that stay reported.
 - [`require-storybook-stories`](rules/require-storybook-stories.md) now counts
   more `import()` forms in a story, so some findings go away. Where the rule is
   advisory and uses `baselineRatchet`, the rows for those findings are stale and

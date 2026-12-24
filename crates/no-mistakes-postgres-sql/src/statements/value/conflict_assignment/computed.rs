@@ -7,19 +7,24 @@ use super::super::{
 use super::target_part::{self, TargetNames};
 use crate::idents::visit_child_exprs;
 use crate::statement_facts::SqlValueForm;
+use crate::statements::keyed_lookups::builtins::SAFE_PURE_FUNCTIONS;
 use sqlparser::ast::{
     BinaryOperator, CastKind, CeilFloorKind, DataType, DateTimeField, Expr, Function, FunctionArg,
     FunctionArgExpr, FunctionArguments, UnaryOperator,
 };
 
-/// Built-in functions and expressions that give one result for one input. `concat`,
-/// `date_trunc` and `to_char` do so under the same session settings.
-#[rustfmt::skip]
-const REPEATABLE: &[&str] = &[
-    "abs", "btrim", "ceil", "ceiling", "char_length", "coalesce", "concat", "concat_ws",
-    "date_trunc", "floor", "greatest", "initcap", "least", "left", "length", "lower", "lpad",
-    "ltrim", "md5", "nullif", "regexp_replace", "replace", "reverse", "right", "round", "rpad",
-    "rtrim", "split_part", "substr", "to_char", "translate", "trunc", "upper",
+/// Accepted beside `SAFE_PURE_FUNCTIONS`, for one result under the same session settings. The rule
+/// for repeated lookups does not count these as pure.
+const ALSO_REPEATABLE: &[&str] = &[
+    "concat",
+    "concat_ws",
+    "initcap",
+    "lpad",
+    "regexp_replace",
+    "reverse",
+    "rpad",
+    "to_char",
+    "translate",
 ];
 
 /// Marks each part of `form` that is `Other` only because it computes from repeated input.
@@ -115,8 +120,12 @@ fn is_computed(expr: &Expr, positions: PlaceholderPositions<'_>, names: &TargetN
 }
 
 fn is_repeatable(function: &Function) -> bool {
-    builtin_function_ident(function)
-        .is_some_and(|ident| REPEATABLE.contains(&ident.value.to_ascii_lowercase().as_str()))
+    builtin_function_ident(function).is_some_and(|ident| {
+        let name = ident.value.to_ascii_lowercase();
+        [SAFE_PURE_FUNCTIONS, ALSO_REPEATABLE]
+            .iter()
+            .any(|names| names.contains(&name.as_str()))
+    })
 }
 
 /// The arguments of a call that has nothing but positional ones.

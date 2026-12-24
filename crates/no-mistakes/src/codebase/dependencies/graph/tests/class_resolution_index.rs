@@ -13,7 +13,6 @@ fn construct_base(caller: &str, caller_id: u32, base: &str, scope: usize) -> Fun
         target_identity: CallTargetIdentity::RepositoryFunction,
         callee_binding_scope: Some(scope),
         static_arg: None,
-        static_cwd: None,
     }
 }
 
@@ -325,7 +324,6 @@ fn binding_liveness_walks_nested_parents_and_skips_synthetic_callbacks() {
             target_identity: CallTargetIdentity::RepositoryFunction,
             callee_binding_scope: Some(0),
             static_arg: None,
-            static_cwd: None,
         },
         FunctionCall {
             caller: None,
@@ -339,7 +337,6 @@ fn binding_liveness_walks_nested_parents_and_skips_synthetic_callbacks() {
             target_identity: CallTargetIdentity::RepositoryFunction,
             callee_binding_scope: None,
             static_arg: None,
-            static_cwd: None,
         },
     ];
     assert!(invocation_offsets_from_bindings(&bindings, &calls).is_empty());

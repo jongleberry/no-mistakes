@@ -38,6 +38,9 @@ fn graph_build_plan(options: &AnalyzeProjectOptions) -> Result<GraphBuildPlan> {
                 effect_selectors: true,
                 ..runtime_import_graph_plan()
             });
+        } else if request.report_type == "resolveCheckDependencies" {
+            // Its rows include `new URL("./file", import.meta.url)` references.
+            plan.resources = true;
         } else if request.report_type == "rscCallers" {
             plan.include(runtime_import_graph_plan());
         }
@@ -159,8 +162,7 @@ fn check_fact_plan(
                 traversal.config(),
                 kind,
                 &parsed.categories,
-            );
-            let selection = selection?;
+            )?;
             graph.0.effect_calls = true;
             graph.0.function_calls = true;
             for function in no_mistakes::effects_query::selection_fact_functions(&selection) {

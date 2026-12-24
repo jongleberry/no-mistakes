@@ -1,0 +1,6 @@
+{
+  "name": "app",
+  "dependencies": {
+    "left": "github:acme/left"
+  }
+}

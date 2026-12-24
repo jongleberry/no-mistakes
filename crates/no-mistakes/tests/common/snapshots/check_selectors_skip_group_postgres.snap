@@ -35,7 +35,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "5 lines (max 3) - trim to keep agent context lean",
           "rule": "agents-md-max-size",
-          "sourceLine": "# Instructions"
+          "sourceLine": "# Instructions",
+          "target": "max-lines"
         }
       ],
       "skippedRules": [

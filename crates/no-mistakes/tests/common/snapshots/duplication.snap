@@ -47,6 +47,57 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "over_ceiling": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/refund.ts",
+          "line": 1,
+          "message": "duplicated code also appears at src/send.ts:1–7 (44 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "export function refundOrder(refund: Refund) {",
+          "target": "src/send.ts#6b1f9855759a9e5b:9cdc0b17d3586cf0"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "over_ceiling_exception": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "prepared/suppressed.ts",
+          "line": 1,
+          "message": "directive for `duplication` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file duplication",
+          "target": "duplication"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/refund.ts",
+          "line": 1,
+          "message": "duplicated code also appears at src/send.ts:1–7 (44 matching tokens, 100.0% similarity); extract a shared helper",
+          "rule": "duplication",
+          "sourceLine": "export function refundOrder(refund: Refund) {",
+          "target": "src/send.ts#6b1f9855759a9e5b:9cdc0b17d3586cf0"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "project": {
     "exitCode": 1,
     "report": {

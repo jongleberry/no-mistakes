@@ -65,6 +65,7 @@ fn all_ts_and_primary_check_families_keep_full_integration_findings() {
             rsc_environment: true,
             trpc_router: true,
             trpc_calls: true,
+            playwright_navigation: true,
         },
         ..Default::default()
     };

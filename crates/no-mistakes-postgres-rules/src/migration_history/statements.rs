@@ -114,8 +114,9 @@ impl StatementNames {
         }));
     }
 
-    /// Whether the migration that removes something at `at` adds it, its table or its column
-    /// before that. The removal may then be its rollback, which a deployed database never runs.
+    /// Whether the migration that removes something at `at` adds it, its table or its column.
+    /// The removal may then be its rollback, which a deployed database never runs. Within one
+    /// file the add must come first. Any other file of the migration counts, whatever the order.
     pub(super) fn added_before(
         &self,
         at: &SchemaProvenance,

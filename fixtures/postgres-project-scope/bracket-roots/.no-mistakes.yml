@@ -1,0 +1,29 @@
+version: 2
+projects:
+  plain:
+    root: apps/plain
+    include: ["src/**", "sql/**"]
+    postgres:
+      sqlInclude: ["sql/**"]
+      executors:
+        importSpecifier: "@example/db"
+  tenant:
+    root: "apps/[tenant]"
+    include: ["src/**", "sql/**"]
+    postgres:
+      sqlInclude: ["sql/**"]
+      executors:
+        importSpecifier: "@example/db"
+rules:
+  - rule: postgres-no-offset
+    projects: [plain]
+    options:
+      include: ["apps/plain/src/api/**"]
+      sqlInclude: ["apps/plain/sql/v1/**"]
+      exclude: ["apps/plain/**/legacy/**"]
+  - rule: postgres-no-offset
+    projects: [tenant]
+    options:
+      include: ["apps/[tenant]/src/api/**"]
+      sqlInclude: ["apps/[tenant]/sql/v1/**"]
+      exclude: ["apps/[tenant]/**/legacy/**"]

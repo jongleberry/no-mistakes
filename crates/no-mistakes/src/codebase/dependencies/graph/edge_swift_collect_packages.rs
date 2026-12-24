@@ -45,14 +45,8 @@ fn collect_swift_package_edges(
                 continue;
             }
             let mut dependencies = std::collections::BTreeSet::new();
-            for dependency in &target.dependencies {
-                for (key, names) in swift_dependency_targets(facts, package, target, dependency) {
-                    if let Some(owner) = facts.packages.iter().find(|p| p.identity_path() == key) {
-                        for member in names.iter().filter_map(|name| owner.targets.get(name)) {
-                            dependencies.extend(swift_target_members(facts, owner, member));
-                        }
-                    }
-                }
+            for (owner, member) in swift_target_dependencies(facts, package, target) {
+                dependencies.extend(swift_target_members(facts, owner, member));
             }
             for source in source_files {
                 for dependency in &dependencies {

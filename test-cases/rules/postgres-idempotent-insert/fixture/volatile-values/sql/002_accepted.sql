@@ -1,0 +1,9 @@
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET seen = EXCLUDED.seen + interval '1 day';
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET n = abs(EXCLUDED.n);
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET note = app.random();
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET note = lower(EXCLUDED.note);
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET seen = COALESCE(t.seen, now() + interval '1 day');
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET seen = COALESCE(seen, now())::date;
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET note = upper(COALESCE(note, gen_random_uuid()::text));
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET (n, seen) = (EXCLUDED.n, COALESCE(t.seen, now()));
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET n = t.random + 1;

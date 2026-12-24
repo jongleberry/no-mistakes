@@ -47,6 +47,7 @@ fn snapshot_only_and_migration_only_scopes_are_distinct_and_cached() {
     let mut cache = Projections::default();
     let mut reports = Reports::default();
     let snapshot_scope = Scope {
+        escaped_roots: vec![],
         shape: false,
         migrations: vec![],
         path: "catalog.json".into(),
@@ -66,6 +67,7 @@ fn snapshot_only_and_migration_only_scopes_are_distinct_and_cached() {
     assert!(reports.warnings.is_empty());
 
     let empty_scope = Scope {
+        escaped_roots: vec![],
         shape: false,
         migrations: vec!["missing/*.sql".into()],
         path: String::new(),
@@ -77,6 +79,7 @@ fn snapshot_only_and_migration_only_scopes_are_distinct_and_cached() {
 
     let migrations = vec!["01_accounts.sql".into()];
     let migration_scope = Scope {
+        escaped_roots: vec![],
         shape: false,
         migrations: migrations.clone(),
         path: String::new(),
@@ -96,6 +99,7 @@ fn snapshot_only_and_migration_only_scopes_are_distinct_and_cached() {
     assert!(!cache.can_bind(&from_migrations, &index_rule));
 
     let mixed_scope = Scope {
+        escaped_roots: vec![],
         shape: false,
         migrations,
         path: "catalog.json".into(),

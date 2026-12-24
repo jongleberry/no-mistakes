@@ -6,12 +6,17 @@ use scopes::{
     local_go_scope, receiver_type_parameters, Bindings,
 };
 use std::collections::{BTreeMap, BTreeSet};
-use tree_sitter::Node;
+use tree_sitter::{Node, Tree};
 
 pub(crate) fn go(source: &str) -> Option<SubjectSymbols> {
     parsed(tree_sitter_go::LANGUAGE.into(), source, |root| {
         go_symbols(root, source)
     })
+}
+
+/// The same names from a tree the caller already parsed.
+pub(crate) fn go_names(tree: &Tree, source: &str) -> Option<SubjectSymbols> {
+    go_symbols(tree.root_node(), source)
 }
 
 fn go_symbols(root: Node<'_>, source: &str) -> Option<SubjectSymbols> {
@@ -136,11 +141,45 @@ fn is_go_value_use(node: Node<'_>, parent: Node<'_>) -> bool {
         | "slice_expression"
         | "parenthesized_expression"
         | "argument_list"
-        | "return_statement" => parent.child_by_field_name("name") != Some(node),
+        | "return_statement"
+        | "send_statement"
+        | "inc_statement"
+        | "dec_statement"
+        | "variadic_argument"
+        | "expression_switch_statement"
+        | "type_assertion_expression"
+        | "type_conversion_expression" => parent.child_by_field_name("name") != Some(node),
+        "array_type" => parent.child_by_field_name("length") == Some(node),
+        "range_clause" => parent.child_by_field_name("right") == Some(node),
+        "type_switch_statement" => parent.child_by_field_name("value") == Some(node),
+        "literal_element" => !is_unproven_key(parent),
         "selector_expression" => parent.child_by_field_name("operand") == Some(node),
-        "if_statement" | "for_statement" => parent.child_by_field_name("condition") == Some(node),
+        // The condition of `for ready {}` is a plain child.
+        "for_statement" => true,
+        "if_statement" | "for_clause" => parent.child_by_field_name("condition") == Some(node),
         _ => false,
     }
+}
+
+/// `rate` in `config{rate: 3}` names a field. Only a literal written with a map
+/// or array type has values as keys; any other key is not a proven use.
+fn is_unproven_key(element: Node<'_>) -> bool {
+    let Some(pair) = element
+        .parent()
+        .filter(|pair| pair.kind() == "keyed_element" && pair.named_child(0) == Some(element))
+    else {
+        return false;
+    };
+    !pair
+        .parent()
+        .and_then(|body| body.parent())
+        .and_then(|literal| literal.child_by_field_name("type"))
+        .is_some_and(|ty| {
+            matches!(
+                ty.kind(),
+                "map_type" | "array_type" | "slice_type" | "implicit_length_array_type"
+            )
+        })
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

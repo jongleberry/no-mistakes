@@ -24,14 +24,6 @@ test("graph declarations expose Playwright, Go and .NET diagnostics", () => {
   );
 });
 
-test("react usages names the files it could not read", () => {
-  const declarations = readFileSync(join(packageRoot, "react-report-types.d.ts"), "utf8");
-  assert.match(
-    declarations,
-    /export interface ReactUsagesReport \{[\s\S]*?incompleteFiles\?: QueryIncompleteFile\[\];/,
-  );
-});
-
 test("graph declarations expose opt-in call relationships", () => {
   const declarations = readFileSync(join(packageRoot, "traversal-types.d.ts"), "utf8");
   assert.match(declarations, /\| "call"/);

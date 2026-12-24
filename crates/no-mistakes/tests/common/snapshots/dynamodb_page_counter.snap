@@ -13,6 +13,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "src/batches.rs",
+          "line": 103,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let r = client.batch_write_item().set_request_items(items.clone()).send().await.unwrap();",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/batches.rs",
           "line": 25,
           "message": "DynamoDB retry loop has no static upper bound; add a max retry limit and backoff delay.",
           "rule": "dynamodb-access-safety",
@@ -30,6 +38,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/batches.rs",
           "line": 73,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let r = client.batch_write_item().set_request_items(items.clone()).send().await.unwrap();",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/batches.rs",
+          "line": 83,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let r = client.batch_write_item().set_request_items(items.clone()).send().await.unwrap();",
+          "target": "unbounded-retry-loop"
+        },
+        {
+          "file": "src/batches.rs",
+          "line": 95,
           "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "let r = client.batch_write_item().set_request_items(items.clone()).send().await.unwrap();",
@@ -60,6 +84,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "immediate-retry"
         },
         {
+          "file": "src/batches.ts",
+          "line": 97,
+          "message": "Batch retry loop re-sends the full batch instead of retrying only UnprocessedKeys/UnprocessedItems.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const r = await client.send(new BatchWriteItemCommand({ RequestItems: items }));",
+          "target": "unbounded-retry-loop"
+        },
+        {
           "file": "src/limits.rs",
           "line": 104,
           "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
@@ -166,6 +198,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/limits.rs",
           "line": 18,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let page = client.query().table_name(\"orders\").key_condition_expression(\"pk = :pk\").set_exclusive_start_key(cursor).send().await.unwrap();",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "src/limits.rs",
+          "line": 218,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "let page = client.query().table_name(\"orders\").key_condition_expression(\"pk = :pk\").set_exclusive_start_key(cursor).send().await.unwrap();",
+          "target": "per-row-read"
+        },
+        {
+          "file": "src/limits.rs",
+          "line": 218,
           "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "let page = client.query().table_name(\"orders\").key_condition_expression(\"pk = :pk\").set_exclusive_start_key(cursor).send().await.unwrap();",
@@ -574,6 +622,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/pages.ts",
           "line": 212,
+          "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", ExclusiveStartKey: cursor }));",
+          "target": "unbounded-paginator"
+        },
+        {
+          "file": "src/pages.ts",
+          "line": 237,
+          "message": "DynamoDB read (GetItem/Query) executed inside a loop; consider BatchGetItem or a single range Query.",
+          "rule": "dynamodb-access-safety",
+          "sourceLine": "const page = await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", ExclusiveStartKey: cursor }));",
+          "target": "per-row-read"
+        },
+        {
+          "file": "src/pages.ts",
+          "line": 237,
           "message": "Unbounded DynamoDB pagination loop/collection; cap page count or apply an explicit page Limit and return the continuation token.",
           "rule": "dynamodb-access-safety",
           "sourceLine": "const page = await client.send(new QueryCommand({ TableName: \"orders\", KeyConditionExpression: \"pk = :pk\", ExclusiveStartKey: cursor }));",

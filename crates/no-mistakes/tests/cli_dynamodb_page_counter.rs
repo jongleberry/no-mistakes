@@ -28,7 +28,8 @@ fn dynamodb_page_counter_check_json_snapshot() {
     // A callback's own names are no write, even with the name of the counter or the
     // limit. Its writes to captured names are, and so are the writes of a pattern.
     // `limits.rs` moves the limit in a bare `loop`, with each assigning operator
-    // and through `&mut`; its last three loops keep their limit.
+    // and through `&mut`. A loop keeps its limit when the write is in a block that
+    // leaves it, unless a `continue` passes through the finalizer that writes.
     assert_eq!(
         unbounded,
         [
@@ -39,6 +40,7 @@ fn dynamodb_page_counter_check_json_snapshot() {
             ("src/limits.rs", 148),
             ("src/limits.rs", 159),
             ("src/limits.rs", 18),
+            ("src/limits.rs", 218),
             ("src/limits.rs", 34),
             ("src/limits.rs", 4),
             ("src/limits.rs", 48),
@@ -64,6 +66,7 @@ fn dynamodb_page_counter_check_json_snapshot() {
             ("src/pages.ts", 170),
             ("src/pages.ts", 201),
             ("src/pages.ts", 212),
+            ("src/pages.ts", 237),
             ("src/pages.ts", 27),
             ("src/pages.ts", 36),
             ("src/pages.ts", 47),
@@ -89,17 +92,22 @@ fn dynamodb_page_counter_check_json_snapshot() {
     // A counted batch retry has a limit too. The loop that waits between its
     // tries is not reported, with or without jitter, and neither is a loop whose
     // callback, bare `loop` or mutable reference rebuilds the request. A callback
-    // that only writes its own parameter resends the full batch, and so does a loop
-    // beside a bare `loop` that writes nothing.
+    // that only writes its own parameter resends the full batch. So does a loop
+    // beside a bare `loop` that writes nothing, one that writes the request only
+    // on its way out, and one that changes the items in place.
     assert_eq!(
         batches,
         [
+            ("src/batches.rs", 103, "unbounded-retry-loop"),
             ("src/batches.rs", 25, "unbounded-retry-loop"),
             ("src/batches.rs", 4, "immediate-retry"),
             ("src/batches.rs", 73, "unbounded-retry-loop"),
+            ("src/batches.rs", 83, "unbounded-retry-loop"),
+            ("src/batches.rs", 95, "unbounded-retry-loop"),
             ("src/batches.ts", 29, "unbounded-retry-loop"),
             ("src/batches.ts", 78, "unbounded-retry-loop"),
             ("src/batches.ts", 8, "immediate-retry"),
+            ("src/batches.ts", 97, "unbounded-retry-loop"),
         ]
     );
     // A `let` with a type is followed outside a loop too.

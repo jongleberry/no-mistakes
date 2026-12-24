@@ -754,9 +754,7 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `let (total, _) = split(&page)` move the limit, and a callback that sets the
   counter back to 0 removes it. In Rust, the limit also moves with a write inside
   an inner `loop { .. }`, with an operator such as `total <<= 1` and with
-  `grow(&mut total)`. A Rust batch request that is written in an inner `loop` or
-  lent with `&mut items` is no longer reported as a full batch retry. Delete a
-  disable comment that covered such a report.
+  `grow(&mut total)`.
 - [DynamoDB reads](rules/dynamodb-access-safety.md) in Rust now follow a response
   whose `let` has a type, in a loop or outside one. Any `Query` or `Scan` that is
   written as `let page: QueryOutput = ...` can now be reported for a dropped
@@ -927,6 +925,17 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `reportUnusedDisableDirectives: report` it makes `check` exit 1. The
   [saved example](../test-cases/rules/require-storybook-stories/fixture/story-import-forms)
   shows each form.
+- [`dynamodb-access-safety`](rules/dynamodb-access-safety.md) no longer makes
+  these reports. A disable comment for one is now unused: delete it. With
+  `reportUnusedDisableDirectives: report`, it makes `check` exit 1.
+  - A full batch retry, for a batch loop that rebuilds its request in a callback
+    or closure, or a Rust one whose copy of the unprocessed items is a `let`
+    with a type.
+  - A full batch retry, for a Rust batch loop that writes its request in an inner
+    `loop { .. }` or lends it, as in `keep_unprocessed(&mut items, left)`.
+  - A page loop without a limit, or a read in a loop, for a counted loop with a
+    callback parameter named like the counter.
+  - A read in a loop, for a Rust page loop whose response is a `let` with a type.
 - The ESLint rule
   [`postgres-no-unbounded-query-fanout`](eslint-rules/postgres-no-unbounded-query-fanout.md#limiters)
   no longer reports a query inside a function that is handed to a call that can be

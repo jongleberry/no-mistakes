@@ -15,7 +15,7 @@ Five rules now obey `unanalyzable` where they failed under every value. With
 fail `check`:
 
 - [`declared-payload-compatibility`](rules/declared-payload-compatibility.md):
-  a schema form it cannot compare, at `max` effort. This includes an invalid
+  a schema form it cannot compare, at either effort. This includes an invalid
   value of a keyword it does not read, such as `maxLength`.
 - [`forbidden-calls`](rules/forbidden-calls.md): an unknown call or unknown
   argument.

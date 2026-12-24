@@ -386,10 +386,15 @@ checkout held until its scope exits. Every deferred body runs there, last-in,
 first-out, so a `defer courier.Send(ctx)` registered after `defer conn.Release()`
 sends while the connection is still held. Registered before the checkout, it runs
 after the release and stays quiet. A deferred call on a type the file does not
-declare, such as `defer tracer.Begin(ctx).End()`, stays quiet too. A Go
-`defer func() { if err != nil { tx.Rollback(ctx) } }()` ends the hold on a return that
-is known to set `err`, such as `return err` inside `if err != nil`. After `return nil`
-the transaction is still open.
+declare, such as `defer tracer.Begin(ctx).End()`, stays quiet too.
+
+Where these languages leave a path undecided, the rule prefers the quiet result: a
+false report blocks a build, and a rare miss does not. So a deferred release under a
+condition, such as `if !committed { tx.Rollback(ctx) }`, counts as run for the
+deferred calls after it. The exception is a Go `if err != nil` on a return that leaves
+that `err` nil: `return nil` with a named result, or an inner `err :=` that hides it.
+A returned field that is often nil, such as `return res.Err`, is not told apart from an
+error, so a transaction left open there is missed.
 
 An error can skip a release. When a query throws between the checkout and
 `close()`, the `catch` block starts with the connection still held, even if both
@@ -397,8 +402,13 @@ sit in a nested block, branch or loop. A `defer`, `using`, `with` or `finally`
 that releases on the way out keeps the handler clean. So does an inner handler that
 releases, if it takes every error (`except Exception`, `catch (Exception)`,
 `catch let error`); one for a single error type lets the others past with the
-connection held. Calls that a handler or `finally` makes before its release, such as
-logging or a rollback, are taken to succeed. When the checkout is the last
+connection held. Python's `except Exception` does not take `CancelledError`,
+`KeyboardInterrupt` or `SystemExit`, so an outer handler for one of those, for
+`BaseException`, or without a type still starts with the connection held. An outer
+`finally` is not reported for that path alone. Calls that a handler or `finally` makes
+before it releases what was already held, such as logging or a rollback, are taken to
+succeed, except a Swift call marked `try`. A connection checked out inside the handler
+gets no such allowance. When the checkout is the last
 thing in the `try` body that can fail, the handler starts without a connection. In
 Swift only code marked `try` can throw. A release that itself fails still ends the
 hold.

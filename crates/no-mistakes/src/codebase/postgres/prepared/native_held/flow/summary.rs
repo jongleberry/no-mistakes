@@ -35,10 +35,7 @@ pub(super) fn summarize_helpers(
             }
             let mut summary = HelperSummary::default();
             let mut engine = Summary {
-                mode: Mode {
-                    lang,
-                    cleaning_up: false,
-                },
+                mode: Mode::new(lang),
                 known: &map,
                 out: &mut summary,
             };

@@ -69,7 +69,7 @@ fn extract_stmt(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
             }
             let txt = ctx.text(node).trim_start();
             if txt.starts_with("throw") {
-                out.extend([StmtIr::MayThrow, StmtIr::Return]);
+                out.push(StmtIr::Throw);
             } else if txt.starts_with("return") {
                 out.push(StmtIr::Return);
             }
@@ -106,6 +106,7 @@ fn extract_do(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
             body: vec![do_block],
             handlers,
             catches_all,
+            cancel_handlers: Vec::new(),
             end_can_throw: false,
             else_body: Vec::new(),
             finally_body: Vec::new(),

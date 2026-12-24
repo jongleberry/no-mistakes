@@ -181,7 +181,98 @@ public class CatchAllHandlers
         }
     }
 
+    public async Task GuardedUndoClean(NpgsqlDataSource pool, int[] ids)
+    {
+        try
+        {
+            foreach (var id in ids)
+            {
+                var conn = await pool.OpenConnectionAsync();
+                try
+                {
+                    await Validate(conn);
+                }
+                catch (Exception)
+                {
+                    try
+                    {
+                        await Undo(conn);
+                    }
+                    catch (NpgsqlException)
+                    {
+                    }
+                    await conn.DisposeAsync();
+                    throw;
+                }
+                await conn.DisposeAsync();
+            }
+        }
+        catch (Exception)
+        {
+            await Courier.SendAsync();
+        }
+    }
+
+    public async Task ThrowsFromGuardedUndo(NpgsqlDataSource pool, int[] ids)
+    {
+        try
+        {
+            foreach (var id in ids)
+            {
+                var conn = await pool.OpenConnectionAsync();
+                try
+                {
+                    await Validate(conn);
+                }
+                catch (Exception)
+                {
+                    try
+                    {
+                        await Undo(conn);
+                    }
+                    catch (NpgsqlException)
+                    {
+                        throw;
+                    }
+                    await conn.DisposeAsync();
+                    throw;
+                }
+                await conn.DisposeAsync();
+            }
+        }
+        catch (Exception)
+        {
+            await Courier.SendAsync(); // reported: external-call
+        }
+    }
+
+    public async Task CheckoutInHandler(NpgsqlDataSource pool, OrderCache cache)
+    {
+        try
+        {
+            try
+            {
+                cache.Load();
+            }
+            catch (TimeoutException)
+            {
+                var conn = await pool.OpenConnectionAsync();
+                await Validate(conn);
+                await conn.DisposeAsync();
+            }
+        }
+        catch (Exception)
+        {
+            await Courier.SendAsync(); // reported: external-call
+        }
+    }
+
     private async Task Validate(NpgsqlConnection conn)
+    {
+        await conn.ReloadTypesAsync();
+    }
+
+    private async Task Undo(NpgsqlConnection conn)
     {
         await conn.ReloadTypesAsync();
     }

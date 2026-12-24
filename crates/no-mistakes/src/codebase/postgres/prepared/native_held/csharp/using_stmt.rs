@@ -144,6 +144,7 @@ fn extract_using_expr(
             body: body_stmts,
             handlers: Vec::new(),
             catches_all: false,
+            cancel_handlers: Vec::new(),
             end_can_throw: true,
             else_body: Vec::new(),
             finally_body: vec![StmtIr::Release {

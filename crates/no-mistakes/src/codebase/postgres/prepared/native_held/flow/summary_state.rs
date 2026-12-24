@@ -98,6 +98,7 @@ impl SummaryState {
             (&a.deferred.pending, &a.held),
             (&b.deferred.pending, &b.held),
         );
+        a.deferred.released.extend(&b.deferred.released);
         a.handles = join_handles((&a.handles, &a.held), (&b.handles, &b.held));
         for (id, c) in b.held {
             a.held

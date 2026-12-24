@@ -61,8 +61,8 @@ pub(super) fn null_check(test: &Expr, ctx: &PyCtx) -> Option<NullCheck> {
     }
 }
 
-/// Whether an `except` clause for this type takes every error: a bare `except`, `Exception` or
-/// `BaseException`, alone or in a tuple.
+/// Whether an `except` clause for this type takes every ordinary error: a bare `except`,
+/// `Exception` or `BaseException`, alone or in a tuple.
 pub(super) fn catches_everything(handled: Option<&Expr>) -> bool {
     match handled {
         None => true,
@@ -70,4 +70,20 @@ pub(super) fn catches_everything(handled: Option<&Expr>) -> bool {
         Some(Expr::Tuple(types)) => types.iter().any(|ty| catches_everything(Some(ty))),
         Some(_) => false,
     }
+}
+
+/// Whether an `except` clause for this type takes an error that `except Exception` does not, such
+/// as `asyncio.CancelledError`.
+pub(super) fn takes_cancellation(handled: Option<&Expr>) -> bool {
+    let name = match handled {
+        None => return true,
+        Some(Expr::Tuple(types)) => return types.iter().any(|ty| takes_cancellation(Some(ty))),
+        Some(Expr::Name(name)) => name.id.as_str(),
+        Some(Expr::Attribute(path)) => path.attr.as_str(),
+        Some(_) => return false,
+    };
+    matches!(
+        name,
+        "BaseException" | "CancelledError" | "KeyboardInterrupt" | "SystemExit"
+    )
 }

@@ -62,7 +62,9 @@ fn extract_unwrapped(
     let arg_names = swift_args(expr, ctx);
     let member = nav_parts(callee_node, ctx);
     let releases = member.as_ref().is_some_and(|(_, m)| is_release_method(m));
-    if ctx.in_try && !releases {
+    // A call on another call's result throws after that call, which may be a release.
+    let on_result = member.is_none() && callee_node.kind() == "navigation_expression";
+    if ctx.in_try && !releases && !on_result {
         out.push(StmtIr::MayThrow);
     }
     if callee_node.kind() == "navigation_expression" {

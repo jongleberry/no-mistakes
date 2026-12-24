@@ -85,3 +85,22 @@ func queriesOnLease(pool: PostgresClient) async throws {
         try await Courier.send() // reported: external-call
     }
 }
+
+func closesThroughFutureClean(pool: PostgresClient) async throws {
+    do {
+        let conn = try await pool.leaseConnection()
+        try await conn.close().get()
+    } catch {
+        try await Courier.send()
+    }
+}
+
+func queriesThroughFuture(pool: PostgresClient) async throws {
+    do {
+        let conn = try await pool.leaseConnection()
+        try await conn.query("select 1").get()
+        try await conn.close().get()
+    } catch {
+        try await Courier.send() // reported: external-call
+    }
+}

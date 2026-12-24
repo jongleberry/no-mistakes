@@ -2,6 +2,7 @@
 use super::model::{ModuleIr, NativeLang, Site, StmtIr};
 use std::collections::BTreeSet;
 
+mod branch;
 mod calls;
 mod control;
 mod exits;
@@ -25,10 +26,7 @@ pub(super) fn analyze(lang: NativeLang, module: &ModuleIr) -> Vec<Site> {
     let mut base = State::default();
     let mut sites = Vec::new();
     let mut direct = Direct {
-        mode: Mode {
-            lang,
-            cleaning_up: false,
-        },
+        mode: Mode::new(lang),
         sites: &mut sites,
     };
     let _ = eval_block(&mut direct, &module.init, &mut base, false, None);

@@ -138,7 +138,7 @@ pub(super) fn extract_guard(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Ve
         }
     }
     let mut else_arm = else_body.map_or_else(Vec::new, |s| extract_scope(s, ctx));
-    if !matches!(else_arm.last(), Some(StmtIr::Return)) {
+    if !matches!(else_arm.last(), Some(StmtIr::Return | StmtIr::Throw)) {
         else_arm.push(StmtIr::Return);
     }
     out.push(StmtIr::Branch {

@@ -32,8 +32,10 @@ pub(super) struct Deferrals {
     pub(super) pending: Vec<Deferred>,
     /// Whether one of them is running. There an undeclared name is no evidence of a pool.
     pub(super) running: bool,
-    /// A name that the return leaving the scope is known to set, such as Go's `err`.
-    pub(super) returns_set: Option<String>,
+    /// Names that the return leaving the scope leaves nil, such as Go's `err`.
+    pub(super) returns_nil: BTreeSet<String>,
+    /// The checkouts that a deferred body released on some path.
+    pub(super) released: BTreeSet<usize>,
 }
 
 /// The deferred bodies and held checkouts of one path into a join.
@@ -99,13 +101,31 @@ pub(super) fn join_handles<H>(
         .collect()
 }
 
-/// Runs the pending bodies of the current scope, last registered first.
+/// Evaluates a release in a deferred body, and notes the checkouts that it ends.
+pub(super) fn note_release<S: FlowState, T>(st: &mut S, step: impl FnOnce(&mut S) -> T) -> T {
+    let before: Vec<_> = st.held_mut().keys().copied().collect();
+    let out = step(st);
+    for id in before {
+        if !st.held_mut().contains_key(&id) {
+            st.deferred_mut().released.insert(id);
+        }
+    }
+    out
+}
+
+/// Runs the pending bodies of the current scope, last registered first. A release that depends on
+/// a condition is taken to run before the bodies that follow, but not before the code after the
+/// scope.
 pub(super) fn run_deferred<E: Engine>(engine: &mut E, st: &mut E::S) {
     let outer = std::mem::replace(&mut st.deferred_mut().running, true);
     let pending = std::mem::take(&mut st.deferred_mut().pending);
-    let set = st.deferred_mut().returns_set.take();
+    let nil = std::mem::take(&mut st.deferred_mut().returns_nil);
+    let mut undecided = BTreeMap::new();
     for entry in pending.into_iter().rev() {
-        st.deferred_mut().returns_set.clone_from(&set);
+        st.deferred_mut().returns_nil.clone_from(&nil);
+        if matches!(entry.body[..], [StmtIr::Release { .. }]) {
+            st.held_mut().append(&mut undecided);
+        }
         let before = entry.ends.is_some().then(|| st.held_mut().clone());
         let out = eval_block(engine, &entry.body, st, true, None);
         finish_scope(out, false, st);
@@ -114,8 +134,15 @@ pub(super) fn run_deferred<E: Engine>(engine: &mut E, st: &mut E::S) {
                 st.held_mut().entry(id).or_insert(checkout);
             }
         }
+        if !outer {
+            for id in std::mem::take(&mut st.deferred_mut().released) {
+                let held = entry.can_end(id).then(|| st.held_mut().remove(&id));
+                undecided.extend(held.flatten().map(|checkout| (id, checkout)));
+            }
+        }
     }
-    st.deferred_mut().returns_set = None;
+    st.held_mut().append(&mut undecided);
+    st.deferred_mut().returns_nil.clear();
     st.deferred_mut().running = outer;
 }
 

@@ -90,3 +90,10 @@ func returnInsideLoopClean(pool: PostgresClient, ids: [Int]) async throws {
     }
     try await Courier.send()
 }
+
+func closesUnderConditionClean(pool: PostgresClient, keep: Bool) async throws {
+    defer { Courier.flush() }
+    let conn = try await pool.leaseConnection()
+    defer { if !keep { conn.close() } }
+    try await conn.query("select 1")
+}

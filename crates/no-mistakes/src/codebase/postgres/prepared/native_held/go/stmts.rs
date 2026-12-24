@@ -6,7 +6,7 @@ use super::defers::extract_defer_stmt;
 use super::exprs::extract_expr_effects;
 use super::nil_checks::null_check;
 use super::paths::extract_assign_stmt;
-use super::returns::error_set_by_return;
+use super::returns::nil_on_return;
 use super::switches::{extract_select, extract_switch};
 use super::GoCtx;
 use tree_sitter::Node;
@@ -77,7 +77,9 @@ pub(super) fn extract_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr
             for child in node.named_children(&mut cur) {
                 extract_expr_effects(child, ctx, out);
             }
-            out.extend(error_set_by_return(node, ctx).map(|name| StmtIr::ReturnsSet { name }));
+            out.push(StmtIr::ReturnsNil {
+                names: nil_on_return(node, ctx),
+            });
             out.push(StmtIr::Return);
         }
         "break_statement"

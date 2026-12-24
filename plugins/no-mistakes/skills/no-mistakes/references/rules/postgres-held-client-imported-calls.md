@@ -516,9 +516,11 @@ helpers passed a held pool, and uncertain pool origins follow the configured
 Release with `defer`, `using`, `with` or `finally` instead of on the last line of
 a `try` or `do` block: an error before that line leaves the connection held in
 the handler. A release in `except` or `catch` counts for every error only when the
-handler takes every error, not one type. In Go, a deferred rollback under
-`if err != nil` counts only on a return that sets `err`; `defer tx.Rollback(ctx)`
-without a condition always does. Put `defer courier.Send(ctx)` before the checkout, so that it runs
+handler takes every error, not one type; in Python, release in `finally` or
+`except BaseException` when an outer handler takes `CancelledError`. In Go, a deferred
+rollback under `if err != nil` does not run after `return nil`, or when an inner
+`err :=` hides the one it reads; `defer tx.Rollback(ctx)` without a condition always
+runs. Put `defer courier.Send(ctx)` before the checkout, so that it runs
 after the deferred release. "Could not prove which pool" marks a checkout the
 rule cannot follow; give the receiver a declared pool type in the same file. When
 Go reports `getPool().Exec(ctx, sql)`, run the query on the held connection, or

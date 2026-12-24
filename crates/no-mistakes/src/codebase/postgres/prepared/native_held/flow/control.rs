@@ -1,9 +1,10 @@
 //! Control-flow evaluation shared by direct and helper-summary flow.
 use super::super::model::{NativeLang, StmtIr};
-use super::exits::{leave_scope, merge_opt_state, run_deferred, Deferrals, Deferred};
+use super::branch::eval_branch;
+use super::exits::{leave_scope, merge_opt_state, note_release, run_deferred, Deferrals, Deferred};
 use super::state::HandleTarget;
-use super::try_stmt::may_throw;
-use std::collections::BTreeMap;
+use super::try_stmt::raised_before;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) trait FlowState: Clone {
     type Checkout: Clone;
@@ -18,8 +19,21 @@ pub(super) type Throws<'a, S> = Option<&'a mut Option<S>>;
 
 pub(super) struct Mode {
     pub(super) lang: NativeLang,
-    /// Whether an error handler or a `finally` body is running.
-    pub(super) cleaning_up: bool,
+    /// The checkouts held when the running handlers and `finally` bodies began. A call there is
+    /// taken to succeed until it has released them.
+    pub(super) settled: BTreeSet<usize>,
+    /// Whether the error being followed is one that Python's `except Exception` does not take.
+    pub(super) cancelled: bool,
+}
+
+impl Mode {
+    pub(super) fn new(lang: NativeLang) -> Self {
+        Self {
+            lang,
+            settled: BTreeSet::new(),
+            cancelled: false,
+        }
+    }
 }
 
 pub(super) trait Engine {
@@ -54,7 +68,7 @@ pub(super) fn finish_scope<S: FlowState>(
     propagates_return: bool,
     st: &mut S,
 ) -> FlowOut<S> {
-    if propagates_return {
+    if propagates_return || (!out.fell_through && out.returns.is_none()) {
         return out;
     }
     if let Some(ret) = out.returns {
@@ -79,7 +93,9 @@ pub(super) fn eval_block<E: Engine>(
     let mut out = FlowOut::normal();
     for stmt in stmts {
         let track = throws.is_some();
-        let mut raised = (track && may_throw(engine.mode(), stmt)).then(|| st.clone());
+        let mut raised = track
+            .then(|| raised_before(engine.mode(), stmt, st))
+            .flatten();
         let step = eval_stmt(engine, stmt, st, &mut scoped, track.then_some(&mut raised));
         if let (Some(acc), Some(mut state)) = (throws.as_deref_mut(), raised) {
             leave_scope(engine, &mut state, &scoped, outer_deferred.as_ref());
@@ -115,8 +131,8 @@ fn eval_stmt<E: Engine>(
             }
             FlowOut::normal()
         }
-        StmtIr::ReturnsSet { name } => {
-            st.deferred_mut().returns_set = Some(name.clone());
+        StmtIr::ReturnsNil { names } => {
+            st.deferred_mut().returns_nil.clone_from(names);
             FlowOut::normal()
         }
         StmtIr::Defer { body } => {
@@ -141,40 +157,24 @@ fn eval_stmt<E: Engine>(
             runs_defers,
             propagates_return,
         } => {
+            let before = (!propagates_return).then(|| st.clone());
             let out = eval_block(engine, body, st, *runs_defers, throws);
-            finish_scope(out, *propagates_return, st)
+            match before {
+                // A closure that always throws says nothing about the code after it.
+                Some(before) if !out.fell_through && out.returns.is_none() => {
+                    *st = before;
+                    FlowOut::normal()
+                }
+                _ => finish_scope(out, *propagates_return, st),
+            }
         }
         StmtIr::Branch { arms, exhaustive } => eval_branch(engine, arms, *exhaustive, st, throws),
         StmtIr::Try { .. } => super::try_stmt::eval_try(engine, stmt, st, throws),
+        StmtIr::Release { .. } if st.deferred_mut().running => {
+            note_release(st, |st| engine.step(stmt, st, scoped_checkouts, throws))
+        }
         _ => engine.step(stmt, st, scoped_checkouts, throws),
     }
-}
-
-fn eval_branch<E: Engine>(
-    engine: &mut E,
-    arms: &[Vec<StmtIr>],
-    exhaustive: bool,
-    st: &mut E::S,
-    mut throws: Throws<'_, E::S>,
-) -> FlowOut<E::S> {
-    let base = st.clone();
-    let set = st.deferred_mut().returns_set.clone();
-    // An arm that starts with a name absent does not run when the return set that name.
-    let runs = |arm: &&Vec<StmtIr>| !matches!(arm.first(), Some(StmtIr::Absent { handle }) if Some(handle) == set.as_ref());
-    let mut joined = None;
-    let mut returns = None;
-    for arm in arms.iter().filter(runs) {
-        let mut branch = base.clone();
-        let out = eval_block(engine, arm, &mut branch, false, throws.as_deref_mut());
-        merge_opt_state(&mut returns, out.returns);
-        if out.fell_through {
-            merge_opt_state(&mut joined, Some(branch));
-        }
-    }
-    if !exhaustive {
-        merge_opt_state(&mut joined, Some(base));
-    }
-    fall_through(joined, returns, st)
 }
 
 pub(super) fn fall_through<S: FlowState>(

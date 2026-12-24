@@ -2,7 +2,7 @@
 use super::super::model::{push_binding_fallback, BindingKind, StmtIr};
 use super::super::null_check::push_branch;
 use super::super::try_body::lower_try_body;
-use super::conditional::{catches_everything, null_check};
+use super::conditional::{catches_everything, null_check, takes_cancellation};
 use super::exprs::{extract_expr, recv_name};
 use super::with_stmt::extract_with;
 use super::PyCtx;
@@ -171,10 +171,14 @@ fn extract_try(t: &ruff_python_ast::StmtTry, ctx: &PyCtx, out: &mut Vec<StmtIr>)
     });
     let mut handlers = Vec::new();
     let mut catches_all = false;
+    let mut cancel_handlers = Vec::new();
     for handler in &t.handlers {
         let ExceptHandler::ExceptHandler(h) = handler;
         let mut hbody = Vec::new();
         extract_stmts(&h.body, ctx, &mut hbody);
+        if takes_cancellation(h.type_.as_deref()) {
+            cancel_handlers.push(handlers.len());
+        }
         handlers.push(hbody);
         catches_all |= catches_everything(h.type_.as_deref());
     }
@@ -186,6 +190,7 @@ fn extract_try(t: &ruff_python_ast::StmtTry, ctx: &PyCtx, out: &mut Vec<StmtIr>)
         body,
         handlers,
         catches_all,
+        cancel_handlers,
         end_can_throw,
         else_body,
         finally_body,

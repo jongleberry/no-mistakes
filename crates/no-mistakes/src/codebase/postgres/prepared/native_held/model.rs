@@ -1,4 +1,5 @@
 //! Language-agnostic IR for native held PostgreSQL client analysis.
+use std::collections::BTreeSet;
 use std::rc::Rc;
 
 mod binding;
@@ -135,9 +136,9 @@ pub(crate) enum StmtIr {
     Absent {
         handle: String,
     },
-    /// The return that follows leaves with `name` set, which the deferred bodies can see.
-    ReturnsSet {
-        name: String,
+    /// The return that follows leaves these names nil, which the deferred bodies can see.
+    ReturnsNil {
+        names: BTreeSet<String>,
     },
     /// Runs `body` when the enclosing `defer` scope exits.
     Defer {
@@ -169,6 +170,8 @@ pub(crate) enum StmtIr {
         handlers: Vec<Vec<StmtIr>>,
         /// Whether some handler accepts every error, so none leaves the statement uncaught.
         catches_all: bool,
+        /// The handlers that a Python cancellation, interrupt or exit reaches.
+        cancel_handlers: Vec<usize>,
         /// Whether an error can leave the state from the end of `body`.
         end_can_throw: bool,
         else_body: Vec<StmtIr>,
@@ -180,7 +183,7 @@ pub(crate) enum StmtIr {
     },
     /// An error can leave the state from before this point.
     MayThrow,
-    /// A Python `raise` or C# `throw`: an error always leaves here.
+    /// A `raise` or `throw`: an error always leaves here.
     Throw,
     Return,
 }

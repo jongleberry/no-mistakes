@@ -137,3 +137,38 @@ func catchCase(pool: PostgresClient, ids: [Int]) async throws {
         try await Courier.send() // reported: external-call
     }
 }
+
+func throwsToOwnHandlerClean(pool: PostgresClient, ready: Bool) async throws {
+    defer { Courier.flush() }
+    let conn = try await pool.leaseConnection()
+    do {
+        guard ready else { throw OrderError.failed }
+        try await conn.query("select 1")
+    } catch {
+        conn.close()
+        throw error
+    }
+    conn.close()
+}
+
+func throwsToHandlerThatKeepsIt(pool: PostgresClient, ready: Bool) async throws {
+    defer { Courier.flush() } // reported: external-call
+    let conn = try await pool.leaseConnection()
+    do {
+        guard ready else { throw OrderError.failed }
+    } catch {
+        throw error
+    }
+    conn.close()
+}
+
+func throwsInsideClosure(pool: PostgresClient, stream: OrderStream) async throws {
+    let conn = try await pool.leaseConnection()
+    do {
+        stream.onFailure { throw OrderError.failed }
+        try await Courier.send() // reported: external-call
+    } catch {
+        print(error)
+    }
+    conn.close()
+}

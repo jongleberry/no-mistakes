@@ -1,0 +1,13 @@
+projects:
+  web:
+    type: nextjs
+    root: web
+  api:
+    type: server
+    root: api
+rules:
+  - rule: no-empty-or-comments-only-files
+    scope: repository
+effects:
+  fetch:
+    functions: [fetch]

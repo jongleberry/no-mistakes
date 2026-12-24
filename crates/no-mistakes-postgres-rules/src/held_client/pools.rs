@@ -2,6 +2,7 @@ use super::mappers::mapper_callback;
 use super::model::{ArgExpr, CallSite, CallableKey, FileId, ImportKind, PoolId, ProjectProjection};
 use super::options::CompiledOptions;
 use super::pool_ctor::resolves_to_pool_ctor;
+use super::typed_pools::TypedPools;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::cell::RefCell;
 
@@ -27,6 +28,7 @@ pub(super) struct PoolResolver<'a> {
     /// Every mapper of the chain at an offset: `.map(f)` in `ids.map(f).filter(Boolean)`.
     pub(super) mappers_by_offset: FxHashMap<(FileId, u32), Vec<&'a CallSite>>,
     params: FxHashMap<(FileId, usize, &'a str), (u32, usize)>,
+    pub(super) typed: TypedPools<'a>,
     pub(super) aliases: FxHashMap<(FileId, usize, &'a str), &'a ArgExpr>,
     pub(super) export_cache: RefCell<FxHashMap<(FileId, String), ExportResolution>>,
     pub(super) active_factories: RefCell<FxHashSet<CallableKey>>,
@@ -77,6 +79,7 @@ impl<'a> PoolResolver<'a> {
         }
 
         Self {
+            typed: super::typed_pools::build(project, options),
             project,
             options,
             direct_pools,

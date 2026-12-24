@@ -118,7 +118,8 @@ installed without scanning old rows and must later become fully validated.
 
 Every named `NOT VALID` constraint add in the included SQL must have a matching
 `VALIDATE CONSTRAINT`, unless a later migration drops the constraint, its column
-or its table. A validate for a missing add is also suspicious.
+or its table. A `VALIDATE CONSTRAINT` that only a rollback runs does not count for
+an add that a deployment runs. A validate for a missing add is also suspicious.
 
 ## Options and defaults
 

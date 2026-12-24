@@ -59,7 +59,7 @@ impl VariantFindingDedup<'_> {
         let position = facts.variant_locations.as_ref().and_then(|locations| {
             locations.position(site.clone()).and_then(|position| {
                 let disabled = source.is_some_and(|source| {
-                    crate::codebase::ts_source::matching_disable_directive(
+                    crate::codebase::ts_source::written_disable_directive(
                         source,
                         Some(locations.original_call_line),
                         &finding.rule,

@@ -93,7 +93,7 @@ pub(super) fn generate_configured_plan_with_prepared(
     ) = crate::perf_trace::trace("tests_plan.select", || -> Result<_> {
         let test_filter = prepared.test_filter().clone();
         let coverage_hints =
-            build_coverage_hints_from_prepared(prepared, config, framework, diff_files, &all_tests);
+            build_coverage_hints_from_prepared(prepared, config, framework, diff_files, &all_tests, graph);
         let json_assets = super::prepared_plan::javascript_dependency_framework(Some(framework))
             .then_some(json_assets);
         let mut warnings: Vec<Warning> = prepared.tsconfig_warnings(Some(framework));
@@ -174,24 +174,23 @@ pub(super) fn generate_configured_plan_with_prepared(
     }
     let mut plan = finish_configured_plan(FinalizeInputs {
         owners: &mut owners,
-        framework,
-        root,
-        config,
-        changed_files,
-        deleted_files,
-        discovered_tests,
-        graph, sources: prepared.source_store(),
+        framework, root, config, changed_files, deleted_files, discovered_tests, graph,
+        sources: prepared.source_store(),
         cargo_view: cargo_view.as_ref(),
         native_dependency_candidates,
         native_semantic_seeds,
         root_visible_paths: prepared.root_visible_paths(),
-        global_config_fallback,
-        global_limit,
-        has_global_limit,
+        global_config_fallback, global_limit, has_global_limit,
         lockfile_seed_result,
         vitest_setup_fallback,
         selection,
     })?;
+    if framework == TestFramework::Playwright {
+        plan.warnings.extend(crate::playwright::navigation_warnings::for_selection(
+            root, graph, changed_files, discovered_tests, &plan.selected_tests,
+        ));
+        plan.warnings = sorted_warnings(plan.warnings);
+    }
     if framework == TestFramework::Dotnet {
         if let Some(facts) = prepared.dotnet_facts() {
             dotnet_owners::narrow_linked_targets(root, facts, &owners, &mut plan.selected_tests);

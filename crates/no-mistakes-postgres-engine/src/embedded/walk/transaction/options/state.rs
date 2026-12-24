@@ -1,6 +1,6 @@
 mod boundary;
-pub(in crate::embedded::walk) use boundary::callable;
 pub(in crate::embedded::walk::transaction) use boundary::end_alias;
+pub(in crate::embedded::walk) use boundary::{callable, transaction_alias};
 
 use super::{receiver_with_property, value_receiver, EmbeddedSqlCall, ScopeVisitor};
 use crate::fx::{FxHashMap, FxHashSet};

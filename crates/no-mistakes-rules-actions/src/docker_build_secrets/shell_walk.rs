@@ -1,15 +1,18 @@
-use super::shell_args::{docker_build_args, skip_wrappers, unquote};
+use super::shell_args::unquote;
 use super::shell_build::ShellScanCtx;
-use super::shell_docker::scan_docker_build_args;
-use super::shell_invoke::{handle_shell_invocation, parse_cd_target, DirState, InvokedScript};
+use super::shell_invoke::{DirState, InvokedScript};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use tree_sitter::Node;
 pub(super) mod constants;
+mod inspect;
 mod lists;
+pub(super) mod variables;
 
-pub(super) struct ShellWalker<'a, 'b> {
+pub(super) struct ShellWalker<'a, 'b, 't> {
     pub(super) ctx: &'a ShellScanCtx<'a>,
     pub(super) script: &'a str,
+    pub(super) root: Node<'t>,
+    pub(super) assignments: Vec<Node<'t>>,
     pub(super) depth: usize,
     pub(super) diagnostics: &'b mut AnalysisDiagnostics,
     pub(super) invoked: &'b mut Vec<InvokedScript>,
@@ -17,8 +20,8 @@ pub(super) struct ShellWalker<'a, 'b> {
     pub(super) cd_functions: std::collections::BTreeSet<String>,
 }
 
-impl ShellWalker<'_, '_> {
-    pub(super) fn walk(&mut self, node: Node<'_>, dir: &mut DirState) {
+impl<'t> ShellWalker<'_, '_, 't> {
+    pub(super) fn walk(&mut self, node: Node<'t>, dir: &mut DirState) {
         match node.kind() {
             "subshell" | "command_substitution" | "process_substitution" => {
                 let (mut sub_dir, saved_fns) = (dir.clone(), self.cd_functions.clone());
@@ -63,13 +66,13 @@ impl ShellWalker<'_, '_> {
         }
     }
 
-    fn walk_children(&mut self, node: Node<'_>, dir: &mut DirState) {
+    fn walk_children(&mut self, node: Node<'t>, dir: &mut DirState) {
         for child in node.named_children(&mut node.walk()) {
             self.walk(child, dir);
         }
     }
 
-    fn walk_list(&mut self, node: Node<'_>, dir: &mut DirState) {
+    fn walk_list(&mut self, node: Node<'t>, dir: &mut DirState) {
         let (left, right, op) = {
             let mut cursor = node.walk();
             let mut named = node.named_children(&mut cursor).filter(|c| !c.is_extra());
@@ -103,7 +106,7 @@ impl ShellWalker<'_, '_> {
             }
         }
     }
-    fn walk_if(&mut self, node: Node<'_>, dir: &mut DirState) {
+    fn walk_if(&mut self, node: Node<'t>, dir: &mut DirState) {
         let before = dir.clone();
         let mut then_dir = before.clone();
         let mut branch_dirs = Vec::new();
@@ -131,7 +134,7 @@ impl ShellWalker<'_, '_> {
         *dir = branch_dirs.into_iter().fold(then_dir, DirState::join);
     }
 
-    fn walk_case(&mut self, node: Node<'_>, dir: &mut DirState) {
+    fn walk_case(&mut self, node: Node<'t>, dir: &mut DirState) {
         let before = dir.clone();
         let (mut joined, mut fallthrough, mut cursor) = (before.clone(), None, node.walk());
         for child in node.named_children(&mut cursor).filter(|c| !c.is_extra()) {
@@ -152,45 +155,6 @@ impl ShellWalker<'_, '_> {
             }
         }
         *dir = joined;
-    }
-
-    fn inspect_command(&mut self, node: Node<'_>, dir: &mut DirState) {
-        let mut words = Vec::new();
-        for child in node.named_children(&mut node.walk()) {
-            if !matches!(child.kind(), "variable_assignment" | "file_redirect") {
-                words.push((&self.script[child.byte_range()], child.start_position().row));
-            }
-        }
-        if let Some(target) = parse_cd_target(&words) {
-            *dir = constants::step_cd(&self.directory, node, dir.clone(), target);
-            return;
-        }
-        if words
-            .first()
-            .is_some_and(|&(w, _)| self.cd_functions.contains(unquote(w)))
-        {
-            *dir = DirState::Unknown;
-            return;
-        }
-        let (words, cmd_dir) = skip_wrappers(&words, dir.clone());
-        let Some(&(cmd, cmd_row)) = words.first() else {
-            return;
-        };
-        if unquote(cmd).rsplit('/').next().unwrap_or(cmd) == "docker" {
-            if let Some((sub, args)) = docker_build_args(&words[1..]) {
-                scan_docker_build_args(self.ctx, sub, args, self.diagnostics);
-            }
-        } else {
-            handle_shell_invocation(
-                self.ctx,
-                words,
-                cmd_dir,
-                cmd_row,
-                self.depth,
-                self.diagnostics,
-                self.invoked,
-            );
-        }
     }
 }
 

@@ -46,9 +46,9 @@ impl ConditionalSource<'_> {
     }
 
     pub fn has_conditional_code(&self, range: std::ops::Range<usize>) -> bool {
-        self.regions.iter().any(|region| {
-            region.range.start < range.end && range.start < region.range.end
-        })
+        self.regions
+            .iter()
+            .any(|region| region.range.start < range.end && range.start < region.range.end)
     }
 }
 

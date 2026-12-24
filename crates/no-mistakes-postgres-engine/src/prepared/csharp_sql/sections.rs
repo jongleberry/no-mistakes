@@ -123,7 +123,6 @@ impl Collector<'_> {
         }
     }
 
-
     fn intersects_conditional(&self, node: Node<'_>) -> bool {
         let range = node.byte_range();
         self.conditional_ranges

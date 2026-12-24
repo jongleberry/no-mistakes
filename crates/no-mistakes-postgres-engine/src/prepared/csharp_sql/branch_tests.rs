@@ -84,7 +84,6 @@ fn stacked_labels_and_jumps_only_report_reachable_commands() {
     assert_reachable(&calls, 22);
 }
 
-
 #[test]
 fn preprocessor_branches_do_not_become_sequential_proven_state() {
     let calls = extract(include_str!(

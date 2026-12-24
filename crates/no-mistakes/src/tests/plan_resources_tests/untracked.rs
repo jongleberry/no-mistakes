@@ -26,7 +26,8 @@ fn untracked_resource_files_select_their_consuming_tests() {
         ("migrations/003-added.sql", "directory-consumer.test.ts"),
         ("resources/page.txt", "impact-consumer.test.ts"),
     ] {
-        let plan = generate_plan(&resource_plan_args(&root, root.join(changed))).unwrap();
+        let changed_path = no_mistakes_invocation::RepoPath::resolve_os_path(&root, changed);
+        let plan = generate_plan(&resource_plan_args(&root, changed_path)).unwrap();
         assert_eq!(
             plan.selected_tests
                 .iter()

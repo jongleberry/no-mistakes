@@ -132,7 +132,7 @@ directories lexically, then files by the first number when both names have one
 (`2_x.sql` before `10_x.sql`), else by name. Names with and without a number can
 form a circle: `s3_uploads` < `h264_videos` < `orders` < `s3_uploads`. So the
 sort starts from filename order and moves each file back only while it belongs
-before its neighbour, which gives one order for every list. Every replayed
+before its neighbor, which gives one order for every list. Every replayed
 relation, column, constraint, index, sequence, and comment keeps its source
 `file` and 1-based `line` provenance.
 

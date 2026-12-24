@@ -1382,9 +1382,9 @@ dependencies = [
 
 [[package]]
 name = "merman-analysis"
-version = "0.12.4"
+version = "0.12.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "74655a8913ced3fd52fef6da4195e198a2b8d1f78a30eadc5b3fcf3b4453a07c"
+checksum = "b30878d503013c3ac06c312af971f15cae077d3829ede29a8c92696a8daa538d"
 dependencies = [
  "merman-core",
  "merman-model",

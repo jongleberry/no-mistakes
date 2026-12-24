@@ -24,13 +24,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "agents/control",
           "line": 1,
           "message": "agents/control: code-owning directory is missing README.md",
-          "rule": "required-local-docs"
+          "rule": "required-local-docs",
+          "target": "README.md"
         },
         {
           "file": "agents/marked",
           "line": 1,
           "message": "agents/marked: code-owning directory is missing README.md",
-          "rule": "required-local-docs"
+          "rule": "required-local-docs",
+          "target": "README.md"
         }
       ],
       "warnings": []
@@ -122,7 +124,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "agents/email",
           "line": 1,
           "message": "agents/email: code-owning directory is missing README.md",
-          "rule": "required-local-docs"
+          "rule": "required-local-docs",
+          "target": "README.md"
         }
       ],
       "warnings": []
@@ -141,7 +144,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "agents/email",
           "line": 1,
           "message": "agents/email: code-owning directory is missing README.md",
-          "rule": "required-local-docs"
+          "rule": "required-local-docs",
+          "target": "README.md"
         }
       ],
       "warnings": []

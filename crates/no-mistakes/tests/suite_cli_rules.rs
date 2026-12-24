@@ -482,6 +482,9 @@ mod cli_react_nested_controls_snapshot;
 #[path = "cli_unreadable_rule_inputs.rs"]
 mod cli_unreadable_rule_inputs;
 
+#[path = "cli_conditional_require_consumers.rs"]
+mod cli_conditional_require_consumers;
+
 #[path = "cli_test_correspondence.rs"]
 mod cli_test_correspondence;
 

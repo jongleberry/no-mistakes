@@ -10,6 +10,10 @@ a malformed imported MSBuild file such as `Directory.Build.props` is reported
 once under its own path with the configured projects it affects. The warning
 leaves test selection and fallback policy unchanged.
 
+A .NET plan made before `dotnet restore` still selects the tests of projects
+that reference a recognized test package or enable a test runner themselves. A
+project with several target frameworks gets its files from the project file.
+
 Configured Bun and Node projects use the same dependency graph. A shared
 helper can select both runners, while a Bun preload affects the tests owned
 by its configuration. The selected runner determines the command even when

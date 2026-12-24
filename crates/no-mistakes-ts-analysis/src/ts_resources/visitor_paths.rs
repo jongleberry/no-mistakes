@@ -22,7 +22,10 @@ impl ResourceVisitor<'_> {
         self.static_new_module_url(new)
     }
 
-    fn static_new_module_url(&self, new: &oxc_ast::ast::NewExpression<'_>) -> Option<ResourcePath> {
+    pub(super) fn static_new_module_url(
+        &self,
+        new: &oxc_ast::ast::NewExpression<'_>,
+    ) -> Option<ResourcePath> {
         let Expression::Identifier(callee) = &new.callee else {
             return None;
         };

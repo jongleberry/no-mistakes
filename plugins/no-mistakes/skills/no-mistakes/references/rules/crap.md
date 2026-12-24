@@ -82,6 +82,9 @@ move to a different closure when another is added before it (tracked in
 issue 5805).
 Project and file scopes
 report baseline entries whose symbols disappeared from fully analyzed files.
+In project scope, a run over the whole repository also reports an entry whose
+file was deleted. A file that Git still tracks, for example in a sparse checkout,
+is not deleted.
 In diff scope, Rust opaque-macro diagnostics follow their enclosing callable.
 Macros with no known enclosing callable remain eligible for diagnostics.
 In diff scope, the rule reports a shared baseline entry as stale only when

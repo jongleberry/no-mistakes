@@ -87,4 +87,6 @@ impl Options {
 mod tests;
 
 #[cfg(test)]
+mod dependabot_policy_tests;
+#[cfg(test)]
 mod policy_tests;

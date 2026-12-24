@@ -23,14 +23,16 @@ const COLLECTIONS: [&str; 4] = ["Map", "Set", "WeakMap", "WeakSet"];
 /// Methods whose first argument is only compared as a key.
 const KEYED: [&str; 4] = ["get", "has", "set", "delete"];
 
+/// Receiver, method and the argument spans of a call.
+type Call = (String, Option<String>, Vec<(u32, u32)>);
+
 #[derive(Default)]
 struct Scan {
     bound: FxHashMap<String, usize>,
     asserts: FxHashSet<String>,
     /// Each `const` built by a collection constructor, with that constructor.
     collections: FxHashMap<String, &'static str>,
-    /// Calls with an argument: receiver, method and the argument spans.
-    calls: Vec<(String, Option<String>, Vec<(u32, u32)>)>,
+    calls: Vec<Call>,
 }
 
 pub(super) fn value_uses(program: &Program<'_>) -> FxHashSet<(u32, u32)> {

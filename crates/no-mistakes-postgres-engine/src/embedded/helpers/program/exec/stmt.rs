@@ -125,10 +125,7 @@ impl Machine<'_> {
 
     /// The caller-visible result of a finished path.
     pub(super) fn outcome(&self, path: Path, builders: &[(usize, usize)]) -> Option<Outcome> {
-        let suffixes = builders
-            .iter()
-            .map(|(param, heap)| (*param, path.heap[*heap].text.clone()))
-            .collect();
+        let suffixes = path.suffixes(builders);
         let ret = match &path.returned {
             Some(value) if returns_lent(value, &path) => return None,
             Some(Val::Sql(id)) => match path.heap[*id].param {
@@ -155,11 +152,14 @@ impl Machine<'_> {
     }
 }
 
-/// Whether the result is a builder that someone else may still append to, itself
-/// or as the text of an object.
+/// Whether the result is a builder that someone else may still append to, or one
+/// whose text is lost, itself or as the text of an object.
 fn returns_lent(value: &Val, path: &Path) -> bool {
     match value {
-        Val::Sql(id) => path.heap[*id].lent,
+        Val::Sql(id) => {
+            let heap = &path.heap[*id];
+            heap.lent || heap.lost && heap.param.is_none()
+        }
         Val::Obj(object) => {
             let mut props = object.props.iter();
             props.any(|(key, value)| key == "text" && returns_lent(value, path))

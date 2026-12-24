@@ -1,7 +1,9 @@
-//! Builders held in objects and arrays: reachable twice, or only lent.
+//! Builders reached through objects, arrays and calls: twice, only lent, or lost.
 
-use super::val::{Obj, Path, Val};
+use super::val::{empty_sql, Obj, Path, Val};
 use super::Machine;
+use crate::embedded::helpers::split::compose;
+use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 
 /// Whether the callee's appends to one argument would show in another one. A
 /// builder inside an object or array is lent as a copy of its text, so it may
@@ -36,11 +38,81 @@ impl Machine<'_> {
         (self.strict || !lends(value, path)).then_some(())
     }
 
-    /// The same for an object whose properties an unknown spread may replace:
-    /// they stop being known, which would lose the fragment unread.
-    pub(super) fn may_replace(&self, object: &Obj, path: &Path) -> Option<()> {
-        let mut props = object.props.iter();
-        props.try_for_each(|(_, value)| self.may_read(value, path))
+    /// A spread of unknown keys may override any earlier prop, so none of them
+    /// stays known; props written after the spread are unaffected. A run that is
+    /// not strict still has to know which builders the object may hold, so it
+    /// keeps a stand-in for them there, which cannot be read.
+    pub(super) fn unknown_props(&self, object: &mut Obj, path: &mut Path) {
+        object.open = true;
+        for (_, value) in &mut object.props {
+            let mut held = Vec::new();
+            builders_in(value, &mut held);
+            *value = Val::Unknown;
+            if !self.strict && !held.is_empty() {
+                *value = path.lend(empty_sql());
+                if let Some(stand_in) = path.heap.last_mut() {
+                    stand_in.stands_for = held;
+                }
+            }
+        }
+    }
+}
+
+impl Path {
+    /// Forgets the text of every builder that `value` is, holds or stands for.
+    pub(super) fn lose(&mut self, value: &Val) {
+        let mut reached = Vec::new();
+        builders_in(value, &mut reached);
+        while let Some(id) = reached.pop() {
+            self.heap[id].lost = true;
+            reached.extend(&self.heap[id].stands_for);
+        }
+    }
+
+    /// What this helper did to the builders it was `given`, each with the index
+    /// of the parameter that brought it.
+    pub(super) fn suffixes(&self, given: &[(usize, usize)]) -> Vec<(usize, Option<RecoveredSql>)> {
+        let changed = given.iter().filter(|(_, id)| {
+            let heap = &self.heap[*id];
+            heap.lost || !heap.lent
+        });
+        changed
+            .map(|(param, id)| {
+                let heap = &self.heap[*id];
+                (*param, (!heap.lost).then(|| heap.text.clone()))
+            })
+            .collect()
+    }
+
+    /// Applies a callee's [`Self::suffixes`] to the values it was called with.
+    pub(super) fn append_suffixes(
+        &mut self,
+        values: &[Val],
+        suffixes: Vec<(usize, Option<RecoveredSql>)>,
+    ) {
+        for (index, suffix) in suffixes {
+            match (values.get(index), suffix) {
+                (Some(Val::Sql(id)), Some(suffix)) => {
+                    let base = std::mem::replace(&mut self.heap[*id].text, empty_sql());
+                    self.heap[*id].text = compose([base, suffix]).unwrap_or_else(empty_sql);
+                }
+                (Some(value), None) => self.lose(value),
+                _ => {}
+            }
+        }
+    }
+}
+
+/// The heap index of the builder a value is, or of each it holds at any depth.
+pub(super) fn builders_in(value: &Val, found: &mut Vec<usize>) {
+    match value {
+        Val::Sql(id) => found.push(*id),
+        Val::Arr(items) => items.iter().for_each(|item| builders_in(item, found)),
+        Val::Obj(object) => {
+            let props = object.props.iter();
+            props.for_each(|(_, value)| builders_in(value, found));
+        }
+        _ => {}
     }
 }
 

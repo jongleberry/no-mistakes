@@ -144,7 +144,7 @@ impl Machine<'_> {
             })
             .collect();
         let mut out = Vec::new();
-        for (path, values) in self.eval_all(&exprs, path)? {
+        for (mut path, values) in self.eval_all(&exprs, path)? {
             let mut object = Obj {
                 props: Vec::new(),
                 open: false,
@@ -154,16 +154,14 @@ impl Machine<'_> {
                     (Entry::Prop(key, _), value) => object.props.push((key.clone(), value)),
                     (Entry::Spread(_), Val::Obj(inner)) => {
                         if inner.open {
-                            self.may_replace(&object, &path)?;
-                            unknown_props(&mut object);
+                            self.unknown_props(&mut object, &mut path);
                         }
                         object.props.extend(inner.props);
                         object.open |= inner.open;
                     }
                     (Entry::Spread(_), Val::Null | Val::Undef) => {}
                     (Entry::Spread(_), Val::Unknown) => {
-                        self.may_replace(&object, &path)?;
-                        unknown_props(&mut object);
+                        self.unknown_props(&mut object, &mut path);
                     }
                     (Entry::Spread(_), _) => return None,
                 }
@@ -188,13 +186,4 @@ fn nullish_unknown(forks: Forks, path: Path) -> Forks {
         (right, value)
     }));
     kept
-}
-
-/// A spread of unknown keys may override any earlier prop, so none of them
-/// stays known; props written after the spread are unaffected.
-fn unknown_props(object: &mut Obj) {
-    object.open = true;
-    for (_, value) in &mut object.props {
-        *value = Val::Unknown;
-    }
 }

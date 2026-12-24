@@ -45,15 +45,17 @@ pub enum Ret {
 #[derive(Clone, PartialEq, Eq)]
 pub struct Outcome {
     pub ret: Ret,
-    /// Text appended to each parameter that received a builder.
-    pub suffixes: Vec<(usize, RecoveredSql)>,
+    /// Text appended to each parameter that received a builder. `None` when a
+    /// call that was not run may have changed a builder given there, itself or
+    /// in an object.
+    pub suffixes: Vec<(usize, Option<RecoveredSql>)>,
 }
 
 /// Result of asking for a helper by name.
 pub enum Callee {
     /// No program of that name, or one that destructures a parameter and could
     /// not be run. It may change SQL, so only a run that is not strict may
-    /// ignore the call.
+    /// skip the call, and then the text of every builder it can reach is lost.
     Unresolved,
     /// Not run either, but its whole body is known and cannot change any SQL.
     Silent,

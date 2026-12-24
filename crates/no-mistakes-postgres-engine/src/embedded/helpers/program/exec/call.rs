@@ -1,16 +1,15 @@
 //! Calls from one helper into another.
 
 use super::super::Expr;
-use super::alias::repeats_builder;
+use super::alias::{builders_in, repeats_builder};
 use super::val::{empty_sql, Obj, Path, Text, Val};
 use super::{Callee, Machine, Outcome, Ret};
-use crate::embedded::helpers::split::compose;
 use crate::embedded::helpers::{FragmentArg, LiteralArg, SiteArg};
 
 /// What a callee is told about an argument value. `None` for a [`Val::Free`]:
 /// a name the helper does not bind, or a destructured builder field whose value
 /// is not known.
-fn site_arg(value: &Val, path: &Path) -> Option<SiteArg> {
+fn site_arg(value: &Val, path: &Path, strict: bool) -> Option<SiteArg> {
     Some(match value {
         Val::Str(text) => SiteArg::Literal(LiteralArg::bare(text.value.clone())),
         Val::Bool(value) => SiteArg::Bool(*value),
@@ -23,27 +22,37 @@ fn site_arg(value: &Val, path: &Path) -> Option<SiteArg> {
         Val::Arr(items) => SiteArg::Array(
             items
                 .iter()
-                .map(|item| nested_arg(item, path))
+                .map(|item| nested_arg(item, path, strict))
                 .collect::<Option<_>>()?,
         ),
-        Val::Obj(Obj { props, open: true }) => open_object(props, path),
+        Val::Obj(Obj { props, open: true }) => open_object(props, path, strict),
         Val::Obj(Obj { props, .. }) => SiteArg::Object(
             props
                 .iter()
-                .map(|(key, value)| Some((key.clone(), nested_arg(value, path)?)))
+                .map(|(key, value)| Some((key.clone(), nested_arg(value, path, strict)?)))
                 .collect::<Option<_>>()?,
         ),
     })
 }
 
 /// An object with properties that are not known. The callee is told the others
-/// only when one is a fragment it may read.
-fn open_object(props: &[(String, Val)], path: &Path) -> SiteArg {
+/// only when one is a fragment it may read. A run that is not strict reads none,
+/// so it also passes a builder on whose text is not known, as an empty fragment.
+fn open_object(props: &[(String, Val)], path: &Path, strict: bool) -> SiteArg {
+    let unread = |value: &Val| {
+        let mut held = Vec::new();
+        builders_in(value, &mut held);
+        if strict || held.is_empty() {
+            SiteArg::Scalar
+        } else {
+            SiteArg::Fragment(FragmentArg(Box::new(empty_sql())))
+        }
+    };
     let known = props
         .iter()
         .map(|(key, value)| {
-            let value = nested_arg(value, path).unwrap_or(SiteArg::Scalar);
-            (key.clone(), value)
+            let arg = nested_arg(value, path, strict).unwrap_or_else(|| unread(value));
+            (key.clone(), arg)
         })
         .collect();
     let object = SiteArg::OpenObject(known);
@@ -56,31 +65,34 @@ fn open_object(props: &[(String, Val)], path: &Path) -> SiteArg {
 
 /// A value inside an object or array. The callee may only read a builder in
 /// there: the caller would not see what it appends.
-fn nested_arg(value: &Val, path: &Path) -> Option<SiteArg> {
+fn nested_arg(value: &Val, path: &Path, strict: bool) -> Option<SiteArg> {
     match value {
         Val::Sql(id) => fragment(*id, path),
-        other => site_arg(other, path),
+        other => site_arg(other, path, strict),
     }
 }
 
 /// A builder's text, lent to be read. `None` when a caller owns it, because
-/// what it held before this helper ran is not visible.
+/// what it held before this helper ran is not visible, or when its text is lost.
 fn fragment(id: usize, path: &Path) -> Option<SiteArg> {
     let heap = &path.heap[id];
-    heap.param
-        .is_none()
+    (heap.param.is_none() && !heap.lost)
         .then(|| SiteArg::Fragment(FragmentArg(Box::new(heap.text.clone()))))
 }
 
 /// The same arguments with every builder lent instead of handed over.
-fn lent(values: &[Val], path: &Path) -> Option<Vec<SiteArg>> {
-    values.iter().map(|value| nested_arg(value, path)).collect()
+fn lent(values: &[Val], path: &Path, strict: bool) -> Option<Vec<SiteArg>> {
+    values
+        .iter()
+        .map(|value| nested_arg(value, path, strict))
+        .collect()
 }
 
 impl Machine<'_> {
     /// Calls helper `name`. As a statement, a callee that is handed no builder
     /// and could not be run is ignored when it is [`Callee::Silent`]. A run that
-    /// is not strict also ignores one that is [`Callee::Unresolved`].
+    /// is not strict also skips one that is [`Callee::Unresolved`], and loses the
+    /// text of every builder that call could append to.
     pub(super) fn call(
         &mut self,
         name: &str,
@@ -95,19 +107,19 @@ impl Machine<'_> {
         }
         let exprs: Vec<&Expr> = args.iter().collect();
         let mut out = Vec::new();
-        for (path, values) in self.eval_all(&exprs, path)? {
+        for (mut path, values) in self.eval_all(&exprs, path)? {
             if repeats_builder(&values, &path) {
                 return None;
             }
             let site = values
                 .iter()
-                .map(|value| site_arg(value, &path))
+                .map(|value| site_arg(value, &path, self.strict))
                 .collect::<Option<Vec<_>>>()?;
             let mut callee = self.callees.call(name, &site, self.strict);
             // A helper that reads a builder's text cannot run on one it was
             // handed to append to.
             if !matches!(callee, Callee::Done(_)) && site.contains(&SiteArg::Builder) {
-                if let Some(site) = lent(&values, &path) {
+                if let Some(site) = lent(&values, &path, self.strict) {
                     if let Callee::Done(outcomes) = self.callees.call(name, &site, self.strict) {
                         callee = Callee::Done(outcomes);
                     }
@@ -120,11 +132,15 @@ impl Machine<'_> {
                     if !statement || !site.iter().all(primitive) {
                         return None;
                     }
+                    if matches!(callee, Callee::Unresolved) {
+                        values.iter().for_each(|value| path.lose(value));
+                    }
                     out.push((path, Val::Unknown));
                 }
                 Callee::Done(outcomes) => {
                     for mut outcome in outcomes {
-                        for (_, suffix) in &mut outcome.suffixes {
+                        let suffixes = outcome.suffixes.iter_mut();
+                        for suffix in suffixes.filter_map(|(_, suffix)| suffix.as_mut()) {
                             suffix.invocations.record(suffix.sql.len(), mark);
                         }
                         match &mut outcome.ret {
@@ -157,13 +173,7 @@ fn primitive(arg: &SiteArg) -> bool {
 }
 
 fn apply(mut path: Path, values: &[Val], outcome: Outcome) -> Option<(Path, Val)> {
-    for (index, suffix) in outcome.suffixes {
-        let Some(Val::Sql(id)) = values.get(index) else {
-            continue;
-        };
-        let base = std::mem::replace(&mut path.heap[*id].text, empty_sql());
-        path.heap[*id].text = compose([base, suffix]).unwrap_or_else(empty_sql);
-    }
+    path.append_suffixes(values, outcome.suffixes);
     let value = match outcome.ret {
         Ret::Void => Val::Undef,
         Ret::Str(value, prov) => Val::Str(Text { value, prov }),

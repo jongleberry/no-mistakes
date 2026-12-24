@@ -192,6 +192,11 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
   `sql-template-strings` interpolates a value that is not known, which may be a
   fragment: keep the baseline entry.
 
+A helper with plain parameters that is given no fragment may call a function that
+cannot be followed, such as a logger. The query is still read, unless that call is
+given an object that holds a statement or fragment the query uses: it may append to
+it, so leave that out of the object.
+
 ## Options and defaults
 
 `baselineFile` selects the JSON Lines baseline and defaults to

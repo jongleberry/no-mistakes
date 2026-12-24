@@ -100,7 +100,10 @@ fn render(outcome: &Outcome) -> String {
     let suffixes: Vec<String> = outcome
         .suffixes
         .iter()
-        .map(|(index, text)| format!("+{index}:{}", published(&text.sql)))
+        .map(|(index, text)| match text {
+            Some(text) => format!("+{index}:{}", published(&text.sql)),
+            None => format!("+{index}:lost"),
+        })
         .collect();
     format!("{ret}{}", suffixes.join(""))
 }

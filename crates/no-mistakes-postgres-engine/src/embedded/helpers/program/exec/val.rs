@@ -47,6 +47,12 @@ pub(super) struct Heap {
     /// The caller may hold this builder too: its text can be copied, but
     /// appending to it or returning it fails the run.
     pub(super) lent: bool,
+    /// A call that was not run may have appended to it: the text is no longer
+    /// known, so reading or returning it fails the run.
+    pub(super) lost: bool,
+    /// The builders this one stands for in an object whose properties an unknown
+    /// spread may replace. Its own text is never read.
+    pub(super) stands_for: Vec<usize>,
 }
 
 /// One execution path: a finite alternative with its own mutable state.
@@ -108,6 +114,8 @@ impl Path {
             text,
             param,
             lent: false,
+            lost: false,
+            stands_for: Vec::new(),
         });
         Val::Sql(self.heap.len() - 1)
     }
@@ -118,6 +126,8 @@ impl Path {
             text,
             param: None,
             lent: true,
+            lost: false,
+            stands_for: Vec::new(),
         });
         Val::Sql(self.heap.len() - 1)
     }

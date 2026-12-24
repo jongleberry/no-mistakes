@@ -19,7 +19,8 @@ pub(super) fn names(program: &Program) -> Vec<String> {
 }
 
 impl Machine<'_> {
-    /// The starting path, and the heap slot of each parameter given a builder.
+    /// The starting path, and the heap slot of each builder a parameter was
+    /// given, itself or in an object.
     pub(super) fn bind_arguments(
         &mut self,
         program: &Program,
@@ -40,7 +41,9 @@ impl Machine<'_> {
                     self.default_value(param.default.as_ref(), &mut path)?
                 }
                 Some(arg) => {
+                    let first = path.heap.len();
                     let value = arg_value(arg, &mut path);
+                    builders.extend((first..path.heap.len()).map(|slot| (index, slot)));
                     self.skip_default(param.default.as_ref(), &value)?;
                     value
                 }

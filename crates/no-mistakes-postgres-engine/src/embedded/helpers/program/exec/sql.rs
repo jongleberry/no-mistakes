@@ -57,7 +57,9 @@ impl Machine<'_> {
             }) => Some(prov.clone()),
             Val::Str(text) => self.plain_text(&text.value, mark),
             // A caller-owned builder's content is not visible to the helper.
-            Val::Sql(id) if path.heap[*id].param.is_none() => Some(path.heap[*id].text.clone()),
+            Val::Sql(id) if path.heap[*id].param.is_none() && !path.heap[*id].lost => {
+                Some(path.heap[*id].text.clone())
+            }
             _ => None,
         }
     }

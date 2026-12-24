@@ -42,10 +42,8 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
         if workers_for_job.is_empty() && !wildcards.contains(&checks::queue_key(job)) {
             checks::record_unmatched_producers(
                 root,
-                job,
                 producers_for_job,
-                &workers,
-                &field_only,
+                &checks::UnreadableWorkers::new(root, job, &workers, &field_only),
                 test_scope,
                 &mut check,
                 &mut report_diagnostics,

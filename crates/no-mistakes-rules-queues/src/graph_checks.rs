@@ -49,27 +49,17 @@ pub(super) fn wildcard_queues(workers: &[InternalWorker]) -> HashSet<QueueKey> {
 
 pub(super) fn record_unmatched_producers(
     root: &Path,
-    job: &JobKey,
     producers_for_job: &[&InternalProducer],
-    workers: &[InternalWorker],
-    field_only: &HashSet<&str>,
+    unreadable: &UnreadableWorkers,
     test_scope: &dyn crate::TestScopeMatcher,
     check: &mut Vec<CheckFinding>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    let blocking = unresolved_workers_for_job(root, workers, job);
-    let class_workers = unnamed_class_workers(root, workers, job);
-    let named_by_fields = field_only.contains(job.queue_name.as_str());
     for producer in producers_for_job {
         if test_scope.is_match(root, &producer.site.file) {
             continue;
         }
-        let mut blocking_workers = blocking.clone();
-        if named_by_fields || matches!(producer.site.binding, ProducerBinding::Local(FIELD_ID..)) {
-            blocking_workers.extend(class_workers.iter().cloned());
-            blocking_workers.sort();
-            blocking_workers.dedup();
-        }
+        let blocking_workers = unreadable.that_may_handle(producer);
         if blocking_workers.is_empty() {
             check.push(producer.unmatched(root));
         } else {
@@ -87,31 +77,54 @@ pub(super) fn record_unmatched_producers(
     }
 }
 
-/// Class workers whose queue name is not readable. NestJS services and classes
-/// hold their queues in fields, so such a worker could handle any of those jobs.
-fn unnamed_class_workers(root: &Path, workers: &[InternalWorker], job: &JobKey) -> Vec<String> {
-    workers
-        .iter()
-        .filter(|worker| worker.site.class_worker && unnamed(worker) && handles(worker, job))
-        .map(|worker| location(root, worker))
-        .collect()
+/// Workers without a readable queue name that could handle one job.
+pub(super) struct UnreadableWorkers {
+    /// Reach the queue's file, or name the queue by an import.
+    reaching: Vec<String>,
+    /// Class workers. NestJS services and classes hold their queues in fields,
+    /// so such a worker could handle the job of any field-held queue.
+    classes: Vec<String>,
+    held_in_fields: bool,
 }
 
-fn unresolved_workers_for_job(
-    root: &Path,
-    workers: &[InternalWorker],
-    job: &JobKey,
-) -> Vec<String> {
-    workers
-        .iter()
-        .filter(|worker| {
-            unnamed(worker)
-                && handles(worker, job)
-                && (worker.site.queue_name_import.is_some()
-                    || worker.reachable_files.contains(&job.queue_file))
-        })
-        .map(|worker| location(root, worker))
-        .collect()
+impl UnreadableWorkers {
+    pub fn new(
+        root: &Path,
+        job: &JobKey,
+        workers: &[InternalWorker],
+        field_only: &HashSet<&str>,
+    ) -> Self {
+        let locations = |wanted: &dyn Fn(&InternalWorker) -> bool| {
+            workers
+                .iter()
+                .filter(|worker| unnamed(worker) && handles(worker, job) && wanted(worker))
+                .map(|worker| location(root, worker))
+                .collect()
+        };
+        Self {
+            reaching: locations(&|worker| {
+                worker.site.queue_name_import.is_some()
+                    || worker.reachable_files.contains(&job.queue_file)
+            }),
+            classes: locations(&|worker| worker.site.class_worker),
+            held_in_fields: field_only.contains(job.queue_name.as_str()),
+        }
+    }
+
+    fn that_may_handle(&self, producer: &InternalProducer) -> Vec<&str> {
+        let in_field = self.held_in_fields
+            || matches!(producer.site.binding, ProducerBinding::Local(FIELD_ID..));
+        let classes = self.classes.iter().filter(|_| in_field);
+        let mut lines = self
+            .reaching
+            .iter()
+            .chain(classes)
+            .map(String::as_str)
+            .collect::<Vec<_>>();
+        lines.sort_unstable();
+        lines.dedup();
+        lines
+    }
 }
 
 fn unnamed(worker: &InternalWorker) -> bool {

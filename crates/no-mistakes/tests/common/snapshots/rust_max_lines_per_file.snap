@@ -290,6 +290,46 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "line_count_lifetime_string_at": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "line_count_lifetime_string_over": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "lifetime_string.rs",
+          "line": 1,
+          "message": "11 code lines (max 10) - split into smaller modules",
+          "rule": "rust-max-lines-per-file",
+          "sourceLine": "const HELP: &'static str = \"first"
+        }
+      ],
+      "skills": [
+        {
+          "name": "rust-rules",
+          "rules": [
+            "rust-max-lines-per-file"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "line_count_multiline_raw_string": {
     "exitCode": 1,
     "report": {

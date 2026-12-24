@@ -1,0 +1,4 @@
+queues:
+  singleFlight:
+    "@shop/cleanup": [sweep, compact]
+    "./storage": [purge]

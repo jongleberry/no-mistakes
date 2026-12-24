@@ -1,0 +1,14 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+version: 2
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      foreignKeys:
+        reservedSuffixes:
+          - suffix: '_user_id'
+            types: [uuid]
+            tables: [Users, 'other.Users']
+        followCompositeForeignKeys: false

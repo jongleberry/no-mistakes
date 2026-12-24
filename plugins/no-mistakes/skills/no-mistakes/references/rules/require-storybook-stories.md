@@ -14,6 +14,9 @@ The rule keeps expressions it cannot prove are null, such as `return render()`.
 
 
 ```yaml
+projects:
+  web:
+    root: web
 rules:
   - rule: require-storybook-stories
     projects: [web]
@@ -26,9 +29,19 @@ rules:
 Counterexample: exporting `UserCard` without a reachable story importing it or a
 parent that renders it.
 
-A rendered child is followed to the file that defines it, through a relative
-import, a tsconfig `paths` alias, a workspace package, or a barrel file that
-re-exports it. A child from an installed library is ignored.
+A story's own import and a rendered child are followed to the file that defines
+the component, through a relative import, a tsconfig `paths` alias, a workspace
+package, or a barrel file that re-exports it. A component from an installed
+library is ignored.
+
+`import()` in a story counts like a static import when the code shows which
+name it takes: `const { Badge } = await import('@acme/ui')`,
+`(await import('@acme/ui')).Badge`, `import('@acme/ui').then((ui) => ui.Badge)`,
+or React's `lazy`, which takes the default export. These cover nothing: a bare
+`import('@acme/ui')`, a module object that is kept or passed on
+(`const ui = await import('@acme/ui')`), `vi.mock('@acme/ui')`, and a name that
+the package does not export. To fix a finding for a component loaded that way,
+import it by name in the story.
 
 Fix: add a story, render through a covered parent, allow colocated tests where
 configured, or exclude the component.
@@ -81,6 +94,11 @@ projects, repeat the application with the same generic include and a different
 project; a single `projects: [web, admin]` application is a configuration error:
 
 ```yaml
+projects:
+  web:
+    root: web
+  admin:
+    root: admin
 rules:
   - rule: require-storybook-stories
     projects: [web]
@@ -143,6 +161,9 @@ story coverage without building the component render graph or resolving the
 project's dynamic and mock boundary imports:
 
 ```yaml
+projects:
+  web:
+    root: web
 rules:
   - rule: require-storybook-stories
     projects: [web]

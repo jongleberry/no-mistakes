@@ -138,7 +138,7 @@ fn unresolved_reexport_origin_reports_only_configured_abstention() {
     let abstentions: Vec<_> = unresolved
         .diagnostics
         .iter()
-        .filter(|diag| diag.kind == DiagnosticKind::CheckAbstention)
+        .filter(|diag| diag.kind == DiagnosticKind::PolicyAbstention)
         .collect();
     assert_eq!(abstentions.len(), 1, "{abstentions:?}");
     assert_eq!(abstentions[0].file, "b/family.ts");
@@ -153,7 +153,7 @@ fn unresolved_reexport_origin_reports_only_configured_abstention() {
     let counter_abstentions: Vec<_> = counter
         .diagnostics
         .iter()
-        .filter(|diag| diag.kind == DiagnosticKind::CheckAbstention)
+        .filter(|diag| diag.kind == DiagnosticKind::PolicyAbstention)
         .collect();
     assert!(counter_abstentions.is_empty(), "{counter_abstentions:?}");
 }

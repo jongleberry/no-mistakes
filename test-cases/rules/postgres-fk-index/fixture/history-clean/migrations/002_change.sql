@@ -1,0 +1,13 @@
+DROP TABLE drafts;
+ALTER TABLE likes DROP COLUMN post_id;
+ALTER TABLE reports DROP CONSTRAINT reports_post_fkey;
+ALTER TABLE replies RENAME COLUMN article_id TO post_id;
+CREATE INDEX replies_post_id_idx ON replies (post_id);
+ALTER TABLE marks RENAME TO bookmarks;
+CREATE INDEX bookmarks_post_id_idx ON bookmarks (post_id);
+CREATE INDEX comments_post_id_id_idx ON comments (post_id, id);
+DROP INDEX comments_post_id_idx;
+DROP INDEX pins_post_id_idx;
+CREATE INDEX pins_post_id_idx ON pins (post_id) WHERE post_id IS NOT NULL;
+DROP INDEX audits_post_id_idx;
+ALTER TABLE shares DROP CONSTRAINT shares_post_fkey;

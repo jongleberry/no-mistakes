@@ -1,0 +1,41 @@
+on: push
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      # PowerShell escapes with a backtick, so this is not a command substitution.
+      - run: |
+          Write-Host "a`tb"
+          curl -o tool.zip https://example.invalid/tool.zip
+          Write-Host "c`n"
+          sha256sum -c tool.sha256
+      - shell: pwsh
+        run: |
+          Write-Host 'run: curl https://example.invalid/text'
+  matrix:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [windows-2022, windows-2025]
+    steps:
+      - run: |
+          Write-Host "a`tb"
+          curl -o t.zip https://example.invalid/matrix.zip
+          Write-Host "c`n"
+          sha256sum -c t.sha256
+  printed:
+    # None of this text runs: these shells have no backtick substitution.
+    runs-on: ubuntu-latest
+    steps:
+      - shell: pwsh
+        run: Write-Host "Run `curl https://example.invalid/i.sh` first"
+      - shell: python
+        run: print("Run `curl https://example.invalid/i.sh` first")
+      - shell: python
+        run: print("Run $(curl https://example.invalid/i.sh) first")
+      - shell: cmd
+        run: echo "Run `curl https://example.invalid/i.sh` first"
+      - shell: bash
+        run: echo 'Run `curl https://example.invalid/i.sh` first'
+      - shell: pwsh
+        run: Write-Host "`$(curl https://example.invalid/i.sh)"

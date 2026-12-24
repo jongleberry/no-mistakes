@@ -1,5 +1,5 @@
 fn collect_function_scope_var_bindings<'a>(
-    stmts: &'a [Statement<'a>],
+    stmts: &[Statement<'a>],
     bindings: &mut RouterBindings<'a>,
 ) {
     for stmt in stmts {
@@ -72,7 +72,7 @@ fn collect_function_scope_var_bindings<'a>(
 }
 
 fn collect_router_bindings_for_scope<'a>(
-    stmts: &'a [Statement<'a>],
+    stmts: &[Statement<'a>],
     bindings: &mut RouterBindings<'a>,
 ) {
     collect_scope_router_bindings(stmts, bindings);
@@ -80,7 +80,7 @@ fn collect_router_bindings_for_scope<'a>(
 }
 
 fn collect_for_statement_left_var_bindings<'a>(
-    left: &'a ForStatementLeft<'a>,
+    left: &ForStatementLeft<'a>,
     bindings: &mut RouterBindings<'a>,
 ) {
     if let ForStatementLeft::VariableDeclaration(var_decl) = left {
@@ -91,7 +91,7 @@ fn collect_for_statement_left_var_bindings<'a>(
 }
 
 fn collect_router_bindings_from_var_decl<'a>(
-    var_decl: &'a oxc_ast::ast::VariableDeclaration<'a>,
+    var_decl: &oxc_ast::ast::VariableDeclaration<'a>,
     bindings: &mut RouterBindings<'a>,
 ) {
     for decl in &var_decl.declarations {
@@ -107,13 +107,10 @@ fn collect_router_bindings_from_var_decl<'a>(
     }
 }
 
-fn add_router_binding_pattern<'a>(
-    pattern: &'a BindingPattern<'a>,
-    bindings: &mut RouterBindings<'a>,
-) {
+fn add_router_binding_pattern<'a>(pattern: &BindingPattern<'a>, bindings: &mut RouterBindings<'a>) {
     match pattern {
         BindingPattern::BindingIdentifier(id) => {
-            bindings.objects.insert(id.name.as_str());
+            insert_shared(&mut bindings.objects, id.name.as_str());
         }
         BindingPattern::ObjectPattern(obj) => {
             for prop in &obj.properties {
@@ -124,10 +121,25 @@ fn add_router_binding_pattern<'a>(
                     continue;
                 }
                 if let Some(name) = router_method_binding_name(&prop.value) {
-                    bindings.methods.insert(name);
+                    insert_shared(&mut bindings.methods, name);
                 }
             }
         }
         _ => {}
+    }
+}
+
+fn is_use_router_call(expr: &Expression) -> bool {
+    if let Expression::CallExpression(call) = expr {
+        match &call.callee {
+            Expression::Identifier(id) => id.name.as_str() == "useRouter",
+            other => other
+                .as_member_expression()
+                .and_then(|m| no_mistakes_ts_facts::ast::member_property_name(m))
+                .map(|n| n == "useRouter")
+                .unwrap_or(false),
+        }
+    } else {
+        false
     }
 }

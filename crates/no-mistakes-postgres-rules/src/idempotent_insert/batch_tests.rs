@@ -1,5 +1,7 @@
-use super::{compile_options, evaluate_sql_batch, BatchPolicyOptions, Options, SqlInput};
+use super::{compile_options, BatchPolicyOptions, BatchReport, Options, SqlInput};
 use no_mistakes_postgres_engine::SchemaCatalog;
+use no_mistakes_rule_kernel::disable_comments::{matching_disable_directive, DisableDirective};
+use no_mistakes_rule_kernel::suppression::SuppressionIndex;
 use serde_json::json;
 
 fn empty_complete_catalog() -> SchemaCatalog {
@@ -30,6 +32,22 @@ fn empty_complete_catalog() -> SchemaCatalog {
         }),
     )
     .unwrap()
+}
+
+struct Lines(String);
+
+impl SuppressionIndex for Lines {
+    fn matching(&self, rule: &str, line: Option<u32>, _: bool) -> Option<DisableDirective> {
+        matching_disable_directive(&self.0, line, rule)
+    }
+}
+
+fn evaluate_sql_batch(
+    inputs: &[SqlInput],
+    catalog: &SchemaCatalog,
+    options: &BatchPolicyOptions,
+) -> anyhow::Result<BatchReport> {
+    super::evaluate_sql_batch(inputs, catalog, options, |sql| Lines(sql.to_owned()))
 }
 
 #[test]

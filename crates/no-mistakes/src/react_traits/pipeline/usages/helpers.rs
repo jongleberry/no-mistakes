@@ -63,10 +63,17 @@ pub(crate) fn callsite_symbol_matches(exported: &str, symbol: Option<&str>) -> b
     symbol.is_none_or(|s| exported == s)
 }
 
+/// Every export of a module but `default`, which is what `export *` passes on.
+pub(crate) const STARRED: &str = "* but default";
+
 pub(crate) fn importer_symbol_matches(exported: &str, symbol: Option<&str>) -> bool {
     // A namespace import (`import * as Ns`) brings in every export, so it counts
     // as an importer for any requested symbol.
-    exported == "*" || symbol.is_none_or(|s| exported == s)
+    match exported {
+        "*" => true,
+        STARRED => symbol != Some("default"),
+        _ => symbol.is_none_or(|s| exported == s),
+    }
 }
 
 pub(crate) fn filter_importers(files: &BTreeSet<String>, pred: fn(&str) -> bool) -> Vec<String> {
@@ -78,7 +85,11 @@ pub(crate) fn prop_type_names_with_sources(
     path: &Path,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> Vec<String> {
-    let Some(source) = crate::codebase::ts_source::SourceStore::read_optional(sources, path) else {
+    // The report cannot say that the target is unread or does not parse, so both give
+    // an empty list. Saying it needs a new public field: see #8770.
+    // ast-grep-ignore: no-discarded-source-read
+    let Ok(source) = crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, path)
+    else {
         return Vec::new();
     };
     let is_tsx = matches!(

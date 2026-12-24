@@ -20,11 +20,17 @@ pub(super) fn lint(topology: &WorkflowTopology, options: &Options) -> Vec<Locate
                     .forbidden_activity_types
                     .iter()
                     .filter(|policy| {
-                        policy.events.as_ref().is_none_or(|events| events.contains(&trigger.event))
+                        policy
+                            .events
+                            .as_ref()
+                            .is_none_or(|events| events.contains(&trigger.event))
                     })
                     .flat_map(|policy| policy.types.iter().map(String::as_str))
                     .collect();
-                let types = trigger.config.as_ref().and_then(|config| config.get("types"));
+                let types = trigger
+                    .config
+                    .as_ref()
+                    .and_then(|config| config.get("types"));
                 let declared: BTreeSet<&str> = match types {
                     Some(OrderedJson::String(value)) => [value.as_str()].into_iter().collect(),
                     Some(OrderedJson::Array(values)) => {
@@ -36,11 +42,18 @@ pub(super) fn lint(topology: &WorkflowTopology, options: &Options) -> Vec<Locate
                     let mut finding = workflow_finding(
                         &workflow.path,
                         format!(
-                            "forbidden workflow activity type: {}: {activity}; remove it from on.{}.types to avoid unwanted workflow runs",
-                            trigger.event, trigger.event
+                            "forbidden workflow activity type: {}: {activity}",
+                            trigger.event
                         ),
-                    );
-                    finding.path = ConfigPath::default().key("on").key(&trigger.event).key("types");
+                    )
+                    .with_advice(&format!(
+                        "; remove it from on.{}.types to avoid unwanted workflow runs",
+                        trigger.event
+                    ));
+                    finding.path = ConfigPath::default()
+                        .key("on")
+                        .key(&trigger.event)
+                        .key("types");
                     findings.push(finding);
                 }
             }

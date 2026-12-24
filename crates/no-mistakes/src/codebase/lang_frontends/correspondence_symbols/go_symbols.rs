@@ -1,4 +1,4 @@
-use super::{ancestors, children, parsed, text, walk, SubjectSymbols};
+use super::{ancestors, children, text, walk, SubjectSymbols};
 #[path = "go_scopes.rs"]
 mod scopes;
 use scopes::{
@@ -8,18 +8,10 @@ use scopes::{
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::{Node, Tree};
 
-pub(crate) fn go(source: &str) -> Option<SubjectSymbols> {
-    parsed(tree_sitter_go::LANGUAGE.into(), source, |root| {
-        go_symbols(root, source)
-    })
-}
-
-/// The same names from a tree the caller already parsed.
+/// The package-level declarations and uses of a Go file, from the tree the
+/// caller parsed.
 pub(crate) fn go_names(tree: &Tree, source: &str) -> Option<SubjectSymbols> {
-    go_symbols(tree.root_node(), source)
-}
-
-fn go_symbols(root: Node<'_>, source: &str) -> Option<SubjectSymbols> {
+    let root = tree.root_node();
     let namespace = children(root)
         .find(|node| node.kind() == "package_clause")
         .and_then(|node| children(node).next())

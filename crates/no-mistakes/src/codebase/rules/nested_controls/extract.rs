@@ -1,17 +1,23 @@
 mod bindings;
 mod content;
+mod definition;
+mod escapes;
 mod facts;
 mod lines;
 mod module;
 mod props;
 mod uses;
+mod visit;
 
-use bindings::{Names, OwnChildren};
+use bindings::OwnChildren;
 use oxc_ast::ast::{
-    JSXAttribute, JSXAttributeValue, JSXChild, JSXElement, JSXExpression, JSXFragment, Program,
+    Expression, JSXAttribute, JSXAttributeValue, JSXChild, JSXExpression, Program,
 };
 use oxc_ast_visit::Visit;
-use props::{Ancestor, ChildrenProp};
+use oxc_semantic::{Scoping, Semantic, SemanticBuilder};
+use props::Ancestor;
+
+use crate::fx::FxHashSet;
 
 pub(crate) use facts::{Component, Export, FileControls, Item, Target};
 pub(crate) use props::{Kind, Location, UnanalyzableReason};
@@ -21,30 +27,54 @@ struct Owner {
     own: OwnChildren,
 }
 
-struct Collector {
+struct Collector<'s> {
+    scoping: &'s Scoping,
     ancestor: Option<Ancestor>,
     matches: Vec<(u32, Kind)>,
     facts: FileControls,
-    names: Names,
     owner: Option<Owner>,
+    /// Where a reference is part of a form that is followed.
+    followed: FxHashSet<u32>,
 }
 
-pub(super) fn collect(source: &str, program: &Program<'_>) -> FileControls {
+/// `semantic` is the shared pass's scope analysis, when it built one.
+pub(super) fn collect(
+    source: &str,
+    program: &Program<'_>,
+    semantic: Option<&Semantic<'_>>,
+) -> FileControls {
+    // Without JSX a file places no `children` and can only hand on what it
+    // loads, so one that loads nothing needs no scope analysis or walk.
+    if !program.source_type.is_jsx() && !source.contains("import") && !source.contains("require") {
+        let mut facts = FileControls::default();
+        let mut followed = FxHashSet::default();
+        for statement in &program.body {
+            module::read(statement, &mut facts, &mut followed);
+        }
+        return facts;
+    }
+    let built = semantic
+        .is_none()
+        .then(|| SemanticBuilder::new().build(program).semantic);
+    let Some(semantic) = semantic.or(built.as_ref()) else {
+        return FileControls::default();
+    };
     let mut collector = Collector {
+        scoping: semantic.scoping(),
         ancestor: None,
         matches: Vec::new(),
         facts: FileControls::default(),
-        names: Names::of(program),
         owner: None,
+        followed: FxHashSet::default(),
     };
     for statement in &program.body {
-        let definition = module::read(statement, &mut collector.facts);
+        let definition = module::read(statement, &mut collector.facts, &mut collector.followed);
         collector.owner = definition
             .filter(|found| {
                 found.name == "default" || found.name.starts_with(|c: char| c.is_uppercase())
             })
             .map(|found| Owner {
-                own: OwnChildren::of(found.params, found.body),
+                own: OwnChildren::of(found.params, found.body, collector.scoping),
                 name: found.name,
             });
         collector.visit_statement(statement);
@@ -52,7 +82,20 @@ pub(super) fn collect(source: &str, program: &Program<'_>) -> FileControls {
     collector.finish(source)
 }
 
-impl Collector {
+impl Collector<'_> {
+    fn carries(&self, expression: &Expression<'_>) -> bool {
+        self.owner
+            .as_ref()
+            .is_some_and(|owner| owner.own.carries_children(expression, self.scoping))
+    }
+
+    fn load(&mut self, source: &Expression<'_>) {
+        if let Expression::StringLiteral(source) = source {
+            let source = crate::ast::js_literal(source).into_owned();
+            self.facts.loaded.push(source);
+        }
+    }
+
     fn children_attribute(&mut self, attr: &JSXAttribute<'_>, ancestor: Option<Ancestor>) {
         match &attr.value {
             None | Some(JSXAttributeValue::StringLiteral(_)) => {}
@@ -129,58 +172,5 @@ impl Collector {
         };
         self.record(span_start, item, outer);
         true
-    }
-}
-
-impl<'a> Visit<'a> for Collector {
-    fn visit_jsx_element(&mut self, element: &JSXElement<'a>) {
-        let opening = &element.opening_element;
-        let ancestor = self.ancestor.take();
-        let tag = props::tag_name(opening);
-        // SVG and MathML use a different native element namespace.
-        if matches!(tag, Some("svg" | "math")) {
-            self.ancestor = ancestor;
-            return;
-        }
-        let control = props::classify_control(tag, opening);
-        let reported_opening = self.check_nested(opening.span.start, tag, control, ancestor);
-        let through = props::is_allowed_wrapper(tag)
-            .then(|| props::next_ancestor(control, ancestor))
-            .flatten()
-            .or_else(|| self.component_use(opening, ancestor));
-        let mut handled_children_attr = None;
-        if let Some(outer) =
-            through.filter(|_| !props::has_effective_jsx_children(&element.children))
-        {
-            match props::children_prop(opening) {
-                ChildrenProp::Absent => {}
-                ChildrenProp::Spread(spread) => {
-                    self.spread_children(opening.span.start, spread, outer, reported_opening);
-                }
-                ChildrenProp::Attribute(index, attr) => {
-                    handled_children_attr = Some(index);
-                    self.children_attribute(attr, through);
-                }
-            }
-        }
-        for (index, item) in opening.attributes.iter().enumerate() {
-            if handled_children_attr != Some(index) {
-                self.ancestor = None;
-                self.visit_jsx_attribute_item(item);
-            }
-        }
-        self.children(&element.children, through);
-        self.ancestor = ancestor;
-    }
-
-    fn visit_jsx_fragment(&mut self, fragment: &JSXFragment<'a>) {
-        let ancestor = self.ancestor;
-        self.children(&fragment.children, ancestor);
-        self.ancestor = ancestor;
-    }
-
-    fn visit_return_statement(&mut self, statement: &oxc_ast::ast::ReturnStatement<'a>) {
-        self.returned_children(statement.argument.as_ref());
-        oxc_ast_visit::walk::walk_return_statement(self, statement);
     }
 }

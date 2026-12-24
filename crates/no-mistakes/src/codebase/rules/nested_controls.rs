@@ -66,8 +66,9 @@ pub fn required_files(
 pub(crate) fn collect_program_opaque(
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
+    semantic: Option<&oxc_semantic::Semantic<'_>>,
 ) -> Box<dyn std::any::Any + Send + Sync> {
-    Box::new(extract::collect(source, program))
+    Box::new(extract::collect(source, program, semantic))
 }
 
 /// Check scoped JSX and TSX files for native buttons and links nested in one another.
@@ -90,10 +91,7 @@ pub fn check_with_files(
             None,
             Arc::clone(&sources),
         );
-    let link = Link {
-        facts: &facts,
-        graph: None,
-    };
+    let link = Link::new(&facts, None);
     Ok(diagnostics_prepared(root, config, files, Some(&link), &sources, None, false)?.findings)
 }
 
@@ -105,7 +103,7 @@ pub(crate) fn check_prepared(
     sources: &SourceStore,
     session: Option<&AnalysisSession>,
 ) -> Result<Vec<RuleFinding>> {
-    let link = facts.map(|facts| Link { facts, graph: None });
+    let link = facts.map(|facts| Link::new(facts, None));
     let diagnostics =
         diagnostics_prepared(root, config, files, link.as_ref(), sources, session, true)?;
     Ok(diagnostics.findings)
@@ -131,7 +129,7 @@ pub fn diagnostics_with_graph(
     session: Option<&AnalysisSession>,
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
-    let link = facts.map(|facts| Link { facts, graph });
+    let link = facts.map(|facts| Link::new(facts, graph));
     diagnostics_prepared(
         root,
         config,

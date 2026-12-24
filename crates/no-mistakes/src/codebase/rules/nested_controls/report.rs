@@ -38,18 +38,24 @@ fn used(link: &Link<'_>, path: &Path, file: &FileControls) -> Vec<Location> {
     locations
 }
 
-/// Without the graph, an exported component's uses elsewhere go unchecked.
-fn unfollowed(link: &Link<'_>, file: &FileControls) -> Vec<Location> {
-    if link.graph.is_some() {
-        return Vec::new();
-    }
-    let exported = file.components.iter().filter(|(name, _)| {
-        file.exports
-            .values()
-            .any(|export| matches!(export, super::extract::Export::Local(local) if local == *name))
+/// The advisories of components whose uses cannot all be checked: handed on in
+/// a form that is not followed, or exported when there is no graph.
+fn unfollowed(link: &Link<'_>, path: &Path, file: &FileControls) -> Vec<Location> {
+    let placed = file
+        .components
+        .iter()
+        .filter(|(_, component)| !component.unfollowed.is_empty());
+    let lost = placed.filter(|(name, _)| {
+        let exported = !link.has_graph()
+            && file.exports.values().any(|export| {
+                matches!(export, super::extract::Export::Local(local) if local == *name)
+            });
+        exported
+            || link
+                .escaped()
+                .contains(&(path.to_path_buf(), (*name).clone()))
     });
-    exported
-        .flat_map(|(_, component)| &component.unfollowed)
+    lost.flat_map(|(_, component)| &component.unfollowed)
         .map(|line| Location {
             line: *line,
             kind: Kind::Unanalyzable(UnanalyzableReason::ChildExpression),
@@ -67,7 +73,7 @@ pub(super) fn check_file(
 ) -> Result<AnalysisDiagnostics> {
     let file = relative_slash_path(root, path);
     let (link, file_facts) = link
-        .and_then(|link| Some((link, link.facts.ts.get(path)?)))
+        .and_then(|link| Some((link, link.facts().ts.get(path)?)))
         .with_context(|| format!("{RULE_ID}: missing prepared JSX facts for {file}"))?;
     if let Some(message) = &file_facts.parse_error {
         if sources.read_source_path(path).is_ok_and(|source| {
@@ -86,7 +92,7 @@ pub(super) fn check_file(
         .file(path)
         .with_context(|| format!("{RULE_ID}: missing prepared nesting facts for {file}"))?;
     let mut extra = used(link, path, controls);
-    extra.extend(unfollowed(link, controls));
+    extra.extend(unfollowed(link, path, controls));
     let mut diagnostics = AnalysisDiagnostics::default();
     for location in controls.locations.iter().chain(&extra) {
         let (target, default_message) = match &location.kind {

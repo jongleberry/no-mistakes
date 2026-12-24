@@ -4,7 +4,7 @@ use super::facts::FileControls;
 use super::props::Location;
 use super::Collector;
 
-impl Collector {
+impl Collector<'_> {
     /// Turn byte offsets into line numbers.
     pub(super) fn finish(mut self, source: &str) -> FileControls {
         let newlines = memchr::memchr_iter(b'\n', source.as_bytes()).collect::<Vec<_>>();

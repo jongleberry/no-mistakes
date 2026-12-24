@@ -36,7 +36,7 @@ fn native_control_nesting_merges_disjoint_fact_demands() {
     let actions_diag = check_file(
         &root,
         &actions,
-        Some(&Link { facts: &facts, graph: None }),
+        Some(&Link::new(&facts, None)),
         &sources,
         None,
         Unanalyzable::Report,
@@ -46,7 +46,7 @@ fn native_control_nesting_merges_disjoint_fact_demands() {
     let variants_report = check_file(
         &root,
         &variants,
-        Some(&Link { facts: &facts, graph: None }),
+        Some(&Link::new(&facts, None)),
         &sources,
         None,
         Unanalyzable::Report,
@@ -68,7 +68,7 @@ fn native_control_nesting_merges_disjoint_fact_demands() {
     let variants_advise = check_file(
         &root,
         &variants,
-        Some(&Link { facts: &facts, graph: None }),
+        Some(&Link::new(&facts, None)),
         &sources,
         None,
         Unanalyzable::Advise,
@@ -80,7 +80,7 @@ fn native_control_nesting_merges_disjoint_fact_demands() {
     let variants_ignore = check_file(
         &root,
         &variants,
-        Some(&Link { facts: &facts, graph: None }),
+        Some(&Link::new(&facts, None)),
         &sources,
         None,
         Unanalyzable::Ignore,
@@ -118,7 +118,7 @@ fn native_control_nesting_distinguishes_missing_file_and_missing_rule_facts() {
     let absent_file = check_file(
         &root,
         &path,
-        Some(&Link { facts: &facts, graph: None }),
+        Some(&Link::new(&facts, None)),
         &sources,
         None,
         Unanalyzable::Report,
@@ -136,7 +136,7 @@ fn native_control_nesting_distinguishes_missing_file_and_missing_rule_facts() {
     let absent_rule = check_file(
         &root,
         &path,
-        Some(&Link { facts: &facts, graph: None }),
+        Some(&Link::new(&facts, None)),
         &sources,
         None,
         Unanalyzable::Report,
@@ -176,7 +176,7 @@ fn native_control_nesting_handles_clean_bare_children_and_nested_spread() {
     let clean_diag = check_file(
         &fixture_dir,
         &clean,
-        Some(&Link { facts: &facts, graph: None }),
+        Some(&Link::new(&facts, None)),
         &sources,
         None,
         Unanalyzable::Report,
@@ -192,7 +192,7 @@ fn native_control_nesting_handles_clean_bare_children_and_nested_spread() {
     let edge_diag = check_file(
         &fixture_dir,
         &edge,
-        Some(&Link { facts: &facts, graph: None }),
+        Some(&Link::new(&facts, None)),
         &sources,
         None,
         Unanalyzable::Report,
@@ -292,10 +292,7 @@ fn without_a_graph_only_same_file_uses_are_followed() {
     let report = check_file(
         &root,
         &root.join("ui/action-button.tsx"),
-        Some(&Link {
-            facts: &facts,
-            graph: None,
-        }),
+        Some(&Link::new(&facts, None)),
         &sources,
         None,
         Unanalyzable::Advise,

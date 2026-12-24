@@ -1,13 +1,14 @@
-//! JSX uses of components, and `children` handed on without a JSX position.
+//! JSX uses of components, and `children` spread onto them.
 
+use super::bindings::module_symbol;
 use super::facts::{Item, Target, Use};
 use super::props::{Ancestor, UnanalyzableReason};
 use super::Collector;
 use oxc_ast::ast::{
-    Expression, JSXElementName, JSXMemberExpressionObject, JSXOpeningElement, JSXSpreadAttribute,
+    JSXElementName, JSXMemberExpressionObject, JSXOpeningElement, JSXSpreadAttribute,
 };
 
-impl Collector {
+impl Collector<'_> {
     /// Start collecting what this element passes to a component it names.
     ///
     /// Inside a native control the component is already unanalyzable there.
@@ -16,10 +17,8 @@ impl Collector {
         opening: &JSXOpeningElement<'_>,
         ancestor: Option<Ancestor>,
     ) -> Option<Ancestor> {
-        if !matches!(ancestor, None | Some(Ancestor::Deferred(_))) {
-            return None;
-        }
-        let target = self.target(&opening.name)?;
+        let followable = matches!(ancestor, None | Some(Ancestor::Deferred(_)));
+        let target = self.target(&opening.name, followable)?;
         self.facts.uses.push(Use {
             target,
             items: Vec::new(),
@@ -27,9 +26,12 @@ impl Collector {
         Some(Ancestor::Deferred(self.facts.uses.len() - 1))
     }
 
-    fn target(&self, name: &JSXElementName<'_>) -> Option<Target> {
+    /// The component `name` renders. A form that cannot be followed is kept
+    /// as a value use, so the component it may render keeps its advisory.
+    fn target(&mut self, name: &JSXElementName<'_>, followable: bool) -> Option<Target> {
         match name {
-            JSXElementName::IdentifierReference(id) if self.names.stable(&id.name) => {
+            JSXElementName::IdentifierReference(id) if followable => {
+                module_symbol(self.scoping, id)?;
                 let name = id.name.as_str();
                 Some(match self.facts.imports.get(name) {
                     Some((source, imported)) => Target::Import(source.clone(), imported.clone()),
@@ -37,13 +39,27 @@ impl Collector {
                 })
             }
             JSXElementName::MemberExpression(member) => {
-                let JSXMemberExpressionObject::IdentifierReference(object) = &member.object else {
+                let mut object = &member.object;
+                let mut nested = false;
+                while let JSXMemberExpressionObject::MemberExpression(inner) = object {
+                    object = &inner.object;
+                    nested = true;
+                }
+                let JSXMemberExpressionObject::IdentifierReference(object) = object else {
                     return None;
                 };
-                let (source, imported) = self.facts.imports.get(object.name.as_str())?;
-                (imported == "*" && self.names.stable(&object.name)).then(|| {
-                    Target::Import(source.clone(), member.property.name.to_string())
-                })
+                module_symbol(self.scoping, object)?;
+                let (source, imported) = self.facts.imports.get(object.name.as_str())?.clone();
+                if nested {
+                    self.facts.values.insert(Target::Import(source, imported));
+                    return None;
+                }
+                let property = member.property.name.to_string();
+                let target = match imported.as_str() {
+                    "*" => Target::Import(source, property),
+                    _ => Target::Member(source, imported, property),
+                };
+                followable.then_some(target)
             }
             _ => None,
         }
@@ -60,7 +76,7 @@ impl Collector {
         let forwarded = self
             .owner
             .as_ref()
-            .is_some_and(|owner| owner.own.carries_children(&spread.argument));
+            .is_some_and(|owner| owner.own.carries_children(&spread.argument, self.scoping));
         if let (true, Ancestor::Deferred(index)) = (forwarded, outer) {
             let target = self.facts.uses[index].target.clone();
             if let Some(owner) = &self.owner {
@@ -72,17 +88,6 @@ impl Collector {
         if !reported_opening {
             let item = Item::Unanalyzable(UnanalyzableReason::ChildSpread);
             self.record(offset, item, outer);
-        }
-    }
-
-    /// `return children` renders them with no control around them.
-    pub(super) fn returned_children(&mut self, argument: Option<&Expression<'_>>) {
-        let Some(owner) = &self.owner else {
-            return;
-        };
-        if argument.is_some_and(|value| owner.own.is_children(value.get_inner_expression())) {
-            let component = self.facts.components.entry(owner.name.clone()).or_default();
-            component.outside = true;
         }
     }
 }

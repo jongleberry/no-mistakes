@@ -1,113 +1,52 @@
 //! The components a module declares, imports and exports.
 
-use super::bindings::Body;
+use super::definition::{self, Definition, Value};
 use super::facts::{Export, FileControls};
-use crate::ast::js_literal;
+use crate::ast::{js_literal, module_export_name};
+use crate::fx::FxHashSet;
 use oxc_ast::ast::{
-    Argument, ArrowFunctionBody, BindingPattern, Declaration, ExportDefaultDeclarationKind, Expression,
-    FormalParameters, Function, FunctionBody, ImportDeclarationSpecifier, Statement,
+    BindingPattern, Declaration, ExportDefaultDeclarationKind, ImportDeclarationSpecifier,
+    Statement, VariableDeclaration,
 };
 
-/// A function that JSX can render by `name`.
-pub(super) struct Definition<'s, 'a> {
-    pub(super) name: String,
-    pub(super) params: &'s FormalParameters<'a>,
-    pub(super) body: Body<'s, 'a>,
-}
-
-enum Value<'s, 'a> {
-    Function(&'s FormalParameters<'a>, Body<'s, 'a>),
-    Alias(&'s str),
-}
-
-/// See through `memo(…)` and `forwardRef(…)`.
-fn value<'s, 'a>(expression: &'s Expression<'a>) -> Option<Value<'s, 'a>> {
-    match expression.get_inner_expression() {
-        Expression::ArrowFunctionExpression(f) => {
-            let body = match &f.body {
-                ArrowFunctionBody::FunctionBody(block) => Body::Block(block),
-                expression => expression
-                    .as_expression()
-                    .map_or(Body::Missing, Body::Expression),
-            };
-            Some(Value::Function(&f.params, body))
+fn declaration<'s, 'a>(
+    declaration: &'s Declaration<'a>,
+    facts: &mut FileControls,
+    followed: &mut FxHashSet<u32>,
+) -> Option<Definition<'s, 'a>> {
+    match declaration {
+        Declaration::FunctionDeclaration(f) => {
+            let name = f.id.as_ref()?.name.as_str();
+            export(facts, name, Export::Local(name.to_owned()));
+            Some(definition::function(name, f))
         }
-        Expression::FunctionExpression(f) => {
-            Some(Value::Function(&f.params, block(f.body.as_deref())))
-        }
-        Expression::Identifier(id) => Some(Value::Alias(id.name.as_str())),
-        Expression::CallExpression(call) => {
-            let callee = match &call.callee {
-                Expression::Identifier(id) => id.name.as_str(),
-                Expression::StaticMemberExpression(member) => member.property.name.as_str(),
-                _ => return None,
-            };
-            if !matches!(callee, "memo" | "forwardRef") {
-                return None;
-            }
-            value(call.arguments.first().and_then(Argument::as_expression)?)
+        Declaration::VariableDeclaration(declared) => {
+            let name = single_name(declared)?;
+            export(facts, name, Export::Local(name.to_owned()));
+            variable(declared, facts, followed)
         }
         _ => None,
     }
 }
 
-fn declare<'s, 'a>(
-    name: &str,
-    found: Value<'s, 'a>,
-    facts: &mut FileControls,
-) -> Option<Definition<'s, 'a>> {
-    match found {
-        Value::Function(params, body) => Some(Definition {
-            name: name.to_owned(),
-            params,
-            body,
-        }),
-        Value::Alias(local) => {
-            if local != name {
-                facts.aliases.insert(name.to_owned(), local.to_owned());
-            }
-            None
-        }
-    }
-}
-
-fn function<'s, 'a>(name: &str, f: &'s Function<'a>) -> Definition<'s, 'a> {
-    Definition {
-        name: name.to_owned(),
-        params: &f.params,
-        body: block(f.body.as_deref()),
-    }
-}
-
-fn block<'s, 'a>(body: Option<&'s FunctionBody<'a>>) -> Body<'s, 'a> {
-    body.map_or(Body::Missing, Body::Block)
-}
-
-fn declaration<'s, 'a>(
-    declaration: &'s Declaration<'a>,
-    exported: bool,
-    facts: &mut FileControls,
-) -> Option<Definition<'s, 'a>> {
-    let (name, found) = match declaration {
-        Declaration::FunctionDeclaration(f) => {
-            let name = f.id.as_ref()?.name.as_str();
-            (name, Value::Function(&f.params, block(f.body.as_deref())))
-        }
-        Declaration::VariableDeclaration(variable) => {
-            let [declarator] = variable.declarations.as_slice() else {
-                return None;
-            };
-            let BindingPattern::BindingIdentifier(id) = &declarator.id else {
-                return None;
-            };
-            (id.name.as_str(), value(declarator.init.as_ref()?)?)
-        }
-        _ => return None,
+fn single_name<'s>(declared: &'s VariableDeclaration<'_>) -> Option<&'s str> {
+    let [declarator] = declared.declarations.as_slice() else {
+        return None;
     };
-    if exported {
-        export(facts, name, Export::Local(name.to_owned()));
-    }
-    declare(name, found, facts)
+    let BindingPattern::BindingIdentifier(id) = &declarator.id else {
+        return None;
+    };
+    Some(id.name.as_str())
+}
+
+fn variable<'s, 'a>(
+    declared: &'s VariableDeclaration<'a>,
+    facts: &mut FileControls,
+    followed: &mut FxHashSet<u32>,
+) -> Option<Definition<'s, 'a>> {
+    let name = single_name(declared)?;
+    let found = definition::value(declared.declarations.first()?.init.as_ref()?)?;
+    definition::declare(name, found, facts, followed)
 }
 
 fn export(facts: &mut FileControls, name: &str, export: Export) {
@@ -118,13 +57,14 @@ fn export(facts: &mut FileControls, name: &str, export: Export) {
 pub(super) fn read<'s, 'a>(
     statement: &'s Statement<'a>,
     facts: &mut FileControls,
+    followed: &mut FxHashSet<u32>,
 ) -> Option<Definition<'s, 'a>> {
     match statement {
         Statement::ImportDeclaration(import) => {
             for specifier in import.specifiers.iter().flatten() {
                 let (local, imported) = match specifier {
                     ImportDeclarationSpecifier::ImportSpecifier(named) => {
-                        (&named.local, crate::ast::module_export_name(&named.imported))
+                        (&named.local, module_export_name(&named.imported))
                     }
                     ImportDeclarationSpecifier::ImportDefaultSpecifier(default) => {
                         (&default.local, "default".into())
@@ -140,53 +80,49 @@ pub(super) fn read<'s, 'a>(
             None
         }
         Statement::ExportAllDeclaration(all) => {
-            if all.exported.is_none() {
-                facts.stars.push(js_literal(&all.source).into_owned());
+            let source = js_literal(&all.source).into_owned();
+            match &all.exported {
+                Some(name) => export(facts, &module_export_name(name), Export::Namespace(source)),
+                None => facts.stars.push(source),
             }
             None
         }
         Statement::ExportNamedDeclaration(named) => {
             for specifier in &named.specifiers {
-                let local = crate::ast::module_export_name(&specifier.local).into_owned();
-                let exported = crate::ast::module_export_name(&specifier.exported);
+                let local = module_export_name(&specifier.local).into_owned();
+                let exported = module_export_name(&specifier.exported);
                 export(facts, &exported, Export::Local(local));
             }
             None
         }
         Statement::ExportFromDeclaration(from) => {
             for specifier in &from.specifiers {
-                let local = crate::ast::module_export_name(&specifier.local).into_owned();
-                let exported = crate::ast::module_export_name(&specifier.exported);
+                let local = module_export_name(&specifier.local).into_owned();
+                let exported = module_export_name(&specifier.exported);
                 let source = js_literal(&from.source).into_owned();
                 export(facts, &exported, Export::From(source, local));
             }
             None
         }
-        Statement::ExportDeclaration(e) => declaration(&e.declaration, true, facts),
-        Statement::FunctionDeclaration(f) => Some(function(f.id.as_ref()?.name.as_str(), f)),
-        Statement::VariableDeclaration(variable) => {
-            let [declarator] = variable.declarations.as_slice() else {
-                return None;
-            };
-            let BindingPattern::BindingIdentifier(id) = &declarator.id else {
-                return None;
-            };
-            declare(id.name.as_str(), value(declarator.init.as_ref()?)?, facts)
+        Statement::ExportDeclaration(e) => declaration(&e.declaration, facts, followed),
+        Statement::FunctionDeclaration(f) => {
+            Some(definition::function(f.id.as_ref()?.name.as_str(), f))
         }
+        Statement::VariableDeclaration(declared) => variable(declared, facts, followed),
         Statement::ExportDefaultDeclaration(e) => match &e.declaration {
             ExportDefaultDeclarationKind::FunctionDeclaration(f) => {
                 let name = f.id.as_ref().map_or("default", |id| id.name.as_str());
                 export(facts, "default", Export::Local(name.to_owned()));
-                Some(function(name, f))
+                Some(definition::function(name, f))
             }
             other => {
-                let found = value(other.as_expression()?)?;
+                let found = definition::value(other.as_expression()?)?;
                 let name = match &found {
-                    Value::Alias(local) => *local,
+                    Value::Alias(local) => local.name.as_str(),
                     Value::Function(..) => "default",
                 };
                 export(facts, "default", Export::Local(name.to_owned()));
-                declare(name, found, facts)
+                definition::declare(name, found, facts, followed)
             }
         },
         _ => None,

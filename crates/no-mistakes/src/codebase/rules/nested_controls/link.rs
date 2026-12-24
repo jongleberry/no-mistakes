@@ -1,53 +1,49 @@
 //! Follow each JSX use to the component it renders.
 
+mod escaped;
+mod slot;
+
+pub(super) use slot::Slot;
+
+use slot::Placements;
+
 use super::extract::{Component, Export, FileControls, Target};
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::extract::ImportKind;
 use crate::codebase::dependencies::graph::{DepGraph, ImportTarget};
-use crate::fx::FxHashSet;
+use crate::fx::{FxHashMap, FxHashSet};
+use std::cell::{OnceCell, RefCell};
 use std::path::{Path, PathBuf};
-
-/// What a component is proven to put around its `children`.
-pub(super) enum Slot {
-    /// No native control is known to surround them.
-    Open,
-    Inside(&'static str),
-    /// Some of its render paths put them in a control, or might.
-    Possible,
-}
-
-#[derive(Default)]
-struct Placements {
-    control: Option<&'static str>,
-    uncertain: bool,
-    outside: bool,
-}
-
-impl Placements {
-    fn add(&mut self, other: Self) {
-        self.control = self.control.or(other.control);
-        self.uncertain |= other.uncertain;
-        self.outside |= other.outside;
-    }
-
-    fn slot(&self) -> Slot {
-        match self.control {
-            None if !self.uncertain => Slot::Open,
-            Some(tag) if !self.uncertain && !self.outside => Slot::Inside(tag),
-            _ => Slot::Possible,
-        }
-    }
-}
 
 type Key = (PathBuf, String);
 
 pub(super) struct Link<'a> {
-    pub(super) facts: &'a CheckFactMap,
+    facts: &'a CheckFactMap,
     /// Without it only components of the same file are followed.
-    pub(super) graph: Option<&'a DepGraph>,
+    graph: Option<&'a DepGraph>,
+    escaped: OnceCell<FxHashSet<Key>>,
+    /// What each `(module, export)` means: barrel files are walked once.
+    exported: RefCell<FxHashMap<Key, Option<Key>>>,
 }
 
 impl<'a> Link<'a> {
+    pub(super) fn new(facts: &'a CheckFactMap, graph: Option<&'a DepGraph>) -> Self {
+        Self {
+            facts,
+            graph,
+            escaped: OnceCell::new(),
+            exported: RefCell::default(),
+        }
+    }
+
+    pub(super) fn facts(&self) -> &'a CheckFactMap {
+        self.facts
+    }
+
+    pub(super) fn has_graph(&self) -> bool {
+        self.graph.is_some()
+    }
+
     pub(super) fn file(&self, path: &Path) -> Option<&'a FileControls> {
         let facts = self.facts.ts.get(path)?;
         facts.nested_controls.as_deref()?.downcast_ref()
@@ -97,9 +93,24 @@ impl<'a> Link<'a> {
         match target {
             Target::Local(name) => self.local(file, name, &mut seen),
             Target::Import(specifier, name) => {
-                self.export(&self.resolve(file, specifier)?, name, &mut seen)
+                self.exported(self.resolve(file, specifier)?, name)
+            }
+            Target::Member(specifier, namespace, name) => {
+                let module = self.resolve(file, specifier)?;
+                let module = self.namespace(&module, namespace, &mut seen)?;
+                self.exported(module, name)
             }
         }
+    }
+
+    fn exported(&self, module: PathBuf, name: &str) -> Option<Key> {
+        let key = (module, name.to_owned());
+        if let Some(found) = self.exported.borrow().get(&key) {
+            return found.clone();
+        }
+        let found = self.export(&key.0, name, &mut FxHashSet::default());
+        self.exported.borrow_mut().insert(key, found.clone());
+        found
     }
 
     /// The component behind a top-level binding of `file`.
@@ -128,6 +139,7 @@ impl<'a> Link<'a> {
             Some(Export::From(specifier, imported)) => {
                 self.export(&self.resolve(file, specifier)?, imported, seen)
             }
+            Some(Export::Namespace(_)) => None,
             None if name == "default" => None,
             None => {
                 let mut found = facts.stars.iter().filter_map(|specifier| {
@@ -139,11 +151,42 @@ impl<'a> Link<'a> {
         }
     }
 
+    /// The module behind the namespace `file` exports as `name`.
+    fn namespace(&self, file: &Path, name: &str, seen: &mut FxHashSet<Key>) -> Option<PathBuf> {
+        if !seen.insert((file.to_path_buf(), format!("*{name}"))) {
+            return None;
+        }
+        let facts = self.file(file)?;
+        let (specifier, imported) = match facts.exports.get(name) {
+            Some(Export::Namespace(specifier)) => return self.resolve(file, specifier),
+            Some(Export::From(specifier, imported)) => (specifier, imported),
+            Some(Export::Local(local)) => {
+                let (specifier, imported) = facts.imports.get(local)?;
+                (specifier, imported)
+            }
+            None => {
+                return facts.stars.iter().find_map(|specifier| {
+                    self.namespace(&self.resolve(file, specifier)?, name, seen)
+                });
+            }
+        };
+        let module = self.resolve(file, specifier)?;
+        if imported == "*" {
+            Some(module)
+        } else {
+            self.namespace(&module, imported, seen)
+        }
+    }
+
     fn resolve(&self, file: &Path, specifier: &str) -> Option<PathBuf> {
         let graph = self.graph?;
-        match graph.import_target_for_kind(file, specifier, ImportKind::Static) {
-            Some(ImportTarget::File(path)) => Some(path.clone()),
-            _ => None,
-        }
+        [ImportKind::Static, ImportKind::Dynamic, ImportKind::Require]
+            .into_iter()
+            .find_map(
+                |kind| match graph.import_target_for_kind(file, specifier, kind) {
+                    Some(ImportTarget::File(path)) => Some(path.clone()),
+                    _ => None,
+                },
+            )
     }
 }

@@ -1,105 +1,90 @@
-//! Which names a subtree declares or writes, and which of them holds `children`.
+//! Which symbol each name means, and which of them holds `children`.
 
-use crate::fx::{FxHashMap, FxHashSet};
+use crate::fx::FxHashSet;
 use oxc_ast::ast::{
-    AssignmentTarget, BindingIdentifier, BindingPattern, Expression, FormalParameters,
-    FunctionBody, Program, SimpleAssignmentTarget, Statement,
+    BindingIdentifier, BindingPattern, Expression, FormalParameters, IdentifierReference, Statement,
 };
-use oxc_ast_visit::Visit;
+use oxc_semantic::{Scoping, SymbolId};
 
 #[derive(Clone, Copy)]
 pub(super) enum Body<'s, 'a> {
-    Block(&'s FunctionBody<'a>),
-    Expression(&'s Expression<'a>),
+    Block(&'s oxc_ast::ast::FunctionBody<'a>),
+    Expression,
     Missing,
 }
 
-#[derive(Default)]
-pub(super) struct Names {
-    declared: FxHashMap<String, usize>,
-    written: FxHashSet<String>,
+/// The symbol a reference means; a global or unknown name has none.
+pub(super) fn symbol(scoping: &Scoping, reference: &IdentifierReference<'_>) -> Option<SymbolId> {
+    scoping
+        .get_reference(reference.reference_id())
+        .symbol_id()
 }
 
-impl Names {
-    pub(super) fn of(program: &Program<'_>) -> Self {
-        let mut names = Self::default();
-        names.visit_program(program);
-        names
-    }
-
-    /// Declared once and never assigned, so a reference means that declaration.
-    pub(super) fn stable(&self, name: &str) -> bool {
-        self.declared.get(name) == Some(&1) && !self.written.contains(name)
-    }
+/// Whether a reference reads a value, not a type.
+pub(super) fn reads_value(scoping: &Scoping, reference: &IdentifierReference<'_>) -> bool {
+    !scoping.get_reference(reference.reference_id()).is_type()
 }
 
-impl<'a> Visit<'a> for Names {
-    fn visit_binding_identifier(&mut self, id: &BindingIdentifier<'a>) {
-        *self.declared.entry(id.name.to_string()).or_default() += 1;
-    }
-
-    fn visit_assignment_target(&mut self, target: &AssignmentTarget<'a>) {
-        if let Some(SimpleAssignmentTarget::AssignmentTargetIdentifier(id)) =
-            target.as_simple_assignment_target()
-        {
-            self.written.insert(id.name.to_string());
-        }
-        oxc_ast_visit::walk::walk_assignment_target(self, target);
-    }
+/// A module-level binding that is never assigned, so it means its declaration.
+pub(super) fn module_symbol(
+    scoping: &Scoping,
+    reference: &IdentifierReference<'_>,
+) -> Option<SymbolId> {
+    symbol(scoping, reference).filter(|found| {
+        scoping.symbol_scope_id(*found) == scoping.root_scope_id()
+            && !scoping.symbol_is_mutated(*found)
+    })
 }
 
 /// The bindings through which one component reads its `children`.
 #[derive(Default)]
 pub(super) struct OwnChildren {
-    children: Option<String>,
-    props: Option<String>,
+    pub(super) children: Option<SymbolId>,
+    pub(super) props: Option<SymbolId>,
     /// Objects that still carry `children` when spread onto an element.
-    carriers: FxHashSet<String>,
+    pub(super) carriers: FxHashSet<SymbolId>,
 }
 
 impl OwnChildren {
-    pub(super) fn of(params: &FormalParameters<'_>, body: Body<'_, '_>) -> Self {
-        let mut names = Names::default();
-        names.visit_formal_parameters(params);
-        match body {
-            Body::Block(block) => names.visit_function_body(block),
-            Body::Expression(expression) => names.visit_expression(expression),
-            Body::Missing => {}
-        }
+    pub(super) fn of(
+        params: &FormalParameters<'_>,
+        body: Body<'_, '_>,
+        scoping: &Scoping,
+    ) -> Self {
         let mut own = Self::default();
         let Some(first) = params.items.first() else {
             return own;
         };
         match &first.pattern {
-            BindingPattern::BindingIdentifier(id) if names.stable(&id.name) => {
-                own.props = Some(id.name.to_string());
-                own.carriers.insert(id.name.to_string());
+            BindingPattern::BindingIdentifier(id) => {
+                own.props = stable(id, scoping);
+                own.carriers.extend(own.props);
                 if let Body::Block(block) = body {
                     for statement in &block.statements {
-                        own.destructured(statement, &names);
+                        own.destructured(statement, scoping);
                     }
                 }
             }
-            pattern => own.pattern(pattern, &names),
+            pattern => own.pattern(pattern, scoping),
         }
         own
     }
 
     /// `const { children, ...rest } = props;`
-    fn destructured(&mut self, statement: &Statement<'_>, names: &Names) {
+    fn destructured(&mut self, statement: &Statement<'_>, scoping: &Scoping) {
         let Statement::VariableDeclaration(declaration) = statement else {
             return;
         };
         for declarator in &declaration.declarations {
             if let Some(Expression::Identifier(init)) = &declarator.init {
-                if self.props.as_deref() == Some(init.name.as_str()) {
-                    self.pattern(&declarator.id, names);
+                if self.props.is_some() && symbol(scoping, init) == self.props {
+                    self.pattern(&declarator.id, scoping);
                 }
             }
         }
     }
 
-    fn pattern(&mut self, pattern: &BindingPattern<'_>, names: &Names) {
+    fn pattern(&mut self, pattern: &BindingPattern<'_>, scoping: &Scoping) {
         let BindingPattern::ObjectPattern(object) = pattern else {
             return;
         };
@@ -110,33 +95,65 @@ impl OwnChildren {
             }
             takes_children = true;
             if let BindingPattern::BindingIdentifier(id) = &property.value {
-                if names.stable(&id.name) {
-                    self.children = Some(id.name.to_string());
-                }
+                self.children = stable(id, scoping);
             }
         }
         if let Some(rest) = &object.rest {
             if let BindingPattern::BindingIdentifier(id) = &rest.argument {
-                if !takes_children && names.stable(&id.name) {
-                    self.carriers.insert(id.name.to_string());
+                if !takes_children {
+                    self.carriers.extend(stable(id, scoping));
                 }
             }
         }
     }
 
-    pub(super) fn is_children(&self, expression: &Expression<'_>) -> bool {
+    /// Whether this destructuring of `props` leaves `children` accounted for.
+    pub(super) fn keeps_track(&self, pattern: &BindingPattern<'_>) -> bool {
+        let BindingPattern::ObjectPattern(object) = pattern else {
+            return false;
+        };
+        let mut takes_children = false;
+        for property in &object.properties {
+            if crate::ast::property_key_name(&property.key).as_deref() != Some("children") {
+                continue;
+            }
+            takes_children = true;
+            let BindingPattern::BindingIdentifier(id) = &property.value else {
+                return false;
+            };
+            if self.children != Some(id.symbol_id()) {
+                return false;
+            }
+        }
+        match object.rest.as_deref().map(|rest| &rest.argument) {
+            None => true,
+            Some(BindingPattern::BindingIdentifier(id)) => {
+                takes_children || self.carriers.contains(&id.symbol_id())
+            }
+            Some(_) => false,
+        }
+    }
+
+    pub(super) fn is_children(&self, expression: &Expression<'_>, scoping: &Scoping) -> bool {
         match expression {
-            Expression::Identifier(id) => self.children.as_deref() == Some(id.name.as_str()),
+            Expression::Identifier(id) => {
+                self.children.is_some() && symbol(scoping, id) == self.children
+            }
             Expression::StaticMemberExpression(member) => {
                 member.property.name == "children"
                     && matches!(&member.object, Expression::Identifier(object)
-                        if self.props.as_deref() == Some(object.name.as_str()))
+                        if symbol(scoping, object).is_some_and(|found| self.carriers.contains(&found)))
             }
             _ => false,
         }
     }
 
-    pub(super) fn carries_children(&self, expression: &Expression<'_>) -> bool {
-        matches!(expression, Expression::Identifier(id) if self.carriers.contains(id.name.as_str()))
+    pub(super) fn carries_children(&self, expression: &Expression<'_>, scoping: &Scoping) -> bool {
+        matches!(expression, Expression::Identifier(id)
+            if symbol(scoping, id).is_some_and(|found| self.carriers.contains(&found)))
     }
+}
+
+fn stable(id: &BindingIdentifier<'_>, scoping: &Scoping) -> Option<SymbolId> {
+    Some(id.symbol_id()).filter(|found| !scoping.symbol_is_mutated(*found))
 }

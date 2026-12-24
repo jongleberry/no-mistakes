@@ -6,7 +6,7 @@ use super::Collector;
 use oxc_ast::ast::{Expression, LogicalOperator};
 use oxc_ast_visit::Visit;
 
-impl Collector {
+impl Collector<'_> {
     /// File a finding where `outer` says the content ends up.
     pub(super) fn record(&mut self, offset: u32, item: Item, outer: Ancestor) {
         let offset = offset as usize;
@@ -52,7 +52,7 @@ impl Collector {
     fn is_own_children(&self, expression: &Expression<'_>) -> bool {
         self.owner
             .as_ref()
-            .is_some_and(|owner| owner.own.is_children(expression))
+            .is_some_and(|owner| owner.own.is_children(expression, self.scoping))
     }
 
     /// Follow one rendered value, opening the choices it makes.
@@ -77,18 +77,17 @@ impl Collector {
                 self.visit_jsx_fragment(fragment);
             }
             Expression::ConditionalExpression(choice) => {
-                self.read_only(&choice.test);
+                self.condition(&choice.test);
                 self.value(&choice.consequent, offset, ancestor);
                 self.value(&choice.alternate, offset, ancestor);
             }
             // A falsy left side renders nothing or text, never a control.
             Expression::LogicalExpression(logical) if logical.operator == LogicalOperator::And => {
-                self.read_only(&logical.left);
+                self.condition(&logical.left);
                 self.value(&logical.right, offset, ancestor);
             }
-            Expression::LogicalExpression(logical)
-                if logical.operator == LogicalOperator::Coalesce =>
-            {
+            // `a || b` and `a ?? b` render either side.
+            Expression::LogicalExpression(logical) => {
                 self.value(&logical.left, offset, ancestor);
                 self.value(&logical.right, offset, ancestor);
             }

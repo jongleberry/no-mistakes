@@ -1,7 +1,7 @@
 //! What one parsed file contributes to the nesting check.
 
 use super::props::{Kind, Location, UnanalyzableReason};
-use crate::fx::FxHashMap;
+use crate::fx::{FxHashMap, FxHashSet};
 
 #[derive(Default)]
 pub(crate) struct FileControls {
@@ -15,11 +15,17 @@ pub(crate) struct FileControls {
     pub(crate) aliases: FxHashMap<String, String>,
     pub(crate) stars: Vec<String>,
     pub(crate) uses: Vec<Use>,
+    /// Bindings used as values, in forms whose renders are not followed.
+    pub(crate) values: FxHashSet<Target>,
+    /// Modules loaded by `import()` or `require()`.
+    pub(crate) loaded: Vec<String>,
 }
 
 pub(crate) enum Export {
     Local(String),
     From(String, String),
+    /// `export * as UI from "./ui"`.
+    Namespace(String),
 }
 
 /// Where one component renders its own `children`.
@@ -30,14 +36,17 @@ pub(crate) struct Component {
     pub(crate) outside: bool,
     /// Components that receive these `children` outside any native control.
     pub(crate) forwards: Vec<Target>,
-    /// Advisories to keep when uses in other files cannot be followed.
+    /// Advisories to keep when a use cannot be followed.
     pub(crate) unfollowed: Vec<usize>,
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 pub(crate) enum Target {
     Local(String),
+    /// `(specifier, imported name)`.
     Import(String, String),
+    /// `(specifier, imported namespace, member)`: `<UI.Button>`.
+    Member(String, String, String),
 }
 
 /// The content one JSX use passes to a component.

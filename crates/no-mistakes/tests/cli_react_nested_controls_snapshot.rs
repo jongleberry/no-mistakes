@@ -43,6 +43,11 @@ fn check_json_snapshot_native_button_and_link_nesting() {
                 rules_path(RULE, "configs", "pages-only.yml"),
             ),
             (
+                "other_renders",
+                rules_path(RULE, "other-renders", "."),
+                rules_path(RULE, "configs", "check.yml"),
+            ),
+            (
                 "default_off",
                 rules_path(RULE, "fixture", "."),
                 rules_path(RULE, "configs", "default-off.yml"),

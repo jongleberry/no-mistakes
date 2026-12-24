@@ -64,12 +64,21 @@ export function ActionButton({ children }: { children: ReactNode }) {
 ```
 
 A use with text or supported wrappers passes, and a use with a component or an
-unknown value is `unanalyzable`. When only some render paths put `children` in a
-control, or the link's `href` is not literal, a use that passes a button or link
-is `unanalyzable` and other content passes.
+unknown value is `unanalyzable`. A finding needs proof that every render path
+keeps `children` inside a control. When a component may also render them
+elsewhere (`cloneElement(children)`, `asChild ? children : <button>…`,
+`children || "-"` outside the button, `children` passed to a function), or the
+link's `href` is not literal, a use that passes a button or link is
+`unanalyzable` and other content passes. Testing `children`, as in
+`if (!children)`, renders nothing and proves nothing either way.
+
+The component keeps an advisory on its own `{children}` when it is handed on in
+a form whose renders are not followed, such as `observer(Button)`,
+`dynamic(() => import("./button"))` or `<Slot as={Button} />`, so those uses do
+not pass unnoticed.
 
 Conditional values are read one branch at a time: `a ? b : c`, `a && b` (only
-`b` can render a control) and `a ?? b` pass when every branch does.
+`b` can render a control), `a || b` and `a ?? b` pass when every branch does.
 
 ## Valid example
 

@@ -55,5 +55,22 @@ export default {
         [settingName()]: "x",
       },
     },
+    {
+      name: "local-names",
+      use: { baseURL: localUrl, testIdAttribute: localId },
+    },
+    {
+      name: "direct-local-names",
+      baseURL: localUrl,
+      testIdAttribute: localId,
+    },
+    {
+      name: "local-use",
+      use: localUse,
+    },
   ],
 };
+
+const localUrl = process.env.BASE_URL ?? "http://localhost:3000";
+const localId = process.env.TEST_ID;
+const localUse = process.env.CI ? { baseURL: localUrl, testIdAttribute: localId } : null;

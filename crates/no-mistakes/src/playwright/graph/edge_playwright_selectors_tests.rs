@@ -57,7 +57,7 @@ fn collect(root: &Path) -> Collected {
         Some((&tsconfig, None, None)),
     )
     .unwrap();
-    assert_eq!(discovered.len(), 9);
+    assert_eq!(discovered.len(), 10);
 
     let routes = collect_playwright_route_edges_from_snapshot(
         root,
@@ -125,6 +125,7 @@ fn obscured_projects_lose_route_and_selector_attribution_without_evaluating_help
         route_paths(&route_edges),
         vec![
             "e2e/conditional-foreign-keys/route.spec.ts".to_string(),
+            "e2e/conditional-project-keys/route.spec.ts".to_string(),
             "e2e/opaque-before/route.spec.ts".to_string(),
             "e2e/restored-later/route.spec.ts".to_string(),
             "e2e/root-inherited/route.spec.ts".to_string(),
@@ -164,11 +165,16 @@ fn obscured_projects_lose_route_and_selector_attribution_without_evaluating_help
         targets_for("e2e/root-inherited/route.spec.ts"),
         vec!["app/components/RootBtn.tsx"]
     );
-    assert_eq!(
-        targets_for("e2e/conditional-foreign-keys/route.spec.ts"),
-        vec!["app/components/RootBtn.tsx"],
-        "a conditional spread whose static keys are foreign must not hide the root settings"
-    );
+    for spec in [
+        "e2e/conditional-foreign-keys/route.spec.ts",
+        "e2e/conditional-project-keys/route.spec.ts",
+    ] {
+        assert_eq!(
+            targets_for(spec),
+            vec!["app/components/RootBtn.tsx"],
+            "a conditional spread whose static keys are foreign must not hide the root settings: {spec}"
+        );
+    }
     for obscured_spec in OBSCURED_SPECS {
         assert_eq!(
             targets_for(obscured_spec),

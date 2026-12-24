@@ -60,6 +60,11 @@ fn browser_setting_overrides_match_in_standalone_and_graph_projections() {
             Some("data-root"),
         ),
         (
+            "conditional-project-keys",
+            Some("https://root.invalid"),
+            Some("data-root"),
+        ),
+        (
             "root-inherited",
             Some("https://root.invalid"),
             Some("data-root"),
@@ -146,6 +151,9 @@ fn both_readers_report_the_line_that_makes_a_setting_unreadable() {
                 ("spread-in-local-object", both(3, 3)),
                 ("method", both(42, 45)),
                 ("computed-key", both(55, 55)),
+                ("local-names", both(60, 60)),
+                ("direct-local-names", both(64, 65)),
+                ("local-use", both(76, 76)),
             ]
         );
     }
@@ -371,6 +379,8 @@ fn both_readers_keep_the_urls_that_an_unread_base_url_spells_out() {
                     "local-use",
                     &["http://web:4000".to_string(), shop.to_string()]
                 ),
+                ("path-in-template", &[shop.to_string()]),
+                ("host-in-template", &[]),
                 ("nothing-written", &[]),
             ]
         );

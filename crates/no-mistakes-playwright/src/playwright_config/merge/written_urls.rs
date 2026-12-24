@@ -1,4 +1,5 @@
 use crate::ast::{js_literal, property_key_name};
+use crate::url::split_origin;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     Expression, IdentifierReference, LogicalOperator, ObjectPropertyKind, StringLiteral,
@@ -106,6 +107,16 @@ impl<'a> Visit<'a> for WrittenUrls {
             .and_then(|text| text.as_str())
         {
             self.add(text);
+        } else if let Some(text) = template
+            .quasis
+            .first()
+            .map(|first| first.value.raw.as_str())
+        {
+            // `https://shop.example.com/${locale}` spells its origin out. Without
+            // a character after the host, the host can go on in the expression.
+            if let Some((origin, _)) = split_origin(text).filter(|(it, _)| it.len() < text.len()) {
+                self.add(origin);
+            }
         }
         walk::walk_template_literal(self, template);
     }

@@ -44,6 +44,14 @@ export default {
       name: "local-use",
       use: (process.env.CI ? null : makeUse("http://web:4000")) || localUse,
     },
+    {
+      name: "path-in-template",
+      use: { baseURL: `https://shop.example.com/${process.env.LOCALE}` },
+    },
+    {
+      name: "host-in-template",
+      use: { baseURL: `https://shop.example.com${process.env.SUFFIX}/` },
+    },
     { name: "nothing-written", use: { baseURL: process.env.BASE_URL } },
   ],
 };

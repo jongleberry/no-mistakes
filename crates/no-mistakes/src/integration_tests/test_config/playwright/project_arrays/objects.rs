@@ -15,7 +15,7 @@ mod methods;
 mod properties;
 pub(super) use exports::imported_object_options;
 use methods::apply_method_property;
-use properties::{merge_options, merge_property, obscure_selection};
+use properties::{merge_options, merge_property, obscure_by_spread, obscure_selection};
 
 fn object_call_ops() -> ObjectCallOps<Options> {
     ObjectCallOps {
@@ -69,7 +69,7 @@ pub(super) fn project_object_options(
                 } else {
                     if !super::root_spreads::conditional::preserves_selection(&spread.argument, ctx)
                     {
-                        obscure_selection(&mut options, ctx, spread.span());
+                        obscure_by_spread(&mut options, ctx, spread);
                     }
                     deadlines::obscure(
                         &mut options.deadlines,

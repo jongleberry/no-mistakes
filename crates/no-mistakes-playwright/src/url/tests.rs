@@ -1,4 +1,5 @@
-use super::{is_local_origin, split_origin};
+use super::{comparable_origin, is_local_origin, split_origin};
+use crate::playwright_config::UnreadableBrowserSetting;
 
 #[test]
 fn absolute_urls_split_into_origin_and_path() {
@@ -20,6 +21,41 @@ fn absolute_urls_split_into_origin_and_path() {
         ("${origin}/cart", None),
     ] {
         assert_eq!(split_origin(url), path, "{url}");
+    }
+}
+
+#[test]
+fn origins_compare_without_case_user_name_and_default_port() {
+    for (origin, comparable) in [
+        ("https://Shop.Example.com", "https://shop.example.com"),
+        ("https://shop.example.com:443", "https://shop.example.com"),
+        ("http://user:secret@web:80", "http://web"),
+        ("http://[::1]:80", "http://[::1]"),
+        ("http://shop.example.com:443", "http://shop.example.com:443"),
+        ("http://localhost:${port}", "http://localhost:${port}"),
+        ("shop", "shop"),
+    ] {
+        assert_eq!(comparable_origin(origin), comparable, "{origin}");
+    }
+}
+
+#[test]
+fn an_unread_base_url_answers_its_written_origin_in_any_spelling() {
+    let unread = UnreadableBrowserSetting {
+        key: "baseURL",
+        file: "playwright.config.ts".into(),
+        line: 1,
+        written_urls: vec!["https://shop.example.com".into()],
+    };
+    for (url, path) in [
+        ("https://shop.example.com/login", Some("/login")),
+        ("https://shop.example.com:443/login", Some("/login")),
+        ("https://Shop.example.com/login", Some("/login")),
+        ("http://localhost:${port}/login", Some("/login")),
+        ("https://shop.example.com:8443/login", None),
+        ("https://docs.example.com/login", None),
+    ] {
+        assert_eq!(unread.app_path(url).as_deref(), path, "{url}");
     }
 }
 

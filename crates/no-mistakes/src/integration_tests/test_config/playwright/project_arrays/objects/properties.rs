@@ -2,7 +2,9 @@ use super::{shared, Ctx, Options};
 use crate::codebase::playwright_facts::test_patterns::Patterns;
 use crate::integration_tests::test_config::deadlines;
 use anyhow::Result;
-use oxc_ast::ast::Expression;
+use no_mistakes_playwright::playwright_config::spread_omits_key;
+use oxc_ast::ast::{Expression, SpreadElement};
+use std::collections::BTreeSet;
 
 mod browser;
 mod merge;
@@ -70,15 +72,65 @@ pub(super) fn merge_property(
 }
 
 pub(super) fn obscure_selection(options: &mut Options, ctx: &Ctx<'_, '_>, span: oxc_span::Span) {
+    obscure_browser_settings(options, ctx, span, |_| false);
+    obscure_test_files(options, ctx, span);
+}
+
+/// Hides what a spread can define. The names of its keys decide the browser
+/// settings. The files to run need values that are plain reads too.
+pub(super) fn obscure_by_spread<'a>(
+    options: &mut Options,
+    ctx: &Ctx<'a, '_>,
+    spread: &'a SpreadElement<'a>,
+) {
+    let omits = |key: &str| project_spread_omits(&spread.argument, key, ctx);
+    obscure_browser_settings(options, ctx, spread.span, omits);
+    obscure_test_files(options, ctx, spread.span);
+}
+
+/// Whether spreading `expression` into a project cannot define `key`.
+fn project_spread_omits<'a>(expression: &'a Expression<'a>, key: &str, ctx: &Ctx<'a, '_>) -> bool {
+    let mut written = ctx.reassigned.clone();
+    if let Some(module) = ctx.module {
+        written.extend(module.reassigned.iter().cloned());
+    }
+    let mut seen = BTreeSet::new();
+    let devices = browser::device_names(ctx);
+    spread_omits_key(
+        expression,
+        key,
+        &ctx.bindings,
+        &written,
+        &devices,
+        true,
+        &mut seen,
+    )
+}
+
+fn obscure_browser_settings(
+    options: &mut Options,
+    ctx: &Ctx<'_, '_>,
+    span: oxc_span::Span,
+    omits: impl Fn(&str) -> bool,
+) {
+    let offset = span.start as usize;
+    if !omits("use") {
+        options.browser_use = Some((
+            unreadable("baseURL", ctx, offset),
+            unreadable("testIdAttribute", ctx, offset),
+        ));
+    }
+    if !omits("baseURL") {
+        options.base_url = Some(unreadable("baseURL", ctx, offset));
+    }
+    if !omits("testIdAttribute") {
+        options.test_id_attribute = Some(unreadable("testIdAttribute", ctx, offset));
+    }
+}
+
+fn obscure_test_files(options: &mut Options, ctx: &Ctx<'_, '_>, span: oxc_span::Span) {
     // An opaque spread cannot prove that an earlier invalid directory was replaced.
     options.directory_unknown = true;
-    let offset = span.start as usize;
-    options.browser_use = Some((
-        unreadable("baseURL", ctx, offset),
-        unreadable("testIdAttribute", ctx, offset),
-    ));
-    options.base_url = Some(unreadable("baseURL", ctx, offset));
-    options.test_id_attribute = Some(unreadable("testIdAttribute", ctx, offset));
     options.test_match = Some(Patterns::opaque_spread(
         span,
         ctx.source,

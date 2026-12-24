@@ -29,18 +29,28 @@ fn unreadable_with(
     }))
 }
 
-// A `read`/`read_direct` outcome that stayed unreadable gains the value's own
-// provenance; readable and inheriting outcomes pass through.
+pub(super) fn device_names(ctx: &Ctx<'_, '_>) -> DeviceNames {
+    let mut devices = DeviceNames::default();
+    for (local, import) in &ctx.imports {
+        devices.bind(local, &import.source, &import.imported);
+    }
+    devices
+}
+
+// A `read`/`read_direct` outcome that stayed unreadable gains the line of the
+// setting, also when its value is a local name; readable and inheriting outcomes
+// pass through.
 fn with_value_provenance<'a>(
     setting: BrowserSetting,
     key: &'static str,
+    start: u32,
     value: &'a Expression<'a>,
     ctx: &Ctx<'_, '_>,
     bindings: &ExprMap<'a>,
 ) -> BrowserSetting {
     if matches!(setting, BrowserSetting::Override(None)) {
         let urls = written_urls(value, bindings);
-        unreadable_with(key, ctx, value.span().start as usize, urls)
+        unreadable_with(key, ctx, start as usize, urls)
     } else {
         setting
     }
@@ -106,10 +116,7 @@ pub(super) fn merge_use(options: &mut Options, value: &Expression<'_>, ctx: &Ctx
             &ctx.reassigned,
         ),
     };
-    let mut devices = DeviceNames::default();
-    for (local, import) in &ctx.imports {
-        devices.bind(local, &import.source, &import.imported);
-    }
+    let devices = device_names(ctx);
     let read = |key| {
         let bindings = bindings.as_ref();
         let unreadable =
@@ -136,6 +143,7 @@ pub(super) fn merge_use(options: &mut Options, value: &Expression<'_>, ctx: &Ctx
                 with_value_provenance(
                     BrowserSetting::read(value, ctx.source, is_undefined(value, ctx)),
                     key,
+                    expr.span().start,
                     value,
                     ctx,
                     bindings,
@@ -152,6 +160,7 @@ pub(super) fn merge_direct(
     value: &Expression<'_>,
     ctx: &Ctx<'_, '_>,
 ) {
+    let start = value.span().start;
     let (value, _) = resolve_browser_value(value, ctx);
     let value = crate::codebase::ts_source::unwrap_ts_wrappers(value);
     let literal = Some(with_value_provenance(
@@ -161,6 +170,7 @@ pub(super) fn merge_direct(
         } else {
             "testIdAttribute"
         },
+        start,
         value,
         ctx,
         &ctx.bindings,

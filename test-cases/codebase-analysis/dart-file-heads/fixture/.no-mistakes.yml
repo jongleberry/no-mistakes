@@ -1,0 +1,10 @@
+version: 2
+tests:
+  dart:
+    packages: [app, core]
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: ["app/lib/**/*.dart"]
+      forbiddenFiles: ["core/lib/**"]

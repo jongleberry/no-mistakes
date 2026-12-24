@@ -134,6 +134,8 @@ include!("cli_queries_test_plans.rs");
 #[path = "cli_lock_fallback.rs"]
 mod cli_lock_fallback;
 
+#[path = "cli_dart_file_heads.rs"]
+mod cli_dart_file_heads;
 #[path = "cli_go_context.rs"]
 mod cli_go_context;
 #[path = "cli_open_directives_dart.rs"]

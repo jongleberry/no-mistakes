@@ -1392,7 +1392,9 @@ package list. Exact `import` / `export` / `part` / `part of` URIs emit
 imports resolve against `pubspec.yaml` `name:` plus `lib/`. Relative URIs
 resolve then remap to that package URI when they stay under `lib/`.
 Class/mixin/enum/extension/typedef names plus capitalized identifiers emit
-`dart-ref`.
+`dart-ref`, to the file's own library and to what its imports lead to. A
+directive that leads nowhere is named, see
+[Names that repeat](graph-edges.md#names-that-repeat).
 
 HTTP v1 is client-only: literal `Uri.parse("/api/...")` and
 `http.get("/api/...")` (post/put/patch/delete) emit `http` edges to matching
@@ -1403,7 +1405,7 @@ non-edges.
 | Feature          | TS/JS reference                 | Dart equivalent                                                                                                  |
 | ---------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Module graph     | `import`                        | exact `import 'package:app/user.dart'` / relative `lib/` URIs                                                    |
-| Package identity | workspace packages              | configured `tests.dart.packages` + `pubspec.yaml` `name:`                                                        |
+| Package identity | workspace packages              | the `name:` of any `pubspec.yaml` in the repository                                                              |
 | Tests            | `tests plan vitest`             | `tests plan dart` over `*_test.dart`; `dart test <path>` or `dart pub --directory <package> run test <rel-path>` |
 | HTTP routes      | Next.js / Express client `http` | client `Uri.parse` / `http.*` literals to TS backend routes                                                      |
 | Queues           | BullMQ                          | declined: no documented language-specific producer or worker; Kafka static topics                                |

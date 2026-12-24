@@ -31,6 +31,11 @@ reports a path that reaches a forbidden file or module:
 - NuGet `PackageReference` module nodes reached via `dotnet-project` match
   `forbiddenModules` case-insensitively to follow NuGet package identity; other
   module ecosystems and `forbiddenFiles` remain case-sensitive.
+- Dart `import`, `export` and `part` directives, and names used through them. A
+  directive that leads nowhere can hide a forbidden file, so the rule reports it
+  as `unanalyzable` when a root reaches it. In the
+  [saved example](../../test-cases/codebase-analysis/open-directives-dart),
+  `missing_file.dart` imports a file that is not there.
 
 ## Resource reads during class definition
 

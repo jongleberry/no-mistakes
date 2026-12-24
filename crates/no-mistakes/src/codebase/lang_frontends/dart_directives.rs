@@ -48,18 +48,22 @@ pub(super) fn read(tree: &Tree, source: &str) -> DartDirectives {
     let mut cursor = root.walk();
     for node in root.children(&mut cursor) {
         let link = match node.kind() {
-            "comment" | "script_tag" => continue,
-            "library_name" if node.child_by_field_name("uri").is_none() => continue,
-            "import_or_export" if first_named(node, "library_export") => DartLink::Export,
-            "import_or_export" => DartLink::Import,
-            "part_directive" => DartLink::Part,
-            "part_of_directive" => DartLink::PartOf,
             "ERROR" => {
                 error.get_or_insert(node.start_byte());
                 continue;
             }
+            // A comment of any kind can stand between directives.
+            _ if node.is_extra() => continue,
+            "script_tag" => continue,
+            "library_name" if !node.has_error() && node.child_by_field_name("uri").is_none() => {
+                continue
+            }
+            "import_or_export" if first_named(node, "library_export") => DartLink::Export,
+            "import_or_export" => DartLink::Import,
+            "part_directive" => DartLink::Part,
+            "part_of_directive" => DartLink::PartOf,
             // `import foo;` is read as a variable `foo` of the type `import`.
-            kind if kind == "library_name" || starts_directive(text(node, source)) => {
+            kind if kind == "library_name" || starts_directive(unannotated(node, source)) => {
                 read_lines.push(line(node));
                 found.unreadable.push(line(node));
                 continue;
@@ -156,13 +160,26 @@ fn line(node: Node<'_>) -> u32 {
     node.start_position().row as u32 + 1
 }
 
-/// These words cannot name a type, so no declaration starts with them.
+/// The text of a declaration after its annotations.
+fn unannotated<'a>(node: Node<'_>, source: &'a str) -> &'a str {
+    let mut cursor = node.walk();
+    let start = node
+        .children(&mut cursor)
+        .find(|child| !child.is_extra() && child.kind() != "annotation")
+        .map_or(node.start_byte(), |child| child.start_byte());
+    source.get(start..node.end_byte()).unwrap_or_default()
+}
+
+/// These words cannot name a type, so a declaration that starts with one is a
+/// function of that name.
 fn starts_directive(line: &str) -> bool {
     let line = line.trim_start();
     let end = line
         .find(|letter: char| !letter.is_alphanumeric() && letter != '_')
         .unwrap_or(line.len());
-    matches!(&line[..end], "import" | "export" | "part")
+    let (word, rest) = line.split_at(end);
+    matches!(word, "import" | "export" | "part" | "library")
+        && !rest.trim_start().starts_with(['(', '<'])
 }
 
 fn text<'a>(node: Node<'_>, source: &'a str) -> &'a str {

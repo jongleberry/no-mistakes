@@ -8,6 +8,7 @@ mod control;
 mod declare;
 mod deferrals;
 mod exits;
+mod handler_entry;
 mod handoff;
 mod outcome;
 mod package_io;
@@ -21,8 +22,7 @@ mod try_stmt;
 use calls::{dedup_sites, record_pool_conflict};
 use control::{eval_block, Engine, FlowOut, Mode, Throws};
 use exits::merge_opt_state;
-use handoff::{eval_handoff, judge};
-use package_io::PackageIo;
+use handoff::{eval_handoff, eval_request};
 use scoped::{
     eval_copy, eval_create_closed, eval_open_closed, eval_pool_query, eval_scoped_acquire,
     resolve_acquire_pool, unproven_acquisition,
@@ -154,11 +154,7 @@ impl Engine for Direct<'_> {
             } => st.release(handle, pool.as_deref(), *awaited),
             StmtIr::ScopedAcquire { .. } => return eval_scoped_acquire(self, stmt, st, throws),
             StmtIr::Call(call) => eval_handoff(lang, call, st, sites),
-            StmtIr::PackageIo(call) => {
-                let from = sites.len();
-                PackageIo::of_call(call).record(lang, call, st, sites);
-                judge(st, sites, from);
-            }
+            StmtIr::PackageIo(call) => eval_request(lang, call, st, sites),
             StmtIr::Unanalyzable { line, callee } if !st.deferred.running => {
                 sites.push(unproven_acquisition(lang, *line, callee, st));
             }

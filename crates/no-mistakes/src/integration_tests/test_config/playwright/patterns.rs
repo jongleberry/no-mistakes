@@ -14,6 +14,11 @@ pub(super) fn materialize_patterns(
         // Reserve index zero for discovery only. Later matches prove inclusion.
         globs.insert(0, "**/*".to_string());
     }
+    // Playwright matches a pattern as written, so "./x" matches nothing there.
+    // An ignore must stay so here, or it drops specs that Playwright runs.
+    if !include {
+        globs.retain(|glob| !glob.starts_with("./"));
+    }
     let mut result = prefix_globs(root, test_dir, &globs);
     if patterns.regexes.is_empty() {
         return result;

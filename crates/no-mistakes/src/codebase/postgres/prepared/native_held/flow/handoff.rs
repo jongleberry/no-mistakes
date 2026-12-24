@@ -2,6 +2,7 @@
 use super::super::model::{CallIr, Effect, NativeLang, Site, SiteKind};
 use super::calls::eval_call;
 use super::exits::targets;
+use super::package_io::PackageIo;
 use super::state::State;
 
 /// Evaluates a call, then notes what it does with the connections that it receives.
@@ -30,6 +31,13 @@ pub(super) fn eval_handoff(lang: NativeLang, call: &CallIr, st: &mut State, site
             Some(Effect::Keeps | Effect::Unknown) => {}
         }
     }
+}
+
+/// Evaluates a Go request whose result is assigned.
+pub(super) fn eval_request(lang: NativeLang, call: &CallIr, st: &State, sites: &mut Vec<Site>) {
+    let from = sites.len();
+    PackageIo::of_call(call).record(lang, call, st, sites);
+    judge(st, sites, from);
 }
 
 /// The checkouts that `call` receives, each with what the helper does when it is in the package.

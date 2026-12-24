@@ -47,6 +47,11 @@ fn postgres_held_client_native_pools_json_matches_snapshot() {
         ),
         ("native_python", "native-python", ".no-mistakes.yml"),
         (
+            "outer_handler_same_type",
+            "outer-handler-same-type",
+            ".no-mistakes.yml",
+        ),
+        (
             "native_driver_proof",
             "native-driver-proof",
             ".no-mistakes.yml",

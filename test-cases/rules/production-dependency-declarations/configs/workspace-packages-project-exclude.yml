@@ -1,7 +1,11 @@
+projects:
+  app:
+    root: packages/app
+  lib:
+    root: packages/lib
+    exclude: ["src/slug.mts"]
 rules:
   - rule: production-dependency-declarations
-    scope: repository
-    include: ["packages/lib/**"]
-    exclude: ["packages/lib/src/slug.mts"]
+    projects: [app, lib]
     options:
       workspaceRoots: [packages]

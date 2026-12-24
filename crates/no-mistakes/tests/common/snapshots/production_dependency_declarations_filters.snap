@@ -2,7 +2,58 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "comment_in_excluded_file": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/lib/src/slug.mts",
+          "line": 1,
+          "message": "directive names disabled or out-of-scope rule `production-dependency-declarations`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line production-dependency-declarations: bundled at build time",
+          "target": "production-dependency-declarations"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "exclude_drops_matching_files": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/lib/src/deep.mts",
+          "import": "deepmerge",
+          "line": 1,
+          "message": "packages/lib/src/deep.mts: imports 'deepmerge', which @acme/lib does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import merge from \"deepmerge\";",
+          "target": "deepmerge"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "production-dependency-declarations"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "include_and_exclude": {
     "exitCode": 1,
     "report": {
       "advisories": [],
@@ -44,7 +95,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
-  "project_include_and_exclude": {
+  "project_entry_beside_repository_entry": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/lib/src/deep.mts",
+          "import": "deepmerge",
+          "line": 1,
+          "message": "packages/lib/src/deep.mts: imports 'deepmerge', which @acme/lib does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import merge from \"deepmerge\";",
+          "target": "deepmerge"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "production-dependency-declarations"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "project_exclude": {
     "exitCode": 1,
     "report": {
       "advisories": [],
@@ -75,6 +156,45 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "two_independent_entries": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/lib/src/deep.mts",
+          "import": "deepmerge",
+          "line": 1,
+          "message": "packages/lib/src/deep.mts: imports 'deepmerge', which @acme/lib does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import merge from \"deepmerge\";",
+          "target": "deepmerge"
+        },
+        {
+          "file": "packages/lib/src/slug.mts",
+          "import": "left-pad",
+          "line": 1,
+          "message": "packages/lib/src/slug.mts: imports 'left-pad', which @acme/lib does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import leftPad from \"left-pad\";",
+          "target": "left-pad"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "production-dependency-declarations"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unfiltered": {
     "exitCode": 1,
     "report": {
       "advisories": [],

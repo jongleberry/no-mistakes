@@ -8,6 +8,8 @@ use std::sync::Arc;
 
 include!("ts_resolver/config_ast.rs");
 include!("ts_resolver/config.rs");
+include!("ts_resolver/config_extends.rs");
+include!("ts_resolver/package_extends.rs");
 include!("ts_resolver/resolve_entry.rs");
 include!("ts_resolver/visible_identity.rs");
 include!("ts_resolver/visible.rs");
@@ -100,3 +102,7 @@ mod jsconfig_and_suffix_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "ts_resolver/parallel_catalog_tests.rs"]
 mod parallel_catalog_tests;
+
+#[cfg(test)]
+#[path = "ts_resolver/package_extends_tests.rs"]
+mod package_extends_tests;

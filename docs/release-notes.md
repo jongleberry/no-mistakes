@@ -126,6 +126,23 @@ review all sites and allowances against the old catalog, replace the original
 with the new file and restore the setting. Commit the replacement and the
 tool upgrade together.
 
+### `extends` packages give their path aliases
+
+`check` and `queues check` can exit 1 where they exited 0. A `tsconfig.json`
+that extends an installed npm package now gets the package's `paths` and
+`baseUrl`, so more imports resolve and more can be checked. Where nothing else
+defines `paths`, `tsconfig-alias-folder-mapping` now reports a package that is
+not installed or cannot be loaded.
+
+A config in a linked package is also read from the folder it really is in, as
+TypeScript does, so its relative values can name other files than before.
+
+When you upgrade: install the dependencies before the check, then fix what it
+reports, or set the rule's `tsconfig` option to the config that holds the
+`paths`. The
+[saved example](../test-cases/rules/tsconfig-alias-folder-mapping/fixture/package-missing)
+shows a missing package.
+
 ### Batched queue reports return `empty-glob`
 
 The `queueCheck` and `queues` reports of `analyzeProject()` now return the

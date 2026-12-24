@@ -169,7 +169,7 @@ fn an_explicit_config_expands_config_dir_with_its_own_folder() {
 #[test]
 fn paths_for_rule_messages_keep_the_placeholder_as_written() {
     let root = saved("config-dir-shared-base");
-    let (tsconfig, _) =
+    let (tsconfig, _, _) =
         load_tsconfig_with_path_locations(&root.join("apps/one/tsconfig.json")).unwrap();
     assert_eq!(tsconfig.paths[0].1, ["${configDir}/src/*"]);
 }

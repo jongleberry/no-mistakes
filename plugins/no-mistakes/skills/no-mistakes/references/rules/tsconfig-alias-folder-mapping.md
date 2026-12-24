@@ -39,6 +39,16 @@ remain findings. Missing targets are findings when `checkExists` is enabled.
 An existing tsconfig that cannot be loaded is a finding, because its alias
 mappings were not checked. A missing tsconfig path is not.
 
+An `extends` that names an npm package (`@scope/tsconfig`) is followed when the
+package is installed, also when it links into the repository. Its `paths` and
+`baseUrl` are checked like those of a base file, and a finding for such an alias
+points into the package's config. When the config has no `paths` from itself or
+from any base, the rule reports each package in the chain that is not installed,
+or that is installed but cannot be loaded. Install the dependencies before the
+check, or set `tsconfig` to the config that holds the `paths`. A package without
+`paths` (such as `@tsconfig/node20`) gives no finding once installed. A
+package's `exports` map is not read.
+
 ## Options and defaults
 
 `tsconfig` identifies the config to inspect. `baseDir` is a folder relative to

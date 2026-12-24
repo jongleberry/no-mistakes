@@ -530,6 +530,122 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "package_aliases": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "node_modules/@acme/tsconfig/base.json",
+          "line": 5,
+          "message": "node_modules/@acme/tsconfig/base.json: @agents/stray/* must target ../../../backend/agents/stray/*, not ${configDir}/backend/other/*",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@agents/stray/*\": [\"${configDir}/backend/other/*\"]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "package_aliases_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "package_linked": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/tsconfig/tsconfig.json",
+          "line": 5,
+          "message": "packages/tsconfig/tsconfig.json: @agents/stray/* must target ../../backend/agents/stray/*, not ../../backend/other/*",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "\"@agents/stray/*\": [\"../../backend/other/*\"]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "package_missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tsconfig.json",
+          "line": 1,
+          "message": "tsconfig.json: extends package `@acme/tsconfig`, which is not installed, so alias mappings were not checked; install the dependencies before the check, or set the rule's `tsconfig` option to the config that holds the `paths`",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{ \"extends\": \"@acme/tsconfig\" }"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "package_missing_own_paths": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "package_unreadable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tsconfig.json",
+          "line": 1,
+          "message": "tsconfig.json: extends package `@acme/tsconfig`, which is installed but could not be loaded (see the warning), so alias mappings were not checked; repair the installed dependencies, or set the rule's `tsconfig` option to the config that holds the `paths`",
+          "rule": "tsconfig-alias-folder-mapping",
+          "sourceLine": "{ \"extends\": \"@acme/tsconfig\" }"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "package_without_paths": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "resolved_targets": {
     "exitCode": 0,
     "report": {

@@ -99,6 +99,37 @@ fn tsconfig_alias_folder_mapping_json_matches_snapshot() {
                 fixture("valid-files"),
                 config("agents-and-other.yml"),
             ),
+            (
+                "package_aliases",
+                fixture("package-aliases"),
+                agents.clone(),
+            ),
+            (
+                "package_aliases_pass",
+                fixture("package-aliases-pass"),
+                agents.clone(),
+            ),
+            ("package_linked", fixture("package-linked"), agents.clone()),
+            (
+                "package_missing",
+                fixture("package-missing"),
+                agents.clone(),
+            ),
+            (
+                "package_missing_own_paths",
+                fixture("package-missing-own-paths"),
+                agents.clone(),
+            ),
+            (
+                "package_without_paths",
+                fixture("package-without-paths"),
+                agents.clone(),
+            ),
+            (
+                "package_unreadable",
+                fixture("package-unreadable"),
+                agents.clone(),
+            ),
             ("locations", locations.clone(), agents),
             (
                 "locations_empty_paths",

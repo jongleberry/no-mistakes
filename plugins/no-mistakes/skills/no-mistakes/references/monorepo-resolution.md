@@ -38,6 +38,12 @@ that defines `paths`, inherited aliases resolve correctly. `${configDir}` in an
 inherited value is the folder of the config that extends the base, not the base
 folder, so several packages can share one base.
 
+**Packages in `extends` are followed when installed:** `"extends":
+"@scope/tsconfig"` reads the config from `node_modules`, and its relative values
+start at the folder the package really is in, also for a workspace link. Run the
+install first: without the package its aliases are unknown and a warning names
+it. A package's `exports` map is not read.
+
 ## 2. npm workspace packages
 
 The binaries load the root `package.json#workspaces` field (array or `{ packages }` object) and build a workspace map:

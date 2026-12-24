@@ -28,6 +28,7 @@ pub(crate) struct Options {
 mod anchor;
 mod mapping;
 mod targets;
+mod unloaded;
 use anchor::Anchor;
 use mapping::check_alias;
 use targets::{bare_target_matches, build_path, target_exists, target_matches};
@@ -69,7 +70,7 @@ fn check_tsconfig(root: &Path, opts: &Options) -> Result<Vec<RuleFinding>> {
     if !tsconfig_path.is_file() {
         return Ok(Vec::new());
     }
-    let (ts_config, locations) =
+    let (ts_config, locations, unloaded) =
         match crate::codebase::ts_resolver::load_tsconfig_with_path_locations(&tsconfig_path) {
             Ok(config) => config,
             Err(err) => {
@@ -80,6 +81,12 @@ fn check_tsconfig(root: &Path, opts: &Options) -> Result<Vec<RuleFinding>> {
                 return Ok(vec![make_finding(&file, 1, &message)]);
             }
         };
+    if !unloaded.is_empty() {
+        return Ok(unloaded::findings(
+            &relative_slash_path(root, &tsconfig_path),
+            &unloaded,
+        ));
+    }
     if ts_config.paths.is_empty() {
         return Ok(Vec::new());
     }

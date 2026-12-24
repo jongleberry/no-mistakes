@@ -24,8 +24,15 @@ pub(super) fn reference_line(sources: &SourceStore, path: &Path, name: &str) -> 
 }
 
 fn search_texts(sources: &SourceStore, path: &Path) -> Option<(String, Option<String>)> {
-    let source = reread_source(sources, path)?;
-    match path.extension().and_then(|ext| ext.to_str()) {
+    let extension = path.extension().and_then(|ext| ext.to_str());
+    let source = if extension == Some("cs") {
+        // The facts already read this file, or record it as unread.
+        // ast-grep-ignore: no-discarded-source-read
+        SourceStore::read_any_encoding(Some(sources), path).ok()?
+    } else {
+        reread_source(sources, path)?
+    };
+    match extension {
         Some("rs") => Some((
             crate::codebase::lang_frontends::mask_rust_code(&source),
             None,

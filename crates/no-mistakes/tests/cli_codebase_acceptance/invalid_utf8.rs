@@ -13,6 +13,25 @@ fn dart_http_edges_survive_a_latin1_byte() {
 }
 
 #[test]
+fn markdown_links_survive_other_encodings() {
+    let report = run_json(
+        &fixture("markdown-latin1"),
+        &["dependents", "docs/setup.md"],
+    );
+    assert_eq!(
+        file_paths(&report),
+        [
+            "docs/latin1.md",
+            "docs/latin1.mdx",
+            "docs/utf16.md",
+            "docs/utf8.md",
+            "docs/utf8.mdx",
+        ],
+        "{report}"
+    );
+}
+
+#[test]
 fn kafka_edges_survive_a_latin1_byte() {
     let root = fixture("kafka-latin1");
     for consumer in ["java/Utf8Consumer.java", "java/Latin1Consumer.java"] {

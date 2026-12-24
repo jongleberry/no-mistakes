@@ -1,3 +1,4 @@
+// Tests for the café widgets.
 using Acme.Widgets;
 
 namespace Acme.Widgets.Tests;

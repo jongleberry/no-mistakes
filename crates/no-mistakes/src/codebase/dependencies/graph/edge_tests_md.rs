@@ -58,8 +58,10 @@ fn collect_md_edges(
     md_files
         .into_par_iter()
         .flat_map_iter(|path| {
-            let Some(source) =
-                crate::codebase::ts_source::SourceStore::read_optional(sources, &path)
+            // What stays unread is a listed file that is gone, locked or broken UTF-16.
+            // ast-grep-ignore: no-discarded-source-read
+            let Ok(source) =
+                crate::codebase::ts_source::SourceStore::read_any_encoding(sources, &path)
             else {
                 return vec![];
             };

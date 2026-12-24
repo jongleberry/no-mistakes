@@ -19,12 +19,17 @@ pub(super) fn parse_pbxproj(
     diagnostics: &mut Vec<SwiftXcodeDiagnostic>,
 ) -> Option<ParsedPbxProject> {
     let pbxproj_path = project_path.join("project.pbxproj");
-    let Some(source) = SourceStore::read_optional(sources, &pbxproj_path) else {
-        diagnostics.push(SwiftXcodeDiagnostic {
-            path: pbxproj_path,
-            message: "Cannot read `project.pbxproj` in configured `.xcodeproj`".to_string(),
-        });
-        return None;
+    let source = match SourceStore::read_prepared_or_open(sources, &pbxproj_path) {
+        Ok(source) => source,
+        Err(error) => {
+            diagnostics.push(SwiftXcodeDiagnostic {
+                path: pbxproj_path,
+                message: format!(
+                    "Cannot read `project.pbxproj` in configured `.xcodeproj`: {error}"
+                ),
+            });
+            return None;
+        }
     };
     parse_pbxproj_source(project_path, &pbxproj_path, &source, all_files, diagnostics)
 }

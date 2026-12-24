@@ -78,7 +78,10 @@ pub(crate) fn prop_type_names_with_sources(
     path: &Path,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> Vec<String> {
-    let Some(source) = crate::codebase::ts_source::SourceStore::read_optional(sources, path) else {
+    // As for a target that does not parse, there are no prop types to list.
+    // ast-grep-ignore: no-discarded-source-read
+    let Ok(source) = crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, path)
+    else {
         return Vec::new();
     };
     let is_tsx = matches!(

@@ -114,7 +114,9 @@ fn parse_package_at_root(
     let manifest_paths = discover_manifest_paths(&package_root, all_files);
     let manifest =
         resolve_package_manifest(&package_root, &manifest_paths, toolchain_version, sources)?;
-    let Some(source) = SourceStore::read_optional(sources, &manifest) else {
+    // A listed manifest is recorded as unread. Without one there is no package here.
+    // ast-grep-ignore: no-discarded-source-read
+    let Ok(source) = SourceStore::read_prepared_or_open(sources, &manifest) else {
         if manifest_paths.contains(&manifest) {
             unread_files.insert(manifest);
         }

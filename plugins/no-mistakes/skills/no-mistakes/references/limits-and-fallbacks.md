@@ -18,6 +18,19 @@ shared across workspace packages.
 }
 ```
 
+## Source encodings
+
+A Markdown, C# or MSBuild file does not have to be UTF-8 to be in the graph:
+
+| File                                       | A byte that is not UTF-8                                     |
+| ------------------------------------------ | ------------------------------------------------------------ |
+| Markdown, C#, MSBuild                      | Replaced with U+FFFD, and the rest of the file is analyzed   |
+| The same, in UTF-16 with a byte order mark | Decoded                                                      |
+| Swift, `Cargo.toml`                        | Unread, because the Swift compiler and Cargo reject the file |
+
+A rule that reads C# source itself does not decode UTF-16. Save such a file as
+UTF-8 when a rule has to check it.
+
 ## Dynamic import()
 
 String-literal `import("...")` expressions are tracked as `dynamic-import` edges under `--relationship import`. Non-literal expressions are not graph edges.

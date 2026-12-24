@@ -27,11 +27,11 @@ utils:
           field: function
           any:
             - kind: field_expression
-              has: { field: field, regex: "^(read_path|read_source_path|read_source)$" }
+              has: { field: field, regex: "^(read_path|read_source_path|read_source|read_prepared_or_open|read_any_encoding)$" }
             - kind: scoped_identifier
-              has: { field: name, regex: "^(read_path|read_source_path|read_source)$" }
+              has: { field: name, regex: "^(read_path|read_source_path|read_source|read_prepared_or_open|read_any_encoding)$" }
             # A free helper such as `read_source(path)`.
-            - { kind: identifier, regex: "^(read_path|read_source_path|read_source)$" }
+            - { kind: identifier, regex: "^(read_path|read_source_path|read_source|read_prepared_or_open|read_any_encoding)$" }
             # `read(..).map(..)` still holds the read error.
             - kind: field_expression
               all:
@@ -58,7 +58,12 @@ utils:
       - { kind: expression_statement, has: { matches: failure } }
       # A block whose last statement returns a failure, and that has no other way out.
       - kind: block
-        has: { nthChild: { position: 1, reverse: true }, matches: failure }
+        has:
+          nthChild:
+            position: 1
+            reverse: true
+            ofRule: { not: { any: [{ kind: line_comment }, { kind: block_comment }] } }
+          matches: failure
         not: { has: { stopBy: { kind: closure_expression }, matches: other-exit } }
   other-exit:
     any:
@@ -101,8 +106,18 @@ rule:
     # `if let Ok(text) = read(..)`, also in a chain or in `while`.
     - kind: let_condition
       matches: ok-of-read
-    # `match read(..)` in which no arm binds the error, and an arm for it does not
-    # return a failure of its own.
+    # `if let Err(_) = read(..)`, unless its block returns a failure.
+    - kind: let_condition
+      all:
+        - has: { field: pattern, regex: '^Err\((_\w*|\.\.)\)$' }
+        - has: { field: value, matches: source-read }
+      not:
+        inside:
+          stopBy: { kind: if_expression }
+          kind: if_expression
+          has: { field: consequence, matches: failure }
+    # `match read(..)` in which an arm drops the error. An arm that binds the error
+    # and does more than return it can report it, so it excuses the others.
     - kind: match_expression
       all:
         - has: { field: value, matches: source-read }
@@ -112,6 +127,7 @@ rule:
               has:
                 kind: match_arm
                 has: { field: pattern, regex: '^Err\((ref )?[a-z]' }
+                not: { has: { field: value, matches: failure } }
         - has:
             field: body
             has:

@@ -86,7 +86,7 @@ impl FlowIndex {
             let object = match &expr.left {
                 AssignmentTarget::StaticMemberExpression(member) => &member.object,
                 AssignmentTarget::ComputedMemberExpression(member) => &member.object,
-                _ => return,
+                pattern => return self.write_pattern(pattern),
             };
             if let Some(id) = name(object) {
                 match member_copy(expr) {

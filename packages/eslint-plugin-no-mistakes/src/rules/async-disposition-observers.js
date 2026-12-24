@@ -1,12 +1,14 @@
 "use strict";
 
 const { isPromiseMethodCall } = require("./async-disposition-bindings");
-const { unwrapTransparentParent, unwrapExpression } = require("./async-ast");
+const { selectedExpression, unwrapTransparentParent, unwrapExpression } = require("./async-ast");
 const { resolveImportedValue } = require("./configured-runtime-import");
 const { resolveVariable, isReassigned, memberPropertyName } = require("./async-target-bindings");
 const { localFunction } = require("./async-consumer-local-proof");
 const { observerMutated, globalObserverMutated } = require("./async-observer-mutations");
 const { propertiesWritten } = require("./async-disposition-mocks");
+
+const CONSOLE_METHODS = new Set(["debug", "error", "info", "log", "trace", "warn"]);
 
 function isVitestExpect(resolved) {
   return (
@@ -83,13 +85,34 @@ function promiseChainFrom(node, origin, context) {
   return node !== origin;
 }
 
+// An inline or same-file function, an import, or a `console` method. Other
+// members may lose their receiver or not exist.
+function stableHandler(handler, context) {
+  if (["ArrowFunctionExpression", "FunctionExpression"].includes(handler?.type)) return true;
+  if (handler?.type === "MemberExpression") {
+    const object = unwrapExpression(handler.object);
+    return (
+      object.type === "Identifier" &&
+      object.name === "console" &&
+      CONSOLE_METHODS.has(memberPropertyName(handler)) &&
+      !resolveVariable(object, context)?.defs.length
+    );
+  }
+  if (handler?.type !== "Identifier") return false;
+  const defs = resolveVariable(handler, context)?.defs;
+  const imported = defs?.length === 1 && defs[0].type === "ImportBinding";
+  return imported
+    ? defs[0].node.type !== "ImportNamespaceSpecifier"
+    : Boolean(localFunction(handler, context));
+}
+
 function handledCatchStatement(node, context, origin) {
   const call = unwrapExpression(node);
   const callee = unwrapExpression(call?.callee);
   const handler = unwrapExpression(call?.arguments?.[0]);
   return Boolean(
     call?.type === "CallExpression" &&
-    unwrapTransparentParent(call).parent?.type === "ExpressionStatement" &&
+    selectedExpression(call).parent?.type === "ExpressionStatement" &&
     callee?.type === "MemberExpression" &&
     !callee.optional &&
     memberPropertyName(callee) === "catch" &&
@@ -98,8 +121,7 @@ function handledCatchStatement(node, context, origin) {
     !(origin.type === "Identifier" && propertiesWritten(origin, context)) &&
     !observerMutated(origin, context) &&
     !globalObserverMutated("Promise", context) &&
-    (["ArrowFunctionExpression", "FunctionExpression"].includes(handler?.type) ||
-      localFunction(handler, context)),
+    stableHandler(handler, context),
   );
 }
 

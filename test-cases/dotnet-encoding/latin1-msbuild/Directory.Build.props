@@ -1,0 +1,4 @@
+<Project>
+  <!-- café -->
+  <Import Project="$(MSBuildThisFileDirectory)eng/shared.props" />
+</Project>

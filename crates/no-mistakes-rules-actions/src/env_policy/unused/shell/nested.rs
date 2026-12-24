@@ -36,13 +36,18 @@ pub(super) fn scan_shell_command(
                 ));
                 return;
             };
-            if dynamic_word(operand, command.dynamic) {
+            if dynamic_word(operand, command.dynamic) && !operand.script_commands_are_written() {
                 scan.hide(format!(
                     "passes a dynamic script to `{name} -c`, so nested shell environment reads cannot be proven absent"
                 ));
-                return;
+                if !operand.holds_escaped_quotes() {
+                    return;
+                }
             }
-            scan_nested(&operand.text, scan, depth + 1);
+            // The shell that the command starts is a Bourne one.
+            let outer = std::mem::take(&mut scan.literal_backslash);
+            scan_nested(&operand.script(), scan, depth + 1);
+            scan.literal_backslash = outer;
             return;
         }
         index += 1 + usize::from(matches!(text, "-o" | "-O" | "--rcfile" | "--init-file"));

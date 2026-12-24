@@ -19,20 +19,32 @@ fn collect_symbol_edges_for_core(
     if !edge_inputs.plan.symbols {
         return selectors;
     }
-    selectors.0.extend(collect_symbol_edges(
+    let facts = facts.expect("symbol plan requires TS facts");
+    let graph_files = edge_inputs.graph_files;
+    let interner = &edge_inputs.interner;
+    let edges = collect_symbol_edges(
         edge_inputs.root,
         SymbolGraphFiles {
-            indexable: edge_inputs.graph_files.indexable(),
-            all: edge_inputs.graph_files.all(),
-            visible: edge_inputs.graph_files,
-            graph_files: edge_inputs.graph_files,
+            indexable: graph_files.indexable(),
+            all: graph_files.all(),
+            visible: graph_files,
+            graph_files,
         },
-        facts.expect("symbol plan requires TS facts"),
+        facts,
         resolver,
         workspace,
         edge_inputs.config_options,
-        &edge_inputs.interner,
-    ));
+        interner,
+    );
+    let resolve = |specifier: &str, kind, path: &Path| {
+        import_target_with_graph_files(
+            specifier, kind, path, resolver, workspace, graph_files, interner,
+        )
+    };
+    let reads = collect_module_read_edges(graph_files.indexable(), &edges, facts, resolve);
+    selectors.1.module_read_edges.extend(reads.iter().cloned());
+    selectors.0.extend(edges);
+    selectors.0.extend(reads);
     selectors
 }
 
@@ -48,4 +60,15 @@ fn collect_test_edges_for_core(edge_inputs: &GraphEdgeBuildInputs<'_>) -> Vec<Ed
             .and_then(|options| options.test_filter.as_ref()),
         &edge_inputs.interner,
     )
+}
+
+fn collect_asset_edges_for_core(
+    edge_inputs: &GraphEdgeBuildInputs<'_>,
+    parsed_imports: &ParsedImports<'_>,
+    resolver: &dyn ImportResolution,
+) -> Vec<Edge> {
+    if !edge_inputs.plan.assets {
+        return Vec::new();
+    }
+    collect_asset_edges(parsed_imports, resolver, edge_inputs.graph_files, &edge_inputs.interner)
 }

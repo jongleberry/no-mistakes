@@ -1,4 +1,5 @@
 use super::{evaluate_versions, CompiledOptions, RULE_ID};
+use crate::lock_reason::SourceWaiver;
 use no_mistakes_postgres_engine::{
     EmbeddedSqlFileFacts, EmbeddedSqlKind, SchemaCatalog, SqlEvidenceKind, SqlObligationVerdict,
     SqlStatementFileFacts, SqlVerdictStatus,
@@ -12,7 +13,7 @@ pub struct VerdictPolicy {
 }
 
 pub fn record<'a>(
-    (file, waivers): (&str, &[bool]),
+    (file, waivers): (&str, &[SourceWaiver]),
     embedded: &EmbeddedSqlFileFacts,
     opts: &CompiledOptions,
     catalog: Option<&SchemaCatalog>,
@@ -27,7 +28,7 @@ pub fn record<'a>(
     };
     for (call_index, original) in embedded.calls.iter().enumerate() {
         let (exempt, versions) = evaluate_versions(
-            waivers[call_index],
+            &waivers[call_index],
             embedded,
             call_index,
             opts,

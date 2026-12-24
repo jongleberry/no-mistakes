@@ -1,0 +1,9 @@
+rules:
+  - rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - { name: a, file: src/a.ts, kind: ts-array-literal, target: STATUS }
+        - { name: b, file: src/b.ts, kind: ts-array-literal, target: STATUS }
+      comparisons:
+        - { left: a, right: b, mode: equal-set }

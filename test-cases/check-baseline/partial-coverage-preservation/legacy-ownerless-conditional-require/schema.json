@@ -1,0 +1,12 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "items": {
+      "columns": {
+        "id": { "dataType": "integer", "nullable": false }
+      }
+    }
+  }
+}

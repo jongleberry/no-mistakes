@@ -17,8 +17,10 @@ impl AnalyzeProjectContext {
     }
 
     pub(crate) fn graph_build_count(&self) -> usize {
+        let mut counted = std::collections::HashSet::new();
         self.scopes
             .values()
+            .filter(|scope| counted.insert(scope.traversal.graph_cache_identity()))
             .map(|scope| scope.traversal.graph_build_count())
             .sum()
     }

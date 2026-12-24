@@ -1,0 +1,3 @@
+root = 'C:\tools\'
+version = "1.0" # no-mistakes-disable-line version-pin-consistency: old runner
+other = "1.0" # no-mistakes-disable-line version-pin-consistency: no longer needed

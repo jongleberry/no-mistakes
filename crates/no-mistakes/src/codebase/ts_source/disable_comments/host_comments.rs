@@ -127,27 +127,16 @@ fn scan_lines(source: &str, extension: &str, track_quotes: bool) -> Vec<(usize, 
 }
 
 fn markdown_html_comments(source: &str) -> Vec<(usize, String)> {
-    use pulldown_cmark::{Event, Options, Parser};
     let starts: Vec<usize> = std::iter::once(0)
         .chain(source.match_indices('\n').map(|(idx, _)| idx + 1))
         .collect();
-    let mut out = Vec::new();
-    for (event, range) in Parser::new_ext(source, Options::all()).into_offset_iter() {
-        if !matches!(event, Event::Html(_) | Event::InlineHtml(_)) {
-            continue;
-        }
-        let html = &source[range.clone()];
-        let mut cursor = 0;
-        while let Some(rel_start) = html[cursor..].find("<!--") {
-            let start = cursor + rel_start;
-            let body_start = start + 4;
-            let body_end = html[body_start..]
-                .find("-->")
-                .map_or(html.len(), |end| body_start + end);
-            let start_line = starts.partition_point(|pos| *pos <= range.start + body_start);
-            out.push((start_line, html[body_start..body_end].to_string()));
-            cursor = (body_end + 3).min(html.len());
-        }
-    }
-    out
+    super::host::markdown::comments(source)
+        .into_iter()
+        .map(|range| {
+            let line = starts.partition_point(|start| *start <= range.start);
+            let text = &source[range];
+            let body = text.strip_prefix("<!--").unwrap_or(text);
+            (line, body.strip_suffix("-->").unwrap_or(body).to_string())
+        })
+        .collect()
 }

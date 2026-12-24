@@ -139,6 +139,20 @@ fn postgres_held_client_transaction_factories_json_matches_snapshot() {
 }
 
 #[test]
+fn postgres_held_client_returned_calls_json_matches_snapshot() {
+    let reports = single_case("returned_calls");
+    let findings = reports["returned_calls"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    let count = |file: &str| findings.iter().filter(|f| f["file"] == file).count();
+    // One for each export of the reported files.
+    assert_eq!(count("src/reported.ts"), 23);
+    assert_eq!(count("src/own-checkout-reported.ts"), 2);
+    assert_eq!(count("src/quiet.ts"), 0);
+    assert_eq!(count("src/own-checkout-quiet.ts"), 0);
+}
+
+#[test]
 fn postgres_held_client_holder_mappers_json_matches_snapshot() {
     let root = rules_path(RULE, "fixture", "holder-mappers");
     let cases = [
@@ -163,7 +177,7 @@ fn postgres_held_client_holder_mappers_json_matches_snapshot() {
     };
     // One for each holder, and two for the one that runs its mapper twice.
     assert_eq!(count("holder_mappers", "src/reported.ts"), 26);
-    assert_eq!(count("holder_mappers", "src/transaction.ts"), 1);
+    assert_eq!(count("holder_mappers", "src/transaction.ts"), 2);
     assert_eq!(count("holder_mappers", "src/quiet.ts"), 0);
     assert!(count("one_project", "src/reported.ts") > 0);
     assert_eq!(count("one_project", "src/transaction.ts"), 0);

@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "0be29cce0e62e15846edbd7cd8b077b4",
+      "count": 1,
+      "analysisProfiles": [
+        "f34afa78ec1585f353c8d45748c1e739"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "25c473de051709adc1910b6d23466547",
+      "count": 1,
+      "analysisProfiles": [
+        "f34afa78ec1585f353c8d45748c1e739"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "6ec9508a1e8566560af1eeb64860f3ac",
+      "count": 1,
+      "analysisProfiles": [
+        "f34afa78ec1585f353c8d45748c1e739"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "7bca675c3b4012689eb0a827521ec372",
+      "count": 10,
+      "analysisProfiles": [
+        "f34afa78ec1585f353c8d45748c1e739"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "8f83ef714b279b38b04d106772de58ad",
+      "count": 1,
+      "analysisProfiles": [
+        "f34afa78ec1585f353c8d45748c1e739"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "97af989c09bd6d7d1e7b13232dc3239f",
+      "count": 1,
+      "analysisProfiles": [
+        "f34afa78ec1585f353c8d45748c1e739"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "a201ea2b59fa42c4a2b3cfb393c1b788",
+      "count": 1,
+      "analysisProfiles": [
+        "f34afa78ec1585f353c8d45748c1e739"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "b3a20e0b1efac6bba9393e7c16885469",
+      "count": 1,
+      "analysisProfiles": [
+        "f34afa78ec1585f353c8d45748c1e739"
+      ]
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "src/queries.ts",
+      "fingerprint": "bffc8a265c654ffd49514360de9c9448",
+      "count": 1,
+      "analysisProfiles": [
+        "f34afa78ec1585f353c8d45748c1e739"
+      ]
+    }
+  ]
+}

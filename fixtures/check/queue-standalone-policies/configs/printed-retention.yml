@@ -1,0 +1,4 @@
+queues:
+  unboundedJobRetention:
+    require: [removeOnComplete, removeOnFail]
+    allowPaths: ["scripts/**"]

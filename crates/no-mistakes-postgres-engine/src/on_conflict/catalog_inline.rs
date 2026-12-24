@@ -2,7 +2,9 @@ use super::catalog_schema::{parse_generated_sources, ResolvedGeneratedColumn, Ta
 use super::schema_script::{is_temporary_create, migration_order};
 use crate::catalog::SchemaCatalog;
 use crate::types::{SqlColumnMetadata, SqlSchemaFileFacts, SqlTableSchemaEvent};
+use no_mistakes_invocation::RepoPath;
 use no_mistakes_postgres_sql::idents::{parse_relation_identity, relation_suffix_key};
+use no_mistakes_postgres_sql::migration_order::sort_sql_files;
 use no_mistakes_postgres_sql::statement_facts::SqlInsertFact;
 use std::path::Path;
 
@@ -29,7 +31,9 @@ pub(super) fn resolve_inline_table(
         // A temporary table hides every other file's table of that name.
         .filter(|file| !shadowed || file.path.as_path() == insert_path)
         .collect();
-    collected.sort_by(|left, right| migration_order(&left.path, &right.path));
+    sort_sql_files(&mut collected, |file| {
+        RepoPath::slash_os_display(&file.path)
+    });
     let mut found: Option<(bool, Vec<SqlColumnMetadata>)> = None;
     for file in collected {
         let own = file.path.as_path() == insert_path;

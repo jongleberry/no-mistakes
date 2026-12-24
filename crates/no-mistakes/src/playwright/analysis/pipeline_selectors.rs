@@ -43,6 +43,7 @@ pub(crate) fn analyze_selectors_with_policy_from_snapshot(
             graph_file_universe: facts.graph_files(),
             skip_test_file_errors: false,
             snapshot,
+            session: None,
         },
     )
 }
@@ -74,6 +75,7 @@ pub(crate) fn analyze_selectors_with_policy_and_graph_from_snapshot(
             graph_file_universe: Some(graph_file_universe),
             skip_test_file_errors: true,
             snapshot,
+            session: None,
         },
     )
 }
@@ -84,7 +86,10 @@ pub(crate) fn analyze_selectors_with_policy_and_facts_from_snapshot(
     test_policy: playwright_tests::TestPolicy,
     unique_selector_policy: UniqueSelectorPolicy,
     facts: &dyn crate::codebase::dependencies::graph::TsFactLookup,
-    snapshot: &VisiblePathSnapshot,
+    (snapshot, session): (
+        &VisiblePathSnapshot,
+        &crate::codebase::analysis_session::AnalysisSession,
+    ),
 ) -> Result<Analysis> {
     super::pipeline_selectors_core::analyze_selectors_with_options(
         root,
@@ -97,6 +102,7 @@ pub(crate) fn analyze_selectors_with_policy_and_facts_from_snapshot(
             graph_file_universe: facts.graph_files(),
             skip_test_file_errors: false,
             snapshot,
+            session: Some(session),
         },
     )
 }
@@ -129,6 +135,7 @@ pub(crate) fn analyze_selectors_with_policy_facts_and_graph_from_snapshot(
             graph_file_universe: Some(graph_file_universe),
             skip_test_file_errors: true,
             snapshot,
+            session: None,
         },
     )
 }

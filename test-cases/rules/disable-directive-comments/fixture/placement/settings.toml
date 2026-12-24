@@ -1,0 +1,3 @@
+[tool]
+# no-mistakes-disable-file complexity: after a table header
+name = "x"

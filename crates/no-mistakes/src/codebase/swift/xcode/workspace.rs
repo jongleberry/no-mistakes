@@ -17,13 +17,17 @@ pub(super) fn parse_workspace(
     diagnostics: &mut Vec<SwiftXcodeDiagnostic>,
 ) -> Option<ParsedWorkspace> {
     let data_path = workspace_path.join("contents.xcworkspacedata");
-    let Some(source) = SourceStore::read_optional(sources, &data_path) else {
-        diagnostics.push(SwiftXcodeDiagnostic {
-            path: data_path,
-            message: "Cannot read `contents.xcworkspacedata` in configured `.xcworkspace`"
-                .to_string(),
-        });
-        return None;
+    let source = match SourceStore::read_prepared_or_open(sources, &data_path) {
+        Ok(source) => source,
+        Err(error) => {
+            diagnostics.push(SwiftXcodeDiagnostic {
+                path: data_path,
+                message: format!(
+                    "Cannot read `contents.xcworkspacedata` in configured `.xcworkspace`: {error}"
+                ),
+            });
+            return None;
+        }
     };
     parse_workspace_source(workspace_path, &data_path, &source, all_files, diagnostics)
 }

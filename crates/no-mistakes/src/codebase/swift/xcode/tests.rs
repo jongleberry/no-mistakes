@@ -339,11 +339,17 @@ fn parsers_handle_edge_cases_and_unsupported_schemes() {
     );
     assert_eq!(scheme.as_deref(), Some("Single"));
     assert_eq!(
-        resolve::relative_path_between(&PathBuf::from("/a/b"), &PathBuf::from("/a/c")),
+        crate::codebase::relative_path::relative_path_between(
+            &PathBuf::from("/a/b"),
+            &PathBuf::from("/a/c")
+        ),
         "../c"
     );
     assert_eq!(
-        resolve::relative_path_between(&PathBuf::from("/a/b"), &PathBuf::from("/a/b")),
+        crate::codebase::relative_path::relative_path_between(
+            &PathBuf::from("/a/b"),
+            &PathBuf::from("/a/b")
+        ),
         "."
     );
 

@@ -163,3 +163,29 @@ fn broad_project_scope_parses_explicit_ignored_seed() {
         "{plan:#?}"
     );
 }
+
+/// Following page objects reads the facts of the plan's own parse.
+#[test]
+fn playwright_plan_parses_each_page_object_once() {
+    let source = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/playwright-page-objects"),
+    );
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    let mut args = framework_args(&root, TestFramework::Playwright);
+    args.changed_file = vec![root.join("app/settings/page.tsx")];
+
+    crate::ast::begin_parse_count(&root);
+    let plan = crate::tests::plan::generate_plan(&args).unwrap();
+    let counts = crate::ast::finish_parse_count(&root);
+
+    let selected: Vec<_> = plan
+        .selected_tests
+        .iter()
+        .map(|test| test.test_file.as_str())
+        .collect();
+    assert_eq!(selected, ["e2e/settings.spec.ts"]);
+    assert_eq!(counts[&root.join("e2e/settings-page.ts")], 1);
+    assert!(counts.values().all(|count| *count == 1), "{counts:#?}");
+}

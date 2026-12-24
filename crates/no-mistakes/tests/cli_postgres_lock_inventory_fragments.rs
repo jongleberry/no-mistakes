@@ -1,0 +1,102 @@
+//! SQL fragments handed to a helper of another module. Each fixture line that
+//! writes a lock ends in `// LOCK`, and each unresolved call in `// GAP`.
+
+use super::super::check_json_snapshot::rules_path;
+use no_mistakes::postgres_lock_inventory::{
+    run, LockInventoryReport, PostgresLockInventoryOptions,
+};
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+
+type Marks = BTreeSet<(String, usize)>;
+
+fn fixture(name: &str) -> PathBuf {
+    rules_path("postgres-lock-inventory", "fixture", name)
+}
+
+fn report(root: &Path, config: &str) -> LockInventoryReport {
+    run(&PostgresLockInventoryOptions {
+        root: root.to_path_buf(),
+        config: Some(config.into()),
+        write_baseline: false,
+    })
+    .unwrap()
+}
+
+fn marked(root: &Path, files: &[&str], mark: &str) -> Marks {
+    let mut marks = Marks::new();
+    for file in files {
+        let source = std::fs::read_to_string(root.join(file)).unwrap();
+        for (index, line) in source.lines().enumerate() {
+            if line.trim_end().ends_with(mark) {
+                marks.insert((file.to_string(), index + 1));
+            }
+        }
+    }
+    marks
+}
+
+fn assert_marked(root: &Path, config: &str, files: &[&str]) {
+    let report = report(root, config);
+    let json = serde_json::to_value(&report).unwrap();
+    let lines = |key: &str| -> Marks {
+        json[key]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| {
+                (
+                    entry["file"].as_str().unwrap().to_string(),
+                    entry["line"].as_u64().unwrap() as usize,
+                )
+            })
+            .collect()
+    };
+    assert_eq!(lines("sites"), marked(root, files, "// LOCK"), "{config}");
+    assert_eq!(
+        lines("unanalyzed"),
+        marked(root, files, "// GAP"),
+        "{config}"
+    );
+}
+
+const APPLICATION: [&str; 2] = ["src/read.mts", "src/save.mts"];
+
+#[test]
+fn a_fragment_given_to_an_imported_helper_is_read() {
+    let root = fixture("imported-fragments");
+    let mut files = APPLICATION.to_vec();
+    files.extend([
+        "src/aliases.mts",
+        "src/forms.mts",
+        "src/forwarded.mts",
+        "src/kept.mts",
+        "src/statements.mts",
+        "src/unknown.mts",
+    ]);
+    assert_marked(&root, ".no-mistakes.yml", &files);
+}
+
+/// The helper modules only supply facts, so narrowing the rule to its callers
+/// keeps their locks and drops everything else.
+#[test]
+fn narrowing_keeps_the_locks_of_the_files_that_stay() {
+    let root = fixture("imported-fragments");
+    assert_marked(&root, "project.yml", &APPLICATION);
+    let mut files = APPLICATION.to_vec();
+    files.push("src/forms.mts");
+    assert_marked(&root, "exclude-helpers.yml", &files);
+}
+
+#[test]
+fn a_tag_that_splices_fragments_never_hides_an_unknown_one() {
+    let root = fixture("imported-fragments-inline-tag");
+    assert_marked(&root, ".no-mistakes.yml", &["src/uses.mts"]);
+}
+
+#[test]
+fn an_imported_fragment_reports_its_lock_strength_and_wait_policy() {
+    let report = report(&fixture("imported-fragments"), "project.yml");
+    let json = serde_json::to_string_pretty(&report).unwrap();
+    insta::assert_snapshot!("imported_fragments", json);
+}

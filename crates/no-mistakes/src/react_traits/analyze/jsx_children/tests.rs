@@ -13,7 +13,7 @@ struct JsxChildrenVisitor<'a> {
     local_components: &'a HashMap<String, String>,
     file_path: &'a Path,
     span: Span,
-    children: Vec<(PathBuf, String)>,
+    children: Vec<String>,
 }
 
 impl<'a> Visit<'a> for JsxChildrenVisitor<'a> {
@@ -29,7 +29,7 @@ impl<'a> Visit<'a> for JsxChildrenVisitor<'a> {
             self.local_components,
             self.file_path,
         ) {
-            self.children.push(resolved);
+            self.children.push(resolved.name);
         }
         walk::walk_jsx_element(self, elem);
     }
@@ -40,7 +40,7 @@ fn collect_jsx_children(
     import_table: &ImportTable,
     file_path: &Path,
     span: Span,
-) -> Vec<(PathBuf, String)> {
+) -> Vec<String> {
     let local_components = collect_local_components(program);
     let mut visitor = JsxChildrenVisitor {
         import_table,
@@ -67,12 +67,9 @@ fn load_fixture(name: &str) -> (PathBuf, String) {
 fn collect_children_names_from_fixture(fixture_name: &str) -> Vec<String> {
     let (path, source) = load_fixture(fixture_name);
     ast::with_program(&path, &source, |program, _| {
-        let table = build_import_table(&path, program);
+        let table = build_import_table(program);
         let span = oxc_span::Span::new(0, source.len() as u32);
         collect_jsx_children(program, &table, &path, span)
-            .into_iter()
-            .map(|(_, name)| name)
-            .collect::<Vec<_>>()
     })
     .unwrap()
 }
@@ -117,11 +114,8 @@ fn this_expression_member_tag_ignored() {
 fn children_outside_span_excluded() {
     let (path, source) = load_fixture("jsx-children-outside-span.tsx");
     let names = ast::with_program(&path, &source, |program, _| {
-        let table = build_import_table(&path, program);
+        let table = build_import_table(program);
         collect_jsx_children(program, &table, &path, oxc_span::Span::new(0, 0))
-            .into_iter()
-            .map(|(_, name)| name)
-            .collect::<Vec<_>>()
     })
     .unwrap();
     assert!(names.is_empty(), "elements outside span should be excluded");
@@ -131,12 +125,9 @@ fn children_outside_span_excluded() {
 fn same_file_component_resolved() {
     let (path, source) = load_fixture("jsx-same-file-component.tsx");
     let names = ast::with_program(&path, &source, |program, _| {
-        let table = build_import_table(&path, program);
+        let table = build_import_table(program);
         let span = oxc_span::Span::new(0, source.len() as u32);
         collect_jsx_children(program, &table, &path, span)
-            .into_iter()
-            .map(|(_, name)| name)
-            .collect::<Vec<_>>()
     })
     .unwrap();
     assert_eq!(names, vec!["Child"]);
@@ -146,12 +137,9 @@ fn same_file_component_resolved() {
 fn same_file_aliased_export_resolved_by_local_name() {
     let (path, source) = load_fixture("jsx-same-file-aliased-export.tsx");
     let names = ast::with_program(&path, &source, |program, _| {
-        let table = build_import_table(&path, program);
+        let table = build_import_table(program);
         let span = oxc_span::Span::new(0, source.len() as u32);
         collect_jsx_children(program, &table, &path, span)
-            .into_iter()
-            .map(|(_, name)| name)
-            .collect::<Vec<_>>()
     })
     .unwrap();
     assert_eq!(names, vec!["Bar"]);
@@ -161,12 +149,9 @@ fn same_file_aliased_export_resolved_by_local_name() {
 fn same_file_default_export_identifier_not_mapped_to_other_components() {
     let (path, source) = load_fixture("jsx-same-file-default-export-identifier.tsx");
     let names = ast::with_program(&path, &source, |program, _| {
-        let table = build_import_table(&path, program);
+        let table = build_import_table(program);
         let span = oxc_span::Span::new(0, source.len() as u32);
         collect_jsx_children(program, &table, &path, span)
-            .into_iter()
-            .map(|(_, name)| name)
-            .collect::<Vec<_>>()
     })
     .unwrap();
     assert!(

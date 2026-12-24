@@ -13,6 +13,19 @@ struct ModulePools {
 }
 
 impl ModulePools {
+    /// Gives `binding` whatever `source` holds, which clears it when `source` is not tracked.
+    fn record_copy(&mut self, binding: String, source: &str) {
+        if self.known.contains(source) {
+            self.known.insert(binding.clone());
+        } else if !self.known.remove(&binding) {
+            return;
+        }
+        self.init.push(StmtIr::Copy {
+            binding,
+            source: source.to_owned(),
+        });
+    }
+
     fn record_binding(
         &mut self,
         target: String,
@@ -29,11 +42,7 @@ impl ModulePools {
         }
         if let Some(src) = value.and_then(|v| ident_name(unwrap_await(v))) {
             if self.known.contains(&src) {
-                self.init.push(StmtIr::Copy {
-                    binding: target.clone(),
-                    source: src,
-                });
-                self.known.insert(target);
+                self.record_copy(target, &src);
                 return;
             }
         }
@@ -69,8 +78,10 @@ pub(super) fn collect_module_init(suite: &[Stmt], ctx: &PyCtx) -> Vec<StmtIr> {
     for stmt in suite {
         match stmt {
             Stmt::Assign(a) => {
-                if let Some(target) = a.targets.first().and_then(ident_name) {
-                    pools.record_binding(target, Some(&a.value), BindingKind::Unknown, ctx);
+                let mut targets = a.targets.iter().filter_map(ident_name);
+                if let Some(first) = targets.next() {
+                    pools.record_binding(first.clone(), Some(&a.value), BindingKind::Unknown, ctx);
+                    targets.for_each(|target| pools.record_copy(target, &first));
                 }
             }
             Stmt::AnnAssign(a) => {

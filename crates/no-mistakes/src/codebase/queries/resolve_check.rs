@@ -39,6 +39,8 @@ enum Status {
     Resolved,
     Unresolved,
     External,
+    /// A `new URL()` target that is not in the project and may not exist yet.
+    Unknown,
 }
 
 #[derive(Serialize, Clone)]
@@ -73,9 +75,11 @@ impl ResolveCheckReport {
 }
 
 mod classification;
+mod module_urls;
 use classification::{
     classify, classify_prepared, classify_resolution_operations, unresolved_glob_alias_rows,
 };
+use module_urls::module_url_rows;
 
 fn compute(args: &ResolveCheckArgs) -> Result<ResolveCheckReport> {
     let mut reports = compute_many(args)?;
@@ -95,6 +99,7 @@ impl Report for ResolveCheckReport {
                     writeln!(w, "  ok       {} -> {}", row.specifier, target)?;
                 }
                 (Status::Unresolved, _) => writeln!(w, "  MISSING  {}", row.specifier)?,
+                (Status::Unknown, _) => writeln!(w, "  unknown  {}", row.specifier)?,
                 _ => writeln!(w, "  external {}", row.specifier)?,
             }
         }

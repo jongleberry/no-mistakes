@@ -5,17 +5,21 @@ struct PreparedPlaywrightView {
 
 struct PreparedScope {
     options: AnalyzeProjectOptions,
+    ordinary_call_plan: Option<no_mistakes::codebase::queries::call_sites::prepared::OrdinaryCallSitesPlan>,
     ordinary_calls: Option<no_mistakes::codebase::queries::call_sites::prepared::OrdinaryCallSites>,
     traversal: SharedTraversalContext,
     facts: no_mistakes::codebase::check_facts::CheckFactMap,
     check_facts: no_mistakes::codebase::check_facts::CheckFactMap,
     symbol_facts: no_mistakes::codebase::check_facts::CheckFactMap,
+    domain_facts: Option<no_mistakes::codebase::check_facts::CheckFactMap>,
     import_usages: HashMap<String, no_mistakes::codebase::import_usages::PreparedImportUsages>,
     server: Option<no_mistakes::server_routes::PreparedServerAnalysis>,
     check: Option<SharedCheckContext>,
     ci_topology:
         Option<std::sync::Arc<no_mistakes::codebase::ci_workflows::PreparedWorkflowTopologyInputs>>,
-    check_uses_traversal_graph: bool,
+    /// The plan of the enabled rules, when they can read a graph of this scope.
+    check_graph_plan: Option<GraphBuildPlan>,
+    check_graph: Option<std::sync::Arc<no_mistakes::codebase::dependencies::graph::DepGraph>>,
     playwright: HashMap<String, PreparedPlaywrightView>,
     queue_reports: QueueReports,
     queue_traversal_keys: std::collections::HashSet<String>,
@@ -24,6 +28,13 @@ struct PreparedScope {
     server_reports: ReportCache<no_mistakes::server_routes::ProjectReport>,
     playwright_analyses: ReportCache<std::sync::Arc<no_mistakes::playwright::analysis::types::Analysis>>,
     react_analyses: ReportCache<Vec<no_mistakes::react_traits::ComponentFacts>>,
+}
+
+fn uses_covering_ownership(request: &AnalyzeReportRequest) -> bool {
+    matches!(
+        request.report_type.as_str(),
+        "dependencies" | "dependents" | "related" | "resolveCheckDependencies"
+    )
 }
 
 type ReportCell<T> = std::sync::Arc<std::sync::OnceLock<Result<T, std::sync::Arc<str>>>>;
@@ -39,12 +50,14 @@ struct ScopeFactPlan {
 
 struct PreparedScopePlan {
     options: AnalyzeProjectOptions,
+    demand_options: AnalyzeProjectOptions,
     ordinary_calls: Option<no_mistakes::codebase::queries::call_sites::prepared::OrdinaryCallSitesPlan>,
     root: PathBuf,
     traversal: SharedTraversalContext,
     primary: ScopeFactPlan,
     supplemental: ScopeFactPlan,
     supplemental_call_sites: ScopeFactPlan,
+    domain: DomainFactPlan,
     configs: std::collections::HashSet<PathBuf>,
     import_usages: HashMap<String, no_mistakes::codebase::import_usages::PreparedImportUsages>,
     check: Option<SharedCheckContext>,

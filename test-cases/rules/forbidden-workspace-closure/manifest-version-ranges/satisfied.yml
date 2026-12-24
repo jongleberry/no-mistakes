@@ -1,0 +1,21 @@
+rules:
+  - rule: forbidden-workspace-closure
+    scope: repository
+    options:
+      packages:
+        - "@acme/caret"
+        - "@acme/tilde"
+        - "@acme/bounds"
+        - "@acme/spaced"
+        - "@acme/either"
+        - "@acme/hyphen"
+        - "@acme/major"
+        - "@acme/minor"
+        - "@acme/star"
+        - "@acme/star-short"
+        - "@acme/equals"
+        - "@acme/prerelease"
+        - "@acme/v-caret"
+        - "@acme/v-equals"
+        - "@acme/tilde-greater"
+      forbidden: ["@acme/secret"]

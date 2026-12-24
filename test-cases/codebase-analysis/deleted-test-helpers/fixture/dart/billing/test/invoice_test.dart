@@ -1,5 +1,7 @@
 import 'package:test/test.dart';
 
+import '../../shop/test/support/cart_factory.dart';
+
 void main() {
-  test('invoice', () => expect(1 + 1, 2));
+  test('invoice', () => expect(makeCart().length, 0));
 }

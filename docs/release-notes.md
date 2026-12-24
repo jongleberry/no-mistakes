@@ -574,9 +574,13 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 - `tests plan` for PHP, Java, Kotlin, Elixir and Dart can now select more tests
   too. A helper that a diff deletes from a test folder, such as
   `src/test/java/com/example/shop/CartFixtures.java`, runs the tests of its
-  package. It used to select nothing. The
+  package. It used to select nothing. In these languages and in Python, the plan
+  also lists the helper in `unaccounted_changed_files`, unless it has every test of
+  every configured package. `unaccountedChangedFilesFallback` therefore runs
+  the tests of the other packages too, now also for a helper deleted from a
+  top-level `tests/` in Python and PHP. The
   [saved example](../test-cases/codebase-analysis/deleted-test-helpers/fixture)
-  has one package per language.
+  has two packages per language.
 - [Swift test plans](configuration/tests.md#swift) no longer use the first
   literal of a computed dependency name or local package path in
   `Package.swift`. `.target(name: "Core" + suffix)` used to select the tests

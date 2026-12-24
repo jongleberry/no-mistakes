@@ -4,6 +4,9 @@ use crate::common::{fixture, run, stdout};
 use serde_json::Value;
 use std::path::Path;
 
+#[path = "python_scope.rs"]
+mod scope;
+
 /// Graph queries take no `--config`, so another package list is tried on a copy
 /// of the saved layout that has it as its own configuration.
 fn query(root: &Path, config: &str, args: &[&str]) -> String {

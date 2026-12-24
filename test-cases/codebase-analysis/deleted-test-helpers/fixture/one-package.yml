@@ -1,0 +1,12 @@
+tests:
+  php: { apps: [php] }
+  java: { packages: [java] }
+  kotlin: { packages: [kotlin] }
+  elixir: { apps: [elixir] }
+  dart: { packages: [dart] }
+testPlan:
+  php: { environments: { ci: { unaccountedChangedFilesFallback: true } } }
+  java: { environments: { ci: { unaccountedChangedFilesFallback: true } } }
+  kotlin: { environments: { ci: { unaccountedChangedFilesFallback: true } } }
+  elixir: { environments: { ci: { unaccountedChangedFilesFallback: true } } }
+  dart: { environments: { ci: { unaccountedChangedFilesFallback: true } } }

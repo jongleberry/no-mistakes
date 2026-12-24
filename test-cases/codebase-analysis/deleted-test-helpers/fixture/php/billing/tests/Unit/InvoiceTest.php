@@ -3,11 +3,12 @@
 namespace Billing\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
+use Tests\Support\CartFactory;
 
 final class InvoiceTest extends TestCase
 {
     public function testInvoice(): void
     {
-        self::assertSame(2, 1 + 1);
+        self::assertCount(0, CartFactory::make());
     }
 }

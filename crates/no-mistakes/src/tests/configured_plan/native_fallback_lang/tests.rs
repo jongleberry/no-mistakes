@@ -44,6 +44,35 @@ fn empty_language_roots_are_not_native() {
     ));
 }
 
+/// A production file keeps its own rule, so only the folder decides here.
+#[test]
+fn test_folders_are_found_at_the_root_and_below_a_package() {
+    for (framework, helper, source) in [
+        (TestFramework::Python, "tests/cart.py", "shop/cart.py"),
+        (
+            TestFramework::Php,
+            "tests/Cart.php",
+            "src/Contests/Cart.php",
+        ),
+        (
+            TestFramework::Java,
+            "src/test/Cart.java",
+            "src/main/Cart.java",
+        ),
+        (
+            TestFramework::Kotlin,
+            "src/test/Cart.kt",
+            "src/latest/Cart.kt",
+        ),
+        (TestFramework::Elixir, "test/cart.ex", "lib/latest/cart.ex"),
+        (TestFramework::Dart, "test/cart.dart", "lib/cart.dart"),
+    ] {
+        assert!(in_test_folder(framework, helper), "{helper}");
+        assert!(in_test_folder(framework, &format!("shop/{helper}")));
+        assert!(!in_test_folder(framework, source), "{source}");
+    }
+}
+
 #[test]
 fn owning_root_picks_longest_configured_prefix() {
     let mut config = NoMistakesConfig::default();

@@ -5,3 +5,9 @@ tests:
   elixir: { apps: [elixir/shop, elixir/billing] }
   dart: { packages: [dart/shop, dart/billing] }
   rails: { apps: [rails/shop, rails/billing] }
+testPlan:
+  php: { environments: { ci: { unaccountedChangedFilesFallback: true } } }
+  java: { environments: { ci: { unaccountedChangedFilesFallback: true } } }
+  kotlin: { environments: { ci: { unaccountedChangedFilesFallback: true } } }
+  elixir: { environments: { ci: { unaccountedChangedFilesFallback: true } } }
+  dart: { environments: { ci: { unaccountedChangedFilesFallback: true } } }

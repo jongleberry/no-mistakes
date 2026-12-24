@@ -3,7 +3,7 @@
 #[path = "python_deleted.rs"]
 mod deleted;
 
-use super::python::{layout, plan, selected, DEFAULT};
+use super::{layout, plan, selected, DEFAULT};
 use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 

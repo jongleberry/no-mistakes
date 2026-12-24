@@ -963,7 +963,9 @@ proven to hold no tests is planned as source, so changing it selects the tests
 that use it instead of running a file that collects nothing. Nothing can be proven
 about a deleted file, and a test that still uses it fails, so a deleted helper
 runs the tests of its package. That holds for PHP, Java, Kotlin, Elixir and Dart
-too. PHP helpers under `tests/` are traced the same way.
+too. A test of another package can use the helper as well, and nothing links the
+two any more. The plan then still lists the helper as unaccounted for, because a
+short list would look complete. PHP helpers under `tests/` are traced the same way.
 
 An absolute import resolves from the import roots of the configured packages, so
 a `src/` layout, a service folder and a shared library reach the files that use

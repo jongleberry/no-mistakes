@@ -3,6 +3,7 @@ use super::relative_path;
 use crate::tests::TestFramework;
 use no_mistakes::codebase::test_discovery::{is_python_test_name, DiscoveredTests};
 use no_mistakes::config::v2::schema::NoMistakesConfig;
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 pub(super) fn is_native_framework(framework: TestFramework) -> bool {

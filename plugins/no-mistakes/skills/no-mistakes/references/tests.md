@@ -149,6 +149,11 @@ Key flags:
   in Java and Kotlin, `*_test.exs`, `*_test.dart`. Pass a diff, such as
   `--base origin/main` or `--diff`: `--changed-file` skips a path that no longer
   exists and lists it in `unaccounted_changed_files`.
+- A test of another configured package can use the deleted helper too, and nothing
+  links the two any more. So, except in Rails, a helper deleted from a test folder
+  stays in `unaccounted_changed_files` beside the tests of its package, unless the
+  plan has every test in scope and tests of every configured package. To run the
+  others as well, set `unaccountedChangedFilesFallback` as above.
 - Check `groups[].truncated` before trusting a limited plan. Compare
   `selected_count` with `candidate_count` (Node `selectedCount` and
   `candidateCount`). For `test-plan-group-truncated`, raise or remove the

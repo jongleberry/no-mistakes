@@ -1,6 +1,6 @@
 //! Python plans for deleted files below a `tests/` folder.
 
-use super::super::python::{plan, selected};
+use super::super::{plan, selected};
 use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
@@ -28,13 +28,20 @@ fn plan_diff(name: &str) -> Value {
     serde_json::from_str(&stdout(&output)).unwrap()
 }
 
-/// `billing` is another package, so its test stays out.
+/// `billing` is another package, so its test stays out. It could use the helper
+/// too, so the plan lists the helper.
 #[test]
 fn a_deleted_nested_helper_falls_back_to_the_tests_of_its_package() {
-    for diff in ["helper.diff", "conftest.diff", "moved.diff"] {
+    for (diff, helper) in [
+        ("helper.diff", "shop/tests/factories.py"),
+        ("conftest.diff", "shop/tests/conftest.py"),
+        ("moved.diff", "shop/tests/factories.py"),
+    ] {
         let plan = plan_diff(diff);
         assert_eq!(plan["fallback_triggered"], true, "{diff}");
         assert_eq!(selected(&plan), PACKAGE_TESTS, "{diff}");
+        let unaccounted = plan["unaccounted_changed_files"].as_array().unwrap();
+        assert!(unaccounted.contains(&json!(helper)), "{diff}: {plan}");
     }
 }
 

@@ -65,6 +65,7 @@ use native_fallback::{
     native_dependency_candidates, native_fallback_selection, NativeFallbackScope,
     NativeFallbackSelectionInputs, UnknownUsers,
 };
+pub(super) use native_fallback_lang::unsettled_deleted_helpers;
 use native_semantic_fallback::{native_semantic_fallback_plan, NativeSemanticFallbackInputs};
 use native_semantic_seeds::native_semantic_seed_candidates;
 use targeted_triggers::{insert_synthesized_dependency_group, targeted_dependency_candidates};

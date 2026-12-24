@@ -1,4 +1,6 @@
-use crate::tests::configured_plan::{discover_framework_tests_from_prepared, environment};
+use crate::tests::configured_plan::{
+    discover_framework_tests_from_prepared, environment, unsettled_deleted_helpers,
+};
 use crate::tests::configured_plan_candidates::selected_from_paths;
 use crate::tests::prepared_plan::PreparedTestPlanRequest;
 use crate::tests::{PlanArgs, TestPlan, TestPlanGroupResult};
@@ -58,9 +60,20 @@ pub(super) fn apply(
             }));
         }
     }
+    let unsettled = match args.framework {
+        Some(framework) => {
+            unsettled_deleted_helpers(args, framework, prepared, &plan.selected_tests)?
+        }
+        None => HashSet::new(),
+    };
     for test in &plan.selected_tests {
         accounted.insert(&test.test_file);
-        accounted.extend(test.reasons.iter().map(|reason| &reason.changed_file));
+        // The package fallback is no proof that it reached every user of a deleted
+        // helper. Any other reason, such as a configured trigger, still accounts for it.
+        let reasons = test.reasons.iter().filter(|reason| {
+            reason.via != ["native source fallback"] || !unsettled.contains(&reason.changed_file)
+        });
+        accounted.extend(reasons.map(|reason| &reason.changed_file));
     }
     for (alias, target) in &prepared.collected.manual_aliases {
         if accounted.contains(target) {

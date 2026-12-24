@@ -1,3 +1,6 @@
+use super::expr_values::only_tested;
+use super::flag_value::yields_flag;
+pub(crate) use super::mask::mask_github_expressions;
 use super::options::CompiledOptions;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -8,6 +11,21 @@ pub(crate) enum SecretExpr {
 }
 
 pub(crate) fn scan_secret_expressions(text: &str) -> Vec<SecretExpr> {
+    scan_expressions(text, "secrets", false)
+}
+
+/// The `env.NAME` values an expression in `text` passes on.
+pub(crate) fn env_references(text: &str) -> Vec<String> {
+    scan_expressions(text, "env", true)
+        .into_iter()
+        .filter_map(|expr| match expr {
+            SecretExpr::Static(name) => Some(name),
+            SecretExpr::Dynamic | SecretExpr::Unclosed => None,
+        })
+        .collect()
+}
+
+pub(super) fn scan_expressions(text: &str, context: &str, values_only: bool) -> Vec<SecretExpr> {
     let mut found = Vec::new();
     let mut at = 0;
     while let Some(rel) = text[at..].find("${{") {
@@ -16,34 +34,40 @@ pub(crate) fn scan_secret_expressions(text: &str) -> Vec<SecretExpr> {
             found.push(SecretExpr::Unclosed);
             break;
         };
-        collect_expr_tokens(&text[inner..inner + end], &mut found);
+        let expr = &text[inner..inner + end];
+        // A test passes on no value, however its operands are grouped.
+        if !(values_only && yields_flag(expr)) {
+            collect_expr_tokens(expr, context, values_only, &mut found);
+        }
         at = inner + end + 2;
     }
     found
 }
 
-fn collect_expr_tokens(expr: &str, out: &mut Vec<SecretExpr>) {
+fn collect_expr_tokens(expr: &str, context: &str, values_only: bool, out: &mut Vec<SecretExpr>) {
     let b = expr.as_bytes();
     let mut idx = 0;
     while idx < b.len() {
-        match b[idx] {
-            b'\'' | b'"' => idx = skip_quoted(b, idx),
-            b's' | b'S' if is_secrets_keyword(b, idx) => {
-                idx += 7;
-                match read_selector(expr, &mut idx) {
-                    Some(name) => out.push(SecretExpr::Static(name)),
-                    None => out.push(SecretExpr::Dynamic),
-                }
+        if matches!(b[idx], b'\'' | b'"') {
+            idx = skip_quoted(b, idx);
+        } else if is_context_keyword(b, idx, context.as_bytes()) {
+            let start = idx;
+            idx += context.len();
+            let name = read_selector(expr, &mut idx);
+            if !(values_only && only_tested(expr, start, idx)) {
+                out.push(name.map_or(SecretExpr::Dynamic, SecretExpr::Static));
             }
-            _ => idx += 1,
+        } else {
+            idx += 1;
         }
     }
 }
 
-fn is_secrets_keyword(b: &[u8], idx: usize) -> bool {
+fn is_context_keyword(b: &[u8], idx: usize, context: &[u8]) -> bool {
+    let end = idx + context.len();
     let matches_kw = b
-        .get(idx..idx + 7)
-        .is_some_and(|w| w.eq_ignore_ascii_case(b"secrets"));
+        .get(idx..end)
+        .is_some_and(|w| w.eq_ignore_ascii_case(context));
     let left_ok = (idx == 0
         || !(b[idx - 1].is_ascii_alphanumeric() || matches!(b[idx - 1], b'_' | b'.' | b'-')))
         && b[..idx]
@@ -51,7 +75,7 @@ fn is_secrets_keyword(b: &[u8], idx: usize) -> bool {
             .rfind(|c| !c.is_ascii_whitespace())
             .is_none_or(|&prev| prev != b'.');
     let right_ok = !b
-        .get(idx + 7)
+        .get(end)
         .is_some_and(|c| c.is_ascii_alphanumeric() || matches!(*c, b'_' | b'-'));
     matches_kw && left_ok && right_ok
 }
@@ -99,28 +123,8 @@ fn skip_ws(b: &[u8], idx: &mut usize) {
     }
 }
 
-/// Mask closed `${{ ... }}` spans with `_` (preserving newlines) so bash parsers see valid words.
-pub(crate) fn mask_github_expressions(text: &str) -> Option<String> {
-    if !text.contains("${{") {
-        return Some(text.to_owned());
-    }
-    let mut out = text.as_bytes().to_vec();
-    let mut at = 0;
-    while let Some(rel) = text[at..].find("${{") {
-        let start = at + rel;
-        let end = expr_close(&text[start + 3..])?;
-        let close = start + 3 + end + 2;
-        for byte in &mut out[start..close] {
-            if *byte != b'\n' {
-                *byte = b'_';
-            }
-        }
-        at = close;
-    }
-    String::from_utf8(out).ok()
-}
-
-fn expr_close(body: &str) -> Option<usize> {
+/// The offset of the `}}` that closes the expression `body` starts in.
+pub(crate) fn expr_close(body: &str) -> Option<usize> {
     let bytes = body.as_bytes();
     let mut i = 0;
     while i < bytes.len() {
@@ -135,7 +139,7 @@ fn expr_close(body: &str) -> Option<usize> {
     None
 }
 
-fn skip_quoted(bytes: &[u8], start: usize) -> usize {
+pub(super) fn skip_quoted(bytes: &[u8], start: usize) -> usize {
     let q = bytes[start];
     let mut i = start + 1;
     while i < bytes.len() {

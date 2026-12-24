@@ -11,19 +11,20 @@ pub(super) fn literal_name(body: &str) -> Option<String> {
 }
 
 /// `path: nil` is the same as no path.
-pub(super) fn has_path(body: &str) -> bool {
-    find_label_colon(body, "path").is_some_and(|colon| {
+pub(super) fn has_value(body: &str, label: &str) -> bool {
+    find_label_colon(body, label).is_some_and(|colon| {
         let value = body[colon + 1..].trim_start();
         !value.strip_prefix("nil").is_some_and(complete_argument)
     })
 }
 
-pub(super) fn literal_path(body: &str) -> Option<String> {
-    let colon = find_label_colon(body, "path")?;
+/// The value of an argument when it is one whole string literal.
+pub(super) fn literal_argument(body: &str, label: &str) -> Option<String> {
+    let colon = find_label_colon(body, label)?;
     let value = body[colon + 1..].trim_start();
     value.strip_prefix('"')?;
-    let (path, end) = read_quoted_string(value, 0)?;
-    (!path.contains('\\') && complete_argument(&value[end..])).then_some(path)
+    let (text, end) = read_quoted_string(value, 0)?;
+    (!text.contains('\\') && complete_argument(&value[end..])).then_some(text)
 }
 
 // Only narrow membership for fully literal Swift arrays. A computed list

@@ -68,9 +68,21 @@ it("reports configured queries passed to a local per-item callback parameter", a
     { line: 98, messageId: "unanalyzableHelperCall" },
     { line: 103, messageId: "unboundedFanout" },
     { line: 104, messageId: "unboundedFanout" },
-    { line: 105, messageId: "unboundedFanout" },
   ]);
   await expect(snapshotDocument(actual)).toMatchFileSnapshot(
     "snapshots/postgres-fanout-callback-parameter.snap",
   );
+});
+
+it("reports a transaction wrapper of another file once it is configured", () => {
+  const item = fanoutCase("fanout-callback-parameter");
+  const lines = (option) =>
+    snapshotSuite("postgres-no-unbounded-query-fanout", languageOptions, {
+      invalid: [{ ...item, options: [{ ...item.options[0], ...option }] }],
+    })[0]
+      .findings.filter(({ messageId }) => messageId === "unboundedFanout")
+      .map(({ line }) => line);
+  // Line 105 is `withTx(async () => write(...))`. Without the option, `withTx` can be a limiter.
+  expect(lines({})).not.toContain(105);
+  expect(lines({ transactionCallbackNames: ["withTx"] })).toEqual([...lines({}), 105]);
 });

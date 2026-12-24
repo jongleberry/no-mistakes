@@ -119,6 +119,7 @@ pub(super) fn embedded_profile(
         use crate::codebase::rules::postgres_lock_written_rows_only::{
             REDUNDANT_PRELOCK, SHARE_LOCK_THEN_WRITE,
         };
+        profile.follow_callable_transactions = true;
         profile.track_share_lock_writes = matches!(
             options
                 .checks

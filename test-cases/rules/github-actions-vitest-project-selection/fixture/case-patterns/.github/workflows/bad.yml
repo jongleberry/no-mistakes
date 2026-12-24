@@ -1,0 +1,19 @@
+name: bad
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: usual-spelling
+        run: |
+          case "$1" in
+            unit)
+              vitest run --project widgets src/usual.test.ts
+              ;;
+          esac
+      - name: one-line
+        run: |
+          case "$1" in unit) vitest run --project widgets src/one-line.test.ts ;; esac
+      - name: alternatives
+        run: |
+          case "$1" in unit|all) vitest run --project widgets src/alternatives.test.ts ;; esac

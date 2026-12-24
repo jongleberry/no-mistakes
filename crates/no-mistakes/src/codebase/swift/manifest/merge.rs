@@ -33,6 +33,7 @@ fn merge(known: &mut SwiftTargetFacts, other: SwiftTargetFacts) {
     add_new(&mut known.dependencies, other.dependencies);
     known.local_dependencies.extend(other.local_dependencies);
     known.product_packages.extend(other.product_packages);
+    known.import_packages.extend(other.import_packages);
     add_new(&mut known.roots, other.roots);
     // A file is left out only when both leave it out.
     known.exclude.retain(|path| other.exclude.contains(path));

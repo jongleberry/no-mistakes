@@ -61,7 +61,7 @@ fn relative_member_escapes_retain_unanalyzable_pending_calls() {
         Some("SELECT direct relative")
     );
     let root = PathBuf::from("/virtual/db");
-    project_relative_scoped_facts(&mut pending, "", Some(&root), |specifier| {
+    project_relative_scoped_facts(&mut pending, Some(&root), |specifier| {
         assert_eq!(specifier, "../transaction");
         Some(root.join("src/transaction.ts"))
     });
@@ -77,7 +77,7 @@ fn relative_member_escapes_retain_unanalyzable_pending_calls() {
 fn projecting_a_saved_relative_import_keeps_only_files_inside_the_package() {
     let mut pending = extract("scoped-relative-pending.ts", &scoped("@example/db"));
     let root = PathBuf::from("/virtual/db");
-    project_relative_scoped_facts(&mut pending, "", Some(&root), |specifier| {
+    project_relative_scoped_facts(&mut pending, Some(&root), |specifier| {
         assert_eq!(specifier, "../transaction");
         Some(root.join("src/transaction.ts"))
     });
@@ -213,9 +213,9 @@ fn local_and_imported_helpers_require_relative_callback_owner() {
 
     let root = Path::new("/configured-package");
     let mut absent = facts.clone();
-    project_relative_scoped_facts(&mut absent, &source, None, |_| panic!("resolver called"));
+    project_relative_scoped_facts(&mut absent, None, |_| panic!("resolver called"));
     let mut rejected = facts.clone();
-    project_relative_scoped_facts(&mut rejected, &source, Some(root), |_| {
+    project_relative_scoped_facts(&mut rejected, Some(root), |_| {
         Some(PathBuf::from("/another-package/helpers.mts"))
     });
     for unproven in [absent, rejected] {
@@ -224,7 +224,7 @@ fn local_and_imported_helpers_require_relative_callback_owner() {
     }
 
     let mut accepted = facts;
-    project_relative_scoped_facts(&mut accepted, &source, Some(root), |_| {
+    project_relative_scoped_facts(&mut accepted, Some(root), |_| {
         Some(root.join("helpers.mts"))
     });
     assert_eq!(

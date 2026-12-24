@@ -2,12 +2,16 @@ use super::syntax::Parsed;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
 mod bindings;
+mod children;
+mod files;
 mod indexing;
 
 pub(super) type ParsedFile<'a> = (&'a PathBuf, &'a Path, Option<Parsed>);
 /// Scope, included file, and whether only a test build includes it.
 type IncludeEntry<'a> = (Vec<String>, &'a Path, bool);
-type ChildEntry<'a> = (Vec<String>, &'a str, &'a Path);
+/// Scope, module name, a file it may stand for, and whether only a test build
+/// takes that file. One name has several when `cfg` picks between them.
+type ChildEntry<'a> = (Vec<String>, &'a str, &'a Path, bool);
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(super) struct Module<'a> {
@@ -25,8 +29,10 @@ pub(super) struct Modules<'a> {
     pub(super) files: &'a PathSet,
     roots: &'a PathSet,
     parents: FxHashMap<PathBuf, Vec<Attachment<'a>>>,
-    children: FxHashMap<Module<'a>, FxHashMap<&'a str, Option<&'a Path>>>,
+    children: FxHashMap<Module<'a>, FxHashMap<&'a str, children::ChildFiles<'a>>>,
     children_by_file: FxHashMap<&'a Path, Vec<ChildEntry<'a>>>,
+    /// Modules with a name that can have several sources, and those sources.
+    sources: FxHashMap<Module<'a>, children::Sources<'a>>,
     pub(super) unresolved_includes: PathSet,
     include_links: Vec<(Module<'a>, &'a Path)>,
     includes_by_module: FxHashMap<Module<'a>, Vec<&'a Path>>,
@@ -56,6 +62,7 @@ impl<'a> Modules<'a> {
             parents: fx_map(),
             children: fx_map(),
             children_by_file: fx_map(),
+            sources: fx_map(),
             unresolved_includes: PathSet::default(),
             include_links: Vec::new(),
             includes_by_module: fx_map(),
@@ -68,6 +75,9 @@ impl<'a> Modules<'a> {
                 Some((file.as_path(), (*owner, source.as_ref()?)))
             }));
         index.register_modules(parsed, plan_mode);
+        if plan_mode {
+            index.sources = index.child_sources();
+        }
         for parents in index.parents.values_mut() {
             parents.dedup_by(|right, left| {
                 if right.module != left.module {
@@ -76,14 +86,6 @@ impl<'a> Modules<'a> {
                 left.test_only &= right.test_only;
                 true
             });
-        }
-        for (module, map) in &index.children {
-            let links = index.children_by_file.entry(module.file).or_default();
-            for (&name, target) in map {
-                if let Some(child) = target {
-                    links.push((module.inline.clone(), name, *child));
-                }
-            }
         }
         index
     }
@@ -117,7 +119,7 @@ impl<'a> Modules<'a> {
             .unwrap_or_default()
     }
 
-    pub(super) fn child_file_links(&self, file: &Path) -> &[(Vec<String>, &'a str, &'a Path)] {
+    pub(super) fn child_file_links(&self, file: &Path) -> &[ChildEntry<'a>] {
         self.children_by_file
             .get(file)
             .map(Vec::as_slice)
@@ -155,39 +157,7 @@ impl<'a> Modules<'a> {
     pub(super) fn owner(&self, file: &Path) -> Option<&'a Path> {
         self.inventory.get(file).map(|(owner, _)| *owner)
     }
-
-    pub(super) fn child(&self, module: &Module<'a>, name: &str) -> Option<Option<Module<'a>>> {
-        if let Some(target) = self
-            .children
-            .get(module)
-            .and_then(|children| children.get(name))
-        {
-            return Some(target.map(Module::root));
-        }
-        if let Some(targets) = self.includes_by_module.get(module) {
-            for &included in targets {
-                if let Some(target) = self
-                    .children
-                    .get(&Module::root(included))
-                    .and_then(|children| children.get(name))
-                {
-                    return Some(target.map(Module::root));
-                }
-            }
-        }
-        self.inventory.get(module.file).and_then(|(_, parsed)| {
-            parsed
-                .inline_modules
-                .iter()
-                .any(|(scope, candidate)| *scope == module.inline && candidate == name)
-                .then(|| {
-                    let mut child = module.clone();
-                    child.inline.push(name.to_owned());
-                    Some(child)
-                })
-        })
-    }
 }
 
-pub(super) use indexing::declared_file;
+pub(super) use files::{declared_file, declared_files};
 include!("test_roots.rs");

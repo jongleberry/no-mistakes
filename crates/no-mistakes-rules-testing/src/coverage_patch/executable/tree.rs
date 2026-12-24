@@ -5,7 +5,7 @@ pub(super) fn parse_tree(source: &str, language: Language) -> Option<Tree> {
     let mut parser = Parser::new();
     parser.set_language(&language).ok()?;
     let tree = parser.parse(source, None)?;
-    (!tree.root_node().has_error()).then_some(tree)
+    (!no_mistakes_rule_kernel::syntax::has_syntax_error(tree.root_node())).then_some(tree)
 }
 
 pub(super) fn first_executable_line_from_spans(

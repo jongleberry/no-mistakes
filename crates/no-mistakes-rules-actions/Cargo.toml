@@ -25,6 +25,7 @@ exclude = [
 
 [dependencies]
 anyhow = "1"
+csv = "1.4"
 globset = "0.4"
 granit-parser = "=3.1.0"
 no-mistakes-invocation.workspace = true

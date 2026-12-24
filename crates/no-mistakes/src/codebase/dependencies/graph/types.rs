@@ -20,6 +20,10 @@ pub enum NodeId {
     QueueJob {
         queue_file: FileNode,
         job: InternedStr,
+        /// The queue name, set only when two or more queues of `queue_file`
+        /// each add and handle a job of this name. Boxed: it is rare, and inline
+        /// it would make every node of the graph larger.
+        queue: Option<Box<InternedStr>>,
     },
     WorkflowJob {
         workflow_file: FileNode,
@@ -37,6 +41,8 @@ pub enum NodeId {
 }
 
 include!("types_node_id.rs");
+
+include!("queue_job_identity.rs");
 
 impl NodeId {
     pub fn as_file(&self) -> Option<&Path> {
@@ -79,9 +85,13 @@ impl NodeId {
                 format!("{}#{symbol}", rel.display())
             }
             NodeId::Module(specifier) => specifier.to_string(),
-            NodeId::QueueJob { queue_file, job } => {
+            NodeId::QueueJob {
+                queue_file,
+                job,
+                queue,
+            } => {
                 let rel = queue_file.strip_prefix(root).unwrap_or(queue_file.as_ref());
-                format!("{}#{job}", rel.display())
+                format!("{}#{}", rel.display(), queue_job_label(queue.as_deref(), job))
             }
             NodeId::WorkflowJob { workflow_file, job } => {
                 let rel = workflow_file

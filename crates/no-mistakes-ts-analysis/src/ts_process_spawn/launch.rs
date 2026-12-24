@@ -3,8 +3,10 @@
 use super::resolve::looks_like_file_path;
 use super::runtime::{basename, runtime, Runtime};
 
+mod flag;
 mod head;
 mod loose;
+use flag::{read_flag, Flag};
 use head::{head, Head};
 use loose::loose_launch;
 
@@ -124,32 +126,13 @@ fn runtime_launch(
                 flags_ended = true;
                 continue;
             }
-            if word.starts_with('-') || (runtime == Runtime::Shell && word.starts_with('+')) {
-                after_flag = false;
-                if let Some((flag, value)) = word.split_once('=') {
-                    if runtime.is_inline(flag) {
-                        break;
-                    }
-                    if runtime.loads(flag) {
-                        launch.loaded.push(value.to_string());
-                    }
-                } else if runtime.is_inline(word) {
-                    // Shell code that is just a script path runs that script.
-                    if runtime == Runtime::Shell && unreadable == Unreadable::KeepLink {
-                        if let Some(Element::Word(code)) = elements.get(index) {
-                            launch.script = Some(code.clone());
-                        }
-                    }
-                    break;
-                } else if runtime.takes_value(word) {
-                    if let Some(Element::Word(value)) = elements.get(index) {
-                        if runtime.loads(word) {
-                            launch.loaded.push(value.clone());
-                        }
-                    }
-                    index += 1;
-                } else {
-                    after_flag = true;
+            if runtime.is_flag(word) {
+                let flag = read_flag(runtime, word, elements.get(index), unreadable, &mut launch);
+                after_flag = flag == Flag::Unknown;
+                match flag {
+                    Flag::Stop => break,
+                    Flag::SkipValue => index += 1,
+                    Flag::Unknown | Flag::Read => {}
                 }
                 continue;
             }
@@ -160,12 +143,17 @@ fn runtime_launch(
                 continue;
             }
         }
-        // `bun run build` and `deno task build` name a script, not a file.
-        let named = matches!(runtime, Runtime::Bun | Runtime::Deno);
-        if required.is_none() && (!named || looks_like_file_path(word)) {
+        if runs_a_file(runtime, required, word) {
             launch.script = Some(word.to_string());
         }
         break;
     }
     launch
+}
+
+/// Whether the runtime runs `word`, the first word that is no flag or value.
+fn runs_a_file(runtime: Runtime, required: Option<&str>, word: &str) -> bool {
+    // `bun run build` and `deno task build` name a script, not a file.
+    let named = matches!(runtime, Runtime::Bun | Runtime::Deno);
+    required.is_none() && (!named || looks_like_file_path(word))
 }

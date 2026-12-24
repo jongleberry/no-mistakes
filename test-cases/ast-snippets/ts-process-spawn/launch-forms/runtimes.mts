@@ -53,3 +53,4 @@ spawn("node", ["--experimental-loader", "./s/exp-loader.mjs", "s/exp-main.mjs"])
 spawn("node", ["--test", "--test-reporter-destination", "lcov.info", "s/reporter-main.mjs"]);
 execFile("node", ["--watch-path", "./s", "s/watch-main.mjs"]);
 spawn("node", ["--test", "s/first.test.mjs", "s/q-second.test.mjs"]);
+spawn("node", ["--import=./s/attached-array-preload.mjs", "s/attached-array-main.mjs"]);

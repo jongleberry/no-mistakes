@@ -53,7 +53,7 @@ fn array_and_synchronous_launches_link_their_scripts() {
 #[test]
 fn every_runtime_and_package_runner_links_its_script() {
     assert_eq!(launched("runtimes.mts"), linked_names("runtimes.mts"));
-    assert_eq!(launched("runtimes.mts").len(), 60);
+    assert_eq!(launched("runtimes.mts").len(), 62);
 }
 
 #[test]

@@ -103,6 +103,11 @@ impl Runtime {
         }
     }
 
+    /// Shells also read `+` flags, such as `+e`.
+    pub(super) fn is_flag(self, word: &str) -> bool {
+        word.starts_with('-') || (self == Self::Shell && word.starts_with('+'))
+    }
+
     /// Whether the flag turns the next words into code instead of a file.
     pub(super) fn is_inline(self, flag: &str) -> bool {
         match self {

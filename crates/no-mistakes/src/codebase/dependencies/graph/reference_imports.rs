@@ -34,19 +34,25 @@ impl<'a> ReferenceImports<'a> {
         index
     }
 
-    /// A Go import path names one directory. Its module is the longest
-    /// configured one that ends the path, because `go.mod` can sit above the
-    /// configured root. Names reach that module and no other.
+    /// A Go import path names one directory. Only the module with that path is
+    /// reached. A module that no `go.mod` names is known by its folder alone, so
+    /// every one that ends the import path is reached.
     fn go(file: &'a LangFileFacts, facts: &LangFactMap) -> Self {
         let mut index = Self::default();
         for import in &file.imports {
             #[cfg(feature = "test-instrumentation")]
             IMPORT_VISITS.with(|count| count.set(count.get() + 1));
-            let module = std::iter::once(0)
-                .chain(import.match_indices('/').map(|(offset, _)| offset + 1))
-                .map(|start| &import[start..])
-                .find(|suffix| facts.files_by_module.contains_key(*suffix));
-            index.open_modules.extend(module);
+            let folder_only = |module: &str| facts.suffix_modules.contains(module);
+            if facts.files_by_module.contains_key(import) && !folder_only(import) {
+                index.open_modules.insert(import);
+                continue;
+            }
+            let starts = std::iter::once(0)
+                .chain(import.match_indices('/').map(|(offset, _)| offset + 1));
+            let suffixes = starts.map(|start| &import[start..]);
+            index
+                .open_modules
+                .extend(suffixes.filter(|suffix| folder_only(suffix)));
         }
         index
     }
@@ -97,8 +103,9 @@ fn reference_stem(value: &str) -> Option<&str> {
     Path::new(value).file_stem().and_then(|name| name.to_str())
 }
 
-/// A Rust file whose package manifest and syntax were read. Only between two
-/// such files can a name be judged by its package.
+/// A Rust file whose package manifest and syntax were read, and that no other
+/// package compiles. Only between two such files can a name be judged by its
+/// package.
 fn crate_bound(kind: EdgeKind, facts: &LangFactMap, file: &LangFileFacts) -> bool {
     kind == EdgeKind::RustUse && !facts.unbound_files.contains(&file.path)
 }

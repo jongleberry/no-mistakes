@@ -55,6 +55,11 @@ tool upgrade together.
 
 ## Checks that can start reporting
 
+- [`dead-exports`](cli/dead-exports.md) can newly report a Rust or Go export,
+  and exit 1, when only a repeated name kept it alive. A shared name no longer
+  links two packages that cannot use each other, see
+  [names that repeat](graph-edges.md#names-that-repeat).
+
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
   can now report awaited calls through exported member aliases of **any**
   configured external module. This includes packages outside Bun. The check

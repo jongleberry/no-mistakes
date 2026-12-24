@@ -41,30 +41,44 @@ impl Manifest {
         owners: &mut super::super::owners::TargetOwners,
         external: &mut Vec<(PathBuf, PathBuf)>,
     ) {
+        for path in self.explicit_target_paths(directory) {
+            if !path.starts_with(directory) {
+                external.push((path.clone(), directory.to_path_buf()));
+            }
+            super::super::owners::record_owner(owners, path, directory);
+        }
+    }
+
+    /// The files this manifest compiles from outside its folder.
+    pub(in super::super) fn outside_targets(&self, directory: &Path) -> Vec<PathBuf> {
+        let build = self.package.as_ref().and_then(|package| {
+            let path = package.build.as_ref()?.as_str()?;
+            Some(normalize_path(&directory.join(path)))
+        });
+        let mut targets = self.explicit_target_paths(directory);
+        targets.extend(build);
+        targets.retain(|path| !path.starts_with(directory));
+        targets
+    }
+
+    fn explicit_target_paths(&self, directory: &Path) -> Vec<PathBuf> {
         if self
             .package
             .as_ref()
             .and_then(|package| package.name.as_ref())
             .is_none()
         {
-            return;
+            return Vec::new();
         }
-        for target in self
-            .lib
+        self.lib
             .iter()
             .chain(&self.bin)
             .chain(&self.example)
             .chain(&self.test)
             .chain(&self.bench)
-        {
-            if let Some(path) = &target.path {
-                let path = normalize_path(&directory.join(path));
-                if !path.starts_with(directory) {
-                    external.push((path.clone(), directory.to_path_buf()));
-                }
-                super::super::owners::record_owner(owners, path, directory);
-            }
-        }
+            .filter_map(|target| target.path.as_ref())
+            .map(|path| normalize_path(&directory.join(path)))
+            .collect()
     }
 }
 

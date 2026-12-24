@@ -53,20 +53,53 @@ fn lint_only(meta: &Meta) -> bool {
 }
 
 pub(super) fn module_path(module: &syn::ItemMod) -> Option<PathBuf> {
-    module.attrs.iter().find_map(|attribute| {
-        let syn::Meta::NameValue(meta) = &attribute.meta else {
-            return None;
+    module
+        .attrs
+        .iter()
+        .find_map(|attribute| path_value(&attribute.meta))
+}
+
+fn path_value(meta: &Meta) -> Option<PathBuf> {
+    let Meta::NameValue(meta) = meta else {
+        return None;
+    };
+    let syn::Expr::Lit(value) = &meta.value else {
+        return None;
+    };
+    let syn::Lit::Str(literal) = &value.lit else {
+        return None;
+    };
+    meta.path
+        .is_ident("path")
+        .then(|| PathBuf::from(literal.value()))
+}
+
+/// Every literal `path` that a `cfg_attr` can emit, under any condition.
+pub(super) fn conditional_paths(attributes: &[syn::Attribute]) -> Vec<PathBuf> {
+    fn collect(meta: &Meta, found: &mut Vec<PathBuf>) {
+        let Meta::List(list) = meta else {
+            found.extend(path_value(meta));
+            return;
         };
-        let syn::Expr::Lit(value) = &meta.value else {
-            return None;
-        };
-        let syn::Lit::Str(literal) = &value.lit else {
-            return None;
-        };
-        meta.path
-            .is_ident("path")
-            .then(|| PathBuf::from(literal.value()))
-    })
+        if !list.path.is_ident("cfg_attr") {
+            return;
+        }
+        let arguments = Punctuated::<Meta, Token![,]>::parse_terminated;
+        if let Ok(arguments) = list.parse_args_with(arguments) {
+            // The first argument is the condition.
+            arguments
+                .iter()
+                .skip(1)
+                .for_each(|meta| collect(meta, found));
+        }
+    }
+    let mut found = Vec::new();
+    for attribute in attributes {
+        if attribute.path().is_ident("cfg_attr") {
+            collect(&attribute.meta, &mut found);
+        }
+    }
+    found
 }
 
 /// Whether a build without tests keeps `item` as something other code can use.

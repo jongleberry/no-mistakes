@@ -381,9 +381,15 @@ fn rust_names_stay_in_their_package_and_go_names_follow_import_paths() {
     let short = target("store/store.go", "a", "store");
     let long = target("orders/store/store.go", "a", "orders/store");
     let users = target("users/store/store.go", "a", "users/store");
-    let facts = facts_from(vec![short.clone(), long.clone(), users.clone()]);
+    let mut facts = facts_from(vec![short.clone(), long.clone(), users.clone()]);
+    // With a `go.mod`, only the whole import path is a match.
+    assert!(!allowed(go, &facts, &file, &long));
+    // Known only by their folders, every module that ends the path is one.
+    facts.suffix_modules = ["store", "orders/store", "users/store"]
+        .map(String::from)
+        .into();
     assert!(allowed(go, &facts, &file, &long));
-    assert!(!allowed(go, &facts, &file, &short));
+    assert!(allowed(go, &facts, &file, &short));
     assert!(!allowed(go, &facts, &file, &users));
 }
 

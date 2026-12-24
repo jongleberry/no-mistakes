@@ -1009,10 +1009,14 @@ one package. A reference edge that trusted the name alone would report a
 dependency between packages that never see each other.
 
 A `go-ref` edge stays in the file's own package or leads to a package that an
-import path names. The longest configured folder that ends the path is that
-package, so the edge also exists when `go.mod` sits above the configured folder.
-Two configured folders with the same module name cannot be told apart, and both
-match.
+import path names. The import path of a configured folder is the module line of
+the nearest `go.mod` at or above it, plus the folder below that file. A folder
+below `vendor/` is imported by the path after it. An import reaches exactly the
+package with its path, for `go-ref` and `go-import` alike.
+
+A folder with no `go.mod` at or above it is known only by its folder. An import
+reaches every such folder that ends the import path, so it can also reach one
+that only shares that end, even from a standard library import.
 
 A `rust-use` edge follows a written path into any declared dependency. A name
 with no path to follow, such as a method whose `impl` is in another file, links
@@ -1030,9 +1034,16 @@ cannot be proven:
   not parse, or an inherited dependency has no workspace entry;
 - the workspace root has `[patch]` or `[replace]`, or a Cargo config overrides a
   source;
-- another package compiles the file through `#[path]` or `include!`.
+- another package compiles the file, listed or not: through a manifest target
+  or `package.build` outside its folder, through `#[path]`, also in a
+  `cfg_attr`, or through `include!`.
 
-`paths` overrides in a Cargo config are not read.
+An `include!` whose argument cannot be followed takes every file with the name
+its last literal ends in, and every file when it has none. One built on
+`env!("OUT_DIR")` takes a generated file, which is not in the repository.
+
+`paths` overrides in a Cargo config are not read, and neither is an `include!`
+inside a `macro_rules!` body.
 
 ### Rust names
 

@@ -4,8 +4,8 @@
 use super::super::manifests::workspace_deps::parse::{dep_entries_in, find_workspace_root};
 use super::super::manifests::workspace_deps::parse::{parse_ws_dep, resolve_dep_dirs};
 use super::super::manifests::workspace_deps_resolve::WorkspaceResolution;
+use super::load::OtherManifests;
 use crate::codebase::ts_resolver::normalize_path;
-use crate::codebase::ts_source::SourceStore;
 use crate::fx::{FxHashMap, PathSet};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -20,21 +20,15 @@ const SECTIONS: [&str; 5] = [
 ];
 
 /// The dependency closure of each of `dirs`, where it can be proven. A
-/// dependency need not be a listed package, so the walk reads each manifest it
-/// meets. What it reads here only widens closures.
+/// dependency need not be a listed package, so the walk takes each manifest it
+/// meets from `others`. What it takes there only widens closures.
 pub(super) fn closures(
     root: &Path,
     dirs: &[&PathBuf],
-    all_files: &[PathBuf],
-    sources: &SourceStore,
+    others: &OtherManifests,
     mut raw: FxHashMap<PathBuf, toml::Value>,
     mut failed: PathSet,
 ) -> FxHashMap<PathBuf, PathSet> {
-    let inventory: PathSet = all_files
-        .iter()
-        .filter(|path| path.ends_with("Cargo.toml"))
-        .cloned()
-        .collect();
     let mut attempted = PathSet::default();
     loop {
         let resolution = WorkspaceResolution::build(&raw);
@@ -59,19 +53,18 @@ pub(super) fn closures(
             let Some(dir) = path.parent() else {
                 continue;
             };
-            if raw.contains_key(dir)
-                || !inventory.contains(&path)
-                || !attempted.insert(path.clone())
-            {
+            if raw.contains_key(dir) || !attempted.insert(path.clone()) {
                 continue;
             }
-            learned = true;
-            let source = sources.read_path(&path).ok();
-            let Some(manifest) = source.and_then(|text| toml::from_str::<toml::Value>(&text).ok())
-            else {
+            if others.1.contains(&path) {
                 failed.insert(path);
+                learned = true;
+                continue;
+            }
+            let Some(manifest) = others.0.get(dir).cloned() else {
                 continue;
             };
+            learned = true;
             let package = manifest.get("package");
             if let Some(rel) = package.and_then(|table| table.get("workspace")?.as_str()) {
                 queue.push(normalize_path(&dir.join(rel)).join("Cargo.toml"));

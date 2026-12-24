@@ -5,8 +5,11 @@ use std::path::Path;
 use syn::parse::Parser;
 use syn::{Expr, ItemMacro, Macro, Token};
 
+#[path = "includes_borrowed.rs"]
+mod borrowed;
 #[path = "includes_fixtures_refs.rs"]
 mod refs;
+pub(in super::super) use borrowed::Borrowed;
 pub(in super::super) use refs::IncludeDecl;
 pub(super) use refs::{record_helper_call, record_literal, record_method_chain};
 
@@ -122,6 +125,9 @@ fn record_include(parsed: &mut Parsed, mac: &Macro) {
         });
     } else {
         parsed.opaque_include(mac);
+        parsed
+            .borrowed_includes
+            .extend(borrowed::judge(&mac.tokens));
     }
 }
 

@@ -7,12 +7,14 @@ use super::manifests::workspace_deps_resolve::{workspace_patterns, WorkspaceReso
 use super::manifests::Package;
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, PathSet};
-use load::load_manifests;
+use load::{load_manifests, other_manifests, outside_targets, package_display_name};
 use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub(crate) struct OrdinaryWorkspace {
     pub(crate) target_roots: PathSet,
+    /// Targets that a manifest takes from outside its own folder.
+    pub(crate) outside_targets: PathSet,
     pub(crate) packages: FxHashMap<PathBuf, OrdinaryPackage>,
     pub(crate) excluded_dirs: Vec<PathBuf>,
     pub(crate) failed_manifests: PathSet,
@@ -59,6 +61,8 @@ pub(crate) fn ordinary_workspace(
             ..Default::default()
         };
     }
+    let others = other_manifests(all_files, &raw, &failed_manifests, sources);
+    let outside_targets = outside_targets(raw.iter().chain(&others.0));
     let ws_excludes: FxHashMap<PathBuf, globset::GlobSet> = raw
         .iter()
         .filter_map(|(dir, val)| Some((dir.clone(), workspace_patterns(val, "exclude")?)))
@@ -127,7 +131,7 @@ pub(crate) fn ordinary_workspace(
     } else {
         let dirs: Vec<_> = crates.keys().collect();
         let (raw, failed) = (raw.clone(), failed_manifests.clone());
-        reach::closures(root, &dirs, all_files, sources, raw, failed)
+        reach::closures(root, &dirs, &others, raw, failed)
     };
     let mut packages = fx_map();
     for (dir, pkg) in &crates {
@@ -171,29 +175,9 @@ pub(crate) fn ordinary_workspace(
     }
     OrdinaryWorkspace {
         target_roots: roots,
+        outside_targets,
         packages,
         excluded_dirs,
         failed_manifests,
-    }
-}
-
-fn package_display_name(
-    root: &Path,
-    dir: &Path,
-    configured_roots: &[PathBuf],
-    configured_names: &[String],
-) -> String {
-    if let Some((_, name)) = configured_roots
-        .iter()
-        .zip(configured_names.iter())
-        .find(|(cfg_root, _)| cfg_root.as_path() == dir)
-    {
-        return name.trim_end_matches('/').to_string();
-    }
-    let rel = dir.strip_prefix(root).unwrap_or(dir);
-    if rel.as_os_str().is_empty() {
-        ".".to_string()
-    } else {
-        no_mistakes_invocation::RepoPath::slash_os_display(rel)
     }
 }

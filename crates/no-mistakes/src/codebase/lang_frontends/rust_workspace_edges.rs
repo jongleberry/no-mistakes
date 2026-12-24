@@ -63,6 +63,7 @@ pub(super) fn resolve_file_location(
 pub(super) fn apply_workspace_facts(
     workspace: &OrdinaryWorkspace,
     external_by_file: &[(PathBuf, ExternalPaths)],
+    unlisted: &[(PathBuf, ExternalPaths)],
     facts: &mut LangFactMap,
 ) {
     for pkg in workspace.packages.values() {
@@ -86,7 +87,7 @@ pub(super) fn apply_workspace_facts(
             }
         }
     }
-    let borrowed = borrowed_files(workspace, external_by_file);
+    let borrowed = borrowed_files(workspace, external_by_file, unlisted);
     facts.unbound_files.extend(borrowed);
     let (builds, ordinary) = target_files(workspace, external_by_file, &mut facts.unread_files);
     for (file_path, external_paths) in external_by_file {

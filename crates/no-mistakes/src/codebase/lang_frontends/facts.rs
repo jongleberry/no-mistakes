@@ -53,6 +53,9 @@ pub(crate) struct LangFactMap {
     pub files: BTreeMap<PathBuf, LangFileFacts>,
     pub declarations: HashMap<String, BTreeSet<PathBuf>>,
     pub files_by_module: HashMap<String, BTreeSet<PathBuf>>,
+    /// Go modules known only by their folder, as no `go.mod` names them. An
+    /// import reaches each one that ends its path.
+    pub suffix_modules: BTreeSet<String>,
     pub files_by_package: HashMap<String, BTreeSet<PathBuf>>,
     pub package_roots: BTreeMap<String, PathBuf>,
     pub package_path_deps: BTreeSet<(String, String)>,
@@ -60,8 +63,10 @@ pub(crate) struct LangFactMap {
     pub scanned_files: usize,
     /// Configured files the extractor skipped because the source could not be read.
     pub unread_files: BTreeSet<PathBuf>,
-    /// Rust files without a loaded package manifest or a parsed syntax tree, so
-    /// their paths into other crates cannot be followed.
+    /// Rust files without a loaded package manifest or a parsed syntax tree, and
+    /// files that another package compiles: through a manifest target,
+    /// `#[path]` or `include!`. A shared name involving one is not judged by its
+    /// package.
     pub unbound_files: BTreeSet<PathBuf>,
     /// For each Rust package with a proven dependency closure, the other
     /// packages in it.

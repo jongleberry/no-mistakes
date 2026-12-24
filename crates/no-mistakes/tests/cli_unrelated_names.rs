@@ -171,6 +171,100 @@ fn rust_dependencies_that_are_not_listed_are_read_for_the_closure() {
     }
 }
 
+/// The dependencies of each file of a fixture, checked against one list.
+fn assert_direct(name: &str, files: &[&str], expected: &[&str]) {
+    let root = fixture(name);
+    for file in files {
+        assert_eq!(direct(&root, "dependencies", file), expected, "{file}");
+    }
+}
+
+#[test]
+fn rust_files_compiled_from_another_folder_keep_their_names() {
+    let name = "unrelated-names-rust-borrowed";
+    let widget = [
+        "crates/app/src/widget/mod.rs",
+        "crates/app/src/widget/render.rs",
+    ];
+    // Manifest targets and `package.build` of listed and unlisted packages,
+    // `include!`, and `cfg_attr` paths.
+    assert_direct(
+        name,
+        &[
+            "crates/kit/tests/flow.rs",
+            "crates/kit/tests/from_tool.rs",
+            "crates/kit/tests/from_loner.rs",
+            "crates/kit/gen/build.rs",
+            "crates/kit/src/part.rs",
+            "crates/kit/src/cond.rs",
+            "crates/kit/src/by_loner.rs",
+        ],
+        &widget,
+    );
+    // A module below a borrowed test file.
+    assert_direct(
+        name,
+        &["crates/kit/tests/support.rs"],
+        &[widget[0], widget[1], "crates/kit/tests/flow.rs"],
+    );
+    // Nobody else compiles the first, and nothing follows the second's path.
+    assert_direct(
+        name,
+        &["crates/kit/tests/own.rs", "crates/kit/tests/written.rs"],
+        &[],
+    );
+}
+
+#[test]
+fn rust_computed_includes_borrow_what_they_can_take() {
+    let name = "unrelated-names-rust-include";
+    let widget = ["app/src/widget/mod.rs", "app/src/widget/render.rs"];
+    assert_direct(name, &["kit/src/joined.rs", "kit/src/named.rs"], &widget);
+    // A file in `OUT_DIR` is not the repository's `generated.rs`.
+    assert_direct(name, &["kit/src/generated.rs", "kit/src/plain.rs"], &[]);
+    // No literal at all: any file may be the one.
+    let opaque = "unrelated-names-rust-include-opaque";
+    assert_direct(opaque, &["kit/src/any.rs"], &widget);
+}
+
+#[test]
+fn rust_names_match_where_cargo_config_overrides_a_source() {
+    let root = fixture("unrelated-names-rust-cargo-config");
+    let found = direct(&root, "dependencies", "app/src/panel.rs");
+    let other = "lookalike/src/widget/render.rs".to_string();
+    assert!(found.contains(&other), "{found:?}");
+}
+
+#[test]
+fn go_folders_are_imported_by_the_path_from_their_go_mod() {
+    let shared = "go-module-paths-shared";
+    assert_direct(
+        shared,
+        &["services/orders/orders.go"],
+        &["services/orders/store/store.go"],
+    );
+    assert_direct(
+        shared,
+        &["services/api/handlers/handlers.go"],
+        &["services/api/repo/repo.go"],
+    );
+    // The standard library `errors` is not the local folder.
+    assert_direct(shared, &["local/use.go"], &[]);
+    let users = fixture(shared);
+    assert!(direct(&users, "dependents", "services/users/store/store.go").is_empty());
+    assert_direct(
+        "go-module-paths-own",
+        &["orders/orders.go"],
+        &["orders/store/store.go"],
+    );
+    // Without a `go.mod`, every folder that ends the import path is reached.
+    assert_direct(
+        "go-module-paths-none",
+        &["app/main.go"],
+        &["services/api/repo/repo.go", "tools/api/repo/repo.go"],
+    );
+}
+
 #[test]
 fn rust_symbol_queries_agree_with_the_edges() {
     let root = fixture("unrelated-names-rust");

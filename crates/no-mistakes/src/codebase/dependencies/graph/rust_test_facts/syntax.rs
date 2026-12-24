@@ -14,7 +14,7 @@ mod names;
 mod paths;
 mod singles;
 pub(super) use imports::Binding;
-pub(super) use includes_fixtures::IncludeDecl;
+pub(super) use includes_fixtures::{Borrowed, IncludeDecl};
 pub(super) use model::{Block, Inline, Module, ScopedPath};
 use module_attributes::{cfg_test, module_path, product_item};
 pub(super) use names::{Decl, DeclKind, GlobUse, Visible};
@@ -37,6 +37,8 @@ pub(super) struct Parsed {
     pub(super) paths: Vec<ScopedPath>,
     pub(super) modules: Vec<Module>,
     pub(super) includes: Vec<IncludeDecl>,
+    /// What an `include!` without a plain path can take.
+    pub(super) borrowed_includes: Vec<Borrowed>,
     pub(super) fixture_refs: Vec<String>,
     pub(super) inline: Vec<Inline>,
     pub(super) inline_modules: Vec<(Vec<String>, String)>,

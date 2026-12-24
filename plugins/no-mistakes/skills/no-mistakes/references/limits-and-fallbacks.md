@@ -100,11 +100,14 @@ with `rg`. The full list is in [Rust names](docs/graph-edges.md#rust-names).
 
 A shared name does not link a Rust or Go file to a package it cannot use: Rust
 needs the package in its Cargo dependency closure, unless that closure cannot
-be proven, and Go needs an import. Two
-connected Rust crates can still be linked by a name that only repeats, such as
-a method. If an expected edge is missing, check that each Rust crate under
-`tests.rust.packages` has its `Cargo.toml` and lists the dependency; the
-dependency itself need not be listed there. See
+be proven, and Go needs an import. Two connected Rust crates can still be linked
+by a name that only repeats, such as a method. A Go folder with no `go.mod` at or
+above it is matched by the end of the import path, so it can be linked by an
+import that only shares that end. An `include!` that cannot be followed and has
+no literal part makes names match across all packages. If an expected edge is
+missing, check that each Rust crate under `tests.rust.packages` has its
+`Cargo.toml` and lists the dependency; the dependency itself need not be listed
+there. See
 [Names that repeat](docs/graph-edges.md#names-that-repeat).
 
 Markdown files, CI YAML workflows, Terraform/OpenTofu, and process spawn

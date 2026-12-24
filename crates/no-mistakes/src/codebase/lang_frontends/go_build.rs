@@ -1,6 +1,6 @@
 use super::{
-    configured_roots, exclude_nested_go_modules, files_under, parse_go_file, read_go_module,
-    HashMap, LangFactMap, Path, PathBuf, SourceStore,
+    configured_roots, exclude_nested_go_modules, files_under, folder_import_path,
+    folder_only_modules, parse_go_file, HashMap, LangFactMap, Path, PathBuf, SourceStore,
 };
 use crate::config::v2::schema::GoBuild;
 use no_mistakes_invocation::RepoPath;
@@ -25,7 +25,10 @@ pub(crate) fn collect(
     let files = exclude_nested_go_modules(files_under(all_files, &roots, "go"), &roots, all_files);
     let manifests: HashMap<PathBuf, Option<String>> = roots
         .iter()
-        .map(|module_root| (module_root.clone(), read_go_module(module_root, sources)))
+        .map(|folder| {
+            let import_path = folder_import_path(folder, root, sources);
+            (folder.clone(), import_path)
+        })
         .collect();
     let mut failures = Vec::new();
     let mut files = files;
@@ -48,8 +51,9 @@ pub(crate) fn collect(
         });
     }
     let mut facts = super::super::facts::collect_files_parallel(files, |path| {
-        parse_go_file(path, &roots, modules, &manifests, sources)
+        parse_go_file(path, &roots, modules, &manifests, root, sources)
     });
+    facts.suffix_modules = folder_only_modules(&facts, &roots, &manifests, root);
     super::super::go_interfaces::normalize(&mut facts);
     if !failures.is_empty() {
         let files: Vec<_> = failures

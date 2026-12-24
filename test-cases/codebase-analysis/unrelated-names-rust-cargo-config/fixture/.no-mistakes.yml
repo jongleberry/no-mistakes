@@ -1,0 +1,7 @@
+version: 2
+tests:
+  rust:
+    packages:
+      - app
+      - shared
+      - lookalike

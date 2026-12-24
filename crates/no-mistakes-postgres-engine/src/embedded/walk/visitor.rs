@@ -90,6 +90,7 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
                 .insert((call.span.start, call.span.end), text);
         }
         self.push_to_list(call);
+        self.note_unread_chain(call);
         self.walk_closed_call(call);
     }
     fn visit_simple_assignment_target(&mut self, target: &ast::SimpleAssignmentTarget<'a>) {

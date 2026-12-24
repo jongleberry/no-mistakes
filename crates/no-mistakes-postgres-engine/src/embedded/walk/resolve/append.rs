@@ -28,6 +28,9 @@ pub(crate) fn apply_append_to(
     name: &str,
     call: &CallExpression<'_>,
 ) {
+    if visitor.join_unread_append(name, call) {
+        return;
+    }
     let Some(arg) = first_static_arg(call, visitor) else {
         visitor.mark_dynamic_keep_known_statement(name);
         return;
@@ -107,7 +110,10 @@ pub(crate) fn apply_hole_append(visitor: &mut ScopeVisitor<'_>, name: &str, hole
     visitor.note_composed_builder(name);
 }
 
-fn first_static_arg(call: &CallExpression<'_>, visitor: &ScopeVisitor<'_>) -> Option<String> {
+pub(in crate::embedded::walk) fn first_static_arg(
+    call: &CallExpression<'_>,
+    visitor: &ScopeVisitor<'_>,
+) -> Option<String> {
     let expression = call.arguments.first()?.as_expression()?;
     // `.append(fragment)` copies a tagged const's SQL. An untagged template
     // would stringify that object, so that path stays in `static_fragment`.

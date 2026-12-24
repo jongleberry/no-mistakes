@@ -276,6 +276,7 @@ const QUIET: &[Quiet] = &[
     ("holes.ts", "hole", &[11, 20], "compared value"),
     ("leading.ts", "hole", &[30, 32, 33], "value"),
     ("split-dynamic.ts", "hole", &[5, 11, 29, 35, 41], "value"),
+    ("split-statement.ts", "hole", &[3], "compared value"),
     // Templates that name no relation and no column qualifier.
     ("comma.ts", "template", &[18, 19], "values and a sort list"),
     (

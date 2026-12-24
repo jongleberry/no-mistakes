@@ -40,8 +40,9 @@ template.
 Each template is read on its own, whether or not the file executes it. A
 statement is read as it is. A fragment such as a join, a `WHERE` condition, an
 `ORDER BY` list or a common table expression is read by completing it into a
-statement, without the query that includes it. `.append()` chains on a builder
-that starts from a trusted template are also read joined.
+statement, without the query that includes it. `.append()` chains that start
+from a trusted template are also read joined, on a `const` builder and in one
+expression.
 
 ```json
 {
@@ -68,6 +69,27 @@ A receiver is a builder when its declaration or any assignment to it, also in a
 nested function, is a trusted template. What is appended to a builder is read,
 or reported as `unread-append`.
 
+The parts of a chain are one statement. Where a part is not read, the text
+around it still gives its relations, each at its own line, and the part stays in
+`unresolved`. A table expression the statement defines is not a relation in a
+later part of it:
+
+```ts
+sql`SELECT 1 FROM items item WHERE item.id = ${id} AND `
+  .append(versionSql("item"))
+  .append(sql` = ${version}`);
+```
+
+This returns `items` with `read` at line 1, `unread-append` at line 2, and
+`unparsed-template` at lines 1 and 3, because `versionSql` may name more
+relations. When every part is read, or the unread ones are imported names or
+calls of them, and the joined text parses, the pieces have no
+`unparsed-template` row.
+
+A template that stops before its statement ends, such as
+``sql`SELECT id FROM items WHERE ` ``, gives its relations in the same way,
+beside its `unparsed-template` row.
+
 A receiver that cannot be traced, such as a parameter, an object or class
 property, an imported or destructured name or a call result, reports
 `unread-append` when the file imports from a module of a configured tag, the call
@@ -90,7 +112,7 @@ exits 0 either way.
 | `unsupported-file` | Not a TS or JS source file. Line 1. |
 | `parse-error` | The parser reported an error. Templates it recovered are still read. |
 | `unknown-tag` | The tag cannot be traced to a configured import or ruled out. |
-| `unparsed-template` | The template is not SQL the parser reads, for example a lone word, or a fragment led by a comma (`, tags t`) that may add tables to a `FROM` list and is not joined to its statement. |
+| `unparsed-template` | The template is not SQL the parser reads, for example a lone word, or a fragment led by a comma (`, tags t`) that may add tables to a `FROM` list and is not joined to its statement. The relations it names before it stops are still returned. |
 | `unread-statement` | A statement such as `GRANT`, `COMMENT ON` or `CREATE POLICY` that may name relations this does not collect. Relations it does show are returned. |
 | `dynamic-relation` | An interpolation is part of a relation or schema name. A trusted template of the file counts too, unless every value it can be is empty or has whitespace on the side that meets the name: `items${where}` reads `items` when `where` starts with a space, and `events_${month}` is reported. A `const` template that is used as anything but an interpolation or an `.append()` argument (appended to, aliased, passed to a call, exported) may have had text added, so ``events${shard}`` is reported even when `shard` was declared empty. |
 | `unread-interpolation` | An interpolation may add a clause, or is a query the text continues (`${query} ORDER BY id`), a whole condition (`WHERE ${cond}`), select list (`SELECT ${columns} FROM`) or sort or grouping list (`ORDER BY ${sort}`), and is not a trusted template of this file. A value compared with something (`id = ${id}`, `BETWEEN ${a} AND ${b}`) is not reported. |
@@ -118,6 +140,15 @@ never filtered. Names are read as SQL reads them, so `Items` matches `items` and
   not joined with its later `.append()` calls.
   Each piece is read on its own, and one that does not parse alone reports
   `unparsed-template`.
+- A `let` builder and a class property are not joined either. Each piece still
+  gives the relations it names itself.
+- A name right before an unread part is read as a whole name:
+  ``sql`SELECT * FROM items`.append(suffix)`` gives `items`, beside
+  `unread-append`. Only in a template that does not parse alone is a name left
+  out when it ends in `_` or is inside quotes.
+- SQL passed to an executor as an ordinary string or untagged template, such as
+  ``query(`SELECT * FROM items WHERE id = $1`, [id])``, is out of scope and is
+  not reported. Tag it, or read executed SQL with the `postgres-*` rules.
 - Fragments are not followed into callers in other files.
 - A fragment is read on its own, so a common table expression defined by the
   query that includes it is reported as a relation.

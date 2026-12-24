@@ -1081,6 +1081,22 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   [saved example](../test-cases/rules/postgres-lock-ordering/fixture/directive-builders-ts/src/waived.ts)
   shows the accepted places.
 
+## SQL relations
+
+- [`sql-relations`](cli/sql-relations.md), `sqlRelations()` and its
+  `analyzeProject()` report now return the relations of a statement that is
+  split by `.append()`, also when an appended value cannot be read. Before, a
+  template such as ``sql`SELECT 1 FROM items WHERE id = ${id} AND ` `` gave only
+  `unparsed-template`. That row and `unread-append` stay, because the unread
+  part may name more relations. The
+  [usage page](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/sql-relations.md#append)
+  has an example.
+  - A `return` or other expression whose appended parts are all read is now read
+    as one statement, so its pieces no longer report `unparsed-template`.
+  - An imported table name or helper after `FROM` reports `dynamic-relation`.
+    Before, an internal marker could be returned as a relation or qualifier, or
+    as part of one.
+
 ## Test plans
 
 - [Resource impact](../plugins/no-mistakes/skills/no-mistakes/references/docs/graph-edges.md)

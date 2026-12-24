@@ -68,6 +68,23 @@ fn exports_pass_on_whole_modules() {
         ("exports = posts;", vec![]),
         ("other.exports = posts;", vec![]),
         ("Object.assign(target, posts);", vec![]),
+        (
+            "const api = Object.assign({}, posts);\nmodule.exports = api;",
+            vec![" = require ./posts"],
+        ),
+        (
+            "const api = {};\nObject.assign(api, posts);\nmodule.exports = api;",
+            vec![" = require ./posts"],
+        ),
+        (
+            "const api = wrap({}, posts);\nmodule.exports = api;",
+            vec![],
+        ),
+        (
+            "const api = {};\nmerge(api, posts);\nmodule.exports = api;",
+            vec![],
+        ),
+        ("Object.assign(getApi(), posts);", vec![]),
         ("module.exports = () => ({ ...posts });", vec![]),
         ("module.exports = [posts];", vec![]),
     ] {

@@ -316,6 +316,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "exportKind": "value",
+          "exportName": "viaAssignedLocal",
+          "file": "src/barrels/users.js",
+          "line": 1,
+          "message": "value export `viaAssignedLocal` is already exported from src/barrels/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
+        },
+        {
+          "exportKind": "value",
           "exportName": "viaBinding",
           "file": "src/barrels/users.js",
           "line": 1,
@@ -340,6 +349,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "value export `viaDefault` is already exported from src/lib.js:16; rename or consolidate this exported API",
           "rule": "unique-exports",
           "sourceLine": "export const viaDefault = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaFilledLocal",
+          "file": "src/barrels/users.js",
+          "line": 1,
+          "message": "value export `viaFilledLocal` is already exported from src/barrels/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
         },
         {
           "exportKind": "value",

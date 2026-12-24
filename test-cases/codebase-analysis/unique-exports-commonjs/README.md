@@ -7,5 +7,5 @@ CommonJS exports in `unique-exports` (#8812).
 - `reported` keeps modules that each define the name.
 - `readers` reads each name of `src/lib.js` and `src/barrels` in another way.
   `src/twins.mjs` exports every name again, so a name that counts is reported.
-  `src/barrels/{spread,assign,binding,replaced,wrapped}.js` pass on whole modules,
+  `src/barrels/{spread,assign,assigned-local,filled-local,binding,replaced,wrapped}.js` pass on whole modules,
   `src/holders.js` keeps modules in objects, and `src/whole` stays quiet.

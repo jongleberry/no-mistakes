@@ -7,5 +7,7 @@ module.exports = {
   viaGroup: (text) => text.toLowerCase(),
   viaThis: (text) => text.toLowerCase(),
   viaHolder: (text) => text.toLowerCase(),
+  viaAssignedLocal: (text) => text.toLowerCase(),
+  viaFilledLocal: (text) => text.toLowerCase(),
   onlySpread: (text) => text.toLowerCase(),
 };

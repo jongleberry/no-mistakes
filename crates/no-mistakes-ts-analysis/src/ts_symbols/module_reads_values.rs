@@ -33,12 +33,20 @@ impl ModuleReadVisitor<'_> {
             }
             Expression::AssignmentExpression(assign) => self.modules(&assign.right),
             Expression::AwaitExpression(expr) => imported_module(&expr.argument),
+            Expression::CallExpression(call) if is_object_assign(call) => {
+                self.argument_modules(&call.arguments)
+            }
             call => require_call_specifier(call)
                 .filter(|_| self.require)
                 .map(|source| ModuleRead::whole(source, true))
                 .into_iter()
                 .collect(),
         }
+    }
+
+    fn argument_modules(&self, arguments: &[Argument<'_>]) -> Vec<ModuleRead> {
+        let values = arguments.iter().filter_map(Argument::as_expression);
+        values.flat_map(|value| self.modules(value)).collect()
     }
 
     fn property_modules(&self, property: &ObjectPropertyKind<'_>) -> Vec<ModuleRead> {
@@ -108,6 +116,22 @@ impl ModuleReadVisitor<'_> {
             }
             JSXMemberExpressionObject::ThisExpression(_) => self.held("this"),
         }
+    }
+}
+
+/// `Object.assign(…)`, which returns its first argument with the others in it.
+/// Other calls do not return their arguments.
+fn is_object_assign(call: &CallExpression<'_>) -> bool {
+    matches!(call.callee.get_inner_expression(), Expression::StaticMemberExpression(member)
+        if member.property.name == "assign" && is_unshadowed_ident(&member.object, "Object", false))
+}
+
+/// The local that an assignment to a member of `expr` fills.
+fn holder<'e>(expr: &'e Expression<'_>) -> Option<&'e str> {
+    match expr.get_inner_expression() {
+        Expression::Identifier(id) => Some(id.name.as_str()),
+        Expression::ThisExpression(_) => Some("this"),
+        _ => None,
     }
 }
 

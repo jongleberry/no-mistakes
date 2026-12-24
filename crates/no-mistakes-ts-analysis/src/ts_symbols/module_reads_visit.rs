@@ -16,14 +16,11 @@ impl<'a> Visit<'a> for ModuleReadVisitor<'_> {
                     self.bind_name(id.name.as_str(), modules);
                 }
                 AssignmentTarget::StaticMemberExpression(member) => {
-                    let holder = match member.object.get_inner_expression() {
-                        Expression::Identifier(id) => id.name.as_str(),
-                        Expression::ThisExpression(_) => "this",
-                        _ => return walk::walk_assignment_expression(self, assign),
-                    };
-                    let key = member.property.name.as_str();
-                    let held = modules.into_iter().map(|module| module.held_by(key));
-                    self.bind_name(holder, held.collect());
+                    if let Some(local) = holder(&member.object) {
+                        let key = member.property.name.as_str();
+                        let held = modules.into_iter().map(|module| module.held_by(key));
+                        self.bind_name(local, held.collect());
+                    }
                 }
                 AssignmentTarget::ObjectAssignmentTarget(object) => {
                     for property in &object.properties {
@@ -91,6 +88,12 @@ impl<'a> Visit<'a> for ModuleReadVisitor<'_> {
     /// `import("./x").then(({ name }) => …)`.
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         self.pass_on_arguments(call);
+        if is_object_assign(call) {
+            let target = call.arguments.first().and_then(Argument::as_expression);
+            if let Some(local) = target.and_then(holder) {
+                self.bind_name(local, self.argument_modules(&call.arguments[1..]));
+            }
+        }
         if let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() {
             let params = match call.arguments.first() {
                 Some(Argument::ArrowFunctionExpression(function)) => Some(&function.params),

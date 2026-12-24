@@ -136,11 +136,14 @@ class Service {
 }
 (dev ? require("./dev") : lib.posts).g;
 (dev ? null : lib.posts).i;
+const merged = Object.assign({}, require("./merged"));
+merged.j;
 (cached || (cached = require("./cached"))).h;
 "#,
         ),
         [
             "require ./cached h",
+            "require ./merged j",
             "require ./posts a",
             "require ./posts i",
             "require ./teams F",

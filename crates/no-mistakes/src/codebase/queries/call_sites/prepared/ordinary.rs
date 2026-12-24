@@ -103,12 +103,12 @@ impl OrdinaryCallSitesPlan {
                     plan,
                 )?;
                 // Only a projection that admits files needs facts of its own.
-                let owned = admitted.map(|admitted| {
+                let extended = admitted.map(|admitted| {
                     let mut all = facts.clone();
                     all.extend(admitted);
                     std::sync::Arc::new(all)
                 });
-                let facts = owned.as_deref().unwrap_or(facts);
+                let facts = extended.as_deref().unwrap_or(facts);
                 // Call resolution depends on the universe, each importing file's
                 // selected config, and the request-shared workspace/facts. A
                 // broader runner catalog is reusable only when those agree.

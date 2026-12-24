@@ -41,7 +41,10 @@ test(
   },
 );
 
-const skippedRoot = join(__dirname, "../../../test-cases/codebase-analysis/imported-skipped-files/fixture");
+const skippedRoot = join(
+  __dirname,
+  "../../../test-cases/codebase-analysis/imported-skipped-files/fixture",
+);
 const skippedFile = "src/config.ts";
 
 const skippedRequests = [

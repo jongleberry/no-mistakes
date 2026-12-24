@@ -3,8 +3,9 @@
 
 use super::{ReversePrepared, Target};
 use crate::codebase::dependencies::graph::{GraphFiles, SkippedImportProbe};
+use crate::codebase::queries::reverse::collect_reverse_facts;
 use crate::codebase::ts_resolver::TsConfigCatalog;
-use crate::codebase::ts_source::facts::{TsFactContext, TsFactMap, TsFactPlan};
+use crate::codebase::ts_source::facts::{TsFactMap, TsFactPlan};
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use anyhow::Result;
 use std::path::PathBuf;
@@ -35,16 +36,6 @@ impl Target {
         Ok(found)
     }
 
-    pub(crate) fn collect_reverse_facts(&self, files: &[PathBuf], plan: TsFactPlan) -> TsFactMap {
-        crate::codebase::ts_source::facts::collect_ts_facts_with_context_sources_and_session(
-            &self.session,
-            files,
-            plan,
-            &TsFactContext::default(),
-            &self.sources,
-        )
-    }
-
     /// Returns the facts of the admitted files that `facts` does not cover.
     pub(crate) fn admit_skipped_imports(
         &self,
@@ -63,7 +54,7 @@ impl Target {
                 session: &self.session,
             },
             facts,
-            |paths| self.collect_reverse_facts(paths, plan),
+            |paths| collect_reverse_facts(self, paths, plan),
         )
     }
 }

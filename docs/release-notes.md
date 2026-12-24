@@ -241,7 +241,9 @@ exits 2. A plan reports these gaps:
   it in `tests.jest.configs`. See the
   [saved example](../fixtures/test-plan/jest-project-forms/nested-projects-lost).
 - An inline project's `rootDir`, relative or `<rootDir>/…`, names no folder with
-  a file. Correct the path or remove the project. See the
+  a file. Correct the path or remove the project. A `rootDir` that names a
+  [file](../fixtures/test-plan/jest-project-forms/root-dir-file) is such a gap
+  too. See the
   [relative](../fixtures/test-plan/jest-project-forms/missing-root-dir) and
   [`<rootDir>`](../fixtures/test-plan/jest-project-forms/missing-root-dir-token)
   examples.

@@ -88,6 +88,12 @@ impl Loop {
             .sum::<usize>()
             == 1
     }
+
+    // A limit that the loop writes can move ahead of the counter. By name, so a
+    // limit declared in the loop does not count either.
+    pub fn keeps(&self, limit: &str) -> bool {
+        !self.writes.keys().any(|(id, _)| id == limit)
+    }
 }
 
 fn pagination(bounded: bool) -> Pagination {

@@ -172,7 +172,7 @@ rules:
 
 - Replace `Scan` calls with `Query` against the table primary key or a secondary index, or document an administrative backfill under `allowScans`.
 - Cap paginator loops (`for` with explicit `maxPages` / `.take(n)`, or a counter in a `while` loop), or set an explicit `Limit: 1` for single-item lookups, or inspect and propagate `LastEvaluatedKey`.
-- The counter of a TypeScript or Rust page loop or batch retry loop can have any name. Write it once in the loop, as an increment that runs on every pass, and compare it with a number or a variable: `do { pagesRead += 1; } while (cursor && pagesRead < 5)`.
+- The counter of a TypeScript or Rust page loop or batch retry loop can have any name. Write it once in the loop, as an increment that runs on every pass, and compare it with a number or a variable: `do { pagesRead += 1; } while (cursor && pagesRead < 5)`. Declare that variable before the loop and do not assign it in the loop, or it is not a limit.
 - For `immediate-retry`, the loop has a limit but no wait. Wait between the tries, for example `await pause(100 * 2 ** n)` with the timer of `node:timers/promises`, or `tokio::time::sleep(..).await`.
 - Retry only `UnprocessedKeys`/`UnprocessedItems` inside a bounded retry loop with exponential backoff/jitter (`sleep`, `setTimeout`, `backoff`).
 - Chunk static batch requests to fit within `BatchGetItem` (`<= 100`), `BatchWriteItem` (`<= 25`), and `Transact*` (`<= 100`) limits, and deduplicate `(TableName, Key)` targets within a single transaction.

@@ -105,7 +105,9 @@ return items;
 ```
 
 This loop is an immediate retry. With a wait between the tries it is not
-reported. Without `n < 5` it is a retry loop without an upper bound.
+reported. Without `n < 5` it is a retry loop without an upper bound. So is a loop
+that writes its own limit, for page loops too: with `total = n + 1` in the body,
+`n < total` never stops it.
 
 ### Batch outcomes and receiver origins
 
@@ -148,7 +150,7 @@ opt-in rule on services and workers that use `@aws-sdk/client-dynamodb`,
 ## What it catches
 
 - Application `Scan` and scan paginator calls outside configured `allowScans` exceptions.
-- Unbounded paginator collections and cursor loops without an iteration cap or `Limit`. In TypeScript and Rust, a counter of any name is a cap when every pass increments it and the loop compares it with a limit.
+- Unbounded paginator collections and cursor loops without an iteration cap or `Limit`. In TypeScript and Rust, a counter of any name is a cap when every pass increments it and the loop compares it with a limit that the loop does not write.
 - `LastEvaluatedKey` dropped on multi-item `Query`/`Scan` reads that omit an explicit single-page `Limit: 1` contract.
 - `ConsistentRead: true` on a Global Secondary Index, undeclared index names, and invalid `KeyConditionExpression` attributes when `schemaPath` or inline `schema` is provided.
 - Duplicate `(TableName, Key)` targets inside one `TransactWriteItems` or `TransactGetItems` call, and statically provable batches exceeding DynamoDB limits (`BatchGetItem` > 100, `BatchWriteItem` > 25, `Transact*` > 100).

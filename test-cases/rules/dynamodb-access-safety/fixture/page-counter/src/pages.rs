@@ -38,3 +38,47 @@ async fn reset(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor) -> Cursor 
     }
     cursor
 }
+
+async fn limit_moves(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor) -> Cursor {
+    let mut offset = 0;
+    let mut total = 1;
+    while cursor.is_some() && offset < total {
+        let page = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor).send().await.unwrap();
+        cursor = page.last_evaluated_key().cloned();
+        offset += 1;
+        total = offset + 1;
+    }
+    cursor
+}
+
+async fn limit_read_from_page(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor) -> Cursor {
+    let mut n = 0;
+    while cursor.is_some() {
+        let page = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor).send().await.unwrap();
+        cursor = page.last_evaluated_key().cloned();
+        let total = page.count();
+        n += 1;
+        if n >= total { break; }
+    }
+    cursor
+}
+
+async fn limit_from_caller(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor, max_pages: usize) -> Cursor {
+    let mut n = 0;
+    while cursor.is_some() && n < max_pages {
+        let page = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor).send().await.unwrap();
+        cursor = page.last_evaluated_key().cloned();
+        n += 1;
+    }
+    cursor
+}
+
+async fn limit_from_constant(client: &aws_sdk_dynamodb::Client, mut cursor: Cursor) -> Cursor {
+    let mut n = 0;
+    while cursor.is_some() && n < limits::MAX_PAGES {
+        let page = client.query().table_name("orders").key_condition_expression("pk = :pk").set_exclusive_start_key(cursor).send().await.unwrap();
+        cursor = page.last_evaluated_key().cloned();
+        n += 1;
+    }
+    cursor
+}

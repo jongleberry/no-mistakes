@@ -1,0 +1,6 @@
+tests:
+  go:
+    modules: ["."]
+    build:
+      goos: linux
+      goarch: amd64

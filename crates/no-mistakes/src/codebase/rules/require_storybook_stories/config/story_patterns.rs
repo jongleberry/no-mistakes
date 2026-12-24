@@ -1,5 +1,6 @@
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
+use no_mistakes_rule_kernel::paths::rebase_glob;
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectExpression, Statement};
 use oxc_span::SourceType;
@@ -35,8 +36,7 @@ pub(in crate::codebase::rules::require_storybook_stories) fn project_relative_pa
     if pattern_path.is_absolute() {
         return relative_slash_path(&project_root, &normalize_path(pattern_path));
     }
-    let joined = base.join(pattern_path);
-    relative_slash_path(&project_root, &normalize_path(&joined))
+    rebase_glob(&project_root, base, pattern)
 }
 
 fn story_patterns_from_expression(expression: &Expression<'_>, source: &str) -> Vec<String> {

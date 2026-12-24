@@ -162,6 +162,7 @@ fn parse_rust_file(
     Some((
         LangFileFacts {
             go_types: None,
+            go_names: None,
             path: path.to_path_buf(),
             package,
             module,

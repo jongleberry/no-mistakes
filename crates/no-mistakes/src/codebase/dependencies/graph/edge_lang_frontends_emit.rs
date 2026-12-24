@@ -67,6 +67,21 @@ fn emit_lang_edges(
 
 include!("reference_targets.rs");
 
+fn emit_go_package_edges(facts: &LangFactMap, edges: &mut Vec<Edge>, interner: &PathInterner) {
+    use crate::codebase::lang_frontends::go_packages::{links, PackageLink};
+    links(facts, |source, target, link| {
+        let kind = match link {
+            PackageLink::Tested => EdgeKind::GoImport,
+            PackageLink::Used => EdgeKind::GoReference,
+        };
+        edges.push((
+            NodeId::file_in(interner, source),
+            NodeId::file_in(interner, target),
+            kind,
+        ));
+    });
+}
+
 fn emit_mod_edges(
     facts: &LangFactMap,
     kind: EdgeKind,

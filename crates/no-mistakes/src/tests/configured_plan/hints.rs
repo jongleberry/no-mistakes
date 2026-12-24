@@ -131,7 +131,8 @@ pub(super) fn build_coverage_hints_from_prepared(
         &route_config,
     );
     if !removed_route_paths.is_empty() {
-        add_opened_routes(&mut domain_dependents.routes, all_tests, graph);
+        let navigations = graph.playwright_navigations();
+        navigations.add_route_dependents(&mut domain_dependents.routes, all_tests);
     }
 
     CoverageHints {
@@ -143,25 +144,6 @@ pub(super) fn build_coverage_hints_from_prepared(
         queue_job_dependents: domain_dependents.queues,
         removed_http_paths,
         http_path_dependents: domain_dependents.http,
-    }
-}
-
-/// `build_dependents` reads only the spec files. The graph also knows the URLs
-/// that specs open through page objects, fixtures and helpers.
-fn add_opened_routes(
-    routes: &mut HashMap<String, Vec<PathBuf>>,
-    all_tests: &[PathBuf],
-    graph: &DepGraph,
-) {
-    let all_tests: HashSet<&PathBuf> = all_tests.iter().collect();
-    for (test, url) in &graph.playwright_navigations().opened {
-        if !all_tests.contains(test) {
-            continue;
-        }
-        let dependents = routes.entry(url.clone()).or_default();
-        if let Err(index) = dependents.binary_search(test) {
-            dependents.insert(index, test.clone());
-        }
     }
 }
 

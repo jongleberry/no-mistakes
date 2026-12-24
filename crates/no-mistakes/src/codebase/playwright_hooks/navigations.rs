@@ -1,4 +1,5 @@
 use crate::codebase::dependencies::graph::Edge;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -17,6 +18,25 @@ pub(crate) struct PlaywrightNavigations {
 }
 
 impl PlaywrightNavigations {
+    /// Adds the specs that open each URL through a page object, fixture or helper
+    /// to dependents that were read from the spec files alone.
+    pub(crate) fn add_route_dependents(
+        &self,
+        routes: &mut HashMap<String, Vec<PathBuf>>,
+        all_tests: &[PathBuf],
+    ) {
+        let all_tests: HashSet<&PathBuf> = all_tests.iter().collect();
+        for (test, url) in &self.opened {
+            if !all_tests.contains(test) {
+                continue;
+            }
+            let dependents = routes.entry(url.clone()).or_default();
+            if let Err(index) = dependents.binary_search(test) {
+                dependents.insert(index, test.clone());
+            }
+        }
+    }
+
     pub(crate) fn extend(&mut self, other: Self) {
         self.unread.extend(other.unread);
         self.opened.extend(other.opened);

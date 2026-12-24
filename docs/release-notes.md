@@ -101,3 +101,9 @@ tool upgrade together.
 - [Migration replay](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md#postgresql-schema-supplements) can leave
   a domain cast unresolved after an unqualified call that could invoke an
   overload. Use the `pg_catalog.` qualifier for intended built-ins.
+- [Locks on written rows](rules/postgres-lock-written-rows-only.md) now
+  follows a helper that calls the transaction directly, as in
+  `await saveOrder(id, query)`. An `unanalyzable` entry that a saved baseline
+  holds for such a call becomes stale, and `check` fails on it. Run `check`
+  with `--write-baseline` to remove it. A lock finding inside the helper that
+  was hidden before is not covered by a baseline: fix the lock.

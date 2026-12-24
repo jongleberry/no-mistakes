@@ -101,8 +101,20 @@ fn jest_project_entries_select_the_tests_jest_would_run() {
         ("nested-projects-lost", None, "packages/a/lib/sum.js"),
         ("nested-projects-listed", None, "packages/a/lib/sum.js"),
         ("nested-projects-self", None, "packages/a/lib/sum.js"),
+        ("lone-own-folder-in-package", None, "packages/a/src/login.js"),
+        (
+            "lone-own-folder-in-package-alone",
+            None,
+            "packages/a/src/login.js",
+        ),
+        (
+            "lone-own-folder-in-package-default",
+            None,
+            "packages/a/src/login.js",
+        ),
     ]
-    .map(|(case, config, changed)| plan(case, config, changed));
+    .map(|(case, config, changed)| plan(case, config, changed))
+    .to_vec();
     insta::with_settings!({prepend_module_to_snapshot => false, omit_expression => true}, {
         insta::assert_snapshot!(
             "jest_project_forms",

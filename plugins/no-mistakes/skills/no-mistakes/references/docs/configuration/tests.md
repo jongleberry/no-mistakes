@@ -280,6 +280,10 @@ and trigger conservative project-bounded fallback. Jest does not copy Vitest
   folder, written with `<rootDir>` or as an absolute path, the project is the
   listing config itself, as for `jest --config`. `'.'` is not: Jest reads that
   folder's default config for it, so write `'<rootDir>'`.
+- When that folder is not the plan root, the folder's default config is planned
+  as well, if there is one. Jest uses the listing config only when it is started
+  in that folder, and started elsewhere it reads the default config. A plan
+  cannot know which.
 - A listed config with its own `projects` runs through the listing config with
   `--selectProjects`, because `--config` on it would run its `projects`. Give it
   a `displayName` so the command can select it.

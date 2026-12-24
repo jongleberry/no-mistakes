@@ -473,5 +473,53 @@ source: crates/no-mistakes/tests/cli_jest_project_forms.rs
     "warnings": [],
     "unaccounted_changed_files": null,
     "fallback_triggered": false
+  },
+  {
+    "case": "lone-own-folder-in-package .no-mistakes.yml packages/a/src/login.js",
+    "selected": [
+      {
+        "test_file": "packages/a/e2e/login.e2e.js",
+        "runs": [
+          "--config packages/a/jest.e2e.config.js packages/a/e2e/login.e2e.js"
+        ]
+      },
+      {
+        "test_file": "packages/a/src/login.test.js",
+        "runs": [
+          "--config packages/a/jest.config.js packages/a/src/login.test.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "lone-own-folder-in-package-alone .no-mistakes.yml packages/a/src/login.js",
+    "selected": [
+      {
+        "test_file": "packages/a/e2e/login.e2e.js",
+        "runs": [
+          "--config packages/a/jest.e2e.config.js packages/a/e2e/login.e2e.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "lone-own-folder-in-package-default .no-mistakes.yml packages/a/src/login.js",
+    "selected": [
+      {
+        "test_file": "packages/a/src/login.test.js",
+        "runs": [
+          "--config packages/a/jest.config.js packages/a/src/login.test.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
   }
 ]

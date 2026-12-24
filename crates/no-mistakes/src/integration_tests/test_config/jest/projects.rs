@@ -29,12 +29,18 @@ pub(super) fn resolve_project_entries(
         visible_files,
         resolver: input.resolver,
     };
-    if is_own_folder_only(&parent_root_dir, entries) {
-        return Ok(vec![materialize_project(context(), root_options.clone())?]);
+    // Jest answers with the listing config only when it is started in that folder, and with
+    // the folder's default config elsewhere. Away from the plan root, both are planned.
+    let own_only = is_own_folder_only(&parent_root_dir, entries);
+    let mut added_own = own_only;
+    let mut projects = Vec::new();
+    if own_only {
+        projects.push(materialize_project(context(), root_options.clone())?);
+        if normalize_path(&parent_root_dir) == normalize_path(input.root) {
+            return Ok(projects);
+        }
     }
     let own_path = normalize_path(input.path);
-    let mut added_own = false;
-    let mut projects = Vec::new();
     for entry in entries {
         match entry {
             JestProjectEntry::Inline(child) => {
@@ -58,7 +64,8 @@ pub(super) fn resolve_project_entries(
                     visible_files,
                 )
                 .unwrap_or_default();
-                if matched_configs.is_empty() {
+                // With the listing config planned, a folder without a default config is no gap.
+                if matched_configs.is_empty() && !own_only {
                     record_unresolved_jest_config(input.path, 1);
                 }
                 for config_path in matched_configs {
@@ -106,9 +113,9 @@ pub(super) fn resolve_project_entries(
     Ok(projects)
 }
 
-/// Whether Jest answers `entries` with the listing config itself: its one entry is the
-/// config's own `rootDir` folder, written so that it is an absolute path. Jest compares
-/// that path with the folder it is started in, so a spelling such as `.` does not match.
+/// Whether the one entry of `entries` is the config's own `rootDir` folder, written so
+/// that it is an absolute path. Started in that folder, Jest answers such a list with the
+/// listing config itself. It compares the text of the entry, so `.` does not match.
 fn is_own_folder_only(root_dir: &Path, entries: &[JestProjectEntry]) -> bool {
     let [JestProjectEntry::Path(raw)] = entries else {
         return false;

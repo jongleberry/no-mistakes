@@ -10,3 +10,7 @@ jobs:
         run: sh -c "echo \"$X\" && bash scripts/missing-quoted.sh"
       - name: clean quoted variable
         run: sh -c "echo \"$X\" && bash scripts/present.sh"
+      - name: written commands beside a bare variable
+        run: sh -c "echo \"$X\" && bash scripts/missing-mixed.sh $TAG"
+      - name: clean written commands beside a bare variable
+        run: sh -c "echo \"$X\" && bash scripts/present.sh $TAG"

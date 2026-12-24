@@ -73,11 +73,12 @@ fn inspect_script(script: &str, depth: usize, checks: &mut Vec<Check>) {
                 shell if is_shell(shell) => match args {
                     [flag, script, ..]
                         if flag.text == "-c"
-                            && (script.script_commands_are_written()
+                            && (script.holds_escaped_quotes()
                                 || !dynamic(script, command.dynamic)) =>
                     {
                         inspect_script(&script.script(), depth + 1, checks);
-                        None
+                        (dynamic(script, command.dynamic) && !script.script_commands_are_written())
+                            .then_some(Check::Unknown("invokes a shell with an opaque script"))
                     }
                     _ if mentions_insta
                         || args.iter().any(|word| dynamic(word, command.dynamic)) =>

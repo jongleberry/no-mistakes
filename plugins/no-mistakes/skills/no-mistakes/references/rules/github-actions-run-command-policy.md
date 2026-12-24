@@ -117,7 +117,9 @@ Commands are found where the shell runs them:
 - A `-c` script in `"…"` whose every expansion sits between escaped quotes, as
   in `sh -c "echo \"a $X\" && ls"`, is read: its commands are written out. An
   expansion anywhere else in it, as in `sh -c "echo $X"`, leaves the script
-  dynamic. Under `requireWrapper` such a shell is still one that cannot be read.
+  dynamic. With both, as in `sh -c "cd \"$DIR\" && npm publish --tag $TAG"`, the
+  script is reported as dynamic and its written commands are checked as well.
+  Under `requireWrapper` such a shell is still one that cannot be read.
 - The first command of a function body written on the definition's line
   (`name() { x; }`, `name () (x)`, `function name { x; }`) is checked like a
   body on its own lines, whether or not the function is called. The header runs

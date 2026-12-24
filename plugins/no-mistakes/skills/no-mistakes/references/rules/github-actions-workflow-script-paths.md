@@ -56,6 +56,8 @@ configured `scriptDirs`:
   takes precedence over the job and workflow defaults. A `-c` script in `"…"`
   whose every expansion sits between escaped quotes, as in
   `sh -c "echo \"$X\" && bash scripts/a.sh"`, counts as literal.
+  With an expansion outside those quotes as well, the script is reported as
+  dynamic and its written paths are still checked.
 - Bun resolves the first explicit input of `test`, `lint`, `fmt`, `build`,
   `run`, `x`, and direct script invocations relative to the step directory,
   combining `working-directory` and literal `cd` changes with any literal

@@ -28,6 +28,8 @@ scripts in files directly under `.github/workflows/`.
   text triggers that policy. Ordinary PowerShell assignments pass.
   A `-c` script in `"…"` whose every expansion sits between escaped quotes, as
   in `sh -c "echo \"$X\" && cargo insta test"`, is read rather than opaque.
+  One with escaped quotes and an expansion outside them is reported as opaque and
+  its written commands are checked too.
 - Other inputs the rule cannot decide statically — unreadable or non-UTF-8 workflow
   files, unparsable workflow YAML (reported at the parser's line), non-mapping
   workflow documents, `jobs`, jobs, steps, or `env:` values (such as

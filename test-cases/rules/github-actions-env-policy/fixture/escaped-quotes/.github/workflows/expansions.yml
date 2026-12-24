@@ -10,3 +10,6 @@ jobs:
       - env:
           HIDDEN_BY_A_BARE_SCRIPT: value
         run: sh -c "echo \"$HOME\" $COMMAND"
+      - env:
+          READ_BESIDE_A_BARE_SCRIPT: value
+        run: sh -c "echo \"$READ_BESIDE_A_BARE_SCRIPT\" $COMMAND"

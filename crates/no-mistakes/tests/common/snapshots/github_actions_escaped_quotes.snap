@@ -127,7 +127,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "no-insta-snapshot-updates": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 11,
+          "message": "job \"build\" step 3 invokes a shell with an opaque script, so cargo-insta snapshot acceptance cannot be checked statically. Use a literal command in a supported shell, or suppress this line.",
+          "rule": "github-actions-no-insta-snapshot-updates",
+          "sourceLine": "run: sh -c \"cd \\\"$DIR\\\" && cargo insta test --accept $ARGS\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 13,
+          "message": "job \"build\" step 4 invokes a shell with an opaque script, so cargo-insta snapshot acceptance cannot be checked statically. Use a literal command in a supported shell, or suppress this line.",
+          "rule": "github-actions-no-insta-snapshot-updates",
+          "sourceLine": "run: sh -c \"cd \\\"$DIR\\\" && cargo insta test $ARGS\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 13,
+          "message": "job \"build\" step 4 passes dynamic arguments to cargo-insta, so cargo-insta snapshot acceptance cannot be checked statically. Use a literal command in a supported shell, or suppress this line.",
+          "rule": "github-actions-no-insta-snapshot-updates",
+          "sourceLine": "run: sh -c \"cd \\\"$DIR\\\" && cargo insta test $ARGS\"",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -148,6 +173,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-no-insta-snapshot-updates",
           "sourceLine": "run: |",
           "target": "accept"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 11,
+          "message": "job \"build\" step 3 enables cargo-insta snapshot acceptance with `--accept`, which can accept snapshots during CI. Run `cargo insta test` without acceptance flags in CI. Review and commit deliberate snapshot changes separately.",
+          "rule": "github-actions-no-insta-snapshot-updates",
+          "sourceLine": "run: sh -c \"cd \\\"$DIR\\\" && cargo insta test --accept $ARGS\"",
+          "target": "--accept"
         },
         {
           "file": ".github/workflows/expansions.yml",
@@ -215,6 +248,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/expansions.yml",
+          "line": 33,
+          "message": ".github/workflows/expansions.yml:33: job `build` step 14 passes a dynamic script to `sh -c`, which cannot be statically checked against configured command policies. Inline the literal command or run it directly.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sh -c \"cd \\\"$DIR\\\" && tar -xf mixed.tar $EXTRA\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 33,
+          "message": ".github/workflows/expansions.yml:33: job `build` step 14 passes dynamic expansion `$EXTRA` to `tar`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sh -c \"cd \\\"$DIR\\\" && tar -xf mixed.tar $EXTRA\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 35,
+          "message": ".github/workflows/expansions.yml:35: job `build` step 15 passes a dynamic script to `sh -c`, which cannot be statically checked against configured command policies. Inline the literal command or run it directly.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sh -c \"cd \\\"$DIR\\\" && tar --verbose -xf clean-mixed.tar $EXTRA\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
           "line": 9,
           "message": ".github/workflows/expansions.yml:9: job `build` step 2 passes dynamic expansion `$ARCHIVE` to `tar`, so required arguments cannot be verified statically. Pass literal arguments or quote scalar values.",
           "rule": "github-actions-run-command-policy",
@@ -257,6 +314,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/expansions.yml:15: job `build` step 5 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
           "rule": "github-actions-run-command-policy",
           "sourceLine": "run: sh -c \"echo \\\"$(tar -xf inside.tar)\\\"\"",
+          "target": "tar"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 21,
+          "message": ".github/workflows/expansions.yml:21: job `build` step 8 runs `tar` without required argument `--verbose`. Add `--verbose` to the `tar` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "run: sh -c \"echo \\\"$X\\\" $Y; tar -xf beside.tar\"",
           "target": "tar"
         },
         {
@@ -362,7 +427,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "workflow-script-paths": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 14,
+          "message": ".github/workflows/expansions.yml:14: job `build` step 3 passes a dynamic script to `sh -c`, which cannot be statically checked against workflow path filters. Run the script directly with a literal path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: sh -c \"echo \\\"$X\\\" && bash scripts/missing-mixed.sh $TAG\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 16,
+          "message": ".github/workflows/expansions.yml:16: job `build` step 4 passes a dynamic script to `sh -c`, which cannot be statically checked against workflow path filters. Run the script directly with a literal path.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: sh -c \"echo \\\"$X\\\" && bash scripts/present.sh $TAG\"",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -391,6 +473,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "run: sh -c \"echo \\\"$X\\\" && bash scripts/missing-quoted.sh\"",
           "target": "scripts/missing-quoted.sh"
+        },
+        {
+          "file": ".github/workflows/expansions.yml",
+          "line": 14,
+          "message": ".github/workflows/expansions.yml:14: job `build` step 3 runs repository script `scripts/missing-mixed.sh`, which is not covered by on.push.paths. Add `scripts/missing-mixed.sh` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: sh -c \"echo \\\"$X\\\" && bash scripts/missing-mixed.sh $TAG\"",
+          "target": "scripts/missing-mixed.sh"
         }
       ],
       "skills": [

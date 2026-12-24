@@ -29,3 +29,7 @@ jobs:
         run: sh -c "tar --verbose -xf \"$ARCHIVE\""
       - name: clean quoted twice
         run: bash -c "bash -c \"tar --verbose -xf \\\"$A\\\"\""
+      - name: written commands beside a bare variable
+        run: sh -c "cd \"$DIR\" && tar -xf mixed.tar $EXTRA"
+      - name: clean written commands beside a bare variable
+        run: sh -c "cd \"$DIR\" && tar --verbose -xf clean-mixed.tar $EXTRA"

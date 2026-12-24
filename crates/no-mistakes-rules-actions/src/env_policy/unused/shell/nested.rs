@@ -40,7 +40,9 @@ pub(super) fn scan_shell_command(
                 scan.hide(format!(
                     "passes a dynamic script to `{name} -c`, so nested shell environment reads cannot be proven absent"
                 ));
-                return;
+                if !operand.holds_escaped_quotes() {
+                    return;
+                }
             }
             scan_nested(&operand.script(), scan, depth + 1);
             return;

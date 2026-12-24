@@ -32,6 +32,12 @@ impl Word {
     pub fn script_commands_are_written(&self) -> bool {
         self.quotes.holds_every_expansion()
     }
+
+    /// The word holds a `\"`. A script with one that also expands something
+    /// outside its quotes is reported as dynamic and judged all the same.
+    pub fn holds_escaped_quotes(&self) -> bool {
+        self.quotes.escaped()
+    }
 }
 
 pub struct Command {

@@ -35,7 +35,8 @@ after other shell options, so a layout choice cannot hide a call. An escaped
 quote (`\"`, `\'`) is read as Bash reads it, so it neither hides the commands
 after it nor turns quoted text into one. A `-c` script that only quotes its
 variables, as in `sh -c "echo \"$X\""`, is checked too: its commands are
-written out.
+written out. One that also expands something outside those quotes is reported
+as dynamic and still checked, so the report does not hide the written commands.
 
 With `requireWrapper`, every external command must start under the wrapper,
 whether or not any entry names it. The rule follows what Bash runs: pipes,

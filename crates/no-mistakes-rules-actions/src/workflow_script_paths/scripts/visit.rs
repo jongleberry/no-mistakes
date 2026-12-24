@@ -87,7 +87,9 @@ pub(super) fn try_shell_c(
             operand.text.clone(),
             format!("passes a dynamic script to `{name} -c`, which cannot be statically checked {}. Run the script directly with a literal path.", paths::proof_target(state.all_scripts)),
         ));
-        return true;
+        if !operand.holds_escaped_quotes() {
+            return true;
+        }
     }
     let options = command.words[at + 1..]
         .iter()

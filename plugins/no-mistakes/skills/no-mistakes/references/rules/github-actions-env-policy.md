@@ -53,7 +53,8 @@ environment (`echo`, `printf`, `cd`, `mkdir`, `cp`, `mv`, `rm`, `cat` and the
 like), or a script the check already reads. Wrappers such as `env`, `sudo`,
 `time`, `xargs`, `command` and `exec` are looked through to the program they
 start. A `-c` script in `"…"` whose every expansion sits between escaped
-quotes, as in `sh -c "echo \"$X\""`, is read like any literal one. Any other command — `gh`, `npm`, `cargo`, `aws` and any other program
+quotes, as in `sh -c "echo \"$X\""`, is read like any literal one. With an expansion outside those quotes as well,
+the script stays an unseen reader and what it visibly reads still counts. Any other command — `gh`, `npm`, `cargo`, `aws` and any other program
 that may read environment variables itself — is an unseen reader, exactly like
 a remote action: the variable is not called unused, and the unanalyzable
 policy records why, naming the command. Remote actions, reusable workflows

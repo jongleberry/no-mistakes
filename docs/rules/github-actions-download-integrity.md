@@ -47,6 +47,9 @@ text that only mentions a download and quoted here-document bodies are not
 commands. A script passed to another program, such as `docker run`, is not
 read.
 
+`wget` also downloads what its input file lists, so the literal URLs that a lone
+`echo` or `printf` prints into `-i <(...)` or `--input-file=<(...)` are judged.
+
 ```sh
 bash <(curl -fsSL https://example.invalid/install.sh)    # reported
 sh -c "$(curl -fsSL https://example.invalid/install.sh)" # reported

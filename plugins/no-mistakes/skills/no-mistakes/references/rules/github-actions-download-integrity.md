@@ -63,6 +63,10 @@ call the downloader directly, so it can be checked. A script passed to another
 program, such as `docker run` or `ssh`, is not read, and neither is one fed to
 a shell on standard input.
 
+For `wget -i <(...)` or `--input-file=<(...)`, the literal URLs that a lone
+`echo` or `printf` prints are judged. A list from another command, such as
+`cat`, is not read.
+
 A step written for another shell (a `shell` such as `pwsh`, or a Windows runner
 with no `shell`) uses the backtick as an escape, so it is not read with Bourne
 escapes or `<(...)`.

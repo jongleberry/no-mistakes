@@ -135,6 +135,22 @@ fn powershell_escapes_are_not_bourne_substitutions() {
 }
 
 #[test]
+fn only_wget_input_file_options_judge_a_printed_list() {
+    let listed = "<(echo https://example.invalid/a.zip)";
+    for command in ["wget -i", "wget -nvi", "wget -q --input-file"] {
+        let hits = download_hits(&format!("{command} {listed}\n"), &[]);
+        assert_eq!(hits.len(), 1, "{command}");
+        assert_eq!(hits[0].url, "https://example.invalid/a.zip");
+    }
+    // `-O` takes the rest of the word, and `--` ends the options.
+    for command in ["wget -Oi", "wget -- -i", "wget --input-files", "curl -i -o"] {
+        let hits = download_hits(&format!("{command} {listed}\n"), &[]);
+        assert!(hits.is_empty(), "{command}");
+    }
+    assert!(download_hits("wget -i\n", &[]).is_empty());
+}
+
+#[test]
 fn workflow_shapes_that_are_not_downloads_stay_silent() {
     assert!(check(
         "\u{feff}name: bom\non: push\njobs:\n  build:\n    steps:\n      - run: echo ok\n"

@@ -55,7 +55,7 @@ fn test_reliability_check_json_snapshot() {
 
 #[test]
 fn test_reliability_layers_and_registrations_check_json_snapshot() {
-    let cases = ["layers", "global-names"].map(|name| {
+    let cases = ["layers", "global-names", "callback"].map(|name| {
         (
             name,
             rules_path("test-no-retries", "fixture", name),

@@ -1,0 +1,14 @@
+tests:
+  vitest:
+    configs:
+      - vitest/object.config.ts
+      - vitest/object-clean.config.ts
+      - vitest/block.config.ts
+      - vitest/block-clean.config.ts
+      - vitest/merged.config.ts
+      - vitest/merged-clean.config.ts
+      - vitest/projects.config.ts
+      - vitest/divergent.config.ts
+rules:
+  - rule: test-no-retries
+    scope: repository

@@ -643,7 +643,9 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 - [`test-no-retries`](rules/test-no-retries.md) now reads a Vitest `retry`
   written through `each`, `for`, `skipIf`, `runIf`, `extend`, `suite` or a local
-  constant, and in `mergeConfig` layers. It and
+  constant, in `mergeConfig` layers, and in the object a configuration callback
+  returns. A callback that returns different values is reported as an unverified
+  retry count instead of passing silently. It and
   [`playwright-no-serial`](rules/playwright-no-serial.md) read every
   `defineConfig` argument, so a setting in a later one is reported and a later
   reset is quiet. The

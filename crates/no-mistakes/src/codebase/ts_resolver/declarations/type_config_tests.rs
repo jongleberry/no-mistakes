@@ -54,3 +54,17 @@ fn inherited_types_follow_relative_configs_and_skip_packages() {
         vec![normalize_path(&root.join("from-parent"))]
     );
 }
+
+#[test]
+fn inherited_types_and_type_roots_expand_config_dir_for_the_entry_config() {
+    let root = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tsconfig/config-dir-types"),
+    );
+    let types = inherited(&sources(), &root.join("app/tsconfig.json"), &mut Vec::new()).unwrap();
+    assert_eq!(
+        types.type_roots.unwrap(),
+        [root.join("app/types"), root.join("config/shared-types")]
+    );
+    let globals = root.join("app/globals.d.ts").display().to_string();
+    assert_eq!(types.names.unwrap().0, [globals]);
+}

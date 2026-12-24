@@ -28,6 +28,7 @@ pub struct CatalogBuilder<'a> {
     sources: Option<&'a dyn crate::source_access::SourceAccess>,
     // Parsed configs retain lexical paths because they define relative TypeScript semantics.
     states: BTreeMap<PathBuf, Result<EffectiveConfig, String>>,
+    by_folder: ByConfigFolder,
     // Canonical identities only guard recursive extends cycles across symlink spellings.
     loading: HashSet<PathBuf>,
     diagnostics: BTreeSet<TsConfigDiagnostic>,
@@ -94,6 +95,7 @@ impl<'a> CatalogBuilder<'a> {
             candidate_roots,
             sources,
             states: BTreeMap::new(),
+            by_folder: ByConfigFolder::default(),
             loading: HashSet::new(),
             diagnostics: BTreeSet::new(),
             broken_dirs: BTreeSet::new(),

@@ -55,6 +55,10 @@ tool upgrade together.
 
 ## Checks that can start reporting
 
+- [Imports through a shared tsconfig](ast-analysis.md#module-graphs) that uses
+  `${configDir}`, and `import.meta.glob` aliases under `baseUrl`, now have the
+  edges that were missing. Repositories with such a config can get new findings
+  and more selected tests.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
   can now report awaited calls through exported member aliases of **any**
   configured external module. This includes packages outside Bun. The check

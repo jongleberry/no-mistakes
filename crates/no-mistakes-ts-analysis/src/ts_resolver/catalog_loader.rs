@@ -1,7 +1,23 @@
+/// What a chain that uses `${configDir}` needs: its result differs with the
+/// folder of the config that is loaded, so it is evaluated once per folder.
+#[derive(Default)]
+struct ByConfigFolder {
+    states: BTreeMap<(PathBuf, PathBuf), EffectiveConfig>,
+    // Kept so that evaluating for another folder does not read the file again.
+    values: BTreeMap<PathBuf, std::sync::Arc<serde_json::Value>>,
+}
+
 impl CatalogBuilder<'_> {
     #[doc(hidden)]
     pub fn load_effective(&mut self, path: &Path) -> Result<EffectiveConfig, String> {
         let path = normalize_path(path);
+        let config_dir = parent_dir(&path);
+        self.load_for(path, &config_dir)
+    }
+
+    /// `config_dir` is the folder of the config that is loaded as a project,
+    /// which is not the folder of `path` when `path` is one of its bases.
+    fn load_for(&mut self, path: PathBuf, config_dir: &Path) -> Result<EffectiveConfig, String> {
         let identity = match real_path(&path) {
             Some(path) => path,
             None => return Err(format!("cannot resolve {}", path.display())),
@@ -9,23 +25,36 @@ impl CatalogBuilder<'_> {
         if let Some(state) = self.states.get(&path) {
             return state.clone();
         }
+        if !self.by_folder.states.is_empty() {
+            let key = (path.clone(), config_dir.to_path_buf());
+            if let Some(state) = self.by_folder.states.get(&key) {
+                return Ok(state.clone());
+            }
+        }
         if !self.loading.insert(identity.clone()) {
             return Err(format!(
                 "tsconfig.extends cycle detected at {}",
                 path.display()
             ));
         }
-        let result = self.parse_effective(&path);
+        let result = self.parse_effective(&path, config_dir);
         self.loading.remove(&identity);
-        self.states.insert(path, result.clone());
+        match &result {
+            Ok(config) if config.uses_config_dir => {
+                let key = (path, config_dir.to_path_buf());
+                self.by_folder.states.insert(key, config.clone());
+            }
+            _ => {
+                self.states.insert(path, result.clone());
+            }
+        }
         result
     }
 
-    fn parse_effective(&mut self, path: &Path) -> Result<EffectiveConfig, String> {
-        let dir = path
-            .parent()
-            .expect("tsconfig paths are files, so they always have a parent directory")
-            .to_path_buf();
+    fn read_config(&self, path: &Path) -> Result<std::sync::Arc<serde_json::Value>, String> {
+        if let Some(value) = self.by_folder.values.get(path) {
+            return Ok(value.clone());
+        }
         let content = match self.sources {
             Some(sources) => match sources.read_path(path) {
                 Ok(content) => content,
@@ -43,8 +72,19 @@ impl CatalogBuilder<'_> {
             Ok(value) => value,
             Err(error) => return Err(format!("parsing {}: {error}", path.display())),
         };
-        let value = value.unwrap_or(serde_json::Value::Null);
+        Ok(std::sync::Arc::new(value.unwrap_or(serde_json::Value::Null)))
+    }
+
+    fn parse_effective(
+        &mut self,
+        path: &Path,
+        config_dir: &Path,
+    ) -> Result<EffectiveConfig, String> {
+        let dir = parent_dir(path);
+        let value = self.read_config(path)?;
         let mut effective = EffectiveConfig::new(path.to_path_buf(), dir.clone());
+        effective.config_dir = config_dir.to_path_buf();
+        effective.uses_config_dir = mentions_config_dir(&value);
         for extends in extends_values(&value, path)? {
             let package_extends = is_package_extends(&dir, &extends);
             let base = match self.resolve_extends(&dir, &extends) {
@@ -55,7 +95,7 @@ impl CatalogBuilder<'_> {
                 }
                 Err(error) => return Err(error),
             };
-            let base = match self.load_effective(&base) {
+            let base = match self.load_for(normalize_path(&base), config_dir) {
                 Ok(base) => base,
                 Err(error) if package_extends => {
                     self.invalid_config(
@@ -76,6 +116,9 @@ impl CatalogBuilder<'_> {
         effective.apply_own(&value, path, &dir, &|reference| {
             self.resolve_config_value(&dir, reference)
         })?;
+        if effective.uses_config_dir {
+            self.by_folder.values.insert(path.to_path_buf(), value);
+        }
         Ok(effective)
     }
 
@@ -122,6 +165,21 @@ impl CatalogBuilder<'_> {
                 }
             }
         }
+    }
+}
+
+fn parent_dir(path: &Path) -> PathBuf {
+    path.parent()
+        .expect("tsconfig paths are files, so they always have a parent directory")
+        .to_path_buf()
+}
+
+fn mentions_config_dir(value: &serde_json::Value) -> bool {
+    match value {
+        serde_json::Value::String(value) => value.contains(CONFIG_DIR),
+        serde_json::Value::Array(values) => values.iter().any(mentions_config_dir),
+        serde_json::Value::Object(values) => values.values().any(mentions_config_dir),
+        _ => false,
     }
 }
 

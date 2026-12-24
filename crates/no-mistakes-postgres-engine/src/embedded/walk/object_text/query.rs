@@ -38,10 +38,13 @@ impl ScopeVisitor<'_> {
         let Some(argument) = call_argument(call, sql_index) else {
             return;
         };
-        let choice = matches!(
-            unwrap_ts_wrappers(argument),
-            Expression::ConditionalExpression(_)
-        );
+        let choice = match unwrap_ts_wrappers(argument) {
+            Expression::ConditionalExpression(_) => true,
+            Expression::ObjectExpression(_) => false,
+            // The shared call has read a plain text already.
+            _ if self.object_text(argument).is_none() => return,
+            _ => false,
+        };
         let mut query = ObjectQuery::default();
         self.read_arms(call, argument, &mut query);
         if !query.object {

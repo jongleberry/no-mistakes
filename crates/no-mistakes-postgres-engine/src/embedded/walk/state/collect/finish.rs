@@ -22,6 +22,7 @@ pub(super) fn finish(mut visitor: ScopeVisitor<'_>) -> CollectedCalls {
     } else {
         Default::default()
     };
+    let lists = visitor.closed_lists();
     CollectedCalls {
         #[cfg(feature = "test-instrumentation")]
         lock_summary_passes: visitor.lock_summary_passes,
@@ -39,7 +40,7 @@ pub(super) fn finish(mut visitor: ScopeVisitor<'_>) -> CollectedCalls {
         calls: visitor.calls,
         call_spans: visitor.call_spans,
         exported_helpers: visitor.functions.exported_helpers(),
-        exported_programs: visitor.functions.take_programs(),
+        exported_programs: visitor.functions.take_programs(lists),
         silent_functions: visitor.functions.take_silent(),
         exported_constants: visitor.exported_constants,
         exported_const_records: visitor.exported_const_records,

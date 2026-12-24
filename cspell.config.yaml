@@ -143,6 +143,7 @@ words:
   - lockfiles
   - markdown
   - maccatalyst
+  - microtask
   - msbuild
   - msvc
   - multibyte

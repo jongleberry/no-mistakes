@@ -108,7 +108,7 @@ impl ScopeVisitor<'_> {
             super::template::builder_text::recover(self, template, builder, 8, path)
         })
     }
-    fn recover_over_paths(
+    pub(super) fn recover_over_paths(
         &self,
         recover: impl Fn(&[(u64, u32)]) -> Option<Vec<Recovered>>,
     ) -> Option<Vec<Recovered>> {

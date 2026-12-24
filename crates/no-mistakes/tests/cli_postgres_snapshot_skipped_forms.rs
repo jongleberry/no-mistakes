@@ -1,4 +1,4 @@
-use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+use super::check_json_snapshot;
 
 #[test]
 fn postgres_skipped_forms_check_json_snapshot() {
@@ -18,7 +18,7 @@ fn postgres_skipped_forms_check_json_snapshot() {
         ),
     ]
     .map(|(label, rule, fixture, config)| {
-        let root = rules_path(rule, "fixture", fixture);
+        let root = check_json_snapshot::rules_path(rule, "fixture", fixture);
         let config = root.join(config);
         (label, root, config)
     });
@@ -26,8 +26,8 @@ fn postgres_skipped_forms_check_json_snapshot() {
     let rule = "postgres-duplicate-function-body";
     cases.push((
         "duplicate_function_body",
-        rules_path(rule, "fixture", "name-positions"),
-        rules_path(rule, "configs", "catalog.yml"),
+        check_json_snapshot::rules_path(rule, "fixture", "name-positions"),
+        check_json_snapshot::rules_path(rule, "configs", "catalog.yml"),
     ));
-    assert_saved_fixture("postgres_skipped_forms", &cases);
+    check_json_snapshot::assert_saved_fixture("postgres_skipped_forms", &cases);
 }

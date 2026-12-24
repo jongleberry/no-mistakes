@@ -88,10 +88,6 @@ mod cli_postgres_snapshot_conflict_ordering;
 mod cli_postgres_snapshot_constraint_validate;
 #[path = "cli_postgres_snapshot_duplicate_function_body.rs"]
 mod cli_postgres_snapshot_duplicate_function_body;
-#[path = "cli_postgres_snapshot_skipped_forms.rs"]
-mod cli_postgres_snapshot_skipped_forms;
-#[path = "cli_postgres_snapshot_lock_opened.rs"]
-mod cli_postgres_snapshot_lock_opened;
 #[path = "cli_postgres_snapshot_explain_write_rollback.rs"]
 mod cli_postgres_snapshot_explain_write_rollback;
 #[path = "cli_postgres_snapshot_explicit_columns.rs"]

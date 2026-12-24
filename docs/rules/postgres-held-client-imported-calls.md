@@ -405,11 +405,14 @@ branch or loop. A `defer`, `using`, `with` or `finally` that releases on the way
 keeps the handler clean. So does an inner handler that releases, if it takes every error
 (`except Exception`, `catch (Exception)`, `catch let error`); one for a single error
 type lets the others past with the connection held. An outer handler for the same type
-stays clean, because no such error gets past the inner one, unless the body between them
-also has an undecided statement, described below. Whether two different types are
-related cannot be told from one file, so an outer handler for another type is reported
-only when the checkout is a direct statement of its `try` body, not inside a loop or
-branch. Python's `except Exception` does not take `CancelledError`, `KeyboardInterrupt`
+stays clean, because no such error gets past the inner one. This holds for a checkout
+inside the outer `try` or `do` body and for one before it. It does not hold when the body
+also has a statement outside the inner `try` that can fail while the connection is held,
+or an undecided statement, described below. In the same way, a handler starts without a
+connection from before its `try` when every error of the body comes after the release. Whether two different types are related
+cannot be told from one file, so an outer handler for another type is reported only when
+the checkout is before its `try` or is a direct statement of its `try` body, not inside a
+loop or branch. Python's `except Exception` does not take `CancelledError`, `KeyboardInterrupt`
 or `SystemExit`, so an outer handler for one of those, for `BaseException`, or without a
 type still starts with the connection held. An outer `finally` is not reported for that
 path alone. Calls that a handler or `finally` makes before it releases what was already

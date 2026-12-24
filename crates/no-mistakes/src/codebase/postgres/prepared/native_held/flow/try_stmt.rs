@@ -33,13 +33,17 @@ pub(super) fn eval_try<E: Engine>(
     let mut body_st = st.clone();
     let mut raised = None;
     let body_out = eval_block(engine, body, &mut body_st, false, Some(&mut raised));
-    let mut catch_entry = st.clone();
     let completed = body_out.fell_through.then_some(&body_st);
     let ends = completed.into_iter().chain(&body_out.returns);
     let ends = ends.filter(|_| *end_can_throw);
+    let mut errors = None;
     for state in ends.chain(&raised).chain(&body_out.undecided) {
-        catch_entry = E::S::join_states(catch_entry, state.clone());
+        merge_opt_state(&mut errors, Some(state.clone()));
     }
+    let mut catch_entry = with_entry(st, errors, &engine.mode().settled);
+    // A checkout from before the `try` is held by its body as much as one of its own statements.
+    let mut seen = body_out.seen;
+    seen.extend(st.held_mut().keys());
     let mut uncaught = raised.filter(|_| !caught);
     if caught {
         engine.mode().undecided = outer_undecided;
@@ -60,7 +64,7 @@ pub(super) fn eval_try<E: Engine>(
             continue;
         }
         let mut state = catch_entry.clone();
-        enter(&mut state, handler, &body_out.seen);
+        enter(&mut state, handler, &seen);
         let body = &handler.body;
         let out = eval_cleanup(engine, body, &mut state, &outer_settled, &mut uncaught);
         merge_opt_state(&mut returns, out.returns);
@@ -119,6 +123,20 @@ fn eval_cleanup<E: Engine>(
         }
     }
     out
+}
+
+/// Adds the state before the `try` to what its errors carry. It is no error of its own, so it holds
+/// only what an error or an enclosing handler holds, and takes the types that errors went past.
+fn with_entry<S: FlowState>(st: &S, errors: Option<S>, settled: &BTreeSet<usize>) -> S {
+    let mut entry = st.clone();
+    let Some(mut errors) = errors else {
+        return entry;
+    };
+    let held = errors.held_mut();
+    let carried = |id: &usize| held.contains_key(id) || settled.contains(id);
+    entry.held_mut().retain(|id, _| carried(id));
+    entry.deferred_mut().passed = errors.deferred_mut().passed.clone();
+    S::join_states(entry, errors)
 }
 
 /// Notes the types that would have stopped the error in `state` at one of these handlers.

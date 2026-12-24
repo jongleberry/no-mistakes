@@ -15,6 +15,11 @@ fn postgres_held_client_native_pools_json_matches_snapshot() {
             "errors-partway.yml",
         ),
         ("native_python", "native-python", ".no-mistakes.yml"),
+        (
+            "outer_handler_same_type",
+            "outer-handler-same-type",
+            ".no-mistakes.yml",
+        ),
     ]
     .map(|(label, dir, cfg)| {
         let root = rules_path(RULE, "fixture", dir);

@@ -18,6 +18,13 @@ directly above the statement or executor/helper call. Begin the reason with
 the configured marker, which defaults to `lock-reason`, followed by a colon and
 two non-empty labelled parts.
 
+In TypeScript and TSX, put the comment above the whole statement, however it is
+wrapped, or directly above the line that appends the lock. One reason above a
+statement covers every lock in it, such as two queries in one `Promise.all`; to
+give each lock its own reason, put it beside that lock or split the statement.
+A reason above an `if`, a function, or a statement with a callback body does not
+cover the locks inside those blocks; put it above the statement inside.
+
 Give each sibling arrow its own reason beside the lock call, even when the
 arrows share a line. A trailing reason after a standalone arrow declaration
 also counts. Inside a callback, put the reason on the local declaration.

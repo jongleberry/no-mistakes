@@ -12,12 +12,76 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/callback-body.ts",
+          "line": 8,
+          "message": "src/callback-body.ts:8: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT id FROM refunds WHERE id = ${id} FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/chain-comment-bare.ts",
+          "line": 7,
+          "message": "src/chain-comment-bare.ts:7: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": ".append(sql` FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/enclosing-function.ts",
+          "line": 7,
+          "message": "src/enclosing-function.ts:7: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT id FROM refunds WHERE id = ${id} FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
           "file": "src/helper-bare.ts",
           "line": 14,
           "message": "src/helper-bare.ts:14: PostgreSQL for-share lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
           "rule": "postgres-lock-reason",
           "sourceLine": ").append(sql` FOR SHARE OF m NOWAIT))",
           "target": "for-share"
+        },
+        {
+          "file": "src/if-branches.ts",
+          "line": 7,
+          "message": "src/if-branches.ts:7: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await query(sql`SELECT id FROM payouts WHERE id = ${id} FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/if-branches.ts",
+          "line": 9,
+          "message": "src/if-branches.ts:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await query(sql`SELECT id FROM refunds WHERE id = ${id} FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/imported-append-bare.ts",
+          "line": 6,
+          "message": "src/imported-append-bare.ts:6: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return baseSql(id).append(sql` FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/later-append-bare.ts",
+          "line": 7,
+          "message": "src/later-append-bare.ts:7: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "statement.append(sql` FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/local-append-bare.ts",
+          "line": 8,
+          "message": "src/local-append-bare.ts:8: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return baseLocal(id).append(sql` FOR UPDATE`)",
+          "target": "for-update"
         },
         {
           "file": "src/other-statement.ts",

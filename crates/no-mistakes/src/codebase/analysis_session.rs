@@ -18,7 +18,7 @@ mod io;
 mod javascript_directives;
 mod lang_facts;
 pub(crate) mod package_mode;
-mod parsing;
+pub(crate) mod parsing;
 mod registry_extension;
 mod resolver;
 mod visible;

@@ -1,3 +1,4 @@
+use no_mistakes_ts_facts::unread::IncompleteFile;
 use serde::{Deserialize, Serialize};
 
 pub use crate::codebase::ts_source::facts::react_analysis::component::{
@@ -44,15 +45,7 @@ pub struct UsagesReport {
     /// Files whose callsites are unknown, because they could not be read or
     /// parsed. Left out when there are none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub incomplete_files: Vec<UsagesIncompleteFile>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UsagesIncompleteFile {
-    pub file: String,
-    pub reason: String,
-    pub message: String,
+    pub incomplete_files: Vec<IncompleteFile>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

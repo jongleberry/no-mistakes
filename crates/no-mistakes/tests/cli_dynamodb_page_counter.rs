@@ -35,4 +35,28 @@ fn dynamodb_page_counter_check_json_snapshot() {
             ("src/pages.ts", 47),
         ]
     );
+    let batches: Vec<_> = reports["page-counter"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|rule| rule["file"].as_str().unwrap().starts_with("src/batches"))
+        .map(|rule| {
+            (
+                rule["file"].as_str().unwrap(),
+                rule["line"].as_u64().unwrap(),
+                rule["target"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    // A counted batch retry has a limit too. The loop that waits between its
+    // tries is not reported.
+    assert_eq!(
+        batches,
+        [
+            ("src/batches.rs", 25, "unbounded-retry-loop"),
+            ("src/batches.rs", 4, "immediate-retry"),
+            ("src/batches.ts", 29, "unbounded-retry-loop"),
+            ("src/batches.ts", 8, "immediate-retry"),
+        ]
+    );
 }

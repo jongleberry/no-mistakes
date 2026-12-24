@@ -126,6 +126,8 @@ fn postgres_redundant_index_check_json_snapshot() {
             case("drop_index_other_schema", "schema-drop", "migrations-001-0002.yml"),
             case("qualified_drop", "qualified-drop", "qualified-drop.yml"),
             case("qualified_drop_app_schema", "qualified-drop", "qualified-drop-app-schema.yml"),
+            // The entry of the dropped index is reported as stale.
+            case("qualified_drop_stale_allow", "qualified-drop", "qualified-drop-stale-allow.yml"),
             ("drop_table", fixture("dropped-table"), pair.clone()),
             (
                 "numeric_later_drop",

@@ -88,6 +88,25 @@ with promoted methods could be a DynamoDB client. The Go check can rule
 out a receiver when it traces the type to a concrete same-file struct
 without embedded fields.
 
+### Batch retry loops
+
+A TypeScript or Rust batch loop has a limit when it counts its tries, whatever
+the counter is called. Without a wait the tries follow each other at once, which
+adds load to a table that is already throttling:
+
+```ts
+let n = 0;
+do {
+  const r = await client.send(new BatchWriteItemCommand({ RequestItems: items }));
+  items = r.UnprocessedItems;
+  n++;
+} while (items && n < 5);
+return items;
+```
+
+This loop is an immediate retry. With a wait between the tries it is not
+reported. Without `n < 5` it is a retry loop without an upper bound.
+
 ### Batch outcomes and receiver origins
 
 The saved `native-outcomes/exits.{go,py,js}` examples iterate over independent batches. Each branch runs with nonempty leftovers. “Discard” means a finding, “handled” means the caller gets the data or a failure, and “unproven” means the checker cannot verify handling. The TypeScript column records the current adapter's output on JavaScript. “Quiet” means no diagnostic even though handling is unclear or the items are lost.

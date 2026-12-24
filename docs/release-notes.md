@@ -211,6 +211,22 @@ exits 2. A plan reports these gaps:
   relative `root` such as `.`. The
   [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
   holds two such pages.
+- Allow entries of PostgreSQL rules can now be reported as stale. The rules no
+  longer report some correct SQL, so an entry that silenced such a report has
+  nothing left to allow, and a check that passed can fail. Delete the entry.
+  Known cases are an `allowedIndexes` entry of
+  [redundant indexes](rules/postgres-redundant-index.md) for an index that a
+  later `DROP INDEX public.idx` removes, and an `allow` entry of
+  [object names](rules/postgres-object-naming.md) for a plural such as
+  `table:menus`. In the
+  [saved example](../test-cases/rules/postgres-redundant-index/configs/qualified-drop-stale-allow.yml),
+  the entry for a dropped index is the finding.
+- [DynamoDB batch retries](rules/dynamodb-access-safety.md#batch-retry-loops)
+  in TypeScript and Rust now accept a counter of any name as the limit. A loop
+  that stops at `n < 5` was reported as a retry without a limit. It is now
+  reported as an immediate retry, or not at all when it waits between tries.
+  An immediate retry is an advisory by default and a finding under
+  `warnings: report`.
 
 ## Migration notes
 

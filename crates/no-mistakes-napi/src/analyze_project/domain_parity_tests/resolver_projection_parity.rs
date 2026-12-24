@@ -126,5 +126,13 @@ fn symbol_prewarm_replays_automatic_catalog_diagnostics() {
         .any(|diagnostic| diagnostic["kind"] == "ambiguous-ownership");
     assert!(ambiguous(0), "{output}");
     assert_eq!(reports[0], reports[1]);
-    assert!(!ambiguous(2), "{output}");
+    // A dependents report depends on every importer, so its separate call names
+    // the ambiguous package too.
+    let separate = crate::codebase::dependents_json_impl(json!({
+        "root": repo_fixture(&["fixtures", "tsconfig", "workspace-resolution"]),
+        "files": ["apps/web/src/entry.ts"], "relationships": ["import"],
+    }))
+    .unwrap();
+    assert!(ambiguous(2), "{output}");
+    assert_eq!(reports[2]["diagnostics"], parse_json(separate)["diagnostics"]);
 }

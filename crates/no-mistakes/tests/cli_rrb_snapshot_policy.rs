@@ -254,6 +254,41 @@ fn unique_exports_json_matches_snapshot() {
     );
 }
 
+fn unique_tree(label: &'static str, scenario: &str, tree: &str) -> Case {
+    let dir = format!("test-cases/codebase-analysis/unique-exports-{scenario}/fixture/{tree}");
+    case(label, &dir, ".no-mistakes.yml")
+}
+
+#[test]
+fn unique_exports_import_barrels_json_matches_snapshot() {
+    assert_saved_fixture(
+        "unique_exports_import_barrels",
+        &[
+            unique_tree("clean", "import-barrels", "clean"),
+            unique_tree("reported", "import-barrels", "reported"),
+            unique_tree("scope", "import-barrels", "scope"),
+        ],
+    );
+}
+
+#[test]
+fn unique_exports_commonjs_json_matches_snapshot() {
+    let handlers = "test-cases/codebase-analysis/unique-exports-commonjs/fixture/handlers";
+    assert_saved_fixture(
+        "unique_exports_commonjs",
+        &[
+            unique_tree("configs", "commonjs", "configs"),
+            unique_tree("migrations", "commonjs", "migrations"),
+            unique_tree("index_files", "commonjs", "index-files"),
+            unique_tree("reported", "commonjs", "reported"),
+            unique_tree("readers", "commonjs", "readers"),
+            unique_tree("handlers", "commonjs", "handlers"),
+            case("handlers_project", handlers, "project.yml"),
+            case("handlers_with_tests", handlers, "with-tests.yml"),
+        ],
+    );
+}
+
 #[test]
 fn coverage_producer_assertion_owner_builtins_require_runtime_class_fields() {
     use no_mistakes::codebase::ts_source::facts::{collect_ts_facts, TsFactPlan};

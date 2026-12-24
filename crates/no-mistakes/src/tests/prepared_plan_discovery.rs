@@ -1,5 +1,5 @@
 use super::{test_framework, test_runner, PreparedTestPlanRequest, TestFramework};
-use crate::tests::{config_invalidation, plan, Warning};
+use crate::tests::{config_invalidation, plan};
 use anyhow::Result;
 use no_mistakes::codebase::test_discovery::{split_python_support, DiscoveredTests, TestRunner};
 use std::path::{Path, PathBuf};
@@ -42,27 +42,6 @@ impl PreparedTestPlanRequest {
                     .swift_manifest_analysis
                     .dependency_only_files()
                     .contains(path))
-    }
-
-    pub(crate) fn tsconfig_warnings(&self) -> Vec<Warning> {
-        self.tsconfig_catalog
-            .diagnostics()
-            .into_iter()
-            .map(|diagnostic| Warning {
-                r#type: crate::tests::unresolved_config::warning_type(diagnostic.kind).into(),
-                message: diagnostic.detail,
-                file: diagnostic
-                    .file
-                    .or(diagnostic.config)
-                    .and_then(|path| {
-                        path.strip_prefix(&self.root)
-                            .ok()
-                            .map(no_mistakes_invocation::RepoPath::slash_os_display)
-                    })
-                    .unwrap_or_default(),
-                line: None,
-            })
-            .collect()
     }
 
     pub(crate) fn framework_discovery_count(&self) -> usize {

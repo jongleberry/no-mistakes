@@ -7,17 +7,14 @@ use oxc_ast_visit::Visit;
 use oxc_span::GetSpan;
 use oxc_syntax::operator::{BinaryOperator, LogicalOperator, UpdateOperator};
 
-fn counter(expr: &Expression<'_>) -> Option<&'static str> {
+/// A loop that compares a counter with one of these names is a retry loop.
+fn counts_retries(expr: &Expression<'_>) -> bool {
     let id = match unwrap_ast(expr) {
-        Expression::Identifier(id) => id.name.as_str(),
-        Expression::UpdateExpression(update) => update.argument.get_identifier_name()?,
-        _ => return None,
-    };
-    match id {
-        "attempt" | "attempts" | "retries" | "retryCount" => Some("retry"),
-        "page" | "pages" | "pageCount" => Some("page"),
+        Expression::Identifier(id) => Some(id.name.as_str()),
+        Expression::UpdateExpression(update) => update.argument.get_identifier_name(),
         _ => None,
-    }
+    };
+    matches!(id, Some("attempt" | "attempts" | "retries" | "retryCount"))
 }
 
 fn cap(expr: &Expression<'_>, exit: bool, advances: &impl Fn(&str, bool) -> bool) -> bool {
@@ -45,7 +42,6 @@ fn cap(expr: &Expression<'_>, exit: bool, advances: &impl Fn(&str, bool) -> bool
                 )
             };
             direction
-                && counter(&test.left).is_some()
                 && match unwrap_ast(&test.left) {
                     Expression::Identifier(id) => advances(id.name.as_str(), false),
                     other => increment(other).is_some_and(|id| advances(id, true)),
@@ -144,7 +140,7 @@ impl FlowIndex {
             scope.terminal = terminal;
             scope.bounded = bounded;
             scope.backoff = backoff;
-            scope.retry |= matches!(test.map(unwrap_ast), Some(Expression::BinaryExpression(b)) if counter(&b.left) == Some("retry"));
+            scope.retry |= matches!(test.map(unwrap_ast), Some(Expression::BinaryExpression(b)) if counts_retries(&b.left));
         }
     }
 }

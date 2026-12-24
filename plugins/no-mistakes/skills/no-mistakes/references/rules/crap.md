@@ -36,7 +36,8 @@ rules:
 Pass repository-relative LCOV paths in `lcovFiles`. The rule merges shards
 before scoring. A `DA` record counts as one executable line, and a positive hit
 count marks it covered. Missing or unusable data follows the configured
-`analysis.unanalyzable` policy. A function in a file with no LCOV record has
+`unanalyzable` policy, set at the top level or in the rule's `options`.
+A function in a file with no LCOV record has
 unknown coverage. Set `options.unknownCoverage: complexity` to score such a
 function as fully covered instead, so its CRAP score equals its complexity and
 it fails only when complexity alone exceeds its ceiling. The fallback applies

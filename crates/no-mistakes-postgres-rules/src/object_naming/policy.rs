@@ -63,7 +63,7 @@ impl PluralPolicy {
                 "{kind_word} name must end in a plural word; \"{}\" is singular (plural: \"{plural}\")",
                 last.text
             ));
-        } else if !self.is_plural(&last.text) {
+        } else if self.is_singular(&last.text) {
             findings.push(format!(
                 "{kind_word} name must end in a plural word; \"{}\" is singular",
                 last.text
@@ -83,6 +83,14 @@ impl PluralPolicy {
             }
         }
         findings
+    }
+
+    /// `us` and `is` end both singular words (`status`) and plural ones (`menus`),
+    /// so such a word is singular only when the configuration lists it.
+    fn is_singular(&self, token: &str) -> bool {
+        let lower = token.to_ascii_lowercase();
+        let undecided = lower.ends_with("us") || lower.ends_with("is");
+        !self.is_plural(token) && (!undecided || self.non_plural.contains(&lower))
     }
 
     fn is_plural(&self, token: &str) -> bool {

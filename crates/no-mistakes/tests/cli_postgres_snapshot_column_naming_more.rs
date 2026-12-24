@@ -52,6 +52,16 @@ fn postgres_column_naming_more_check_json_snapshot() {
             "reserved-migrations.yml",
         ),
         (
+            "reserved_quoted_follow",
+            "reserved_quoted_users",
+            "reserved-quoted-follow.yml",
+        ),
+        (
+            "reserved_quoted_direct",
+            "reserved_quoted_users",
+            "reserved-quoted-direct.yml",
+        ),
+        (
             "composite_leading_targets",
             "composite_leading_targets",
             "follow-true-migrations.yml",

@@ -63,12 +63,14 @@ pub(in crate::schema_state::replay) fn drop_index(
     }
     let dropped_owner = owners.into_iter().next();
     if let Some(owner) = &dropped_owner {
-        state
+        let relation = state
             .relations
             .get_mut(owner)
-            .expect("resolved index owner")
-            .indexes
-            .remove(&name.name);
+            .expect("resolved index owner");
+        let removed = relation.indexes.remove(&name.name);
+        relation
+            .removed_indexes
+            .extend(removed.map(|index| (index, provenance.clone())));
         state.sync_relation_namespace(owner);
         let partition_keys = super::super::alter::drop_partition_indexes(state, owner, &name.name);
         if cascade {

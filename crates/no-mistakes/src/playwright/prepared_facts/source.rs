@@ -10,7 +10,9 @@ pub(super) fn collect(
     program: &oxc_ast::ast::Program<'_>,
     plan: &PlaywrightFactPlan,
     imports: &[crate::codebase::dependencies::extract::ImportedBinding],
+    collect_exports: bool,
 ) -> SourceFacts {
+    let values = crate::playwright::selectors::FileValues::new(program);
     let mut selectors = HashMap::new();
     let mut text_targets = HashMap::new();
     let mut integration_routes = Vec::new();
@@ -28,7 +30,7 @@ pub(super) fn collect(
             .extend(crate::playwright::selectors::extract_app_selectors_from_program_from_visible_deferred(
                 path,
                 source,
-                program,
+                &values,
                 &source_plan.selector_regexes,
                 &source_plan.visible_files,
                 !plan.skip_dynamic_recovery,
@@ -63,5 +65,7 @@ pub(super) fn collect(
         selectors,
         text_targets,
         integration_routes,
+        static_exports: collect_exports
+            .then(|| crate::playwright::selectors::collect_static_export_values(&values)),
     }
 }

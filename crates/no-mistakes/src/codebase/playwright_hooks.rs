@@ -62,6 +62,7 @@ pub(crate) struct SourceFacts {
     pub(crate) selectors: HashMap<(PlaywrightSettingsKey, bool), Vec<AppSelector>>,
     pub(crate) text_targets: HashMap<PlaywrightSettingsKey, Vec<AppTextTarget>>,
     pub(crate) integration_routes: Vec<RouteOccurrence>,
+    pub(crate) static_exports: Option<StaticExportValues>,
 }
 
 pub(crate) type AppSelectorOccurrencesCache =
@@ -109,8 +110,15 @@ type SelectorEdges =
     fn(&Path, Option<&Path>, PlaywrightSelectorEdgeInputs<'_>) -> Result<Vec<Edge>>;
 type SelectorSourceFiles =
     fn(&Path, &Settings, &GlobSet, &GlobSet, bool, &VisiblePathSnapshot) -> Vec<PathBuf>;
-type CollectSourceFacts =
-    fn(&Path, &Path, &str, &Program<'_>, &PlaywrightFactPlan, &[ImportedBinding]) -> SourceFacts;
+type CollectSourceFacts = fn(
+    &Path,
+    &Path,
+    &str,
+    &Program<'_>,
+    &PlaywrightFactPlan,
+    &[ImportedBinding],
+    bool,
+) -> SourceFacts;
 type CollectTestFacts = fn(
     &Path,
     &Program<'_>,
@@ -137,7 +145,6 @@ pub(crate) struct Hooks {
     pub(crate) selector_edges: SelectorEdges,
     pub(crate) selector_source_files: SelectorSourceFiles,
     pub(crate) source_facts: CollectSourceFacts,
-    pub(crate) static_exports: fn(&Program<'_>) -> StaticExportValues,
     pub(crate) test_facts: CollectTestFacts,
     pub(crate) aggregate_facts: AggregateFacts,
     pub(crate) runner_plan: RunnerPlan,

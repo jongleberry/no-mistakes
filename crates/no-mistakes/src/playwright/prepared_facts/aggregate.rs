@@ -36,17 +36,26 @@ pub(crate) fn playwright_aggregate_facts(
                     selectors.push(selector.clone());
                     continue;
                 };
+                let resolved = |value, recovered| AppSelector {
+                    file: selector.file.clone(),
+                    attribute: selector.attribute.clone(),
+                    value,
+                    line: selector.line,
+                    recovered,
+                };
                 match crate::playwright::selectors::resolve_deferred_import(
                     selector_value,
                     &static_exports,
                 ) {
-                    Some(values) => selectors.extend(values.iter().map(|value| AppSelector {
-                        file: selector.file.clone(),
-                        attribute: selector.attribute.clone(),
-                        value: AppSelectorValue::Exact(value.clone()),
-                        line: selector.line,
-                        recovered: true,
-                    })),
+                    Some(found) if found.values.is_empty() => {
+                        selectors.push(resolved(AppSelectorValue::Unsupported(found.raw), false))
+                    }
+                    Some(found) => selectors.extend(
+                        found
+                            .values
+                            .into_iter()
+                            .map(|value| resolved(AppSelectorValue::Exact(value), true)),
+                    ),
                     None => selectors.push(selector.clone()),
                 }
             }

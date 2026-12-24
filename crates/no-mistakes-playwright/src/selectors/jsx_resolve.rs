@@ -1,16 +1,14 @@
-use super::dynamic_values::{self, DynamicIdentifierValues};
-use super::scoped_defaults::ScopedStaticIdentifierDefault;
+use super::scoped_defaults::{scoped_static_default_for_identifier, ScopedStaticIdentifierDefault};
 use super::types::{AppSelectorValue, TemplatePattern};
+use super::values::{self, FileValues, ImportSource};
 use crate::ast;
 use oxc_span::GetSpan;
-use std::path::Path;
 
-mod identifier;
-
-pub(super) struct SelectorFileContext<'a> {
-    pub(super) file: &'a Path,
-    pub(super) visible_files: Option<&'a no_mistakes_ts_facts::fx::PathSet>,
-    pub(super) sources: Option<&'a dyn no_mistakes_ts_analysis::source_access::SourceAccess>,
+pub(super) struct SelectorContext<'s, 'a> {
+    pub(super) source: &'s str,
+    pub(super) values: &'s FileValues<'a>,
+    pub(super) defaults: &'s [ScopedStaticIdentifierDefault],
+    pub(super) imports: ImportSource<'s>,
     pub(super) recover_dynamic: bool,
 }
 
@@ -19,145 +17,73 @@ pub(super) struct ResolvedAppValue {
     pub(super) recovered: bool,
 }
 
-fn literal(value: AppSelectorValue) -> ResolvedAppValue {
-    ResolvedAppValue {
+fn literal(value: AppSelectorValue) -> Vec<ResolvedAppValue> {
+    vec![ResolvedAppValue {
         value,
         recovered: false,
-    }
+    }]
 }
 
-fn recovered(value: AppSelectorValue) -> ResolvedAppValue {
-    ResolvedAppValue {
-        value,
-        recovered: true,
-    }
-}
-
-pub(super) fn app_selector_values(
-    value: Option<&oxc_ast::ast::JSXAttributeValue<'_>>,
-    source: &str,
-    file: &Path,
-    scoped_static_identifier_defaults: &[ScopedStaticIdentifierDefault],
-    dynamic_identifier_values: &[DynamicIdentifierValues],
-    program: &oxc_ast::ast::Program<'_>,
+pub(super) fn app_selector_values<'a>(
+    value: Option<&oxc_ast::ast::JSXAttributeValue<'a>>,
+    context: &SelectorContext<'_, 'a>,
 ) -> Vec<ResolvedAppValue> {
-    app_selector_values_inner(
-        value,
-        source,
-        scoped_static_identifier_defaults,
-        dynamic_identifier_values,
-        program,
-        SelectorFileContext {
-            file,
-            visible_files: None,
-            sources: None,
-            recover_dynamic: true,
-        },
-    )
-}
-
-pub(super) fn app_selector_values_from_visible(
-    value: Option<&oxc_ast::ast::JSXAttributeValue<'_>>,
-    source: &str,
-    scoped_static_identifier_defaults: &[ScopedStaticIdentifierDefault],
-    dynamic_identifier_values: &[DynamicIdentifierValues],
-    program: &oxc_ast::ast::Program<'_>,
-    file_context: SelectorFileContext<'_>,
-) -> Vec<ResolvedAppValue> {
-    app_selector_values_inner(
-        value,
-        source,
-        scoped_static_identifier_defaults,
-        dynamic_identifier_values,
-        program,
-        file_context,
-    )
-}
-
-fn app_selector_values_inner(
-    value: Option<&oxc_ast::ast::JSXAttributeValue<'_>>,
-    source: &str,
-    scoped_static_identifier_defaults: &[ScopedStaticIdentifierDefault],
-    dynamic_identifier_values: &[DynamicIdentifierValues],
-    program: &oxc_ast::ast::Program<'_>,
-    file_context: SelectorFileContext<'_>,
-) -> Vec<ResolvedAppValue> {
-    let Some(value) = value else {
-        return vec![];
-    };
     match value {
-        oxc_ast::ast::JSXAttributeValue::StringLiteral(lit) => {
-            vec![literal(AppSelectorValue::Exact(
-                crate::ast::js_literal(lit).into_owned(),
-            ))]
+        Some(oxc_ast::ast::JSXAttributeValue::StringLiteral(lit)) => {
+            literal(AppSelectorValue::Exact(ast::js_literal(lit).into_owned()))
         }
-        oxc_ast::ast::JSXAttributeValue::ExpressionContainer(container) => {
-            jsx_expression_values_inner(
-                &container.expression,
-                source,
-                scoped_static_identifier_defaults,
-                dynamic_identifier_values,
-                program,
-                file_context,
-            )
+        Some(oxc_ast::ast::JSXAttributeValue::ExpressionContainer(container)) => {
+            expression_values(&container.expression, context)
         }
         _ => vec![],
     }
 }
 
-fn jsx_expression_values_inner(
-    expression: &oxc_ast::ast::JSXExpression<'_>,
-    source: &str,
-    scoped_static_identifier_defaults: &[ScopedStaticIdentifierDefault],
-    dynamic_identifier_values: &[DynamicIdentifierValues],
-    program: &oxc_ast::ast::Program<'_>,
-    file_context: SelectorFileContext<'_>,
+fn expression_values<'a>(
+    expression: &oxc_ast::ast::JSXExpression<'a>,
+    context: &SelectorContext<'_, 'a>,
 ) -> Vec<ResolvedAppValue> {
-    match expression {
+    let source = context.source;
+    let raw = match expression {
         oxc_ast::ast::JSXExpression::StringLiteral(lit) => {
-            vec![literal(AppSelectorValue::Exact(
-                crate::ast::js_literal(lit).into_owned(),
-            ))]
+            return literal(AppSelectorValue::Exact(ast::js_literal(lit).into_owned()));
         }
         oxc_ast::ast::JSXExpression::TemplateLiteral(template) => {
             let raw = ast::template_literal_text(template, source);
-            vec![literal(
+            return literal(
                 TemplatePattern::new(&raw)
                     .map(AppSelectorValue::Template)
-                    .unwrap_or_else(|| AppSelectorValue::Unsupported(raw)),
-            )]
+                    .unwrap_or(AppSelectorValue::Unsupported(raw)),
+            );
         }
-        oxc_ast::ast::JSXExpression::Identifier(identifier) => identifier::resolve_identifier(
-            identifier.name.as_str(),
-            identifier.span(),
-            source,
-            file_context,
-            scoped_static_identifier_defaults,
-            dynamic_identifier_values,
-            program,
-        ),
-        oxc_ast::ast::JSXExpression::ConditionalExpression(cond)
-            if file_context.recover_dynamic =>
-        {
-            identifier::recovered_leaves(
+        oxc_ast::ast::JSXExpression::Identifier(identifier) => {
+            // Prop defaults remain accepted at low: they match playwright-literals.
+            if let Some(value) = scoped_static_default_for_identifier(
+                identifier.name.as_str(),
+                identifier.span(),
+                context.defaults,
                 source,
-                expression.span(),
-                dynamic_values::collect_string_leaves(&cond.consequent)
-                    .into_iter()
-                    .chain(dynamic_values::collect_string_leaves(&cond.alternate)),
-            )
+            ) {
+                return literal(AppSelectorValue::Exact(value));
+            }
+            identifier.name.to_string()
         }
-        oxc_ast::ast::JSXExpression::LogicalExpression(logical) if file_context.recover_dynamic => {
-            identifier::recovered_leaves(
-                source,
-                expression.span(),
-                dynamic_values::collect_string_leaves(&logical.left)
-                    .into_iter()
-                    .chain(dynamic_values::collect_string_leaves(&logical.right)),
-            )
+        _ => ast::span_text(source, expression.span()).trim().to_string(),
+    };
+    let recovered = match expression.as_expression() {
+        Some(expression) if context.recover_dynamic => {
+            values::resolve(context.values, expression, &context.imports, &raw)
         }
-        _ => vec![literal(AppSelectorValue::Unsupported(
-            ast::span_text(source, expression.span()).trim().to_string(),
-        ))],
+        _ => Vec::new(),
+    };
+    if recovered.is_empty() {
+        return literal(AppSelectorValue::Unsupported(raw));
     }
+    recovered
+        .into_iter()
+        .map(|value| ResolvedAppValue {
+            value: AppSelectorValue::Exact(value),
+            recovered: true,
+        })
+        .collect()
 }

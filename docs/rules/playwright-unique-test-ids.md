@@ -50,6 +50,28 @@ export default function Page() {
 }
 ```
 
+## Which values are read
+
+A selector counts when its value can be read from the source without running it:
+
+- a string or template literal written in the attribute, the string branches of
+  a ternary or logical expression, and a prop's literal default
+- a name from any enclosing scope that is bound to a string; when the name is
+  also assigned, every assigned value must be a string, `null`, or `undefined`
+- one member of an object literal (`IDS.save`, `IDS["save"]`), or every member
+  for a computed read such as `IDS[kind]`
+- a direct call of a function declared in the file, or of an unchanged `const`
+  function: the strings it returns
+- the same forms imported by name or as a default, including a name exported
+  with `export { NAME }`
+
+Only relative import paths are followed, not tsconfig aliases, packages, or
+`export ... from`. Names are resolved by scope, so a prop or parameter that
+shadows a constant is not read as that constant. Nothing is read from an object
+that is written to, from a member that a later spread may replace, from a
+missing key, from a whole object or function, or from a function that returns
+its argument.
+
 ## Limitations
 
 Playwright file discovery skips a directory segment named `.git`,

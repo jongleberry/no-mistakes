@@ -227,10 +227,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/page.tsx",
           "line": 12,
-          "message": "selector [id=\"{makeId()}\"] is unanalyzable at effort low; use a literal test id such as data-pw=\"save-button\", or a prop with a literal default",
+          "message": "selector [id=\"helper-html-id\"] is unanalyzable at effort low; use a literal test id such as data-pw=\"save-button\", or a prop with a literal default",
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<div id={makeId()} /> {/* EXPECT_HTML */}",
-          "target": "id={makeId()}"
+          "target": "id=helper-html-id"
         },
         {
           "file": "web/app/page.tsx",
@@ -609,6 +609,347 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={makeId()}>Helper</button> {/* EXPECT_SHAPE */}",
           "target": "data-testid={makeId()}"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-unique-test-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "static_values": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/app/forms.tsx",
+          "line": 28,
+          "message": "selector [data-testid=\"shared\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={SHARED} />",
+          "target": "data-testid=shared"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 29,
+          "message": "selector [data-testid=\"component-const\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={inner} />",
+          "target": "data-testid=component-const"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 30,
+          "message": "selector [data-testid=\"module-const\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={SAVE} />",
+          "target": "data-testid=module-const"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 31,
+          "message": "selector [data-testid=\"helper-init\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={fromHelper} />",
+          "target": "data-testid=helper-init"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 32,
+          "message": "selector [data-testid=\"direct-helper\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={closeId()} />",
+          "target": "data-testid=direct-helper"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 33,
+          "message": "selector [data-testid=\"imported-helper\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={importedId()} />",
+          "target": "data-testid=imported-helper"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 34,
+          "message": "selector [data-testid=\"module-member\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={IDS.remove} />",
+          "target": "data-testid=module-member"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 35,
+          "message": "selector [data-testid=\"quoted-member\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={IDS[\"quoted-key\"]} />",
+          "target": "data-testid=quoted-member"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 36,
+          "message": "selector [data-testid=\"imported-member\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={SHARED_IDS.open} />",
+          "target": "data-testid=imported-member"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 37,
+          "message": "selector [data-testid=\"member-init\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={fromMember} />",
+          "target": "data-testid=member-init"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 38,
+          "message": "selector [data-testid=\"arrow-init\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={fromArrow} />",
+          "target": "data-testid=arrow-init"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 39,
+          "message": "selector [data-testid=\"computed-one\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={fromComputed} />",
+          "target": "data-testid=computed-one"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 39,
+          "message": "selector [data-testid=\"computed-two\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={fromComputed} />",
+          "target": "data-testid=computed-two"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 40,
+          "message": "selector [data-testid=\"direct-computed\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={DIRECT_KINDS[kind]} />",
+          "target": "data-testid=direct-computed"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 41,
+          "message": "selector [data-testid=\"exported-later\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={LATER} />",
+          "target": "data-testid=exported-later"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 42,
+          "message": "selector [data-testid=\"ternary-off\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={big ? \"ternary-on\" : \"ternary-off\"} />",
+          "target": "data-testid=ternary-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 42,
+          "message": "selector [data-testid=\"ternary-on\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={big ? \"ternary-on\" : \"ternary-off\"} />",
+          "target": "data-testid=ternary-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 43,
+          "message": "selector [data-testid=\"else-branch\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={mode} />",
+          "target": "data-testid=else-branch"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 43,
+          "message": "selector [data-testid=\"if-branch\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={mode} />",
+          "target": "data-testid=if-branch"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 44,
+          "message": "selector [data-testid=\"outside-root\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={OUTSIDE} />",
+          "target": "data-testid=outside-root"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 10,
+          "message": "selector [data-testid=\"imported-helper\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"imported-helper\" />",
+          "target": "data-testid=imported-helper"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 11,
+          "message": "selector [data-testid=\"module-member\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"module-member\" />",
+          "target": "data-testid=module-member"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 12,
+          "message": "selector [data-testid=\"quoted-member\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"quoted-member\" />",
+          "target": "data-testid=quoted-member"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 13,
+          "message": "selector [data-testid=\"imported-member\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"imported-member\" />",
+          "target": "data-testid=imported-member"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 14,
+          "message": "selector [data-testid=\"member-init\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"member-init\" />",
+          "target": "data-testid=member-init"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 15,
+          "message": "selector [data-testid=\"arrow-init\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"arrow-init\" />",
+          "target": "data-testid=arrow-init"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 16,
+          "message": "selector [data-testid=\"computed-one\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"computed-one\" />",
+          "target": "data-testid=computed-one"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 17,
+          "message": "selector [data-testid=\"computed-two\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"computed-two\" />",
+          "target": "data-testid=computed-two"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 18,
+          "message": "selector [data-testid=\"direct-computed\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"direct-computed\" />",
+          "target": "data-testid=direct-computed"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 19,
+          "message": "selector [data-testid=\"exported-later\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"exported-later\" />",
+          "target": "data-testid=exported-later"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 20,
+          "message": "selector [data-testid=\"ternary-on\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"ternary-on\" />",
+          "target": "data-testid=ternary-on"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 21,
+          "message": "selector [data-testid=\"ternary-off\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"ternary-off\" />",
+          "target": "data-testid=ternary-off"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 22,
+          "message": "selector [data-testid=\"if-branch\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"if-branch\" />",
+          "target": "data-testid=if-branch"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 23,
+          "message": "selector [data-testid=\"else-branch\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"else-branch\" />",
+          "target": "data-testid=else-branch"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 24,
+          "message": "selector [data-testid=\"outside-root\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"outside-root\" />",
+          "target": "data-testid=outside-root"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 5,
+          "message": "selector [data-testid=\"shared\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"shared\" />",
+          "target": "data-testid=shared"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 6,
+          "message": "selector [data-testid=\"component-const\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"component-const\" />",
+          "target": "data-testid=component-const"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 7,
+          "message": "selector [data-testid=\"module-const\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"module-const\" />",
+          "target": "data-testid=module-const"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 8,
+          "message": "selector [data-testid=\"helper-init\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"helper-init\" />",
+          "target": "data-testid=helper-init"
+        },
+        {
+          "file": "web/app/literals.tsx",
+          "line": 9,
+          "message": "selector [data-testid=\"direct-helper\"] is duplicated; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"direct-helper\" />",
+          "target": "data-testid=direct-helper"
         }
       ],
       "skills": [

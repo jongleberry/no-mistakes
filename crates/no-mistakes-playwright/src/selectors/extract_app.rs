@@ -1,11 +1,7 @@
-use super::dynamic_values::DynamicIdentifierValues;
-use super::jsx_resolve::{
-    app_selector_values, app_selector_values_from_visible, SelectorFileContext,
-};
-use super::scoped_defaults::{
-    collect_scoped_static_identifier_defaults, ScopedStaticIdentifierDefault,
-};
+use super::jsx_resolve::{app_selector_values, SelectorContext};
+use super::scoped_defaults::collect_scoped_static_identifier_defaults;
 use super::types::{AppSelector, SelectorRegexes};
+use super::values::{FileValues, ImportSource};
 use super::HTML_ID_ATTRIBUTE;
 use crate::ast;
 use oxc_ast_visit::Visit;
@@ -96,91 +92,67 @@ fn extract_app_selectors_with_regexes_inner(
 ) -> anyhow::Result<Vec<AppSelector>> {
     ast::with_program(path, source, |program, source| {
         extract_app_selectors_from_program(
-            path,
             source,
-            program,
+            &FileValues::new(program),
             regexes,
-            ExtractProgramOptions {
+            ImportSource {
+                file: path,
                 visible_files,
-                defer_cross_file: false,
                 sources,
-                recover_dynamic: true,
+                defer: false,
             },
+            true,
         )
     })
 }
 
-struct ExtractProgramOptions<'a> {
-    visible_files: Option<&'a no_mistakes_ts_facts::fx::PathSet>,
-    defer_cross_file: bool,
-    sources: Option<&'a dyn no_mistakes_ts_analysis::source_access::SourceAccess>,
-    recover_dynamic: bool,
-}
-
+/// `values` is shared by every selector configuration and the export facts of
+/// one file, so its symbols are built at most once.
 pub fn extract_app_selectors_from_program_from_visible_deferred(
     path: &Path,
     source: &str,
-    program: &oxc_ast::ast::Program<'_>,
+    values: &FileValues<'_>,
     regexes: &SelectorRegexes,
     visible_files: &no_mistakes_ts_facts::fx::PathSet,
     recover_dynamic: bool,
 ) -> Vec<AppSelector> {
     extract_app_selectors_from_program(
-        path,
         source,
-        program,
+        values,
         regexes,
-        ExtractProgramOptions {
+        ImportSource {
+            file: path,
             visible_files: Some(visible_files),
-            defer_cross_file: true,
             sources: None,
-            recover_dynamic,
+            defer: true,
         },
+        recover_dynamic,
     )
 }
 
-fn extract_app_selectors_from_program(
-    path: &Path,
+fn extract_app_selectors_from_program<'a>(
     source: &str,
-    program: &oxc_ast::ast::Program<'_>,
+    values: &FileValues<'a>,
     regexes: &SelectorRegexes,
-    options: ExtractProgramOptions<'_>,
+    imports: ImportSource<'_>,
+    recover_dynamic: bool,
 ) -> Vec<AppSelector> {
-    let scoped_static_identifier_defaults = collect_scoped_static_identifier_defaults(program);
-    let dynamic_identifier_values = if options.recover_dynamic {
-        match (options.visible_files, options.defer_cross_file) {
-            (Some(visible), true) => {
-                super::dynamic_values::collect_dynamic_identifier_values_with_file_from_visible_deferred(
-                    program, source, path, visible,
-                )
-            }
-            (Some(visible), false) => {
-                super::dynamic_values::collect_dynamic_identifier_values_with_file_from_visible(
-                    program, source, path, visible, options.sources,
-                )
-            }
-            (None, _) => super::dynamic_values::collect_dynamic_identifier_values_with_file(
-                program, source, path,
-            ),
-        }
-    } else {
-        Vec::new()
-    };
+    let defaults = collect_scoped_static_identifier_defaults(values.program);
     let mut visitor = AppSelectorVisitor {
-        path,
-        source,
+        path: imports.file,
         attributes: &regexes.app_attributes,
         component_attributes: &regexes.component_attributes,
         html_ids: regexes.html_ids,
-        scoped_static_identifier_defaults: &scoped_static_identifier_defaults,
-        dynamic_identifier_values: &dynamic_identifier_values,
-        program,
-        visible_files: options.visible_files,
-        sources: options.sources,
-        recover_dynamic: options.recover_dynamic,
+        context: SelectorContext {
+            source,
+            values,
+            defaults: &defaults,
+            imports,
+            recover_dynamic,
+        },
         selectors: Vec::new(),
     };
-    visitor.visit_program(program);
+    visitor.visit_program(values.program);
     visitor.selectors
 }
 

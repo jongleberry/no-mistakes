@@ -124,6 +124,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/page.tsx",
           "line": 1,
+          "message": "selector [data-testid=\"helper-id\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { IMPORTED_ID } from './ids';",
+          "target": "data-testid=helper-id"
+        },
+        {
+          "file": "web/app/page.tsx",
+          "line": 1,
           "message": "selector [data-testid=\"imported-id\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
           "sourceLine": "import { IMPORTED_ID } from './ids';",
@@ -351,6 +359,187 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-coverage",
           "sourceLine": "export default function Settings() {",
           "target": "/settings"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-coverage"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "static_values": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"arrow-init\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=arrow-init"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"component-const\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=component-const"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"computed-one\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=computed-one"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"computed-two\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=computed-two"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"direct-computed\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=direct-computed"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"direct-helper\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=direct-helper"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"else-branch\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=else-branch"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"exported-later\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=exported-later"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"helper-init\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=helper-init"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"if-branch\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=if-branch"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"imported-helper\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=imported-helper"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"imported-member\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=imported-member"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"member-init\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=member-init"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"module-const\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=module-const"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"module-member\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=module-member"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"outside-root\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=outside-root"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"quoted-member\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=quoted-member"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"shared\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=shared"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"ternary-off\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=ternary-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"ternary-on\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "target": "data-testid=ternary-on"
         }
       ],
       "skills": [

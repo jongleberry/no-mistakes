@@ -1,15 +1,9 @@
 struct AppSelectorVisitor<'a, 'r> {
     path: &'r Path,
-    source: &'a str,
     attributes: &'r [String],
     component_attributes: &'r BTreeMap<String, String>,
     html_ids: bool,
-    scoped_static_identifier_defaults: &'r [ScopedStaticIdentifierDefault],
-    dynamic_identifier_values: &'r [DynamicIdentifierValues],
-    program: &'a oxc_ast::ast::Program<'a>,
-    visible_files: Option<&'r no_mistakes_ts_facts::fx::PathSet>,
-    sources: Option<&'r dyn no_mistakes_ts_analysis::source_access::SourceAccess>,
-    recover_dynamic: bool,
+    context: SelectorContext<'r, 'a>,
     selectors: Vec<AppSelector>,
 }
 
@@ -28,31 +22,9 @@ impl<'a> oxc_ast_visit::Visit<'a> for AppSelectorVisitor<'a, '_> {
                 continue;
             };
 
-            let values = match self.visible_files {
-                Some(visible) => app_selector_values_from_visible(
-                    attribute.value.as_ref(),
-                    self.source,
-                    self.scoped_static_identifier_defaults,
-                    self.dynamic_identifier_values,
-                    self.program,
-                    SelectorFileContext {
-                        file: self.path,
-                        visible_files: Some(visible),
-                        sources: self.sources,
-                        recover_dynamic: self.recover_dynamic,
-                    },
-                ),
-                None => app_selector_values(
-                    attribute.value.as_ref(),
-                    self.source,
-                    self.path,
-                    self.scoped_static_identifier_defaults,
-                    self.dynamic_identifier_values,
-                    self.program,
-                ),
-            };
+            let values = app_selector_values(attribute.value.as_ref(), &self.context);
             let line = no_mistakes_ts_analysis::text::byte_offset_to_line(
-                self.source,
+                self.context.source,
                 attribute.span().start as usize,
             ) as usize;
             for resolved in values {

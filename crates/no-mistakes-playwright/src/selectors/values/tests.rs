@@ -1,0 +1,226 @@
+use super::{collect_static_export_values, resolve_deferred_import, Access, FileValues};
+use crate::facts::static_exports::StaticExportValues;
+use crate::selectors::{
+    extract_app_selectors, extract_app_selectors_from_program_from_visible_deferred,
+    extract_app_selectors_with_regexes_from_visible, AppSelector,
+};
+use crate::test_support::{fixture_path, CountingSourceAccess};
+use no_mistakes_ts_analysis::source_access::SourceAccess;
+use no_mistakes_ts_facts::fx::PathSet;
+use std::collections::{BTreeMap, HashMap};
+use std::path::PathBuf;
+
+fn snippet(parts: &[&str]) -> PathBuf {
+    let mut all = vec!["ast-snippets", "selectors"];
+    all.extend_from_slice(parts);
+    no_mistakes_ts_facts::path_norm::normalize_path(&fixture_path(&all))
+}
+
+fn exports_of(name: &str) -> StaticExportValues {
+    let path = snippet(&["dynamic-cross-file", name]);
+    let source = std::fs::read_to_string(&path).unwrap();
+    crate::ast::with_program(&path, &source, |program, _| {
+        collect_static_export_values(&FileValues::new(program))
+    })
+    .unwrap()
+}
+
+fn display(selectors: &[AppSelector]) -> Vec<(usize, String)> {
+    let mut values: Vec<_> = selectors
+        .iter()
+        .map(|selector| (selector.line, selector.display_value()))
+        .collect();
+    values.sort();
+    values
+}
+
+#[test]
+fn only_static_values_of_one_file_are_resolved() {
+    let path = snippet(&["static-values.tsx"]);
+    let source = std::fs::read_to_string(&path).unwrap();
+    let names: Vec<String> = source
+        .split("data-")
+        .skip(1)
+        .filter_map(|rest| rest.split_once('=').map(|(name, _)| format!("data-{name}")))
+        .collect();
+    let selectors = extract_app_selectors(&path, &source, &names, &BTreeMap::new()).unwrap();
+    let resolved: Vec<(&str, String)> = selectors
+        .iter()
+        .filter(|selector| selector.recovered)
+        .map(|selector| (selector.attribute.as_str(), selector.display_value()))
+        .collect();
+    let expected = [
+        ("data-alias", "base"),
+        ("data-spread-before", "after-spread"),
+        ("data-shorthand", "shorthand"),
+        ("data-literal-key", "literal-key-value"),
+        ("data-optional", "shorthand"),
+        ("data-optional-computed", "shorthand"),
+        ("data-optional-call", "function-expression"),
+        ("data-read-only", "only-read"),
+        ("data-recursive", "recursion-end"),
+        ("data-outer", "outer-return"),
+        ("data-null", "after-null"),
+        ("data-nullish", "after-nullish"),
+        ("data-added", "added-first"),
+        ("data-added", "added-second"),
+        ("data-and", "and-right"),
+        ("data-or", "base"),
+        ("data-wrapped", "base"),
+        ("data-satisfies", "base"),
+    ];
+    let mut expected: Vec<(&str, String)> = expected
+        .iter()
+        .map(|(name, value)| (*name, value.to_string()))
+        .collect();
+    let mut resolved = resolved;
+    expected.sort();
+    resolved.sort();
+    assert_eq!(resolved, expected);
+}
+
+#[test]
+fn exports_say_what_each_way_of_reading_them_gives() {
+    let exports = exports_of("exports.ts");
+    let value = |name| exports.values(name, &Access::Value).to_vec();
+    assert_eq!(value("LATER"), ["later"]);
+    assert_eq!(value("fallback"), ["fallback"]);
+    for unknown in ["replaced", "getSelector", "nothing", "missing"] {
+        assert!(value(unknown).is_empty(), "{unknown}");
+    }
+    let member = |name, key: &str| {
+        exports
+            .values(name, &Access::Member(key.to_string()))
+            .to_vec()
+    };
+    for name in ["renamed", "ALIASED", "default"] {
+        assert_eq!(member(name, "one"), ["map-one"], "{name}");
+        assert_eq!(
+            exports.values(name, &Access::Members),
+            ["map-one", "map-two"],
+            "{name}"
+        );
+    }
+    assert!(member("mutated", "key").is_empty());
+    assert!(member("overridden", "key").is_empty());
+    assert_eq!(exports.values("helper", &Access::Call), ["helper-return"]);
+    assert!(exports.values("deferred", &Access::Call).is_empty());
+}
+
+#[test]
+fn default_exports_keep_their_forms() {
+    let value = |file, access| exports_of(file).values("default", &access).to_vec();
+    assert_eq!(
+        value("default-literal.ts", Access::Value),
+        ["literal-default-val"]
+    );
+    assert_eq!(
+        value("default-arrow-expr.ts", Access::Call),
+        ["arrow-expr-val"]
+    );
+    assert_eq!(
+        value("default-arrow-block.ts", Access::Call),
+        ["arrow-block-val"]
+    );
+    assert_eq!(
+        value("extras.ts", Access::Call),
+        ["default-fn-val", "default-fn-else"]
+    );
+    assert_eq!(
+        value("default-obj.ts", Access::Members),
+        ["obj-a-val", "obj-b-val"]
+    );
+    assert_eq!(
+        value("default-obj-computed.ts", Access::Members),
+        ["static-val"]
+    );
+    // A computed key written later may be `a`.
+    assert_eq!(
+        value("default-obj-computed.ts", Access::Member("a".into())),
+        ["static-val"]
+    );
+}
+
+#[test]
+fn deferred_imports_resolve_to_what_reading_the_file_gives() {
+    let page = snippet(&["dynamic-cross-file", "mixed.tsx"]);
+    let selectors_file = snippet(&["dynamic-cross-file", "selectors.ts"]);
+    let visible: PathSet = [page.clone(), selectors_file.clone()].into_iter().collect();
+    let source = std::fs::read_to_string(&page).unwrap();
+    let regexes =
+        crate::selectors::compile_selector_regexes(&["data-pw".to_string()], &BTreeMap::new());
+    let direct =
+        extract_app_selectors_with_regexes_from_visible(&page, &source, &regexes, &visible, None)
+            .unwrap();
+    let deferred = crate::ast::with_program(&page, &source, |program, source| {
+        extract_app_selectors_from_program_from_visible_deferred(
+            &page,
+            source,
+            &FileValues::new(program),
+            &regexes,
+            &visible,
+            true,
+        )
+    })
+    .unwrap();
+    let exports = HashMap::from([(selectors_file, exports_of("selectors.ts"))]);
+    let mut later = Vec::new();
+    for selector in &deferred {
+        let crate::selectors::AppSelectorValue::Exact(value) = &selector.value else {
+            later.push((selector.line, selector.display_value()));
+            continue;
+        };
+        match resolve_deferred_import(value, &exports) {
+            Some(found) if found.values.is_empty() => {
+                later.push((selector.line, format!("{{{}}}", found.raw)));
+            }
+            Some(found) => {
+                later.extend(found.values.into_iter().map(|value| (selector.line, value)));
+            }
+            None => later.push((selector.line, value.clone())),
+        }
+    }
+    later.sort();
+    assert_eq!(later, display(&direct));
+    assert_eq!(
+        later,
+        [
+            (6, "imported-const".to_string()),
+            (6, "local".to_string()),
+            (7, "imported-const".to_string()),
+            (8, "imported-obj-a".to_string()),
+            (9, "imported-fn-val".to_string()),
+            (10, "{missing}".to_string()),
+        ]
+    );
+    let bad = "\0no-mistakes-playwright-import:not-json";
+    assert!(resolve_deferred_import(bad, &exports).is_none());
+}
+
+#[test]
+fn imported_files_are_read_through_the_prepared_source_store() {
+    let page = snippet(&["dynamic-cross-file", "page.tsx"]);
+    let visible: PathSet = [page.clone(), page.with_file_name("selectors.ts")]
+        .into_iter()
+        .collect();
+    let store = CountingSourceAccess::default();
+    let source = store.read_path(&page).unwrap();
+    let after_page = store.physical_read_count();
+    let regexes =
+        crate::selectors::compile_selector_regexes(&["data-pw".to_string()], &BTreeMap::new());
+    let extract = || {
+        extract_app_selectors_with_regexes_from_visible(
+            &page,
+            &source,
+            &regexes,
+            &visible,
+            Some(&store),
+        )
+        .unwrap()
+    };
+    extract();
+    let after_import = store.physical_read_count();
+    assert!(after_import > after_page);
+    extract();
+    assert_eq!(store.physical_read_count(), after_import);
+}

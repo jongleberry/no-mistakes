@@ -80,13 +80,23 @@ fn skip_dynamic_recovery_keeps_literals_and_prop_defaults_only() {
     let visible: no_mistakes_ts_facts::fx::PathSet = [path.to_path_buf()].into_iter().collect();
     let skipped = crate::ast::with_program(path, source, |program, source| {
         extract_app_selectors_from_program_from_visible_deferred(
-            path, source, program, &regexes, &visible, false,
+            path,
+            source,
+            &crate::selectors::FileValues::new(program),
+            &regexes,
+            &visible,
+            false,
         )
     })
     .unwrap();
     let recovered = crate::ast::with_program(path, source, |program, source| {
         extract_app_selectors_from_program_from_visible_deferred(
-            path, source, program, &regexes, &visible, true,
+            path,
+            source,
+            &crate::selectors::FileValues::new(program),
+            &regexes,
+            &visible,
+            true,
         )
     })
     .unwrap();

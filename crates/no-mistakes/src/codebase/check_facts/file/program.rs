@@ -101,16 +101,15 @@ pub(crate) fn collect_with_postgres(
         }
     });
     let playwright_fetch = prepared.playwright_fetch;
-    let (playwright_source, playwright_static_exports, playwright) = playwright
+    let (mut playwright_source, playwright) = playwright
         .map(|plan| {
             let hooks = playwright_hooks::hooks();
             let bindings = &ts.imported_bindings;
-            let source_facts = (hooks.source_facts)(root, path, source, program, plan, bindings);
-            let static_exports = playwright_fetch
-                .as_ref()
-                .map(|_| (hooks.static_exports)(program));
+            let exports = playwright_fetch.is_some();
+            let source_facts =
+                (hooks.source_facts)(root, path, source, program, plan, bindings, exports);
             let test_facts = (hooks.test_facts)(path, program, source, plan, &prepared.semantic);
-            (source_facts, static_exports, test_facts)
+            (source_facts, test_facts)
         })
         .unwrap_or_default();
     let playwright_test_flow = prepared
@@ -186,7 +185,7 @@ pub(crate) fn collect_with_postgres(
         playwright_fetch,
         playwright_app_selectors: playwright_source.selectors,
         playwright_app_text_targets: playwright_source.text_targets,
-        playwright_static_exports,
+        playwright_static_exports: playwright_source.static_exports.take(),
         integration_route_occurrences: playwright_source.integration_routes,
         parse_error: None,
         legacy_symbol_parse_error: None,

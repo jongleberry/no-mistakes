@@ -3,6 +3,9 @@
 # Release stages
 
 See [unreleased changes](../release-notes.md) for user-visible changes and migration notes.
+Each is one file under `docs/release-notes/`; the
+[release steps](change-classes.md#release) turn them into the release's notes
+and remove them. The `Release` workflow does not read them.
 
 The manual `Release` workflow prepares one versioned commit and source archive.
 Validation and the four native CLI/addon builds start from that same source in

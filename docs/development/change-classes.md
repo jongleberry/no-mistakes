@@ -88,6 +88,19 @@ The orchestrator validates each release before publishing it:
    that both validators approved that tagged commit, not only the current
    `main`; if they did not, release a new version instead. See
    [release stages](release.md) for when to resume.
+6. Publish the [release note entries](../../CONTRIBUTING.md#release-notes) and
+   remove them. On a branch from current `main`, with the release tag fetched,
+   run:
+
+   ```sh
+   node .github/scripts/release-notes.mts release v<version> > "$TMPDIR/release-notes.md"
+   ```
+
+   It prints the notes of the entries that the tag holds, with links to the tag,
+   and deletes their files. An entry added after the tag stays. An entry edited
+   after the tag stays too, and the command names it: move what is new into its
+   own file and delete the rest. Put the printed notes above the generated list
+   in the GitHub release, and open a pull request with the deletions.
 
 Changes to `release.yml`, signing, npm provenance, or publish tokens need a
 maintainer. See [release stages](release.md) for what the workflow does.

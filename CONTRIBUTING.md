@@ -501,6 +501,38 @@ cannot land untested code. When a Rust test starts reading a new repository
 path, add it to `.github/scripts/rust-input-scope.mts` and to the
 `no-unscoped-repository-input-read` AST rule; `AST analysis` fails until both agree.
 
+## Release notes
+
+A user-visible change adds one file, `docs/release-notes/<issue>-<slug>.md`.
+Do not add entries to `docs/release-notes.md`: a shared page made every two pull
+requests conflict.
+
+```markdown
+---
+section: migration
+---
+
+- `check` now reads more files. See the [rule](../rules/unique-exports.md).
+```
+
+`section` is one of:
+
+| `section`    | Heading on the page             |
+| ------------ | ------------------------------- |
+| `breaking`   | Breaking                        |
+| `checks`     | Checks that can start reporting |
+| `comments`   | Comments that are now read      |
+| `test-plans` | Test plans                      |
+| `migration`  | Migration notes                 |
+
+Write links as they resolve from the entry's folder. Use `###` or deeper for a
+title, because the page adds the section heading. CI fails for an entry that
+breaks these rules. Check yours with:
+
+```sh
+node --test .github/scripts/release-notes.test.mts
+```
+
 ## Embedded skills
 
 `no-mistakes skill <name>` prints a skill's `SKILL.md` from text compiled into the

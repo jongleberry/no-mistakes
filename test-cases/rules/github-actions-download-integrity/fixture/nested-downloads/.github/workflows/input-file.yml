@@ -1,0 +1,14 @@
+name: Input file
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: wget -i <(echo https://example.invalid/short.txt)
+      - run: wget -i<(echo https://example.invalid/attached.txt)
+      - run: wget --input-file <(echo https://example.invalid/long.txt)
+      - run: wget --input-file=<(echo https://example.invalid/equals.txt)
+      - run: wget -qi <(printf '%s\n' https://example.invalid/first.txt https://example.invalid/second.txt)
+      - run: |
+          wget -i <(printf '%s\n' \
+            https://example.invalid/continued.txt)

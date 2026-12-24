@@ -1,3 +1,4 @@
+use super::shebang::has_bash_shebang_source;
 use super::Options;
 use std::path::{Path, PathBuf};
 
@@ -112,10 +113,3 @@ pub(crate) fn has_bash_shebang(path: &Path) -> bool {
     has_bash_shebang_source(header)
 }
 
-fn has_bash_shebang_source(header: &str) -> bool {
-    let l = header.lines().next().unwrap_or("");
-    l.starts_with("#!/bin/bash")
-        || l.starts_with("#!/usr/bin/env bash")
-        || l.starts_with("#!/bin/sh")
-        || l.starts_with("#!/usr/bin/env sh")
-}

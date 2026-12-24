@@ -375,6 +375,18 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Checks that can start reporting
 
+- [`github-actions-download-integrity`](rules/github-actions-download-integrity.md)
+  now judges `curl`, `wget` and `downloadHelpers` inside `$(...)`, backticks,
+  `<(...)`, `>(...)` and `-c` scripts. A common new finding is
+  `VERSION=$(curl …)` on a host that is not trusted.
+- `github-actions-run-command-policy`, `github-actions-workflow-script-paths`,
+  `github-actions-env-policy` and `github-actions-no-insta-snapshot-updates` now
+  judge commands behind an option value of `env`, `sudo` or `xargs`, such as
+  `xargs -n 1`, `sudo -Eu ci` and `env -u CI`.
+- `docker-build-secrets` now follows secrets through shell and `env` variables,
+  `github-actions-vitest-project-selection` reads past the options of `nice`,
+  `env`, `sudo` and `time` to `vitest`, and `shellcheck-runner` selects a script
+  by the interpreter its shebang runs, such as `#!/usr/bin/bash`.
 - `forbidden-dependencies` can newly report a Go import. A configured folder
   below a parent `go.mod` and a vendored package now have an import path, and a
   blank or other import now reaches a folder without `go.mod` by the end of its
@@ -476,6 +488,20 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   answer, and `tests plan` and `impacted-checks` warn when a changed file could
   be the one the launch names. No selected test or exit code changes because of
   the warning.
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in Go
+  can now report a second checkout or an external call when the pool is a struct
+  field or package variable from another file of the package, or a field of a
+  variable with a known struct type. It can also report one after an inner
+  variable with the same name as the pool or its struct. In Go, C#, Swift
+  and Python, a receiver of unknown type is now quiet when its file uses no
+  PostgreSQL driver and no known connection is held. Examples are a rate limiter
+  and a lock. So is a file without a driver that does not parse, and such a C#
+  file with top-level statements. The
+  [skill reference](../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-held-client-imported-calls.md#native-pools-go-c-swift-python)
+  lists what counts as a driver. A `no-mistakes-disable` comment for one of
+  these old findings is now unused and can be reported as such; delete it. The
+  [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/native-driver-proof)
+  has both kinds.
 - [Forbidden dependencies](rules/forbidden-dependencies.md) can now report a
   path through more module references, so `check` can fail. An entry without
   `relationships` follows all of them; an entry with `relationships` follows the

@@ -51,12 +51,12 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> DeadExportRows {
     };
     wanted.sort();
     wanted.dedup();
-    let mut unread = UnreadUses::default();
+    let mut unread = UnreadUses::new(view);
     let rows = wanted
         .into_iter()
         .map(|name| {
             let users = view.reference_files(&name);
-            let more = unread.add(view, &view.abs_file, &name, &users);
+            let more = unread.add(&view.abs_file, &name, &users);
             DeadExportRow {
                 referenced: !users.is_empty(),
                 importer_count: users.len(),
@@ -68,6 +68,6 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> DeadExportRows {
     DeadExportRows {
         file: view.rel_file.clone(),
         rows,
-        diagnostics: unread.diagnostics(view),
+        diagnostics: unread.diagnostics(),
     }
 }

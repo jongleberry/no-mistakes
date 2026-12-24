@@ -10,7 +10,7 @@ pub(super) fn collect_suggested_tests(
     view: &View,
     direct_callers: &BTreeMap<PathBuf, usize>,
     via: &[&'static str],
-    unread: &mut UnreadUses,
+    unread: &mut UnreadUses<'_>,
 ) -> Vec<TestSuggestion> {
     let reverse = view.reverse_adjacency();
     let mut seen: BTreeSet<PathBuf> = BTreeSet::new();
@@ -40,8 +40,10 @@ pub(super) fn collect_suggested_tests(
     for file in &seen {
         let known = reverse.get(file).unwrap_or(&nobody);
         let declared = view_meta::declarations(&view.facts, file);
-        for (name, _, _) in declared.into_iter().flatten() {
-            unread.add(view, file, name, known);
+        let names = declared.into_iter().flatten().map(|(name, _, _)| name);
+        let names: BTreeSet<_> = names.collect();
+        for name in &names {
+            unread.add(file, name, known);
         }
     }
     let mut out: Vec<TestSuggestion> = tests

@@ -15,3 +15,8 @@ of `host` stays unused.
 `join` of `host` has a caller that can be read, `tests/flow.rs`, and one that
 cannot, `part.rs`. `relay.rs` calls `base`, and `part.rs` calls `relay.rs`, so what
 runs `base` is only partly known.
+
+It also works the other way. `host` calls `decl` of `part.rs` by its bare
+name, and `above` calls `host::raise`. The path also fits `known/part.rs`: `host`
+calls its `called`, which has a known user in `kit` too.
+Nothing names `spare`, so that one is unused.

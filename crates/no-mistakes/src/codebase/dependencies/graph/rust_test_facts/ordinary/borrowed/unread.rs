@@ -7,6 +7,9 @@ use std::path::{Path, PathBuf};
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct UnreadInclude {
     pub(crate) file: PathBuf,
+    /// The file that ends up with it: the one with the call when `file` has it in
+    /// the body of a macro.
+    pub(crate) site: PathBuf,
     pub(crate) line: Option<usize>,
     /// The folder of the package that compiles it.
     pub(crate) package: Option<PathBuf>,
@@ -32,6 +35,7 @@ impl UnreadInclude {
     pub(crate) fn whole_file(file: &Path, package: &Path, error: &Error) -> Self {
         Self {
             file: file.to_path_buf(),
+            site: file.to_path_buf(),
             line: None,
             package: Some(package.to_path_buf()),
             package_name: None,
@@ -51,6 +55,7 @@ impl UnreadInclude {
         names: BTreeSet<String>,
     ) -> Self {
         Self {
+            site: file.clone(),
             file,
             line: None,
             package: Some(package),
@@ -92,6 +97,11 @@ impl UnreadInclude {
                 format!("the file is not valid Rust, and it names `{name}`")
             }
         }
+    }
+
+    /// Whether the dependencies of `file` can be incomplete because of it.
+    pub(crate) fn concerns(&self, file: &Path) -> bool {
+        file == self.file || file == self.site || self.can_take(file)
     }
 
     /// Whether `file` can be the one that is meant, or come with it.

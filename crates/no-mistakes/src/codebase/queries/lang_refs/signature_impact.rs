@@ -80,14 +80,14 @@ fn build_report(file: &Path, symbol: &str, view: &View) -> Result<SignatureImpac
     let mut caller_depths: BTreeMap<PathBuf, usize> = BTreeMap::new();
     let mut queue = VecDeque::from([(view.abs_file.clone(), symbol.to_string(), 0usize)]);
     let mut visited = BTreeSet::from([(view.abs_file.clone(), symbol.to_string())]);
-    let mut unread = UnreadUses::default();
+    let mut unread = UnreadUses::new(view);
     while let Some((current_file, current_name, depth)) = queue.pop_front() {
         let refs = if depth == 0 {
             view.reference_files(&current_name)
         } else {
             view.reference_files_from(&current_file, &current_name)
         };
-        unread.add(view, &current_file, &current_name, &refs);
+        unread.add(&current_file, &current_name, &refs);
         for path in refs.into_iter().filter(|p| p != &view.abs_file) {
             caller_depths
                 .entry(path.clone())

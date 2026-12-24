@@ -41,7 +41,12 @@ impl<'a> Expansions<'a> {
                     && self.workspace.package_dir(&at) != self.workspace.package_dir(site)
                     && !self.has_taken(site, &at)
                 {
-                    let below = argument.trim_start_matches("../");
+                    // What follows the last `.` or `..` is the end of the real path.
+                    let parts: Vec<_> = argument.split('/').collect();
+                    let dots = parts
+                        .iter()
+                        .rposition(|part| matches!(*part, "" | "." | ".."));
+                    let below = parts[dots.map_or(0, |at| at + 1)..].join("/");
                     unread.push((file, site, call.line, format!("/{below}")));
                 }
             }
@@ -61,11 +66,15 @@ impl<'a> Expansions<'a> {
         for site in self.sites(within, file, by, call.files.is_empty()) {
             let bindings = site.bindings.as_ref();
             let mut names = call.files.clone();
-            for round in bindings
-                .and_then(|bindings| call.arguments(bindings))
-                .unwrap_or_default()
-            {
-                named_files(round.into_iter().collect(), &mut names);
+            match bindings.and_then(|bindings| call.arguments(bindings)) {
+                Some(rounds) => {
+                    for round in rounds {
+                        named_files(round.into_iter().collect(), &mut names);
+                    }
+                }
+                // Which argument it gets is not known, so it can be each file.
+                None if call.forwards => names.extend(site.files),
+                None => {}
             }
             found.extend(names.into_iter().map(|name| (site.file, name)));
         }

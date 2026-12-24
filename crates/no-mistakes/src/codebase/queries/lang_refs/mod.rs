@@ -69,8 +69,8 @@ fn build_call_rows(view: &view::View, export_name: &str) -> Result<CallSiteRows>
         bail!("`{export_name}` is not a declaration of {}", view.rel_file);
     }
     let users = view.reference_files(export_name);
-    let mut unread = unread_uses::UnreadUses::default();
-    unread.add(view, &view.abs_file, export_name, &users);
+    let mut unread = unread_uses::UnreadUses::new(view);
+    unread.add(&view.abs_file, export_name, &users);
     let mut sites: Vec<CallSiteRow> = users
         .into_iter()
         .map(|path| CallSiteRow {
@@ -83,7 +83,7 @@ fn build_call_rows(view: &view::View, export_name: &str) -> Result<CallSiteRows>
     Ok(CallSiteRows {
         file: view.rel_file.clone(),
         sites,
-        diagnostics: unread.diagnostics(view),
+        diagnostics: unread.diagnostics(),
     })
 }
 

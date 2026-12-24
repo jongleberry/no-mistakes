@@ -12,4 +12,11 @@ together from an argument. Only the argument of the parameter in the path counts
 - `wrapped`: a macro of the package calls one from outside the repository. That one
   gets the path as a literal, or from the caller.
 
+  The parameters of `states!` cannot be bound, because it takes a statement, so
+  each file that the call names counts. So does each one for `hoards!`, which calls
+  itself. `makes!` writes a macro, and `deep/mod.rs`
+  calls that one.
+
+- `stray`: not listed, and only the call of an outside macro names a file.
+
 `literal.rs` and `beta.rs` are never taken.

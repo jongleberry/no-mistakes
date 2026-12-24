@@ -33,12 +33,12 @@ fn native_gaps(
         }));
     }
     if rust {
-        // A dependency starts at a file that this report reached. A dependent can
-        // be any file.
+        // A dependency starts at a file that this report reached, or at the file with
+        // the include. A dependent can be any file.
         let nodes = roots.iter().chain(reached.iter().map(|entry| &entry.node));
         let files: Vec<_> = nodes.filter_map(NodeId::as_file).collect();
         let includes = graph.rust_test_facts().hidden_links().filter(|one| {
-            matches!(direction, Direction::Dependents) || files.iter().any(|at| one.can_take(at))
+            matches!(direction, Direction::Dependents) || files.iter().any(|at| one.concerns(at))
         });
         gaps.extend(includes.map(|one| (Kind::UnreadRustInclude, one.file.as_path(), one.message())));
     }

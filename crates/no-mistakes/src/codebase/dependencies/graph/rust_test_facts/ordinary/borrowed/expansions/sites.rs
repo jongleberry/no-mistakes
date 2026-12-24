@@ -1,7 +1,5 @@
-//! Where the body of a macro ends up, and in which packages it can be called.
-use super::super::super::super::syntax::unexpanded::{
-    Bindings, Defined, Taken, Unexpanded, Within,
-};
+//! Where the body of a macro ends up.
+use super::super::super::super::syntax::unexpanded::{Bindings, Taken, Unexpanded, Within};
 use super::super::super::super::syntax::Spot;
 use super::super::By;
 use super::Expansions;
@@ -15,6 +13,8 @@ pub(super) struct Site<'a> {
     pub(super) file: &'a Path,
     pub(super) spot: Spot,
     pub(super) bindings: Option<Bindings>,
+    /// The Rust files that the calls on the way name.
+    pub(super) files: Vec<String>,
 }
 
 /// The calls to look for.
@@ -78,7 +78,12 @@ impl<'a> Expansions<'a> {
             }
             let Some(outer) = &call.within else {
                 if !search.with_files || !call.files.is_empty() {
-                    sites.push(Site::new(file, call.spot.clone(), taken));
+                    sites.push(Site::new(
+                        file,
+                        call.spot.clone(),
+                        taken,
+                        call.files.clone(),
+                    ));
                 }
                 continue;
             };
@@ -93,6 +98,8 @@ impl<'a> Expansions<'a> {
             search.with_files = with_files;
             for site in around {
                 let mut spot = site.spot;
+                let mut files = site.files;
+                files.extend(call.files.iter().cloned());
                 spot.below.extend(call.spot.below.iter().cloned());
                 let rounds = match &site.bindings {
                     _ if !call.forwards => written.clone().map(|written| vec![written]),
@@ -100,13 +107,15 @@ impl<'a> Expansions<'a> {
                     None => None,
                 };
                 let Some(rounds) = rounds else {
-                    sites.push(Site::new(site.file, spot, Taken::Unsure));
+                    sites.push(Site::new(site.file, spot, Taken::Unsure, files));
                     continue;
                 };
                 for round in rounds {
                     match self.takes(within, home, Some(&round)) {
                         Taken::No => {}
-                        taken => sites.push(Site::new(site.file, spot.clone(), taken)),
+                        taken => {
+                            sites.push(Site::new(site.file, spot.clone(), taken, files.clone()));
+                        }
                     }
                 }
             }
@@ -140,44 +149,10 @@ impl<'a> Expansions<'a> {
             })
         })
     }
-
-    fn can_call(&self, name: &str, home: &Path, file: &Path, by: &By) -> bool {
-        let mut defined = self.defined.get(name).into_iter().flatten();
-        defined.any(|(at, one)| *at == home && self.reaches(one, home, file, by))
-    }
-
-    /// Whether code in `file` can call `defined`. Without `#[macro_export]`, a
-    /// macro is only known in the packages that compile its file.
-    pub(super) fn reaches(&self, defined: &Defined, home: &Path, file: &Path, by: &By) -> bool {
-        if defined.nested || home == file {
-            return true;
-        }
-        let homes = self.compilers(home, by);
-        self.compilers(file, by).any(|caller| {
-            homes
-                .clone()
-                .any(|home| caller == home || (defined.exported && self.can_depend(caller, home)))
-        })
-    }
-
-    fn compilers<'b>(
-        &'b self,
-        file: &'b Path,
-        by: &'b By,
-    ) -> impl Iterator<Item = Option<&'b Path>> + Clone {
-        let borrowers = by.get(file).into_iter().flatten().map(Option::as_deref);
-        std::iter::once(self.workspace.package_dir(file)).chain(borrowers)
-    }
-
-    fn can_depend(&self, package: Option<&Path>, on: Option<&Path>) -> bool {
-        let package = package.and_then(|dir| self.workspace.packages.get(dir));
-        let reachable = package.and_then(|package| package.reachable.as_ref());
-        reachable.is_none_or(|dirs| on.is_none_or(|on| dirs.contains(on)))
-    }
 }
 
 impl<'a> Site<'a> {
-    pub(super) fn new(file: &'a Path, spot: Spot, taken: Taken) -> Self {
+    pub(super) fn new(file: &'a Path, spot: Spot, taken: Taken, files: Vec<String>) -> Self {
         let bindings = match taken {
             Taken::Bound(bindings) => Some(bindings),
             Taken::No | Taken::Unsure => None,
@@ -186,10 +161,14 @@ impl<'a> Site<'a> {
             file,
             spot,
             bindings,
+            files,
         }
     }
 
     fn unsure(&self) -> Self {
-        Self::new(self.file, self.spot.clone(), Taken::Unsure)
+        Self {
+            bindings: None,
+            ..self.clone()
+        }
     }
 }

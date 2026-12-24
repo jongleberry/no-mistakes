@@ -38,6 +38,17 @@ impl Unexpanded {
                     exported = false;
                     rest
                 }
+                [TokenTree::Ident(rules), TokenTree::Punct(bang), TokenTree::Punct(_), TokenTree::Ident(_), TokenTree::Group(body), rest @ ..]
+                    if rules == "macro_rules" && bang.as_char() == '!' =>
+                {
+                    // `macro_rules! $name`: which file calls it is not known.
+                    let place = Place {
+                        quoted: true,
+                        ..place.clone()
+                    };
+                    self.scan(body.stream(), &place);
+                    rest
+                }
                 [TokenTree::Ident(name), TokenTree::Punct(bang), TokenTree::Group(arguments), rest @ ..]
                     if bang.as_char() == '!' =>
                 {

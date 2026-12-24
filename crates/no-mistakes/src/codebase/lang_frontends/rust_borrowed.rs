@@ -10,6 +10,7 @@ use crate::codebase::ts_source::SourceStore;
 use rayon::{iter::Either, prelude::*};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 #[path = "rust_unlisted.rs"]
 mod unlisted;
@@ -44,12 +45,22 @@ pub(crate) fn collect_compiled_files(
     for (path, links) in listed.into_iter().chain(unlisted) {
         sources.save_rust_projection(&path, links.into_projection());
     }
+    record_unreadable(&workspace, &unread_files, &mut facts);
+    facts
+}
+
+/// What a file that cannot be read compiles is not known. Call this after
+/// `record_borrowed`.
+pub(super) fn record_unreadable(
+    workspace: &OrdinaryWorkspace,
+    unread_files: &[(PathBuf, Arc<std::io::Error>)],
+    facts: &mut LangFactMap,
+) {
     let unread = unread_files.iter().filter_map(|(file, error)| {
         let package = workspace.owner_dir(file)?;
         Some(UnreadInclude::whole_file(file, package, error))
     });
     facts.unread_includes.extend(unread);
-    facts
 }
 
 /// Also returns the links of the files outside the listed packages.

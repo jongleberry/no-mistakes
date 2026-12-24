@@ -14,6 +14,7 @@ use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+mod callers;
 mod names;
 mod sites;
 use sites::Site;
@@ -89,7 +90,7 @@ impl<'a> Expansions<'a> {
         self.unread.clear();
         for (file, written) in self.written.clone() {
             let sites = match &written.within {
-                None => vec![Site::new(file, Spot::default(), Expanded::Unsure)],
+                None => vec![Site::new(file, Spot::default(), Expanded::Unsure, vec![])],
                 Some(within) => self.sites(within, file, by, false),
             };
             for mut site in sites {
@@ -181,6 +182,7 @@ impl<'a> Expansions<'a> {
             names: BTreeSet::new(),
             below: BTreeSet::new(),
             file: file.to_path_buf(),
+            site: site.to_path_buf(),
             line,
             package,
             package_name: None,

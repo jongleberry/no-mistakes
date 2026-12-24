@@ -139,18 +139,30 @@ fn what_a_macro_hands_to_itself_is_reported() {
 
 #[test]
 fn an_outside_macro_in_the_body_of_a_local_one_is_reported() {
-    for file in ["embedded", "handed"] {
+    for file in [
+        "embedded", "handed", "stated", "relayed", "dotted", "hoarded", "later",
+    ] {
         let unread = vec!["crates/wrapped/src/lib.rs".to_string()];
         assert_eq!(links(file), (vec![], unread), "{file}");
     }
     let helper = "crates/wrapped/src/helper.rs";
     let dead = report(ARGUMENTS, &["dead-exports", helper]);
-    let uncertain = |at: usize| dead["results"][at]["uncertain"].as_bool();
-    assert_eq!(
-        [0, 1, 2].map(uncertain),
-        [Some(true), Some(true), None],
-        "{dead}"
-    );
+    for row in dead["results"].as_array().unwrap() {
+        let expected = (row["name"] != "unused").then_some(true);
+        assert_eq!(row["uncertain"].as_bool(), expected, "{row}");
+    }
+}
+
+#[test]
+fn a_macro_that_another_macro_writes_is_reported() {
+    let unread = vec!["crates/wrapped/src/lib.rs".to_string()];
+    assert_eq!(links("generated"), (vec![], unread));
+}
+
+#[test]
+fn an_outside_macro_in_an_unlisted_package_is_reported() {
+    let (_, unread) = links("strayed");
+    assert_eq!(unread, ["crates/stray/src/lib.rs"]);
 }
 
 const ANYWHERE: &str = "borrowed-rust-files-anywhere";
@@ -186,4 +198,78 @@ fn a_line_that_two_packages_expand_is_reported_once() {
     let gaps = found["diagnostics"].as_array().unwrap().iter();
     let maker = gaps.filter(|gap| gap["file"] == "crates/maker/src/lib.rs");
     assert_eq!(maker.count(), 1, "{found}");
+}
+
+#[test]
+fn the_file_with_an_unread_include_has_incomplete_dependencies() {
+    let gaps = |root: &str, file: &str| {
+        let found = report(root, &["dependencies", file]);
+        let gaps = found["diagnostics"].as_array().unwrap().iter();
+        let gaps = gaps.map(|gap| gap["file"].as_str().unwrap().to_string());
+        gaps.collect::<Vec<_>>()
+    };
+    let lib = "crates/host/src/lib.rs";
+    assert_eq!(gaps(UNREAD, lib), [lib]);
+    // It is reached from `above`.
+    assert_eq!(gaps(UNREAD, "crates/above/src/lib.rs"), [lib]);
+    assert!(gaps(UNREAD, HOST).is_empty());
+    // The macro is in `maker`, and `one` ends up with the include.
+    let maker = "crates/maker/src/lib.rs".to_string();
+    assert!(gaps(ANYWHERE, "crates/one/src/lib.rs").contains(&maker));
+}
+
+#[test]
+fn an_includer_can_use_what_an_unread_include_declares() {
+    let file = "crates/kit/src/part.rs";
+    let unread =
+        json!([{ "file": "crates/host/src/lib.rs", "reason": "unread-include", "message": PART }]);
+    let warning = format!("Callers and tests can be missing. crates/host/src/lib.rs: {PART}");
+    for name in ["decl", "raise"] {
+        let output = query(UNREAD, &["dead-exports", file, name, "--format", "json"]);
+        assert_eq!(output.status.code(), Some(0), "{name}");
+        let dead: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(dead["results"][0]["uncertain"], true, "{dead}");
+        assert_eq!(dead["incompleteFiles"], unread, "{dead}");
+    }
+    let other = "crates/kit/src/known/part.rs";
+    for (file, name, known) in [(file, "decl", 0), (other, "called", 1)] {
+        let sites = report(UNREAD, &["call-sites", file, name]);
+        assert_eq!(sites["callSites"].as_array().unwrap().len(), known);
+        assert_eq!(sites["incompleteFiles"], unread, "{sites}");
+        let impact = impact(UNREAD, file, name);
+        let callers = impact["productionCallers"].as_array().unwrap();
+        assert_eq!(callers.len(), known, "{impact}");
+        assert!(unread_warnings(&impact).contains(&warning.as_str()));
+    }
+    let spare = report(UNREAD, &["dead-exports", file, "spare"]);
+    assert_eq!(spare["anyDead"], true, "{spare}");
+    assert_eq!(spare["partial"], false, "{spare}");
+}
+
+#[test]
+fn impacted_checks_select_the_same_cargo_tests_as_a_plan() {
+    let files = |found: &Value, list: &str, key: &str| {
+        let all = found[list].as_array().unwrap().iter();
+        let all = all.flat_map(|one| match &one[key] {
+            Value::Array(files) => files.clone(),
+            file => vec![file.clone()],
+        });
+        let all = all.map(|file| file.as_str().unwrap().to_string());
+        all.collect::<std::collections::BTreeSet<_>>()
+    };
+    let changed = [
+        ("borrowed-rust-files-unreadable", "crates/kit/src/part.rs"),
+        (UNREAD, "crates/kit/src/part.rs"),
+        (ARGUMENTS, "crates/kit/src/embedded.rs"),
+        ("borrowed-rust-files", "crates/kit/src/moved.rs"),
+    ];
+    for (root, file) in changed {
+        let plan = report(root, &["tests", "plan", "cargo", "--changed-file", file]);
+        let checks = report(root, &["impacted-checks", file]);
+        let expected = files(&plan, "selected_tests", "test_file");
+        assert_eq!(files(&checks, "checks", "files"), expected, "{root}");
+    }
+    let unreadable = report(changed[0].0, &["impacted-checks", changed[0].1]);
+    let odd = "crates/odd/tests/flow.rs";
+    assert!(files(&unreadable, "checks", "files").contains(odd));
 }

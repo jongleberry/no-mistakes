@@ -522,7 +522,9 @@ handler takes every error, not one type; in Python, release in `finally` or
 `except BaseException` when an outer handler takes `CancelledError`. An inner
 handler for one type that releases keeps an outer handler for that type quiet,
 with the checkout before the outer `try` or `do` or inside its body; a handler
-for another type can still be reported, so release in `finally` there. In Go, a
+for another type can still be reported, so release in `finally` there. A `try`
+inside `except`, `catch` or `finally` starts with the connection held, so keep
+external calls out of its handler even when it only guards the release. In Go, a
 deferred rollback under `if err != nil` does not run after `return nil`, or when
 an inner `err :=` hides the one it reads; `defer tx.Rollback(ctx)` without a
 condition always runs. Put `defer courier.Send(ctx)` before the checkout, so

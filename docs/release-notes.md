@@ -182,19 +182,18 @@ exits 2. A plan reports these gaps:
   [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
   holds two such pages.
 
-## Findings that go away
+## Migration notes
 
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in
   Python, C# and Swift: a handler no longer reports a connection that was
   checked out before its `try` or `do` when every error of the body left it
   released. The usual form is an inner handler for the same error type, or an
-  inner `finally`, that releases. With an existing baseline, a suppressed
-  finding of this kind becomes stale. The
+  inner `finally`, that releases. A `try` inside a handler or `finally` body
+  still starts with the connection held. With an existing baseline, a
+  suppressed finding of this kind becomes stale and `check` exits 1; run
+  `no-mistakes check --write-baseline` and commit the result. The
   [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/outer-handler-same-type)
   holds the quiet form and the forms that stay reported.
-
-## Migration notes
-
 - [Pooled patch coverage](rules/coverage-patch.md#upgrading-to-pooled-coverage)
   can make a suppression unnecessary. Four covered lines and one uncovered
   line meet an 80% pooled threshold. Delete the unused directive if the audit

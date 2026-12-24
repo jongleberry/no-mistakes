@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: end-to-end plan cases for the resource candidates of prepared_plan/scope_files.rs under src/tests/
 /// A case file that exists in the worktree but is not yet in the Git index is
 /// ordinary new work, so it joins the resource inventory exactly like the
 /// visible import universe: a directory read or literal read of it selects the

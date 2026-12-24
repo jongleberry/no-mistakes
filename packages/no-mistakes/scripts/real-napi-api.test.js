@@ -655,4 +655,4 @@ require("./github-actions-download-integrity-api.test.js");
 require("./github-actions-opt-in-policies-api.test.js");
 require("./invocation-diagnostics-api.test.js");
 require("./real-napi-progress.test.js");
-require("./resource-paths-api.test.js");
+require("./api-tests/resource-paths-native");

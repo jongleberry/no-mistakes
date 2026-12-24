@@ -3,16 +3,16 @@ const { cp, mkdtemp, rename, rm } = require("node:fs/promises");
 const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const test = globalThis.test || require("node:test").test;
-const { gitize } = require("./github-actions-opt-in-policies-api.js");
+const { gitize } = require("../github-actions-opt-in-policies-api.js");
 
 const addon = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH;
 const fixture = join(
   __dirname,
-  "../../../fixtures/gitignore/forbidden-dependencies-untracked-resource",
+  "../../../../fixtures/gitignore/forbidden-dependencies-untracked-resource",
 );
 
 async function assertRouteIsRead(root, state) {
-  const api = require("../index.js");
+  const api = require("../../index.js");
   const options = { files: ["src/api.ts"], relationships: ["resource"] };
   const direct = await api.dependencies({ root, ...options });
   const batch = await api.analyzeProject({

@@ -274,6 +274,9 @@ name of a router, `redirect`, axios object, route helper, or backend register
 object hides it, so calls on it give nothing. All cases of a `switch` share one
 scope. Known limits:
 
+- Only a route helper declared at file level or imported is followed. A helper
+  declared inside a function or block gives no link, and it hides a helper of
+  the same name there.
 - A register object that is a function parameter, as in
   `(app) => app.get("/users", handler)`, or is declared inside a function, gives
   no route. Declare the object at file level and do not shadow it where the

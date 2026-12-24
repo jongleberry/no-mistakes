@@ -1,0 +1,30 @@
+name: bad
+on: push
+jobs:
+  usual-spelling:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          while true; do
+            case "$STATE" in
+              waiting)
+                gh run view 123
+                sleep 30
+                ;;
+            esac
+          done
+  one-line:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          while true; do
+            case "$STATE" in waiting) gh run view 123 ;; *) sleep 30 ;; esac
+          done
+  loop-in-a-branch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          case "$1" in wait) while true; do gh run view 123; sleep 30; done ;; esac

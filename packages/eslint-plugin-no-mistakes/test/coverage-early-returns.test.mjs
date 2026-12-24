@@ -38,7 +38,7 @@ const {
   calleeName: postgresCalleeName,
   isOwnerFile,
   isPromiseAllCallee,
-  mapCallArgument,
+  mapCall,
   sqlText,
   containsDatabaseCall,
 } = require("../src/rules/postgres-runtime-helpers.js");
@@ -178,9 +178,7 @@ describe("exported helper early returns", () => {
     expect(isOwnerFile(null, ["owner"])).toBe(false);
     expect(isPromiseAllCallee({ type: "Identifier" })).toBe(false);
     expect(
-      mapCallArgument({
-        arguments: [{ type: "CallExpression", callee: { type: "Identifier", name: "map" } }],
-      }),
+      mapCall({ type: "CallExpression", callee: { type: "Identifier", name: "map" } }),
     ).toBeNull();
     expect(sqlText(null)).toBeNull();
     expect(containsDatabaseCall(null, new Set())).toBe(false);

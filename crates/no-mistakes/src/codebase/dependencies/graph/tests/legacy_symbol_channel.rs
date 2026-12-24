@@ -57,7 +57,7 @@ fn graph_uses_standard_symbols_instead_of_legacy_list_symbols() {
         base_url: None,
     };
     let resolver = ImportResolver::new(&tsconfig).with_visible(&visible);
-    let edges = collect_symbol_edges(
+    let (edges, _) = collect_symbol_edges(
         &root,
         SymbolGraphFiles {
             indexable: std::slice::from_ref(&file),

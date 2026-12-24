@@ -31,6 +31,8 @@ pub(super) struct Modules<'a> {
     parents: FxHashMap<PathBuf, Vec<Attachment<'a>>>,
     children: FxHashMap<Module<'a>, FxHashMap<&'a str, children::ChildFiles<'a>>>,
     children_by_file: FxHashMap<&'a Path, Vec<ChildEntry<'a>>>,
+    /// Modules with a name that can have several sources, and those sources.
+    sources: FxHashMap<Module<'a>, children::Sources<'a>>,
     pub(super) unresolved_includes: PathSet,
     include_links: Vec<(Module<'a>, &'a Path)>,
     includes_by_module: FxHashMap<Module<'a>, Vec<&'a Path>>,
@@ -60,6 +62,7 @@ impl<'a> Modules<'a> {
             parents: fx_map(),
             children: fx_map(),
             children_by_file: fx_map(),
+            sources: fx_map(),
             unresolved_includes: PathSet::default(),
             include_links: Vec::new(),
             includes_by_module: fx_map(),
@@ -72,6 +75,9 @@ impl<'a> Modules<'a> {
                 Some((file.as_path(), (*owner, source.as_ref()?)))
             }));
         index.register_modules(parsed, plan_mode);
+        if plan_mode {
+            index.sources = index.child_sources();
+        }
         for parents in index.parents.values_mut() {
             parents.dedup_by(|right, left| {
                 if right.module != left.module {

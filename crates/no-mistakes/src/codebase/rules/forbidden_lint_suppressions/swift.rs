@@ -1,4 +1,5 @@
 use super::Suppression;
+use no_mistakes_rule_kernel::syntax::{has_syntax_error, SWIFT_PARSE_FAILURE};
 use tree_sitter::Parser;
 
 const SWIFTLINT_DIRECTIVES: [&str; 4] = [
@@ -22,10 +23,8 @@ pub(super) fn collect(source: &str) -> (Vec<Suppression>, Option<String>) {
     let Some(tree) = parser.parse(source, None) else {
         return (Vec::new(), Some("failed to parse Swift file".to_string()));
     };
-    let parse_error = tree
-        .root_node()
-        .has_error()
-        .then(|| "incomplete or invalid Swift syntax tree".to_string());
+    let parse_error = has_syntax_error(tree.root_node())
+        .then(|| SWIFT_PARSE_FAILURE.to_string());
     let mut out = Vec::new();
     let mut stack = vec![tree.root_node()];
     while let Some(node) = stack.pop() {

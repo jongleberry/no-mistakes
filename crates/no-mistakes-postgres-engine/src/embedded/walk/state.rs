@@ -190,5 +190,6 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) plain: super::plain_returns::PlainState,
     pub(super) call_fragment_state: super::call_fragments::CallFragmentState,
     pub(super) frozen_aliases: Vec<FrozenAlias>,
+    pub(super) arrays: super::local_arrays::LocalArrays,
     pub(super) site_groups: std::cell::RefCell<crate::fx::FxHashMap<usize, u32>>,
 }

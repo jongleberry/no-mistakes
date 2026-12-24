@@ -1,0 +1,7 @@
+rules:
+  - rule: github-actions-run-command-policy
+    scope: repository
+    options:
+      requireWrapper:
+        command: timeout
+        except: [[local.sh], [tool, status], [env], [bash], [xargs]]

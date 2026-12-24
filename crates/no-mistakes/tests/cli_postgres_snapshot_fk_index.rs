@@ -62,6 +62,23 @@ fn postgres_fk_index_check_json_snapshot() {
             "allowed-dropped-key.yml",
         ),
         ("key_beside_check", "key-beside-check", migrations),
+        // Statements that change an index and leave it in place.
+        ("dynamic_index_rename", "dynamic-index-rename", migrations),
+        ("dynamic_index_names", "dynamic-index-names", migrations),
+        ("dynamic_index_changes", "dynamic-index-changes", migrations),
+        ("dynamic_index_drop", "dynamic-index-drop", migrations),
+        ("exclude_constraint", "exclude-constraint", migrations),
+        ("dynamic_index_swap", "dynamic-index-swap", migrations),
+        ("dynamic_index_joined_rename", "dynamic-index-joined-rename", migrations),
+        // A block that may also run another text.
+        ("dynamic_index_joined_drop", "dynamic-index-joined-drop", migrations),
+        ("dynamic_index_unread", "dynamic-index-unread", migrations),
+        ("dynamic_index_unread_comment", "dynamic-index-unread-comment", migrations),
+        ("dynamic_index_branches", "dynamic-index-branches", migrations),
+        ("dynamic_index_branch_names", "dynamic-index-branch-names", migrations),
+        // Indexes that no migration creates.
+        ("undeclared_index_rename", "undeclared-index-rename", migrations),
+        ("undeclared_index_attach", "undeclared-index-attach", migrations),
         (
             "allowed_found_index",
             "allowed-found-index",

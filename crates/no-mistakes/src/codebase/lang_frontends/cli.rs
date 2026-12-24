@@ -1,6 +1,7 @@
 use super::{LangFactMap, LangFrontendConfig};
 use crate::config::v2::NoMistakesConfig;
 use globset::Glob;
+use no_mistakes_rule_kernel::paths::{glob_below_directory, literal_path_glob};
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -115,8 +116,8 @@ fn prefixed_globs(root: Option<&str>, globs: &[String]) -> Vec<String> {
     globs
         .iter()
         .map(|glob| match prefix {
-            Some(root) if glob == root || glob.starts_with(&format!("{root}/")) => glob.clone(),
-            Some(root) => format!("{}/{glob}", root.trim_end_matches('/')),
+            Some(root) if glob == root => literal_path_glob(root),
+            Some(root) => glob_below_directory(root.trim_end_matches('/'), glob),
             None => glob.clone(),
         })
         .collect()

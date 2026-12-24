@@ -419,6 +419,24 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   entry of `unboundedJobRetention` or `jobStateAsRecord` that suppresses nothing
   is now reported as an advisory too, and fails the check with
   `reportUnusedAllowEntries: report`.
+- Test globs with a leading `./` now match. A rule limited to a runner project
+  whose `include` starts with `./` judged no files, and can now report.
+  In the
+  [saved example](../fixtures/test-plan/dot-slash-globs/rule/.no-mistakes.yml),
+  `check` now exits 1 for an unmocked dynamic import. The same applies to
+  [the other test globs](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/tests.md):
+  an `exclude` with `./` now excludes, and test plans and impact queries can
+  select more or fewer files. This includes `include` and `exclude` globs read
+  from runner config files, so a repository with no `./` in its no-mistakes
+  configuration can see different plans and `check` results. For example, the
+  [saved Vitest config](../fixtures/test-plan/dot-slash-globs/runner-config/vitest.config.ts)
+  with `include: ["./src/**/*.check.ts"]` selected no test before, and now
+  selects the changed one. Playwright `selectorInclude` and `selectorExclude`
+  ignore `./` too, and so do the `paths` and `exclude` globs of `changes`
+  categories. A `selectorExclude` with `./` now excludes, so a plan can select
+  fewer tests. A Playwright config's `testIgnore` is read as Playwright reads
+  it, so one that starts with `./` still ignores nothing.
+
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
   can now report awaited calls through exported member aliases of **any**
   configured external module. This includes packages outside Bun. The check

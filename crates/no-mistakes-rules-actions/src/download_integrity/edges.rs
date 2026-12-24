@@ -135,6 +135,16 @@ fn powershell_escapes_are_not_bourne_substitutions() {
 }
 
 #[test]
+fn a_shell_from_an_expression_may_use_backticks_as_escapes() {
+    let findings = check(
+        "on: push\njobs:\n  build:\n    steps:\n      - shell: ${{ matrix.shell }}\n        \
+         run: |\n          Write-Host \"a`tb\"\n          curl https://example.invalid/a.zip\n\
+         \x20         Write-Host \"c`n\"\n",
+    );
+    assert_eq!(findings.len(), 1, "{findings:?}");
+}
+
+#[test]
 fn only_wget_input_file_options_judge_a_printed_list() {
     let listed = "<(echo https://example.invalid/a.zip)";
     for command in ["wget -i", "wget -nvi", "wget -q --input-file"] {

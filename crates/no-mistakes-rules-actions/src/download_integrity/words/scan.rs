@@ -1,4 +1,4 @@
-use super::{flush_command, push_char, Command, HeredocBody, Parse, Range};
+use super::{flush_command, push_char, Command, Dialect, HeredocBody, Parse, Range};
 use crate::command_lex::heredoc::Document;
 
 mod arithmetic;
@@ -18,6 +18,8 @@ struct Scan<'a> {
     quoted_variadics: bool,
     /// See `scan/nested.rs`.
     nested: bool,
+    /// Read backticks as without `nested`, and record none of their bodies.
+    plain_backticks: bool,
     index: usize,
     line: usize,
     word: String,
@@ -45,6 +47,7 @@ struct Scan<'a> {
     backtick_start: Option<(usize, usize)>,
     unterminated_substitution: bool,
     substitutions: Vec<(usize, usize, String)>,
+    process_substitutions: Vec<usize>,
     unread_heredoc_substitution: Option<usize>,
     /// A header was read and its body has not started.
     header_open: bool,
@@ -56,14 +59,15 @@ pub(super) fn run(
     strict: bool,
     collect_skips: bool,
     quoted_variadics: bool,
-    nested: bool,
+    dialect: Dialect,
 ) -> Parse {
     let chars: Vec<char> = script.chars().collect();
     let mut scan = Scan {
         chars: &chars,
         strict,
         quoted_variadics,
-        nested,
+        nested: dialect != Dialect::Other,
+        plain_backticks: dialect == Dialect::Unknown,
         index: 0,
         line: 1,
         word: String::new(),
@@ -96,6 +100,7 @@ pub(super) fn run(
         backtick_start: None,
         unterminated_substitution: false,
         substitutions: Vec::new(),
+        process_substitutions: Vec::new(),
         unread_heredoc_substitution: None,
         header_open: false,
         open: Vec::new(),
@@ -109,6 +114,7 @@ pub(super) fn run(
         unterminated_quote: scan.quoting.is_some(),
         unterminated_substitution: scan.unterminated_substitution || scan.in_backticks,
         substitutions: scan.substitutions,
+        process_substitutions: scan.process_substitutions,
         skip_lines: scan.skip_lines,
         heredoc_ranges: scan.heredoc_ranges,
         heredoc_bodies: scan.heredoc_bodies,
@@ -142,15 +148,6 @@ impl Scan<'_> {
             self.end_header();
         }
         false
-    }
-
-    fn line_continue(&mut self, ch: char) -> bool {
-        if self.quoting.is_some() || ch != '\\' || self.chars.get(self.index + 1) != Some(&'\n') {
-            return false;
-        }
-        self.index += 2;
-        self.line += 1;
-        true
     }
 
     fn separator(&mut self, ch: char) -> bool {

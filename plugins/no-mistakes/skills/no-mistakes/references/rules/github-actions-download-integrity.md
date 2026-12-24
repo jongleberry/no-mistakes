@@ -50,8 +50,9 @@ sudo bash -c 'curl -fsSL https://example.invalid/a | sh' # reported
 echo 'run: curl https://example.invalid/a'               # silent: text
 ```
 
-A checksum command in a nested command counts as a check of the step, and
-`strictSequencing` follows the order the shell runs them: a command's
+A checksum command in a nested command counts as a check of the step. One
+inside `<(...)` or `>(...)` covers only the downloads in that same
+substitution, because the shell ignores its status. `strictSequencing` follows the order the shell runs them: a command's
 substitutions before the command itself. A skip comment inside a nested command
 covers only that command in line scope, and the whole step in step scope.
 
@@ -64,16 +65,21 @@ program, such as `docker run` or `ssh`, is not read, and neither is one fed to
 a shell on standard input.
 
 For `wget -i <(...)` or `--input-file=<(...)`, the literal URLs that a lone
-`echo` or `printf` prints are judged. A list from another command, such as
-`cat`, is not read.
+`echo` or `printf` prints are judged, when that is the only command in the
+substitution. A list from another command such as `cat`, one piped through a
+second command, and one fed on standard input (`wget -i - < <(...)`,
+`xargs curl -O < <(...)`) are not read.
 
 A step written for another shell (a `shell` such as `pwsh`, or a Windows runner
 with no `shell`) uses the backtick as an escape, so it is not read with Bourne
-escapes or `<(...)`.
+escapes or `<(...)`. On a runner that is not known, such as
+`${{ matrix.os }}` with no `shell`, or with a `shell` from an expression, a
+backtick opens nothing, because the step may run in PowerShell; write `$(...)`
+there.
 
-Four levels of nesting are read. A deeper one is reported as
-[unanalyzable](#unanalyzable-inputs) at either effort; move the download to a
-command directly in the script.
+Four levels of nesting are read. A deeper script that names `curl`, `wget`, or a
+configured helper is reported as [unanalyzable](#unanalyzable-inputs) at either
+effort; move the download to a command directly in the script.
 
 `<slug>` starts with a letter or digit and then uses letters, digits, `_`, or
 `-`. The comment may be a shell comment in the `run` body, a trailing YAML

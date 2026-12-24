@@ -1,6 +1,7 @@
 use super::assign::Bindings;
 use super::env::UrlBindings;
 use super::url::{self, dynamic};
+use super::words::Dialect;
 use super::SkipAnnotationScope;
 use serde_yaml::Mapping;
 
@@ -19,15 +20,15 @@ pub(super) struct Hit {
     pub(super) indirect_command: bool,
     /// Commands nested past the depth limit, which were not read.
     pub(super) too_deep: bool,
-    /// A line-scoped skip comment covers it.
-    skipped: bool,
+    /// A check or a line-scoped skip comment covers it.
+    dropped: bool,
 }
 
 /// What every level of one `run` script shares. Hits keep execution order, so
 /// strict sequencing sees a nested download before the command around it.
 struct Walk<'a> {
-    /// See `runs::bodies::Body::foreign`.
-    foreign: bool,
+    /// How the step's shell reads its script.
+    dialect: Dialect,
     helpers: &'a [String],
     low: bool,
     strict: bool,
@@ -35,8 +36,10 @@ struct Walk<'a> {
     hits: Vec<Hit>,
     /// Where the hits a verification would clear start, in strict mode.
     pending_start: usize,
-    /// A nested command verifies the step, or a nested comment skips it.
+    /// A nested command verifies the script it is in and everything around it.
     exempt: bool,
+    /// A nested comment skips the whole step.
+    step_skipped: bool,
 }
 
 /// Where one script sits: the step's own, or one nested inside it.
@@ -60,7 +63,7 @@ enum StepEnv<'s, 'a> {
 
 pub(super) fn scan_script(
     script: &str,
-    foreign: bool,
+    dialect: Dialect,
     helpers: &[String],
     low: bool,
     strict: bool,
@@ -71,7 +74,7 @@ pub(super) fn scan_script(
         return Vec::new();
     }
     let mut walk = Walk {
-        foreign,
+        dialect,
         helpers,
         low,
         strict,
@@ -79,6 +82,7 @@ pub(super) fn scan_script(
         hits: Vec::new(),
         pending_start: 0,
         exempt: false,
+        step_skipped: false,
     };
     walk.script(
         script,
@@ -89,10 +93,10 @@ pub(super) fn scan_script(
             env: StepEnv::Step(env),
         },
     );
-    if walk.exempt {
+    if walk.exempt || walk.step_skipped {
         return Vec::new();
     }
-    walk.hits.retain(|hit| !hit.skipped);
+    walk.hits.retain(|hit| !hit.dropped);
     walk.hits
 }
 

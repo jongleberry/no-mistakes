@@ -1,6 +1,6 @@
 //! Every header spelling crossed with every body keeps the last argument whole.
 
-use super::run;
+use super::{run, Dialect};
 
 const HEADERS: &[&str] = &[
     "f()",
@@ -45,7 +45,7 @@ fn every_header_and_body_keeps_the_last_argument() {
             }
             for separator in separators {
                 let script = format!("{header}{separator}{body}\ngzip --keep\n");
-                let found: Vec<String> = run(&script, false, false, false, false)
+                let found: Vec<String> = run(&script, false, false, false, Dialect::Other)
                     .commands
                     .iter()
                     .filter_map(|command| {

@@ -43,6 +43,8 @@ pub struct Parse {
     /// Nested bodies as `(line, char_start, body)` in the parent script. For a
     /// here-document substitution, `char_start` is the `<<` operator's offset.
     pub substitutions: Vec<(usize, usize, String)>,
+    /// The `char_start` of each of those that is `<(...)` or `>(...)`.
+    pub(super) process_substitutions: Vec<usize>,
     pub(super) skip_lines: Vec<usize>,
     // Character offsets in the unmodified shell source.
     pub heredoc_ranges: Vec<Range<usize>>,
@@ -58,16 +60,32 @@ pub fn parse(script: &str) -> Parse {
 }
 
 pub fn parse_ordered(script: &str, strict: bool, collect_skips: bool) -> Parse {
-    scan::run(script, strict, collect_skips, false, false)
+    scan::run(script, strict, collect_skips, false, Dialect::Other)
+}
+
+/// How a step's shell reads its script, for a rule that follows nested commands.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Dialect {
+    Bourne,
+    /// No `shell` on a runner that is not known, or a `shell` from an
+    /// expression. It may be PowerShell, so a backtick opens nothing.
+    Unknown,
+    /// Another shell, such as PowerShell. Nothing nested is read.
+    Other,
 }
 
 /// `parse_ordered` for a rule that also reads nested commands.
-pub(super) fn parse_nested(script: &str, strict: bool, collect_skips: bool) -> Parse {
-    scan::run(script, strict, collect_skips, false, true)
+pub(super) fn parse_step(
+    script: &str,
+    dialect: Dialect,
+    strict: bool,
+    collect_skips: bool,
+) -> Parse {
+    scan::run(script, strict, collect_skips, false, dialect)
 }
 
 pub fn parse_with_quoted_variadics(script: &str) -> Parse {
-    scan::run(script, false, false, true, false)
+    scan::run(script, false, false, true, Dialect::Other)
 }
 
 pub fn expansion_char_end(chars: &[char], start: usize) -> usize {

@@ -40,8 +40,11 @@ of these is true:
 The shell also runs commands written inside other commands, which is how a
 remote install script is usually run, so those downloads are judged the same
 way: `$(...)`, backticks, `<(...)`, `>(...)`, and the literal `-c` script of
-`bash`, `sh`, or `zsh`. A checksum command in any of them counts as a check of
-the step. A `-c` script that the outer shell expands first, such as
+`bash`, `sh`, or `zsh`. A checksum command in them counts as a check of the
+step, except inside `<(...)` or `>(...)`: the shell ignores that status, so it
+covers only the downloads in the same substitution. Four levels of nesting are
+read, and a deeper script that names a downloader is reported as unanalyzable. A
+`-c` script that the outer shell expands first, such as
 `bash -c "$SCRIPT"`, is not known, so only its substitutions are read. Quoted
 text that only mentions a download and quoted here-document bodies are not
 commands. A script passed to another program, such as `docker run`, is not
@@ -49,6 +52,8 @@ read.
 
 `wget` also downloads what its input file lists, so the literal URLs that a lone
 `echo` or `printf` prints into `-i <(...)` or `--input-file=<(...)` are judged.
+A list built by more than one command, or fed on standard input such as
+`< <(...)`, is not read.
 
 ```sh
 bash <(curl -fsSL https://example.invalid/install.sh)    # reported

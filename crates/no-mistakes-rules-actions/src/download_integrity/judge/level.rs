@@ -11,12 +11,8 @@ use std::cell::OnceCell;
 impl Walk<'_> {
     pub(super) fn script(&mut self, script: &str, scope: Scope<'_, '_>) {
         let collect_skips = self.skip_scope == Some(SkipAnnotationScope::Line);
-        let parse = if self.foreign {
-            words::parse_ordered
-        } else {
-            words::parse_nested
-        };
-        let mut raw = parse(script, self.strict, collect_skips);
+        let dialect = self.dialect;
+        let mut raw = words::parse_step(script, dialect, self.strict, collect_skips);
         if !self.strict && raw.commands.iter().any(verify::command_verifies) {
             self.exempt = true;
             return;
@@ -38,7 +34,10 @@ impl Walk<'_> {
             StepEnv::Nested(parent) => parent.and_then(|parent| parent.nested(script, &raw)),
         };
         let (mut parsed, original) = match &expanded {
-            Some(expanded) => (parse(&expanded.text, self.strict, false), Some(raw)),
+            Some(expanded) => (
+                words::parse_step(&expanded.text, dialect, self.strict, false),
+                Some(raw),
+            ),
             None => (raw, None),
         };
         if parsed.unterminated_heredoc {
@@ -46,6 +45,7 @@ impl Walk<'_> {
         }
         let mut substitutions = std::mem::take(&mut parsed.substitutions);
         substitutions.sort_by_key(|(_, start, _)| *start);
+        let processes = std::mem::take(&mut parsed.process_substitutions);
         let mut substitutions = substitutions.into_iter().peekable();
         let inner = Scope {
             partial: partial_bindings
@@ -59,10 +59,13 @@ impl Walk<'_> {
         while let Some(mut command) = commands.next() {
             // The shell runs a command's substitutions before the command.
             let next = commands.peek().map(|next| next.anchor);
-            while let Some((line, _, body)) =
+            // A check reads what its substitutions print, so a list downloaded
+            // there does not close the window the check covers.
+            let window = self.pending_start;
+            while let Some(found) =
                 substitutions.next_if(|(_, start, _)| next.is_none_or(|next| *start < next))
             {
-                self.substitution(&body, line, inner);
+                self.substitution(found, &processes, inner);
             }
             let raw_command = expanded
                 .as_ref()
@@ -78,7 +81,7 @@ impl Walk<'_> {
                 && original_command.is_some_and(verify::command_verifies)
                 && verify::command_verifies(&command)
             {
-                self.hits.truncate(self.pending_start);
+                self.clear_from(window);
                 continue;
             }
             self.shell_script(&command, inner);
@@ -102,7 +105,7 @@ impl Walk<'_> {
                     unanalyzable: true,
                     indirect_command,
                     too_deep: false,
-                    skipped: false,
+                    dropped: false,
                 });
                 continue;
             }
@@ -159,15 +162,15 @@ impl Walk<'_> {
                     unanalyzable: false,
                     indirect_command: false,
                     too_deep: false,
-                    skipped: false,
+                    dropped: false,
                 });
             }
         }
-        for (line, _, body) in substitutions {
-            self.substitution(&body, line, inner);
+        for found in substitutions {
+            self.substitution(found, &processes, inner);
         }
         for hit in self.hits.iter_mut().skip(first_hit) {
-            hit.skipped |= skipped.contains(&(hit.line - scope.line_offset));
+            hit.dropped |= skipped.contains(&(hit.line - scope.line_offset));
         }
     }
 

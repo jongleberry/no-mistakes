@@ -16,7 +16,7 @@ pub(super) fn expand_uppercase(script: &str) -> String {
 pub(super) fn download_hits(script: &str, helpers: &[String]) -> Vec<Hit> {
     scan_script(
         script,
-        false,
+        words::Dialect::Bourne,
         helpers,
         false,
         false,
@@ -29,7 +29,7 @@ pub(super) fn download_hits(script: &str, helpers: &[String]) -> Vec<Hit> {
 pub(super) fn download_hits_foreign(script: &str) -> Vec<Hit> {
     scan_script(
         script,
-        true,
+        words::Dialect::Other,
         &[],
         false,
         false,
@@ -41,7 +41,7 @@ pub(super) fn download_hits_foreign(script: &str) -> Vec<Hit> {
 pub(super) fn download_hits_low(script: &str, helpers: &[String]) -> Vec<Hit> {
     scan_script(
         script,
-        false,
+        words::Dialect::Bourne,
         helpers,
         true,
         false,

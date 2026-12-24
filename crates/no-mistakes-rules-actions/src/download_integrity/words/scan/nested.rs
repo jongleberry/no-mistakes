@@ -35,8 +35,7 @@ impl Scan<'_> {
             take_expansion(self.chars, self.index, &mut self.word, &mut self.line);
         if terminated {
             let body: String = self.chars[start..next - 1].iter().collect();
-            // A check that reads a list built by a substitution is not static.
-            self.current.dynamic |= !parse(&body).substitutions.is_empty();
+            self.process_substitutions.push(start);
             self.substitutions.push((line, start, body));
         } else {
             self.unterminated_substitution = true;
@@ -45,10 +44,19 @@ impl Scan<'_> {
         true
     }
 
+    /// The body of backticks read one by one, up to the closing one here. It is
+    /// no substitution when the shell may take backticks as escapes.
+    pub(super) fn closed_backticks(&mut self, start: usize, line: usize) {
+        if !self.plain_backticks {
+            let body: String = self.chars[start..self.index].iter().collect();
+            self.substitutions.push((line, start, body));
+        }
+    }
+
     /// Take a whole backtick substitution. A lone `echo` or `printf` is left to
     /// the ordinary reading, which sees the URL it prints as an argument.
     pub(super) fn whole_backticks(&mut self) -> bool {
-        if !self.nested || self.in_backticks {
+        if !self.nested || self.plain_backticks || self.in_backticks {
             return false;
         }
         let Some(found) = next_substitution(self.chars, self.index).filter(|found| found.closed)

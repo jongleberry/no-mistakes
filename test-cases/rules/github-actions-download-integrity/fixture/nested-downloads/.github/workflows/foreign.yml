@@ -13,3 +13,15 @@ jobs:
           Write-Host 'run: curl https://example.invalid/text'
           curl -o tool.zip `
             https://example.invalid/continued.zip
+  matrix:
+    # The runner is not known and there is no `shell`, so it may be PowerShell.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [windows-2022, windows-2025]
+    steps:
+      - run: |
+          Write-Host "a`tb"
+          curl -o t.zip https://example.invalid/matrix.zip
+          Write-Host "c`n"
+      - run: V=$(curl -fsSL https://example.invalid/matrix-substitution)

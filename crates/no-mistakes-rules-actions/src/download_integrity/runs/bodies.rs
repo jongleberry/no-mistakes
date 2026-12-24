@@ -1,3 +1,4 @@
+use super::super::words::Dialect;
 use serde_yaml::{Mapping, Value};
 
 pub(super) struct Body<'a> {
@@ -5,9 +6,8 @@ pub(super) struct Body<'a> {
     pub(super) step: usize,
     pub(super) script: &'a str,
     pub(super) env: Option<&'a Mapping>,
-    /// The step is written for another shell, such as PowerShell, so it is not
-    /// read with Bourne nesting and escapes.
-    pub(super) foreign: bool,
+    /// How much of the script is read with Bourne nesting and escapes.
+    pub(super) dialect: Dialect,
     pub(super) target: String,
 }
 
@@ -93,11 +93,20 @@ fn push_runs<'a>(
             env: mapping_get(step, "env")
                 .and_then(Value::as_mapping)
                 .filter(|_| shell.map_or(assume_bourne, is_bourne_shell)),
-            foreign: shell.map_or(windows, |shell| {
-                !shell.contains("${{") && !is_bourne_shell(shell)
-            }),
+            dialect: dialect(shell, assume_bourne, windows),
             target,
         });
+    }
+}
+
+fn dialect(shell: Option<&str>, assume_bourne: bool, windows: bool) -> Dialect {
+    match shell {
+        Some(shell) if shell.contains("${{") => Dialect::Unknown,
+        Some(shell) if is_bourne_shell(shell) => Dialect::Bourne,
+        Some(_) => Dialect::Other,
+        None if windows => Dialect::Other,
+        None if assume_bourne => Dialect::Bourne,
+        None => Dialect::Unknown,
     }
 }
 

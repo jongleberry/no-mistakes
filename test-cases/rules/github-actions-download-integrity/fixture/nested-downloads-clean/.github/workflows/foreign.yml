@@ -12,3 +12,14 @@ jobs:
       - shell: pwsh
         run: |
           Write-Host 'run: curl https://example.invalid/text'
+  matrix:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [windows-2022, windows-2025]
+    steps:
+      - run: |
+          Write-Host "a`tb"
+          curl -o t.zip https://example.invalid/matrix.zip
+          Write-Host "c`n"
+          sha256sum -c t.sha256

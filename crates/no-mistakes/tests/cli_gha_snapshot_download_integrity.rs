@@ -292,6 +292,7 @@ fn github_actions_download_integrity_nested_commands_match_snapshot() {
         ("low", "url-assignments-low"),
         ("strict", "strict-sequencing"),
         ("line", "nested-lines"),
+        ("strict-line", "nested-strict-lines"),
     ]
     .map(|(label, config)| {
         (
@@ -311,15 +312,20 @@ fn github_actions_download_integrity_nested_commands_match_snapshot() {
 
 #[test]
 fn github_actions_download_integrity_nested_clean_twin_passes() {
+    let cases =
+        [("clean", "fail"), ("strict-line", "nested-strict-lines")].map(|(label, config)| {
+            (
+                label,
+                rules_path(RULE, "fixture", "nested-downloads-clean"),
+                rules_path(RULE, "configs", &format!("{config}.yml")),
+            )
+        });
     let report = assert_saved_fixture_report(
         "github_actions_download_integrity_nested_clean",
-        &[(
-            "clean",
-            rules_path(RULE, "fixture", "nested-downloads-clean"),
-            rules_path(RULE, "configs", "fail.yml"),
-        )],
+        &cases,
         &[],
         &[],
     );
     assert_eq!(report["clean"]["exitCode"], 0, "{report:?}");
+    assert_eq!(report["strict-line"]["exitCode"], 0, "{report:?}");
 }

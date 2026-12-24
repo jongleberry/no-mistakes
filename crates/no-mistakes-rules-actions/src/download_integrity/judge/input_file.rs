@@ -13,7 +13,7 @@ impl Walk<'_> {
         indirect_command: bool,
         line_offset: usize,
     ) {
-        if self.foreign || indirect_command {
+        if self.dialect == words::Dialect::Other || indirect_command {
             return;
         }
         for (url, line) in listed_urls(command, args) {
@@ -25,7 +25,7 @@ impl Walk<'_> {
                 unanalyzable: false,
                 indirect_command: false,
                 too_deep: false,
-                skipped: false,
+                dropped: false,
             });
         }
     }

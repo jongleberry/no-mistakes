@@ -90,8 +90,7 @@ impl Scan<'_> {
             }
             self.current.dynamic = true;
             if let Some((start, start_line)) = self.backtick_start.take() {
-                let body: String = self.chars[start..self.index].iter().collect();
-                self.substitutions.push((start_line, start, body));
+                self.closed_backticks(start, start_line);
             } else {
                 self.backtick_start = Some((self.index + 1, self.line));
             }

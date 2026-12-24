@@ -34,7 +34,7 @@ fn local_caller_entries_skip_failed_fact_entries_without_symbols() {
             .join("../../test-cases/codebase-analysis/tests-impact-symbol/fixture"),
     );
     let (failed_path, facts) = failed_facts(&root);
-    let workspace = crate::codebase::workspaces::load_from_files(&root, &[]).unwrap();
+    let workspace = crate::codebase::workspaces::load_indexed_from_files(&root, &[]).unwrap();
     let visible_files = [failed_path].into_iter().collect::<crate::fx::PathSet>();
     let remapper =
         crate::codebase::ts_source::FrozenPathRemapper::from_paths(visible_files.iter().cloned());

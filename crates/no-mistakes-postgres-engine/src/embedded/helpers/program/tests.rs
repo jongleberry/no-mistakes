@@ -3,7 +3,10 @@
 use super::exec::{run, Callee, Callees, Outcome, Ret, MAX_CALL_DEPTH};
 use super::Program;
 use crate::embedded::helpers::SiteArg;
-use crate::embedded::{extract_embedded_sql_from_source, EmbeddedSqlOptions, INTERNAL_PLACEHOLDER};
+use crate::embedded::{
+    extract_embedded_sql_from_source, EmbeddedSqlFileFacts, EmbeddedSqlOptions,
+    INTERNAL_PLACEHOLDER,
+};
 use crate::fx::FxHashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -22,6 +25,10 @@ mod values;
 pub(super) type Programs = FxHashMap<String, Arc<Program>>;
 
 pub(super) fn load(name: &str) -> Programs {
+    load_facts(name).exported_programs
+}
+
+pub(super) fn load_facts(name: &str) -> EmbeddedSqlFileFacts {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/postgres-facts/embedded/programs")
         .join(name);
@@ -36,7 +43,6 @@ pub(super) fn load(name: &str) -> Programs {
             },
         ]),
     )
-    .exported_programs
 }
 
 /// Resolves callees among the programs of one module, like a projection
@@ -47,7 +53,7 @@ struct Module<'a> {
 }
 
 impl Callees for Module<'_> {
-    fn call(&mut self, name: &str, args: &[SiteArg]) -> Callee {
+    fn call(&mut self, name: &str, args: &[SiteArg], strict: bool) -> Callee {
         if self.depth >= MAX_CALL_DEPTH {
             return Callee::Failed;
         }
@@ -58,7 +64,7 @@ impl Callees for Module<'_> {
             programs: self.programs,
             depth: self.depth + 1,
         };
-        match run(program, args, None, &mut child) {
+        match run(program, args, None, &mut child, strict) {
             Some(outcomes) => Callee::Done(outcomes),
             None => Callee::Failed,
         }
@@ -102,9 +108,19 @@ fn render(outcome: &Outcome) -> String {
 /// Every alternative outcome of `name(args)`, rendered; `None` when it fails
 /// or when the function never lowered to a program.
 pub(super) fn exec(programs: &Programs, name: &str, args: &[SiteArg]) -> Option<Vec<String>> {
+    exec_as(programs, name, args, true).or_else(|| exec_as(programs, name, args, false))
+}
+
+pub(super) fn exec_as(
+    programs: &Programs,
+    name: &str,
+    args: &[SiteArg],
+    strict: bool,
+) -> Option<Vec<String>> {
     let program = programs.get(name)?;
     let mut module = Module { programs, depth: 0 };
-    run(program, args, None, &mut module).map(|outcomes| outcomes.iter().map(render).collect())
+    let outcomes = run(program, args, None, &mut module, strict)?;
+    Some(outcomes.iter().map(render).collect())
 }
 
 pub(super) fn one(programs: &Programs, name: &str, args: &[SiteArg]) -> String {

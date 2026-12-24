@@ -58,3 +58,14 @@ fn callable_id_for_scope(
     let first = ids.next()?;
     ids.next().is_none().then_some(first)
 }
+
+fn bare_module_node_in(interner: &PathInterner, specifier: &str) -> Option<NodeId> {
+    if specifier.starts_with('.')
+        || specifier.starts_with('/')
+        || specifier.starts_with('#')
+        || specifier.starts_with("node:")
+    {
+        return None;
+    }
+    Some(NodeId::module_in(interner, specifier))
+}

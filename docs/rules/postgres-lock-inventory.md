@@ -85,6 +85,13 @@ Where the analyzer can prove that those tests agree, it does not count the
 combinations that cannot run, so such lock-free queries need no baseline entry.
 It does not recognize every such test.
 
+A query can also be composed from a function in another module, and that
+function can take SQL fragments of its own, so one access condition is written
+once and used by several queries. The inventory follows the call and reads the
+fragments, so a `FOR SHARE` in any part of the query is listed where it is
+written, and a query without one needs no baseline entry. A fragment whose text
+is not known leaves a gap at the query.
+
 ## Valid example
 
 This configuration scopes the inventory to application and migration SQL,

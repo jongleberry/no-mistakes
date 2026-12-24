@@ -62,7 +62,10 @@ tool upgrade together.
   `check` can now exit 1 with an unchanged configuration. `queues check`
   already reported these findings. The saved examples show
   [the first three](../fixtures/check/queue-standalone-options) and
-  [the last two](../fixtures/check/queue-standalone-policies).
+  [the last two](../fixtures/check/queue-standalone-policies). An `allowPaths`
+  entry of `unboundedJobRetention` or `jobStateAsRecord` that suppresses nothing
+  is now reported as an advisory too, and fails the check with
+  `reportUnusedAllowEntries: report`.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
   can now report awaited calls through exported member aliases of **any**
   configured external module. This includes packages outside Bun. The check

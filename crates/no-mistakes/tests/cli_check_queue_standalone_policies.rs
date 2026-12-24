@@ -118,6 +118,28 @@ fn standalone_queue_policies_check_json_snapshot() {
     }
 }
 
+/// Without globs, `check` also audits the policies' own `allowPaths` entries.
+#[test]
+fn standalone_queue_stale_allow_paths_check_json_snapshot() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/queue-allow-audit");
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "queue_standalone_stale_allow_paths",
+        &[
+            ("advise", root.clone(), root.join("no-globs.yml")),
+            ("report", root.clone(), root.join("no-globs-report.yml")),
+        ],
+        &[],
+        &[],
+    );
+    for (name, exit_code, group) in [("advise", 0, "advisories"), ("report", 1, "rules")] {
+        assert_eq!(reports[name]["exitCode"], exit_code, "{name}");
+        let stale = locations(&reports[name]["report"][group], "target");
+        let targets: Vec<_> = stale.iter().map(|(target, _, _)| target.as_str()).collect();
+        assert_eq!(targets, ["fixed/clean.ts", "fixed/clean.ts"], "{name}");
+    }
+}
+
 #[test]
 fn standalone_queue_options_check_json_snapshot() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))

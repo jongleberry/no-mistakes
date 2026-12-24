@@ -112,6 +112,20 @@ The same applies when a handler returns the saved promise, as in
 `finally` runs before the function adopts its return value. An `await`
 before that release still lets the query run.
 
+A call written in the returned value counts like a saved one. In a transaction
+callback, `return fetch(url)` and `async () => fetch(url)` are reported, because
+the helper waits for that promise before it releases the client. So are
+`return fetch(url).then(parse)`, `.catch` and `.finally` chains, both arms of
+`?:`, the operands of `&&`, `||` and `??`, the last comma operand, and the
+elements of an array passed to `Promise.all`, `allSettled`, `race` or `any`.
+`await fetch(url).then(parse)` reports `fetch` too.
+
+A call written inside an object or array literal, inside the arguments of an
+ordinary call, or in a condition is not treated as returned. A function that
+releases its own client in `finally` stays quiet when it returns a call, because
+the release runs before the promise settles.
+`return fetch(url).finally(() => client.release())` is reported.
+
 For `return Promise.all([pending])`, the transaction can stay open while
 the query runs. The rule follows saved inputs, including array spreads, to
 `Promise.all`, `allSettled`, `race`, and `any` because the saved query can

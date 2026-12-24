@@ -216,6 +216,24 @@ leaves a policy off. Without `projects.<name>.queues.enqueues` or `workers`,
 remaining queue findings need one of those globs. `queues check` always reports
 every finding.
 
+`check` keeps the findings of the files that parse when another file does not:
+
+- A file that does not parse and has no link to a queue is a warning that names
+  the file. It does not change the exit code.
+- A file that does not parse and can change the answer is listed in
+  `incomplete`, and `check` exits 1. Such a file names `bullmq`, `glide-mq`, a
+  configured factory, a `singleFlight` function, a factory's `queueName` or a
+  queue of `requiredJobOptionsByQueue`, imports a queue, passes on a queue that
+  another file uses, or matches a producer or worker glob.
+- A finding that such a file could disprove becomes a warning: `unmatched-*`,
+  and `missing-job-option` for a queue that is only named and not defined in
+  the files that parse.
+- `reportUnusedAllowEntries` does not judge the queue `allowPaths` entries in a
+  run with a file that does not parse.
+
+Fix the named file so that it parses to clear the warning or the `incomplete`
+entry.
+
 ## Required job options
 
 `queues.requiredJobOptions` is a list of job-option keys. It defaults to

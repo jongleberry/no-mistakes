@@ -3,7 +3,10 @@ use super::{
     resolve_queue_relationships_with_resolver, ConfiguredTestScope, ProjectReport,
 };
 use crate::config::v2::NoMistakesConfig;
+use crate::queue::outcomes;
+use crate::queue::unread::{self, UnreadOutcome};
 use std::path::Path;
+use std::sync::atomic::Ordering;
 
 /// What one caller of [`analyze_with`] selects and reports.
 pub(super) struct Selection<'a> {
@@ -23,7 +26,7 @@ pub fn analyze_project_with_prepared_facts_and_catalog_and_session_for_check(
     ProjectReport,
     crate::codebase::rules::allow_audit::QueueAuditResult,
 )> {
-    let (mut report, mut findings) = analyze_with(
+    let ((mut report, mut findings), unread) = analyze_with(
         root,
         tsconfig_catalog,
         config,
@@ -52,12 +55,8 @@ pub fn analyze_project_with_prepared_facts_and_catalog_and_session_for_check(
             (report, findings)
         },
     )?;
-    if session
-        .check_failures()
-        .iter()
-        .any(|failure| failure.consumer == "queues")
-    {
-        report.check.clear();
+    unread.apply(&mut report);
+    if !session.check_consumer_ready("queues") {
         findings = Default::default();
     }
     Ok((report, findings))
@@ -71,7 +70,7 @@ pub(super) fn analyze(
     shared: &crate::codebase::check_facts::CheckFactMap,
     session: &crate::codebase::analysis_session::AnalysisSession,
 ) -> anyhow::Result<ProjectReport> {
-    let mut report = analyze_with(
+    let (mut report, unread) = analyze_with(
         root,
         tsconfig_catalog,
         config,
@@ -83,14 +82,7 @@ pub(super) fn analyze(
         session,
         build_report,
     )?;
-    if session.partial_checks_enabled()
-        && session
-            .check_failures()
-            .iter()
-            .any(|failure| failure.consumer == "queues")
-    {
-        report.check.clear();
-    }
+    unread.apply(&mut report);
     Ok(report)
 }
 
@@ -108,44 +100,20 @@ pub(super) fn analyze_with<T>(
         &std::collections::HashMap<std::path::PathBuf, super::FileFacts>,
         &ConfiguredTestScope,
     ) -> T,
-) -> anyhow::Result<T> {
+) -> anyhow::Result<(T, UnreadOutcome)> {
     let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
     let root = root.as_path();
     let filter = build_filter(selection.filters)?;
-    let queue_inputs = shared.queue_source_files();
-    let parse_failures = queue_inputs
-        .as_deref()
-        .unwrap_or_default()
-        .iter()
-        .filter_map(|path| match shared.ts.get(path) {
-            None => Some((
-                path.clone(),
-                format!("missing prepared queue source facts for {}", path.display()),
-            )),
-            Some(facts) => facts
-                .parse_error
-                .as_ref()
-                .map(|error| {
-                    (
-                        path.clone(),
-                        format!("failed to parse {}: {error}", path.display()),
-                    )
-                })
-                .or_else(|| {
-                    facts.ts.queue_project.is_none().then(|| {
-                        (
-                            path.clone(),
-                            format!("missing prepared queue facts for {}", path.display()),
-                        )
-                    })
-                }),
-        })
-        .collect();
-    super::super::outcomes::record_source_failures(
-        session,
-        queue_inputs.unwrap_or_default(),
-        parse_failures,
-    )?;
+    let queue_inputs = shared.queue_source_files().unwrap_or_default();
+    let unread = unread::collect(shared, &queue_inputs);
+    let partial = session.partial_checks_enabled();
+    if !partial {
+        outcomes::record_source_failures(
+            session,
+            queue_inputs.iter().cloned(),
+            unread::failures(&unread),
+        )?;
+    }
     let mut facts = queue_project_facts_from_shared(shared, filter.as_ref(), root);
     let visible_files: crate::fx::PathSet = shared.files().iter().cloned().collect();
     let scoped_resolver = crate::codebase::ts_resolver::ScopedImportResolver::new_in_session(
@@ -175,18 +143,36 @@ pub(super) fn analyze_with<T>(
         crate::queue::lang::language_queue_sites(root, session, config, filter.as_ref())?;
     let mut test_scope = ConfiguredTestScope::from_session(root, config, shared.files(), session);
     test_scope.audit = crate::codebase::rules::allow_audit::queues::prepare(config);
-    let report = resolve_queue_relationships_with_resolver(
+    let (report, unread) = resolve_queue_relationships_with_resolver(
         root,
         &facts,
         &resolver,
         &test_scope,
         |root, mut producers, mut workers, facts| {
+            let unread = UnreadOutcome::judge(
+                root,
+                config,
+                session,
+                unread,
+                facts,
+                (&resolver, &test_scope),
+            );
+            if let Some(audit) = test_scope.audit.as_ref().filter(|_| !unread.is_empty()) {
+                // An unread file can be the one that an allow entry covers.
+                audit.incomplete.store(true, Ordering::Relaxed);
+            }
             producers.extend(lang_producers);
             workers.extend(lang_workers);
-            builder(root, producers, workers, facts, &test_scope)
+            (
+                builder(root, producers, workers, facts, &test_scope),
+                unread,
+            )
         },
     );
-    Ok(report)
+    if partial {
+        unread.record(session, queue_inputs)?;
+    }
+    Ok((report, unread))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

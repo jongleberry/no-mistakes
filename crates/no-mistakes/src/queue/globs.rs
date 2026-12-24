@@ -65,6 +65,28 @@ pub(super) fn record_empty_globs(
     }
 }
 
+/// Every configured producer and worker glob, relative to the repository root.
+pub(super) fn topology_globs(config: &crate::config::v2::NoMistakesConfig) -> Option<GlobSet> {
+    let mut configured = false;
+    let mut set = GlobSet::builder();
+    for project in config.projects.values() {
+        for glob in project
+            .queues
+            .enqueues
+            .iter()
+            .chain(&project.queues.workers)
+        {
+            configured = true;
+            let glob = prefixed_one(&project.root, glob);
+            let glob = GlobBuilder::new(&glob).literal_separator(false).build();
+            glob.into_iter().for_each(|glob| {
+                set.add(glob);
+            });
+        }
+    }
+    configured.then(|| set.build().unwrap_or_default())
+}
+
 fn record_empty_glob(
     root: &Path,
     config: &crate::config::v2::NoMistakesConfig,

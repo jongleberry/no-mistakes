@@ -7,9 +7,6 @@ use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{FxHashMap, FxHashSet, PathSet};
 use std::path::{Path, PathBuf};
 
-/// Whether an `include!` of any file counts outside the listed packages too.
-const UNLISTED_ANY_INCLUDE_COUNTS: bool = true;
-
 /// Those files and the modules below them: taken by a manifest target, by
 /// `#[path]`, or by `include!`. `unlisted` holds the files outside the listed
 /// packages that can name another file.
@@ -26,8 +23,7 @@ pub(crate) fn borrowed_files(
     let targets = workspace.borrowed_targets.iter();
     let mut pending: Vec<_> = targets.map(|path| (path.clone(), true)).collect();
     let mut names = FxHashSet::default();
-    let listed = files.iter().map(|file| (true, file));
-    for (listed, (file, links)) in listed.chain(unlisted.iter().map(|file| (false, file))) {
+    for (file, links) in all() {
         let package = workspace.package_dir(file);
         let mut found = graph.children(file, false);
         found.retain(|(child, _)| workspace.package_dir(child) != package);
@@ -47,8 +43,7 @@ pub(crate) fn borrowed_files(
                 Borrowed::Name(name) => {
                     names.insert(name.as_str());
                 }
-                Borrowed::Any if listed || UNLISTED_ANY_INCLUDE_COUNTS => return graph.inventory,
-                Borrowed::Any => {}
+                Borrowed::Any => return graph.inventory,
             }
         }
     }

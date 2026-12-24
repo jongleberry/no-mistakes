@@ -52,6 +52,7 @@ pub(super) struct Parsed {
     glob: imports::Glob,
     pub(super) blocks: Vec<Block>,
     test_module_depth: usize,
+    gated_depth: usize,
     generic_types: Vec<String>,
     pub(super) decls: Vec<Decl>,
     pub(super) globs: Vec<GlobUse>,
@@ -85,7 +86,7 @@ impl<'ast> Visit<'ast> for Parsed {
                 self.record_path(path, None);
             }
         }
-        visit::visit_item(self, item);
+        self.visit_gated(item);
         self.generic_types = enclosing;
         self.locals = locals;
     }

@@ -21,7 +21,7 @@ pub(super) struct Resolver<'a, 'facts> {
     /// Files the path can end in besides the one it resolves to.
     pub(super) targets: RefCell<Vec<&'a Path>>,
     pub(super) searched: RefCell<FxHashSet<(Module<'a>, String)>>,
-    pub(super) expanding: RefCell<FxHashSet<(Module<'a>, String)>>,
+    pub(super) expanded: RefCell<FxHashSet<reexports::Expansion<'a>>>,
 }
 
 impl<'a> Resolver<'a, '_> {

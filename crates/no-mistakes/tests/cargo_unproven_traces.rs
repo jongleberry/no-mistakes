@@ -85,8 +85,29 @@ fn another_packages_custom_harness_is_selected() {
 
 #[test]
 fn conditional_imports_that_name_themselves_are_expanded_once() {
-    let (tests, _) = plan("rival-imports", "src/lib.rs");
-    assert_eq!(tests, ["tests/report.rs"]);
+    for fixture in ["rival-imports", "renamed-rival-imports"] {
+        let (tests, _) = plan(fixture, "src/lib.rs");
+        assert_eq!(tests, ["tests/report.rs"], "{fixture}");
+    }
+}
+
+#[test]
+fn a_conditional_module_alias_keeps_the_files_behind_it() {
+    let (tests, _) = plan("aliased-modules", "src/unix/raw.rs");
+    assert_eq!(tests, ["tests/alias.rs", "tests/direct.rs"]);
+}
+
+#[test]
+fn a_helper_that_only_unit_tests_compile_stays_narrow() {
+    for (changed, test) in [
+        ("tests/common/mod.rs", "tests/expected.rs"),
+        ("tests/support/limits.rs", "tests/limit.rs"),
+    ] {
+        let (tests, reason) = plan("test-mounted-helper", changed);
+        assert!(tests.iter().any(|t| t == test), "{changed}: {tests:?}");
+        assert!(!tests.iter().any(|t| t == "tests/unrelated.rs"), "{tests:?}");
+        assert_eq!(reason, None, "{changed}");
+    }
 }
 
 #[test]

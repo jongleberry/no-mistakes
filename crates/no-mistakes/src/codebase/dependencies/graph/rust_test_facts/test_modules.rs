@@ -162,7 +162,7 @@ fn walk_target(out: &mut TargetWalkOut<'_>, seed: TargetWalkSeed<'_>, modules: &
             next_ancestors.push(*child);
             queue.push_back((*child, next_segs, child_test, next_ancestors));
         }
-        for (scope, child) in include_links {
+        for (scope, child, _) in include_links {
             let child = *child;
             if ancestors.contains(&child) {
                 continue;

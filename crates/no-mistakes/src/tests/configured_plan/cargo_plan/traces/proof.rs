@@ -124,7 +124,8 @@ fn dependents(
 
 /// Integration tests can run a binary without naming any source file. Returns
 /// the packages whose binary uses `changed` while none of their integration
-/// tests is among the traced tests.
+/// tests is among the traced tests. A test that mounts `changed` does not count:
+/// it runs its own copy.
 pub(super) fn untested_binaries(
     facts: &RustTestFacts,
     users: &PathSet,

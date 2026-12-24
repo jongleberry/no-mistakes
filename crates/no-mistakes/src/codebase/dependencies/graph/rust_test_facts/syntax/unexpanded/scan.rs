@@ -13,7 +13,6 @@ pub(in super::super) type Directory = (PathBuf, bool);
 #[derive(Clone)]
 pub(super) struct Place {
     within: Option<String>,
-    /// Inside `quote!`: the code ends up in a file that is not known.
     quoted: bool,
     directories: Vec<Directory>,
 }
@@ -95,10 +94,10 @@ impl Unexpanded {
     }
 
     fn file(&mut self, path: WrittenPath, line: usize, place: &Place) {
-        let path = if place.quoted || !place.top() {
-            path.below_unknown()
-        } else {
+        let path = if place.top() {
             path
+        } else {
+            path.below_unknown()
         };
         self.push(line, place, Target::File(path));
     }
@@ -107,6 +106,7 @@ impl Unexpanded {
         self.written.push(Written {
             within: place.within.clone(),
             line,
+            quoted: place.quoted,
             target,
         });
     }
@@ -146,18 +146,17 @@ impl Unexpanded {
             }
             return;
         }
-        if !STANDARD.split_whitespace().any(|known| known == name) {
+        let quotes = matches!(
+            name.as_str(),
+            "quote" | "quote_spanned" | "parse_quote" | "parse_quote_spanned"
+        );
+        if !quotes && !STANDARD.split_whitespace().any(|known| known == name) {
             let within = place.within.clone();
             self.calls
                 .push(Call::new(name.clone(), within, line, tokens.clone()));
         }
-        let quoted = place.quoted
-            || matches!(
-                name.as_str(),
-                "quote" | "quote_spanned" | "parse_quote" | "parse_quote_spanned"
-            );
         let place = Place {
-            quoted,
+            quoted: place.quoted || quotes,
             ..place.clone()
         };
         self.scan(tokens, &place);

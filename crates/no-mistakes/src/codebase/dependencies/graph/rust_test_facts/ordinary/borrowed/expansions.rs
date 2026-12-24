@@ -1,6 +1,6 @@
 //! Follows what macros and computed paths take to the files they name. A path in
 //! the body of a macro starts at each file with a call.
-use super::super::super::syntax::unexpanded::{Call, Target, Written};
+use super::super::super::syntax::unexpanded::{Call, Target, Written, WrittenPath};
 use super::super::super::OrdinaryWorkspace;
 use super::super::ExternalPaths;
 use super::{ends_with, module_files, UnreadInclude};
@@ -20,11 +20,13 @@ pub(super) struct Expansions<'a> {
     pub(super) unread: Vec<UnreadInclude>,
 }
 
-/// A file where something is expanded, with the arguments of the call.
-#[derive(Clone, Copy)]
+/// A file where something is expanded, with what the call passes.
+#[derive(Clone)]
 struct Site<'a> {
     file: &'a Path,
-    call: Option<&'a Call>,
+    arguments: Vec<&'a str>,
+    /// Whether each argument is the whole of what a macro parameter holds.
+    plain: bool,
 }
 
 impl<'a> Expansions<'a> {
@@ -66,7 +68,7 @@ impl<'a> Expansions<'a> {
     pub(super) fn resolve(&mut self) {
         for (file, written) in std::mem::take(&mut self.written) {
             let sites = match &written.within {
-                None => vec![Site { file, call: None }],
+                None => vec![Site::new(file, None)],
                 Some(name) => self.sites(name, &mut Vec::new()),
             };
             for site in sites {
@@ -94,17 +96,20 @@ impl<'a> Expansions<'a> {
         around.push(name);
         let mut sites = Vec::new();
         for &(file, call) in self.calls.get(name).into_iter().flatten() {
-            match &call.within {
-                None => sites.push(Site {
-                    file,
-                    call: Some(call),
-                }),
-                Some(outer) => {
-                    sites.extend(self.sites(outer, around).into_iter().map(|site| Site {
-                        call: if call.forwards { site.call } else { Some(call) },
-                        ..site
-                    }))
+            let Some(outer) = &call.within else {
+                sites.push(Site::new(file, Some(call)));
+                continue;
+            };
+            for mut site in self.sites(outer, around) {
+                let inner = Site::new(file, Some(call));
+                if call.forwards {
+                    // `$name` alone hands on the argument as it is.
+                    site.plain &= inner.arguments.len() == 1;
+                    site.arguments.extend(inner.arguments);
+                } else {
+                    (site.arguments, site.plain) = (inner.arguments, inner.plain);
                 }
+                sites.push(site);
             }
         }
         around.pop();
@@ -120,44 +125,47 @@ impl<'a> Expansions<'a> {
         } else {
             site.file.parent()
         };
-        let Some(base) = base else {
-            return self.unread(file, site.file, Some(written.line), path.ending());
+        let filled = path.fill("").filter(|_| !written.quoted);
+        let (Some(base), Some(_)) = (base, filled) else {
+            return self.unreadable(file, written, &site, path);
         };
         let named = |argument: &str| {
             let at = normalize_path(&base.join(path.fill(argument)?));
             self.inventory.get(&at).cloned()
         };
-        let arguments = site.call.map(|call| call.arguments.as_slice());
-        let (found, known): (Vec<_>, bool) = match (path.arguments(), path.fill("")) {
-            (0, Some(_)) => (named("").into_iter().collect(), true),
-            (count, Some(_)) => {
-                let arguments = arguments.unwrap_or_default();
-                let found = arguments.iter().filter_map(|one| named(one)).collect();
-                // One plain argument is the whole of the part that is missing,
-                // so a file that is not there is not in the repository.
-                let plain = site.call.is_some_and(|call| call.plain);
-                (found, count == 1 && plain && !arguments.is_empty())
-            }
-            (_, None) => {
-                let Some(ending) = path.ending() else {
-                    return self.unread(file, site.file, Some(written.line), None);
-                };
-                let files = self.inventory.iter();
-                let found: Vec<_> = files.filter(|at| ends_with(at, &ending)).cloned().collect();
-                // Which one it is only counts when it can be another package's.
-                let package = self.workspace.package_dir(site.file);
-                let known = found.len() < 2
-                    || found
-                        .iter()
-                        .all(|at| self.workspace.package_dir(at) == package);
-                (if known { found } else { Vec::new() }, known)
-            }
+        let found: Vec<_> = match path.arguments() {
+            0 => named("").into_iter().collect(),
+            _ => site.arguments.iter().filter_map(|one| named(one)).collect(),
+        };
+        // One plain argument is the whole of the part that is missing, so a file
+        // that is not there is not in the repository.
+        let known = match path.arguments() {
+            0 => true,
+            1 => site.plain && !site.arguments.is_empty(),
+            _ => false,
         };
         if found.is_empty() && !known {
-            self.unread(file, site.file, Some(written.line), path.ending());
+            self.unreadable(file, written, &site, path);
         }
         let found = found.into_iter().map(|file| (file, true));
         self.taken.entry(site.file).or_default().extend(found);
+    }
+
+    /// A path that cannot be read, or code that ends up in a package that is not
+    /// known. It only counts when a file of another package can be meant.
+    fn unreadable(&mut self, file: &Path, written: &Written, site: &Site<'_>, path: &WrittenPath) {
+        let ending = path.ending();
+        if let Some(ending) = &ending {
+            let package = self.workspace.package_dir(site.file);
+            let mut files = self.inventory.iter().filter(|at| ends_with(at, ending));
+            if !files.any(|at| self.workspace.package_dir(at) != package) {
+                return;
+            }
+        }
+        self.unread(file, site.file, Some(written.line), ending);
+        if let Some(include) = self.unread.last_mut() {
+            include.elsewhere = written.quoted;
+        }
     }
 
     fn unread(&mut self, file: &Path, site: &Path, line: Option<usize>, ends_with: Option<String>) {
@@ -167,7 +175,20 @@ impl<'a> Expansions<'a> {
             line,
             package,
             package_name: None,
+            elsewhere: false,
+            hides_links: false,
             ends_with,
         });
+    }
+}
+
+impl<'a> Site<'a> {
+    fn new(file: &'a Path, call: Option<&'a Call>) -> Self {
+        let arguments = call.into_iter().flat_map(|call| &call.arguments);
+        Self {
+            file,
+            arguments: arguments.map(String::as_str).collect(),
+            plain: call.is_some_and(|call| call.plain),
+        }
     }
 }

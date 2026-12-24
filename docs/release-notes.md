@@ -257,12 +257,16 @@ exits 2. A plan reports these gaps:
 [`no-mistakes dead-exports`](cli/dead-exports.md) can now exit 1 where it exited
 0. This affects repositories with several Rust or Go packages that repeat a
 name. A shared name no longer links two packages that cannot use each other, so
-an export that only such a link kept alive is now reported. A few forms that use
-a name are not read, such as an `include!` inside a `macro_rules!` body, and can
-make a used export look dead.
+an export that only such a link kept alive is now reported.
 
-When you upgrade: remove the export. Keep it when its use is one of the forms
-that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
+A package can also compile a file from the folder of another one, with
+`include!`, `#[path]` or a manifest target. Those files keep their links to it.
+Where the path cannot be read, the export is `uncertain: true` in the report and
+does not change the exit code.
+
+When you upgrade: remove the export. A few rare forms are neither read nor
+reported, such as a target that a build generates; keep an export that is used
+that way. [Names that repeat](graph-edges.md#names-that-repeat) lists them.
 
 ## Checks that can start reporting
 

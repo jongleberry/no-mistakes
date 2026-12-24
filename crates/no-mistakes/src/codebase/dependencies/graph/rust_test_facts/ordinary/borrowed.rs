@@ -8,6 +8,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 mod expansions;
+mod unread;
+use unread::ends_with;
+pub(crate) use unread::UnreadInclude;
 
 /// Those files and the modules below them: taken by a manifest target, by
 /// `#[path]`, or by `include!`.
@@ -17,45 +20,6 @@ pub(crate) struct Borrowed {
     /// no package.
     pub(crate) by: BTreeMap<PathBuf, BTreeSet<Option<PathBuf>>>,
     pub(crate) unread: Vec<UnreadInclude>,
-}
-
-/// Code that compiles another file, where the file cannot be told.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) struct UnreadInclude {
-    pub(crate) file: PathBuf,
-    pub(crate) line: Option<usize>,
-    /// The folder of the package that compiles it.
-    pub(crate) package: Option<PathBuf>,
-    /// The name that the facts use for that package.
-    pub(crate) package_name: Option<String>,
-    /// What the path of the file ends in, when that much can be read.
-    pub(crate) ends_with: Option<String>,
-}
-
-impl UnreadInclude {
-    pub(crate) fn message(&self) -> String {
-        let Some(line) = self.line else {
-            let name = self.ends_with.as_deref().unwrap_or_default();
-            let name = name.trim_start_matches('/');
-            return format!("the file is not valid Rust, and it names `{name}`");
-        };
-        match &self.ends_with {
-            Some(ending) => format!("line {line}: a macro may include a file at `{ending}`"),
-            None => format!("line {line}: the path of an included file cannot be read"),
-        }
-    }
-
-    /// Whether `file` can be the one that is meant.
-    pub(crate) fn can_take(&self, file: &Path) -> bool {
-        match &self.ends_with {
-            Some(ending) => ends_with(file, ending),
-            None => file.extension().is_some_and(|extension| extension == "rs"),
-        }
-    }
-}
-
-fn ends_with(file: &Path, ending: &str) -> bool {
-    no_mistakes_invocation::RepoPath::slash_os_display(file).ends_with(ending)
 }
 
 /// `unlisted` holds the files outside the listed packages that can name another

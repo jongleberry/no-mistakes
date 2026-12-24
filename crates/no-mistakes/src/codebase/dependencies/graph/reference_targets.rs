@@ -25,7 +25,7 @@ impl<'a> ReferenceTargets<'a> {
         for (id, (path, file)) in facts.files.iter().enumerate() {
             ids.insert(path, id);
             index.files.push(file);
-            let packages = compiling_packages(kind, facts, file, false);
+            let packages = compiling_packages(kind, facts, file, &[]);
             index.packages.push(packages);
             index.nodes.push(NodeId::file_in(interner, path));
             if let Some(module) = file.module.as_deref() {

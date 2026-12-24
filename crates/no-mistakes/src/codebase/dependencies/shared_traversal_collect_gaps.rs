@@ -3,7 +3,8 @@ fn native_gaps(
     args: &TraverseArgs,
     shared: &SharedTraversalContext,
     allowed: Option<&std::collections::HashSet<EdgeKind>>,
-    roots: &[NodeId],
+    (roots, reached): (&[NodeId], &[graph::NodeEntry]),
+    direction: Direction,
 ) -> Result<Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>> {
     use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind as Kind};
     let wanted = |kind| allowed.is_none_or(|kinds| kinds.contains(&kind));
@@ -32,7 +33,13 @@ fn native_gaps(
         }));
     }
     if rust {
-        let includes = graph.rust_test_facts().unread_includes().iter();
+        // A dependency starts at a file that this report reached. A dependent can
+        // be any file.
+        let nodes = roots.iter().chain(reached.iter().map(|entry| &entry.node));
+        let files: Vec<_> = nodes.filter_map(NodeId::as_file).collect();
+        let includes = graph.rust_test_facts().hidden_links().filter(|one| {
+            matches!(direction, Direction::Dependents) || files.iter().any(|at| one.can_take(at))
+        });
         gaps.extend(includes.map(|one| (Kind::UnreadRustInclude, one.file.as_path(), one.message())));
     }
     gaps.sort_unstable();

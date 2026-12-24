@@ -51,7 +51,6 @@ pub(super) struct Parsed {
     scope: Vec<String>,
     directory: PathBuf,
     source_relative: bool,
-    /// Every folder that the nested modules can be in, under any `cfg_attr`.
     directories: Vec<unexpanded::Directory>,
     block: Option<usize>,
     glob: imports::Glob,

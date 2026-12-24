@@ -3,7 +3,6 @@ use super::lines;
 use super::load::{rel, Corpus};
 use crate::codebase::dependencies::graph::{EdgeKind, ReferenceFacts};
 use crate::codebase::lang_frontends::{CollectedLangFacts, LangFactMap};
-use crate::codebase::queries::diagnostics::QueryDiagnostics;
 use crate::codebase::ts_source::SourceStore;
 use std::cell::OnceCell;
 use std::collections::{BTreeSet, HashMap};
@@ -68,27 +67,11 @@ impl View {
         }
     }
 
-    pub(super) fn possibly_used(&self, name: &str) -> bool {
-        self.as_ref_facts().possibly_used(&self.abs_file, name)
-    }
-
-    /// What could not be read. `includes` adds the Rust code that compiles a
-    /// file which cannot be told.
-    pub(super) fn gaps(&self, includes: bool) -> QueryDiagnostics {
-        let mut gaps = QueryDiagnostics::operational_gaps(&self.root, &self.unread_files());
-        if includes {
-            for include in self.as_ref_facts().unread_includes() {
-                gaps.record_unread_include(&include.file, &self.root, include.message());
-            }
-        }
-        gaps
-    }
-
     pub(super) fn reverse_adjacency(&self) -> HashMap<PathBuf, BTreeSet<PathBuf>> {
         self.as_ref_facts().reverse_adjacency()
     }
 
-    fn as_ref_facts(&self) -> ReferenceFacts<'_> {
+    pub(super) fn as_ref_facts(&self) -> ReferenceFacts<'_> {
         match &self.facts {
             Facts::Lang(facts, project, (import_kind, ref_kind)) => {
                 ReferenceFacts::Lang(project(facts), *import_kind, *ref_kind)

@@ -38,7 +38,8 @@ Node API: `deadExports(options)`.
 The reverse scan adds `partial` and `incompleteFiles` to structured output.
 Each incomplete file reports a root-relative `file`, a `reason`
 (`operational-error`, `parse-error`, `missing-facts`, `missing-symbols`,
-`computed-created-require`, or `incomplete-cjs-exports`), and a `message`. The
+`computed-created-require`, `incomplete-cjs-exports`, or `unread-include`), and a
+`message`. The
 list covers the prepared
 TS/JS candidate inventory: a failed file
 may contain an import that cannot be recovered, so its relevance can be unknown.
@@ -68,3 +69,11 @@ qualified name, so a short class name can be dead while `App.Greeter` is
 referenced. The command exits non-zero when any checked name is dead. It does
 not guess references the extractor did not record. There is no `--config`
 flag; the command reads the `.no-mistakes.yml` at `--root`.
+
+A Rust result has `uncertain: true` when no use is known, but a package compiles
+a file that cannot be told, and that file could use the name. The field is left
+out otherwise. An uncertain name does not count in `anyDead`, does not change the
+exit code, and is not in `--format paths`. `incompleteFiles` names the code with
+the reason `unread-include`: check by hand which file it compiles, or write the
+path as a literal. See
+[Names that repeat](../graph-edges.md#names-that-repeat).

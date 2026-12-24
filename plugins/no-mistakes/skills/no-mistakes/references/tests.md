@@ -512,6 +512,11 @@ without changed-code hits are investigation candidates. Missing or incomplete
 traces remain unknown. No observed misses, and passing test outcomes, never prove
 completeness. Async `testsAudit()` and `analyzeProject()` expose the same comparison.
 
+A Cargo plan for a changed file also selects the tests of each package that
+compiles the file from another package's folder, or that cannot be proven not to.
+`fallback_reason` then says `is also compiled by the package in …` or
+`may be compiled by …`.
+
 For Cargo module collisions, compare `tests plan cargo --format commands`
 with the command’s output after appending `--list` to its libtest arguments.
 Keep `--exact` together with every fully qualified name in that command.

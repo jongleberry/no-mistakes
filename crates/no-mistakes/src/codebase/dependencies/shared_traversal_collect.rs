@@ -140,6 +140,8 @@ pub fn collect_and_filter_entries_prepared(
         shared.bounded_seed_diagnostics(args),
         &entries,
     );
+    let reached = (roots.as_slice(), entries.as_slice());
+    let native_gaps = native_gaps(args, shared, allowed.as_ref(), reached, direction)?;
     crate::invocation::check_timeout()?;
     let entries = apply_filters(
         entries,
@@ -163,7 +165,7 @@ pub fn collect_and_filter_entries_prepared(
             )
         }));
     }
-    runtime_diagnostics.extend(native_gaps(args, shared, allowed.as_ref(), &roots)?);
+    runtime_diagnostics.extend(native_gaps);
     if graph::GraphBuildPlan::from_allowed(allowed.as_ref()).needs_dotnet_facts() {
         runtime_diagnostics.extend(dotnet_traversal_diagnostics(shared));
     }

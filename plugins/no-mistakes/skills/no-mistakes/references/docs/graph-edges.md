@@ -1105,18 +1105,42 @@ cannot be proven:
 - a `path` dependency's manifest is outside the root, ignored or missing, or does
   not parse, or an inherited dependency has no workspace entry;
 - the workspace root has `[patch]` or `[replace]`, or a Cargo config overrides a
-  source;
-- another package compiles the file, listed or not: through a manifest target,
-  `package.build`, `#[path]`, also in a `cfg_attr`, or `include!`. A file belongs
-  to the nearest package at or above it, so a nested package counts as another.
+  source, also with `paths`;
+- code that is in no package compiles the file.
 
-An `include!` whose argument cannot be followed takes every file with the file
-name its last literal ends in. When it has no literal, or the last one ends in no
-file name, it takes every file, in a listed package or not. One built on
-`env!("OUT_DIR")` takes a generated file, which is not in the repository.
+A package can compile a file from the folder of another one. The names in that
+file, and in the modules below it, are then judged by each package that compiles
+it, listed or not. A file belongs to the nearest package at or above it, so a
+nested package counts as another. These forms are followed to the file:
 
-`paths` overrides in a Cargo config are not read, and neither is an `include!`
-inside a `macro_rules!` body.
+- a manifest target and `package.build`;
+- `include!` and `#[path]`, also in a `macro_rules!` body, in the arguments of a
+  macro such as `cfg_if!`, in a function, and in a file that does not parse;
+- `cfg_attr(…, path = "…")` on a module file, and on an inline module, whose
+  modules are then in that folder;
+- a path from `concat!`, `stringify!`, `env!("CARGO_MANIFEST_DIR")`, or an
+  argument that a call passes to the macro. One in the body of a macro starts at
+  the file with the call.
+
+A path that cannot be read makes no edge, because the edge would be a guess.
+`dependencies` and `dependents` report the code that holds it as
+`unread-rust-include`, and
+[`dead-exports`](cli/dead-exports.md) calls an export that it could use
+`uncertain`, not dead. It only concerns the files that the readable end of the
+path fits. The same goes for an `include!` that `quote!` writes, a file name that
+a macro from outside the repository gets, and a file name in text that is not
+even Rust tokens. A path below `env!("OUT_DIR")` is a generated file, which is
+not in the repository.
+
+These ways to compile a file of another package are not seen, and not reported:
+
+- a manifest or a target that a build generates, or a manifest that does not
+  parse and is not listed;
+- a Cargo config outside the root, or one passed with `--config`;
+- a macro from outside the repository that puts the path together itself, and a
+  macro that is imported under another name;
+- a symbolic link to the file: the names in the linked path have their edges, and
+  the ones in the real path do not.
 
 ### Rust names
 

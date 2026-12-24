@@ -55,17 +55,25 @@ fn links_of_files_with(
             if !words.iter().any(|word| source.contains(word)) {
                 return None;
             }
-            let links = match syn::parse_file(&source) {
-                Ok(file) => {
-                    let package = path.ancestors().find(|dir| packages.contains(*dir));
-                    ordinary_links(&file, None, path, package, |_| None).external_paths
-                }
-                Err(error) => {
-                    sources.record_rust_parse_error_line(path, error.span().start().line);
-                    ExternalPaths::unparsed(&source)
-                }
-            };
+            let package = path.ancestors().find(|dir| packages.contains(*dir));
+            let links = links(path, &source, package, sources);
             Some((path.clone(), links))
         })
         .collect()
+}
+
+/// The files that `path` takes, also when it does not parse.
+pub(super) fn links(
+    path: &Path,
+    source: &str,
+    package: Option<&Path>,
+    sources: &SourceStore,
+) -> ExternalPaths {
+    match syn::parse_file(source) {
+        Ok(file) => ordinary_links(&file, None, path, package, |_| None).external_paths,
+        Err(error) => {
+            sources.record_rust_parse_error_line(path, error.span().start().line);
+            ExternalPaths::unparsed(source)
+        }
+    }
 }

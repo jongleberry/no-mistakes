@@ -1,0 +1,9 @@
+version: 2
+tests:
+  rust:
+    packages:
+      - crates/embed
+      - crates/host
+      - crates/kit
+      - crates/torn
+      - crates/writer

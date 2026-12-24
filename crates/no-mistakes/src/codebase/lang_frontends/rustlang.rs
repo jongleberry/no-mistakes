@@ -27,6 +27,7 @@ use crate::codebase::ts_source::SourceStore;
 mod borrowed;
 #[path = "rust_links_fallback.rs"]
 mod fallback_links;
+pub(crate) use borrowed::collect_compiled_files;
 use borrowed::record_borrowed;
 #[path = "rust_workspace_edges.rs"]
 mod workspace_edges;

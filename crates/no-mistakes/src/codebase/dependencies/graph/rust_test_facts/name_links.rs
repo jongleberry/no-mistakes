@@ -1,7 +1,7 @@
 //! The links that only name resolution finds.
 use super::super::{EdgeKind, EdgeMap, GraphEdgeBuildInputs, NodeId};
+use super::shared_files::RustNames;
 use super::RustTestFacts;
-use crate::codebase::lang_frontends::CollectedLangFacts;
 use crate::fx::fx_map;
 use std::path::Path;
 
@@ -18,13 +18,16 @@ impl RustTestFacts {
     pub(in super::super) fn with_name_links(
         mut self,
         inputs: &GraphEdgeBuildInputs<'_>,
-        facts: Option<&CollectedLangFacts>,
+        names: Option<&RustNames>,
         forward: &EdgeMap,
     ) -> Self {
-        let Some(facts) = facts.filter(|_| !inputs.plan.rust_test_plan) else {
+        let Some(facts) = names
+            .map(RustNames::facts)
+            .filter(|_| !inputs.plan.rust_test_plan)
+        else {
             return self;
         };
-        for file in facts.rust.files.values() {
+        for file in facts.files.values() {
             if file.named_imports.is_empty() {
                 continue;
             }

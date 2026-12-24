@@ -1,7 +1,7 @@
 //! What code names other files with, where `syn` leaves plain tokens: the body
 //! and the arguments of a macro, and a file that does not parse.
 use super::model::Module;
-use super::written_path::WrittenPath;
+pub(in super::super) use super::written_path::WrittenPath;
 use proc_macro2::{TokenStream, TokenTree};
 use syn::ext::IdentExt;
 
@@ -23,6 +23,8 @@ pub(in super::super) struct Written {
     /// call, not at this one.
     pub(in super::super) within: Option<String>,
     pub(in super::super) line: usize,
+    /// Inside `quote!`: the code ends up in a file that is not known.
+    pub(in super::super) quoted: bool,
     pub(in super::super) target: Target,
 }
 
@@ -63,6 +65,7 @@ impl Unexpanded {
         self.written.push(Written {
             within: None,
             line,
+            quoted: false,
             target: Target::Module(module),
         });
     }

@@ -5,7 +5,8 @@ assertions. The reports connect tests to routes, selectors and network calls.
 
 A module that does not parse does not end a report when only network calls are
 read from it. The report names the file, because those calls are missing. A file
-that is searched for selectors still has to parse.
+that is searched for selectors still has to parse. So does every file that a route
+reaches when a test finds an element by its text.
 
 Only confirmed selections count toward coverage. An uncertain match can
 still identify a candidate for a test run.

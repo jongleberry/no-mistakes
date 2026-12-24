@@ -1097,7 +1097,8 @@ The async `check()` API and `analyzeProject()` check reports also support
 its configuration. Its findings remain non-failing advisories in both APIs.
 
 A file that `fetches()`, the four Playwright calls, `reactAnalyze()` or
-`reactCheck()` cannot read or parse does not reject the call. `FetchReport` and
+`reactCheck()` cannot read or parse does not reject the call, apart from the cases
+at the end of this paragraph. `FetchReport` and
 the four Playwright reports name it in the optional `incompleteFiles`, with
 `file`, `reason` and `message`. The two React calls return arrays, which have no
 place for it, so they write a warning to stderr. Pass
@@ -1105,9 +1106,12 @@ place for it, so they write a warning to stderr. Pass
 of `analyzeProject()`, to get `ReactAnalyzeReport`
 (`{ components, incompleteFiles }`) or `ReactCheckReport`
 (`{ findings, incompleteFiles }`). Without it, `reactCheck()` rejects when a
-target itself cannot be read, because an empty array would look like a pass. The
-Playwright calls still reject when a file under the selector roots does not
-parse.
+target itself cannot be read, because an empty array would look like a pass. It
+does not reject for an unread component that a target renders: the array can be
+empty, and only the warning says that the component was not checked. The
+Playwright calls still reject for a file that does not parse when it is under the
+selector roots, or when a route reaches it and a test uses a text locator that
+matches app text.
 
 `playwrightCheck()`, `playwrightEdges()`, `playwrightRelated()`, and
 `playwrightTests()` reject their promises when the selected config has an

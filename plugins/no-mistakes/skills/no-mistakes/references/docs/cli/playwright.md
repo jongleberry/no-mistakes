@@ -82,9 +82,15 @@ missing. Every other row is unaffected and the exit code does not change. The
 field is left out when every file was read. `playwright related` lists such files
 of the whole app, not only those behind the given files.
 
-A file under the selector roots (by default the app folder) must parse, or all
-four commands exit 2. JSX in a `.js`, `.mjs` or `.cjs` file there counts as a
-parse error: rename the file to `.jsx`.
+All four commands still exit 2 for a file that does not parse in two cases:
+
+- The file is under the selector roots (by default the app folder).
+- Any route reaches the file, wherever it is, and a test uses a text locator that
+  matches app text, such as `page.getByText("Save")`.
+
+JSX in a `.js`, `.mjs` or `.cjs` file counts as a parse error in both cases:
+rename the file to `.jsx`. `check` with a Playwright rule is then incomplete and
+exits 1.
 
 Shared options: `--root`, `--config`, repeatable `--playwright-config`,
 `--project`, `--app`, `--json`, `--assert-conditional-tests`,

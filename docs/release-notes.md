@@ -6,8 +6,9 @@
 
 `fetches`, `react analyze`, `react check` and the fetch rows of the Playwright
 commands now read `.js`, `.mjs` and `.cjs` files that contain JSX. A file that
-cannot be read or parsed no longer ends a report. It was skipped without a word
-when a page or component imported it, and ended the command when it was a target.
+cannot be read or parsed no longer ends a report, apart from the cases below. It
+was skipped without a word when a page or component imported it, and ended the
+command when it was a target.
 
 - `fetches`, `playwright check`, `edges`, `related` and `tests`, and their Node
   calls, name the file in the new `incompleteFiles`. The CLI also warns on stderr.
@@ -16,10 +17,16 @@ when a page or component imported it, and ended the command when it was a target
   object with `incompleteFiles`.
 - **Exit 0 where it was 2:** `fetches` and `react analyze`, when a page or a
   target does not parse. Read `incompleteFiles` or stderr if your script relied on
-  that failure. The Playwright commands still exit 2 for a file under the selector
-  roots, also for JSX in a `.js` file there.
+  that failure.
+- **Still exit 2:** the Playwright commands, for a file that does not parse under
+  the selector roots, or anywhere behind a route when a test uses a text locator
+  that matches app text (`getByText("Save")`). JSX in a `.js` file counts as that.
+  `check` with a Playwright rule is then incomplete and exits 1.
 - `react check` still exits 2 when a target does not parse, and now also prints
   the violations of the other files. `reactCheck()` still rejects.
+- `react check` can exit 0 when only a component that a target renders does not
+  parse. A warning on stderr names it. `reactCheck()` then returns the violations
+  it found, which can be none.
 - **More findings:** `react check --assert-no-fetch` and the `assert-no-fetch`
   rule can report components in `.js` files, and calls behind them.
 

@@ -7,8 +7,10 @@ use std::{
     path::{Path, PathBuf},
 };
 mod comparison;
+mod unparsed;
 mod workspace;
 use comparison::{check_manifest, CheckContext};
+pub use unparsed::{unparsed_findings, UnparsedManifest};
 pub use workspace::normalize_entry;
 
 pub trait WorkspaceInputs {

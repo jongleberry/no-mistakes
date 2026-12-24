@@ -68,9 +68,14 @@ Following recall over precision, nothing is silently treated as clean; this rule
 
 ## Suppression
 
-Prefer a narrower `roots`/exclude configuration. Use
-`no-mistakes-disable-file require-test-per-subdir` only for a directory whose
-test ownership is documented elsewhere.
+Findings are on a directory, so no comment can suppress them. List a directory
+whose tests live elsewhere in `excludeDirs`, with the reason beside it:
+
+```yaml
+options:
+  roots: [src]
+  excludeDirs: [payments] # tested by the contract suite
+```
 
 ## Related rules
 

@@ -19,25 +19,30 @@ pub(super) fn collect_create_table_fks(
     for column in &table.columns {
         for option in &column.options {
             if let ColumnOption::ForeignKey(fk) = &option.option {
-                // Inline FK directives belong to the declaration, not the CREATE head.
-                let declaration_line = fk.span().start.line as usize;
                 foreign_keys.push(fk_metadata(
                     table_name,
                     Some(&column.name.value),
                     fk,
-                    if declaration_line == 0 {
-                        line
-                    } else {
-                        declaration_line
-                    },
+                    declaration_line(fk, line),
                 ));
             }
         }
     }
     for constraint in &table.constraints {
         if let TableConstraint::ForeignKey(fk) = constraint {
-            foreign_keys.push(fk_metadata(table_name, None, fk, line));
+            foreign_keys.push(SqlForeignKeyMetadata {
+                table_line: Some(line),
+                ..fk_metadata(table_name, None, fk, declaration_line(fk, line))
+            });
         }
+    }
+}
+
+/// FK directives belong to the declaration, not the CREATE head.
+fn declaration_line(fk: &ForeignKeyConstraint, statement_line: usize) -> usize {
+    match fk.span().start.line as usize {
+        0 => statement_line,
+        line => line,
     }
 }
 
@@ -171,6 +176,7 @@ fn fk_metadata(
         referenced_table_name: relation(&fk.foreign_table),
         delete_action: fk.on_delete.as_ref().map(ToString::to_string),
         line,
+        table_line: None,
     }
 }
 

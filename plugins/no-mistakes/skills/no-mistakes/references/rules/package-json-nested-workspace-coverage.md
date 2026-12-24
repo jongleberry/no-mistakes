@@ -97,9 +97,8 @@ package manifests.
 
 Add the exact POSIX-relative package directory to the root's `workspaces`
 array, remove a stale matching entry, replace a wildcard with explicit paths,
-or make the dependency target visible. Standard `no-mistakes-disable-file`,
-`no-mistakes-disable-line`, and `no-mistakes-disable-next-line` directives
-apply to the root manifest's `workspaces` field.
+or make the dependency target visible. For a manifest that cannot be parsed, fix
+the file: `package.json` allows no comments or trailing commas.
 
 ## Analysis
 
@@ -109,13 +108,14 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing is silently treated as clean; this rule has no unanalyzable inputs because it compares parsed package manifests with workspace globs, so `options.unanalyzable` has no effect on it.
+A `package.json` in a directory `roots` selects, or below one, that cannot be read or parsed is an ordinary finding on that file, because its workspaces and dependencies are unknown. One outside every root is not reported by this rule. `options.unanalyzable` has no effect.
 
 ## Suppression
 
-Manifest findings are file-level. Narrow `roots`, dependency fields, or package
-selection for an intentional exception instead of suppressing generated JSON.
+`package.json` allows no comments, so no directive can suppress these findings.
+Narrow `roots`, `dependencyNamePrefixes`, or `dependencyFields` for an
+intentional exception.
 
 ## Invalid UTF-8
 
-The `workspaces` line number is taken from a lossy decode, so a stray byte does not hide that line. Package manifests are still parsed as strict JSON, so an invalid UTF-8 `package.json` is not a parsed manifest and `check` does not report this rule for that file.
+The `workspaces` line number is taken from a lossy decode, so a stray byte does not hide that line. Package manifests are still parsed as strict JSON, so an invalid UTF-8 `package.json` in or below a configured root is reported as one that cannot be parsed.

@@ -161,7 +161,7 @@ fn report_difference(
     }
 }
 
-fn finding(file: &str, line: usize, message: String) -> RuleFinding {
+pub(super) fn finding(file: &str, line: usize, message: String) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),

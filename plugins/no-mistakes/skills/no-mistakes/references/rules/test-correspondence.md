@@ -328,9 +328,9 @@ rejects any added entries.
 
 ## Suppression
 
-Use `// no-mistakes-disable-file test-correspondence` for an intentional
-file-level exception or `// no-mistakes-disable-next-line test-correspondence`
-immediately before the reported line.
+Findings are about a whole file and are on its line 1. Use
+`// no-mistakes-disable-file test-correspondence` at the top of that file for an
+intentional exception.
 
 ## Analysis
 

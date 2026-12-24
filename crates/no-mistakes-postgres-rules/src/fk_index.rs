@@ -90,7 +90,11 @@ pub fn scan_fk(
     if table_indexes.iter().any(|index| covers(index, column)) {
         return Vec::new();
     }
-    if directive_on_line(source, fk.line, &opts.allow_directive) {
+    if [Some(fk.line), fk.table_line]
+        .into_iter()
+        .flatten()
+        .any(|line| directive_on_line(source, line, &opts.allow_directive))
+    {
         return Vec::new();
     }
     let key = format!("{}.{}", fk.table_name, column);

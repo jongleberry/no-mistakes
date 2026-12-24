@@ -110,6 +110,9 @@ pub struct SqlForeignKeyMetadata {
     pub referenced_table_name: String,
     pub delete_action: Option<String>,
     pub line: usize,
+    /// The `CREATE TABLE` line of a table-level constraint. An allow comment
+    /// there also covers the constraint.
+    pub table_line: Option<usize>,
 }
 
 /// A named constraint add or `VALIDATE CONSTRAINT`.

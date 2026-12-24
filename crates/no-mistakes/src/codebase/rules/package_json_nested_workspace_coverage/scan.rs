@@ -4,6 +4,9 @@ use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rules_quality::package_json_nested_workspace_coverage::{
+    evaluate, unparsed_findings,
+};
 
 use std::path::{Path, PathBuf};
 
@@ -27,8 +30,8 @@ fn scan(
     if opts.roots.is_empty() || opts.dependency_name_prefixes.is_empty() {
         return Ok(Vec::new());
     }
-    let manifests = collect(root, files, sources);
-    no_mistakes_rules_quality::package_json_nested_workspace_coverage::evaluate(
-        root, opts, &manifests, sources,
-    )
+    let (manifests, unparsed) = collect(root, files, sources);
+    let mut findings = unparsed_findings(root, opts, &manifests, &unparsed)?;
+    findings.extend(evaluate(root, opts, &manifests, sources)?);
+    Ok(findings)
 }

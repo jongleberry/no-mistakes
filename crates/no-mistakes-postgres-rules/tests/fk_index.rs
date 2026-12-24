@@ -76,6 +76,7 @@ fn empty_fk_columns_are_skipped() {
         referenced_table_name: "posts".to_string(),
         delete_action: None,
         line: 1,
+        table_line: None,
     };
     let findings = fk_index::scan_fk(
         "migrations/001.sql",

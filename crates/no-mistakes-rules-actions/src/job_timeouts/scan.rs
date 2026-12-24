@@ -86,6 +86,7 @@ fn check_job(
             job,
             minutes,
             opts.partner_cap,
+            line,
         ));
     }
     if opts.reject_job_at_or_above_step_sum {

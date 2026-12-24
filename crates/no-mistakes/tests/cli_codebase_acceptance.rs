@@ -25,3 +25,5 @@ mod workspace_resolve;
 mod invalid_utf8;
 #[path = "cli_codebase_acceptance/queue_virtual.rs"]
 mod queue_virtual;
+#[path = "cli_codebase_acceptance/worker_processors.rs"]
+mod worker_processors;

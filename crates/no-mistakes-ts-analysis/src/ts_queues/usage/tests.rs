@@ -75,7 +75,7 @@ export const w = new Worker('emails', (job) => processors[job.name](job.data));
     assert_eq!(usage.worker_declarations.len(), 1);
     let w = &usage.worker_declarations[0];
     assert_eq!(w.queue_name.as_deref(), Some("emails"));
-    assert_eq!(w.processors_specifier.as_deref(), Some("./processors.mts"));
+    assert_eq!(w.processors_specifiers, ["./processors.mts"]);
 }
 
 #[test]
@@ -87,7 +87,7 @@ export const w = new Worker('emails', (job) => doStuff(job));
     assert_eq!(usage.worker_declarations.len(), 1);
     let w = &usage.worker_declarations[0];
     assert_eq!(w.queue_name.as_deref(), Some("emails"));
-    assert_eq!(w.processors_specifier, None);
+    assert!(w.processors_specifiers.is_empty());
 }
 
 #[test]
@@ -166,7 +166,7 @@ fn fixture_walks_nested_queue_usage_shapes() {
     assert_eq!(usage.worker_declarations.len(), 2);
     assert!(usage.worker_declarations.iter().any(|worker| {
         worker.queue_name.as_deref() == Some("emails")
-            && worker.processors_specifier.as_deref() == Some("./processors.mts")
+            && worker.processors_specifiers == ["./processors.mts"]
     }));
     assert!(usage
         .worker_declarations
@@ -211,4 +211,44 @@ try {
     assert!(!jobs.contains(&"ignored"));
     assert_eq!(usage.worker_declarations.len(), 1);
     assert_eq!(usage.worker_declarations[0].queue_name, None);
+}
+#[test]
+fn links_each_worker_to_what_its_handler_names() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/ast-snippets/ts-queues/fixture/usage-worker-processors.ts");
+    let source = std::fs::read_to_string(path).expect("fixture is readable");
+    let usage = extract_queue_usage(&source);
+    let linked: Vec<(&str, Vec<&str>)> = usage
+        .worker_declarations
+        .iter()
+        .map(|worker| {
+            let queue = worker.queue_name.as_deref().unwrap_or("?");
+            let specifiers = worker.processors_specifiers.iter();
+            (queue, specifiers.map(String::as_str).collect())
+        })
+        .collect();
+
+    let alpha = vec!["./alpha/processors"];
+    let beta = vec!["./beta/processors"];
+    let both = vec!["./alpha/processors", "./beta/processors"];
+    assert_eq!(
+        linked,
+        [
+            ("inline", alpha.clone()),
+            ("declared", alpha.clone()),
+            ("constant", beta.clone()),
+            ("helper", beta.clone()),
+            ("member", alpha.clone()),
+            ("factory", beta),
+            ("registry", both.clone()),
+            ("destructured", alpha.clone()),
+            // The inner worker is not scanned; its handler is not the outer one's.
+            ("nested", alpha),
+            ("imported", both.clone()),
+            ("reassigned", both.clone()),
+            ("parameter", both.clone()),
+            ("path", both.clone()),
+            ("manual", both),
+        ]
+    );
 }

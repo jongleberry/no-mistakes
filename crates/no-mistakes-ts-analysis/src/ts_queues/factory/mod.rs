@@ -9,3 +9,4 @@ include!("reachability.rs");
 include!("facts.rs");
 include!("create_queue.rs");
 include!("queue_name.rs");
+include!("bindings.rs");

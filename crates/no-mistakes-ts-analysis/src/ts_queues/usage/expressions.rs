@@ -1,7 +1,7 @@
 fn scan_expr(
     expr: &Expression,
     source: &str,
-    namespace_imports: &HashMap<String, String>,
+    processors: &ProcessorModules,
     usage: &mut QueueUsage,
 ) {
     match expr {
@@ -44,11 +44,11 @@ fn scan_expr(
             // Recurse into call arguments for nested expressions.
             for arg in &call.arguments {
                 if let Some(e) = arg.as_expression() {
-                    scan_expr(e, source, namespace_imports, usage);
+                    scan_expr(e, source, processors, usage);
                 }
             }
             // Recurse into callee.
-            scan_expr(&call.callee, source, namespace_imports, usage);
+            scan_expr(&call.callee, source, processors, usage);
         }
         Expression::NewExpression(new_expr) => {
             let callee_name = match &new_expr.callee {
@@ -58,23 +58,10 @@ fn scan_expr(
             if callee_name == Some("Worker") {
                 let queue_name = new_expr.arguments.first().and_then(|a| literal_str(a));
 
-                // Look for `import * as processors from '...'` in namespace imports.
-                // Detect it by finding a namespace import whose local name appears in the handler.
-                // For simplicity, return any namespace import specifier that could be processors.
-                // The handler body is not trivially inspectable here, so we return the first
-                // namespace import that looks like processors (ending in /processors.mts or similar).
-                let processors_specifier = namespace_imports
-                    .values()
-                    .find(|s| {
-                        let name = s.rsplit('/').next().unwrap_or("");
-                        name.starts_with("processors")
-                    })
-                    .cloned();
-
                 let line = byte_offset_to_line(source, new_expr.span.start as usize);
                 usage.worker_declarations.push(WorkerDeclaration {
                     queue_name,
-                    processors_specifier,
+                    processors_specifiers: processors.used_by(new_expr),
                     line,
                 });
             }
@@ -82,30 +69,30 @@ fn scan_expr(
         Expression::ChainExpression(chain) => {
             if let Some(e) = chain.expression.as_member_expression() {
                 // Try to scan the object of the member expression
-                scan_expr(e.object(), source, namespace_imports, usage);
+                scan_expr(e.object(), source, processors, usage);
             }
         }
         Expression::AwaitExpression(a) => {
-            scan_expr(&a.argument, source, namespace_imports, usage);
+            scan_expr(&a.argument, source, processors, usage);
         }
         Expression::ArrowFunctionExpression(arrow) => {
             if let Some(expression) = arrow.body.as_expression() {
-                scan_expr(expression, source, namespace_imports, usage);
+                scan_expr(expression, source, processors, usage);
             } else {
                 for s in no_mistakes_ts_facts::ast::arrow_function_body_statements(&arrow.body).unwrap_or_default()
                 {
-                    scan_stmt(s, source, namespace_imports, usage);
+                    scan_stmt(s, source, processors, usage);
                 }
             }
         }
         Expression::TSAsExpression(ts_as) => {
-            scan_expr(&ts_as.expression, source, namespace_imports, usage);
+            scan_expr(&ts_as.expression, source, processors, usage);
         }
         Expression::TSNonNullExpression(ts_nn) => {
-            scan_expr(&ts_nn.expression, source, namespace_imports, usage);
+            scan_expr(&ts_nn.expression, source, processors, usage);
         }
         Expression::StaticMemberExpression(member) => {
-            scan_expr(&member.object, source, namespace_imports, usage);
+            scan_expr(&member.object, source, processors, usage);
         }
         _ => {}
     }

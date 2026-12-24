@@ -12,8 +12,9 @@ pub struct EnqueueCall {
 pub struct WorkerDeclaration {
     /// Queue name string literal (e.g. `"emails"`), if present.
     pub queue_name: Option<String>,
-    /// Import specifier of the processors namespace (`import * as processors from '...'`).
-    pub processors_specifier: Option<String>,
+    /// Import specifiers of the processors namespaces
+    /// (`import * as processors from '...'`) that the handler uses, sorted.
+    pub processors_specifiers: Vec<String>,
     pub line: u32,
 }
 
@@ -22,6 +23,8 @@ pub struct WorkerDeclaration {
 pub struct QueueUsage {
     /// `(local_binding, import_specifier)` pairs for named imports.
     pub imports: Vec<(String, String)>,
+    /// `(local_binding, exported_name)` pairs for named imports.
+    pub imported_names: Vec<(String, String)>,
     pub enqueue_calls: Vec<EnqueueCall>,
     pub worker_declarations: Vec<WorkerDeclaration>,
 }

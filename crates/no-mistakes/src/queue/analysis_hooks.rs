@@ -1,5 +1,7 @@
 use crate::codebase::check_facts::CheckFactPlan;
-use crate::codebase::ts_queues::factory::find_queue_factory_facts_from_program;
+use crate::codebase::ts_queues::factory::{
+    find_queue_bindings_from_program, find_queue_factory_facts_from_program,
+};
 use crate::codebase::ts_queues::usage::extract_queue_usage_from_program;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::facts::{TsFactContext, TsFactPlan};
@@ -32,7 +34,8 @@ fn collect(
     let queue_usage = plan
         .queue_usage
         .then(|| extract_queue_usage_from_program(program, source));
-    let (queue_create_line, queue_name) = queue_factory_facts(program, path, source, plan, context);
+    let (queue_create_line, queue_name, bindings) =
+        queue_factory_facts(program, path, source, plan, context);
     let queue_project = plan.queue_project.then(|| {
         extract_program_with_scoping(
             path,
@@ -48,6 +51,7 @@ fn collect(
         usage: queue_usage,
         create_line: queue_create_line,
         name: queue_name,
+        bindings,
         project: queue_project,
     }
 }
@@ -58,22 +62,19 @@ fn queue_factory_facts(
     source: &str,
     plan: TsFactPlan,
     context: &TsFactContext,
-) -> (Option<u32>, Option<String>) {
+) -> (Option<u32>, Option<String>, Vec<(String, String)>) {
     if !plan.queue_factory || !context.matches_queue_factory(path) {
-        return (None, None);
+        return Default::default();
     }
-    match (
+    let (Some(specifier), Some(function)) = (
         context.queue_factory_specifier.as_deref(),
         context.queue_factory_function.as_deref(),
-    ) {
-        (Some(factory_specifier), Some(factory_function)) => find_queue_factory_facts_from_program(
-            program,
-            source,
-            factory_specifier,
-            factory_function,
-        ),
-        _ => (None, None),
-    }
+    ) else {
+        return Default::default();
+    };
+    let (line, name) = find_queue_factory_facts_from_program(program, source, specifier, function);
+    let bindings = find_queue_bindings_from_program(program, specifier, function);
+    (line, name, bindings)
 }
 
 fn scope_seeds(

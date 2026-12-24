@@ -163,6 +163,7 @@ include!("edge_route_helper_ref_wrappers.rs");
 include!("edge_route_defs.rs");
 include!("edge_project_http.rs");
 include!("edge_queues.rs");
+include!("edge_queue_defs.rs");
 include!("edge_trpc.rs");
 include!("edge_queue_processors.rs");
 include!("edge_playwright_http_process.rs");

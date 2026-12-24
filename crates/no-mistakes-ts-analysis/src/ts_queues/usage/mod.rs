@@ -1,13 +1,14 @@
 use crate::text::byte_offset_to_line;
 mod model;
 pub use model::{EnqueueCall, QueueUsage, WorkerDeclaration};
+mod processors;
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{
     Argument, ArrayExpressionElement, CallExpression, Expression, FunctionBody,
     ImportDeclarationSpecifier, ObjectPropertyKind, Program, Statement,
 };
 use oxc_span::SourceType;
-use std::collections::HashMap;
+use processors::ProcessorModules;
 include!("types.rs");
 include!("statements.rs");
 include!("expressions.rs");

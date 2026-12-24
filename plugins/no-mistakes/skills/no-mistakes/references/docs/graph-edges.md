@@ -364,6 +364,39 @@ await queue.add(jobName, payload);
 new Worker(prefix + queueName, processor);
 ```
 
+### Queue workers and processors modules
+
+A `queue-worker` edge reaches a processors module: an `import * as` whose file
+name starts with `processors`. A worker is linked to the modules its handler
+uses, so a change to one module does not select the tests of another queue.
+
+```ts
+new Worker("emails", async (job) => emailProcessors[job.name]());
+new Worker("sms", async (job) => smsProcessors[job.name]());
+```
+
+The handler is followed through bindings, inside the worker's file:
+
+- an inline function, or an expression such as `emailProcessors.run` or
+  `handlerFor(emailProcessors)`;
+- a function or variable of the file that the handler names, and what that names
+  in turn. A variable is read whole: every module in its initializer is linked.
+
+A handler that names no processors module is linked to every one the file
+imports, so some of these links are not proven and none is left out. That
+covers a handler imported from another file, a method (`this.run`), a
+reassigned variable, a parameter, a script path, and `new Worker(name)`.
+
+Not followed: named or default imports of a processors file, `require()`, and
+what is assigned to an object after its declaration. When a handler names one
+module and receives another through a parameter or a property added later, only
+the named one is linked.
+
+A file that declares several queues keeps each of them. A producer reaches the
+queue declared under the name it imports; when the name is not one of those
+top-level bindings, such as a renamed export, it may reach any queue of the file.
+Jobs with the same name on two queues of one file share one job node.
+
 Static tRPC routers and client calls produce virtual procedure nodes:
 
 ```ts

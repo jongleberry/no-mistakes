@@ -174,6 +174,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         queue_usage: domain.queue.usage,
         queue_create_line: domain.queue.create_line,
         queue_name: domain.queue.name,
+        queue_bindings: domain.queue.bindings,
         queue_project: domain.queue.project,
         http_calls: domain.http_calls,
         project_http_calls: domain.project_http_calls,

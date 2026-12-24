@@ -164,6 +164,7 @@ pub struct TsFileFacts {
     pub queue_usage: Option<queue_facts::usage::QueueUsage>,
     pub queue_create_line: Option<u32>,
     pub queue_name: Option<String>,
+    pub queue_bindings: Vec<(String, String)>,
     pub(crate) queue_project: Option<queue_facts::FileFacts>,
     pub http_calls: Vec<HttpCall>,
     pub(crate) project_http_calls: Vec<domain::ProjectHttpCall>,
@@ -177,7 +178,6 @@ pub struct TsFileFacts {
 }
 
 include!("facts/slots.rs");
-
 #[derive(Clone)]
 pub struct TsFactMap {
     pub(crate) integration_route_links:

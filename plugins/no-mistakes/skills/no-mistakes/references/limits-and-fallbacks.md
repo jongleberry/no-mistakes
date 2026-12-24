@@ -184,6 +184,11 @@ forms in TypeScript, Python, Go, Rust, Ruby, PHP, Java, Kotlin, Elixir, and
 Dart are `queue` edges. Runtime topics, regex subscriptions, and unsupported
 literal forms (such as Go backtick topics or Rust raw strings) are not.
 
+A queue worker whose handler names no processors namespace is linked to every
+processors module its file imports. To narrow it, name the module in the handler
+or in a function or variable of that file; the followed forms are in
+[graph edges](docs/graph-edges.md#queue-workers-and-processors-modules).
+
 Swift, .NET, Java, Kotlin, Elixir, Dart, and Rust frontends record no
 language-specific queue jobs. The shared Kafka scanner checks configured
 globs for supported literal shapes; language-specific shapes apply only to files with that language's extension.

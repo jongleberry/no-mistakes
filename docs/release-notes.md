@@ -276,6 +276,13 @@ exits 2. A plan reports these gaps:
 
 ## Migration notes
 
+- [Queue worker edges](graph-edges.md#queue-workers-and-processors-modules)
+  change what `dependencies`, `dependents` and `tests plan` select. A worker is
+  linked to the processors modules its handler uses, not to one picked anew on
+  each run, and a file that declares several queues keeps all of them. Expect
+  added queue jobs and tests. A module that a handler does not use can drop out.
+  A `forbidden-dependencies` entry that follows `queue` edges can report the
+  added paths.
 - [`unique-exports`](rules/unique-exports.md) no longer reports an import that is
   exported again unchanged, nor a CommonJS name that no checked file reads. Delete a
   `unique-exports` disable comment if the audit flags it. With

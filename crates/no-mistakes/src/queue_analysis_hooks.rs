@@ -12,6 +12,8 @@ pub(crate) struct QueueFileFacts {
     pub usage: Option<queue_facts::usage::QueueUsage>,
     pub create_line: Option<u32>,
     pub name: Option<String>,
+    /// `(declared binding, queue name)` of each queue the file declares.
+    pub bindings: Vec<(String, String)>,
     pub project: Option<queue_facts::FileFacts>,
 }
 

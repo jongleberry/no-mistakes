@@ -19,23 +19,19 @@ pub fn extract_queue_usage(source: &str) -> QueueUsage {
 pub fn extract_queue_usage_from_program(program: &Program<'_>, source: &str) -> QueueUsage {
     let mut usage = QueueUsage::default();
 
-    // Pass 1: collect named imports and namespace imports.
-    let mut namespace_imports: HashMap<String, String> = HashMap::new(); // local → specifier
+    // Pass 1: collect named imports.
     for stmt in &program.body {
         if let Statement::ImportDeclaration(import_decl) = stmt {
             let src = no_mistakes_ts_facts::ast::js_literal(&import_decl.source);
             if let Some(specifiers) = &import_decl.specifiers {
                 for spec in specifiers {
-                    match spec {
-                        ImportDeclarationSpecifier::ImportSpecifier(s) => {
-                            let local = s.local.name.as_str().to_string();
-                            usage.imports.push((local, src.to_string()));
-                        }
-                        ImportDeclarationSpecifier::ImportNamespaceSpecifier(s) => {
-                            namespace_imports
-                                .insert(s.local.name.as_str().to_string(), src.to_string());
-                        }
-                        _ => {}
+                    if let ImportDeclarationSpecifier::ImportSpecifier(s) = spec {
+                        let local = s.local.name.as_str().to_string();
+                        let exported = no_mistakes_ts_facts::ast::module_export_name(&s.imported);
+                        usage
+                            .imported_names
+                            .push((local.clone(), exported.into_owned()));
+                        usage.imports.push((local, src.to_string()));
                     }
                 }
             }
@@ -58,8 +54,9 @@ pub fn extract_queue_usage_from_program(program: &Program<'_>, source: &str) -> 
     }
 
     // Pass 2: scan statements for enqueue calls and Worker constructors.
+    let processors = ProcessorModules::new(program);
     for stmt in &program.body {
-        scan_stmt(stmt, source, &namespace_imports, &mut usage);
+        scan_stmt(stmt, source, &processors, &mut usage);
     }
 
     usage

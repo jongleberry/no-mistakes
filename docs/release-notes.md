@@ -70,6 +70,9 @@ work where it stands, in places it could not read before. `check` can then exit
   finding that a comment now hides, an unused-comment report for a comment that
   now works, or an "unknown rule" report for an `eslint-plugin-no-mistakes`
   rule, whose comments ESLint owns.
+- In a comma-separated list, each name after the first now gets its own result when
+  neither tool has it or only `check` has it. Before, a list had one result, for
+  its first name.
 - With `reportUnusedDisableDirectives: ignore`, `check` still reports a
   misspelled rule name in a comment that it could not read before. This is an
   advisory, so it fails only with `baselineRatchet`.

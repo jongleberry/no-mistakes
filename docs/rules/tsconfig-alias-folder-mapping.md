@@ -13,9 +13,18 @@ must continue to point at real, intentionally named folders.
 ## What it catches/requires
 
 Each configured alias prefix must map to the configured target root/folder and
-match the declared prefix policy. For alias `@api/<suffix>` under root `src/api`,
+match the declared prefix policy. A target is judged by the folder it names, not
+by its spelling: it is resolved as TypeScript resolves it, from `baseUrl`, or
+without one from the folder of the config that defines `paths`, with
+`${configDir}` meaning the folder of the checked config. The result is compared
+with `baseDir/root` as a path from the repository root, so `baseDir` is relative
+to the repository root even for a nested tsconfig, and a target outside the
+repository matches no mapping.
+
+For alias `@api/<suffix>` under root `src/api`,
 accepted targets are `src/api/<suffix>`, `src/api/<suffix>.<ext>`, and
-`src/api/<suffix>/index.<ext>`. Wildcards such as `@api/<dir>/*` also accept
+`src/api/<suffix>/index.<ext>`. The bare alias `@api` belongs to the same
+mapping and names `src/api` itself or its index file. Wildcards such as `@api/<dir>/*` also accept
 `src/api/<dir>/*.<ext>` alongside `src/api/<dir>/*`. Extensions are nonempty
 filename suffixes, including compound suffixes such as `d.ts`; they cannot add
 another directory or wildcard. Mismatched roots, names, and wildcard shapes
@@ -30,10 +39,11 @@ mappings were not checked. A missing tsconfig path is not.
 {
   "compilerOptions": {
     "paths": {
-      "@api/*": ["src/api/*"],
-      "@api/email": ["src/api/email/index.ts"],
-      "@api/task": ["src/api/task.ts"],
-      "@api/jobs/*": ["src/api/jobs/*.ts"]
+      "@api": ["./src/api/index.ts"],
+      "@api/*": ["./src/api/*"],
+      "@api/email": ["./src/api/email/index.ts"],
+      "@api/task": ["./src/api/task.ts"],
+      "@api/jobs/*": ["./src/api/jobs/*.ts"]
     }
   }
 }
@@ -49,7 +59,7 @@ Rule include/exclude filters still select the configured `tsconfig` path.
 
 ```json
 // tsconfig.json
-{"compilerOptions":{"paths":{"@api/*":["src/services/*"]}}}
+{"compilerOptions":{"paths":{"@api/*":["./src/services/*"]}}}
 ```
 
 ## Related rules

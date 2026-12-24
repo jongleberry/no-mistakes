@@ -1,12 +1,17 @@
+use crate::codebase::ts_resolver::normalize_path;
+use no_mistakes_invocation::RepoPath;
 use std::path::Path;
 
+/// A repository folder or file named by configuration, with `./src` and `src/`
+/// both meaning `src`.
 pub(super) fn build_path(parts: &[&str]) -> String {
-    parts
+    let joined = parts
         .iter()
         .filter(|&&part| !part.is_empty())
         .copied()
         .collect::<Vec<_>>()
-        .join("/")
+        .join("/");
+    RepoPath::slash_portable_display(&normalize_path(Path::new(&joined)))
 }
 
 /// Preserve the directory/wildcard spelling, allowing an extension on files.
@@ -28,6 +33,7 @@ pub(super) fn target_matches(expected: &str, target: &str) -> bool {
         && (!expected.contains('*') || expected.ends_with('*'))
 }
 
+/// `target` is the repository path of a `paths` target.
 pub(super) fn target_exists(root: &Path, expected: &str, target: &str) -> bool {
     if let Some((directory, _)) = target.split_once('*') {
         return crate::config::resolve(root, Path::new(directory.trim_end_matches('/'))).is_dir();

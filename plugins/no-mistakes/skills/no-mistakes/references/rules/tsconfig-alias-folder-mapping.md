@@ -29,7 +29,8 @@ must continue to point at real, intentionally named folders.
 Each configured alias prefix must map to the configured target root/folder and
 match the declared prefix policy. For alias `@api/<suffix>` under root `src/api`,
 accepted targets are `src/api/<suffix>`, `src/api/<suffix>.<ext>`, and
-`src/api/<suffix>/index.<ext>`. Wildcards such as `@api/<dir>/*` also accept
+`src/api/<suffix>/index.<ext>`. The bare alias `@api` belongs to the same
+mapping: it must name `src/api` or `src/api/index.<ext>`. Wildcards such as `@api/<dir>/*` also accept
 `src/api/<dir>/*.<ext>` alongside `src/api/<dir>/*`. Extensions are nonempty
 filename suffixes, including compound suffixes such as `d.ts`; they cannot add
 another directory or wildcard. Mismatched roots, names, and wildcard shapes
@@ -39,8 +40,16 @@ mappings were not checked. A missing tsconfig path is not.
 
 ## Options and defaults
 
-`tsconfig` identifies the config to inspect, `baseDir` anchors relative target
-folders, and `mappings` supplies `prefix`/`root` pairs. `checkExists` defaults
+`tsconfig` identifies the config to inspect. `baseDir` is a folder relative to
+the repository root (not to the tsconfig), and `mappings` supplies
+`prefix`/`root` pairs under it; `./src` and `src/` mean `src`. Each target is
+resolved from `baseUrl`, or without one from the folder of the config that
+defines `paths` (also when inherited through `extends`), with `${configDir}`
+meaning the folder of the checked config. So `./`, `../` and, with `baseUrl`, a
+plain path give the same answer when they name the same folder. A target outside
+the repository matches no mapping. A finding writes the expected target as it
+must stand in that tsconfig: with `./` or `../` when there is no `baseUrl`, plain
+when there is one. `checkExists` defaults
 to `false`; enable it to require literal files to be files, directory targets
 to be directories, and wildcard targets' parent directories to exist. A wildcard
 with an extension does not require a matching file. These are explicit policy
@@ -55,10 +64,11 @@ Unknown fields in `mappings` entries are configuration errors.
 {
   "compilerOptions": {
     "paths": {
-      "@api/*": ["src/api/*"],
-      "@api/email": ["src/api/email/index.ts"],
-      "@api/task": ["src/api/task.ts"],
-      "@api/jobs/*": ["src/api/jobs/*.ts"]
+      "@api": ["./src/api/index.ts"],
+      "@api/*": ["./src/api/*"],
+      "@api/email": ["./src/api/email/index.ts"],
+      "@api/task": ["./src/api/task.ts"],
+      "@api/jobs/*": ["./src/api/jobs/*.ts"]
     }
   }
 }
@@ -74,7 +84,7 @@ Rule include/exclude filters still select the configured `tsconfig` path.
 
 ```json
 // tsconfig.json
-{"compilerOptions":{"paths":{"@api/*":["src/services/*"]}}}
+{"compilerOptions":{"paths":{"@api/*":["./src/services/*"]}}}
 ```
 
 ## Fix

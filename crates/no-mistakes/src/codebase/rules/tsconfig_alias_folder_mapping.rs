@@ -25,8 +25,10 @@ pub(crate) struct Options {
     pub(crate) check_exists: bool,
 }
 
+mod anchor;
 mod mapping;
 mod targets;
+use anchor::Anchor;
 use mapping::check_alias;
 use targets::{build_path, target_exists, target_matches};
 
@@ -90,11 +92,12 @@ fn check_tsconfig(root: &Path, opts: &Options) -> Result<Vec<RuleFinding>> {
         &crate::codebase::ts_resolver::normalize_path(root),
         &crate::codebase::ts_resolver::normalize_path(source_path),
     );
+    let anchor = Anchor::new(root, &ts_config);
     let all_paths: BTreeMap<String, Vec<String>> = ts_config.paths.into_iter().collect();
     let mut findings = Vec::new();
     for (alias, targets) in &all_paths {
         findings.extend(check_alias(
-            root,
+            &anchor,
             &tsconfig_str,
             locations
                 .as_ref()
@@ -104,7 +107,6 @@ fn check_tsconfig(root: &Path, opts: &Options) -> Result<Vec<RuleFinding>> {
             alias,
             targets,
             opts,
-            &all_paths,
         ));
     }
     Ok(findings)

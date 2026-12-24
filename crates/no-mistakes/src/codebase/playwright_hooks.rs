@@ -40,6 +40,7 @@ pub(crate) struct PlaywrightGraphScope<'a> {
     pub(crate) unresolved: Option<&'a UnresolvedProjects>,
     /// The imports a spec follows to reach a navigation.
     pub(crate) imports: Option<GraphImports<'a>>,
+    pub(crate) no_page_specs: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -172,6 +173,7 @@ type RouteLinks = fn(
 
 pub(crate) struct Hooks {
     pub(crate) graph_settings: GraphSettings,
+    pub(crate) may_open_pages: fn(&Path, &[Settings], &VisiblePathSnapshot) -> bool,
     pub(crate) graph_fact_plan: GraphFactPlan,
     pub(crate) partial_graph_fact_plan: PartialGraphFactPlan,
     pub(crate) route_edges: RouteEdges,

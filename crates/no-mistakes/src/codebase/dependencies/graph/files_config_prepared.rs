@@ -8,6 +8,7 @@ pub struct PreparedGraphConfig {
     unresolved_projects: crate::codebase::playwright_hooks::UnresolvedProjects,
     playwright_preparation_failures: Vec<PlaywrightPreparationFailure>,
     playwright_settings: Vec<crate::codebase::playwright_facts::Settings>,
+    no_page_specs: bool,
     workspace: std::sync::Arc<crate::codebase::workspace_resolution::IndexedWorkspaceMap>,
     workflow_documents: Option<std::sync::Arc<crate::codebase::ci_workflows::ParsedWorkflowSet>>,
     workflow_inputs:
@@ -74,10 +75,6 @@ impl PreparedGraphConfig {
             }
         }
         Ok(merged)
-    }
-    #[doc(hidden)]
-    pub fn playwright_settings(&self) -> &[crate::codebase::playwright_facts::Settings] {
-        &self.playwright_settings
     }
 
     pub(crate) fn workspace(&self) -> &crate::codebase::workspace_resolution::IndexedWorkspaceMap {
@@ -151,9 +148,11 @@ fn prepare_graph_config_inner(
             test_filter,
         )
     });
-    let prepare_playwright = crate::codebase::playwright_hooks::hooks().graph_settings;
+    let playwright = crate::codebase::playwright_hooks::hooks();
     let (playwright_settings, playwright_preparation_failures) =
-        prepare_playwright(root, plan, config, visible_paths, partial)?;
+        (playwright.graph_settings)(root, plan, config, visible_paths, partial)?;
+    let no_page_specs = plan.playwright_routes
+        && !(playwright.may_open_pages)(root, &playwright_settings, visible_paths);
     Ok(PreparedGraphConfig {
         options,
         plan_http: plan.http,
@@ -163,6 +162,7 @@ fn prepare_graph_config_inner(
         unresolved_projects: Default::default(),
         playwright_preparation_failures,
         playwright_settings,
+        no_page_specs,
         workspace: workspace.unwrap_or_else(|| {
             std::sync::Arc::new(
                 crate::codebase::package_analysis::load_indexed_from_source_store(
@@ -184,7 +184,7 @@ pub fn ts_fact_plan_and_context_for_plan_with_prepared(
     prepared: &PreparedGraphConfig,
 ) -> (TsFactPlan, TsFactContext) {
     (
-        effective_ts_fact_plan(plan, prepared.options.as_ref()),
+        scoped_ts_fact_plan(plan, prepared.options.as_ref(), prepared.playwright_scope()),
         ts_fact_context_from_options(root, plan, prepared.options.as_ref()),
     )
 }

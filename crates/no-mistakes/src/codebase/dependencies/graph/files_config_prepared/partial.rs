@@ -9,9 +9,14 @@ impl PreparedGraphConfig {
             settings: &self.playwright_settings,
             unresolved: Some(&self.unresolved_projects),
             imports: None,
+            no_page_specs: self.no_page_specs,
         }
     }
 
+    #[doc(hidden)]
+    pub fn playwright_settings(&self) -> &[crate::codebase::playwright_facts::Settings] {
+        &self.playwright_settings
+    }
 
     #[doc(hidden)]
     pub fn playwright_fact_plan_partial(

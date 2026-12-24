@@ -148,8 +148,12 @@ pub(crate) fn collect_playwright_navigation(
     program: &Program<'_>,
     source: &str,
 ) -> Option<Arc<no_mistakes_playwright::navigation::FileNavigation>> {
-    plan.playwright_navigation
-        .then(|| Arc::new(no_mistakes_playwright::navigation::collect(program, source)))
+    if !plan.playwright_navigation {
+        return None;
+    }
+    no_mistakes_ts_facts::hooks::record_work("playwright.navigation_files", 1);
+    let navigation = no_mistakes_playwright::navigation::collect(program, source);
+    Some(Arc::new(navigation))
 }
 
 fn classify_rsc_environment(program: &Program<'_>) -> RscEnvironmentFact {

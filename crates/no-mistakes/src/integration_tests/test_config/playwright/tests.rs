@@ -350,6 +350,7 @@ fn non_string_direct_compat_fields_attribute_routes_and_selectors_correctly() {
         settings: std::slice::from_ref(&settings),
         unresolved: None,
         imports: None,
+        no_page_specs: false,
     };
 
     let route_edges = collect_playwright_route_edges_from_snapshot(

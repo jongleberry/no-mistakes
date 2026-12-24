@@ -96,6 +96,7 @@ fn obscured_projects_lose_route_and_selector_attribution_without_evaluating_help
         settings: std::slice::from_ref(&settings),
         unresolved: None,
         imports: None,
+        no_page_specs: false,
     };
 
     let routes = crate::playwright::analysis::pipeline_routes::shared_playwright_routes(

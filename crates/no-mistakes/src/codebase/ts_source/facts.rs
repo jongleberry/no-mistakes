@@ -148,8 +148,7 @@ pub struct TsFileFacts {
     pub private_constructor_classes: Vec<crate::codebase::dependencies::extract::CallableId>,
     /// One-based declaration line of each class with a static or dynamic base.
     pub class_declaration_lines: Vec<(crate::codebase::dependencies::extract::CallableId, u32)>,
-    /// Namespace declarations, the uses of their names, and the classes that
-    /// are ambient.
+    /// Namespace declarations, the uses of their names, and ambient classes.
     pub namespaces: crate::codebase::dependencies::extract::NamespaceFacts,
     pub has_unknown_top_level_call: bool,
     pub is_pure_reexport_module: bool,

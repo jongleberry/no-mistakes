@@ -188,7 +188,7 @@ fn only_the_specs_of_obscured_projects_report_a_lost_base_url() {
         .iter()
         .map(|warning| (warning.key, warning.test_file.as_str()))
         .collect();
-    reported.sort();
+    reported.sort_unstable();
     reported.dedup();
     assert_eq!(reported, OBSCURED_SPECS.map(|spec| ("baseURL", spec)));
 }

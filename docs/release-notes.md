@@ -91,6 +91,12 @@ tool upgrade together.
 - [Playwright reports](cli/playwright.md) now warn when an opaque spread
   or an accessor can change `testMatch` or `testIgnore`. Files that might
   match remain candidates until the matcher is known.
+- PostgreSQL rules now read Python queries that pass bind arguments, as in
+  `cursor.execute("SELECT id FROM jobs WHERE id = %s", (job_id,))`. Such a
+  query was `unanalyzable` before, so its SQL can now get findings of its own.
+  With a saved baseline, the old entries become stale and `check` fails on
+  them. When you upgrade, fix the newly reported SQL, then run `check` with
+  `--write-baseline`. Add `--allow-growth` only for new entries you accept.
 
 ## Migration notes
 

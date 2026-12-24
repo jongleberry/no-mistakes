@@ -99,6 +99,7 @@ fn rows_without_a_subject_from_an_older_version_stay_valid() {
 }
 
 /// Two findings that read the same were one finding, and one row, before they had a subject.
+/// This holds within one rule entry and across two entries with the same message.
 #[test]
 fn findings_with_the_same_message_stay_one_finding() {
     let root = fixture("named-subjects-message");
@@ -118,7 +119,7 @@ fn findings_with_the_same_message_stay_one_finding() {
         targets,
         [
             "^middleware[.]; middleware".to_string(),
-            [edge("build"), edge("test")].join("; "),
+            [edge("build"), edge("lint"), edge("test")].join("; "),
         ]
     );
 }

@@ -188,8 +188,9 @@ configuration:
 - An inline `duplication` `exceptions` entry for a deleted file is reported even
   when a source file outside `include` keeps the scan incomplete.
 
-`complexity`, `crap`, `duplication` and `coverage-patch` read the file of a row
-as a path, not as a glob, so a row for `app/users/[id]/page.tsx` is reported too.
+The file of a `complexity`, `crap` or `duplication` row, and of an inline
+`coverage-patch` exception, is a path and not a glob. An entry for a deleted
+`app/users/[id]/page.tsx` is therefore reported too.
 
 Each finding names the file and the line of the row. Delete that row, or correct
 its path if the file was renamed. The
@@ -210,6 +211,11 @@ edges, secrets and events of `workflow-topology-policy` and the entries of
 `package-json-nested-workspace-coverage`, whose findings now have a `target`. An
 earlier version does not read the new rows, so
 upgrade every machine and CI job first.
+
+Some of these findings list several entries, such as `missing nested workspace
+entries: a, b`. With a refreshed row, a change of the list is a new finding, also
+when you fix only `a`. Accept the shorter list with
+`no-mistakes check --write-baseline --allow-growth`, and review the change.
 
 ### Batched queue reports return `empty-glob`
 

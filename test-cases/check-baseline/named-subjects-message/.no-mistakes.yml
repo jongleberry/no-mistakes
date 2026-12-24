@@ -9,6 +9,13 @@ rules:
       requiredDirectEdges:
         - [".github/workflows/ci.yml#build", ".github/workflows/ci.yml#deploy"]
         - [".github/workflows/ci.yml#test", ".github/workflows/ci.yml#deploy"]
+  - rule: workflow-topology-policy
+    scope: repository
+    severity: advisory
+    message: Ask the build team before you change the deploy job.
+    options:
+      requiredDirectEdges:
+        - [".github/workflows/ci.yml#lint", ".github/workflows/ci.yml#deploy"]
   - rule: banned-renamed-files
     scope: repository
     severity: advisory

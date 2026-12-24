@@ -8,6 +8,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: make test
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - run: make lint
   deploy:
     runs-on: ubuntu-latest
     steps:

@@ -219,7 +219,7 @@ exceptions default to no allowances.
   missed lines, or more misses than the cap), the entry is unused and uses
   the shared `unused-allow-entry` diagnostic. Entries for files outside the
   checked diff, and invalid or incomplete LCOV evidence, defer that audit
-  instead of guessing. An inline entry whose file was deleted is unused.
+  instead of guessing. An inline entry whose file is missing from disk is unused.
 - `stripPrefixes` is an optional list of path prefixes stripped from LCOV
   `SF:` records before matching changed files. Entries match in order:
   absolute prefixes strip before matching the repository root, and relative

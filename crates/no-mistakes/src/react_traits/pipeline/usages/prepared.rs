@@ -17,7 +17,8 @@ use std::sync::Arc;
 /// What the request already holds to resolve imports.
 pub struct UsageResolution<'a> {
     pub catalog: &'a TsConfigCatalog,
-    pub visible_paths: &'a [PathBuf],
+    /// The request's file list, built once for all of its reports.
+    pub files: &'a GraphFiles,
     pub workspace: &'a IndexedWorkspaceMap,
     pub session: &'a crate::codebase::analysis_session::AnalysisSession,
 }
@@ -62,24 +63,17 @@ pub fn run_usages_with_loaded_config_and_facts(
             Some((file, facts))
         })
         .collect();
-    let graph_files = GraphFiles::from_files(
-        resolution
-            .visible_paths
-            .iter()
-            .map(|path| crate::codebase::ts_resolver::normalize_path(path))
-            .collect(),
-    );
     let symbols = |path: &Path| -> Option<Arc<FileSymbols>> {
         shared.ts.get(path).and_then(|facts| facts.symbols.clone())
     };
     let linker = Linker {
         resolver: ScopedImportResolver::new_in_session(
             resolution.catalog,
-            &graph_files,
+            resolution.files,
             resolution.session,
         ),
         workspace: resolution.workspace,
-        files: &graph_files,
+        files: resolution.files,
         symbols: &symbols,
         target: &target_abs,
         symbol: symbol.as_deref(),

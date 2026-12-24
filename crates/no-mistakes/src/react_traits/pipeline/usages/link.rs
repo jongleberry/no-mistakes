@@ -1,6 +1,8 @@
 //! Decide whether an import leads to the target component: resolve its
 //! specifier with the request's resolver, then follow barrel re-exports.
 
+use super::helpers::STARRED;
+
 use crate::codebase::dependencies::graph::GraphFiles;
 use crate::codebase::ts_resolver::ScopedImportResolver;
 use crate::codebase::ts_symbols::{Export, ExportKind, FileSymbols};
@@ -108,9 +110,17 @@ impl Linker<'_> {
             return None;
         }
         let symbols = (self.symbols)(&file)?;
-        if name == "*" {
+        if name == "*" || name == STARRED {
             return symbols.exports.iter().find_map(|export| {
+                if name == STARRED && public_name(export) == "default" {
+                    return None;
+                }
                 let (source, imported) = forwarded(&symbols, export)?;
+                // A plain `export *` has no name of its own.
+                let imported = match export.name.as_str() {
+                    "*" => STARRED,
+                    _ => imported,
+                };
                 self.leads(source, imported, member, &file, namespace_counts, seen)
             });
         }
@@ -147,12 +157,17 @@ impl Linker<'_> {
 
 fn find_export<'a>(symbols: &'a FileSymbols, name: &str) -> Option<&'a Export> {
     symbols.exports.iter().find(|export| {
-        let public = match export.kind {
-            ExportKind::Default => "default",
-            _ => export.name.as_str(),
-        };
+        let public = public_name(export);
         public == name && public != "*"
     })
+}
+
+/// The name importers use for an export.
+fn public_name(export: &Export) -> &str {
+    match export.kind {
+        ExportKind::Default => "default",
+        _ => export.name.as_str(),
+    }
 }
 
 /// The `(specifier, exported name)` an export passes on, when another module

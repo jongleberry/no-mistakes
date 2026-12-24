@@ -11,16 +11,18 @@ fn empty_resolution() -> UsageResolution<'static> {
         crate::codebase::ts_resolver::TsConfigCatalog,
         crate::codebase::workspace_resolution::IndexedWorkspaceMap,
         std::sync::Arc<AnalysisSession>,
+        crate::codebase::dependencies::graph::GraphFiles,
     )> = std::sync::LazyLock::new(|| {
         (
             crate::codebase::ts_resolver::TsConfigCatalog::from_visible(&fixture(), &[], &[]),
             Default::default(),
             AnalysisSession::disabled(),
+            crate::codebase::dependencies::graph::GraphFiles::from_files(Vec::new()),
         )
     });
     UsageResolution {
         catalog: &EMPTY.0,
-        visible_paths: &[],
+        files: &EMPTY.3,
         workspace: &EMPTY.1,
         session: &EMPTY.2,
     }

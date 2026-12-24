@@ -142,3 +142,43 @@ fn react_usages_missing_target_file_errors() {
     ]);
     assert!(!output.status.success());
 }
+
+#[test]
+fn react_usages_takes_the_first_property_of_a_namespace_as_the_export() {
+    let callsites = |target| importers("namespaces", target).0;
+    assert!(callsites("src/Title.tsx#Title").is_empty());
+    assert_eq!(callsites("src/Dialog.tsx#Dialog"), ["src/Page.tsx"]);
+    assert_eq!(
+        callsites("src/parts/Title.tsx#Title"),
+        ["src/PartsPage.tsx"]
+    );
+}
+
+#[test]
+fn react_usages_does_not_pass_a_default_export_through_a_star() {
+    let tests = |target| importers("namespaces", target).2;
+    assert_eq!(tests("src/Card.tsx#default"), ["src/named.test.tsx"]);
+    assert_eq!(tests("src/Card.tsx#cardSizes"), ["src/sizes.test.tsx"]);
+    assert_eq!(
+        tests("src/Card.tsx"),
+        ["src/named.test.tsx", "src/sizes.test.tsx"]
+    );
+}
+
+#[test]
+fn react_usages_resolves_with_the_tsconfig_of_a_nested_package() {
+    let callsites = |target| importers("imports", target).0;
+    assert_eq!(
+        callsites("packages/nested/src/Button.tsx#Button"),
+        ["packages/nested/src/Use.tsx"]
+    );
+    assert!(!callsites("src/Button.tsx#Button")
+        .iter()
+        .any(|file| file.starts_with("packages/nested/")));
+}
+
+#[test]
+fn react_usages_follows_a_namespace_reached_through_a_namespace_import() {
+    let callsites = importers("namespaces", "src/Button.tsx#Button").0;
+    assert_eq!(callsites, ["src/AllPage.tsx"]);
+}

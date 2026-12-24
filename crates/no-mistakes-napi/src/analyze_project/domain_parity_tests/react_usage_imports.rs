@@ -19,7 +19,11 @@ fn prepared_react_usages_resolve_imports_like_standalone() {
         ("imports", "src/Button.tsx#Button", None),
         ("imports", "src/Card.tsx#default", None),
         ("imports", "packages/ui/src/Badge.tsx#Badge", None),
-        ("imports", "src/Button.tsx#Button", Some("tsconfig.json")),
+        (
+            "imports",
+            "src/other/Button.tsx#Button",
+            Some("tsconfig.other.json"),
+        ),
         ("suffixes", "src/Button.client.tsx#Button", None),
     ] {
         let root = category_fixture("react-traits-usages", fixture_name);
@@ -40,6 +44,11 @@ fn prepared_react_usages_resolve_imports_like_standalone() {
             analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
 
         assert!(!standalone["callsites"].as_array().unwrap().is_empty());
+        // Only the forced tsconfig sends `@/Button` to `src/other`.
+        if tsconfig.is_some() {
+            let callsites = standalone["callsites"].as_array().unwrap();
+            assert!(callsites.iter().any(|site| site["file"] == "src/Alias.tsx"));
+        }
         assert_eq!(report_results(&output).remove(0), standalone, "{target}");
     }
 }

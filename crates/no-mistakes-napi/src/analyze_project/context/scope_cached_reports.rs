@@ -43,11 +43,10 @@ impl PreparedScope {
                 .as_deref()
                 .context("target is required for react usages")?;
             let include = no_mistakes::react_traits::UsagesInclude::parse(options.include.as_deref())?;
-            let visible = self.traversal.visible_paths();
             let session = self.traversal.session_arc();
             let resolution = no_mistakes::react_traits::pipeline::usages::UsageResolution {
                 catalog: self.traversal.tsconfig_catalog(),
-                visible_paths: &visible.paths_for(self.traversal.root()),
+                files: self.traversal.graph_files(),
                 workspace: self.traversal.workspace(),
                 session: &session,
             };

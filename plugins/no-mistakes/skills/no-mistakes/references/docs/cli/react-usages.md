@@ -32,7 +32,9 @@ import that is exported again. A barrel can also be the target. When a barrel
 exports a namespace by name (`export * as ui from`), `<ui.Button>` counts for
 `Button` and `<ui.Card>` does not.
 
-An import that resolves to no file is not listed. `resolve-check` shows those.
+An import that resolves to no file is not listed. The `diagnostics` of
+`dependents <file> --format json` say when a tsconfig setup leaves an alias
+unresolved, for example `ambiguous-ownership`.
 
 The Node API `tsconfig` option forces one tsconfig for every importing file, and
 a missing or invalid file rejects the call. The CLI has no flag for it.

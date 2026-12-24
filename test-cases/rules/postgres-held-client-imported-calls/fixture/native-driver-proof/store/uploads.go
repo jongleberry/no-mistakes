@@ -2,7 +2,8 @@ package store
 
 import (
 	"context"
-	"net/http"
+
+	"example.invalid/courier"
 )
 
 // Notify calls another service while it holds a connection.
@@ -12,7 +13,7 @@ func (u *Uploads) Notify(ctx context.Context) error {
 		return err
 	}
 	defer conn.Release()
-	_, err = http.Get("https://example.com/uploaded")
+	_, err = courier.Send(ctx, "uploaded")
 	return err
 }
 

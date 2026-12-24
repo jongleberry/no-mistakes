@@ -10,6 +10,8 @@ type memory interface {
 
 type Registry struct {
 	source memory
+	name   string
+	log    logger
 }
 
 // Reserve is quiet: the struct in this file has no pool.

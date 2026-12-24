@@ -26,10 +26,8 @@ use state::{HandleTarget, State};
 use summary::summarize_helpers;
 
 pub(super) fn analyze(lang: NativeLang, module: &ModuleIr) -> Vec<Site> {
-    let mut base = State {
-        imports_driver: module.imports_driver,
-        ..State::default()
-    };
+    let mut base = State::default();
+    base.imports_driver = module.imports_driver;
     let mut sites = Vec::new();
     let mut direct = Direct {
         mode: Mode::new(lang),

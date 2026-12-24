@@ -11,6 +11,12 @@ type Store struct {
 	mu      sync.Mutex
 	cache   Cache
 	history *History
+	ledger  *Ledger
+}
+
+// Ledger has the methods of the pool it embeds.
+type Ledger struct {
+	*pgxpool.Pool
 }
 
 type Cache interface {

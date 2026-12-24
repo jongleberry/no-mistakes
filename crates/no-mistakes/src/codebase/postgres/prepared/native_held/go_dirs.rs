@@ -55,11 +55,10 @@ fn collect_dir(
     for &path in paths {
         match sources.read_source_path(path) {
             Ok(source) => read.push((path, source)),
-            Err(error) if selected(path) => {
+            Err(error) => {
                 let message = format!("Could not read {} source: {error}", NativeLang::Go.label());
                 out.push((path.to_owned(), Err(message)));
             }
-            Err(_) => {}
         }
     }
     let texts: Vec<&str> = read.iter().map(|(_, source)| &**source).collect();
@@ -69,5 +68,6 @@ fn collect_dir(
             out.push(((*path).to_owned(), sites));
         }
     }
+    out.retain(|(path, _)| selected(path));
     out
 }

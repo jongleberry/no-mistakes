@@ -3,3 +3,5 @@ rules:
   - rule: postgres-held-client-imported-calls
     scope: repository
     exclude: ["store/store.go", "tools/**"]
+    options:
+      externalModules: ["example.invalid/courier"]

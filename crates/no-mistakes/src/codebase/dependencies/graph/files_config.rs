@@ -56,6 +56,8 @@ struct GraphConfigOptions {
     dart_packages: Vec<String>,
     queue_enqueues: Vec<String>,
     queue_workers: Vec<String>,
+    /// The files the TypeScript queue edges may join.
+    queue_file_scope: crate::queue::file_scope::QueueFileScope,
     queue_cluster: Option<String>,
     queue_glob_clusters: HashMap<String, Option<String>>,
     trpc_routers: Vec<String>,
@@ -141,6 +143,7 @@ fn graph_config_options_from_loaded_with_test_filter(
         dart_packages: v2_config.tests.dart.packages.clone(),
         queue_enqueues: flatten_queue_globs(v2_config, prefixed_queue_globs_enqueues),
         queue_workers: flatten_queue_globs(v2_config, prefixed_queue_globs_workers),
+        queue_file_scope: crate::queue::file_scope::QueueFileScope::new(v2_config),
         queue_cluster: {
             let mut cluster = None;
             for project in v2_config.projects.values() {

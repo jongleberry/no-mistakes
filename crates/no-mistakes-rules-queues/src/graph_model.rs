@@ -99,7 +99,9 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
 ) -> Vec<Diagnostic> {
     let mut out = Vec::new();
     for (path, facts) in facts {
-        if !test_scope.is_match(root, path) {
+        let produces =
+            crate::file_scope::file_in_scope(root, path, crate::QueueSide::Enqueues, test_scope);
+        if produces && !test_scope.is_match(root, path) {
             out.extend(
                 facts
                     .check_abstentions
@@ -119,7 +121,7 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
                     }),
             );
         }
-        for (line, message) in &facts.diagnostics {
+        for (line, message) in facts.diagnostics.iter().filter(|_| produces) {
             out.push(Diagnostic {
                 kind: DiagnosticKind::AnalysisNote,
                 severity: Severity::Warning,
@@ -132,9 +134,15 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
     out.extend(
         producers
             .iter()
+            .filter(|p| crate::file_scope::producer_in_scope(root, p, test_scope))
             .filter_map(|p| unresolved_producer(root, p)),
     );
-    out.extend(workers.iter().filter_map(|w| unresolved_worker(root, w)));
+    out.extend(
+        workers
+            .iter()
+            .filter(|w| crate::file_scope::worker_in_scope(root, w, test_scope))
+            .filter_map(|w| unresolved_worker(root, w)),
+    );
     dedup_sorted(out)
 }
 

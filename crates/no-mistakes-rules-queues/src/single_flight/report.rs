@@ -53,7 +53,9 @@ pub(crate) fn findings(
                     let Some(key) = &site.ordering_key else {
                         continue;
                     };
-                    if tests.is_match(root, &site.file) {
+                    if tests.is_match(root, &site.file)
+                        || !crate::file_scope::producer_in_scope(root, producer, tests)
+                    {
                         continue;
                     }
                     let group = groups
@@ -76,7 +78,7 @@ pub(crate) fn findings(
         .iter()
         .map(|(_, export)| *export)
         .collect();
-    let diagnostics = dedup_sorted(
+    let mut diagnostics = dedup_sorted(
         unresolved_sweeps
             .into_iter()
             .filter(|(_, sweep)| {
@@ -99,6 +101,7 @@ pub(crate) fn findings(
             })
             .collect(),
     );
+    crate::file_scope::retain_diagnostics(&mut diagnostics, crate::QueueSide::Workers, tests);
     let findings = groups
         .into_iter()
         .filter(|(key, _)| configured_groups.contains(key))

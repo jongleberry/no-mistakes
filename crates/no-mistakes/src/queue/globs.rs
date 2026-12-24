@@ -14,10 +14,9 @@ pub(super) fn record_unmatched_globs(
     session: &crate::codebase::analysis_session::AnalysisSession,
     facts: &mut HashMap<PathBuf, FileFacts>,
 ) {
-    let configured = config
-        .projects
-        .values()
-        .any(|project| !project.queues.enqueues.is_empty() || !project.queues.workers.is_empty());
+    let configured = config.projects.values().any(|project| {
+        !project.queues.enqueue_globs().is_empty() || !project.queues.worker_globs().is_empty()
+    });
     // Return before asking for the file list, so discovery does not start.
     if !configured {
         return;
@@ -45,8 +44,8 @@ pub(super) fn record_empty_globs(
         .collect::<Vec<_>>();
     for (name, project) in &config.projects {
         for (field, globs) in [
-            ("enqueues", &project.queues.enqueues),
-            ("workers", &project.queues.workers),
+            ("enqueues", project.queues.enqueue_globs()),
+            ("workers", project.queues.worker_globs()),
         ] {
             for (index, configured) in globs.iter().enumerate() {
                 let glob = prefixed_one(&project.root, configured);

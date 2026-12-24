@@ -1,5 +1,5 @@
 pub mod boundary;
-pub use boundary::{EmptyTestScope, PathRemapper, TestScopeMatcher};
+pub use boundary::{EmptyTestScope, PathRemapper, QueueSide, TestScopeMatcher};
 pub mod call_graph;
 use no_mistakes_ts_analysis::ts_queues::object_bindings;
 
@@ -19,6 +19,7 @@ mod extract_visitor;
 mod extract_worker_rate_limit;
 mod factory_resolve;
 pub mod facts;
+mod file_scope;
 pub mod graph_build;
 mod graph_entities;
 pub mod graph_model;

@@ -33,9 +33,11 @@ pub(super) fn queue_key(job: &JobKey) -> QueueKey {
     }
 }
 
-pub(super) fn wildcard_queues(workers: &[InternalWorker]) -> HashSet<QueueKey> {
+pub(super) fn wildcard_queues<'a>(
+    workers: impl IntoIterator<Item = &'a InternalWorker>,
+) -> HashSet<QueueKey> {
     workers
-        .iter()
+        .into_iter()
         .filter(|w| w.site.wildcard)
         .filter_map(|w| w.queue.clone())
         .collect()
@@ -52,7 +54,9 @@ pub(super) fn record_unmatched_producers(
 ) {
     let blocking_workers = unresolved_workers_for_job(root, workers, job);
     for producer in producers_for_job {
-        if test_scope.is_match(root, &producer.site.file) {
+        if test_scope.is_match(root, &producer.site.file)
+            || !crate::file_scope::judges_unmatched_producer(root, producer, test_scope)
+        {
             continue;
         }
         if blocking_workers.is_empty() {

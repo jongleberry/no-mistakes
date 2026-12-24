@@ -3,7 +3,7 @@ use super::{unique_exports, NoMistakesConfig};
 pub fn queues_configured(config: &NoMistakesConfig) -> bool {
     !config.only_rules_selected
         && config.projects.values().any(|project| {
-            !project.queues.enqueues.is_empty() || !project.queues.workers.is_empty()
+            !project.queues.enqueue_globs().is_empty() || !project.queues.worker_globs().is_empty()
         })
 }
 

@@ -1,4 +1,5 @@
 pub(crate) mod analysis_hooks;
+pub(crate) mod file_scope;
 mod globs;
 mod graph;
 mod graph_related;

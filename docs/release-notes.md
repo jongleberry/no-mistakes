@@ -169,6 +169,17 @@ exits 2. A plan reports these gaps:
   now produce unresolved-root advisories when a runtime child or unsafe
   suffix can escape an owned temporary directory. These can fail a baseline
   ratchet even if the test files have not changed.
+- [Cache key digests](rules/github-actions-cache-key-policy.md) written in
+  single quotes can now be reported. The shell writes `echo 'digest=${digest}'`
+  as it stands, so the key never changes with the lockfile. Use double quotes.
+  See the
+  [saved example](../test-cases/rules/github-actions-cache-key-policy/fixture/written-digest/.github/workflows/single-quoted-plain.yml).
+- [Workflow script paths](rules/github-actions-workflow-script-paths.md) can
+  now give an advisory for a script that pnpm or npm runs in a workspace
+  package, such as `pnpm --filter web exec node dist/cli.js`. With
+  `unanalyzable: report` it fails the check. The
+  [saved example](../test-cases/rules/github-actions-workflow-script-paths/fixture/workspace-packages/.github/workflows/web.yml)
+  also shows the commands that stay quiet.
 - [Queue calls in transactions](rules/queue-no-enqueue-in-transaction.md#when-an-override-can-return-a-queue)
   previously treated as local can now report `unanalyzable` when an override
   may return a queue. This includes exported concrete and abstract bases and

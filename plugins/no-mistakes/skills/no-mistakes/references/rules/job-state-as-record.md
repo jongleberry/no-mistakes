@@ -24,8 +24,11 @@ finding (`severity: "advisory"`) for two patterns on resolved queue bindings:
   `getJobs([...])` including `"failed"` or `"completed"`) whose results feed
   `add`, `addBulk`, or `retry`.
 
-A call on a queue receiver that does not resolve is not judged. Aggregate
-`check` warns about it; `queues check` lists it with `--include-diagnostics`.
+A call on a receiver that does not resolve is not judged, and
+`queues check --include-diagnostics` lists it. Aggregate `check` warns about it
+when the file, or the file that declares an imported receiver, imports a queue
+package, or when a configured queue factory returns the receiver. To have a
+receiver without such a sign noticed, import its `Queue` type in that file.
 Non-queue objects such as `Set.add` are ignored. Because findings are advisory, `queues check`
 still exits `0` when only advisory findings are present, and aggregate
 `no-mistakes check` reports them under `advisories`.

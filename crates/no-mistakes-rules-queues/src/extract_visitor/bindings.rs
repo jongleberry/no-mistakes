@@ -90,6 +90,8 @@ impl<'a> QueueVisitor<'a> {
                     if extract_job_id::is_imported_callee(self, &new_expr.callee) {
                         extract_job_id::note_queue_binding(self, &decl.id);
                     }
+                } else {
+                    self.note_module_queue(&name, declaration);
                 }
                 super::super::job_options::note_constructed_defaults(self, declaration, new_expr);
             } else if self.is_flow_constructor(&new_expr.callee) {

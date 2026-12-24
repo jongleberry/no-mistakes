@@ -1,3 +1,4 @@
+use super::queue_origin::{imported_name, receiver_declaration};
 use super::{local_queues, producers::resolved_binding};
 use crate::extract::FileFacts;
 use crate::extract_model::{JobOptionSite, LocalQueue, ProducerBinding};
@@ -42,11 +43,15 @@ pub(crate) fn resolve_job_option_sites<R: ImportResolverFacade>(
         remapper,
     };
     let mut slots = Vec::new();
+    let mut unnamed = Vec::new();
     for (path, file) in facts.iter() {
         let local = local_queues(path, file, queue_defs, definitions, resolver, remapper);
         for (index, site) in file.job_option_sites.iter().enumerate() {
             if let Some(resolved) = ctx.resolve_site(path, file, site, &local) {
                 slots.push((path.clone(), index, resolved));
+            } else if let (Some(binding), Some(_)) = (&site.binding, &file.required_job_options) {
+                let declared = receiver_declaration(facts, resolver, remapper, path, binding);
+                unnamed.extend(declared.map(|declared| (path.clone(), index, declared)));
             }
         }
     }
@@ -57,6 +62,11 @@ pub(crate) fn resolve_job_option_sites<R: ImportResolverFacade>(
             site.queue_name = Some(resolved.queue_name);
             site.declaration = resolved.declaration;
             site.ambiguous_defaults = resolved.ambiguous_defaults;
+        }
+    }
+    for (path, index, declared) in unnamed {
+        if let Some(file) = facts.get_mut(&path) {
+            file.job_option_sites[index].unnamed_queue = Some(declared);
         }
     }
 }
@@ -119,7 +129,7 @@ impl<R: ImportResolverFacade> SiteResolveCtx<'_, R> {
         }
         let origin = local_named_origin(path, file, site.binding.as_ref(), &key.queue_name)
             .or_else(|| {
-                imported_binding(file, site.binding.as_ref()?)
+                imported_name(file, site.binding.as_ref()?)
                     .and_then(|binding| {
                         crate::factory_resolve::lookup_queue_origin(
                             self.facts,
@@ -161,15 +171,4 @@ fn local_named_origin(
     };
     (file.queue_bindings.get(name).map(String::as_str) == Some(queue_name))
         .then(|| path.to_path_buf())
-}
-
-fn imported_binding<'a>(file: &'a FileFacts, binding: &'a ProducerBinding) -> Option<&'a str> {
-    match binding {
-        ProducerBinding::Named(name) => Some(name),
-        ProducerBinding::Local(declaration) => match file.queue_declarations.get(declaration)? {
-            LocalQueue::ImportedQueue(name) => Some(name),
-            _ => None,
-        },
-        ProducerBinding::Flow(_) | ProducerBinding::QueueName(_) | ProducerBinding::Unknown => None,
-    }
 }

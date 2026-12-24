@@ -71,6 +71,7 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &'a CallExpres
             queue_file: None,
             declaration: None,
             ambiguous_defaults: false,
+            unnamed_queue: None,
             job: None,
             evidence: options,
         },

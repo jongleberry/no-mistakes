@@ -6,7 +6,7 @@ use super::super::source::line_number;
 use super::site::{evidence_at, push_site};
 use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_span::GetSpan;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 #[path = "job_options_default_read.rs"]
@@ -28,6 +28,17 @@ pub(crate) fn note_factory_defaults<'a>(
         note_options_argument(visitor, arg, line, &mut recorded);
     }
     visitor.facts.queue_defaults.push(recorded);
+}
+
+pub(crate) fn note_unnamed_factory(
+    visitor: &mut QueueVisitor<'_>,
+    declaration: u32,
+    name_index: usize,
+    call: &CallExpression<'_>,
+) {
+    let evidence = read::factory_defaults(call, name_index, &visitor.object_bindings);
+    let queues = &mut visitor.facts.unnamed_factory_queues;
+    queues.insert(declaration, evidence);
 }
 
 pub(crate) fn note_constructed_defaults<'a>(
@@ -108,16 +119,24 @@ enum IndexedDefaults {
 pub(super) struct DefaultsIndex {
     by_file_queue: HashMap<(PathBuf, String), IndexedDefaults>,
     by_declaration: HashMap<(PathBuf, u32), JobOptionEvidence>,
-    unresolved_declarations: HashMap<PathBuf, HashSet<u32>>,
+    /// Defaults of constructed queues whose name did not resolve.
+    unnamed: HashMap<(PathBuf, u32), JobOptionEvidence>,
+    /// The same for configured factories, which retention does not judge.
+    unnamed_factories: HashMap<(PathBuf, u32), JobOptionEvidence>,
 }
 
 impl DefaultsIndex {
     pub(super) fn has_unresolved_queue(&self, path: &Path, site: &JobOptionSite) -> bool {
         matches!(site.binding, Some(ProducerBinding::Local(declaration))
-            if self
-                .unresolved_declarations
-                .get(path)
-                .is_some_and(|declarations| declarations.contains(&declaration)))
+            if self.unnamed.contains_key(&(path.to_path_buf(), declaration)))
+    }
+
+    /// The defaults of the unnamed queue behind the site's receiver. `None`
+    /// when the receiver is not known to be a queue, or its name is known.
+    pub(super) fn unnamed_queue(&self, site: &JobOptionSite) -> Option<&JobOptionEvidence> {
+        let declared = site.unnamed_queue.as_ref()?;
+        let constructed = self.unnamed.get(declared);
+        constructed.or_else(|| self.unnamed_factories.get(declared))
     }
 
     pub(super) fn lookup_evidence(
@@ -153,20 +172,19 @@ pub(super) fn resolved_default_queue_name(
 pub(super) fn index_defaults(facts: &HashMap<PathBuf, FileFacts>) -> DefaultsIndex {
     let mut by_file_queue: HashMap<(PathBuf, String), IndexedDefaults> = HashMap::new();
     let mut by_declaration: HashMap<(PathBuf, u32), JobOptionEvidence> = HashMap::new();
-    let mut unresolved_declarations: HashMap<PathBuf, HashSet<u32>> = HashMap::new();
+    let mut unnamed: HashMap<(PathBuf, u32), JobOptionEvidence> = HashMap::new();
+    let mut unnamed_factories: HashMap<(PathBuf, u32), JobOptionEvidence> = HashMap::new();
     for (path, file) in facts {
+        for (declaration, evidence) in &file.unnamed_factory_queues {
+            unnamed_factories.insert((path.clone(), *declaration), evidence.clone());
+        }
         for defaults in &file.queue_defaults {
+            let declared = (path.clone(), defaults.declaration);
             let Some(name) = resolved_default_queue_name(file, defaults) else {
-                unresolved_declarations
-                    .entry(path.clone())
-                    .or_default()
-                    .insert(defaults.declaration);
+                unnamed.insert(declared, defaults.evidence.clone());
                 continue;
             };
-            by_declaration.insert(
-                (path.clone(), defaults.declaration),
-                defaults.evidence.clone(),
-            );
+            by_declaration.insert(declared, defaults.evidence.clone());
             by_file_queue
                 .entry((path.clone(), name))
                 .and_modify(|existing| *existing = IndexedDefaults::Ambiguous)
@@ -176,6 +194,7 @@ pub(super) fn index_defaults(facts: &HashMap<PathBuf, FileFacts>) -> DefaultsInd
     DefaultsIndex {
         by_file_queue,
         by_declaration,
-        unresolved_declarations,
+        unnamed,
+        unnamed_factories,
     }
 }

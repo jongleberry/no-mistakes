@@ -19,3 +19,9 @@ await mail.add("suppressed", {}, passedOptions);
 
 declare const collector: { add(name: string, data: object, options: object): void };
 collector.add("not-a-queue", {}, passedOptions);
+
+const tuned = new Queue("tuned", { defaultJobOptions: { attempts: 3 } });
+const mixed = new Queue("mixed", { defaultJobOptions: { ...passedOptions, attempts: 3 } });
+await mail.add("sets-the-option", {}, { ...passedOptions, attempts: 3 });
+await tuned.add("queue-sets-the-option", {}, passedOptions);
+await mixed.add("queue-sets-the-option", {});

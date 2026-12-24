@@ -7,9 +7,11 @@ use std::path::{Path, PathBuf};
 
 mod job_option_sites;
 mod producer_library;
+mod queue_origin;
 mod value_exports;
 
 pub(super) use job_option_sites::resolve_job_option_sites;
+pub(crate) use queue_origin::may_be_queue;
 
 pub(super) fn queue_definitions(
     facts: &HashMap<PathBuf, FileFacts>,

@@ -55,6 +55,8 @@ pub(super) fn note_queue_binding<'a>(
     } else if let Some(imported) = queue_import {
         visitor.note_queue_declaration(name, declaration, LocalQueue::ImportedName(imported));
     } else {
+        visitor.note_module_queue(name, declaration);
+        super::job_options::note_unnamed_factory(visitor, declaration, index, call);
         return false;
     }
     super::job_options::note_factory_defaults(

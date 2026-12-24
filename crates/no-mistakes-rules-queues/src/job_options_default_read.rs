@@ -4,7 +4,7 @@ use crate::extract_model::JobOptionEvidence;
 use no_mistakes_ts_analysis::ts_queues::object_bindings::ObjectBindings;
 use no_mistakes_ts_facts::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::Expression;
+use oxc_ast::ast::{CallExpression, Expression};
 use oxc_span::GetSpan;
 
 #[derive(Clone, Copy, Hash, PartialEq, Eq)]
@@ -25,6 +25,27 @@ pub(super) fn queue_defaults(
     reader
         .project(expr, expr.span().start, Projection::DefaultMember)
         .unwrap_or_default()
+}
+
+/// The defaults a configured queue factory call passes beside the queue name.
+pub(super) fn factory_defaults(
+    call: &CallExpression<'_>,
+    name_index: usize,
+    bindings: &ObjectBindings<'_>,
+) -> JobOptionEvidence {
+    let options = call
+        .arguments
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| *index != name_index)
+        .filter_map(|(_, arg)| match arg.as_expression() {
+            Some(expr) if matches!(expr.get_inner_expression(), Expression::StringLiteral(_)) => {
+                None
+            }
+            Some(expr) => Some(queue_defaults(expr, bindings)),
+            None => Some(JobOptionEvidence::open()),
+        });
+    options.last().unwrap_or_default()
 }
 
 struct OptionsReader<'a, 'b> {

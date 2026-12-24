@@ -3,7 +3,7 @@ projects:
   mail:
     root: .
     queues:
-      enqueues: [enqueue.ts]
+      enqueues: [enqueue.ts, unnamed.ts]
       workers: [worker.ts]
 queues:
   requiredJobOptionsByQueue:

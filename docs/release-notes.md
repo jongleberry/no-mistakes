@@ -128,6 +128,15 @@ the file and line it names, or remove it.
   judge. A clean run used to hide these calls. The warnings name the file and
   line and do not change the exit code. The
   [saved examples](../fixtures/check/queue-not-judged) show each reason.
+- `queues.requiredJobOptions` now applies to a queue whose name is not known,
+  such as `new Queue(process.env.QUEUE_NAME!)`. `no-mistakes check` and
+  `queues check` used to skip its calls. They can now report
+  `missing-job-option` and exit 1 after an upgrade, without a change in the
+  project. This needs a project without `requiredJobOptionsByQueue`; with it,
+  `check` warns instead. The
+  [saved example](../fixtures/check/queue-unnamed-required-options/enqueue.ts)
+  shows calls that are reported and calls that pass. Set the missing options in
+  the call or in the queue's `defaultJobOptions`.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
   can now report awaited calls through exported member aliases of **any**
   configured external module. This includes packages outside Bun. The check

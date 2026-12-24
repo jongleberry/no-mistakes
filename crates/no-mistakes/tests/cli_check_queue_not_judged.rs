@@ -30,11 +30,20 @@ fn queue_policy_not_judged_check_json_snapshot() {
         ),
         (
             "queue-name",
-            &["queues-check: enqueue.ts:8 job options were not judged because the queue name did not resolve"][..],
+            &[
+                "queues-check: enqueue.ts:8 job options were not judged because the queue name did not resolve",
+                "queues-check: unnamed.ts:10 job options were not judged because the queue name did not resolve",
+                "queues-check: unnamed.ts:11 job options were not judged because the queue name did not resolve",
+                "queues-check: unnamed.ts:9 job options were not judged because the queue name did not resolve",
+            ][..],
         ),
         (
             "job-state",
-            &["queues-check: retry.ts:5 job-state-as-record was not judged because the queue receiver did not resolve"][..],
+            &[
+                "queues-check: factory.ts:7 job-state-as-record was not judged because the queue receiver did not resolve",
+                "queues-check: imported.ts:6 job-state-as-record was not judged because the queue receiver did not resolve",
+                "queues-check: retry.ts:5 job-state-as-record was not judged because the queue receiver did not resolve",
+            ][..],
         ),
     ] {
         let result = &reports[case];
@@ -47,6 +56,31 @@ fn queue_policy_not_judged_check_json_snapshot() {
         .unwrap();
     assert_eq!(suppressed.len(), 1, "{suppressed:?}");
     assert_eq!(suppressed[0]["line"], 18);
+}
+
+/// One list for every queue applies whatever the queue is called.
+#[test]
+fn queue_unnamed_required_options_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/check/queue-unnamed-required-options");
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "queue_unnamed_required_options",
+        &[("default", root, PathBuf::new())],
+        &[],
+        &[],
+    );
+    let result = &reports["default"];
+    assert_eq!(result["exitCode"], 1);
+    let findings = result["report"]["queues"].as_array().unwrap();
+    let lines: Vec<_> = findings.iter().map(|finding| &finding["line"]).collect();
+    assert_eq!(lines, [11, 12, 7], "{findings:?}");
+    assert_eq!(
+        result["report"]["warnings"],
+        serde_json::json!([
+            "queues-check: enqueue.ts:14 job options were not judged because the options object is not statically known",
+            "queues-check: enqueue.ts:15 job options were not judged because defaultJobOptions is not statically known",
+        ])
+    );
 }
 
 /// `queues check` names these calls only on request.

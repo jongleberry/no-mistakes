@@ -175,6 +175,8 @@ pub struct FileFacts {
     pub opaque_priority_queues: Vec<(PathBuf, String)>,
     pub job_option_sites: Vec<JobOptionSite>,
     pub queue_defaults: Vec<QueueDefaultOptions>,
+    /// Configured factory calls whose queue name did not resolve, with their defaults.
+    pub unnamed_factory_queues: HashMap<u32, JobOptionEvidence>,
     pub job_option_findings: Vec<JobOptionFinding>,
     pub required_job_options: Option<RequiredJobOptions>,
     pub has_queue_package_import: bool,

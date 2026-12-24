@@ -8,3 +8,6 @@ projects:
 queues:
   jobStateAsRecord:
     allowPaths: [admin.ts]
+  factories:
+    queue:
+      - { callee: createQueue, name: 0 }

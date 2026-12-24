@@ -158,7 +158,7 @@ fn queue_shared_test_scope_respects_include_tests_in_prepared_reports() {
 fn queue_policy_not_judged_warnings_match_in_prepared_reports() {
     let fixtures =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/queue-not-judged");
-    for (directory, expected) in [("job-options", 3), ("queue-name", 1), ("job-state", 1)] {
+    for (directory, expected) in [("job-options", 3), ("queue-name", 4), ("job-state", 3)] {
         let root = fixtures.join(directory);
         let standalone = standalone_check_result(&root);
         let prepared = analyze_project_check_result(&root);

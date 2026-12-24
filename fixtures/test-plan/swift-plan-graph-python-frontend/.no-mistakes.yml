@@ -1,0 +1,9 @@
+version: 2
+tests:
+  swift:
+    packages:
+      - swift-packages/isolated
+      - swift-packages/clients
+  python:
+    packages:
+      - pyservice

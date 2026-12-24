@@ -967,6 +967,13 @@ change is needed unless an entry says so.
 
 ## Migration notes
 
+- `dead-exports` now counts `import()` and whole-module `require()`, so it can
+  exit 0 where it exited 1, and `exports-of` lists more importers.
+- `dead-exports`, `exports-of`, `importers` and `call-sites` now report
+  `partial: true`, with the reason `computed-import`, when an `import()` or
+  `require()` with a path built at run time may load the queried file, or when an
+  `import.meta.glob` that cannot be read may match it. Exit codes do not change.
+  Check the listed files before you delete an export.
 - [`production-dependency-declarations`](rules/production-dependency-declarations.md)
   now applies `include` and `exclude`, which it ignored before. Some findings go
   away, and a `check` can exit 0 where it exited 1:

@@ -10,6 +10,7 @@ impl<'a> Collector<'a> {
         Self {
             state: CallCollector::new(source),
             uncertain: Default::default(),
+            conditional_ranges: Vec::new(),
         }
     }
 
@@ -22,6 +23,7 @@ impl<'a> Collector<'a> {
         root: Node<'_>,
         conditional: &no_mistakes_csharp::ConditionalSource<'_>,
     ) {
+        self.conditional_ranges = conditional.conditional_ranges();
         let mut usings = UsingScope::default();
         collect_file_shadows(root, self.state.source, &mut usings);
         self.walk_container(root, &mut usings, &mut Scope::new(), conditional);

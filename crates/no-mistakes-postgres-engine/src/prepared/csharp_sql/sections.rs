@@ -47,6 +47,25 @@ impl Flow {
     }
 }
 
+fn taint_commands(scope: &mut Scope) {
+    for entry in scope.values_mut() {
+        if let super::types::Binding::Command(command) = &mut entry.binding {
+            command.sql = vec![None];
+        }
+    }
+}
+
+fn taint_flow(flow: &mut Flow) {
+    for state in flow
+        .next
+        .iter_mut()
+        .chain(&mut flow.breaks)
+        .chain(&mut flow.continues)
+    {
+        taint_commands(state);
+    }
+}
+
 impl Collector<'_> {
     pub(super) fn sequence(
         &mut self,
@@ -55,6 +74,7 @@ impl Collector<'_> {
         entry: Scope,
     ) -> Flow {
         let mut flow = Flow::through(entry.clone());
+        let mut conditional_base = None::<Scope>;
         for child in node.named_children(&mut node.walk()) {
             // A local function has its own entry even after a terminating
             // sibling. Only a matching jump can restore straight-line flow.
@@ -62,21 +82,32 @@ impl Collector<'_> {
                 .next
                 .take()
                 .or_else(|| self.uncertain.target(child, self.state.source));
+            let conditional_child = self.intersects_conditional(child);
             let Some(state) = state else {
                 if child.kind() == "local_function_statement" {
                     self.walk_element(child, usings, entry.clone());
                 } else {
-                    // Inventory dead calls without giving unreachable SQL a live path.
-                    let start = self.state.calls.len();
-                    self.walk_expr(child, usings, &mut Scope::new());
-                    for call in &mut self.state.calls[start..] {
-                        call.sql_text = None;
-                        call.sql_source_positions.clear();
-                        call.kind = crate::EmbeddedSqlKind::Dynamic;
-                    }
+                    self.inventory_dead(child, usings);
                 }
                 continue;
             };
+            if conditional_child {
+                // The union parse places mutually exclusive preprocessor branches in
+                // one sequence. Never let one branch overwrite another or escape as
+                // proven state; inventory each with the same unknown-SQL entry.
+                let base = conditional_base.get_or_insert_with(|| {
+                    let mut base = state;
+                    taint_commands(&mut base);
+                    base
+                });
+                let mut exit = self.walk_element(child, usings, base.clone());
+                taint_flow(&mut exit);
+                merge(&mut flow.breaks, exit.breaks);
+                merge(&mut flow.continues, exit.continues);
+                flow.next = Some(base.clone());
+                continue;
+            }
+            conditional_base = None;
             let exit = self.walk_element(child, usings, state);
             merge(&mut flow.breaks, exit.breaks);
             merge(&mut flow.continues, exit.continues);
@@ -89,6 +120,25 @@ impl Collector<'_> {
             flow
         } else {
             flow.scoped(&entry)
+        }
+    }
+
+
+    fn intersects_conditional(&self, node: Node<'_>) -> bool {
+        let range = node.byte_range();
+        self.conditional_ranges
+            .iter()
+            .any(|region| region.start < range.end && range.start < region.end)
+    }
+
+    fn inventory_dead(&mut self, child: Node<'_>, usings: &UsingScope) {
+        // Inventory dead calls without giving unreachable SQL a live path.
+        let start = self.state.calls.len();
+        self.walk_expr(child, usings, &mut Scope::new());
+        for call in &mut self.state.calls[start..] {
+            call.sql_text = None;
+            call.sql_source_positions.clear();
+            call.kind = crate::EmbeddedSqlKind::Dynamic;
         }
     }
 

@@ -137,3 +137,16 @@ fn conditional_access_context_distinguishes_initial_and_nested_calls() {
     assert_eq!(second.outermost.start_byte(), nested_start);
     assert!(!second.initial_chain);
 }
+
+#[test]
+fn conditional_ranges_intersect_partial_and_full_nodes() {
+    let source = "class C { void M() {\n#if DEBUG\nOne();\n#else\nTwo();\n#endif\nAfter();\n} }\n";
+    let analyzed = crate::analyze(source);
+    let one = source.find("One();").unwrap();
+    let two = source.find("Two();").unwrap();
+    let after = source.find("After();").unwrap();
+    assert!(analyzed.has_conditional_code(one..one + 5));
+    assert!(analyzed.has_conditional_code(one - 2..one + 5));
+    assert!(analyzed.has_conditional_code(two..two + 5));
+    assert!(!analyzed.has_conditional_code(after..after + 7));
+}

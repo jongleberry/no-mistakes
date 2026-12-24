@@ -7,6 +7,7 @@ use tree_sitter::Node;
 pub(super) struct Collector<'a> {
     pub(super) state: CallCollector<'a>,
     pub(super) uncertain: super::fallback::Writes,
+    pub(super) conditional_ranges: Vec<std::ops::Range<usize>>,
 }
 
 pub(super) enum Action {

@@ -37,6 +37,19 @@ impl ConditionalSource<'_> {
             .map(|region| region.conditions.clone())
             .unwrap_or_default()
     }
+
+    pub fn conditional_ranges(&self) -> Vec<std::ops::Range<usize>> {
+        self.regions
+            .iter()
+            .map(|region| region.range.clone())
+            .collect()
+    }
+
+    pub fn has_conditional_code(&self, range: std::ops::Range<usize>) -> bool {
+        self.regions.iter().any(|region| {
+            region.range.start < range.end && range.start < region.range.end
+        })
+    }
 }
 
 pub fn parse_union(source: &str) -> Option<tree_sitter::Tree> {

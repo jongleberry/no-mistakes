@@ -12,7 +12,7 @@ use tree_sitter::{Node, Parser};
 
 /// Each pattern as the character offsets of its first character and its `)`,
 /// in source order.
-pub(super) fn patterns(script: &str) -> Vec<(usize, usize)> {
+pub(crate) fn patterns(script: &str) -> Vec<(usize, usize)> {
     if !script.contains("case") || !script.contains("esac") {
         return Vec::new();
     }

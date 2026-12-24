@@ -9,8 +9,8 @@ use oxc_ast::ast::{
 };
 
 impl Domains {
-    pub(super) fn loop_join(&self, call: &CallExpression<'_>) -> Option<&String> {
-        self.loop_joins.get(&(call.span.start, call.span.end))
+    pub(super) fn joined_call(&self, call: &CallExpression<'_>) -> Option<&String> {
+        self.joined_calls.get(&(call.span.start, call.span.end))
     }
 
     pub(super) fn collect_loop_joins(&mut self, program: &Program<'_>, source: &str) {
@@ -22,7 +22,7 @@ impl Domains {
             .count();
         if let Some(window) = body.get(start..start + 4) {
             if let Some((span, text)) = recover(window, source) {
-                self.loop_joins.insert(span, text);
+                self.joined_calls.insert(span, text);
             }
         }
     }

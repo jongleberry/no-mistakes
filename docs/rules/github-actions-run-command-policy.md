@@ -51,6 +51,10 @@ script has defined pass, because a wrapper cannot start them. A command whose
 name is only known at run time is reported, because nothing shows it is under
 the wrapper.
 
+An exception names a file, not a path, so it also holds where only the folder is
+a variable: `"$GITHUB_ACTION_PATH/local.sh"` is how a composite action starts its
+own script. When a variable may be part of the file name, no exception can apply.
+
 A command entry may also set `requireEnv`. The rule uses parsed command facts,
 not text search: for every matched invocation, each listed name must be visible
 in the step's env mapping or inherited from the job or workflow env mapping.

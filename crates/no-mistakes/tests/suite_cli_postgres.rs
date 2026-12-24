@@ -33,6 +33,9 @@ mod cli_postgres_snapshot_identifier_issue_8849;
 #[path = "cli_postgres_snapshot_issue_3505.rs"]
 mod cli_postgres_snapshot_issue_3505;
 
+#[path = "cli_postgres_snapshot_shared_columns.rs"]
+mod cli_postgres_snapshot_shared_columns;
+
 #[path = "cli_postgres_snapshot_redundant_index_session.rs"]
 mod cli_postgres_snapshot_redundant_index_session;
 

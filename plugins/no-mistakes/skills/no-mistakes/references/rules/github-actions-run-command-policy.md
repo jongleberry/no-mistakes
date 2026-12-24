@@ -230,7 +230,8 @@ rules:
 
 It works alone or beside `commands`, on the same files (`include`,
 `shellFiles`). A finding names the command and the wrapper. The rule's
-`message` replaces the default advice.
+`message` replaces the default advice. The advice names `except` only when an
+entry can excuse the command, and gives the file name to list for a path.
 
 The wrapper covers the one command it starts, with everything that command
 runs. `timeout 5 a | b` covers `a` only. Text that the outer shell expands
@@ -256,11 +257,18 @@ first is not covered: `timeout 5 x "$(y)"` reports `y`.
 | `trap 'a' EXIT` | Commands in a literal action are checked. A double-quoted action with a variable is reported |
 | A function call, defined at top level before the call (or, inside a function, before the script's first function call) | Pass. The body is checked |
 | A call before the definition, or of a function defined in a branch, subshell or background job, or removed by `unset` | Reported |
-| `$TOOL x`, `"$@"`, `${{ inputs.cmd }}`, `$DIR/build.sh` | Reported: the name is only known at run time |
+| `$TOOL x`, `"$@"`, `${{ inputs.cmd }}`, `"$DIR/$SCRIPT"`, `"$DIR/name-$X.sh"`, `"$DIR"/{a,b}.sh` | Reported, whatever `except` holds: the file name is only known at run time |
+| `"$DIR/build.sh"`, `"${DIR}"/build.sh`, `$DIR/build.sh`, `${{ github.action_path }}/build.sh` | Reported. `except: [[build.sh]]` passes all of them |
 | `git status` with `except: [[git, status]]` | Pass. `git $VERB` is reported. So is `git -C dir status`; run that one under the wrapper |
 | Text that does not parse as Bash | An `unanalyzable` diagnostic. Commands that did parse are still checked |
 
 The first token of an `except` entry is a basename; a path is an options error.
+It matches the text after the last `/`, bare or in `"…"` or `'…'`, when that text
+is literal.
+The folder may be a variable, a `${{ }}` expression or a substitution, whose own
+commands are still checked. A launcher or shell under such a folder is read like
+any other, but needs an entry itself: `"$DIR/env" timeout 5 x` passes with
+`except: [[env]]`.
 `except` names the command that runs, not a launcher that starts it: excepting
 `sudo`, `xargs` or `bash` still reports what they are given. An entry for any
 other command covers what that command starts, such as `find -exec`.

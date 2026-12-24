@@ -1,0 +1,10 @@
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["./tests/**/*.test.ts"]
+        setup_files: ["tests/setup.ts"]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    scope: repository
+    include: ["tests/**/*.test.ts"]

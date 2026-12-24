@@ -2,17 +2,20 @@ use crate::codebase::glob_normalize;
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::Result;
 use globset::{Glob, GlobSet, GlobSetBuilder};
+use no_mistakes_rule_kernel::paths::without_dot_slash;
 use std::collections::HashSet;
 use std::path::Path;
 
 pub(crate) fn prefix_globs(root: &Path, base: &Path, patterns: &[String]) -> Vec<String> {
     let rel = relative_slash_path(root, base);
-    if rel.is_empty() || rel == "." {
-        return patterns.to_vec();
-    }
+    let prefix = if rel.is_empty() || rel == "." {
+        String::new()
+    } else {
+        format!("{}/", glob_escape_literal(&rel))
+    };
     patterns
         .iter()
-        .map(|pattern| format!("{}/{pattern}", glob_escape_literal(&rel)))
+        .map(|pattern| format!("{prefix}{}", without_dot_slash(pattern)))
         .collect()
 }
 

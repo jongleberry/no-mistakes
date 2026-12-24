@@ -1,0 +1,96 @@
+//! A configured glob that starts with `./` selects the same files as one without.
+
+use crate::saved_fixture;
+use std::process::Command;
+
+fn run(fixture: &str, args: &[&str]) -> String {
+    let saved = saved_fixture::materialize("test-plan", "dot-slash-globs");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(args)
+        .arg("--root")
+        .arg(saved.path().join(fixture))
+        .output()
+        .expect("no-mistakes should run");
+    assert!(
+        output.status.success(),
+        "{args:?}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).unwrap()
+}
+
+/// `included` is selected and `excluded`, which the project excludes, is not.
+fn assert_selects(fixture: &str, config: &str, runner: &str, included: &str, excluded: &str) {
+    let paths = run(
+        fixture,
+        &[
+            "tests",
+            "plan",
+            runner,
+            "--config",
+            config,
+            "--changed-file",
+            included,
+            "--changed-file",
+            excluded,
+            "--format",
+            "paths",
+        ],
+    );
+    assert_eq!(paths.trim(), included, "{runner} with {config}");
+}
+
+#[test]
+fn every_runner_project_map_accepts_a_leading_dot_slash() {
+    let js = |runner: &str, suffix: &str| {
+        (
+            format!("{runner}/order.{suffix}.ts"),
+            format!("{runner}/slow.{suffix}.ts"),
+        )
+    };
+    let native = |directory: &str, extension: &str| {
+        (
+            format!("{directory}/OrderTests.{extension}"),
+            format!("{directory}/SlowTests.{extension}"),
+        )
+    };
+    for (runner, (included, excluded)) in [
+        ("bun", js("bun", "test")),
+        ("dotnet", native("dotnet/Unit", "cs")),
+        ("jest", js("jest", "test")),
+        ("node", js("node", "test")),
+        ("playwright", js("playwright", "spec")),
+        ("swift", native("swift/Tests", "swift")),
+        ("vitest", js("vitest", "test")),
+    ] {
+        for config in [".no-mistakes.yml", "plain.yml"] {
+            assert_selects("", config, runner, &included, &excluded);
+        }
+    }
+}
+
+#[test]
+fn a_runner_config_accepts_a_leading_dot_slash() {
+    let paths = run(
+        "runner-config",
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--changed-file",
+            "src/order.check.ts",
+            "--changed-file",
+            "src/slow.check.ts",
+            "--format",
+            "paths",
+        ],
+    );
+    assert_eq!(paths.trim(), "src/order.check.ts");
+}
+
+#[test]
+fn a_project_setup_mock_applies_through_a_leading_dot_slash() {
+    let report = run("mocks", &["check", "--format", "json"]);
+    let report: serde_json::Value = serde_json::from_str(&report).unwrap();
+    assert_eq!(report["rules"], serde_json::json!([]));
+}

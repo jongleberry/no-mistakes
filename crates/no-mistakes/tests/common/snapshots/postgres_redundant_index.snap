@@ -539,6 +539,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "<repo>/test-cases/rules/postgres-redundant-index/configs/qualified-drop-stale-allow.yml",
+          "line": 8,
+          "message": "stale postgres-redundant-index allowedIndexes entry: named.named_a; nothing needs it, so remove the entry",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "- named.named_a",
+          "target": "named.named_a"
+        },
+        {
           "file": "migrations/0001.sql",
           "line": 11,
           "message": "audit.audited_kept.audited_kept_a: redundant index — its columns are a strict prefix of audited_kept_a_b with the same predicate; drop it",
@@ -561,13 +569,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX app_a ON app_table (a);",
           "target": "app_table.app_a"
-        },
-        {
-          "file": "named.named_a",
-          "line": 1,
-          "message": "stale postgres-redundant-index allowedIndexes entry: named.named_a",
-          "rule": "postgres-redundant-index",
-          "target": "named.named_a"
         }
       ],
       "skills": [

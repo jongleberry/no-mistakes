@@ -175,10 +175,7 @@ pub fn check_with_prepared_facts_and_graph(
             rule,
             opts,
             graph,
-            ApplicationScope {
-                facts: Some(shared),
-                ..application_scope(inferred_roots, Some(&file_universe), prepared.sources)
-            },
+            ApplicationScope { facts: Some(shared), ..application_scope(inferred_roots, Some(&file_universe), prepared.sources) },
         )?;
         findings.extend(app_findings);
         dotnet_diagnostics.extend(app_diags);

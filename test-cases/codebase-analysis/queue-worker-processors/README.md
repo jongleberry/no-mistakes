@@ -22,6 +22,11 @@ Two queues of one file whose processors export jobs of the same names:
 - `shared-job-imports/`: `renamed.ts` and `default.ts` import one queue under
   another name. `reassigned.ts` and `chosen.ts` import a name that can hold
   either queue, so they must reach both.
+- `shared-job-one-worker/`: one file has both workers, whose handlers share a
+  logger and a wrapper. Each producer must still reach only its own module.
+- `unread-queue-name/`: the name of the emails queue cannot be read, so its
+  producer reaches nothing, not the SMS processors beside it. `smsQueue` and the
+  wrapped `meteredQueue` still reach them.
 
 ```sh
 no-mistakes dependencies producer.ts --root fixture --format json

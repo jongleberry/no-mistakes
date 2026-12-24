@@ -1,3 +1,6 @@
+include!("edge_queue_definitions.rs");
+include!("edge_queue_matching.rs");
+
 fn collect_dashboard_queue_relationships(
     root: &Path,
     resolver: &dyn ImportResolution,

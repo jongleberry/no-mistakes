@@ -244,9 +244,11 @@ including an optional call `<name>?.add(...)`. A local declaration or parameter
 that hides an imported name gives no producer in the graph; test planning still
 counts such a call in a test file, because a test can pass the queue in.
 Not read: a receiver that is not a plain name (`this.queue.add()`,
-`queues.email.add()`), `new ns.Worker(...)`, an `addBulk` list built with
-`flatMap` or `push`, a callback passed by name, and a queue or job name that is
-not a string literal or, for a queue, a top-level `const` string.
+`queues.email.add()`), `new ns.Worker(...)`, any other `addBulk` argument (a
+variable that holds the list, `list.map(callback).filter(...)`, `flatMap`), a
+`map` callback passed by name, and a queue or job name that is not a string
+literal. Only the factory call that defines a queue also reads a name from a
+top-level `const` string of its file; `new Worker(NAME, handler)` is not read.
 
 An enqueue through an import that does not show which queue of a definition file
 it is, such as a `let` or a wrapped queue, counts for every queue of that file,

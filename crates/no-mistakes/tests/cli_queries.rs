@@ -274,15 +274,19 @@ fn each_worker_reaches_the_processors_its_handler_uses() {
 /// The processors modules that `producer` reaches in a folder beside the
 /// `queue-worker-processors` fixture.
 fn reached_processors(folder: &str, producer: &str) -> Vec<String> {
+    processors_through(folder, producer, &[])
+}
+
+/// The same through queue edges only, not through the imports of a worker file.
+fn queue_processors(folder: &str, producer: &str) -> Vec<String> {
+    processors_through(folder, producer, &["--relationship", "queue"])
+}
+
+fn processors_through(folder: &str, producer: &str, options: &[&str]) -> Vec<String> {
     let root = fixture("queue-worker-processors").with_file_name(folder);
-    let output = run(&[
-        "dependencies",
-        producer,
-        "--root",
-        root.to_str().unwrap(),
-        "--format",
-        "json",
-    ]);
+    let root = root.to_str().unwrap();
+    let command = ["dependencies", producer, "--root", root, "--format", "json"];
+    let output = run(&[&command, options].concat());
     assert!(output.status.success());
     let report = json(&output);
     let files = report["files"].as_array().unwrap();
@@ -321,6 +325,29 @@ fn two_queues_that_both_add_a_job_get_a_job_each() {
     let output = run(&["check", "--root", root, "--config", &config]);
     assert_eq!(output.status.code(), Some(1));
     assert!(stdout(&output).contains("sms/processors.ts"));
+}
+
+#[test]
+fn workers_that_share_a_logger_keep_their_own_processors() {
+    let folder = "shared-job-one-worker";
+    for (producer, module) in [("cleanup.ts", "email"), ("sms-cleanup.ts", "sms")] {
+        assert_eq!(queue_processors(folder, producer), [module], "{producer}");
+    }
+    let root = fixture("queue-worker-processors").with_file_name(folder);
+    let output = run(&["check", "--root", root.to_str().unwrap()]);
+    assert!(output.status.success(), "{}", stdout(&output));
+}
+
+#[test]
+fn a_queue_with_an_unread_name_does_not_count_as_its_neighbour() {
+    for (producer, modules) in [
+        ("cleanup.ts", &[][..]),
+        ("sms-cleanup.ts", &["sms"]),
+        ("metered-cleanup.ts", &["sms"]),
+    ] {
+        let reached = queue_processors("unread-queue-name", producer);
+        assert_eq!(reached, modules, "{producer}");
+    }
 }
 
 #[test]

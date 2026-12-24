@@ -1,5 +1,4 @@
 use super::extract::{is_indexable, ExtractedImport, FunctionCall, ImportKind};
-use crate::codebase::ts_queues::factory::{QueueDefinition, UNKNOWN_QUEUE_NAME};
 use crate::codebase::ts_resolver::{
     is_declaration_path, ImportResolution, TsConfig, WorkspaceFallbackResolver,
 };
@@ -163,8 +162,6 @@ include!("edge_route_helper_refs.rs");
 include!("edge_route_helper_ref_wrappers.rs");
 include!("edge_route_defs.rs");
 include!("edge_project_http.rs");
-include!("edge_queue_definitions.rs");
-include!("edge_queue_matching.rs");
 include!("edge_queues.rs");
 include!("edge_trpc.rs");
 include!("edge_queue_processors.rs");

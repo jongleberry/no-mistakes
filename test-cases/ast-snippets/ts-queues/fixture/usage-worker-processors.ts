@@ -70,6 +70,13 @@ const spread = [email];
 register(...spread);
 new Worker("spread-argument", (job) => spread[0][job.name]());
 
+function addSms(target) {
+  target.send = sms.send;
+}
+const extended = { ...email };
+addSms(extended);
+new Worker("filled-by-the-callee", (job) => extended[job.name]());
+
 const map = new Map([["sendWelcome", email.sendWelcome]]);
 map.set("sendCode", sms.sendCode);
 new Worker("map-set", (job) => map.get(job.name)(job));
@@ -85,3 +92,40 @@ new Worker("nested-set", (job) => deep.jobs.get(job.name)(job));
 const trimmed = new Map([["sendWelcome", email.sendWelcome]]);
 trimmed.delete("x");
 new Worker("method-without-a-module", (job) => trimmed.get(job.name)(job));
+
+const logger = createLogger();
+const database = new Database(process.env.DATABASE_URL);
+new Worker("logger", async (job) => email[job.name](job, logger));
+new Worker("logger-sms", async (job) => sms[job.name](job, logger));
+new Worker("database", async (job) => {
+  await database.connect(logger);
+  await email[job.name](job.data, database);
+});
+new Worker("handed-on", (job) => dispatch(email, job, logger));
+new Worker("handed-on-sms", (job) => dispatch(sms, job, logger));
+
+const handleEmail = async (job) => email[job.name]();
+const handleSms = async (job) => sms[job.name]();
+new Worker("wrapped", withTracing(handleEmail, logger));
+new Worker("wrapped-sms", withTracing(handleSms, logger));
+
+const filled = {};
+fill(filled, sms);
+new Worker("filled", (job) => email[job.name]() ?? filled[job.name]());
+
+const held = {};
+sms.register(held);
+new Worker("given-to-a-processor", (job) => email[job.name](held));
+
+const looped = new Map(Object.entries(email));
+for (const [name, run] of Object.entries(sms)) {
+  looped.set(name, run);
+}
+new Worker("loop", (job) => looped.get(job.name)(job));
+
+let picked;
+({ send: picked } = sms);
+new Worker("destructured", (job) => email[job.name]() ?? picked(job));
+
+const { send = sms.send } = email;
+new Worker("default", (job) => send(job));

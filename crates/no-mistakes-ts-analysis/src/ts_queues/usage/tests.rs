@@ -267,18 +267,34 @@ fn a_worker_is_linked_to_the_processors_its_handler_uses() {
         ("missing", both),
         ("spread", both),
         ("?", both),
-        // A followed variable can hold more than its declaration shows.
+        // A followed variable can hold more than its declaration shows: what
+        // it is assigned, and what a call it is passed to uses.
         ("passed", both),
         ("member-written", both),
         ("nested-written", both),
         ("reassigned", both),
         ("declared-empty", both),
-        ("spread-argument", both),
+        ("spread-argument", email),
+        ("filled-by-the-callee", both),
         // What a method is given stays in the binding.
         ("map-set", both),
         ("list-push", both),
         ("nested-set", both),
         ("method-without-a-module", email),
+        // What handlers share does not join their modules.
+        ("logger", email),
+        ("logger-sms", sms),
+        ("database", email),
+        ("handed-on", email),
+        ("handed-on-sms", sms),
+        ("wrapped", email),
+        ("wrapped-sms", sms),
+        // A call can put one argument into another, but not its own processor.
+        ("filled", both),
+        ("given-to-a-processor", email),
+        ("loop", both),
+        ("destructured", both),
+        ("default", both),
     ];
     let expected: Vec<_> = expected.map(|(q, m)| (q, m.to_string())).to_vec();
     assert_eq!(linked, expected);

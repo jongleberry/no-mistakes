@@ -26,7 +26,7 @@ struct QueueDefinitions<'f> {
     /// The definition files of each queue name. Several files can name the same
     /// queue.
     files_by_name: HashMap<&'f str, Vec<&'f Path>>,
-    by_file: HashMap<&'f Path, &'f [QueueDefinition]>,
+    by_file: HashMap<&'f Path, &'f [crate::codebase::ts_queues::factory::QueueDefinition]>,
 }
 
 impl<'f> QueueDefinitions<'f> {
@@ -60,21 +60,21 @@ impl<'f> QueueDefinitions<'f> {
     }
 
     /// The names of the queues that an import of `exported` from `file` can be.
-    /// Every queue of the file, when the import does not lead to one with a
-    /// name that can be read: a wrong edge costs less than a missing one.
+    /// Every queue of the file, when the import does not show which one it is: a
+    /// wrong edge costs less than a missing one. None when it shows a queue
+    /// whose name cannot be read, because no worker can be matched to that.
     fn imported(&self, file: &Path, exported: Option<&str>) -> Vec<&'f str> {
         let queues = self.by_file.get(file).copied().unwrap_or_default();
-        let named = queues
+        // A wrapped queue has no name at all: the call can give any queue.
+        let shown = queues.iter().find(|queue| {
+            let mut names = queue.exported.iter();
+            queue.name.is_some() && names.any(|name| Some(name.as_str()) == exported)
+        });
+        let candidates = shown.map_or(queues, std::slice::from_ref);
+        candidates
             .iter()
-            .find(|queue| queue.exported.iter().any(|name| Some(name.as_str()) == exported))
-            .and_then(|queue| queue.name.as_deref())
-            .filter(|name| *name != UNKNOWN_QUEUE_NAME);
-        match named {
-            Some(name) => vec![name],
-            None => queues
-                .iter()
-                .filter_map(|queue| queue.name.as_deref())
-                .collect(),
-        }
+            .filter_map(|queue| queue.name.as_deref())
+            .filter(|name| *name != crate::codebase::ts_queues::factory::UNKNOWN_QUEUE_NAME)
+            .collect()
     }
 }

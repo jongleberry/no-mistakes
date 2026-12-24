@@ -67,9 +67,7 @@ impl<'p> ProcessorImports<'p> {
             .get_or_init(|| HandlerIndex::build(program, scoping));
         let symbols = self.imports.iter();
         let symbols: FxHashSet<_> = symbols.filter_map(|(id, _)| id.symbol_id.get()).collect();
-        let Some(used) = index.reached(handler.span(), &symbols, scoping) else {
-            return FxHashSet::default();
-        };
+        let used = index.reached(handler.span(), &symbols, scoping);
         let imports = self.imports.iter();
         imports
             .filter(|(id, _)| id.symbol_id.get().is_some_and(|s| used.contains(&s)))

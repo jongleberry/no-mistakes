@@ -1,27 +1,28 @@
 use super::resolve::{self, candidates, is_test, simple_name};
 use super::{declared, scenarios, Import};
+use crate::codebase::dependencies::graph::dotnet_project_scope;
 use crate::codebase::dotnet::{DotnetFactMap, DotnetFileFacts, DotnetProjectFacts};
-use std::collections::HashSet;
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::PathBuf;
-use std::sync::Arc;
 
 /// What a repository and a project add to the built-in test attribute names.
 #[derive(Default)]
 pub(in super::super) struct Recognized {
-    declared: Arc<HashSet<String>>,
+    declared: HashSet<String>,
     bindings: HashSet<String>,
 }
 
-// Returns whether this compilation finds a test or a step in the file. Only
-// ever clears the support flag, because a linked file is resolved once for each
-// project that compiles it.
+// Returns whether this compilation finds a test or a step in the file, and
+// whether it finds a step. Only ever clears the support flag, because a linked
+// file is resolved once for each project that compiles it.
 pub(in super::super) fn resolve_pending(
     file: &mut DotnetFileFacts,
     globals: &[Import],
     recognized: &Recognized,
-) -> bool {
+) -> (bool, bool) {
     let facts = &file.attributes;
     let mut runnable = false;
+    let mut stepped = false;
     for usage in &facts.non_methods {
         let targets = candidates(usage, &facts.local, globals);
         if let Some(reason) = resolve::shared_setup(&targets) {
@@ -41,6 +42,7 @@ pub(in super::super) fn resolve_pending(
         }
         if scenarios::is_step(usage, &targets, &recognized.bindings) {
             runnable = true;
+            stepped = true;
             file.filter_blocker = Some(scenarios::BLOCKER);
         }
         // A second class can use a custom test attribute. Once a file is
@@ -54,7 +56,7 @@ pub(in super::super) fn resolve_pending(
     if runnable {
         mark_runnable(file);
     }
-    runnable
+    (runnable, stepped)
 }
 
 fn mark_runnable(file: &mut DotnetFileFacts) {
@@ -91,36 +93,57 @@ fn is_test_project(project: Option<&DotnetProjectFacts>) -> bool {
     })
 }
 
+// The global imports of one compilation.
+fn project_globals(
+    facts: &DotnetFactMap,
+    owner: Option<&DotnetProjectFacts>,
+    paths: &BTreeSet<PathBuf>,
+) -> Vec<Import> {
+    let mut globals: Vec<_> = paths
+        .iter()
+        .filter_map(|path| facts.files.get(path))
+        .flat_map(|file| {
+            file.attributes
+                .globals
+                .iter()
+                .filter_map(move |import| super::conditions::active(import, owner, &file.path))
+        })
+        .collect();
+    if let Some(owner) = owner {
+        globals.extend(owner.usings.iter().map(|target| Import {
+            conditions: Vec::new(),
+            speculative: false,
+            alias: None,
+            target: target.clone(),
+        }));
+    }
+    globals
+}
+
 pub(in super::super) fn resolve_project_attributes(
     facts: &mut DotnetFactMap,
     all_files: &[PathBuf],
 ) {
-    let declared = Arc::new(declared::test_attributes(facts));
-    let features = scenarios::feature_folders(all_files);
     // Linked sources can run in any compiling project. Keep pending names
     // available for every membership.
-    let mut memberships: Vec<_> = facts.files_by_project.iter().collect();
-    memberships.sort();
-    for (project, paths) in memberships {
+    let memberships: BTreeMap<_, _> = facts.files_by_project.iter().collect();
+    let globals: BTreeMap<_, _> = memberships
+        .iter()
+        .map(|(&project, &paths)| {
+            let owner = facts.projects.get(project);
+            (project, project_globals(facts, owner, paths))
+        })
+        .collect();
+    let scopes: BTreeMap<_, _> = memberships
+        .keys()
+        .copied()
+        .map(|project| (project, dotnet_project_scope(facts, project)))
+        .collect();
+    let mut declared = declared::test_attributes(facts, &globals, &scopes);
+    let features = scenarios::feature_folders(all_files);
+    for (&project, &paths) in &memberships {
         let owner = facts.projects.get(project);
-        let mut globals: Vec<_> = paths
-            .iter()
-            .filter_map(|path| facts.files.get(path))
-            .flat_map(|file| {
-                file.attributes
-                    .globals
-                    .iter()
-                    .filter_map(move |import| super::conditions::active(import, owner, &file.path))
-            })
-            .collect();
-        if let Some(owner) = owner {
-            globals.extend(owner.usings.iter().map(|target| Import {
-                conditions: Vec::new(),
-                speculative: false,
-                alias: None,
-                target: target.clone(),
-            }));
-        }
+        let globals = &globals[project];
         let bases: HashSet<_> = paths
             .iter()
             .filter_map(|path| facts.files.get(path))
@@ -128,27 +151,35 @@ pub(in super::super) fn resolve_project_attributes(
             .collect();
         let has_features = owner.is_some_and(|owner| features.contains(&owner.project_dir));
         let recognized = Recognized {
-            declared: Arc::clone(&declared),
+            declared: declared.remove(project).unwrap_or_default(),
             bindings: if has_features {
-                scenarios::binding_classes(facts, paths, &globals)
+                scenarios::binding_classes(facts, paths, globals)
             } else {
                 Default::default()
             },
         };
         let mut test_project = is_test_project(owner);
+        let mut own_steps = false;
         for path in paths {
             if let Some(file) = facts.files.get_mut(path) {
-                test_project |= resolve_pending(file, &globals, &recognized);
+                let (runnable, stepped) = resolve_pending(file, globals, &recognized);
+                test_project |= runnable;
+                own_steps |= stepped;
                 if file.test_classes.iter().any(|name| bases.contains(name)) {
                     file.filter_blocker
                         .get_or_insert("Inherited tests may run under another class");
                 }
             }
         }
-        if test_project {
-            for path in paths {
-                if let Some(file) = facts.files.get_mut(path) {
-                    resolve_by_name(file, &globals);
+        // Steps from a library leave the scenarios with no class to name here.
+        let outside_steps = has_features && !own_steps;
+        for path in paths {
+            if let Some(file) = facts.files.get_mut(path) {
+                if test_project {
+                    resolve_by_name(file, globals);
+                }
+                if outside_steps && file.has_test_methods {
+                    file.filter_blocker.get_or_insert(scenarios::BLOCKER);
                 }
             }
         }

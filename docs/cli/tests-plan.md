@@ -100,12 +100,14 @@ of the Windows command line and is independent for each linked project
 target, so one oversized project does not widen another target's filter.
 
 A .NET class that the filter leaves out does not run, so the plan counts
-attributes that may mark a test: the built-in ones, classes in your projects that
-extend them, and, in test projects, package attributes named like a test such as
-`[SkippableFact]`. Elsewhere a name alone is not enough, which keeps a
-`[LoadTest]` method in production code from adding dependencies. Reqnroll and
-SpecFlow generate their test classes from `.feature` files, so a selected step
-definition runs its whole project.
+attributes that may mark a test: the built-in ones, classes that extend them in
+the project itself or in one it references, and, in test projects, package
+attributes named like a test such as `[SkippableFact]`. Elsewhere a name alone is
+not enough, and a name declared in an unrelated project does not count, which
+keeps production code from being read as a test and gaining dependencies.
+Reqnroll and SpecFlow generate their test classes from `.feature` files, so a
+project that holds one runs whole when its step definitions are selected or when
+they live in another project.
 
 Swift plans keep helper files in the dependency paths and mark them as
 support. A static factory such as

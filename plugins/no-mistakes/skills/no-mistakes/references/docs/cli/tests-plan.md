@@ -523,14 +523,19 @@ The .NET check treats a method as a test when its attribute is one of these:
 - A built-in xUnit, NUnit or MSTest attribute such as `[Fact]`, `[Test]`,
   `[TestMethod]` or `[STATestMethod]`, or `[Property]` from `FsCheck.Xunit` or
   `FsCheck.NUnit`.
-- A class in a configured project that extends one, directly or through other
-  classes, or that lists `ITestBuilder` or `ISimpleTestBuilder`. The class can
-  live in a shared test library.
+- A class that extends one, directly or through other classes, or that lists
+  `ITestBuilder` or `ISimpleTestBuilder`. It must be declared by the project
+  itself or by a project it references, such as a shared test library, and so
+  must each class between it and the built-in attribute. A generic use such as
+  `[Cases<int>]` matches `CasesAttribute<T>`.
 - In a test project only, a name that ends in `Fact`, `Theory`, `Test`,
   `TestCase` or `TestMethod` with that capitalization, such as
   `[SkippableFact]`. A test project is marked `test: true`, sets a test
   property, references an xUnit, NUnit, MSTest, TUnit, Reqnroll, SpecFlow or
   `Microsoft.NET.Test.Sdk` package, or holds a test found by the two rules above.
+
+xUnit's `BeforeAfterTestAttribute` is a hook around a test, so neither it nor a
+class that extends it counts.
 
 For any other test attribute, extend a built-in one or give it such a name.
 Otherwise its class is left out of `--filter`.
@@ -539,8 +544,10 @@ Reqnroll and SpecFlow scenarios have no class in a `.cs` file to list. When a
 project folder holds a `.feature` file, a `.cs` file with `Given`, `When`,
 `Then` or `StepDefinition` methods in a `[Binding]` class selects the whole
 project, with `full_suite_reason` "Scenarios in .feature files have no class to
-list". A change to the `.feature` file itself is reported in
-`unaccounted_changed_files`.
+list". When the folder holds a `.feature` file and no file of the project has a
+step definition, for example because the steps live in a referenced library, each
+test file of the project selects the whole project for the same reason. A change
+to the `.feature` file itself is reported in `unaccounted_changed_files`.
 
 Without explicit includes, .NET discovery keeps every compile member of
 the configured test project, including linked helpers. A direct edit to a

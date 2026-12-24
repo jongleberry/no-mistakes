@@ -94,9 +94,11 @@ pub(super) fn shared_setup(targets: &BTreeSet<String>) -> Option<&'static str> {
 // start a PascalCase part, so `Latest` and `Artifact` do not count.
 pub(super) fn name_suggests_test(target: &str) -> bool {
     let name = simple_name(target);
-    ["Fact", "Theory", "Test", "TestCase", "TestMethod"]
-        .iter()
-        .any(|word| name.len() > word.len() && name.ends_with(word))
+    // `BeforeAfterTest` is xUnit's hook around a test, not a test.
+    name != "BeforeAfterTest"
+        && ["Fact", "Theory", "Test", "TestCase", "TestMethod"]
+            .iter()
+            .any(|word| name.len() > word.len() && name.ends_with(word))
 }
 
 pub(super) fn is_test(raw: &str) -> bool {

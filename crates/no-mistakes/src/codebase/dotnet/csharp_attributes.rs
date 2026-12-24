@@ -87,10 +87,13 @@ pub(super) fn collect_attribute_flags_from_tree(
                         _ => &mut imports.non_methods,
                     };
                     let last = name.child_by_field_name("name").unwrap_or(name);
+                    let mut spelled = attribute_name(name, source);
+                    // A generic attribute binds by its class name.
+                    spelled.truncate(spelled.find('<').unwrap_or(spelled.len()));
                     usages.push(AttributeUsage {
                         owner: resolve::owner_class(node, source),
                         offset: node.start_byte(),
-                        name: attribute_name(name, source),
+                        name: spelled,
                         verbatim: source[last.byte_range()].starts_with('@'),
                     });
                 }

@@ -10,12 +10,14 @@ use oxc_ast::ast::{
 use oxc_ast::AstKind;
 use oxc_span::{GetSpan, Span};
 
+/// The span of a function, and the names of its parameters.
+type Function = (Span, Vec<Option<String>>);
+
 /// Module functions, and the lists their calls pass.
 #[derive(Default)]
 pub(super) struct Arguments {
-    /// The span and the parameter names of each function. `None` for a name
-    /// that is declared twice.
-    functions: FxHashMap<String, Option<(Span, Vec<Option<String>>)>>,
+    /// `None` for a name that is declared twice.
+    functions: FxHashMap<String, Option<Function>>,
     passed: Vec<Passed>,
     objects: Vec<String>,
     /// A binding named `Object` exists, so `Object.keys` could be anything.

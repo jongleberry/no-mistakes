@@ -41,8 +41,8 @@ pub(super) fn splice(
 /// `tbl$1` is a name, `$$1` opens a quoted string, and `'$1'` is text.
 fn starts_parameter(before: &str) -> bool {
     !before.ends_with(continues_word)
-        && before.matches('\'').count() % 2 == 0
-        && before.matches('"').count() % 2 == 0
+        && before.matches('\'').count().is_multiple_of(2)
+        && before.matches('"').count().is_multiple_of(2)
 }
 
 /// Whether the text after the number leaves it whole. A second hole right

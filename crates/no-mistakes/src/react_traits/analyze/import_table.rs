@@ -12,11 +12,20 @@ pub(crate) struct ImportEntry {
 
 pub(crate) type ImportTable = HashMap<String, ImportEntry>;
 
+/// A file's imports, split by whether the relative lookup found their file.
+#[derive(Default)]
+pub(crate) struct ImportTables {
+    pub(crate) resolved: ImportTable,
+    /// Imports that need a tsconfig alias or a workspace package: local name
+    /// to `(import specifier, exported name)`.
+    pub(crate) unresolved: HashMap<String, (String, String)>,
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
 
 pub(crate) fn build_import_table(abs_path: &Path, program: &Program<'_>) -> ImportTable {
-    build_import_table_inner(abs_path, program, None)
+    build_import_tables(abs_path, program, None).resolved
 }
 
 pub(crate) fn build_import_table_from_visible(
@@ -24,15 +33,15 @@ pub(crate) fn build_import_table_from_visible(
     program: &Program<'_>,
     visible_files: &crate::fx::PathSet,
 ) -> ImportTable {
-    build_import_table_inner(abs_path, program, Some(visible_files))
+    build_import_tables(abs_path, program, Some(visible_files)).resolved
 }
 
-fn build_import_table_inner(
+pub(crate) fn build_import_tables(
     abs_path: &Path,
     program: &Program<'_>,
     visible_files: Option<&crate::fx::PathSet>,
-) -> ImportTable {
-    let mut table = ImportTable::new();
+) -> ImportTables {
+    let mut tables = ImportTables::default();
     for stmt in &program.body {
         let oxc_ast::ast::Statement::ImportDeclaration(import) = stmt else {
             continue;
@@ -40,51 +49,40 @@ fn build_import_table_inner(
         if !is_runtime_import(import) {
             continue;
         }
+        let source = crate::ast::js_literal(&import.source);
         let resolved = match visible_files {
             Some(visible) => crate::fetch::resolve::resolve_import_from_visible(
                 abs_path,
-                crate::ast::js_literal(&import.source).as_ref(),
+                source.as_ref(),
                 visible,
             ),
-            None => resolve_import(abs_path, crate::ast::js_literal(&import.source).as_ref()),
+            None => resolve_import(abs_path, source.as_ref()),
         };
-        let Some(resolved) = resolved else {
-            continue;
-        };
-        let Some(specifiers) = &import.specifiers else {
-            continue;
-        };
-        for specifier in specifiers {
-            match specifier {
+        for specifier in import.specifiers.iter().flatten() {
+            let (local, exported_name) = match specifier {
                 ImportDeclarationSpecifier::ImportDefaultSpecifier(s) => {
-                    table.insert(
-                        s.local.name.to_string(),
-                        ImportEntry {
-                            resolved_path: resolved.clone(),
-                            exported_name: "default".to_string(),
-                        },
-                    );
+                    (&s.local, "default".to_string())
                 }
                 ImportDeclarationSpecifier::ImportNamespaceSpecifier(s) => {
-                    table.insert(
-                        s.local.name.to_string(),
-                        ImportEntry {
-                            resolved_path: resolved.clone(),
-                            exported_name: "*".to_string(),
-                        },
-                    );
+                    (&s.local, "*".to_string())
                 }
-                ImportDeclarationSpecifier::ImportSpecifier(s) => {
-                    table.insert(
-                        s.local.name.to_string(),
-                        ImportEntry {
-                            resolved_path: resolved.clone(),
-                            exported_name: crate::ast::module_export_name(&s.imported).into_owned(),
-                        },
-                    );
-                }
+                ImportDeclarationSpecifier::ImportSpecifier(s) => (
+                    &s.local,
+                    crate::ast::module_export_name(&s.imported).into_owned(),
+                ),
+            };
+            let local = local.name.to_string();
+            if let Some(resolved_path) = resolved.clone() {
+                let entry = ImportEntry {
+                    resolved_path,
+                    exported_name,
+                };
+                tables.resolved.insert(local, entry);
+            } else {
+                let entry = (source.to_string(), exported_name);
+                tables.unresolved.insert(local, entry);
             }
         }
     }
-    table
+    tables
 }

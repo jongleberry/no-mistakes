@@ -3,7 +3,6 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::check_facts::CheckFactMap;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use crate::codebase::rules::{path_filter::RulePathFilter};
-use crate::codebase::ts_resolver::ImportResolution;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::Unanalyzable;
 use anyhow::Result;
@@ -13,7 +12,7 @@ pub(super) fn check_with_resolver(
     root: &Path,
     config: &NoMistakesConfig,
     shared: &CheckFactMap,
-    resolver: &dyn ImportResolution,
+    resolvers: super::types::Resolvers<'_>,
     inferred_roots: Option<&crate::codebase::config::InferredRoots>,
     defer_suppression: bool,
     sources: &SourceStore,
@@ -22,7 +21,7 @@ pub(super) fn check_with_resolver(
         root,
         config,
         shared,
-        resolver,
+        resolvers,
         inferred_roots,
         defer_suppression,
         (sources, None),

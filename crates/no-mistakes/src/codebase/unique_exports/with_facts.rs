@@ -66,24 +66,26 @@ fn analyze_project_roots_with_facts(
         return Ok(Vec::new());
     }
     let workspace_files = shared.files().to_vec();
-    // A file another rule reopens with `include` is in the shared inventory
-    // without the facts this rule's own scope would have requested; keep it
-    // out instead of failing on its missing facts.
+    // A file under a skipped folder that only another rule reopens is in the
+    // shared inventory without this rule's facts, so it stays out. This rule's
+    // own `include` reopens it here.
     let skip: std::collections::HashSet<&str> = config
         .filesystem
         .skip_directories
         .iter()
         .map(String::as_str)
         .collect();
+    let scope_roots = super::reopened::roots_with_own_include(
+        root,
+        &project_roots,
+        application_filter.map_or(&[], |(_, application)| application.include.as_slice()),
+        &config.filesystem.skip_directories,
+        &workspace_files,
+    );
     let mut analysis_files = workspace_files
         .iter()
         .filter(|path| {
-            crate::codebase::rules::target_roots::file_allowed_by_roots_and_skip(
-                root,
-                &skip,
-                path,
-                &project_roots,
-            )
+            crate::codebase::rules::file_allowed_by_roots_and_skip(root, &skip, path, &scope_roots)
         })
         .cloned()
         .collect::<Vec<_>>();

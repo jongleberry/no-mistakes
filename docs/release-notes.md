@@ -2,6 +2,30 @@
 
 ## Breaking
 
+### A path in `filesystem.skipDirectories` now applies to `check`
+
+A repository-relative entry such as `web/gen` had no effect on most `check`
+rules, and could leave `unique-exports` incomplete. It now leaves that folder
+out, like a name entry does.
+
+- `check` stops reporting findings in a folder listed by path. With
+  `baselineRatchet`, their entries are stale and the check exits 1 until you run
+  it with `--write-baseline`. A disable comment there is no longer used.
+- `unique-exports` now finishes and reports what it could not before. A rule's
+  own `include` that names a skipped folder, built in or configured, reports the
+  folder's duplicates. A file that only another rule's `include` reopens is left
+  out.
+- In `test-no-unmocked-dynamic-imports`, a plain name such as `gen` now skips a
+  folder of that name at any depth, not only at the repository root.
+
+The [saved example](../test-cases/check-discovery/skip-path-entries) shows each
+case.
+
+`react check --format json` and `--format yml` now print an empty list when
+there is nothing to report, and `tests why --format json` prints `{}`. A script
+that read empty output or the `No path found` sentence as "nothing" must parse
+the empty value.
+
 ### React, fetch and Playwright reports can fail on a file that does not parse
 
 `fetches`, `react analyze`, `react check`, the Playwright route index and the

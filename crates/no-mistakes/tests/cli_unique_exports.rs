@@ -47,42 +47,68 @@ fn check_discovery_fixture(name: &str) -> PathBuf {
     )
 }
 
-/// A repository-relative path entry in `filesystem.skipDirectories` skips
-/// exactly that directory: `unique-exports` keeps reporting elsewhere instead
-/// of failing on missing facts, `complexity` leaves the skipped file out, and
-/// neither `web/generated` nor `other/web/gen` is matched.
-#[test]
-fn check_skip_directories_path_entry_applies_to_fact_rules() {
-    let root = check_discovery_fixture("skip-path-entries");
-    let output = run(&["check", "--root", root.to_str().unwrap(), "--json"]);
-
-    let json: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert!(
-        !json
-            .as_object()
-            .is_some_and(|report| report.contains_key("incomplete")),
-        "no missing-facts incomplete entries: {json}"
-    );
-    let codebase = json["codebase"].as_array().unwrap();
-    assert!(codebase
-        .iter()
-        .any(|finding| finding["exportName"] == "total"));
-    let mut complexity_files: Vec<&str> = json["rules"]
+fn finding_files<'a>(report: &'a serde_json::Value, key: &str) -> Vec<&'a str> {
+    let mut files: Vec<&str> = report[key]
         .as_array()
         .unwrap()
         .iter()
         .filter_map(|finding| finding["file"].as_str())
         .collect();
-    complexity_files.sort_unstable();
-    assert_eq!(
-        complexity_files,
-        ["other/web/gen/c.ts", "web/generated/c.ts"]
+    files.sort_unstable();
+    files
+}
+
+fn check_report(root: &std::path::Path, config: &str) -> serde_json::Value {
+    let root = root.to_str().unwrap();
+    let output = run(&["check", "--root", root, "--config", config, "--json"]);
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert!(
+        report.get("incomplete").is_none(),
+        "no missing-facts incomplete entries: {report}"
     );
+    report
+}
+
+/// A repository-relative path entry in `filesystem.skipDirectories` skips
+/// exactly that directory for a graph rule, a fact rule and a filesystem rule,
+/// with and without Git. Neither `web/generated` nor `other/web/gen` matches.
+#[test]
+fn check_skip_directories_path_entry_applies_to_every_rule_kind() {
+    let saved = check_discovery_fixture("skip-path-entries");
+    let git = crate::git_tracked_rule::materialize_tracked(&saved);
+    for root in [saved.as_path(), git.path()] {
+        let report = check_report(root, ".no-mistakes.yml");
+        assert_eq!(finding_files(&report, "codebase"), ["src/b.ts"]);
+        assert_eq!(
+            finding_files(&report, "rules"),
+            [
+                "other/web/gen/c.ts",
+                "web/generated/c.ts",
+                "web/generated/empty.ts",
+            ]
+        );
+    }
+}
+
+/// The rule's own `include` reopens a configured skipped folder and a built-in
+/// one, so the duplicates there are reported.
+#[test]
+fn check_unique_exports_own_include_reopens_skipped_folders() {
+    let saved = check_discovery_fixture("skip-path-entries");
+    let git = crate::git_tracked_rule::materialize_tracked(&saved);
+    for root in [saved.as_path(), git.path()] {
+        let report = check_report(root, "include.yml");
+        // `fixtures/d.ts` sorts first, so it is the export the others repeat.
+        assert_eq!(
+            finding_files(&report, "codebase"),
+            ["src/a.ts", "src/b.ts", "web/gen/dup.ts"]
+        );
+    }
 }
 
 /// A file another rule reopens through `include` enters the shared inventory
 /// without the facts `unique-exports` would have requested for it; the rule
-/// must leave it out instead of failing the run.
+/// must leave it out instead of failing the run, and report nothing in it.
 #[test]
 fn check_skip_directories_reopened_file_does_not_break_unique_exports() {
     let root = check_discovery_fixture("skip-path-entries");
@@ -103,10 +129,7 @@ fn check_skip_directories_reopened_file_does_not_break_unique_exports() {
             .is_some_and(|report| report.contains_key("incomplete")),
         "no missing-facts incomplete entries: {json}"
     );
-    let codebase = json["codebase"].as_array().unwrap();
-    assert!(codebase
-        .iter()
-        .any(|finding| finding["exportName"] == "total"));
+    assert_eq!(finding_files(&json, "codebase"), ["src/b.ts"]);
     // The reopening include still reports the file for the rule that reopens it.
     assert!(json["rules"]
         .as_array()

@@ -3,6 +3,12 @@
 // Share stateless fixture helpers across the modules in this harness.
 #[path = "common/mod.rs"]
 mod common;
+#[expect(
+    dead_code,
+    reason = "only `materialize_tracked` and `git` are used here"
+)]
+#[path = "common/git_tracked_rule.rs"]
+mod git_tracked_rule;
 #[path = "common/gitignore_fixture.rs"]
 mod gitignore_fixture;
 #[path = "common/saved_fixture.rs"]
@@ -54,6 +60,8 @@ mod cli_invocation;
 mod cli_invocation_lock;
 #[path = "cli_json_empty.rs"]
 mod cli_json_empty;
+#[path = "cli_json_empty_commands.rs"]
+mod cli_json_empty_commands;
 #[path = "cli_lockfile.rs"]
 mod cli_lockfile;
 #[path = "cli_lockfile2.rs"]

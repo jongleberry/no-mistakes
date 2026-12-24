@@ -8,8 +8,9 @@ depth; a path entry is anchored at the repository root and matches exactly that
 directory tree, so `web/gen` skips `web/gen` but neither `web/generated` nor
 `other/web/gen`. Every check reads the same skipped inventory: filesystem
 rules, fact-based rules such as `unique-exports`, and `complexity` all leave
-the directory out, while a file another rule reopens through `include` is still
-analyzed for that rule. `tests plan` excludes matching directories from
+the directory out. To check a skipped folder with one rule, name it in that
+rule's `include` (such as `web/gen/**`); the file stays out of rules whose own
+`include` does not name it. `tests plan` excludes matching directories from
 discovery, resource candidates, and graph construction.
 
 ```yaml

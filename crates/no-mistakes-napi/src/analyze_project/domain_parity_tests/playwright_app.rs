@@ -14,7 +14,8 @@ fn a_playwright_check_of_one_app_warns_like_the_standalone_call() {
         report["type"] = json!("playwrightCheck");
         let request = json!({ "root": root, "config": config, "reports": [report] });
         let output = analyze_project_json_impl(crate::options::test_json_arg(request.to_string()));
-        assert_eq!(report_results(&output.unwrap()), [standalone.clone()]);
+        let analyzed = report_results(&output.unwrap()).pop().unwrap();
+        assert_eq!(analyzed, standalone);
         standalone.get("browserSettingWarnings").cloned()
     };
 

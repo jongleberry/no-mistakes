@@ -138,20 +138,18 @@ fn is_literal(value: Node<'_>, text: &str) -> bool {
 /// The text of `value` with command and process substitutions blanked: a
 /// secret used inside one is an input, not the value.
 fn outside_substitutions(value: Node<'_>, script: &str) -> String {
-    let mut text = String::new();
-    let mut from = value.start_byte();
+    let start = value.start_byte();
+    let mut text = script[value.byte_range()].as_bytes().to_vec();
     let mut stack = vec![value];
     while let Some(node) = stack.pop() {
         if matches!(node.kind(), "command_substitution" | "process_substitution") {
-            text.push_str(&script[from..node.start_byte()]);
-            from = node.end_byte();
+            text[node.start_byte() - start..node.end_byte() - start].fill(b' ');
         } else {
-            let children: Vec<_> = node.children(&mut node.walk()).collect();
-            stack.extend(children.into_iter().rev());
+            stack.extend(node.children(&mut node.walk()));
         }
     }
-    text.push_str(&script[from..value.end_byte()]);
-    text
+    // Whole nodes are blanked, so no character is cut in two.
+    String::from_utf8_lossy(&text).into_owned()
 }
 
 fn expansions<'a>(node: Node<'_>, script: &'a str, names: &mut Vec<&'a str>) {

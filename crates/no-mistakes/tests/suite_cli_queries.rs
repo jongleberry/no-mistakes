@@ -90,6 +90,8 @@ mod cli_sql_relations;
 mod cli_static_call_properties;
 #[path = "cli_string_literals.rs"]
 mod cli_string_literals;
+#[path = "cli_symbol_importers.rs"]
+mod cli_symbol_importers;
 #[path = "cli_ts_resolution_followups.rs"]
 mod cli_ts_resolution_followups;
 #[path = "cli_ts_resolution_symbols.rs"]

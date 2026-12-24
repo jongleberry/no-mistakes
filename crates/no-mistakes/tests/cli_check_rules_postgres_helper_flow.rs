@@ -185,9 +185,10 @@ fn an_undefined_argument_takes_the_parameter_default() {
 
 #[test]
 fn helper_call_arguments_are_classified_before_a_hole_is_recorded() {
-    // The four reasonable calls recover; every other shape leaves the call
+    // The four reasonable calls recover, and so do the known fragments an
+    // object (87) and an array (94) hold; every other shape leaves the call
     // unanalyzable. The helper's own line is the only view finding.
-    let lines = [44, 50, 56, 62, 68, 74, 80, 87, 94, 100, 106, 112, 118];
+    let lines = [44, 50, 56, 62, 68, 74, 80, 100, 106, 112, 118];
     let mut rows: Vec<_> = lines
         .iter()
         .map(|line| ("src/caller.mts", *line, UNANALYZABLE))

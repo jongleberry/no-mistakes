@@ -15,6 +15,25 @@ Review the entries in `baselineRatchet.stale`. Run the same check with
 The [saved examples](../test-cases/check-baseline/partial-coverage-preservation/legacy-builder)
 cover both cases and a helper that still executes SQL.
 
+### One file that does not parse can reject a batch with `check`
+
+`analyzeProject()` can now reject when `check` shares a batch with a queue or
+React report. Before, `check` could narrow the files that these reports read, so
+they returned empty or partial results without a warning. They now read every
+discovered file. If one of them does not parse, the batch rejects with the name
+of the file, as it already did without `check`, and the `check` result is lost
+with it. `filters` on the queue report do not avoid this.
+
+Fix the file, or ask for the report in its own call:
+
+```js
+const findings = await check({ root });
+const edges = await queueEdges({ root }); // skips the file that does not parse
+```
+
+`reactAnalyze()` and the other separate React calls also reject on such a file,
+but `check` keeps its result. CLI commands do not change.
+
 ### PostgreSQL lock inventories use JSON Lines
 
 The catalog keeps the default path `.no-mistakes/postgres-locks.json` so
@@ -70,6 +89,14 @@ tool upgrade together.
   the unconstructed class used to produce no finding. It now adds a `resource`
   edge to `key.json` and one finding. The initializer still adds no edge to
   `value.json`.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) can now report a
+  literal file read inside a module-level callback, such as a test body or a
+  route handler passed to `app.get()`. The shared graph gave these reads no
+  [`resource` edge](graph-edges.md). In the
+  [saved example](../fixtures/test-plan/test-body-resources/src/api.ts), a
+  rule that forbids `data/**` now reports `data/route.json`. The function that
+  nothing calls stays quiet. A computed path in such a callback now produces a
+  `dynamic-resource-path` warning in a test plan that reaches the file.
 - [Forwarded globs](rules/test-no-live-repository-scan.md#new-advisories-for-forwarded-globs)
   now produce unresolved-root advisories when a runtime child or unsafe
   suffix can escape an owned temporary directory. These can fail a baseline

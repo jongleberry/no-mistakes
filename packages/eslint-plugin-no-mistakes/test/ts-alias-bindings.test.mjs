@@ -20,7 +20,6 @@ function lintCase(rule, name, option) {
   return item;
 }
 
-// Both tests share one snapshot file, so each must write the same document.
 function aliasDocument() {
   return snapshotDocument({
     "ts-no-const-aliases": snapshotSuite("ts-no-const-aliases", typescript, {
@@ -59,10 +58,6 @@ function aliasDocument() {
 
 describe("TypeScript alias import-equals and CommonJS exports", () => {
   it("snapshots import-equals and CommonJS alias diagnostics", async () => {
-    await expect(aliasDocument()).toMatchFileSnapshot("snapshots/ts-alias-bindings.snap");
-  });
-
-  it("snapshots const copies of reassigned variables", async () => {
     await expect(aliasDocument()).toMatchFileSnapshot("snapshots/ts-alias-bindings.snap");
   });
 });

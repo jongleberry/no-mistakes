@@ -1,0 +1,1 @@
+{"name": "@acme/release-only", "version": "1.0.0", "dependencies": {"@acme/preview": "^2.0.0"}}

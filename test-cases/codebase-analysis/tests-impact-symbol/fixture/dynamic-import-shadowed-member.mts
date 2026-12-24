@@ -5,5 +5,5 @@ export async function loadUnusedDateModuleWithShadowedMember(input: string) {
       return new Date(value);
     },
   };
-  return other.parseDate(input).toISOString() + String(Boolean(dates));
+  return other.parseDate(input).toISOString() + dates.formatDate(new Date(input));
 }

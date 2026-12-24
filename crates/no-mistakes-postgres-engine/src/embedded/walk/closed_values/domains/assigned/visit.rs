@@ -59,6 +59,7 @@ impl<'a> Visit<'a> for Assigned {
             AstKind::FormalParameterRest(param) => {
                 return self.bind(self.current, &param.rest.argument)
             }
+            AstKind::IdentifierReference(ident) => return self.read(ident.name.as_str()),
             AstKind::CatchParameter(param) => return self.bind(self.current, &param.pattern),
             _ => return,
         };
@@ -132,6 +133,14 @@ impl<'a> Visit<'a> for Assigned {
 }
 
 impl Assigned {
+    /// A name of the scope itself is not captured, so it is not kept.
+    fn read(&mut self, name: &str) {
+        let scope = &mut self.scopes[self.current];
+        if scope.deferred && !scope.names.contains(name) && !scope.reads.contains(name) {
+            scope.reads.insert(name.to_owned());
+        }
+    }
+
     fn visit_field_init(&mut self, is_static: bool, value: Option<&Expression<'_>>) {
         if let Some(value) = value {
             self.deferred_inits += usize::from(!is_static);

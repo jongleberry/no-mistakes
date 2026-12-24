@@ -118,7 +118,9 @@ falling back to the full test suite. This applies to both plain plans and framew
 1. Parse the old lockfile version (from `--base` git ref) and the new working-tree version.
 2. Diff the two to find added, removed, and changed package names.
 3. Trace from each changed package name (`NodeId::Module`) through `PackageDependency` and
-   import edges in the dependency graph to reach affected test files. For workspace packages
+   import edges in the dependency graph to reach affected test files. An import of a package
+   subpath counts as an import of the package: a bump of `zod` reaches files that import
+   `zod/v4`, and not files that import `zod-extra`. For workspace packages
    the graph records a `NodeId::File(entry)` instead; the workspace map is consulted as a
    fallback when no `Module` node is present.
 

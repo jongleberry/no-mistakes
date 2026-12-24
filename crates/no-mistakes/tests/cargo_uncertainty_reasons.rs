@@ -86,7 +86,7 @@ fn a_shared_file_counts_only_when_cargo_cannot_judge_it() {
 }
 
 // `starts` runs `cargo run -p tool` without depending on `tool`, so the
-// dependents of a crate with a binary do not bound its changed file.
+// dependents do not bound a changed file that such a binary is built from.
 #[test]
 fn an_unlisted_crates_changed_binary_keeps_the_whole_suite() {
     for (key, changed) in [
@@ -95,6 +95,7 @@ fn an_unlisted_crates_changed_binary_keeps_the_whole_suite() {
         ("declared", "declared/cli/run.rs"),
         ("library-beside-main", "mixed/src/lib.rs"),
         ("library-only", "plain/src/lib.rs"),
+        ("library-under-binary", "base/src/lib.rs"),
         ("unchanged", "other/tests/unit.rs"),
         ("autobins-off", "manual/src/bin/x.rs"),
     ] {

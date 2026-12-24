@@ -57,8 +57,10 @@ impl CargoTriggerContext<'_> {
     }
 
     /// Bounds an uncertain file of an unlisted crate by the crates that depend
-    /// on it, since only those can use its library. Returns the reason when
-    /// they do not bound it, so the whole suite is selected.
+    /// on it, since only those can use its library. A test can also start their
+    /// binaries without depending on them, so they do not bound a changed file
+    /// when one of them has a binary. Returns the reason when the dependents do
+    /// not bound the file, so the whole suite is selected.
     pub(super) fn unlisted_trigger(
         &self,
         path: &Path,
@@ -76,20 +78,29 @@ impl CargoTriggerContext<'_> {
             "{reason}; crate `{}`, which is not in `tests.rust.packages`, owns it",
             package.name
         );
+        let dependents = graph.transitive_dependents(dir);
         // An override can add a dependent that the graph has no edge for.
         let unbounded = if graph.dependency_overrides {
-            Some("a dependency override can hide its dependents")
+            Some("a dependency override can hide its dependents".to_string())
         } else if self.untraced_fixture(rel) {
-            Some("a test of any crate can read a fixture")
-        } else {
+            Some("a test of any crate can read a fixture".to_string())
+        } else if !self.changed.iter().any(|file| file == path) {
+            None
+        } else if package.has_binary {
             // A test starts a binary without depending on its crate.
-            (package.has_binary && self.changed.iter().any(|file| file == path))
-                .then_some("a test can start its binary")
+            Some("a test can start its binary".to_string())
+        } else {
+            let mut users = dependents.iter().filter_map(|dep| graph.packages.get(dep));
+            users.find(|user| user.has_binary).map(|user| {
+                format!(
+                    "a test can start the binary of `{}`, which depends on it",
+                    user.name
+                )
+            })
         };
         if let Some(unbounded) = unbounded {
             return Some(format!("{reason}, and {unbounded}, {SUITE}"));
         }
-        let dependents = graph.transitive_dependents(dir);
         let listed = &self.view.configured_packages;
         if dependents.iter().any(|dep| listed.contains(dep)) {
             record_pkg_trigger(triggers, dir.clone(), reason, dependents);

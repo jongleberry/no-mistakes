@@ -39,6 +39,7 @@ pub fn diagnostics_prepared(
     // The strictest application that needs reusable files decides unreadable ones.
     let mut reusable: Option<Unanalyzable> = None;
     let mut locations = locations::Locations::default();
+    let mut with_custom_message = Vec::new();
     for rule in config.rule_applications(RULE_ID) {
         let opts: Options = rule.try_rule_options()?;
         let unanalyzable = resolve_unanalyzable(config, rule)?;
@@ -90,11 +91,15 @@ pub fn diagnostics_prepared(
             output.advisories.append(&mut uncertainty.advisories);
         }
         if let Some(message) = &rule.message {
-            for finding in &mut output.findings[first_finding..] {
+            for mut finding in output.findings.split_off(first_finding) {
                 finding.message.clone_from(message);
+                with_custom_message.push(finding);
             }
         }
     }
+    // Two entries can have the same message too.
+    no_mistakes_rule_kernel::finding::join_targets(&mut with_custom_message);
+    output.findings.append(&mut with_custom_message);
     if let Some(policy) = reusable {
         for diagnostic in &inputs.topology().diagnostics {
             if diagnostic.code == DiagnosticCode::MalformedWorkflow {

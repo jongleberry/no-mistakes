@@ -1,3 +1,4 @@
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::rules::RuleFinding;
 use crate::config::v2::NoMistakesConfig;
@@ -49,9 +50,10 @@ pub fn check_with_facts_outcome(
     config_path: Option<&Path>,
     config: &NoMistakesConfig,
     facts: &CheckFactMap,
+    session: &AnalysisSession,
 ) -> Result<PlaywrightCheckOutput> {
     let snapshot = crate::playwright::fsutil::VisiblePathSnapshot::new(root);
-    check_with_facts_from_snapshot(root, config_path, config, facts, &snapshot)
+    check_with_facts_from_snapshot(root, config_path, config, facts, (&snapshot, session))
 }
 
 pub fn check_with_prepared_facts_outcome(
@@ -59,7 +61,7 @@ pub fn check_with_prepared_facts_outcome(
     _config_path: Option<&Path>,
     config: &NoMistakesConfig,
     facts: &CheckFactMap,
-    prepared: &PreparedPlaywrightRules,
+    (prepared, session): (&PreparedPlaywrightRules, &AnalysisSession),
 ) -> Result<PlaywrightCheckOutput> {
     let mut output = PlaywrightCheckOutput {
         findings: Vec::new(),
@@ -75,7 +77,7 @@ pub fn check_with_prepared_facts_outcome(
             root,
             config,
             facts,
-            prepared.snapshot.as_ref(),
+            (prepared.snapshot.as_ref(), session),
             &prepared_selection.selection,
             settings,
         )?;
@@ -94,7 +96,10 @@ fn check_with_facts_from_snapshot(
     config_path: Option<&Path>,
     config: &NoMistakesConfig,
     facts: &CheckFactMap,
-    snapshot: &crate::playwright::fsutil::VisiblePathSnapshot,
+    (snapshot, session): (
+        &crate::playwright::fsutil::VisiblePathSnapshot,
+        &AnalysisSession,
+    ),
 ) -> Result<PlaywrightCheckOutput> {
     let root_paths = snapshot.paths_for(root);
     let apps = crate::config::v2::frontend_apps(root, config, &root_paths)?;
@@ -122,8 +127,14 @@ fn check_with_facts_from_snapshot(
             snapshot,
         );
         let settings = settings?;
-        let next =
-            check_selection_with_facts(root, config, facts, snapshot, &selection, &settings)?;
+        let next = check_selection_with_facts(
+            root,
+            config,
+            facts,
+            (snapshot, session),
+            &selection,
+            &settings,
+        )?;
         output.findings.extend(next.findings);
         output.advisories.extend(next.advisories);
     }

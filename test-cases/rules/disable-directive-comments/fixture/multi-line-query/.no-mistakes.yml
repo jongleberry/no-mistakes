@@ -1,0 +1,9 @@
+version: 2
+reportUnusedDisableDirectives: report
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options: { importSpecifier: pg, executorNames: [query], executorTypeNames: [Pool], effort: max, include: ["src/**/*.{ts,tsx}"] }
+  - rule: postgres-no-offset
+    scope: repository
+    options: { importSpecifier: psycopg, executorNames: [execute], include: ["src/**/*.py"], effort: max }

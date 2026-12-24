@@ -77,10 +77,10 @@ pub(super) fn site(input: SiteInput<'_>) -> BaselineSite {
             let mut identity = text.as_str();
             if whole_file {
                 legacy.push(fingerprint([scope, text.as_str(), target.as_ref(), import]));
-                if whole_file::newly_named(input.rule, input.target) {
-                    legacy.push(fingerprint([scope, text.as_str(), "", import]));
-                }
                 identity = "";
+            }
+            if whole_file::newly_named(input.rule, input.line, input.target) {
+                legacy.push(fingerprint([scope, text.as_str(), "", import]));
             }
             legacy.push(super::legacy::non_sql_fingerprint(
                 input.rule,

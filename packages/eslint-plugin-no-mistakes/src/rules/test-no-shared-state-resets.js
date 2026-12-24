@@ -149,7 +149,8 @@ function createResets(context, roles) {
   function factsOf(variable) {
     const known = facts.get(variable);
     if (known) return known;
-    const writes = variable.references.filter((ref) => ref.isWrite() && !ref.init);
+    // A scope manager without `scope.set.get` can give a variable without references.
+    const writes = (variable.references ?? []).filter((ref) => ref.isWrite() && !ref.init);
     const times = writes.flatMap((write) => resetTimes(write, variable));
     const found = { variable, writes, times, held: new Map() };
     facts.set(variable, found);

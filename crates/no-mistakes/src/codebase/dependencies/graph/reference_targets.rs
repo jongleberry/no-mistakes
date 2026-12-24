@@ -112,11 +112,9 @@ impl ReferenceEmitter<'_> {
         reference: &str,
         reachable: bool,
     ) -> bool {
-        let Some(symbols) = self.correspondence else {
-            return reachable;
-        };
-        let parsed_go =
-            self.kind == EdgeKind::GoReference && file.path.parent() == other.path.parent();
-        (reachable && !parsed_go) || same_jvm_namespace(file, other, reference, self.kind, symbols)
+        reachable
+            || self.correspondence.is_some_and(|symbols| {
+                same_jvm_namespace(file, other, reference, self.kind, symbols)
+            })
     }
 }

@@ -130,8 +130,16 @@ fn caller_owned_check_preserves_ordinary_config_diagnostics() {
 }
 
 fn prepared_projection_results(root: &std::path::Path, reports: Vec<Value>) -> Vec<Value> {
+    configured_projection_results(root, ".no-mistakes.yml", reports)
+}
+
+fn configured_projection_results(
+    root: &std::path::Path,
+    config: &str,
+    reports: Vec<Value>,
+) -> Vec<Value> {
     let options = parse_options::<AnalyzeProjectOptions>(
-        &json!({"root": root, "config": ".no-mistakes.yml", "reports": reports}).to_string(),
+        &json!({"root": root, "config": config, "reports": reports}).to_string(),
     )
     .unwrap();
     let context = context::AnalyzeProjectContext::prepare(&options).unwrap();
@@ -181,6 +189,33 @@ fn check_exclusion_preserves_effects() {
         mixed[0]["incomplete"][0]["consumer"],
         "unconstructed-error-class"
     );
+}
+
+#[test]
+fn test_correspondence_check_preserves_go_dependents() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/go-package-tests/fixture");
+    let mut files = vec!["cart/totals.go".to_owned()];
+    for package in [
+        "api", "cart", "clock", "cmd/shop", "coupon", "forms", "price", "scripts",
+    ] {
+        for file in std::fs::read_dir(root.join(package)).unwrap() {
+            let name = file.unwrap().file_name().into_string().unwrap();
+            files.push(format!("{package}/{name}"));
+        }
+    }
+    let mut reports: Vec<_> = files
+        .iter()
+        .map(|file| json!({"type": "dependents", "files": [file]}))
+        .collect();
+    let config = "correspondence.yml";
+    let alone = configured_projection_results(&root, config, reports.clone());
+    assert!(alone[0].to_string().contains("cart/discount_test.go"));
+    reports.push(json!({"type": "check"}));
+    let mixed = configured_projection_results(&root, config, reports);
+    for (index, file) in files.iter().enumerate() {
+        assert_eq!(mixed[index], alone[index], "{file}");
+    }
 }
 
 #[test]

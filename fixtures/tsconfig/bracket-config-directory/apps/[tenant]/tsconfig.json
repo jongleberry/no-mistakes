@@ -1,0 +1,4 @@
+{
+  "include": ["${configDir}/src/**/*.ts", "scripts/*.ts"],
+  "exclude": ["${configDir}/src/generated"]
+}

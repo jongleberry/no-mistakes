@@ -1,0 +1,39 @@
+use super::{ConfigDocument, NoMistakesConfig};
+use crate::config::source_locations::ConfigPath;
+use anyhow::Result;
+use no_mistakes_invocation::RepoPath;
+use std::path::Path;
+
+/// A project root names one folder, so one spelled like a glob has to exist: nothing
+/// would match it, and every check scoped to the project would go quiet.
+///
+/// Only loading the active config checks this. An older revision that is parsed for a
+/// comparison may name a folder that is gone.
+pub(super) fn validate(
+    root: &Path,
+    config: &NoMistakesConfig,
+    documents: &[ConfigDocument],
+) -> Result<()> {
+    for (name, project) in &config.projects {
+        let Some(folder) = project.root.as_deref().map(str::trim) else {
+            continue;
+        };
+        if !folder.contains(['*', '?', '[', ']', '{', '}'])
+            || RepoPath::resolve_os_path(root, folder).is_dir()
+        {
+            continue;
+        }
+        let error = super::path_globs::field_error(
+            ConfigPath::default().key("projects").key(name).key("root"),
+            format!(
+                "projects.{name}.root: `{folder}` is not an existing folder. A project root is one folder, not a glob; add one project for each folder"
+            ),
+        );
+        return Err(super::fragment_validation::locate(
+            error,
+            &config.config_provenance,
+            documents,
+        ));
+    }
+    Ok(())
+}

@@ -204,6 +204,12 @@ exits 2. A plan reports these gaps:
 
 ## Checks that can start reporting
 
+- [Git identity writes](rules/no-git-identity-mutation.md) after `&&`, `||`,
+  `;` or `|`, inside `$(…)` and in folded `run` steps can now be reported.
+  `echo "x" && git config user.name bot` used to pass. Fix the script or
+  disable the line. The
+  [saved example](../test-cases/rules/no-git-identity-mutation/fixture/cases/shell-commands/release.sh)
+  holds these forms.
 - Queue policies now run in `no-mistakes check` as soon as their own key under
   `queues` is set: `requiredJobOptions`, `requiredJobOptionsByQueue`,
   `singleFlight`, `unboundedJobRetention` and `jobStateAsRecord`. They used to
@@ -221,7 +227,55 @@ exits 2. A plan reports these gaps:
   also follows imported factories that return Bun's Redis client. The
   [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/client-factories)
   shows both calls alongside unrelated clients that stay quiet.
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
+  can now report more Go, Swift, Python and C# code, so `check` can go from
+  exit 0 to exit 1. The rule now follows an error that skips a release into
+  the `catch` or `finally` it reaches, and runs deferred calls in order. A
+  common new finding in Swift is an inner `catch` that wraps the error:
 
+  ```swift
+  do {
+      let conn = try await pool.leaseConnection()
+      do {
+          try await conn.query("select 1")
+      } catch let error as PSQLError {
+          conn.close()
+          throw OrderError.failed
+      }
+      conn.close()
+  } catch OrderError.failed {
+      try await Courier.send() // reported
+  }
+  ```
+
+  An error of another type gets past the inner `catch` with the connection
+  held, and one file does not show whether the query can throw an
+  `OrderError`. If it cannot, the finding is false. Release with `defer`, or
+  make the external call after the outer `do`. In Python and C#, an outer
+  handler for the same type as the inner one stays quiet, also when a query
+  argument reads a property such as `order.id`. The
+  [saved examples](../test-cases/rules/postgres-held-client-imported-calls/fixture/native-swift/CatchAllHandlers.swift)
+  mark each reported line.
+
+- [Workflow script paths](rules/github-actions-workflow-script-paths.md) can
+  now report a file that `node`, `tsx` or `ts-node` preloads with a flag such
+  as `--import` or `--require`. For `tsx` and `ts-node` it also judges the
+  script after `--import` or `--loader`, and for `node` after
+  `--experimental-loader`, where it could stop at the preloaded file. In the
+  `node-preload` step of the
+  [saved example](../test-cases/rules/github-actions-workflow-script-paths/fixture/command-forms/.github/workflows/bad.yml),
+  `scripts/instrument.mjs` is now reported. Add such a file to the path filter
+  that the finding names. The `unused` check of `github-actions-env-policy`
+  reads preloaded files too, so a variable that only such a file reads is no
+  longer reported. The graph has more `process` edges, so a test plan can
+  select more tests and give more `process-spawn` warnings. Some edges go away:
+  those to files of another program in a `Bun.spawn` array (`git add x.mjs`),
+  behind a wrapper with no runtime after it (`timeout 10 ./x.sh`), after
+  `python -m`, and to the value of a flag such as `--env-file x.mjs`.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) follows `process`
+  edges when `relationships` is omitted, so it can now fail on a file that a
+  program is started with, for example `spawn("node", ["server/job.mjs"])`.
+  Removed `process` edges can also make a finding go away.
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator
   expressions. The shared graph previously treated these reads on ordinary

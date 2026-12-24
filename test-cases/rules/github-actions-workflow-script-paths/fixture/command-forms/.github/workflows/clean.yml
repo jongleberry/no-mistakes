@@ -31,3 +31,13 @@ jobs:
           cat <<-'EOF'
           	$(./scripts/missing.sh)
           	EOF
+      - name: tsx-preload
+        run: tsx --import ./scripts/present.sh scripts/present.sh
+      - name: tsx-loader
+        run: npx tsx --loader=./scripts/present.sh scripts/present.sh
+      - name: preload-package
+        run: node --import tsx --require dotenv/config scripts/present.sh
+      - name: recursive-runner
+        run: pnpm -r exec tsx scripts/present.sh
+      - name: printed-command
+        run: echo node --import ./scripts/register.mjs

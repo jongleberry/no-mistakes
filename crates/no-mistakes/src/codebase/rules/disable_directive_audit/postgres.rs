@@ -1,5 +1,4 @@
 use super::analysis_gaps::AnalysisGaps;
-use super::scan::project;
 use super::{
     relative_slash_path, BTreeMap, BTreeSet, ConsumedDisableDirective, DirectiveAudit,
     DirectiveStatus, DisableDirectivePolicy, NoMistakesConfig, Path, PathBuf, PreparedComment,
@@ -9,7 +8,9 @@ use crate::codebase::check_facts::{CheckFactMap, SqlFactContext};
 use crate::codebase::postgres::EmbeddedSqlKind;
 mod locations;
 mod low;
-use crate::codebase::ts_source::{disable_directives, has_disable_comment, DisableDirective};
+use crate::codebase::ts_source::{
+    disable_directives, has_disable_comment, project_directive as project, DisableDirective,
+};
 use locations::{collect, SqlText};
 use rayon::prelude::*;
 
@@ -124,6 +125,7 @@ impl PreparedDisableDirectives {
         }
         let sql = Self {
             deferred_duplicate_bodies: Vec::new(),
+            deferred_javascript: Vec::new(),
             baseline_paths: Default::default(),
             selector_skipped: Default::default(),
             root: self.root.clone(),

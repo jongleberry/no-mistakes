@@ -24,6 +24,10 @@ mock set, including setup and manual mocks.
 Mocking a dynamic target in one test does not cover the same source import
 when another selected test reaches it without that mock.
 
+Scoping the rule to a project limits which tests it checks. Production files of
+that project stay production files, for this rule and for every other rule and
+command.
+
 ## Valid example
 
 ```ts

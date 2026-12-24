@@ -129,7 +129,8 @@ fn a_dependents_report_names_a_test_in_an_undecided_folder_after_another_report(
             Some("mid/web/src/a.test.ts")
         ]
     );
-    assert_eq!(batch(&root, &[dependents.clone()]), [expected.clone()]);
+    let alone = batch(&root, std::slice::from_ref(&dependents));
+    assert_eq!(alone, std::slice::from_ref(&expected));
     let together = batch(&root, &[dependencies, dependents, related]);
     assert_eq!(kinds(&together[0]), ["invalid-config"]);
     assert_eq!(together[1..], [expected.clone(), expected]);

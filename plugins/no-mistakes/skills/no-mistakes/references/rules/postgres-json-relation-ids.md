@@ -102,11 +102,13 @@ resolved)". It is raised only when the start is unknown or can write a column:
 `INSERT`, `UPDATE`, `MERGE`, or `WITH`, `EXPLAIN` and `PREPARE` around one. So
 `` `SELECT id FROM events WHERE ${filter}` ``,
 `"DELETE FROM events WHERE " + filter` and `` `TRUNCATE ${tables}` `` are quiet.
-A `{ text, values }` query is read when its whole `text` is written in the file,
-also through a `const` or in each arm of a ternary; a finding in it is on the
-line of the call. When a part of the `text` is unknown, or a `const` object is
-also used in another way that could change it, its start decides. To fix a
-finding, make the query text static and bind the values. To turn these
+A `{ text, values }` query is read like the same text passed plainly: a literal,
+a variable built with `+=`, a member of a constant record, or a declared object,
+also after `request.text += …` and in each arm of a ternary. Only the start of
+the `text` decides when a part is unknown, or when the object can change out of
+order: under a second name, in other code that gets it, in another function, or
+in a loop that also runs the query. An object that is imported or returned by a
+function is unread. To fix a finding, make the query text static and bind the values. To turn these
 advisories off, set `options.unanalyzable: ignore`; suppress one with
 `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`. Unread
 Rust queries are not reported.

@@ -106,6 +106,8 @@ pub struct ImportedSite {
 pub struct PendingImportedSql {
     /// The executor call's source span, as recorded in `call_spans`.
     pub span: (u32, u32),
+    /// The arm of the call's object query that this completes, instead of the call.
+    pub arm: Option<usize>,
     /// The call with hole markers still in `sql_text`.
     pub template: EmbeddedSqlCall,
     pub sites: Vec<(usize, ImportedSite)>,

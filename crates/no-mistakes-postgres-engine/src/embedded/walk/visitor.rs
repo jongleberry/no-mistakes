@@ -63,6 +63,7 @@ impl<'a> Visit<'a> for ScopeVisitor<'a> {
     }
     fn visit_variable_declarator(&mut self, declaration: &ast::VariableDeclarator<'a>) {
         self.walk_variable_declarator_bindings(declaration);
+        self.bind_object_text(declaration, true);
         self.bind_domain_local(declaration);
         self.bind_domain_destructure(declaration);
         self.note_domain_taint(declaration);

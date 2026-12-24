@@ -3,9 +3,11 @@
 //! The block runs its body, so an `EXPLAIN` in it is not a mere string. It can be
 //! a statement of the body, or a string that the body executes. Which strings are
 //! executed is not traced: one that reads like an `EXPLAIN` statement counts, and
-//! prose such as `'explain the seed'` does not.
+//! prose such as `'explain the seed'` does not. A plan that runs nothing, such as
+//! `EXPLAIN (FORMAT JSON) SELECT 1`, does not count either.
 
-use super::unsplit_mentions;
+use super::execution::{is_marker, is_statement, may_execute};
+use super::{code, unsplit_mentions};
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, TokenWithSpan, Tokenizer};
@@ -41,7 +43,7 @@ fn body_runs_explain(tokens: &[TokenWithSpan]) -> bool {
                 message = false;
             }
             Token::Word(word) if word.quote_style.is_none() => {
-                if start && word.keyword == Keyword::EXPLAIN && continues(tokens.get(index + 1)) {
+                if start && word.keyword == Keyword::EXPLAIN && runs(&tokens[index + 1..]) {
                     return true;
                 }
                 let is = |name: &&str| word.value.eq_ignore_ascii_case(name);
@@ -87,47 +89,25 @@ fn is_explain_text(text: &str, executes: bool, rest: &[&Token]) -> bool {
         .split(|token| **token == Token::SemiColon)
         .any(|statement| match statement {
             [Token::Word(word)] => word.keyword == Keyword::EXPLAIN && completed,
-            [Token::Word(word), next, ..] => {
-                word.keyword == Keyword::EXPLAIN && continues(Some(next))
-            }
+            [Token::Word(word), rest @ ..] => word.keyword == Keyword::EXPLAIN && runs(rest),
             _ => false,
         })
 }
 
-/// Whether the token after `EXPLAIN` can continue the statement.
-fn continues(next: Option<&&Token>) -> bool {
-    match next {
+/// Whether `rest` continues an `EXPLAIN` that may run its statement.
+fn runs(rest: &[&Token]) -> bool {
+    let continues = match rest.first() {
         Some(Token::Word(word)) => {
-            matches!(
-                word.keyword,
-                Keyword::ANALYZE
-                    | Keyword::VERBOSE
-                    | Keyword::SELECT
-                    | Keyword::INSERT
-                    | Keyword::UPDATE
-                    | Keyword::DELETE
-                    | Keyword::MERGE
-                    | Keyword::WITH
-                    | Keyword::VALUES
-                    | Keyword::EXECUTE
-                    | Keyword::DECLARE
-                    | Keyword::CREATE
-                    | Keyword::REFRESH
-            ) || word.value.eq_ignore_ascii_case("ANALYSE")
-                || word.value.starts_with("sql_placeholder_")
-                || word.value.starts_with(['\u{10FFFE}', '\u{10FFFF}'])
+            is_statement(rest[0])
+                || matches!(word.keyword, Keyword::ANALYZE | Keyword::VERBOSE)
+                || word.value.eq_ignore_ascii_case("ANALYSE")
+                || is_marker(&word.value)
         }
         // Options, a `format` hole, or a value that was not read.
         Some(Token::LParen | Token::Mod | Token::Placeholder(_) | Token::Char('\0')) => true,
         _ => false,
-    }
-}
-
-fn code(tokens: &[TokenWithSpan]) -> impl Iterator<Item = &Token> {
-    tokens
-        .iter()
-        .map(|token| &token.token)
-        .filter(|token| !matches!(token, Token::Whitespace(_)))
+    };
+    continues && may_execute(rest)
 }
 
 fn string(token: &Token) -> Option<&str> {

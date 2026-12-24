@@ -10,17 +10,30 @@ use no_mistakes_postgres_sql::statement_facts::SqlLocationDemand;
 use no_mistakes_postgres_sql::statements::StatementPolicySources;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
-/// The statements of each `{ text, values }` query whose whole text is written.
+/// The statements of each `{ text, values }` query.
 pub fn written_statements(embedded: &EmbeddedSqlFileFacts) -> Vec<SqlStatementFileFacts> {
-    let calls: Vec<_> = (0..embedded.calls.len())
-        .filter_map(|index| embedded.read_written_query(index))
-        .collect();
+    let (call_spans, calls): (Vec<_>, Vec<_>) = (embedded.call_spans.iter().enumerate())
+        .filter_map(|(index, &span)| Some((span, embedded.read_object_query(index)?.0)))
+        .unzip();
     if calls.is_empty() {
         return Vec::new();
     }
+    let mut imported_call_lines = no_mistakes_postgres_engine::fx::FxHashMap::default();
+    for span in &call_spans {
+        let arms = embedded.object_queries.get(span).into_iter();
+        let lines: Vec<_> = arms
+            .flat_map(|query| &query.arms)
+            .flat_map(|arm| arm.lines.iter().copied())
+            .collect();
+        if !lines.is_empty() {
+            imported_call_lines.insert(*span, lines);
+        }
+    }
     let read = EmbeddedSqlFileFacts {
+        imported_call_lines,
         path: embedded.path.clone(),
         calls,
+        call_spans,
         ..Default::default()
     };
     let policy = StatementPolicySources {
@@ -41,8 +54,9 @@ pub fn unread_findings<'a>(
         .zip(&embedded.call_spans)
         .enumerate()
         .filter(|(index, (call, &span))| {
-            (is_unresolved_call(call) || call.is_unanalyzable())
-                && embedded.read_written_query(*index).is_none()
+            let read = embedded.read_object_query(*index);
+            let query = read.as_ref().map_or(*call, |(read, _)| read);
+            (is_unresolved_call(query) || query.is_unanalyzable())
                 && start_may(call, None, embedded, span, column_write_may_start)
         })
         .map(move |(_, (call, _))| {

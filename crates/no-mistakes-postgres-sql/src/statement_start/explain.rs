@@ -1,4 +1,4 @@
-//! Whether SQL that may not parse can hold an `EXPLAIN` statement.
+//! Whether SQL that may not parse can hold an `EXPLAIN` that runs its statement.
 //!
 //! The unquoted word must be able to start a statement: the first token, or the
 //! first one after a `;`. Comments, strings and names are not statements. The
@@ -6,6 +6,7 @@
 //! is a string that runs, so it is read.
 
 mod block;
+mod execution;
 
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;
@@ -13,14 +14,14 @@ use sqlparser::tokenizer::{Location, Token, TokenWithSpan, Tokenizer, Whitespace
 
 const WORD: &str = "explain";
 
-/// For the SQL of one query.
-pub fn explain_may_start(sql: &str) -> bool {
+/// For the SQL of one query. A plain `EXPLAIN` does not count: it runs nothing.
+pub fn explain_may_execute(sql: &str) -> bool {
     judge(sql, false)
 }
 
 /// For a script, where a statement can also start on a new line: after a psql
 /// command, or where a `;` is missing.
-pub fn script_explain_may_start(sql: &str) -> bool {
+pub fn script_explain_may_execute(sql: &str) -> bool {
     judge(sql, true)
 }
 
@@ -60,8 +61,14 @@ fn at_statement_start(tokens: &[TokenWithSpan], lines: bool) -> bool {
             }
             Token::SemiColon => start = true,
             Token::Word(word) if start && word.quote_style.is_none() => {
-                if word.keyword == Keyword::EXPLAIN
-                    || (word.keyword == Keyword::DO && block::may_run_explain(&tokens[index + 1..]))
+                let rest = &tokens[index + 1..];
+                let explained = || {
+                    code(rest)
+                        .take_while(|token| **token != Token::SemiColon)
+                        .collect::<Vec<_>>()
+                };
+                if (word.keyword == Keyword::EXPLAIN && execution::may_execute(&explained()))
+                    || (word.keyword == Keyword::DO && block::may_run_explain(rest))
                 {
                     return true;
                 }
@@ -71,6 +78,13 @@ fn at_statement_start(tokens: &[TokenWithSpan], lines: bool) -> bool {
         }
     }
     false
+}
+
+fn code(tokens: &[TokenWithSpan]) -> impl Iterator<Item = &Token> {
+    tokens
+        .iter()
+        .map(|token| &token.token)
+        .filter(|token| !matches!(token, Token::Whitespace(_)))
 }
 
 /// The word itself, not a longer name that holds its letters.

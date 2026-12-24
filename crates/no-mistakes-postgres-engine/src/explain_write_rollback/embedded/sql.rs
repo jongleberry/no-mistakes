@@ -1,7 +1,7 @@
 //! SQL classification helpers for embedded EXPLAIN ANALYZE calls.
 use no_mistakes_postgres_sql::direct_write_kind;
 use no_mistakes_postgres_sql::source::{self, PostgresSqlExecution};
-use no_mistakes_postgres_sql::statement_start::explain_may_start;
+use no_mistakes_postgres_sql::statement_start::explain_may_execute;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BinaryOperator, CallExpression, Expression};
 use sqlparser::{
@@ -31,7 +31,7 @@ pub enum EmbeddedSqlExplainOutcome {
 /// be an `EXPLAIN`. Nothing known, or a value in the first position, may be one.
 /// A known start that is another statement is not.
 pub fn unread_may_explain(known: &str) -> bool {
-    if explain_may_start(known) {
+    if explain_may_execute(known) {
         return true;
     }
     let mut tokens = Vec::new();
@@ -68,7 +68,7 @@ pub(super) fn parse(sql: &str) -> Option<Vec<Statement>> {
 /// Parse one SQL string into ordered transaction-boundary and EXPLAIN-write steps.
 pub(super) fn sql_steps(sql: &str) -> Vec<SqlStep> {
     let Some(statements) = parse(sql) else {
-        if explain_may_start(sql) {
+        if explain_may_execute(sql) {
             return vec![SqlStep::Unanalyzable(
                 "SQL query could not be parsed completely",
             )];
@@ -132,7 +132,7 @@ pub(super) fn sql_steps(sql: &str) -> Vec<SqlStep> {
 
 /// Analyze one recovered SQL string for executing `EXPLAIN ANALYZE` writes.
 pub fn analyze_sql(sql: &str) -> EmbeddedSqlExplainOutcome {
-    if !explain_may_start(sql) {
+    if !explain_may_execute(sql) {
         return EmbeddedSqlExplainOutcome::Safe;
     }
     for step in sql_steps(sql) {

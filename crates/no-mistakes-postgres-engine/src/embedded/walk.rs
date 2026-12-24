@@ -24,6 +24,7 @@ pub mod inventory_helpers;
 pub mod lock_helpers;
 mod loop_visits;
 mod namespace_imports;
+mod object_text;
 mod observability;
 mod plain_returns;
 mod reference_escapes;

@@ -384,8 +384,8 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   advisory. Set `unanalyzable: ignore` on either rule to turn them off. The
   EXPLAIN rule stays quiet when the known start is another statement, and the
   JSON rule when it cannot write a column. Both rules now also check a
-  `{ text, values }` query whose whole text is written in the file, so an
-  identifier or a plan in one can be a new finding. The saved
+  `{ text, values }` query like the same text passed plainly, so an identifier
+  or a plan in one can be a new finding. The saved
   [EXPLAIN](../test-cases/rules/postgres-explain-write-rollback/fixture/unread/src/use.mts)
   and
   [JSON](../test-cases/rules/postgres-json-relation-ids/fixture/unread/src/use.mts)
@@ -395,7 +395,8 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   function. A query with a `DO` block that may run an `EXPLAIN` is still
   [reported](../test-cases/rules/postgres-explain-write-rollback/fixture/words/src/blocks.mts),
   and a `.sql` script with one now is too. The rule also stops reporting a
-  script that cannot be split into tokens and never mentions the word.
+  script that cannot be split into tokens and never mentions the word, and a
+  plan without `ANALYZE` that has an unknown part or cannot be parsed.
 - [`github-actions-download-integrity`](rules/github-actions-download-integrity.md)
   now judges `curl`, `wget` and `downloadHelpers` inside `$(...)`, backticks,
   `<(...)`, `>(...)` and `-c` scripts. A common new finding is

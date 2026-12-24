@@ -33,8 +33,8 @@ pub use call::{
     MAX_EMBEDDED_SQL_VARIANTS, MAX_FROZEN_OBJECT_SQL_VARIANTS,
 };
 mod dml_kind;
-mod object_starts;
-pub use object_starts::KnownStart;
+mod object_queries;
+pub use object_queries::{ObjectQuery, QueryArm};
 pub mod helpers;
 #[cfg(test)]
 mod nullable_executor_tests;

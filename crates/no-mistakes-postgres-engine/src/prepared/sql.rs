@@ -5,7 +5,7 @@ use crate::{
     SqlSchemaFileFacts, SqlStatementFileFacts,
 };
 use no_mistakes_postgres_sql::parse::PreparedSql;
-use no_mistakes_postgres_sql::statement_start::script_explain_may_start;
+use no_mistakes_postgres_sql::statement_start::script_explain_may_execute;
 mod parse;
 mod schema;
 use parse::{Parsed, Recovery};
@@ -53,7 +53,7 @@ pub fn project<T>(
     let explain_absent = explain_selected
         && prepared
             .as_ref()
-            .is_ok_and(|(_, sql)| !script_explain_may_start(sql.normalized()));
+            .is_ok_and(|(_, sql)| !script_explain_may_execute(sql.normalized()));
     if explain_absent && !schema_selected && !dml_selected {
         return (
             path.to_path_buf(),

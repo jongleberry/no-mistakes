@@ -22,7 +22,7 @@ pub(super) fn assemble(
     executor_bindings.sort();
     #[cfg(feature = "test-instrumentation")]
     let _ = collected.lock_summary_passes;
-    let mut fragments = collected.fragments;
+    let mut fragments = std::mem::take(&mut collected.fragments);
     for fragment in &mut fragments {
         if let Some(sql_text) = fragment.sql_text.take() {
             let (sql_text, positions) = placeholders::publish_placeholders_with_positions(sql_text);
@@ -38,29 +38,9 @@ pub(super) fn assemble(
     let (matched_factory_names, matched_type_names) =
         scoped_bindings::matched_names(program, options);
     collected.typed.module = executors.parameters.module.clone();
-    let executes = !collected.calls.is_empty() || !collected.pending_calls.is_empty();
-    let object_starts = if executes {
-        let executors = (collected.call_spans.iter())
-            .chain(collected.pending_spans.values())
-            .copied()
-            .collect();
-        super::super::object_starts::collect(program, &executors)
-    } else {
-        Default::default()
-    };
-    if options.track_explain_write_rollback {
-        // The transaction flow has to see a `BEGIN` or a `ROLLBACK` in an object too.
-        let pending = (collected.pending_calls.iter_mut())
-            .filter_map(|call| Some((collected.pending_spans.get(&call.seq)?, &mut call.call)));
-        let confirmed = collected.call_spans.iter().zip(&mut collected.calls);
-        for (span, call) in confirmed.chain(pending) {
-            if let Some(read) = object_starts.get(span).and_then(|start| start.read(call)) {
-                *call = read;
-            }
-        }
-    }
+    super::objects::settle(program, options, &mut collected);
     EmbeddedSqlFileFacts {
-        object_starts,
+        object_queries: collected.object_queries,
         lock_helper_summaries: collected.lock_helper_summaries,
         imported_lock_helpers: collected.imported_lock_helpers,
         inventory_helpers: collected.inventory_helpers,

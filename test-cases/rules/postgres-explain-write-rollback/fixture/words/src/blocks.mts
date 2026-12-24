@@ -28,4 +28,6 @@ export async function quiet() {
   await write(`DO $$ BEGIN /* EXPLAIN ANALYZE DELETE FROM events */ DELETE FROM events; END $$`);
   await write(`CREATE FUNCTION plan_all() RETURNS void AS $$ BEGIN EXECUTE 'EXPLAIN ANALYZE DELETE FROM events'; END $$ LANGUAGE`);
   await write(`INSERT INTO events (id) VALUES (1) ON CONFLICT DO 'EXPLAIN ANALYZE DELETE FROM events'`);
+  await write(`DO $$ DECLARE plan json; BEGIN EXECUTE 'EXPLAIN (FORMAT JSON) DELETE FROM events' INTO plan; END $$`);
+  await write(`DO $$ DECLARE r record; BEGIN FOR r IN EXPLAIN SELECT id FROM events LOOP NULL; END LOOP; END $$`);
 }

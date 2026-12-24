@@ -361,14 +361,20 @@ fn postgres_explain_write_rollback_unread_queries_check_json_snapshot() {
     let mut expected: Vec<_> = [43, 44, 48, 78, 81, 90, 105]
         .map(|line| ("src/known-starts.mts", line))
         .into();
-    expected.extend([6, 7, 8, 9, 10, 11, 13, 14].map(|line| ("src/use.mts", line)));
+    // The objects of `otherOrder` can change out of the order of the code.
+    expected.extend([56, 60, 65, 68, 71].map(|line| ("src/object-texts.mts", line)));
+    // A plan is quiet unless `ANALYZE` may be among its options (lines 36 to 40).
+    let unread = [6, 7, 8, 9, 10, 11, 13, 14, 36, 37, 38, 39, 40];
+    expected.extend(unread.map(|line| ("src/use.mts", line)));
     assert_eq!(sites("unread"), expected);
     // An object whose whole text is written is checked, and a `ROLLBACK` in one
     // counts, but not at line 96, where another name may have changed the object.
     let written = [42, 58, 59, 96].map(|line| ("src/known-starts.mts", line));
     let mut findings = listed("unread", "rules");
-    findings.retain(|(file, _)| *file == "src/known-starts.mts");
-    assert_eq!(findings, written);
+    findings.retain(|(file, _)| *file != "src/use.mts");
+    // A text that is built, taken from a record or imported in part is read too.
+    let built = [39, 40, 45, 49, 86, 93, 94, 96].map(|line| ("src/object-texts.mts", line));
+    assert_eq!(findings, [&written[..], &built].concat());
 }
 
 #[test]

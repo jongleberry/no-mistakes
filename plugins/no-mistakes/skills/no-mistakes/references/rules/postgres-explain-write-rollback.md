@@ -172,9 +172,9 @@ to inspect the plan without executing the write.
 Before parsing a script for this rule, the check looks for an `EXPLAIN` keyword
 that can start a statement: the first token, the first one after a `;`, or the
 first one on a line or after `\\` (after a psql command, or where a `;` is
-missing). Comments,
-string literals, quoted identifiers and names such as `AS explain` do not count,
-except in the body of a `DO` block, which runs (see
+missing). A plan whose options show that it runs nothing does not count.
+Comments, string literals, quoted identifiers and names such as `AS explain` do
+not count either, except in the body of a `DO` block, which runs (see
 [unread and unparsed queries](#unread-and-unparsed-queries)).
 A script without one is skipped. A script that cannot even be split into tokens
 is checked when it contains the word outside a comment. Incomplete parses of
@@ -192,9 +192,11 @@ for `default_transaction_read_only` and `transaction_read_only` respecting
 
 Embedded analysis reuses the request's prepared embedded SQL facts with no
 second parse. Supported SQL argument forms include string literals, template
-literals, `const` bindings, and `{ text, values }` objects, also a `const`
-object and each arm of a ternary. A `const` object that is also used in another
-way that could change it, such as under a second name, is not read.
+literals, `const` bindings, and `{ text, values }` objects. The `text` is read
+like the same text passed plainly, also from a declared object, after
+`request.text += …`, and in each arm of a ternary. An object that can change out
+of order is not read: under a second name, in other code that gets it, in another
+function, or in a loop that also runs the query.
 
 #### Unread and unparsed queries
 
@@ -205,6 +207,8 @@ is known already starts another statement:
 | --- | --- |
 | `query(buildPlan(id))`, `` query(`/* plan */ ${statement}`) ``, `` query(`${verb} FROM events`) `` | yes, the start is unknown |
 | `` query(`EXPLAIN ANALYZE SELECT id FROM events ${tail}`) `` | yes, the rest may add a statement |
+| `` query(`EXPLAIN (${options}) DELETE FROM events`) `` | yes, the options may hold `ANALYZE` |
+| `` query(`EXPLAIN (FORMAT JSON) SELECT id FROM events WHERE ${filter}`) `` | no, it runs nothing |
 | `` query(`SELECT id FROM events WHERE ${filter}`) ``, `"DELETE FROM events WHERE " + filter` | no |
 
 When a part of the `text` in a `{ text, values }` query is unknown, the start of
@@ -214,7 +218,7 @@ a write was already read from the call.
 
 A query that was read and cannot be parsed follows the same option only when
 `EXPLAIN` is a keyword that can start a statement: the first token, or the first
-one after a `;`. Comments, strings and names do not count, so the body of a
+one after a `;`. A plan whose known options leave `ANALYZE` out never counts. Comments, strings and names do not count, so the body of a
 function is not read. The body of a `DO` block runs, so it counts when it holds
 an `EXPLAIN` statement or a string that starts one, such as
 `EXECUTE 'EXPLAIN ANALYZE ' || q`. In a block with an `EXECUTE`, the string

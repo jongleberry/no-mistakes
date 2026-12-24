@@ -82,7 +82,7 @@ pub struct EmbeddedExplainRollback {
 /// Whether `analyze_sql` can read a write in this call, the only verdict a
 /// factory changes. An unreadable call is unanalyzable whatever its handle does.
 fn may_explain(call: &EmbeddedSqlCall) -> bool {
-    let mentions = no_mistakes_postgres_sql::statement_start::explain_may_start;
+    let mentions = no_mistakes_postgres_sql::statement_start::explain_may_execute;
     call.variants
         .iter()
         .any(|variant| mentions(&variant.sql_text))

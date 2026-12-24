@@ -3,8 +3,7 @@ use super::super::ScopeVisitor;
 use super::{combine, Recovered, ValueKind};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    AssignmentExpression, AssignmentOperator, AssignmentTarget, CallExpression, Expression,
-    VariableDeclarator,
+    AssignmentExpression, AssignmentOperator, CallExpression, Expression, VariableDeclarator,
 };
 
 impl ScopeVisitor<'_> {
@@ -54,10 +53,8 @@ impl ScopeVisitor<'_> {
         &self,
         assignment: &AssignmentExpression<'_>,
     ) -> Option<Vec<Recovered>> {
-        let AssignmentTarget::AssignmentTargetIdentifier(id) = &assignment.left else {
-            return None;
-        };
-        if self.append_crosses_function(id.name.as_str())
+        let name = self.assigned_name(&assignment.left)?;
+        if self.append_crosses_function(&name)
             || super::helper_alias::contains(self, &assignment.right)
         {
             return None;
@@ -65,9 +62,7 @@ impl ScopeVisitor<'_> {
         let right = self.recover_variants(&assignment.right)?;
         match assignment.operator {
             AssignmentOperator::Assign => Some(right),
-            AssignmentOperator::Addition => {
-                combine(self.lookup(id.name.as_str())?.variants?, right)
-            }
+            AssignmentOperator::Addition => combine(self.lookup(&name)?.variants?, right),
             _ => None,
         }
     }

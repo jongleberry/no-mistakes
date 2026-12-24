@@ -9,7 +9,7 @@ use no_mistakes_postgres_engine::explain_write_rollback::embedded::{
     analyze_sql, unread_may_explain, EmbeddedSqlExplainOutcome,
 };
 use no_mistakes_postgres_engine::{EmbeddedSqlCall, EmbeddedSqlFileFacts};
-use no_mistakes_postgres_sql::statement_start::explain_may_start;
+use no_mistakes_postgres_sql::statement_start::explain_may_execute;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 struct EmitSink<'a> {
@@ -129,23 +129,19 @@ fn unread_reason(
     span: (u32, u32),
 ) -> Option<&'static str> {
     // An `EXPLAIN` also counts when it was appended to what is already known.
-    let written = embedded.object_starts.get(&span).into_iter();
-    let mut texts = (call.sql_text.as_deref().or(prefix).into_iter())
+    let arms = (embedded.object_queries.get(&span).into_iter()).flat_map(|query| &query.arms);
+    let read = arms.clone().map(|arm| &arm.call).chain([call]);
+    let fragments = (embedded.call_fragments.get(&span).into_iter().flatten())
+        .chain(arms.flat_map(|arm| &arm.fragments));
+    let mut texts = (prefix.filter(|_| call.sql_text.is_none()).into_iter())
+        .chain(read.flat_map(|call| {
+            let variants = call.variants.iter().map(|variant| &variant.sql_text);
+            call.sql_text.iter().chain(variants).map(String::as_str)
+        }))
         .chain(
-            written
-                .flat_map(|start| start.object.iter().chain(&start.arms))
-                .map(String::as_str),
-        )
-        .chain(
-            call.variants
-                .iter()
-                .map(|variant| variant.sql_text.as_str()),
-        )
-        .chain(
-            (embedded.call_fragments.get(&span).into_iter().flatten())
-                .flat_map(|f| f.context_sql.as_deref().into_iter().chain([f.sql.as_str()])),
+            fragments.flat_map(|f| f.context_sql.as_deref().into_iter().chain([f.sql.as_str()])),
         );
-    if texts.any(explain_may_start) {
+    if texts.any(explain_may_execute) {
         return Some("EXPLAIN SQL text could not be statically resolved");
     }
     start_may(call, prefix, embedded, span, unread_may_explain)

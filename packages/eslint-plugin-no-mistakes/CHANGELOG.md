@@ -29,3 +29,18 @@ array, `Map` or `Set` no longer hides it.
 `playwright-assertion-timeout-cap`, which is in the strict preset, reads a timeout
 from a `const` of the file and from arithmetic such as `60 * SECOND`, and checks the
 timeout of `expect.configure`.
+
+### Fixes
+
+`postgres-no-unbounded-query-fanout`, which no preset turns on, changes in two ways:
+
+- New findings: a `.map` call that is spread into the array, as in
+  `Promise.all([first, ...ids.map((id) => query(sql, [id]))])`, is reported like
+  one passed directly. So is one that is stored in a `const` before
+  `Promise.all(tasks)`. A batch in a `let` and one that is changed before the wait
+  stay unreported.
+- Findings that go away: a query inside a function that is handed to a call that
+  can be a limiter, such as `limit(() => query(sql))` or `queue.add(() => query(sql))`.
+  This includes wrappers of another file that have no limit, such as
+  `retry(() => query(sql))`, and most methods, such as `this.timed(() => query(sql))`.
+  Add transaction wrappers to `transactionCallbackNames` to keep their findings.

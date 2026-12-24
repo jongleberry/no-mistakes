@@ -34,13 +34,16 @@ impl RustTestFacts {
     }
 
     pub(super) fn record_stand_ins(&mut self, modules: &Modules<'_>) {
-        // The modules of an integration test are no product to replace.
+        // The modules of an integration test are no product to replace. A file
+        // that it only mounts as well still is, in the unit tests.
         let files = modules.stand_ins().filter(|file| {
             let targets = self.test_module_targets.get(*file);
             !self.compiled.product.contains(*file)
-                && !targets.is_some_and(|all| {
-                    all.iter()
-                        .any(|t| !matches!(t.target_flag, "--lib" | "--bin"))
+                && targets.is_none_or(|all| {
+                    all.is_empty()
+                        || all
+                            .iter()
+                            .any(|t| matches!(t.target_flag, "--lib" | "--bin"))
                 })
         });
         self.stand_ins.extend(files.map(Path::to_path_buf));

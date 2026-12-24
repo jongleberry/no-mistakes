@@ -183,13 +183,15 @@ factory functions (including across imports and re-exports) that return
 A plain parameter whose type names `Pool` of `pg` or of an `extraModules`
 module is a pool: `db: Pool`, `db: pg.Pool`, a type-only or renamed import, and
 a type re-exported by a repository module. A checkout from it is a hold, and a
-query through it, through a `const` alias of it, or through a closure or helper
-that receives it counts against that hold.
+query through it, through a `const` alias of it, through a closure in the
+holding function, or by a helper that it is passed to counts against that hold.
 
 Each typed parameter is its own pool. A helper's `pool: Pool` and the module
 pool a caller passes to it are not joined inside the helper, so a query on the
 module pool while the helper holds its parameter stays silent. The caller is
-still reported when it passes a pool it holds to a helper that queries it.
+still reported when it passes a pool it holds to a helper that queries it, but
+not when the helper queries the parameter only inside its own closure or mapper,
+such as `ids.map((id) => db.query(sql, [id]))`.
 
 A configured `transactionHelpers` entry holds its callback even when the pool
 argument is not known: external calls are reported, pool queries are not. A
@@ -202,8 +204,8 @@ A callback passed by name, as in `withTransaction(db, publish)`, is not looked
 into there.
 
 These are not followed: a type alias (`type Db = Pool`), a union such as
-`Pool | null`, a property of an object type or a destructured parameter, and
-`this.pool` class fields.
+`Pool | null`, a property of an object type or a destructured parameter, a
+fallback such as `const target = db ?? pool`, and `this.pool` class fields.
 
 A same-file helper that releases the closed-over client on every path before
 its pool or `fetch` call is not reported. Passing the held pool into a parameter

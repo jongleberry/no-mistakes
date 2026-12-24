@@ -2,9 +2,37 @@
 //! commands print what the script does not show, so they are not judged.
 
 use super::super::{url, verify, words, words::Word};
+use super::{Hit, Walk};
+
+impl Walk<'_> {
+    /// Judge the listed URLs of a directly named downloader in a Bourne script.
+    pub(super) fn listed_downloads(
+        &mut self,
+        command: &str,
+        args: &[Word],
+        indirect_command: bool,
+        line_offset: usize,
+    ) {
+        if self.foreign || indirect_command {
+            return;
+        }
+        for (url, line) in listed_urls(command, args) {
+            self.open_window();
+            self.hits.push(Hit {
+                url,
+                line: line + line_offset,
+                command: command.to_owned(),
+                unanalyzable: false,
+                indirect_command: false,
+                too_deep: false,
+                skipped: false,
+            });
+        }
+    }
+}
 
 /// `(url, line)` for each literal URL, with `line` counted as `args` are.
-pub(super) fn listed_urls(command: &str, args: &[Word]) -> Vec<(String, usize)> {
+fn listed_urls(command: &str, args: &[Word]) -> Vec<(String, usize)> {
     let mut out = Vec::new();
     if command != "wget" {
         return out;

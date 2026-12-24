@@ -5,9 +5,7 @@ use super::super::env::UrlBindings;
 use super::super::url::{self, dynamic};
 use super::super::verify;
 use super::super::words;
-use super::{
-    command, input_file, operands, options, Hit, Scope, SkipAnnotationScope, StepEnv, Walk,
-};
+use super::{command, operands, options, Hit, Scope, SkipAnnotationScope, StepEnv, Walk};
 use std::cell::OnceCell;
 
 impl Walk<'_> {
@@ -121,23 +119,7 @@ impl Walk<'_> {
             });
             let mut unknown_role = (env.is_some() || inner.partial.is_some())
                 && options::dynamic_option(&name, args).is_some();
-            let listed = if self.foreign || indirect_command {
-                Vec::new()
-            } else {
-                input_file::listed_urls(&name, args)
-            };
-            for (url, line) in listed {
-                self.open_window();
-                self.hits.push(Hit {
-                    url,
-                    line: line + scope.line_offset,
-                    command: name.clone(),
-                    unanalyzable: false,
-                    indirect_command: false,
-                    too_deep: false,
-                    skipped: false,
-                });
-            }
+            self.listed_downloads(&name, args, indirect_command, scope.line_offset);
             for operand in candidates {
                 let word = operand.word;
                 if indirect_command {

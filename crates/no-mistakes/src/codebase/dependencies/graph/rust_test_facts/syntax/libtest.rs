@@ -12,9 +12,52 @@ fn ordinary(attributes: &[Attribute]) -> bool {
 }
 
 pub(super) fn record_names(parsed: &mut super::Parsed, file: &syn::File) {
+    parsed.may_hold_tests = file.items.iter().any(may_hold_tests);
     if parsed.has_test_functions || !parsed.inline.is_empty() {
         parsed.test_names = names(file);
     }
+}
+
+/// Whether `item` can give the test harness a test. An attribute macro such as
+/// `#[rstest]` and a macro call can, so only what the compiler defines cannot.
+fn may_hold_tests(item: &Item) -> bool {
+    match item {
+        Item::Fn(f) => !f.attrs.iter().all(makes_no_test),
+        Item::Impl(i) => !i.attrs.iter().all(makes_no_test),
+        Item::Mod(m) => {
+            let items = m.content.iter().flat_map(|(_, items)| items);
+            // A module in a file of its own is judged there.
+            m.content.is_some() && !m.attrs.iter().all(makes_no_test)
+                || items.into_iter().any(may_hold_tests)
+        }
+        // An included file is judged on its own too.
+        Item::Macro(m) => !["macro_rules", "include"]
+            .iter()
+            .any(|name| m.mac.path.is_ident(name)),
+        Item::Verbatim(_) => true,
+        _ => false,
+    }
+}
+
+fn makes_no_test(attribute: &Attribute) -> bool {
+    const BUILT_IN: [&str; 15] = [
+        "allow",
+        "cfg",
+        "cold",
+        "deny",
+        "deprecated",
+        "doc",
+        "expect",
+        "forbid",
+        "inline",
+        "must_use",
+        "no_mangle",
+        "path",
+        "target_feature",
+        "track_caller",
+        "warn",
+    ];
+    BUILT_IN.iter().any(|name| attribute.path().is_ident(name))
 }
 
 fn names(file: &syn::File) -> Option<Vec<String>> {

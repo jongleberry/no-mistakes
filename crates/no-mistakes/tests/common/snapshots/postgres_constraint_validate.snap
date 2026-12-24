@@ -684,6 +684,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "rollback_validate": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002_checks.sql",
+          "line": 3,
+          "message": "ALTER TABLE ADD CONSTRAINT posts_title_check NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE posts ADD CONSTRAINT posts_title_check CHECK (length(title) > 2) NOT VALID;",
+          "target": "posts.posts_title_check"
+        },
+        {
+          "file": "migrations/002_checks.sql",
+          "line": 8,
+          "message": "ALTER TABLE ADD CONSTRAINT archived_posts_title_check NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE archived_posts ADD CONSTRAINT archived_posts_title_check CHECK (title <> '') NOT VALID;",
+          "target": "archived_posts.archived_posts_title_check"
+        },
+        {
+          "file": "migrations/004_notes.up.sql",
+          "line": 2,
+          "message": "ALTER TABLE ADD CONSTRAINT notes_body_check NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE notes ADD CONSTRAINT notes_body_check CHECK (length(body) > 2) NOT VALID;",
+          "target": "notes.notes_body_check"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "same_date": {
     "exitCode": 1,
     "report": {

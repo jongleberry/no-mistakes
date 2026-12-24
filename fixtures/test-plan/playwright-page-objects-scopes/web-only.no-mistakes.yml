@@ -1,0 +1,11 @@
+projects:
+  web-app:
+    type: nextjs
+    root: apps/web
+  admin-app:
+    type: nextjs
+    root: apps/admin
+tests:
+  playwright:
+    configs: playwright.web.config.ts
+    frontendRoot: apps/web/app

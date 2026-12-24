@@ -1,17 +1,22 @@
 use super::super::modules::Modules;
-use super::super::{Edge, EdgeKind, NodeId, PathInterner};
+use super::super::{Edge, EdgeKind, NodeId, PathInterner, RustTestFacts};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
 
 pub(super) fn emit_special_rust_edges(
-    harness_containers: &PathSet,
+    facts: &RustTestFacts,
     modules: &Modules<'_>,
     inventory: (&Path, &[PathBuf]),
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) -> FxHashMap<PathBuf, PathSet> {
+    let harness_containers = &facts.harness_containers;
     for (parent, child) in modules.test_only_attachments() {
+        // It replaces a module of the product. Only the names it uses link it.
+        if facts.stands_in(child) && facts.runs_no_test(child) {
+            continue;
+        }
         edges.push((
             NodeId::file_in(interner, child),
             NodeId::file_in(interner, parent),

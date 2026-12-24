@@ -77,7 +77,7 @@ pub(super) fn scan(
             }
             let disabled_call = call.filter(|call| {
                 let source = source.as_deref().unwrap();
-                crate::codebase::ts_source::matching_disable_directive(
+                crate::codebase::ts_source::written_disable_directive(
                     source,
                     Some(call.line),
                     RULE_ID,

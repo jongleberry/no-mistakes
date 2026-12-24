@@ -75,6 +75,7 @@ fn embedded(
                     receiver: "db".into(),
                     recovered_sql: Vec::new(),
                     ratchet_only: false,
+                    suppressed: false,
                 },
             )
             .collect(),

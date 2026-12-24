@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "eslint-plugin": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/value.test.ts",
+          "line": 11,
+          "message": "directive names unknown rule `test-no-unfailable-asertion`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line test-no-unfailable-asertion -- misspelled",
+          "target": "test-no-unfailable-asertion"
+        },
+        {
+          "file": "src/value.test.ts",
+          "line": 13,
+          "message": "directive names unknown rule `no-mistakes/complexity`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line no-mistakes/complexity -- a check rule has no prefix",
+          "target": "no-mistakes/complexity"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

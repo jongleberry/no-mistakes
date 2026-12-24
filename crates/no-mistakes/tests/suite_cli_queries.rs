@@ -62,6 +62,8 @@ mod cli_markdown_reachability_depth_three;
 mod cli_native_graph_gaps;
 #[path = "cli_native_http_evidence.rs"]
 mod cli_native_http_evidence;
+#[path = "cli_path_spellings.rs"]
+mod cli_path_spellings;
 #[path = "cli_proxy.rs"]
 mod cli_proxy;
 #[path = "cli_queries.rs"]

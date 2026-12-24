@@ -1,9 +1,5 @@
 fn resolve_root(arg: Option<&Path>, cwd: &Path) -> PathBuf {
-    match arg {
-        Some(p) if p.is_absolute() => p.to_path_buf(),
-        Some(p) => cwd.join(p),
-        None => cwd.to_path_buf(),
-    }
+    crate::codebase::ts_resolver::normalize_path(&crate::cli::resolve_optional_root(arg, cwd))
 }
 
 /// Resolve each input file path against `--root` first, falling back to cwd.

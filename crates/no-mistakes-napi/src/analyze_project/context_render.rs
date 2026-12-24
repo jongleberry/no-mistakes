@@ -9,6 +9,7 @@ fn server_filters(report_type: &str, options: &ProjectOptions) -> Vec<String> {
 fn render_server_report(
     report_type: &str,
     options: &ProjectOptions,
+    root: &Path,
     prepared: &no_mistakes::server_routes::PreparedServerAnalysis,
     report: &no_mistakes::server_routes::ProjectReport,
     indexed: Option<&no_mistakes::server_routes::PreparedProjectReport>,
@@ -17,22 +18,14 @@ fn render_server_report(
     match report_type {
         "serverRoutes" => Ok(json_raw(report)),
         "serverRouteList" => {
-            let routes = report
-                .routes
-                .iter()
-                .filter(|route| {
-                    options.files.is_empty()
-                        || options
-                            .files
-                            .iter()
-                            .any(|file| file == &route.file || file == &route.route)
-                })
-                .collect::<Vec<_>>();
+            let files = no_mistakes::cli::with_root_relative_spellings(root, &options.files);
+            let routes = report.routes_named(&files);
             Ok(json_raw(&routes))
         }
         "serverRouteEdges" => {
             let roots = crate::options::project_roots(options);
             let depth = no_mistakes::cli::root_scoped_edge_depth(&roots, options.depth);
+            let roots = no_mistakes::cli::with_root_relative_spellings(root, &roots);
             Ok(json_raw(
                 &indexed
                     .expect("typed server traversal is prepared")
@@ -46,6 +39,7 @@ fn render_server_report(
             }
             let direction =
                 crate::options::parse_server_direction(options.direction.as_deref())?;
+            let roots = no_mistakes::cli::with_root_relative_spellings(root, &roots);
             Ok(json_raw(
                 &indexed
                     .expect("typed server traversal is prepared")

@@ -5,7 +5,7 @@ use super::options::{
     to_napi_error, DataPwOptions, EffectsOptions, ProjectOptions, RegistryExtensionOptions,
     RscCallersOptions,
 };
-use no_mistakes::cli::root_scoped_edge_depth;
+use no_mistakes::cli::{root_scoped_edge_depth, with_root_relative_spellings};
 
 pub(super) fn project_setup(
     options: serde_json::Value,
@@ -29,20 +29,7 @@ pub(crate) fn server_route_list_json_impl(options: serde_json::Value) -> napi::R
     let report =
         no_mistakes::server_routes::analyze_project(&root, tsconfig.as_deref(), &options.filters)
             .map_err(to_napi_error)?;
-    let routes: Vec<&no_mistakes::server_routes::ServerRoute> = if options.files.is_empty() {
-        report.routes.iter().collect()
-    } else {
-        report
-            .routes
-            .iter()
-            .filter(|route| {
-                options
-                    .files
-                    .iter()
-                    .any(|file| file == &route.file || file == &route.route)
-            })
-            .collect()
-    };
+    let routes = report.routes_named(&with_root_relative_spellings(&root, &options.files));
     Ok(no_mistakes::cli::json_string(&routes))
 }
 
@@ -56,7 +43,7 @@ pub(crate) fn server_route_edges_json_impl(options: serde_json::Value) -> napi::
     .map_err(to_napi_error)?;
     let roots = project_roots(&options);
     let depth = root_scoped_edge_depth(&roots, options.depth);
-    let edges = report.edge_view(&roots, depth);
+    let edges = report.edge_view(&with_root_relative_spellings(&root, &roots), depth);
     Ok(no_mistakes::cli::json_string(&edges))
 }
 
@@ -75,7 +62,7 @@ pub(crate) fn server_route_related_json_impl(options: serde_json::Value) -> napi
     )
     .map_err(to_napi_error)?;
     let direction = parse_server_direction(options.direction.as_deref()).map_err(to_napi_error)?;
-    let edges = report.related(&roots, direction);
+    let edges = report.related(&with_root_relative_spellings(&root, &roots), direction);
     Ok(no_mistakes::cli::json_string(&edges))
 }
 

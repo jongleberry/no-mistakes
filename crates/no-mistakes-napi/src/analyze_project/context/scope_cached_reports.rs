@@ -4,6 +4,7 @@ impl PreparedScope {
             .server
             .as_ref()
             .context("server analysis was not prepared")?;
+        let root = self.traversal.root();
         let filters = server_filters(report_type, options);
         let key = canonical_filter_key(&filters)?;
         let traversal = matches!(report_type, "serverRouteEdges" | "serverRouteRelated")
@@ -19,7 +20,7 @@ impl PreparedScope {
         let report = report?;
         match report {
             CachedAnalysis::Plain(report) => {
-                render_server_report(report_type, options, prepared, &report, None, &filters)
+                render_server_report(report_type, options, root, prepared, &report, None, &filters)
             }
             CachedAnalysis::Indexed(indexed) => {
                 let traversal_report =
@@ -27,6 +28,7 @@ impl PreparedScope {
                 render_server_report(
                     report_type,
                     options,
+                    root,
                     prepared,
                     indexed.report(),
                     traversal_report.then_some(&indexed),

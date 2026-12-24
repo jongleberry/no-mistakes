@@ -17,8 +17,10 @@ pub(crate) fn expand_globs_from_files(
     // caller-selected symlink root.
     let root = crate::codebase::ts_source::normalize_discovery_path(root);
     let mut builder = GlobSetBuilder::new();
-    for pattern in patterns {
-        let glob = GlobBuilder::new(pattern).literal_separator(false).build()?;
+    for pattern in crate::cli::with_root_relative_spellings(&root, patterns) {
+        let glob = GlobBuilder::new(&pattern)
+            .literal_separator(false)
+            .build()?;
         builder.add(glob);
     }
     let globset = builder.build()?;

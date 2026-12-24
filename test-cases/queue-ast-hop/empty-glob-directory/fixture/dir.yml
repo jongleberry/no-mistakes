@@ -1,0 +1,7 @@
+projects:
+  app:
+    type: server
+    root: .
+    queues:
+      enqueues: ["src"]
+      workers: ["src"]

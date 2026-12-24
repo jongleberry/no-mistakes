@@ -61,7 +61,7 @@ impl Evaluator<'_> {
                             }
                         }
                     }
-                    Key::Getter(_) => {}
+                    Key::Getter(_) | Key::Setter(_) => {}
                 }
             }
         }

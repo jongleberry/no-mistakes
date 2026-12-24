@@ -7,7 +7,7 @@ use oxc_ast::ast::{
     MemberExpression, TemplateLiteral,
 };
 use oxc_ast_visit::walk;
-use oxc_syntax::operator::{BinaryOperator, LogicalOperator};
+use oxc_syntax::operator::BinaryOperator;
 
 impl<'a> Lowerer<'_> {
     pub(super) fn expression(&mut self, expression: &Expression<'a>) -> ExprId {
@@ -121,12 +121,7 @@ impl<'a> Lowerer<'_> {
     fn logical(&mut self, logical: &LogicalExpression<'a>) -> ExprId {
         let left = self.expression(&logical.left);
         let right = self.expression(&logical.right);
-        match logical.operator {
-            LogicalOperator::And => right,
-            LogicalOperator::Or | LogicalOperator::Coalesce => {
-                self.push(Expr::Default(left, right))
-            }
-        }
+        self.push(Expr::Logical(logical.operator, left, right))
     }
 
     fn call(&mut self, call: &CallExpression<'a>) -> ExprId {

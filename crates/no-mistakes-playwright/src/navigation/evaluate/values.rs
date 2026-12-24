@@ -15,6 +15,8 @@ pub(super) const PLAYWRIGHT: FileId = FileId::MAX;
 pub(super) enum Value {
     Unknown,
     Undefined,
+    /// What `a && b` leaves when an `a` the analysis cannot read is falsy.
+    Falsy,
     Text(TextId),
     Function(Site, Receiver),
     Class(Site),
@@ -151,7 +153,7 @@ impl Values {
     /// Whether some value here is known.
     pub(super) fn is_known(&self) -> bool {
         self.iter()
-            .any(|value| !matches!(value, Value::Unknown | Value::Undefined))
+            .any(|value| !matches!(value, Value::Unknown | Value::Undefined | Value::Falsy))
     }
 }
 

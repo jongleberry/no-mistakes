@@ -40,11 +40,15 @@ impl Evaluator<'_> {
             let lines = entries(&self.facts(file).lines, call);
             let mut readable = !urls.is_empty();
             for url in urls.iter() {
-                let Value::Text(text) = url else {
-                    readable = false;
-                    continue;
+                let text = match url {
+                    Value::Text(text) => &*self.texts[text as usize],
+                    // `goto(isAdmin && '/admin')` opens nothing when it is falsy.
+                    Value::Falsy => continue,
+                    _ => {
+                        readable = false;
+                        continue;
+                    }
                 };
-                let text = &*self.texts[text as usize];
                 if has_unreadable_host(text) {
                     readable = false;
                 } else if is_candidate_url(text) {

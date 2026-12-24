@@ -1,5 +1,5 @@
 use super::Lowerer;
-use crate::navigation::ir::{Expr, ExprId, Key, UNKNOWN};
+use crate::navigation::ir::{Expr, ExprId, Key, Text, UNKNOWN};
 use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
 use oxc_ast::ast::{
@@ -35,7 +35,8 @@ impl<'a> Lowerer<'_> {
                 }
                 ObjectPropertyKind::MethodProperty(method) => {
                     let key = match (method.kind, self.key(&method.key)) {
-                        (ObjectMethodKind::Set, _) => continue,
+                        (ObjectMethodKind::Set, Key::Named(name)) => Key::Setter(name),
+                        (ObjectMethodKind::Set, _) => Key::Setter(Text::ANY_MEMBER),
                         (ObjectMethodKind::Get, Key::Named(name)) => Key::Getter(name),
                         (_, key) => key,
                     };

@@ -148,7 +148,7 @@ impl Evaluator<'_> {
             };
             let auto = self.intern("auto".into());
             self.member(&options, auto).iter().any(|value| match value {
-                Value::Undefined => false,
+                Value::Undefined | Value::Falsy => false,
                 Value::Text(text) => self.texts[text as usize] != "false",
                 _ => true,
             })

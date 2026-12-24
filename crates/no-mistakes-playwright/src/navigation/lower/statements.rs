@@ -137,7 +137,9 @@ impl<'a> Lowerer<'_> {
                     self.pattern(scope, &declarator.id, Some(item));
                 }
             }
-            left => self.assign_target(left.to_assignment_target(), item),
+            left => {
+                self.assign_target(left.to_assignment_target(), item);
+            }
         }
     }
 }

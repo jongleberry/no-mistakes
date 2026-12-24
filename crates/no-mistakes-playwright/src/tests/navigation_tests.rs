@@ -137,6 +137,39 @@ const EXPECTED: &[(&str, &[&str], &[&str])] = &[
         &["http://localhost:3000/changelog"],
         &["specs/constant-with-fallback.spec.ts:6"],
     ),
+    // A choice between two values. The right side of `||` and `??` always counts.
+    ("choice-or-empty", &["/settings/general"], &[]),
+    (
+        "choice-or-given",
+        &["/settings/billing", "/settings/general"],
+        &[],
+    ),
+    ("choice-and-then-or", &["/admin", "/home"], &[]),
+    ("choice-and-then-nullish", &["/home", "/preview"], &[]),
+    ("choice-and-in-path", &["/help", "/help/"], &[]),
+    ("choice-and-spread", &["/narrow", "/wide"], &[]),
+    ("choice-and-default", &["/list", "/list/short"], &[]),
+    ("choice-nullish-empty", &["/docs", "/docs/all"], &[]),
+    ("choice-nullish-optional", &["/chosen", "/options"], &[]),
+    ("choice-nullish-set-later", &["/first", "/next"], &[]),
+    ("choice-assigned", &["/remembered", "/used"], &[]),
+    // A write runs the setter of that name.
+    ("setter-inherited", &["/orders", "/orders/one"], &[]),
+    ("setter-with-getter", &["/orders", "/orders/two"], &[]),
+    ("setter-not-used", &["/orders"], &[]),
+    (
+        "setter-unknown-value",
+        &["/orders", "/orders/${}", "/orders/last"],
+        &[],
+    ),
+    ("setter-static", &["/regions", "/regions/north"], &[]),
+    ("setter-object", &["/areas", "/areas/east"], &[]),
+    // The key is not read, so the write can also replace `path` itself.
+    (
+        "setter-computed",
+        &["/orders", "/orders/three"],
+        &["pages/setter-pages.ts:17"],
+    ),
     // Code that Playwright skips, runs after the test, or may not reach.
     ("skipped-test", &[], &[]),
     ("teardown-hook", &[], &[]),

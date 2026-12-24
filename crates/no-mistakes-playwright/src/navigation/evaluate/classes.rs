@@ -1,14 +1,14 @@
 use super::{Arguments, Cell, Evaluator, Receiver, Site, TextId, Value, Values};
-use crate::navigation::ir::{Class, Member, Text};
+use crate::navigation::ir::{Class, Member, MemberKind, Text};
 
 impl<'m> Evaluator<'m> {
-    fn class(&self, (file, class): Site) -> &'m Class {
+    pub(super) fn class(&self, (file, class): Site) -> &'m Class {
         &self.facts(file).classes[class as usize]
     }
 
     /// The class and its known base classes, nearest first. The flag tells
     /// whether a base is not known.
-    fn ancestry(&mut self, class: Site) -> (Vec<Site>, bool) {
+    pub(super) fn ancestry(&mut self, class: Site) -> (Vec<Site>, bool) {
         let mut classes = vec![class];
         let mut open = false;
         let mut next = 0;
@@ -47,7 +47,7 @@ impl<'m> Evaluator<'m> {
         for class in classes {
             let mut found = false;
             for member in &self.class(class).members {
-                if member.is_static != is_static {
+                if member.is_static != is_static || member.kind == MemberKind::Setter {
                     continue;
                 }
                 // A computed name can be this one, but does not hide a base class.
@@ -76,7 +76,7 @@ impl<'m> Evaluator<'m> {
         let mut values = Values::default();
         for class in self.ancestry(class).0 {
             for member in &self.class(class).members {
-                if member.is_static == is_static {
+                if member.is_static == is_static && member.kind != MemberKind::Setter {
                     values.extend(&self.read_method(class, member, receiver));
                 }
             }
@@ -86,7 +86,7 @@ impl<'m> Evaluator<'m> {
 
     fn read_method(&mut self, class: Site, member: &Member, receiver: Receiver) -> Values {
         let function = self.own_function(class, member.function, receiver);
-        if member.getter {
+        if member.kind == MemberKind::Getter {
             self.invoke(function, receiver, &Arguments::unknown())
         } else {
             Values::one(Value::Function(function, receiver))

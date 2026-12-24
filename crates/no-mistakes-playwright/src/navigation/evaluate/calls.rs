@@ -94,8 +94,7 @@ impl Evaluator<'_> {
                     self.add(Cell::Fixture(test, name), &arguments.get(0));
                     values.insert(Value::Undefined);
                 }
-                Value::Undefined => {}
-                Value::Unknown => {}
+                Value::Undefined | Value::Falsy | Value::Unknown => {}
                 _ => open = true,
             }
         }

@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 mod builtins;
 mod calls;
+mod choices;
 mod classes;
 mod collections;
 mod escape;
@@ -18,6 +19,7 @@ mod members;
 mod modules;
 mod navigations;
 mod registration;
+mod setters;
 mod state;
 mod values;
 pub use navigations::Navigations;

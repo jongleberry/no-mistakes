@@ -90,7 +90,9 @@ pub(super) enum Expr {
     /// `super` as a receiver, with the function that binds `this`.
     Super(ClassId, FunctionId),
     Union(List),
-    /// The second value replaces a missing first one.
+    /// `a || b`, `a && b` or `a ?? b`.
+    Logical(oxc_syntax::operator::LogicalOperator, ExprId, ExprId),
+    /// The default of a parameter or a destructured name replaces `undefined`.
     Default(ExprId, ExprId),
     Parameter(FunctionId, u32),
     /// `value as Type`.
@@ -103,6 +105,7 @@ pub(super) enum Expr {
 pub(super) enum Key {
     Named(Text),
     Getter(Text),
+    Setter(Text),
     Computed,
     Spread,
 }
@@ -126,7 +129,14 @@ pub(super) struct Member {
     pub name: Text,
     pub function: FunctionId,
     pub is_static: bool,
-    pub getter: bool,
+    pub kind: MemberKind,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum MemberKind {
+    Method,
+    Getter,
+    Setter,
 }
 
 impl FileNavigation {

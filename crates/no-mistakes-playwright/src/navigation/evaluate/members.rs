@@ -34,7 +34,7 @@ impl<'m> Evaluator<'m> {
                         overridden: overridden.is_some(),
                     })
                 }
-                Value::Undefined => Values::default(),
+                Value::Undefined | Value::Falsy => Values::default(),
                 _ => Values::one(Value::Unknown),
             });
         }
@@ -71,7 +71,7 @@ impl<'m> Evaluator<'m> {
                     // A spread object without the name leaves it to the others.
                     values.extend(&self.member(&spread, name).defined());
                 }
-                Key::Named(_) | Key::Getter(_) => {}
+                Key::Named(_) | Key::Getter(_) | Key::Setter(_) => {}
             }
         }
         if values.is_empty() && closed {

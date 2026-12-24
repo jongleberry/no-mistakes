@@ -53,6 +53,7 @@ impl Evaluator<'_> {
                 Value::Array(site) => {
                     self.memoized(Memo::Items(site), |evaluator| evaluator.items_of(site))
                 }
+                Value::Falsy => Values::default(),
                 _ => Values::one(Value::Unknown),
             });
         }
@@ -102,6 +103,7 @@ impl Evaluator<'_> {
             Value::Object(object) => self.object_members(object),
             Value::Array(_) => self.items(&Values::one(object)),
             Value::Module(module) => self.exports(module),
+            Value::Falsy => Values::default(),
             _ => Values::one(Value::Unknown),
         });
         values
@@ -117,6 +119,7 @@ impl Evaluator<'_> {
                     self.members_of(&spread)
                 }
                 Key::Named(_) | Key::Computed => self.property(object, value),
+                Key::Setter(_) => Values::default(),
             });
         }
         values

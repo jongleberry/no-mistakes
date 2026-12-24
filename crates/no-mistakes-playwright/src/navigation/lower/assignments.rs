@@ -10,15 +10,22 @@ use oxc_syntax::operator::AssignmentOperator;
 impl<'a> Lowerer<'_> {
     pub(super) fn assignment(&mut self, assignment: &AssignmentExpression<'a>) -> ExprId {
         let value = self.expression(&assignment.right);
+        let logical = assignment.operator.to_logical_operator();
         let value = match assignment.operator {
-            AssignmentOperator::Assign
-            | AssignmentOperator::LogicalOr
-            | AssignmentOperator::LogicalAnd
-            | AssignmentOperator::LogicalNullish => value,
+            AssignmentOperator::Assign => value,
+            _ if logical.is_some() => value,
             _ => UNKNOWN,
         };
-        self.assign_target(&assignment.left, value);
-        value
+        let member = self.assign_target(&assignment.left, value);
+        let Some(operator) = logical else {
+            return value;
+        };
+        // `path ||= '/home'` can also leave the value that was there.
+        let place = match &assignment.left {
+            AssignmentTarget::AssignmentTargetIdentifier(name) => self.read(name.name.as_str()),
+            _ => member.unwrap_or(UNKNOWN),
+        };
+        self.push(Expr::Logical(operator, place, value))
     }
 
     /// `count++` leaves a number the analysis does not compute.
@@ -29,7 +36,12 @@ impl<'a> Lowerer<'_> {
         UNKNOWN
     }
 
-    pub(super) fn assign_target(&mut self, target: &AssignmentTarget<'a>, value: ExprId) {
+    /// Returns the member this writes, if it is one.
+    pub(super) fn assign_target(
+        &mut self,
+        target: &AssignmentTarget<'a>,
+        value: ExprId,
+    ) -> Option<ExprId> {
         if let AssignmentTarget::AssignmentTargetIdentifier(identifier) = target {
             self.write(identifier.name.as_str(), value);
         } else if let Some(member) = target.as_member_expression() {
@@ -37,10 +49,11 @@ impl<'a> Lowerer<'_> {
             let (object, name) = match self.file.expressions[place as usize] {
                 Expr::Member(object, name) => (object, name),
                 Expr::Index(object, _) => (object, Text::ANY_MEMBER),
-                _ => return,
+                _ => return None,
             };
             self.member_writes.push((object, name, value));
             self.effect(Expr::Assign(object, name, value));
+            return Some(place);
         } else {
             // A destructuring target or a cast: every name in it can change.
             let mut names = Names::default();
@@ -49,6 +62,7 @@ impl<'a> Lowerer<'_> {
                 self.write(name, UNKNOWN);
             }
         }
+        None
     }
 }
 

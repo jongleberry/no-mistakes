@@ -1,5 +1,7 @@
 use super::Lowerer;
-use crate::navigation::ir::{Class as Lowered, ClassId, Expr, ExprId, Member, Text, MODULE};
+use crate::navigation::ir::{
+    Class as Lowered, ClassId, Expr, ExprId, Member, MemberKind, Text, MODULE,
+};
 use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
 use oxc_ast::ast::{
     Class, ClassElement, Expression, MethodDefinition, MethodDefinitionKind, PropertyKey,
@@ -93,25 +95,27 @@ impl<'a> Lowerer<'_> {
     }
 
     fn method(&mut self, id: ClassId, method: &MethodDefinition<'a>) {
-        if method.kind == MethodDefinitionKind::Set {
-            return;
-        }
         let Some(value) = self.function(&method.value) else {
             return;
         };
         let Expr::Function(function) = self.file.expressions[value as usize] else {
             return;
         };
-        if method.kind == MethodDefinitionKind::Constructor {
-            self.file.classes[id as usize].constructor = Some(function);
-            return;
-        }
+        let kind = match method.kind {
+            MethodDefinitionKind::Constructor => {
+                self.file.classes[id as usize].constructor = Some(function);
+                return;
+            }
+            MethodDefinitionKind::Method => MemberKind::Method,
+            MethodDefinitionKind::Get => MemberKind::Getter,
+            MethodDefinitionKind::Set => MemberKind::Setter,
+        };
         let name = self.member_name(&method.key);
         self.file.classes[id as usize].members.push(Member {
             name,
             function,
             is_static: method.r#static,
-            getter: method.kind == MethodDefinitionKind::Get,
+            kind,
         });
     }
 

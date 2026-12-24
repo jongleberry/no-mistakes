@@ -62,6 +62,11 @@ impl Evaluator<'_> {
                 }
                 values
             }
+            Expr::Logical(operator, left, right) => {
+                let left = self.eval(file, left);
+                let right = self.eval(file, right);
+                self.logical(operator, &left, right)
+            }
             Expr::Default(value, default) => {
                 let values = self.eval(file, value);
                 let default = self.eval(file, default);
@@ -77,11 +82,7 @@ impl Evaluator<'_> {
                 let values = self.eval(file, value);
                 let name = self.text_id(file, name);
                 for object in objects.iter() {
-                    if let Value::Array(array) = object {
-                        self.add(Cell::Items(array), &values);
-                    } else if let Some(receiver) = receiver(object) {
-                        self.add(Cell::Field(receiver, name), &values);
-                    }
+                    self.assign(object, name, &values);
                 }
                 values
             }
@@ -142,6 +143,8 @@ impl Evaluator<'_> {
                 .iter()
                 .map(|value| match value {
                     Value::Text(text) => &*self.texts[text as usize],
+                    // `${tab && `/${tab}`}`: only an empty text makes a useful path.
+                    Value::Falsy => "",
                     _ => UNREADABLE_PART,
                 })
                 .collect();
@@ -164,13 +167,6 @@ impl Evaluator<'_> {
             });
         }
         values
-    }
-    fn with_default(&mut self, values: &Values, default: &Values) -> Values {
-        let mut result = values.defined();
-        if values.contains(Value::Undefined) || self.is_open(values) {
-            result.extend(default);
-        }
-        result
     }
 }
 

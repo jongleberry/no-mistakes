@@ -28,7 +28,7 @@ impl Scan<'_> {
             return true;
         }
         // Only `"…"` has escapes here: a backslash in `'…'` is literal.
-        if (ch == quote && !(quote == '"' && self.escaped_in_shell()))
+        if (ch == quote && !(quote == '"' && self.quote_escaped()))
             || (quote == ANSI_C && ch == '\'')
         {
             self.quoting = None;
@@ -44,7 +44,7 @@ impl Scan<'_> {
     }
 
     pub(super) fn start_quote(&mut self, ch: char) -> bool {
-        if (ch != '\'' && ch != '"') || self.escaped_in_shell() {
+        if (ch != '\'' && ch != '"') || self.quote_escaped() {
             return false;
         }
         if self.word.is_empty() && !self.word_quoted {
@@ -155,8 +155,8 @@ impl Scan<'_> {
         is_escaped(self.chars, index)
     }
 
-    /// The character here is escaped, in a shell where `\` can do that.
-    pub(super) fn escaped_in_shell(&self) -> bool {
+    /// The quote character here is escaped, in a shell where `\` can do that.
+    fn quote_escaped(&self) -> bool {
         !self.dialect.literal_backslash() && self.escaped()
     }
 }

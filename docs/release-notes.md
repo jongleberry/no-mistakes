@@ -572,7 +572,8 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   it, so the rules that read these scripts can report it for the first time:
   - The command after `\;&&` with no space, as in
     `find . -exec chmod +x {} \;&& tar -xf a.tar`, for example in the
-    [run command policy](rules/github-actions-run-command-policy.md).
+    [run command policy](rules/github-actions-run-command-policy.md). The same
+    holds after an escaped `|` or `&`.
   - Commands after an escaped quote, and nested downloads, in a step with
     `shell: /usr/bin/env bash {0}`. This changes the
     [run command policy](rules/github-actions-run-command-policy.md) and

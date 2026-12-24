@@ -212,11 +212,6 @@
       "max": 26
     },
     {
-      "file": "crates/no-mistakes/src/codebase/rules/integration_test_no_mocks.rs",
-      "symbol": "crates/no-mistakes/src/codebase/rules/workspace_package_cycles.rs#e2a32a7deacdf5ec:e2a32a7deacdf5ec",
-      "max": 20
-    },
-    {
       "file": "crates/no-mistakes/src/codebase/rules/lockfile_allowlist.rs",
       "symbol": "crates/no-mistakes/src/codebase/rules/package_json_workspace_coverage.rs#132a6717c94f9323:132a6717c94f9323",
       "max": 21

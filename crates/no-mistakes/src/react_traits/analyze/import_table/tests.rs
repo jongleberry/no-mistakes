@@ -62,6 +62,6 @@ fn side_effect_import_skipped() {
 #[test]
 fn a_type_specifier_in_a_runtime_import_is_left_out() {
     let table = build_table_from_fixture("type-specifier.tsx");
-    assert!(table.get("Button").is_none());
-    assert!(table.get("helper").is_some());
+    assert!(!table.contains_key("Button"));
+    assert!(table.contains_key("helper"));
 }

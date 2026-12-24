@@ -1,0 +1,335 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "emitted_extensions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/lib/src/format.ts",
+          "import": "zod",
+          "line": 1,
+          "message": "packages/lib/src/format.ts: imports 'zod', which @acme/lib does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { z } from \"zod\";",
+          "target": "zod"
+        },
+        {
+          "file": "packages/lib/src/load.mts",
+          "import": "p-limit",
+          "line": 1,
+          "message": "packages/lib/src/load.mts: imports 'p-limit', which @acme/lib does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import limit from \"p-limit\";",
+          "target": "p-limit"
+        },
+        {
+          "file": "packages/lib/src/paint.ts",
+          "import": "chalk",
+          "line": 1,
+          "message": "packages/lib/src/paint.ts: imports 'chalk', which @acme/lib declares only under a non-production dependency field (e.g. devDependencies); the production deploy prunes that field, so move it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import chalk from \"chalk\";",
+          "target": "chalk"
+        },
+        {
+          "file": "packages/lib/src/panel.tsx",
+          "import": "react",
+          "line": 1,
+          "message": "packages/lib/src/panel.tsx: imports 'react', which @acme/lib declares only under a non-production dependency field (e.g. devDependencies); the production deploy prunes that field, so move it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { createElement } from \"react\";",
+          "target": "react"
+        },
+        {
+          "file": "packages/lib/src/slug.ts",
+          "import": "slugify",
+          "line": 1,
+          "message": "packages/lib/src/slug.ts: imports 'slugify', which @acme/lib does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import slugify from \"slugify\";",
+          "target": "slugify"
+        },
+        {
+          "file": "packages/lib/src/util/index.ts",
+          "import": "clsx",
+          "line": 1,
+          "message": "packages/lib/src/util/index.ts: imports 'clsx', which @acme/lib does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { clsx } from \"clsx\";",
+          "target": "clsx"
+        },
+        {
+          "file": "packages/lib/src/version.cts",
+          "import": "semver",
+          "line": 1,
+          "message": "packages/lib/src/version.cts: imports 'semver', which @acme/lib does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { valid } from \"semver\";",
+          "target": "semver"
+        },
+        {
+          "file": "packages/lib/src/view.tsx",
+          "import": "react-dom/client",
+          "line": 1,
+          "message": "packages/lib/src/view.tsx: imports 'react-dom/client', which @acme/lib does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { createRoot } from \"react-dom/client\";",
+          "target": "react-dom"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "production-dependency-declarations"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "emitted_extensions_declared": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "tsconfig_paths": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/tokens/src/colors.ts",
+          "import": "culori",
+          "line": 1,
+          "message": "packages/tokens/src/colors.ts: imports 'culori', which @acme/tokens does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { parse } from \"culori\";",
+          "target": "culori"
+        },
+        {
+          "file": "packages/ui/src/Badge.tsx",
+          "import": "clsx",
+          "line": 1,
+          "message": "packages/ui/src/Badge.tsx: imports 'clsx', which @acme/ui declares only under a non-production dependency field (e.g. devDependencies); the production deploy prunes that field, so move it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { clsx } from \"clsx\";",
+          "target": "clsx"
+        },
+        {
+          "file": "packages/ui/src/Card.tsx",
+          "import": "@/env",
+          "line": 4,
+          "message": "packages/ui/src/Card.tsx: imports '@/env', which @acme/ui does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { env } from \"@/env\";",
+          "target": "@/env"
+        },
+        {
+          "file": "packages/ui/src/Card.tsx",
+          "import": "@/gone",
+          "line": 5,
+          "message": "packages/ui/src/Card.tsx: imports '@/gone', which @acme/ui does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { gone } from \"@/gone\";",
+          "target": "@/gone"
+        },
+        {
+          "file": "packages/ui/src/Card.tsx",
+          "import": "@acme/tokens",
+          "line": 8,
+          "message": "packages/ui/src/Card.tsx: imports '@acme/tokens', which @acme/ui does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { space } from \"@acme/tokens\";",
+          "target": "@acme/tokens"
+        },
+        {
+          "file": "packages/ui/src/Card.tsx",
+          "import": "@shared/stamp",
+          "line": 9,
+          "message": "packages/ui/src/Card.tsx: imports '@shared/stamp', which @acme/ui does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { stamp } from \"@shared/stamp\";",
+          "target": "@shared/stamp"
+        },
+        {
+          "file": "packages/ui/src/Card.tsx",
+          "import": "@tokens/colors",
+          "line": 7,
+          "message": "packages/ui/src/Card.tsx: imports '@tokens/colors', which @acme/ui does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { red } from \"@tokens/colors\";",
+          "target": "@tokens/colors"
+        },
+        {
+          "file": "packages/ui/src/Card.tsx",
+          "import": "@vendor/kit",
+          "line": 6,
+          "message": "packages/ui/src/Card.tsx: imports '@vendor/kit', which @acme/ui does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { kit } from \"@vendor/kit\";",
+          "target": "@vendor/kit"
+        },
+        {
+          "file": "packages/ui/src/format/index.ts",
+          "import": "dinero.js",
+          "line": 1,
+          "message": "packages/ui/src/format/index.ts: imports 'dinero.js', which @acme/ui does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { dinero } from \"dinero.js\";",
+          "target": "dinero.js"
+        },
+        {
+          "file": "packages/web/src/components/Home.tsx",
+          "import": "react",
+          "line": 1,
+          "message": "packages/web/src/components/Home.tsx: imports 'react', which @acme/web does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { useState } from \"react\";",
+          "target": "react"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "production-dependency-declarations"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "tsconfig_paths_declared": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "tsconfig_paths_outside_workspace_roots": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/ui/src/Badge.tsx",
+          "import": "clsx",
+          "line": 1,
+          "message": "packages/ui/src/Badge.tsx: imports 'clsx', which @acme/ui declares only under a non-production dependency field (e.g. devDependencies); the production deploy prunes that field, so move it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { clsx } from \"clsx\";",
+          "target": "clsx"
+        },
+        {
+          "file": "packages/ui/src/Card.tsx",
+          "import": "@/env",
+          "line": 4,
+          "message": "packages/ui/src/Card.tsx: imports '@/env', which @acme/ui does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { env } from \"@/env\";",
+          "target": "@/env"
+        },
+        {
+          "file": "packages/ui/src/Card.tsx",
+          "import": "@/gone",
+          "line": 5,
+          "message": "packages/ui/src/Card.tsx: imports '@/gone', which @acme/ui does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { gone } from \"@/gone\";",
+          "target": "@/gone"
+        },
+        {
+          "file": "packages/ui/src/Card.tsx",
+          "import": "@acme/tokens",
+          "line": 8,
+          "message": "packages/ui/src/Card.tsx: imports '@acme/tokens', which @acme/ui does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { space } from \"@acme/tokens\";",
+          "target": "@acme/tokens"
+        },
+        {
+          "file": "packages/ui/src/Card.tsx",
+          "import": "@shared/stamp",
+          "line": 9,
+          "message": "packages/ui/src/Card.tsx: imports '@shared/stamp', which @acme/ui does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { stamp } from \"@shared/stamp\";",
+          "target": "@shared/stamp"
+        },
+        {
+          "file": "packages/ui/src/Card.tsx",
+          "import": "@tokens/colors",
+          "line": 7,
+          "message": "packages/ui/src/Card.tsx: imports '@tokens/colors', which @acme/ui does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { red } from \"@tokens/colors\";",
+          "target": "@tokens/colors"
+        },
+        {
+          "file": "packages/ui/src/Card.tsx",
+          "import": "@vendor/kit",
+          "line": 6,
+          "message": "packages/ui/src/Card.tsx: imports '@vendor/kit', which @acme/ui does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { kit } from \"@vendor/kit\";",
+          "target": "@vendor/kit"
+        },
+        {
+          "file": "packages/ui/src/format/index.ts",
+          "import": "dinero.js",
+          "line": 1,
+          "message": "packages/ui/src/format/index.ts: imports 'dinero.js', which @acme/ui does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { dinero } from \"dinero.js\";",
+          "target": "dinero.js"
+        },
+        {
+          "file": "packages/web/src/components/Home.tsx",
+          "import": "react",
+          "line": 1,
+          "message": "packages/web/src/components/Home.tsx: imports 'react', which @acme/web does not declare as a dependency; add it to dependencies (or optionalDependencies/peerDependencies)",
+          "rule": "production-dependency-declarations",
+          "sourceLine": "import { useState } from \"react\";",
+          "target": "react"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "production-dependency-declarations"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -157,6 +157,7 @@ fn component(name: &str, file: &str) -> ComponentFacts {
         dependencies: Vec::new(),
         children: Vec::new(),
         returns_only_null: false,
+        unresolved_children: Vec::new(),
         inherited_from_children: None,
     }
 }

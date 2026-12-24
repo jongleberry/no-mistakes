@@ -1,12 +1,19 @@
 //! Call evaluation for native held-client flow.
 use super::super::model::{CallIr, NativeLang, Site, SiteKind};
-use super::state::{pools_overlap, HelperSummary, ParamKey, PoolTarget, State};
+use super::pool_target::{pools_overlap, PoolTarget};
+use super::state::{HelperSummary, ParamKey, State};
 
+/// Drops repeats, and an unproven acquisition that another path reaches while holding.
 pub(super) fn dedup_sites(sites: Vec<Site>) -> Vec<Site> {
-    let mut out = Vec::with_capacity(sites.len());
-    for site in sites {
-        if !out.contains(&site) {
-            out.push(site);
+    let mut out: Vec<Site> = Vec::with_capacity(sites.len());
+    for site in &sites {
+        let held_elsewhere = site.kind == SiteKind::UnprovenAcquisition
+            && sites.iter().any(|other| {
+                other.kind == SiteKind::UncertainPool
+                    && (other.line, &other.callee) == (site.line, &site.callee)
+            });
+        if !held_elsewhere && !out.contains(site) {
+            out.push(site.clone());
         }
     }
     out
@@ -68,16 +75,11 @@ pub(super) fn eval_call(lang: NativeLang, call: &CallIr, st: &State, sites: &mut
     if st.held.is_empty() {
         return;
     }
-    let passes_held = call
-        .arg_names
-        .iter()
-        .flatten()
-        .chain(call.kw_args.iter().filter_map(|(_, v)| v.as_ref()))
-        .any(|arg| {
-            st.pools
-                .get(arg)
-                .is_some_and(|p| st.pool_conflicts(p) != Some(false))
-        });
+    let passes_held = call.passed_names().any(|arg| {
+        st.pools
+            .get(arg)
+            .is_some_and(|p| st.pool_conflicts(p) != Some(false))
+    });
     if let Some(local) = &call.local_name {
         if let Some(summary) = st.helpers.get(local) {
             for key in &summary.pool_params {

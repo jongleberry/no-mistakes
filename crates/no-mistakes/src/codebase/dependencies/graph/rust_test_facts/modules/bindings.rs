@@ -11,6 +11,20 @@ impl<'a> Modules<'a> {
         unique_binding(parsed.bindings.iter(), &module.inline, name)
     }
 
+    /// Every import of `name`, including conditional ones that rival each other.
+    pub(in super::super) fn bindings_named<'s>(
+        &'s self,
+        module: &'s Module<'a>,
+        name: &'s str,
+    ) -> impl Iterator<Item = &'a ScopedPath> + 's {
+        self.inventory
+            .get(module.file)
+            .into_iter()
+            .flat_map(|(_, parsed)| parsed.bindings.iter())
+            .filter(move |b| b.name == name && b.path.scope == module.inline)
+            .map(|b| &b.path)
+    }
+
     pub(in super::super) fn extern_alias(
         &self,
         root: &Module<'a>,

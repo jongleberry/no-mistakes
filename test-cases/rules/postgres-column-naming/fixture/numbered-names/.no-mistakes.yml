@@ -1,0 +1,9 @@
+version: 2
+postgresCatalog:
+  sqlInclude: ["schema/*.sql"]
+rules:
+  - rule: postgres-column-naming
+    scope: repository
+    options:
+      foreignKeys:
+        targetMatch: full-name

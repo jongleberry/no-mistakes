@@ -1,5 +1,5 @@
 use no_mistakes_postgres_engine::lock_reason::LockReasonSyntax;
-use no_mistakes_rule_kernel::source_access::RuleSources;
+use no_mistakes_rule_kernel::source_access::{reread_source, RuleSources};
 use std::path::Path;
 
 mod lexers;
@@ -158,7 +158,7 @@ impl TsComments<'_> {
     pub fn get(&mut self) -> Option<&CommentIndex> {
         if self.index.is_none() {
             let syntax = self.syntax?;
-            let source = self.sources.read_source_path(self.path).ok()?;
+            let source = reread_source(self.sources, self.path)?;
             self.index = Some(
                 CommentIndex::for_ts(&source, syntax, self.spans, &self.locks)
                     .with_marker(self.marker),

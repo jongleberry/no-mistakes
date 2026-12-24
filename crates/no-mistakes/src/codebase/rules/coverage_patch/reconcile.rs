@@ -23,7 +23,7 @@ pub(super) fn reconciled_lines(
     if !is_ts_or_js_source(&path) {
         return BTreeSet::new();
     }
-    let Ok(source) = sources.read_path(&path) else {
+    let Ok(source) = sources.read_source_path(&path) else {
         return BTreeSet::new();
     };
     no_mistakes_ts_facts::ast::with_program_observed(

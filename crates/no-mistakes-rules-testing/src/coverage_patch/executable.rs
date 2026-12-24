@@ -27,7 +27,7 @@ pub fn first_executable_changed_line<S: RuleSources>(
     let Some(language) = language_for_path(&path) else {
         return Some(fallback_line);
     };
-    let Ok(source) = sources.read_path(&path) else {
+    let Ok(source) = sources.read_source_path(&path) else {
         return Some(fallback_line);
     };
     let found = match language {

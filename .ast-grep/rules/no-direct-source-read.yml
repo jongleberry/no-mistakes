@@ -8,8 +8,9 @@ language: rust
 severity: error
 message: >-
   Direct source read in the shared TS/JS fact pipeline. Use
-  SourceStore::read_path so one invocation performs at most one physical read
-  per canonical FileId or supplemental normalized path and memoizes failures.
+  SourceStore::read_source_path for language source, which decodes invalid
+  UTF-8, or SourceStore::read_path for a strict format such as JSON or YAML.
+  Both perform at most one physical read per file and memoize failures.
 rule:
   any:
     - pattern: std::fs::read_to_string($PATH)

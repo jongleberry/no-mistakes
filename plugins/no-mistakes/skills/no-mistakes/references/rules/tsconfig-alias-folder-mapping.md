@@ -96,11 +96,13 @@ Rule include/exclude filters still select the configured `tsconfig` path.
 subfolder. For code in `web/`:
 
 ```yaml
-options:
-  tsconfig: web/tsconfig.json
-  baseDir: web # not "."
-  mappings:
-    - { prefix: "@", root: "" }
+- rule: tsconfig-alias-folder-mapping
+  scope: repository
+  options:
+    tsconfig: web/tsconfig.json
+    baseDir: web # not "."
+    mappings:
+      - { prefix: "@", root: "" }
 ```
 
 ```json

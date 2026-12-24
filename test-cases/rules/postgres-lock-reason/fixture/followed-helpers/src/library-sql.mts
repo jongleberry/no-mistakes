@@ -1,7 +1,7 @@
-// SQL written at a call of a library function is read like executor SQL. When it
-// cannot be read in full, or something else passed could be SQL, the call keeps
-// its advisory.
-import { advisoryLock, beginTransaction, cursorRows, type TransactionQuery } from '@app/db'
+// The configuration declares which argument of a library function is SQL. It is
+// read like executor SQL; when it cannot be read in full, or something else
+// passed is unknown, the call keeps its advisory.
+import { advisoryLock, beginTransaction, cursorRows, namedRows, tryLock, type TransactionQuery } from '@app/db'
 import sql from 'sql-template-strings'
 
 declare function filter(): string
@@ -132,4 +132,41 @@ export async function unwritten() {
   await inserted({ id: 'a' }, query)
   await constant(query)
   await tagged('a', query)
+}
+
+// A key is never SQL, however it is written. `advisoryLock` is declared without
+// a statement, so its callers are quiet.
+async function claimKeyed(userId: string, user: { tenantId: string }, query: TransactionQuery) {
+  await advisoryLock(`${hashKey(userId)}:claim`, { query })
+  await advisoryLock(`${user.tenantId}:billing`, { query })
+  await advisoryLock(`${userId} nightly`, { query })
+  await advisoryLock('refresh totals', { query })
+}
+export async function keys() {
+  await using query = await beginTransaction()
+  await claimKeyed('a', { tenantId: 'a' }, query)
+}
+
+// `tryLock` is not declared: any argument may be SQL, so the caller keeps its
+// advisory and the inventory stays quiet.
+async function tryKeyed(userId: string, query: TransactionQuery) {
+  await tryLock(`${hashKey(userId)}:claim`, { query })
+  await tryLock(`${userId} nightly`, { query })
+}
+export async function undeclaredKeys() {
+  await using query = await beginTransaction()
+  await tryKeyed('a', query) // reported
+}
+
+// The declared argument is read wherever it stands.
+async function second(query: TransactionQuery) {
+  await namedRows('claim jobs', 'SELECT id FROM jobs FOR UPDATE', { query }) // reported
+}
+export async function secondArgument() {
+  await using query = await beginTransaction()
+  await second(query)
+}
+export async function secondDirect() {
+  await using query = await beginTransaction()
+  await namedRows('claim jobs', 'SELECT id FROM jobs FOR UPDATE', { query }) // reported
 }

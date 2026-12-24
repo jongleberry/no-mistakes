@@ -1,20 +1,26 @@
-//! A library function given its SQL first and, besides that, only the
-//! transaction: the SQL is judged like the SQL of an executor call.
+//! A library function declared to take SQL, given that and, besides it, only
+//! the transaction: the SQL is judged like the SQL of an executor call.
 
 use super::body::BodyWalker;
 use super::body_alias::resolve_tracked_expr;
-use super::library_sql_text::can_start_statement;
 use super::model::ExecutorOrigin;
 use crate::embedded::walk::{resolve, ScopeVisitor};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression, ObjectPropertyKind};
 
-/// The values after the first argument, or `None` when one is a spread or an
+/// The values besides the statement, or `None` when one is a spread or an
 /// object the analyzer cannot list.
-fn other_values<'a, 'b>(call: &'b CallExpression<'a>) -> Option<Vec<&'b Expression<'a>>> {
+fn other_values<'a, 'b>(
+    call: &'b CallExpression<'a>,
+    statement: usize,
+) -> Option<Vec<&'b Expression<'a>>> {
     let mut out = Vec::new();
-    for argument in call.arguments.iter().skip(1) {
-        match unwrap_ts_wrappers(argument.as_expression()?) {
+    for (position, argument) in call.arguments.iter().enumerate() {
+        let value = unwrap_ts_wrappers(argument.as_expression()?);
+        if position == statement {
+            continue;
+        }
+        match value {
             Expression::ObjectExpression(object) => {
                 for property in &object.properties {
                     let ObjectPropertyKind::ObjectProperty(property) = property else {
@@ -29,10 +35,16 @@ fn other_values<'a, 'b>(call: &'b CallExpression<'a>) -> Option<Vec<&'b Expressi
     Some(out)
 }
 
+/// Text beside the statement is a key or a label: the library runs one
+/// statement, and the configuration says which.
 fn is_literal(value: &Expression<'_>) -> bool {
     matches!(
         value,
-        Expression::NumericLiteral(_) | Expression::BooleanLiteral(_) | Expression::NullLiteral(_)
+        Expression::NumericLiteral(_)
+            | Expression::BooleanLiteral(_)
+            | Expression::NullLiteral(_)
+            | Expression::StringLiteral(_)
+            | Expression::TemplateLiteral(_)
     )
 }
 
@@ -41,8 +53,9 @@ fn is_literal(value: &Expression<'_>) -> bool {
 pub(super) fn helper_origins(
     walker: &BodyWalker<'_, '_>,
     call: &CallExpression<'_>,
+    statement: usize,
 ) -> Option<Vec<ExecutorOrigin>> {
-    let sql = call.arguments.first()?.as_expression()?;
+    let sql = call.arguments.get(statement)?.as_expression()?;
     if !matches!(
         unwrap_ts_wrappers(sql),
         Expression::StringLiteral(_)
@@ -52,7 +65,7 @@ pub(super) fn helper_origins(
         return None;
     }
     let mut origins = Vec::new();
-    for value in other_values(call)? {
+    for value in other_values(call, statement)? {
         if is_literal(value) {
             continue;
         }
@@ -83,16 +96,20 @@ impl ScopeVisitor<'_> {
             return;
         };
         let name = id.name.to_string();
-        if !self.inventory_helpers.library.contains(&name)
-            || self.binding(&name).is_some()
-            || self.proven_executor(&call.callee)
-        {
-            return;
-        }
-        let Some(sql) = call.arguments.first().and_then(|a| a.as_expression()) else {
+        let Some(&Some(statement)) = self.inventory_helpers.library_statements.get(&name) else {
             return;
         };
-        let only_transaction = other_values(call).is_some_and(|values| {
+        if self.binding(&name).is_some() || self.proven_executor(&call.callee) {
+            return;
+        }
+        let Some(sql) = call
+            .arguments
+            .get(statement)
+            .and_then(|a| a.as_expression())
+        else {
+            return;
+        };
+        let only_transaction = other_values(call, statement).is_some_and(|values| {
             values.iter().any(|value| self.is_transaction_value(value))
                 && values
                     .iter()
@@ -101,18 +118,9 @@ impl ScopeVisitor<'_> {
         if self.is_transaction_value(sql) || !only_transaction {
             return;
         }
-        let query = resolve::executor_call(self, call, name.clone());
-        // A single word, such as a savepoint name, is not SQL, and neither is
-        // text whose first word cannot start a statement.
-        let written = matches!(
-            unwrap_ts_wrappers(sql),
-            Expression::TaggedTemplateExpression(_)
-        ) || query
-            .sql_text
-            .as_deref()
-            .is_some_and(|text| text.contains(char::is_whitespace) && can_start_statement(text));
-        if written && !query.is_unanalyzable() {
-            resolve::push_confirmed(self, call, name);
+        let query = resolve::executor_call_at(self, call, name.clone(), statement);
+        if !query.is_unanalyzable() {
+            resolve::push_confirmed_at(self, call, name, statement);
         }
     }
 }

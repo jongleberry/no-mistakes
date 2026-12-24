@@ -29,7 +29,7 @@ mod collect;
 mod invocation;
 mod invocation_callee;
 mod library_sql;
-mod library_sql_text;
+mod library_statements;
 mod model;
 mod model_slot;
 mod sql_class;
@@ -63,6 +63,7 @@ pub struct InventoryHelpers {
     pub scoped: FxHashMap<u32, InventoryHelper>,
     pub imports: FxHashMap<u32, HelperCallee>,
     pub library: FxHashSet<String>,
+    pub library_statements: library_statements::LibraryStatements,
     pub sql_names: SqlNames,
     /// Spans of the arguments that only hand over a value.
     pub value_uses: FxHashSet<(u32, u32)>,

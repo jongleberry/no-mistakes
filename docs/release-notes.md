@@ -722,23 +722,20 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   and the
   [casts](../test-cases/rules/postgres-lock-reason/fixture/followed-helpers/src/arguments-reported.mts).
 - [`postgres-lock-reason`](rules/postgres-lock-reason.md) and
-  [`postgres-lock-inventory`](rules/postgres-lock-inventory.md) now read SQL
-  written as the first argument of a function from `importSpecifier`, when the
+  [`postgres-lock-inventory`](rules/postgres-lock-inventory.md) take a new
+  `libraryFunctions` option, which declares which argument of a function from
+  `importSpecifier` is SQL, or that none is. They now read that SQL when the
   rest is the transaction. A lock there without a reason is reported, also at
   the call that opens the transaction, where it was silent, and a saved
   baseline gains a new lock site. Add the reason, or review the site and accept
   it with `--write-baseline --allow-growth`. See the
   [saved example](../test-cases/rules/postgres-lock-reason/fixture/followed-helpers/src/library-sql.mts).
 
-  The inventory can also report that it is incomplete, where SQL written at the
-  call cannot be read in full. Inside a helper, a first argument given by name,
-  by a call or as an object is not read, and the inventory says nothing about it.
-  A string is read as SQL only when its first word can start a statement, so
-  `advisoryLock('nightly billing', { query })` is quiet. A label such as
-  `'refresh totals'` starts with such a word: it is read, and the inventory
-  reports it incomplete.
-  [`postgres-lock-written-rows-only`](rules/postgres-lock-written-rows-only.md)
-  follows the same calls, so it can report more too.
+  The inventory can also report that it is incomplete, where declared SQL
+  written at the call cannot be read in full. Inside a helper, an argument given
+  by name, by a call or as an object is not read, and the inventory says nothing
+  about it. Without the option nothing given to a library function is read, and
+  a key or a label is never read, whatever its text.
 
   Both rules also report less: they follow an object built once that holds the
   transaction, and `assert` from a package, a `Map` or `Set` key and a thrown

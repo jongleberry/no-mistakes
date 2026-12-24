@@ -170,13 +170,15 @@ call needs no reason and no advisory. Functions of the configured
 `postgres-lock-inventory`: they are not read, and passing only a transaction,
 names and values to one raises no advisory. Every other package keeps it.
 
-The library is trusted for its own code, not for SQL given to it. SQL written as
-its first argument, with only the transaction and literal values beside it, is
-judged like executor SQL: a lock there needs its reason, and SQL that cannot be
-read in full keeps the advisory. A label written there, whose first word cannot
-start a statement (`'nightly billing'`), is not SQL. Inside a helper, only a
-string or template written at the call is read; a name, a call or an object
-there keeps the advisory.
+The library is trusted for its own code, not for SQL given to it. The rules do
+not read the library, so `libraryFunctions` declares which argument of a
+function carries the statement, or that none does. Only that argument can be
+SQL, so a lock key or a label is never mistaken for a statement, whatever its
+text. The declared SQL, with only the transaction and literal values beside it,
+is judged like executor SQL: a lock there needs its reason, and SQL that cannot
+be read in full keeps the advisory. Inside a helper, only a string or template
+written at the call is read. A function that is not declared is not read, and a
+value given to it that can be SQL keeps the advisory.
 
 Some uses of a transaction cannot lock, so they raise nothing where the code
 proves what receives it: `assert` or `ok` imported from `node:assert`, `assert`
@@ -232,17 +234,18 @@ What is still not seen:
   `fill(options)` followed by `options.sql`.
 - An object a library function builds from the transaction, as in
   `wrap(query).run('...')`.
-- SQL given to a library function after its first argument, or through a
-  namespace such as `db.cursorRows(...)`: the call keeps the advisory a helper
-  would give it, and at the call that opens the transaction nothing is read.
+- SQL given to a library function that is not declared, or through a namespace
+  such as `db.cursorRows(...)`: the call keeps the advisory a helper would give
+  it, and at the call that opens the transaction nothing is read.
+- A built object given to a library function whose callback is not read:
+  `transaction(next, runClaim)`, a callback with a destructured parameter, or a
+  `function` callback beside `{ ...next, label }`. The call raises nothing.
 - A lock run on what a map keyed by the transaction gives back, as in
   `clients.get(query)!.query(...)`.
 - SQL given to a library function with the client of a transaction held in
   options, as in `{ client: options.query.client }`.
 - Where the transaction opens, `{ client: query.client }` beside a value that is
   not a literal, and an object with a spread, as in `{ ...options, query }`.
-- A clause given without its statement, such as `'FOR UPDATE SKIP LOCKED'`: it
-  is taken for a label.
 
 ## Valid example
 

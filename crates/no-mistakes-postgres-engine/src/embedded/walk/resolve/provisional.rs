@@ -164,7 +164,7 @@ pub(in crate::embedded::walk) fn push_confirmed(
     push_confirmed_at(visitor, call, callee, 0)
 }
 
-fn push_confirmed_at(
+pub(in crate::embedded::walk) fn push_confirmed_at(
     visitor: &mut ScopeVisitor<'_>,
     call: &CallExpression<'_>,
     callee: String,

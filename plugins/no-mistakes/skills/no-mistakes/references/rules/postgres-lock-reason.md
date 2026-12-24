@@ -248,21 +248,32 @@ as in `postgres-lock-inventory`: they are not read. Passing them a transaction,
 names and values (`savepoint(query, 'sp1')`) raises no advisory. Each call is
 judged, also a later one in the same transaction.
 
-SQL written as the first argument of a library function, with nothing beside it
-but the transaction (`query`, `{ query }` or `{ client: query.client }`) and
-numbers, booleans or `null`, is judged like executor SQL. Put the `lock-reason:`
-comment above the call. The function must be imported by name. A label written
-there, whose first word cannot start a statement (`'nightly billing'`), is not
-SQL and raises nothing. A label that starts with a statement word, such as
-`'refresh totals'`, is read as SQL: reword it. Inside a helper, only a string or
-template written at the call is read; SQL given by the name of a constant keeps
-the advisory, so write it in the call.
+The library is not read, so declare which of its arguments is SQL. The same
+option goes under `postgres-lock-inventory`, and needs `importSpecifier`:
+
+```yaml
+libraryFunctions:
+  - { name: cursorRows, statementArgument: 0 } # SQL is the first argument
+  - { name: advisoryLock } # no argument is SQL: a key
+```
+
+`name` is the exported name; import it by name. `statementArgument` counts from
+zero. Only that argument can be SQL, however another one is written. A function
+that is not listed may take SQL anywhere, so a helper that passes it a value
+that can be SQL keeps its advisory.
+
+The declared SQL is judged like executor SQL when the other arguments are the
+transaction (`query`, `{ query }` or `{ client: query.client }`), strings,
+templates, numbers, booleans or `null`. Put the `lock-reason:` comment above the
+call. Inside a helper, only a string or template written at the call is read;
+SQL given by the name of a constant keeps the advisory, so write it in the call.
 
 Inside a helper, an object built once is followed like the inline form:
 `const next = { ...options, query }`, `options ?? {}`, `options || {}` and
 `{ query, client: query.client }`, the last only when `query` is a parameter of
-its own. A built object that also holds `null`, a call, an array or a property
-of a local value keeps its advisory.
+its own. A built object that also holds `null`, a call, an array, a property of
+a local value, or a spread of something that is not a parameter (`{ ...DEFAULTS,
+query }`) keeps its advisory.
 
 These uses of a transaction raise nothing: any argument of `assert` or `ok`
 imported from `node:assert`, `assert` or `http-assert`; the first argument of
@@ -290,7 +301,7 @@ An `executor SQL could not be resolved` advisory stays at the call when:
   `await tx.commit()` and `if (tx.isOpen())` drop or only test it and are fine;
 - the helper returns the transaction, alone or inside an object;
 - the call, or a call in the helper, passes a library function an argument that
-  can be SQL.
+  can be SQL (for a listed function, only its `statementArgument` counts).
 
 An argument can be SQL unless its shape shows that it is not. These cannot be: a
 number, a boolean, `null`, `undefined`, a regular expression, a comparison or
@@ -309,9 +320,12 @@ transaction itself, or keep the lock out of a returned transaction.
 
 What is still not seen:
 
-- SQL given to a library function after its first argument, or through a
-  namespace such as `db.cursorRows(...)`. A helper keeps its advisory; at the
-  call that opens the transaction nothing is read.
+- SQL given to a library function that is not listed in `libraryFunctions`, or
+  through a namespace such as `db.cursorRows(...)`. A helper keeps its advisory;
+  at the call that opens the transaction nothing is read.
+- A built object given to a library function whose callback is not read:
+  `transaction(next, runClaim)`, a callback with a destructured parameter, or a
+  `function` callback beside `{ ...next, label }`. The call raises nothing.
 - A lock run through `const run = options.query` with no caller that passes a
   transaction. Give the parameter a destructured `{ query }` to have it read.
 - A local helper that runs SQL it receives as a parameter keeps its advisory
@@ -337,8 +351,6 @@ What is still not seen:
 - Where the transaction opens, `{ client: query.client }` beside a value that is
   not a literal, and an object with a spread, as in `{ ...options, query }`.
   Write the SQL on the transaction there.
-- A clause given without its statement, such as `'FOR UPDATE SKIP LOCKED'`: it
-  is taken for a label, so put the `lock-reason:` comment there yourself.
 
 ## Valid example
 

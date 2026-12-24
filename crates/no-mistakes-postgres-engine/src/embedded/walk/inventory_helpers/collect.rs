@@ -25,7 +25,10 @@ pub(in crate::embedded::walk) fn collect<'a>(
     let scan = super::body_scan::scan(program);
     out.value_uses = super::value_uses::value_uses(program);
     let value_uses = out.value_uses.clone();
+    out.library_statements = super::library_statements::library_statements(program, options);
+    let statements = out.library_statements.clone();
     let ctx = ModuleContext {
+        library_statements: &statements,
         executor_bindings,
         value_uses: &value_uses,
         imported_namespaces,

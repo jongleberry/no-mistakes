@@ -712,22 +712,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/library-sql.mts",
-          "line": 129,
-          "message": "src/library-sql.mts:129: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await keyed('a', query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/library-sql.mts",
-          "line": 130,
-          "message": "src/library-sql.mts:130: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await keyedLocal('a', query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/library-sql.mts",
           "line": 131,
           "message": "src/library-sql.mts:131: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
@@ -748,6 +732,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/library-sql.mts:14: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
           "rule": "postgres-lock-reason",
           "sourceLine": "await cursorRows(`SELECT id FROM jobs FOR UPDATE`, { client: query.client }) // reported",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-sql.mts",
+          "line": 158,
+          "message": "src/library-sql.mts:158: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await tryKeyed('a', query) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-sql.mts",
+          "line": 163,
+          "message": "src/library-sql.mts:163: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await namedRows('claim jobs', 'SELECT id FROM jobs FOR UPDATE', { query }) // reported",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-sql.mts",
+          "line": 171,
+          "message": "src/library-sql.mts:171: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await namedRows('claim jobs', 'SELECT id FROM jobs FOR UPDATE', { query }) // reported",
           "target": "for-update"
         },
         {
@@ -1174,6 +1182,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/library-sql.mts",
+          "line": 163,
+          "message": "new PostgreSQL lock site (for-update, 1579f930d9034df8e4a6a1683e7b4813#5). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await namedRows('claim jobs', 'SELECT id FROM jobs FOR UPDATE', { query }) // reported",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-sql.mts",
+          "line": 171,
+          "message": "new PostgreSQL lock site (for-update, 1579f930d9034df8e4a6a1683e7b4813#6). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await namedRows('claim jobs', 'SELECT id FROM jobs FOR UPDATE', { query }) // reported",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-sql.mts",
           "line": 18,
           "message": "new PostgreSQL lock site (for-update, 1579f930d9034df8e4a6a1683e7b4813#2). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
@@ -1467,6 +1491,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/library-sql.mts",
+          "line": 163,
+          "message": "src/library-sql.mts:163: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await namedRows('claim jobs', 'SELECT id FROM jobs FOR UPDATE', { query }) // reported",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-sql.mts",
+          "line": 171,
+          "message": "src/library-sql.mts:171: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await namedRows('claim jobs', 'SELECT id FROM jobs FOR UPDATE', { query }) // reported",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-sql.mts",
           "line": 54,
           "message": "src/library-sql.mts:54: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
           "rule": "postgres-lock-reason",
@@ -1723,6 +1763,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "new PostgreSQL lock site (for-update, 1579f930d9034df8e4a6a1683e7b4813#1). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "await cursorRows(`SELECT id FROM jobs FOR UPDATE`, { client: query.client }) // reported",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-sql.mts",
+          "line": 163,
+          "message": "new PostgreSQL lock site (for-update, 1579f930d9034df8e4a6a1683e7b4813#5). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await namedRows('claim jobs', 'SELECT id FROM jobs FOR UPDATE', { query }) // reported",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-sql.mts",
+          "line": 171,
+          "message": "new PostgreSQL lock site (for-update, 1579f930d9034df8e4a6a1683e7b4813#6). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await namedRows('claim jobs', 'SELECT id FROM jobs FOR UPDATE', { query }) // reported",
           "target": "for-update"
         },
         {
@@ -2699,22 +2755,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/library-sql.mts",
-          "line": 129,
-          "message": "src/library-sql.mts:129: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await keyed('a', query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/library-sql.mts",
-          "line": 130,
-          "message": "src/library-sql.mts:130: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await keyedLocal('a', query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/library-sql.mts",
           "line": 131,
           "message": "src/library-sql.mts:131: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
@@ -2735,6 +2775,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/library-sql.mts:14: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
           "rule": "postgres-lock-reason",
           "sourceLine": "await cursorRows(`SELECT id FROM jobs FOR UPDATE`, { client: query.client }) // reported",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-sql.mts",
+          "line": 158,
+          "message": "src/library-sql.mts:158: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await tryKeyed('a', query) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-sql.mts",
+          "line": 163,
+          "message": "src/library-sql.mts:163: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await namedRows('claim jobs', 'SELECT id FROM jobs FOR UPDATE', { query }) // reported",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-sql.mts",
+          "line": 171,
+          "message": "src/library-sql.mts:171: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await namedRows('claim jobs', 'SELECT id FROM jobs FOR UPDATE', { query }) // reported",
           "target": "for-update"
         },
         {

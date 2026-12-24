@@ -4,7 +4,7 @@
 //! passes. A shape not listed here can be SQL.
 
 use super::super::{transaction_flow::scoped_transaction, ScopeVisitor};
-use super::library_sql_text::is_written_label;
+use super::library_statements::sql_arguments;
 use super::sql_class::class_key;
 use super::sql_concat::concatenation;
 use super::sql_summary::SqlSummary;
@@ -15,17 +15,14 @@ use oxc_ast::ast::{
     ObjectPropertyKind, StringLiteral,
 };
 
-/// The joined summary of every argument of a call. A library function takes its
-/// SQL first, so a label written there is left out.
-pub(super) fn summarize_arguments(call: &CallExpression<'_>, library: bool) -> SqlSummary {
+/// The joined summary of the arguments of a call that can be SQL. `declared`
+/// is what the configuration says about a library function.
+pub(super) fn summarize_arguments(
+    call: &CallExpression<'_>,
+    declared: Option<Option<usize>>,
+) -> SqlSummary {
     let mut out = SqlSummary::default();
-    let label = library
-        && call
-            .arguments
-            .first()
-            .and_then(Argument::as_expression)
-            .is_some_and(is_written_label);
-    for argument in call.arguments.iter().skip(usize::from(label)) {
+    for argument in sql_arguments(call, declared) {
         match argument {
             Argument::SpreadElement(spread) => summarize(&spread.argument, &mut out),
             _ => {
@@ -41,13 +38,15 @@ pub(super) fn summarize_arguments(call: &CallExpression<'_>, library: bool) -> S
 impl ScopeVisitor<'_> {
     /// What a call passes besides executors.
     pub(super) fn passed_sql(&self, call: &CallExpression<'_>) -> SqlSummary {
-        let library = matches!(
-            unwrap_ts_wrappers(&call.callee),
-            Expression::Identifier(id)
-                if self.inventory_helpers.library.contains(id.name.as_str())
-                    && self.binding(id.name.as_str()).is_none()
-        );
-        let passed = summarize_arguments(call, library);
+        let declared = match unwrap_ts_wrappers(&call.callee) {
+            Expression::Identifier(id) if self.binding(id.name.as_str()).is_none() => self
+                .inventory_helpers
+                .library_statements
+                .get(id.name.as_str())
+                .copied(),
+            _ => None,
+        };
+        let passed = summarize_arguments(call, declared);
         self.inventory_helpers
             .sql_names
             .open(&passed, |name| match self.binding(name) {

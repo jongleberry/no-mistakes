@@ -2,8 +2,29 @@ use super::Type;
 use no_mistakes_ts_facts::ast::property_key_name;
 use oxc_ast::ast::{Class, ClassElement, MethodDefinitionKind, TSSignature, TSType, TSTypeName};
 
-/// `null` and `undefined`. As a union member it never receives a call.
-pub(super) const NULLISH: Type = Type::Gap("null or undefined");
+/// The members of a union that can receive a call. A call on `null`, `undefined`
+/// or `void` throws or is skipped, so `T | null` is read like `T`.
+fn receivers(members: &[TSType<'_>]) -> Type {
+    let mut types: Vec<_> = members
+        .iter()
+        .filter(|ty| !is_nullish(ty))
+        .map(annotation)
+        .collect();
+    match types.len() {
+        0 => Type::Gap("not a configured executor"),
+        1 => types.remove(0),
+        _ => Type::Union(types),
+    }
+}
+
+fn is_nullish(ty: &TSType<'_>) -> bool {
+    match ty {
+        TSType::TSNullKeyword(_) | TSType::TSUndefinedKeyword(_) | TSType::TSVoidKeyword(_) => true,
+        TSType::TSParenthesizedType(inner) => is_nullish(&inner.type_annotation),
+        TSType::TSUnionType(union) => union.types.iter().all(is_nullish),
+        _ => false,
+    }
+}
 
 pub(super) fn annotation(ty: &TSType<'_>) -> Type {
     match ty {
@@ -12,10 +33,9 @@ pub(super) fn annotation(ty: &TSType<'_>) -> Type {
         }
         TSType::TSAnyKeyword(_) => Type::Gap("any"),
         TSType::TSUnknownKeyword(_) => Type::Gap("unknown"),
-        TSType::TSNullKeyword(_) | TSType::TSUndefinedKeyword(_) => NULLISH,
         TSType::TSParenthesizedType(inner) => annotation(&inner.type_annotation),
         TSType::TSTypeLiteral(literal) => object(&literal.members),
-        TSType::TSUnionType(union) => Type::Union(union.types.iter().map(annotation).collect()),
+        TSType::TSUnionType(union) => receivers(&union.types),
         TSType::TSIntersectionType(all) => {
             Type::Intersection(all.types.iter().map(annotation).collect())
         }

@@ -12,9 +12,6 @@ export async function orCache(client: PoolClient | Cache | undefined) {
 export async function orUnknown(client: PoolClient | unknown) {
   await client.query('TRUNCATE or_unknown')
 }
-export async function orVoid(client: PoolClient | void) {
-  await client.query('TRUNCATE or_void')
-}
 export async function orAliasedNothing(client: PoolClient | Nothing) {
   await client?.query('TRUNCATE or_aliased_nothing')
 }

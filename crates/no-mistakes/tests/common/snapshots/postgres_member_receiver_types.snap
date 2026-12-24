@@ -444,104 +444,128 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "sites.ts",
-          "line": 11,
-          "message": "sites.ts:11: executed SQL must not use TRUNCATE",
+          "line": 13,
+          "message": "sites.ts:13: executed SQL must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "await client.query('TRUNCATE or_null')",
           "target": "TRUNCATE"
         },
         {
           "file": "sites.ts",
-          "line": 14,
-          "message": "sites.ts:14: executed SQL must not use TRUNCATE",
+          "line": 16,
+          "message": "sites.ts:16: executed SQL must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "await client!.query('TRUNCATE null_first')",
           "target": "TRUNCATE"
         },
         {
           "file": "sites.ts",
-          "line": 17,
-          "message": "sites.ts:17: executed SQL must not use TRUNCATE",
+          "line": 19,
+          "message": "sites.ts:19: executed SQL must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "await client?.query('TRUNCATE either_executor')",
           "target": "TRUNCATE"
         },
         {
           "file": "sites.ts",
-          "line": 20,
-          "message": "sites.ts:20: executed SQL must not use TRUNCATE",
+          "line": 22,
+          "message": "sites.ts:22: executed SQL must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "await client?.query('TRUNCATE optional_null')",
           "target": "TRUNCATE"
         },
         {
           "file": "sites.ts",
-          "line": 23,
-          "message": "sites.ts:23: executed SQL must not use TRUNCATE",
+          "line": 25,
+          "message": "sites.ts:25: executed SQL must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "await client?.query('TRUNCATE default_null')",
           "target": "TRUNCATE"
         },
         {
           "file": "sites.ts",
-          "line": 26,
-          "message": "sites.ts:26: executed SQL must not use TRUNCATE",
+          "line": 28,
+          "message": "sites.ts:28: executed SQL must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "await client?.query('TRUNCATE grouped_union')",
           "target": "TRUNCATE"
         },
         {
           "file": "sites.ts",
-          "line": 29,
-          "message": "sites.ts:29: executed SQL must not use TRUNCATE",
+          "line": 31,
+          "message": "sites.ts:31: executed SQL must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "await client?.query('TRUNCATE local_alias')",
           "target": "TRUNCATE"
         },
         {
           "file": "sites.ts",
-          "line": 32,
-          "message": "sites.ts:32: executed SQL must not use TRUNCATE",
+          "line": 34,
+          "message": "sites.ts:34: executed SQL must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "await client?.query('TRUNCATE imported_alias')",
           "target": "TRUNCATE"
         },
         {
           "file": "sites.ts",
-          "line": 35,
-          "message": "sites.ts:35: executed SQL must not use TRUNCATE",
+          "line": 37,
+          "message": "sites.ts:37: executed SQL must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "await context.client?.query('TRUNCATE context_property')",
           "target": "TRUNCATE"
         },
         {
           "file": "sites.ts",
-          "line": 38,
-          "message": "sites.ts:38: executed SQL must not use TRUNCATE",
+          "line": 40,
+          "message": "sites.ts:40: executed SQL must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "await context?.client.query('TRUNCATE maybe_context')",
           "target": "TRUNCATE"
         },
         {
           "file": "sites.ts",
-          "line": 42,
-          "message": "sites.ts:42: executed SQL must not use TRUNCATE",
+          "line": 44,
+          "message": "sites.ts:44: executed SQL must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "await client?.query('TRUNCATE returned_client')",
           "target": "TRUNCATE"
         },
         {
           "file": "sites.ts",
-          "line": 45,
-          "message": "sites.ts:45: executed SQL must not use TRUNCATE",
+          "line": 47,
+          "message": "sites.ts:47: executed SQL must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "await client?.query('TRUNCATE destructured_inline')",
           "target": "TRUNCATE"
         },
         {
           "file": "sites.ts",
-          "line": 7,
-          "message": "sites.ts:7: executed SQL must not use TRUNCATE",
+          "line": 50,
+          "message": "sites.ts:50: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "if (client) await client.query('TRUNCATE or_void')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 52,
+          "message": "sites.ts:52: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "maybeRun(async (client) => { await client.query('TRUNCATE nullable_callback') })",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 53,
+          "message": "sites.ts:53: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "runMaybe(async (client) => { await client?.query('TRUNCATE callback_parameter') })",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "sites.ts",
+          "line": 9,
+          "message": "sites.ts:9: executed SQL must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "await client?.query('TRUNCATE or_undefined')",
           "target": "TRUNCATE"
@@ -575,39 +599,32 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 16,
           "reason": "non-executor union member: not a configured executor",
           "receiver": "client",
-          "sourceLine": "await client.query('TRUNCATE or_void')"
-        },
-        {
-          "file": "controls.ts",
-          "line": 19,
-          "reason": "non-executor union member: no executor in a nullish union",
-          "receiver": "client",
           "sourceLine": "await client?.query('TRUNCATE or_aliased_nothing')"
         },
         {
           "file": "controls.ts",
-          "line": 24,
-          "reason": "no executor in a nullish union",
+          "line": 21,
+          "reason": "not a configured executor",
           "receiver": "client",
           "sourceLine": "await client.query('TRUNCATE nothing')"
         },
         {
           "file": "controls.ts",
-          "line": 27,
-          "reason": "null or undefined",
+          "line": 24,
+          "reason": "not a configured executor",
           "receiver": "client",
           "sourceLine": "await client.query('TRUNCATE only_null')"
         },
         {
           "file": "controls.ts",
-          "line": 30,
-          "reason": "non-executor union member: object is not a configured executor",
+          "line": 27,
+          "reason": "object is not a configured executor",
           "receiver": "cache",
           "sourceLine": "await cache?.query('TRUNCATE cache_only')"
         },
         {
           "file": "controls.ts",
-          "line": 43,
+          "line": 40,
           "receiver": "client",
           "sourceLine": "await client?.query('TRUNCATE destructured_named')"
         },
@@ -619,7 +636,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "await client.query('TRUNCATE or_text')"
         }
       ],
-      "unprovenMemberQuerySql": 9,
+      "unprovenMemberQuerySql": 8,
       "warnings": []
     }
   },

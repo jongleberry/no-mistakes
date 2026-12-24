@@ -2,6 +2,8 @@ import type { Pool, PoolClient } from 'pg'
 import type { MaybeClient, Source } from './types'
 type LocalClient = PoolClient | undefined
 interface Context { client: PoolClient | null }
+declare function maybeRun(work: ((client: PoolClient) => Promise<void>) | undefined): void
+declare function runMaybe(work: (client: PoolClient | null) => Promise<void>): void
 
 export async function orUndefined(client: PoolClient | undefined) {
   await client?.query('TRUNCATE or_undefined')
@@ -44,3 +46,8 @@ export async function returned(source: Source) {
 export async function destructuredInline({ client }: { client: PoolClient | null }) {
   await client?.query('TRUNCATE destructured_inline')
 }
+export async function orVoid(client: PoolClient | void) {
+  if (client) await client.query('TRUNCATE or_void')
+}
+maybeRun(async (client) => { await client.query('TRUNCATE nullable_callback') })
+runMaybe(async (client) => { await client?.query('TRUNCATE callback_parameter') })

@@ -234,6 +234,22 @@ exits 2. A plan reports these gaps:
 
 ## Checks that can start reporting
 
+- [EXPLAIN write rollback](rules/postgres-explain-write-rollback.md)
+  (`postgres-explain-write-rollback`) and
+  [JSON relation ids](rules/postgres-json-relation-ids.md)
+  (`postgres-json-relation-ids`) now say when an executed query could not be
+  read. These are advisories by default. A repository that sets
+  `unanalyzable: report` can now fail on the EXPLAIN rule; the JSON rule stays
+  advisory. Set `unanalyzable: ignore` on either rule to turn them off. The
+  EXPLAIN rule stays quiet when the known start is another statement. The saved
+  [EXPLAIN](../test-cases/rules/postgres-explain-write-rollback/fixture/unread/src/use.mts)
+  and
+  [JSON](../test-cases/rules/postgres-json-relation-ids/fixture/unread/src/use.mts)
+  examples show both sides.
+- The EXPLAIN rule stops reporting a query or script that cannot be parsed when
+  `explain` is only in a comment, a string or a name, such as the body of a `DO`
+  block. It also stops reporting a script that cannot be split into tokens and
+  never mentions the word.
 - [Git identity writes](rules/no-git-identity-mutation.md) after `&&`, `||`,
   `;` or `|`, inside `$(…)` and in folded `run` steps can now be reported.
   `echo "x" && git config user.name bot` used to pass. Fix the script or

@@ -95,9 +95,19 @@ A column list is checked in each form PostgreSQL accepts, in `UPDATE` and in
 finding names the table. `MERGE` and a sub-`SELECT` used as one value, such as
 `SET payload = (SELECT …)`, are skipped.
 
-Nested keys and non-literal dynamic keys are out of scope and skipped. Dynamic
-embedded SQL that cannot be analyzed produces no finding. This rule does not
-infer a JSON document format. Only `jsonb_build_object` and literal objects
+With `idKeyPattern` set, an executed JS/TS query that cannot be read is an
+advisory: "cannot verify postgres-json-relation-ids (executor SQL could not be
+resolved)". It is not raised when the known text is a statement that writes no
+column, such as `` `SELECT id FROM events WHERE ${filter}` `` or
+`"DELETE FROM events WHERE " + filter`. A known start that is not a `SELECT`,
+`INSERT`, `UPDATE`, `DELETE` or `MERGE` is still reported. To fix it, make the
+query text static and bind the values. To turn these advisories off, set
+`options.unanalyzable: ignore`; suppress one with
+`// no-mistakes-disable-next-line postgres-json-relation-ids: reason`. Unread
+Rust queries are not reported.
+
+Nested keys and non-literal dynamic keys are out of scope and skipped. This rule
+does not infer a JSON document format. Only `jsonb_build_object` and literal objects
 cast to `jsonb` are collected. Keys introduced by `json_build_object`,
 `jsonb_set`, `jsonb_build_array`, `to_jsonb(row)`, or non-literal operands of
 `||` are skipped. Literal operands of a `||` merge are still checked.

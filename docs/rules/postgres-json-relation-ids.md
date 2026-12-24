@@ -34,9 +34,12 @@ A column list is checked in each form PostgreSQL accepts, in `UPDATE` and in
 finding names the table. `MERGE` and a sub-`SELECT` used as one value, such as
 `SET payload = (SELECT …)`, are skipped.
 
-Nested keys and non-literal dynamic keys are out of scope and skipped. Dynamic
-embedded SQL that cannot be analyzed produces no finding. This rule does not
-infer a JSON document format. Only `jsonb_build_object` and literal objects
+An executed query that cannot be read is an advisory, so that a clean run does
+not hide a query that was never checked. A query whose known start writes no
+column, such as a `SELECT` or a `DELETE`, is not reported.
+
+Nested keys and non-literal dynamic keys are out of scope and skipped. This rule
+does not infer a JSON document format. Only `jsonb_build_object` and literal objects
 cast to `jsonb` are collected. Keys introduced by `json_build_object`,
 `jsonb_set`, `jsonb_build_array`, `to_jsonb(row)`, or non-literal operands of
 `||` are skipped. Literal operands of a `||` merge are still checked.

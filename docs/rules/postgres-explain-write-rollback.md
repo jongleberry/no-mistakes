@@ -37,6 +37,13 @@ is not configured proves nothing either.
 Plain `EXPLAIN` without `ANALYZE`, `EXPLAIN (ANALYZE false)`, and
 `EXPLAIN ANALYZE` of a read-only `SELECT` stay quiet.
 
+A query that cannot be read is said to be unread, so that a clean run does not
+hide a plan that was never checked. It stays quiet when its known start is
+another statement, because most queries are not plans. A query that cannot be
+parsed is reported only when `EXPLAIN` can start one of its statements: the word
+in a comment, a string or a name is not a plan. The body of a `DO` block or a
+function is a string, so it is not read.
+
 ## Valid example
 
 ```sql

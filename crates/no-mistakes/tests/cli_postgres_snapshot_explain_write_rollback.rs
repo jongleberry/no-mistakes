@@ -163,7 +163,7 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     let advisories = reports["transactions"]["report"]["advisories"]
         .as_array()
         .unwrap();
-    assert_eq!(advisories.len(), 8);
+    assert_eq!(advisories.len(), 7);
     assert!(advisories
         .iter()
         .all(|item| item["target"] == "unanalyzable"));
@@ -184,7 +184,6 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     for file in [
         "benchmarks/unparsed.sql",
         "benchmarks/unparsed-explain.sql",
-        "benchmarks/unknown-keywords.sql",
         "benchmarks/explain-after-psql.sql",
         "benchmarks/explain-after-unterminated.sql",
     ] {
@@ -198,6 +197,8 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     for file in [
         "benchmarks/no-explain-do.sql",
         "benchmarks/explain-in-trivia.sql",
+        // Cannot be split into tokens, and never mentions the word.
+        "benchmarks/unknown-keywords.sql",
     ] {
         assert!(
             !report_findings
@@ -286,14 +287,14 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
     assert!(embedded_files.contains(&("src/variants.ts", "DELETE")));
     assert!(embedded_files.contains(&("src/nested/probe.ts", "DELETE")));
     assert!(embedded_files.contains(&("src/probe.js", "DELETE")));
-    assert_eq!(embedded_advisories.len(), 3);
+    assert_eq!(embedded_advisories.len(), 4);
     assert!(embedded_advisories
         .iter()
         .all(|item| item["file"] == "src/dynamic.ts" && item["target"] == "unanalyzable"));
     let embedded_report_rules = reports["embedded_report"]["report"]["rules"]
         .as_array()
         .unwrap();
-    assert_eq!(embedded_report_rules.len(), embedded_rules.len() + 3);
+    assert_eq!(embedded_report_rules.len(), embedded_rules.len() + 4);
     let scoped_rules = reports["embedded_scoped"]["report"]["rules"]
         .as_array()
         .unwrap();
@@ -318,6 +319,40 @@ fn postgres_explain_write_rollback_check_json_snapshot() {
             ("src/namespace-executor.ts", 24),
         ]
     );
+}
+
+#[test]
+fn postgres_explain_write_rollback_unread_queries_check_json_snapshot() {
+    let rule = "postgres-explain-write-rollback";
+    let words = rules_path(rule, "fixture", "words");
+    let unread = rules_path(rule, "fixture", "unread");
+    let reports = assert_saved_fixture_report(
+        "postgres_explain_write_rollback_unread",
+        &[
+            ("words", words.clone(), words.join(".no-mistakes.yml")),
+            ("unread", unread.clone(), unread.join(".no-mistakes.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let sites = |name: &str| {
+        let advisories = reports[name]["report"]["advisories"].as_array().unwrap();
+        let mut sites: Vec<_> = advisories
+            .iter()
+            .map(|f| (f["file"].as_str().unwrap(), f["line"].as_u64().unwrap()))
+            .collect();
+        sites.sort_unstable();
+        sites
+    };
+    // Only an `EXPLAIN` that can start a statement: nothing in `quiet.*`.
+    let mut expected = vec![("plans/reported.sql", 1)];
+    expected.extend((4..=9).map(|line| ("src/reported.mts", line)));
+    assert_eq!(sites("words"), expected);
+    // Line 12 is a finding, and lines 18 to 22 start as another statement.
+    let expected: Vec<_> = [6, 7, 8, 9, 10, 11, 13, 14]
+        .map(|line| ("src/use.mts", line))
+        .into();
+    assert_eq!(sites("unread"), expected);
 }
 
 #[test]

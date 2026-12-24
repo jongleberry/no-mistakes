@@ -27,6 +27,11 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
         null
       ],
       [
+        "tests/Shop.Tests/GenericCasesTests.cs",
+        false,
+        null
+      ],
+      [
         "tests/Shop.Tests/HealthApiTests.cs",
         false,
         null
@@ -38,6 +43,11 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       ],
       [
         "tests/Shop.Tests/MatrixApiTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Tests/NUnitCasesTests.cs",
         false,
         null
       ],
@@ -70,7 +80,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
     "commands": [
       "dotnet test tests/Shop.Scenarios/Shop.Scenarios.csproj --no-restore",
       "dotnet test tests/Shop.Specs/Shop.Specs.csproj --no-restore",
-      "dotnet test tests/Shop.Tests/Shop.Tests.csproj --no-restore --filter 'FullyQualifiedName~DockerApiTests|FullyQualifiedName~HealthApiTests|FullyQualifiedName~LiveApiTests|FullyQualifiedName~MatrixApiTests|FullyQualifiedName~NightlyApiTests|FullyQualifiedName~PriceApiTests|FullyQualifiedName~PricePropertyTests|FullyQualifiedName~PriceTests|FullyQualifiedName~SqlApiTests'"
+      "dotnet test tests/Shop.Tests/Shop.Tests.csproj --no-restore --filter 'FullyQualifiedName~DockerApiTests|FullyQualifiedName~GenericCasesTests|FullyQualifiedName~HealthApiTests|FullyQualifiedName~LiveApiTests|FullyQualifiedName~MatrixApiTests|FullyQualifiedName~NUnitCasesTests|FullyQualifiedName~NightlyApiTests|FullyQualifiedName~PriceApiTests|FullyQualifiedName~PricePropertyTests|FullyQualifiedName~PriceTests|FullyQualifiedName~SqlApiTests'"
     ]
   },
   "one_fact_class": {
@@ -100,6 +110,11 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
         null
       ],
       [
+        "tests/Shop.Tests/GenericCasesTests.cs",
+        false,
+        null
+      ],
+      [
         "tests/Shop.Tests/HealthApiTests.cs",
         false,
         null
@@ -111,6 +126,11 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       ],
       [
         "tests/Shop.Tests/MatrixApiTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Tests/NUnitCasesTests.cs",
         false,
         null
       ],
@@ -142,7 +162,7 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
     ],
     "commands": [
       "dotnet test tests/Shop.Testing/Shop.Testing.csproj --no-restore",
-      "dotnet test tests/Shop.Tests/Shop.Tests.csproj --no-restore --filter 'FullyQualifiedName~DockerApiTests|FullyQualifiedName~HealthApiTests|FullyQualifiedName~LiveApiTests|FullyQualifiedName~MatrixApiTests|FullyQualifiedName~NightlyApiTests|FullyQualifiedName~PriceApiTests|FullyQualifiedName~PricePropertyTests|FullyQualifiedName~PriceTests|FullyQualifiedName~SqlApiTests'"
+      "dotnet test tests/Shop.Tests/Shop.Tests.csproj --no-restore --filter 'FullyQualifiedName~DockerApiTests|FullyQualifiedName~GenericCasesTests|FullyQualifiedName~HealthApiTests|FullyQualifiedName~LiveApiTests|FullyQualifiedName~MatrixApiTests|FullyQualifiedName~NUnitCasesTests|FullyQualifiedName~NightlyApiTests|FullyQualifiedName~PriceApiTests|FullyQualifiedName~PricePropertyTests|FullyQualifiedName~PriceTests|FullyQualifiedName~SqlApiTests'"
     ]
   },
   "dependents": [
@@ -150,9 +170,11 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
     "tests/Shop.Specs/RoundingTests.cs",
     "tests/Shop.Specs/Steps/PriceSteps.cs",
     "tests/Shop.Tests/DockerApiTests.cs",
+    "tests/Shop.Tests/GenericCasesTests.cs",
     "tests/Shop.Tests/HealthApiTests.cs",
     "tests/Shop.Tests/LiveApiTests.cs",
     "tests/Shop.Tests/MatrixApiTests.cs",
+    "tests/Shop.Tests/NUnitCasesTests.cs",
     "tests/Shop.Tests/NightlyApiTests.cs",
     "tests/Shop.Tests/PriceApiTests.cs",
     "tests/Shop.Tests/PricePropertyTests.cs",

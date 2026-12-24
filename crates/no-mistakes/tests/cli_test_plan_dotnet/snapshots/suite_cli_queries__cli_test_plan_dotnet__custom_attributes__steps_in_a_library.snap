@@ -1,0 +1,23 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_dotnet/custom_attributes.rs
+expression: "serde_json::to_string_pretty(&report).unwrap()"
+---
+{
+  "changed": "src/Shop/Price.cs",
+  "selected": [
+    [
+      "tests/Shop.Plain/SmokeTests.cs",
+      false,
+      null
+    ],
+    [
+      "tests/Shop.Specs/SmokeTests.cs",
+      true,
+      "Scenarios in .feature files have no class to list"
+    ]
+  ],
+  "commands": [
+    "dotnet test tests/Shop.Plain/Shop.Plain.csproj --no-restore --filter 'FullyQualifiedName~PlainSmokeTests'",
+    "dotnet test tests/Shop.Specs/Shop.Specs.csproj --no-restore"
+  ]
+}

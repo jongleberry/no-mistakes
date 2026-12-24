@@ -526,7 +526,9 @@ The .NET check treats a method as a test when its attribute is one of these:
 - A class that extends one, directly or through other classes, or that lists
   `ITestBuilder` or `ISimpleTestBuilder`. It must be declared by the project
   itself or by a project it references, such as a shared test library, and so
-  must each class between it and the built-in attribute. A generic use such as
+  must each class between it and the built-in attribute. Each of those projects
+  must be configured, in `tests.dotnet.projects` or `tests.dotnet.solutions`:
+  no other project is read, even through a project reference. A generic use such as
   `[Cases<int>]` matches `CasesAttribute<T>`.
 - In a test project only, a name that ends in `Fact`, `Theory`, `Test`,
   `TestCase` or `TestMethod` with that capitalization, such as

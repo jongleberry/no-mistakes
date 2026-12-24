@@ -48,6 +48,9 @@ configured `scriptDirs`:
   With `cd scripts || exit 1`, later commands can run only from `scripts`,
   so the check uses that directory. Substitutions used
   as directory operands run in the directory in effect before the change.
+  A literal folder given to `env -C`, `env --chdir`, `sudo -D`, or
+  `sudo --chdir` applies to the command that option starts. A folder known only
+  at run time makes its script path unanalyzable.
 - Script interpreter and runner invocations (`bash`, `sh`, `zsh`, `dash`, `ash`,
   `ksh`, `source`, `.`, `node`, `tsx`, `ts-node`, `bun`, `deno`, `python`,
   `python3`, `ruby`, `perl`, `pwsh`, `npx`, `pnpx`, `pnpm exec`, `npm exec`,

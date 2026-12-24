@@ -20,17 +20,16 @@ pub(super) fn lint(topology: &WorkflowTopology, options: &Options) -> Vec<Locate
             let mut seen = BTreeSet::new();
             let mut findings = Vec::new();
             for trigger in &workflow.triggers {
-                if !forbidden.contains(trigger.event.as_str()) || !seen.insert(trigger.event.as_str())
+                if !forbidden.contains(trigger.event.as_str())
+                    || !seen.insert(trigger.event.as_str())
                 {
                     continue;
                 }
                 let mut finding = workflow_finding(
                     &workflow.path,
-                    format!(
-                        "forbidden workflow event: {}; remove it from on to avoid unwanted workflow runs",
-                        trigger.event
-                    ),
-                );
+                    format!("forbidden workflow event: {}", trigger.event),
+                )
+                .with_advice("; remove it from on to avoid unwanted workflow runs");
                 finding.path = match trigger.site {
                     TriggerSite::Mapping => ConfigPath::default().key("on").key(&trigger.event),
                     TriggerSite::Sequence(index) => ConfigPath::default().key("on").index(index),

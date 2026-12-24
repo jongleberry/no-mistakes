@@ -1,10 +1,15 @@
-use crate::react_traits::analyze::file::analyze_file_from_visible;
+use crate::codebase::analysis_session::AnalysisSession;
+use crate::codebase::import_lookup::ImportSources;
+use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
+use crate::react_traits::analyze::file::analyze_file;
+use crate::react_traits::analyze::link::link_components;
 use crate::react_traits::pipeline::glob::expand_globs_from_files;
 use crate::react_traits::report::types::{AggregatedFacts, ComponentFacts, FileConfig, RootConfig};
 use anyhow::Result;
 use rayon::prelude::*;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 pub fn run_analyze(
     root: &Path,
@@ -12,8 +17,21 @@ pub fn run_analyze(
     targets: &[String],
     depth: Option<usize>,
 ) -> Result<Vec<ComponentFacts>> {
+    run_analyze_with_tsconfig(root, config_path, None, targets, depth)
+}
+
+/// [`run_analyze`], resolving every import with `tsconfig` when one is given.
+pub fn run_analyze_with_tsconfig(
+    root: &Path,
+    config_path: Option<&Path>,
+    tsconfig: Option<&Path>,
+    targets: &[String],
+    depth: Option<usize>,
+) -> Result<Vec<ComponentFacts>> {
     let root = crate::codebase::ts_source::normalize_discovery_path(root);
-    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);
+    let observer = crate::diagnostics::current();
+    let snapshot = Arc::new(VisiblePathSnapshot::new_observed(&root, observer));
+    let session = seeded_session(&root, &snapshot);
     let visible_paths = snapshot.paths_for(&root);
     let sources = snapshot.source_store_for(&root);
     let stems = [".no-mistakes"];
@@ -26,8 +44,18 @@ pub fn run_analyze(
         targets,
         depth,
         &visible_paths,
-        Some(&sources),
+        (&session, Some(&sources), tsconfig),
     )
+}
+
+/// A session that resolves imports against the files this command listed.
+pub(super) fn seeded_session(
+    root: &Path,
+    snapshot: &Arc<VisiblePathSnapshot>,
+) -> Arc<AnalysisSession> {
+    let session = AnalysisSession::new(crate::diagnostics::current());
+    session.insert_visible_paths(root, Arc::clone(snapshot));
+    session
 }
 
 /// Discover the candidate React source files for an analysis run.
@@ -71,7 +99,7 @@ pub(crate) fn run_analyze_inner_from_visible(
     targets: &[String],
     _depth: Option<usize>,
     visible_paths: &[PathBuf],
-    sources: Option<&crate::codebase::ts_source::SourceStore>,
+    (session, sources, tsconfig): (&AnalysisSession, Option<&SourceStore>, Option<&Path>),
 ) -> Result<Vec<ComponentFacts>> {
     let root = crate::codebase::ts_source::normalize_discovery_path(root);
     let visible_files = visible_paths
@@ -79,6 +107,8 @@ pub(crate) fn run_analyze_inner_from_visible(
         .map(|path| crate::codebase::ts_resolver::normalize_path(path))
         .collect::<crate::fx::PathSet>();
     let files = discover_react_files_from_visible(&root, file_config, targets, visible_paths)?;
+    let imports = ImportSources::from_visible(&root, visible_paths, session, tsconfig)?;
+    let lookup = imports.lookup(session);
 
     let mut file_cache: HashMap<PathBuf, Vec<ComponentFacts>> = HashMap::new();
     let observer = crate::diagnostics::current();
@@ -86,8 +116,10 @@ pub(crate) fn run_analyze_inner_from_visible(
         .par_iter()
         .map(|file| {
             crate::diagnostics::with_observer(observer.clone(), || {
-                analyze_file_from_visible(file, &root, &visible_files, sources)
-                    .map(|analysis| (file.clone(), analysis.components))
+                analyze_file(file, &root, sources).map(|analysis| {
+                    let components = link_components(&analysis.components, &root, file, &lookup);
+                    (file.clone(), components)
+                })
             })
         })
         .collect::<Result<Vec<_>>>()?;
@@ -96,9 +128,9 @@ pub(crate) fn run_analyze_inner_from_visible(
     for (file, components) in analyses {
         file_cache.insert(
             crate::codebase::ts_resolver::normalize_path(&file),
-            components.as_ref().clone(),
+            components.clone(),
         );
-        results.extend(components.iter().cloned());
+        results.extend(components);
     }
 
     let mut all_results = Vec::new();
@@ -107,10 +139,13 @@ pub(crate) fn run_analyze_inner_from_visible(
             &facts,
             &mut file_cache,
             &root,
-            Some(&visible_files),
-            sources,
+            &ChildInputs {
+                visible_files: &visible_files,
+                sources,
+                lookup: &lookup,
+            },
             &mut HashSet::new(),
-        );
+        )?;
         if agg != AggregatedFacts::default() {
             facts.inherited_from_children = Some(agg);
         }
@@ -120,75 +155,9 @@ pub(crate) fn run_analyze_inner_from_visible(
     Ok(all_results)
 }
 
+mod aggregate;
+use aggregate::{aggregate_children_inner, ChildInputs};
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod test_support;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
-
-fn aggregate_children_inner(
-    facts: &ComponentFacts,
-    file_cache: &mut HashMap<PathBuf, Vec<ComponentFacts>>,
-    root: &Path,
-    visible_files: Option<&crate::fx::PathSet>,
-    sources: Option<&crate::codebase::ts_source::SourceStore>,
-    visited: &mut HashSet<String>,
-) -> AggregatedFacts {
-    let mut agg = AggregatedFacts::default();
-    for child_ref in &facts.children {
-        let key = format!("{}#{}", child_ref.file, child_ref.name);
-        if visited.contains(&key) {
-            continue;
-        }
-        visited.insert(key);
-        let child_path = crate::codebase::ts_resolver::normalize_path(
-            &no_mistakes_invocation::RepoPath::resolve_os_path(root, &child_ref.file),
-        );
-        if visible_files.is_some_and(|visible| !visible.contains(&child_path)) {
-            continue;
-        }
-        // Analyze on-demand and cache so repeated child refs avoid redundant parsing (Cgv-B).
-        if !file_cache.contains_key(&child_path) {
-            let analysis = match visible_files {
-                Some(visible) => analyze_file_from_visible(&child_path, root, visible, sources),
-                None => crate::react_traits::analyze::file::analyze_file(&child_path, root),
-            };
-            match analysis {
-                Ok(a) => {
-                    file_cache.insert(child_path.clone(), a.components.as_ref().clone());
-                }
-                Err(_) => continue,
-            }
-        }
-        // Clone only the matching component (not the whole Vec) so the borrow of
-        // file_cache is dropped before the recursive mutable borrow in aggregate_children.
-        let child_facts_opt = file_cache
-            .get(&child_path)
-            .and_then(|comps| comps.iter().find(|c| c.name == child_ref.name))
-            .cloned();
-        if let Some(child_facts) = child_facts_opt {
-            agg.has_state |= child_facts.has_state;
-            agg.has_props |= child_facts.has_props;
-            agg.passes_props |= child_facts.passes_props;
-            agg.uses_memo |= child_facts.uses_memo;
-            agg.uses_context_provider |= child_facts.uses_context_provider;
-            agg.uses_suspense |= child_facts.uses_suspense;
-            agg.has_fetch |= !child_facts.fetches.is_empty();
-            let child_agg = aggregate_children_inner(
-                &child_facts,
-                file_cache,
-                root,
-                visible_files,
-                sources,
-                visited,
-            );
-            agg.has_state |= child_agg.has_state;
-            agg.has_fetch |= child_agg.has_fetch;
-            agg.uses_suspense |= child_agg.uses_suspense;
-            agg.uses_context_provider |= child_agg.uses_context_provider;
-            agg.uses_memo |= child_agg.uses_memo;
-            agg.has_props |= child_agg.has_props;
-            agg.passes_props |= child_agg.passes_props;
-        }
-    }
-    agg
-}

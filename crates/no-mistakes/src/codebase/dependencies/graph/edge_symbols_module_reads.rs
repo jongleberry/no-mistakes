@@ -20,17 +20,21 @@ pub(crate) fn symbol_module_reads(
 
 /// Loads whose reads the per-symbol walk cannot trace to a call or reference:
 /// `import()`, `require()`, `import("x")` types and a namespace passed on whole.
-/// It traces a namespace read by member already.
+/// It traces a namespace read by member already, but in a file without exports,
+/// such as a test, only at the top level.
 fn untraced_module_reads(
     file: &crate::codebase::ts_source::facts::TsFileFacts,
 ) -> impl Iterator<Item = &ModuleRead> {
-    symbol_module_reads(file).filter(|read| read.names.is_none() || read.namespace.is_none())
+    let symbols = file.symbols.as_ref();
+    let no_exports = symbols.is_some_and(|symbols| symbols.exports.is_empty());
+    symbol_module_reads(file)
+        .filter(move |read| no_exports || read.names.is_none() || read.namespace.is_none())
 }
 
 impl DepGraph {
-    /// Whether the edge only says that a whole-module load may read the symbol.
+    /// Whether the edge only says that a load or a namespace may read the symbol.
     pub(crate) fn is_module_read_edge(&self, from: &NodeId, to: &NodeId, kind: EdgeKind) -> bool {
-        matches!((from, to), (NodeId::File(_), NodeId::Symbol { .. }))
+        matches!(to, NodeId::Symbol { .. })
             && self
                 .selector_import_sites
                 .module_read_edges
@@ -43,6 +47,7 @@ impl DepGraph {
 fn collect_module_read_edges(
     files: &[PathBuf],
     edges: &[Edge],
+    members: &NamespaceMembers,
     facts: &dyn TsFactLookup,
     resolve: impl Fn(&str, ImportKind, &Path) -> Option<(NodeId, EdgeKind)> + Sync,
 ) -> Vec<Edge> {
@@ -53,23 +58,20 @@ fn collect_module_read_edges(
             reads.into_iter().flatten().filter_map(|read| {
                 let (target, kind) = resolve(&read.specifier, read.kind, path)?;
                 let target = target.as_file().filter(|target| is_indexable(target))?;
-                Some((path.as_path(), Arc::<Path>::from(target), kind, read.names.as_ref()))
+                Some((path.as_path(), Arc::<Path>::from(target), kind, read))
             })
         })
         .collect();
     let importers: FxHashSet<&Path> = reads.iter().map(|(path, ..)| *path).collect();
     let mut exports: FxHashMap<&Path, Vec<(&NodeId, &str)>> = fx_map();
-    let mut namespaces: FxHashMap<&NodeId, &Path> = fx_map();
+    let namespaces = exported_namespaces(edges, facts, &resolve);
     let mut traced: FxHashSet<(&Path, &NodeId)> = fx_set();
-    for (from, to, _) in edges.iter().filter(|_| !reads.is_empty()) {
+    let idle = reads.is_empty() && namespaces.is_empty();
+    for (from, to, _) in edges.iter().filter(|_| !idle) {
         match (from, to) {
             (NodeId::File(from), NodeId::Symbol { file, symbol, .. }) if from == file => {
                 let owner = exports.entry(file.as_ref()).or_default();
                 owner.push((to, symbol.as_ref()));
-            }
-            // `export * as ns`: reading `ns` may read any export of the module.
-            (NodeId::Symbol { .. }, NodeId::File(module)) => {
-                namespaces.insert(from, module.as_ref());
             }
             _ => {
                 let importer = from.as_file().filter(|file| importers.contains(file));
@@ -77,27 +79,49 @@ fn collect_module_read_edges(
             }
         }
     }
-    let mut found = Vec::new();
-    for (path, target, kind, names) in &reads {
-        let mut modules = vec![(target.as_ref(), *names)];
-        let mut visited: FxHashSet<&Path> = fx_set();
-        while let Some((module, names)) = modules.pop() {
-            for (symbol, name) in exports.get(module).into_iter().flatten() {
-                if names.is_some_and(|names| !names.iter().any(|read| read == name)) {
-                    continue;
-                }
-                if !traced.contains(&(*path, *symbol)) {
-                    found.push((NodeId::file(path), (*symbol).clone(), *kind));
-                }
-                if let Some(module) = namespaces.get(symbol) {
-                    if visited.insert(module) {
-                        modules.push((module, None));
-                    }
-                }
+    let exports = ModuleExports {
+        names: exports,
+        namespaces,
+    };
+    let mut found = namespace_read_edges(edges, &exports, members);
+    for (path, target, kind, read) in &reads {
+        let names = read_members(path, target, read, &exports, members);
+        let names = names.as_ref();
+        let names = names.map(|names| names.iter().map(String::as_str).collect());
+        for symbol in exports.read(target, names) {
+            if !traced.contains(&(*path, symbol)) {
+                found.push((NodeId::file(path), symbol.clone(), *kind));
             }
         }
     }
     found.sort();
     found.dedup();
     found
+}
+
+/// The names of the read. `import * as barrel` also tells what is read from a
+/// namespace that the barrel exports: `pricing.price` instead of `pricing`.
+fn read_members(
+    path: &Path,
+    target: &Path,
+    read: &ModuleRead,
+    exports: &ModuleExports<'_>,
+    members: &NamespaceMembers,
+) -> Option<Vec<String>> {
+    let names = read.names.clone()?;
+    if read.namespace.is_none() {
+        return Some(names);
+    }
+    let nested = |name: &String| {
+        let mut symbols = exports.names.get(target)?.iter();
+        let (symbol, _) = symbols.find(|(_, export)| export == name)?;
+        members
+            .get(&(NodeId::file(path), (*symbol).clone()))?
+            .as_ref()
+    };
+    let names = names.into_iter().flat_map(|name| match nested(&name) {
+        Some(members) => members.iter().map(|m| format!("{name}.{m}")).collect(),
+        None => vec![name],
+    });
+    Some(names.collect())
 }

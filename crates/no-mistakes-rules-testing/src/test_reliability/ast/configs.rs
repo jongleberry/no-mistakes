@@ -1,11 +1,11 @@
-use super::{
-    bindings::Runner, literal_object, property, test_static_alternatives, Collector, Shape,
-    SourceDemand,
-};
+use super::{bindings::Runner, property, test_static_alternatives, Collector, Shape, SourceDemand};
 use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{AssignmentTarget, Expression, ObjectExpression, Program, Statement};
 use oxc_syntax::operator::AssignmentOperator;
+
+mod layers;
+use layers::Layers;
 
 impl<'ast> Collector<'_, 'ast> {
     pub(super) fn collect_config(&mut self, program: &'ast Program<'ast>, demand: SourceDemand) {
@@ -24,48 +24,37 @@ impl<'ast> Collector<'_, 'ast> {
             return;
         };
         if demand.vitest_config {
-            if let Some(config) = self.config_object(export, Runner::Vitest) {
-                self.vitest_config(config);
-            }
+            let config = self.config_layers(export, Runner::Vitest);
+            self.vitest_config(&config);
         }
         if demand.playwright_config {
-            if let Some(config) = self.config_object(export, Runner::Playwright) {
-                self.playwright_options(config, None);
-                for project in self.projects(config, Runner::Playwright) {
-                    let name = project_name(project);
-                    self.playwright_options(project, name.as_deref());
-                }
+            let config = self.config_layers(export, Runner::Playwright);
+            self.playwright_options(&config, None);
+            for project in self.projects_by_name(&config, Runner::Playwright) {
+                self.playwright_options(&project, project.project_name().as_deref());
             }
         }
     }
 
-    fn vitest_config(&mut self, root: &ObjectExpression<'_>) {
-        let Some(test) = property(root, "test")
-            .and_then(|prop| prop.value)
-            .and_then(literal_object)
-        else {
-            return;
-        };
-        if let Some(retry) = property(test, "retry") {
-            self.property_retry("Vitest test.retry", retry, project_name(test).as_deref());
-        }
-        for project in self.projects(test, Runner::Vitest) {
-            if let Some(test) = property(project, "test")
-                .and_then(|prop| prop.value)
-                .and_then(literal_object)
-            {
-                if let Some(retry) = property(test, "retry") {
-                    self.property_retry("Vitest test.retry", retry, project_name(test).as_deref());
-                }
-            }
+    fn vitest_config(&mut self, root: &Layers<'ast>) {
+        let test = root.nested("test");
+        self.vitest_retry(&test);
+        for project in self.projects(&test, Runner::Vitest) {
+            self.vitest_retry(&project.nested("test"));
         }
     }
 
-    fn playwright_options(&mut self, object: &ObjectExpression<'_>, project: Option<&str>) {
-        if let Some(retries) = property(object, "retries") {
+    fn vitest_retry(&mut self, test: &Layers<'ast>) {
+        if let Some(retry) = test.property("retry") {
+            self.property_retry("Vitest test.retry", retry, test.project_name().as_deref());
+        }
+    }
+
+    fn playwright_options(&mut self, config: &Layers<'ast>, project: Option<&str>) {
+        if let Some(retries) = config.property("retries") {
             self.property_retry("Playwright retries", retries, project);
         }
-        if let Some(workers) = property(object, "workers").filter(|option| {
+        if let Some(workers) = config.property("workers").filter(|option| {
             option.value.is_some_and(|expression| {
                 test_static_alternatives(
                     expression,
@@ -79,7 +68,7 @@ impl<'ast> Collector<'_, 'ast> {
                 project,
             );
         }
-        if let Some(parallel) = property(object, "fullyParallel").filter(|option| {
+        if let Some(parallel) = config.property("fullyParallel").filter(|option| {
             option.value.is_some_and(|expression| {
                 test_static_alternatives(
                     expression,
@@ -123,42 +112,6 @@ impl<'ast> Collector<'_, 'ast> {
                 .unwrap_or(expression);
         }
         expression
-    }
-
-    fn config_object(
-        &self,
-        expression: &'ast Expression<'ast>,
-        runner: Runner,
-    ) -> Option<&'ast ObjectExpression<'ast>> {
-        let expression = self.resolve_const(expression);
-        if let Expression::CallExpression(call) = unwrap_ts_wrappers(expression) {
-            let (owner, members, _) = self.bindings.call(&call.callee)?;
-            if owner == runner && matches!(members.as_slice(), ["defineConfig" | "defineProject"]) {
-                return literal_object(
-                    self.resolve_const(call.arguments.first()?.as_expression()?),
-                );
-            }
-        }
-        literal_object(expression)
-    }
-
-    fn projects(
-        &self,
-        object: &'ast ObjectExpression<'ast>,
-        runner: Runner,
-    ) -> Vec<&'ast ObjectExpression<'ast>> {
-        let Some(projects) = property(object, "projects").and_then(|property| property.value)
-        else {
-            return Vec::new();
-        };
-        let Expression::ArrayExpression(array) = unwrap_ts_wrappers(projects) else {
-            return Vec::new();
-        };
-        array
-            .elements
-            .iter()
-            .filter_map(|element| self.config_object(element.as_expression()?, runner))
-            .collect()
     }
 }
 

@@ -19,6 +19,7 @@ mod pool_exports;
 mod pool_factory;
 mod pools;
 mod summaries;
+mod typed_pools;
 
 #[cfg(test)]
 #[path = "held_client/tests.rs"]

@@ -1,0 +1,10 @@
+reportUnusedDisableDirectives: report
+rules:
+  - rule: production-dependency-declarations
+    scope: repository
+    exclude: ["packages/lib/src/slug.mts"]
+    options:
+      workspaceRoots: [packages]
+  - rule: test-no-skips
+    scope: repository
+    include: ["packages/**"]

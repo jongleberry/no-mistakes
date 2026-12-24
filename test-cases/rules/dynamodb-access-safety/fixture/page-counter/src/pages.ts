@@ -133,3 +133,98 @@ export async function counterNameInCallback(cursor, max) {
   }
   return { cursor, rows };
 }
+
+export async function counterResetInCallback(cursor) {
+  let n = 0;
+  do {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor }));
+    cursor = page.LastEvaluatedKey;
+    n += 1;
+    page.Items.forEach((item) => { if (item.restart) n = 0; });
+  } while (cursor && n < 5);
+  return cursor;
+}
+
+export async function limitRaisedInCallback(cursor, total) {
+  for (let n = 0; n < total; n++) {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor }));
+    cursor = page.LastEvaluatedKey;
+    page.Items.forEach(() => total++);
+  }
+  return cursor;
+}
+
+export async function limitRaisedInCallbackOfInnerLoop(cursor, total) {
+  for (let n = 0; n < total; n++) {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor }));
+    cursor = page.LastEvaluatedKey;
+    for (const item of page.Items) {
+      item.tags.forEach(() => { total += 1; });
+    }
+  }
+  return cursor;
+}
+
+export async function limitRaisedInLoopOfCallback(cursor, total) {
+  for (let n = 0; n < total; n++) {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor }));
+    cursor = page.LastEvaluatedKey;
+    page.Items.forEach(function (item) {
+      for (const tag of item.tags) total += tag.pages;
+    });
+  }
+  return cursor;
+}
+
+export async function sameNamesLocalToCallback(cursor, max) {
+  const sizes = [];
+  for (let n = 0; n < max; n++) {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor }));
+    cursor = page.LastEvaluatedKey;
+    page.Items.forEach((item) => {
+      let n = 0;
+      let max = 0;
+      for (const tag of item.tags) {
+        n += tag.size;
+        item.parts.forEach((part) => { max = Math.max(max, part.size); });
+      }
+      sizes.push(n, max);
+    });
+    if (!cursor) break;
+  }
+  return { cursor, sizes };
+}
+
+export async function limitFromArrayPattern(cursor, total) {
+  let n = 0;
+  do {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor }));
+    cursor = page.LastEvaluatedKey;
+    n += 1;
+    [total] = [n + 2];
+  } while (cursor && n < total);
+  return cursor;
+}
+
+export async function limitFromObjectPattern(cursor, total) {
+  let n = 0;
+  do {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor }));
+    cursor = page.LastEvaluatedKey;
+    n += 1;
+    ({ counts: { total = 1 } } = page);
+  } while (cursor && n < total);
+  return cursor;
+}
+
+export async function otherNamesFromPattern(cursor, max) {
+  let n = 0;
+  let last, state = {};
+  do {
+    const page = await client.send(new QueryCommand({ TableName: "orders", KeyConditionExpression: "pk = :pk", ExclusiveStartKey: cursor }));
+    cursor = page.LastEvaluatedKey;
+    n += 1;
+    ({ max: last = max, size: state.size } = page);
+  } while (cursor && n < max);
+  return { cursor, last, state };
+}

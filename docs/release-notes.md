@@ -692,8 +692,15 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `for (let n = 0; n < total; n++)` with `total += 1` in the body, the limit
   moves with the counter. A limit that is declared in the loop is reported too,
   such as `const total = page.Count` before `if (++pages >= total) break;`.
-  Declare it before the loop. In Rust, a `let` with a type is now read like one
-  without, so a page loop with `let page: QueryOutput = ...` can be reported too.
+  Declare it before the loop. A write in a callback or by a pattern counts as
+  well: `page.Items.forEach(() => total++)`, `[total] = next` and
+  `let (total, _) = split(&page)` move the limit, and a callback that sets the
+  counter back to 0 removes it.
+- [DynamoDB reads](rules/dynamodb-access-safety.md) in Rust now follow a response
+  whose `let` has a type, in a loop or outside one. Any `Query` or `Scan` that is
+  written as `let page: QueryOutput = ...` can now be reported for a dropped
+  `LastEvaluatedKey` or for a page loop without a limit. Without the type, the
+  same code was already reported.
 - [Redundant indexes](rules/postgres-redundant-index.md) no longer treats
   `DROP TABLE Kept` as a drop of the quoted table `"Kept"`, so an index of
   `"Kept"` can now be reported. `DROP TABLE PUBLIC.removed` now does drop

@@ -7,6 +7,7 @@ mod guards;
 mod identity_guard;
 mod join;
 mod joined_responses;
+mod patterns;
 mod response;
 mod returns;
 mod switch_responses;

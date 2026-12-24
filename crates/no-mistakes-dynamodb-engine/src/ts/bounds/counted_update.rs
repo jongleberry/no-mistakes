@@ -66,6 +66,7 @@ fn matches_original(
     };
     original != *request
         && !scope.writes.contains_key(&original)
+        && !scope.untracked_writes.contains(&original)
         && init.declarations.iter().any(|decl| {
             decl.id.get_binding_identifier().is_some_and(|id| {
                 request.1 == Some(id.span.start as usize)

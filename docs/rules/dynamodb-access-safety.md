@@ -107,7 +107,13 @@ return items;
 This loop is an immediate retry. With a wait between the tries it is not
 reported. Without `n < 5` it is a retry loop without an upper bound. So is a loop
 that writes its own limit, for page loops too: with `total = n + 1` in the body,
-`n < total` never stops it.
+`n < total` never stops it. A write in a callback or by a pattern counts, such as
+`rows.forEach(() => total++)` or `[total] = next`. The callback's own parameters
+and variables do not, even when they have the name of the counter or the limit.
+
+A callback may also rebuild the request, as in
+`left.forEach(([table, rows]) => { items[table] = rows; })`. The rule cannot tell
+what the next try sends, so it does not report a full batch retry there.
 
 ### Batch outcomes and receiver origins
 

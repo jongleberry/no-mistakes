@@ -1,5 +1,6 @@
 //! Joined lists: the text each call gives, and the forms that stay unread.
-use super::{exec, lit, load};
+use super::super::super::tests::{exec, lit, load};
+use super::MAX_ITEMS;
 use crate::embedded::helpers::SiteArg;
 
 #[test]
@@ -52,4 +53,19 @@ fn a_helper_that_only_joins_is_marked() {
     assert!(programs["aliased"].join_only);
     assert!(!programs["callsOrdinary"].join_only);
     assert!(!programs["nested"].join_only);
+}
+
+#[test]
+fn a_list_past_the_item_limit_stays_unread() {
+    let programs = load("columns.ts");
+    let join = |items| {
+        exec(
+            &programs,
+            "ordinary",
+            &[SiteArg::Array(vec![lit("a"); items])],
+        )
+    };
+    let longest = format!("str:{}", vec!["a"; MAX_ITEMS].join(" "));
+    assert_eq!(join(MAX_ITEMS), Some(vec![longest]));
+    assert_eq!(join(MAX_ITEMS + 1), None);
 }

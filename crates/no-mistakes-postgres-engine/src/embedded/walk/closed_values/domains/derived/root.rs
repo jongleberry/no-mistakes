@@ -112,3 +112,7 @@ fn join_receiver<'a>(call: &'a CallExpression<'a>) -> Option<&'a Expression<'a>>
     let literal = matches!(call.arguments.as_slice(), [Argument::StringLiteral(_)]);
     (literal && member.property.name == "join").then(|| unwrap_ts_wrappers(&member.object))
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "root_tests.rs"]
+mod tests;

@@ -113,3 +113,7 @@ impl Machine<'_> {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "columns_tests.rs"]
+mod tests;

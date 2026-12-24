@@ -8,8 +8,6 @@ use crate::fx::FxHashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-#[path = "tests/columns.rs"]
-mod columns;
 #[path = "tests/lowering.rs"]
 mod lowering;
 #[path = "tests/raw_sql.rs"]

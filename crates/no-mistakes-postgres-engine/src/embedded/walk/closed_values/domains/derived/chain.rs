@@ -124,7 +124,3 @@ pub(in super::super) fn has_call_spread(array: &ArrayExpression<'_>) -> bool {
             if matches!(unwrap_ts_wrappers(&s.argument), Expression::CallExpression(_)))
     })
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-#[path = "chain_tests.rs"]
-mod tests;

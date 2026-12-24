@@ -33,6 +33,8 @@ The files run in migration order, and the rule judges the schema they leave:
   inside an `IF` in a `DO` block, or at a second add that has no validate after
   it when the rule cannot prove what happened to the first one, or when the same
   migration validated the constraint before.
+- `EXECUTE format('ALTER INDEX %s RENAME TO %I', ...)` and an `EXCLUDE` constraint
+  validate nothing. Every other constraint stays judged after them.
 - Statements that only undo a migration are left out of the order. These are the
   part of a file after `-- migrate:down`, `-- +goose Down`, `-- +migrate Down` or
   `-- Down Migration`; a file with `down`, `undo`, `revert` or `rollback` in its

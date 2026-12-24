@@ -200,6 +200,172 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "dynamic_index_changes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/002_changes.sql",
+          "line": 8,
+          "message": "migrations/002_changes.sql:8: SQL statement `ALTER INDEX dynamic_identifier SET (fillfactor = 70` could not be analyzed for postgres-fk-index (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-fk-index: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-fk-index",
+          "sourceLine": "EXECUTE format('ALTER INDEX %I SET (fillfactor = 70)', part.name);",
+          "target": "ALTER INDEX dynamic_identifier SET (fillfactor = 70"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/003_drop.sql",
+          "line": 1,
+          "message": "votes.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001_tables.sql:8",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX votes_post_id_idx;",
+          "target": "votes.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dynamic_index_drop": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/002_drop.sql",
+          "line": 5,
+          "message": "cannot prove after this statement that `comments.post_id` (and 1 more) still has a leading btree/hash index; create the replacement index, run the statement unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-fk-index",
+          "sourceLine": "EXECUTE format('DROP INDEX %I', unused.indexrelname);",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dynamic_index_names": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/003_drops.sql",
+          "line": 11,
+          "message": "cannot prove after this statement that `flags.post_id` still has a leading btree/hash index; create the replacement index, run the statement unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-fk-index",
+          "sourceLine": "ALTER TABLE flags DROP CONSTRAINT old_flags_post_id_key;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/003_drops.sql",
+          "line": 5,
+          "message": "cannot prove after this statement that `votes.post_id` still has a leading btree/hash index; create the replacement index, run the statement unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX old_votes_post_id_idx;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/003_drops.sql",
+          "line": 7,
+          "message": "cannot prove after this statement that `likes.post_id` still has a leading btree/hash index; create the replacement index, run the statement unconditionally, or suppress this diagnostic with a reason",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX IF EXISTS likes_post_id_idx;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/003_drops.sql",
+          "line": 9,
+          "message": "pins.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001_tables.sql:8",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX IF EXISTS pins_post_id_idx;",
+          "target": "pins.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dynamic_index_rename": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001_tables.sql",
+          "line": 8,
+          "message": "pins.post_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE post_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "CREATE TABLE pins (id uuid PRIMARY KEY, post_id uuid REFERENCES posts (id));",
+          "target": "pins.post_id"
+        },
+        {
+          "file": "migrations/002_drop_before.sql",
+          "line": 1,
+          "message": "votes.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001_tables.sql:4",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX votes_post_id_idx;",
+          "target": "votes.post_id"
+        },
+        {
+          "file": "migrations/004_drop_after.sql",
+          "line": 1,
+          "message": "likes.post_id: this statement drops the last leading btree/hash index of the foreign key at migrations/001_tables.sql:6",
+          "rule": "postgres-fk-index",
+          "sourceLine": "DROP INDEX likes_post_id_idx;",
+          "target": "likes.post_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "empty_directive": {
     "exitCode": 1,
     "report": {
@@ -226,6 +392,18 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           ]
         }
       ],
+      "warnings": []
+    }
+  },
+  "exclude_constraint": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
       "warnings": []
     }
   },

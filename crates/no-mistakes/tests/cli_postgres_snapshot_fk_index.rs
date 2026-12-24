@@ -62,6 +62,12 @@ fn postgres_fk_index_check_json_snapshot() {
             "allowed-dropped-key.yml",
         ),
         ("key_beside_check", "key-beside-check", migrations),
+        // Statements that change an index and leave it in place.
+        ("dynamic_index_rename", "dynamic-index-rename", migrations),
+        ("dynamic_index_names", "dynamic-index-names", migrations),
+        ("dynamic_index_changes", "dynamic-index-changes", migrations),
+        ("dynamic_index_drop", "dynamic-index-drop", migrations),
+        ("exclude_constraint", "exclude-constraint", migrations),
         (
             "allowed_found_index",
             "allowed-found-index",

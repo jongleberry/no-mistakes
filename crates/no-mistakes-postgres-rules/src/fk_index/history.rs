@@ -108,12 +108,15 @@ fn judge(history: &MigrationHistory, relation: &SchemaRelation, fk: &Recorded<'_
     let Some(column) = fk.columns.first() else {
         return IndexVerdict::Undecided(None);
     };
-    let undecided = |statement: Option<&OpaqueSchemaStatement>| {
-        IndexVerdict::Undecided(statement.map(|statement| HistoryGap {
-            file: statement.file.clone(),
-            line: statement.line,
+    let undecided = |at: Option<(&str, usize)>| {
+        IndexVerdict::Undecided(at.map(|(file, line)| HistoryGap {
+            file: file.to_owned(),
+            line,
             object: format!("{}.{column}", relation.name),
         }))
+    };
+    let place = |doubt: Option<&OpaqueSchemaStatement>| {
+        undecided(doubt.map(|it| (it.file.as_str(), it.line)))
     };
     let mut covering = relation
         .indexes
@@ -131,6 +134,10 @@ fn judge(history: &MigrationHistory, relation: &SchemaRelation, fk: &Recorded<'_
             same_migration(&fk.declared.file, &at.file)
                 || history.is_rollback(&index.provenance, at, fk.table, &index.name)
         });
+        let spared = dropped().find(|(index, at)| history.may_have_spared(index, at));
+        if let Some((_, at)) = spared {
+            return undecided(Some((&at.file, at.line)));
+        }
         // Without a drop on record, the replay may never have applied the index.
         return match dropped().next_back() {
             // A statement that only drops indexes cannot bring one back.
@@ -138,7 +145,7 @@ fn judge(history: &MigrationHistory, relation: &SchemaRelation, fk: &Recorded<'_
                 .index_doubts(relation)
                 .into_iter()
                 .find(|doubt| !doubt.is_some_and(|it| history.only_drops(it)))
-                .map_or_else(|| IndexVerdict::Missing(Some(at.clone())), undecided),
+                .map_or_else(|| IndexVerdict::Missing(Some(at.clone())), place),
             _ => IndexVerdict::Undecided(None),
         };
     }
@@ -148,13 +155,17 @@ fn judge(history: &MigrationHistory, relation: &SchemaRelation, fk: &Recorded<'_
             history
                 .index_doubts(relation)
                 .into_iter()
-                .find(|doubt| !doubt.is_some_and(|at| history.drops_other(at, &index.name)))
+                .find(|doubt| !doubt.is_some_and(|it| history.keeps(it, index)))
+                .map(place)
+                .or_else(|| {
+                    let drop = history.dropped_since(relation, index)?;
+                    Some(undecided(Some(drop)))
+                })
         })
         .collect();
-    match doubts {
-        Some(doubts) => undecided(doubts[0]),
-        None => IndexVerdict::Covered,
-    }
+    doubts
+        .and_then(|doubts| doubts.into_iter().next())
+        .unwrap_or(IndexVerdict::Covered)
 }
 
 fn covers(index: &SchemaIndex, column: &str) -> bool {

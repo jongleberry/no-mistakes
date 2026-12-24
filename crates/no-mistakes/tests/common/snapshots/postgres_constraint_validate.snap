@@ -72,6 +72,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "dynamic_index_rename": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/003_add_again.sql",
+          "line": 3,
+          "message": "ALTER TABLE ADD CONSTRAINT votes_weight_check NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE votes ADD CONSTRAINT votes_weight_check CHECK (weight > 1) NOT VALID;",
+          "target": "votes.votes_weight_check"
+        },
+        {
+          "file": "migrations/003_add_again.sql",
+          "line": 5,
+          "message": "ALTER TABLE ADD CONSTRAINT bookings_seats_check NOT VALID must have a matching VALIDATE CONSTRAINT",
+          "rule": "postgres-constraint-validate",
+          "sourceLine": "ALTER TABLE bookings ADD CONSTRAINT bookings_seats_check CHECK (seats > 1) NOT VALID;",
+          "target": "bookings.bookings_seats_check"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-constraint-validate"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "history_change_excluded": {
     "exitCode": 1,
     "report": {

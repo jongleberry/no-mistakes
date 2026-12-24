@@ -434,7 +434,8 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   configuration:
   - A later `DROP INDEX`, `DROP CONSTRAINT` or `DROP COLUMN` that removes the last
     index of a foreign key is a finding at that statement. A drop that may not
-    run gives an `unanalyzable` advisory.
+    run, or whose name a template fills in, such as
+    `EXECUTE format('DROP INDEX %I', name)`, gives an `unanalyzable` advisory.
   - An `allowedColumns` or `allowedTables` entry is stale when a later migration
     drops the foreign key, its column or its table. An `allowedColumns` entry is
     also stale when the rule now finds an index for the key, for example one

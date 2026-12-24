@@ -22,12 +22,16 @@ impl LocalFunctions {
             return Some(values.iter().map(|text| (text.clone(), None)).collect());
         }
         let program = self.programs.get(name).cloned()?;
-        let mut callees = SameFile {
-            programs: &self.programs,
-            depth: 0,
+        let call = |strict| {
+            let mut callees = SameFile {
+                programs: &self.programs,
+                silent: &self.silent,
+                depth: 0,
+            };
+            run(&program, args, None, &mut callees, strict)
         };
         let mut values: Vec<(String, Option<RecoveredSql>)> = Vec::new();
-        for outcome in run(&program, args, None, &mut callees)? {
+        for outcome in call(true).or_else(|| call(false))? {
             let Ret::Str(text, provenance) = outcome.ret else {
                 return None;
             };

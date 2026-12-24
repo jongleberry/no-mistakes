@@ -1,40 +1,94 @@
 //! What a helper call's arguments are, as far as the projection may know.
 
-use super::super::resolve::compose::static_fragment;
+mod alias;
+
+use super::super::resolve::compose::{builder_binding_recovered, static_fragment};
+use super::super::resolve::functions::provenance::RecoveredSql;
 use super::super::ScopeVisitor;
-use crate::embedded::helpers::{LiteralArg, SiteArg};
+use crate::embedded::helpers::{sentinel, FragmentArg, LiteralArg, SiteArg};
 use crate::embedded::EmbeddedSqlKind;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BinaryOperator, CallExpression, Expression, ObjectPropertyKind, PropertyKey};
 
 /// Every argument must be a value the projection can reason about; at most one
-/// may be a SQL builder.
+/// may be a caller's builder. The second value is the argument whose text the
+/// walk writes before the call's hole: that builder, or the only SQL literal
+/// passed on its own (see [`ImportedSite::base`]).
+///
+/// [`ImportedSite::base`]: crate::embedded::helpers::ImportedSite::base
 pub(super) fn classify<'a>(
     visitor: &ScopeVisitor<'_>,
     call: &'a CallExpression<'a>,
 ) -> Option<(Vec<SiteArg>, Option<&'a Expression<'a>>)> {
     let mut args = Vec::with_capacity(call.arguments.len());
     let mut builder = None;
+    let mut literals = Vec::new();
     for argument in &call.arguments {
         let expression = argument.as_expression()?;
         let arg = match unwrap_ts_wrappers(expression) {
             Expression::Identifier(ident) if is_builder(visitor, ident.name.as_str()) => {
                 SiteArg::Builder
             }
-            Expression::TaggedTemplateExpression(_)
-                if static_fragment(expression, visitor).is_some() =>
-            {
-                SiteArg::Builder
+            Expression::TaggedTemplateExpression(_) => {
+                static_fragment(expression, visitor)?;
+                fragment(visitor, expression).unwrap_or(SiteArg::Builder)
             }
             _ => value(visitor, expression, true)?,
         };
-        if arg == SiteArg::Builder && builder.replace(expression).is_some() {
-            return None;
+        match arg {
+            SiteArg::Builder if builder.replace(expression).is_some() => return None,
+            SiteArg::Fragment(_) => literals.push(expression),
+            _ => {}
         }
         args.push(arg);
     }
-    Some((args, builder))
+    if let Some(builder) = builder {
+        let mut others = call.arguments.iter().filter_map(|arg| arg.as_expression());
+        if others
+            .any(|other| !std::ptr::eq(other, builder) && alias::may_hold(visitor, other, builder))
+        {
+            return None;
+        }
+    }
+    if args.iter().any(SiteArg::holds_fragment) && alias::any_captured(visitor, call) {
+        return None;
+    }
+    let base = match (builder, literals.as_slice()) {
+        (None, [literal]) => Some(*literal),
+        (builder, _) => builder,
+    };
+    Some((args, base))
+}
+
+/// A fragment whose text is known here, given to a helper to read.
+fn fragment(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>) -> Option<SiteArg> {
+    let sql = match unwrap_ts_wrappers(expression) {
+        Expression::Identifier(ident) => {
+            let name = ident.name.as_str();
+            // A later iteration or another function may append to it first.
+            if !is_builder(visitor, name)
+                || visitor.loop_depth > 0
+                || visitor.append_crosses_function(name)
+            {
+                return None;
+            }
+            builder_binding_recovered(name, visitor)?
+        }
+        Expression::TaggedTemplateExpression(_) => RecoveredSql::literal(
+            expression,
+            visitor.source,
+            static_fragment(expression, visitor)?,
+        ),
+        _ => return None,
+    };
+    // Only text already complete can be read: nothing fills a hole in here.
+    (!sentinel::contains(&sql.sql)).then(|| SiteArg::Fragment(FragmentArg(Box::new(sql))))
+}
+
+/// A value held by an object or array argument.
+fn held(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>) -> Option<SiteArg> {
+    fragment(visitor, expression).or_else(|| value(visitor, expression, false))
 }
 
 fn is_builder(visitor: &ScopeVisitor<'_>, name: &str) -> bool {
@@ -46,8 +100,8 @@ fn is_builder(visitor: &ScopeVisitor<'_>, name: &str) -> bool {
     })
 }
 
-/// A non-builder value. Objects nest only through `nested`, and never hold
-/// builders: a builder inside an object cannot be tracked.
+/// A non-builder value. Objects nest only through `nested`; a builder inside
+/// one is held as a fragment to read ([`held`]).
 ///
 /// A quoted string and a no-substitution template are the same literal. A
 /// template with substitutions is not, same as a same-file template helper.
@@ -98,7 +152,7 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
         Expression::ArrayExpression(array) if nested => {
             let mut items = Vec::with_capacity(array.elements.len());
             for element in &array.elements {
-                items.push(value(visitor, element.as_expression()?, false)?);
+                items.push(held(visitor, element.as_expression()?)?);
             }
             SiteArg::Array(items)
         }
@@ -130,7 +184,7 @@ fn object_literal(
             }
             _ => return None,
         };
-        props.push((key, value(visitor, &property.value, false)?));
+        props.push((key, held(visitor, &property.value)?));
     }
     Some(SiteArg::Object(props))
 }

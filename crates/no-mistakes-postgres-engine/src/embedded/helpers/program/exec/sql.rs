@@ -116,6 +116,12 @@ impl Machine<'_> {
                 parts.push(match value {
                     Val::Sql(_) if !parameterizes_all => self.fragment(value, &path, *mark)?,
                     Val::Free if !parameterizes_all => return None,
+                    // An array or object may hold a fragment for the tag to splice.
+                    Val::Unknown | Val::Arr(_) | Val::Obj(_)
+                        if !parameterizes_all && self.strict =>
+                    {
+                        return None
+                    }
                     _ => self.bind(*mark, parameterizes_all),
                 });
             }
@@ -139,6 +145,9 @@ impl Machine<'_> {
             let [Val::Sql(id), value] = values.as_slice() else {
                 return None;
             };
+            if path.heap[*id].lent {
+                return None;
+            }
             let part = self.fragment(value, &path, mark)?;
             let mut path = path;
             let base = std::mem::replace(&mut path.heap[*id].text, empty_sql());

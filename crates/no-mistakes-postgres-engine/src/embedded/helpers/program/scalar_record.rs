@@ -8,7 +8,7 @@ pub(super) fn fields(params: &[Param], body: &[Stmt]) -> Vec<String> {
     };
     if params
         .iter()
-        .any(|param| param.builder || param.default.is_some())
+        .any(|param| param.builder || param.default.is_some() || param.fields.is_some())
     {
         return Vec::new();
     }

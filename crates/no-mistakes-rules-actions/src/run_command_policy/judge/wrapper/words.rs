@@ -76,6 +76,7 @@ impl Words {
                 bare_expansion: None,
                 parameter_expansions: Vec::new(),
                 header: false,
+                quotes: Default::default(),
             });
         // `<(...)` is a path Bash only makes at run time.
         let dynamic = node.kind() == "process_substitution"
@@ -90,8 +91,8 @@ impl Words {
         self.words.get(index).map(|word| word.text.as_str())
     }
 
-    /// The text of a script argument. The word lexer cuts a double-quoted
-    /// string at `\"`, so a script is never read from `text`.
+    /// The text of a script argument. `text` keeps the backslashes that Bash
+    /// removes, so a script is never read from it.
     pub(super) fn value(&self, index: usize) -> Option<&str> {
         self.values.get(index)?.as_deref()
     }

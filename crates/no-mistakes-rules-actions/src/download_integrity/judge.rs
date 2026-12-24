@@ -25,14 +25,16 @@ pub(super) fn scan_script(
     strict: bool,
     env: Option<&serde_yaml::Mapping>,
     skip_scope: Option<SkipAnnotationScope>,
+    literal: bool,
 ) -> Vec<Hit> {
     if skip_scope == Some(SkipAnnotationScope::Step) && url::has_skip(script) {
         return Vec::new();
     }
-    let mut raw = words::parse_ordered(
+    let mut raw = words::parse_step(
         script,
         strict,
         skip_scope == Some(SkipAnnotationScope::Line),
+        literal,
     );
     if !strict && raw.commands.iter().any(verify::command_verifies) {
         return Vec::new();
@@ -50,7 +52,7 @@ pub(super) fn scan_script(
         .and_then(|env| UrlBindings::new(env, script, &raw));
     let (parsed, original) = match &expanded {
         Some(expanded) => (
-            words::parse_ordered(&expanded.text, strict, false),
+            words::parse_step(&expanded.text, strict, false, literal),
             Some(raw),
         ),
         None => (raw, None),

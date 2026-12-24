@@ -1,5 +1,6 @@
 use crate::config::source_locations::ConfigLocations;
 use dashmap::DashMap;
+use no_mistakes_rule_kernel::source_access::reread_source;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
@@ -13,7 +14,7 @@ impl super::SourceStore {
         let slot = super::once_lock_slot(slots, path.clone());
         slot.get_or_init(|| {
             self.increment("config_locations.parses", 1);
-            let source = self.read_path(&path).ok()?;
+            let source = reread_source(self, &path)?;
             ConfigLocations::parse(&source, &path).map(Arc::new)
         })
         .clone()

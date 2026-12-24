@@ -3,6 +3,7 @@ use super::ParsedWorkflowSet;
 use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
 use crate::codebase::workflow_topology::{self, model::WorkflowTopology};
 use crate::config::v2::{schema::CiConfig, NoMistakesConfig};
+use no_mistakes_rule_kernel::source_access::reread_source;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
@@ -143,9 +144,7 @@ impl PreparedWorkflowTopologyInputs {
             .get_or_init(dashmap::DashMap::new)
             .entry(path.clone())
             .or_insert_with(|| {
-                sources
-                    .read_path(&path)
-                    .ok()
+                reread_source(sources, &path)
                     .map(|source| super::secret_facts::InventoryLocations::parse(&source))
             })
             .downgrade()

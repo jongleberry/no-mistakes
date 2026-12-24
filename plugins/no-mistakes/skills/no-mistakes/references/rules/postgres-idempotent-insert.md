@@ -355,8 +355,9 @@ calls inside a subquery are not reported as volatile. Keep the current value wit
 `CASE` branches and conditions and to updates guarded by `WHERE` too, so
 suppress the line when the guard makes the replay safe.
 
-Only a bare call passes as the fallback, as in `COALESCE(t.seen, now())`. A
-compound one, as in `COALESCE(t.seen, now() + interval '1 day')`, passes
+Of the volatile fallbacks, only a bare call passes both checks, as in
+`COALESCE(t.seen, now())`. A compound one, as in
+`COALESCE(t.seen, now() + interval '1 day')`, passes
 `checkVolatility`, but `checkConvergence`, which is on by default, still reports
 it, as it does a parameter there. Insert the value and fall back to it with
 `COALESCE(t.seen, EXCLUDED.seen)`.

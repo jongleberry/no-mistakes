@@ -180,6 +180,42 @@ fn test_plan_dotnet_semantic_project_and_lock_changes_select_only_owner_tests() 
     }
 }
 
+// With no `.cs` file of its own, a project's packages reach its scenarios only
+// through the `.feature` files.
+#[test]
+fn test_plan_dotnet_package_changes_reach_a_project_that_holds_only_feature_files() {
+    let specs = "tests/Shop.Specs/Price.feature";
+    for (change, target, selected) in [
+        (
+            "specs-central.props",
+            "tests/Shop.Specs/Directory.Packages.props",
+            vec![specs],
+        ),
+        (
+            "specs-lock.json",
+            "tests/Shop.Specs/packages.lock.json",
+            vec![specs],
+        ),
+        (
+            "billing-project.csproj",
+            "tests/Billing.Specs/Billing.Specs.csproj",
+            vec!["tests/Billing.Specs/Invoice.feature"],
+        ),
+        (
+            "docs-project.csproj",
+            "src/Shop.Docs/Shop.Docs.csproj",
+            vec![],
+        ),
+    ] {
+        let fixture = saved_fixture::materialize("test-plan", "dotnet-feature-bare");
+        let root = fixture.path();
+        git_init(root);
+        replace_from_change(root, change, target);
+        let plan = semantic_plan(root, target, false);
+        assert_eq!(group(&plan, "dependencies"), selected, "{target}: {plan:#}");
+    }
+}
+
 #[test]
 fn test_plan_dotnet_formatting_only_dependency_file_selects_no_tests() {
     let fixture = semantic_fixture();

@@ -565,8 +565,11 @@ the test files that `include` matches.
 When the folder holds a `.feature` file and no file of the project has a step
 definition, for example because the steps live in a referenced library, a change
 to any `.cs` file of the project, or of a project it references directly or
-through others, selects the whole project. An edit to an ordinary test class of
-such a project runs the whole project too.
+through others, selects the whole project. So does a package change in the
+project file, `Directory.Packages.props` or `packages.lock.json` when the plan
+has a [baseline](#dependency-baselines), even when the folder holds no `.cs`
+file. An edit to an ordinary test class of such a project runs the whole project
+too.
 
 Without explicit includes, .NET discovery keeps every compile member of
 the configured test project, including linked helpers. A direct edit to a

@@ -30,8 +30,9 @@ When enabled, `docker-build-secrets` scans:
 
 A secret that reaches `--build-arg` through a variable, such as
 `--build-arg TOKEN=$NPM_TOKEN` under `env: { NPM_TOKEN: ... }`, is the same
-leak and is reported. A literal value, or text the shell does not expand, is
-not.
+leak and is reported, and so is `--build-arg NPM_TOKEN`, which takes the value
+from the environment. A literal value, text the shell does not expand, or a
+test such as `${{ secrets.NPM_TOKEN != '' }}` is not.
 
 A workflow that sets `folder=kit` and then runs `cd "$folder" && sh pack.sh`
 can expose a secret in `kit/pack.sh`. The rule follows a single literal
@@ -43,7 +44,8 @@ script named directly, such as `bash "$here/push.sh"`, when `here` is assigned
 once at the top level of the script. A directory supplied by an unknown
 variable, an argument, another command's output, a conditional assignment, or a
 `cd` that can fail without stopping remains unresolved: a later `cd` into it
-follows `unanalyzable`, and a script path that names it is not followed.
+follows `unanalyzable`, and a script path that names it is not followed. A script
+whose path is known is followed even after such a `cd`.
 
 A quoted test such as `[ "$1" = apple ]` in a continued `RUN` is shell code.
 It leaves later `ARG` and `ENV` declarations visible to the rule.

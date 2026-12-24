@@ -1,3 +1,5 @@
+use super::expr_values::only_tested;
+pub(crate) use super::mask::mask_github_expressions;
 use super::options::CompiledOptions;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -8,11 +10,12 @@ pub(crate) enum SecretExpr {
 }
 
 pub(crate) fn scan_secret_expressions(text: &str) -> Vec<SecretExpr> {
-    scan_expressions(text, "secrets")
+    scan_expressions(text, "secrets", false)
 }
 
+/// The `env.NAME` values an expression in `text` passes on.
 pub(crate) fn env_references(text: &str) -> Vec<String> {
-    scan_expressions(text, "env")
+    scan_expressions(text, "env", true)
         .into_iter()
         .filter_map(|expr| match expr {
             SecretExpr::Static(name) => Some(name),
@@ -21,7 +24,27 @@ pub(crate) fn env_references(text: &str) -> Vec<String> {
         .collect()
 }
 
-fn scan_expressions(text: &str, context: &str) -> Vec<SecretExpr> {
+/// Whether the value of `text` carries a secret, not just a test of one.
+pub(crate) fn passes_secret(text: &str, options: &CompiledOptions) -> bool {
+    scan_expressions(text, "secrets", true)
+        .iter()
+        .any(|expr| match expr {
+            SecretExpr::Static(name) => options.matches_secret_ref(name),
+            SecretExpr::Dynamic => options.report_secret_expressions,
+            SecretExpr::Unclosed => false,
+        })
+}
+
+/// `text` names a secret or a variable and passes none of them on.
+pub(crate) fn only_tests_values(text: &str) -> bool {
+    let count = |values_only| {
+        scan_expressions(text, "secrets", values_only).len()
+            + scan_expressions(text, "env", values_only).len()
+    };
+    count(false) > 0 && count(true) == 0
+}
+
+fn scan_expressions(text: &str, context: &str, values_only: bool) -> Vec<SecretExpr> {
     let mut found = Vec::new();
     let mut at = 0;
     while let Some(rel) = text[at..].find("${{") {
@@ -30,23 +53,25 @@ fn scan_expressions(text: &str, context: &str) -> Vec<SecretExpr> {
             found.push(SecretExpr::Unclosed);
             break;
         };
-        collect_expr_tokens(&text[inner..inner + end], context, &mut found);
+        let expr = &text[inner..inner + end];
+        collect_expr_tokens(expr, context, values_only, &mut found);
         at = inner + end + 2;
     }
     found
 }
 
-fn collect_expr_tokens(expr: &str, context: &str, out: &mut Vec<SecretExpr>) {
+fn collect_expr_tokens(expr: &str, context: &str, values_only: bool, out: &mut Vec<SecretExpr>) {
     let b = expr.as_bytes();
     let mut idx = 0;
     while idx < b.len() {
         if matches!(b[idx], b'\'' | b'"') {
             idx = skip_quoted(b, idx);
         } else if is_context_keyword(b, idx, context.as_bytes()) {
+            let start = idx;
             idx += context.len();
-            match read_selector(expr, &mut idx) {
-                Some(name) => out.push(SecretExpr::Static(name)),
-                None => out.push(SecretExpr::Dynamic),
+            let name = read_selector(expr, &mut idx);
+            if !(values_only && only_tested(expr, start, idx)) {
+                out.push(name.map_or(SecretExpr::Dynamic, SecretExpr::Static));
             }
         } else {
             idx += 1;
@@ -114,28 +139,7 @@ fn skip_ws(b: &[u8], idx: &mut usize) {
     }
 }
 
-/// Mask closed `${{ ... }}` spans with `_` (preserving newlines) so bash parsers see valid words.
-pub(crate) fn mask_github_expressions(text: &str) -> Option<String> {
-    if !text.contains("${{") {
-        return Some(text.to_owned());
-    }
-    let mut out = text.as_bytes().to_vec();
-    let mut at = 0;
-    while let Some(rel) = text[at..].find("${{") {
-        let start = at + rel;
-        let end = expr_close(&text[start + 3..])?;
-        let close = start + 3 + end + 2;
-        for byte in &mut out[start..close] {
-            if *byte != b'\n' {
-                *byte = b'_';
-            }
-        }
-        at = close;
-    }
-    String::from_utf8(out).ok()
-}
-
-fn expr_close(body: &str) -> Option<usize> {
+pub(super) fn expr_close(body: &str) -> Option<usize> {
     let bytes = body.as_bytes();
     let mut i = 0;
     while i < bytes.len() {

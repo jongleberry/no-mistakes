@@ -2,12 +2,12 @@
 //! which overrides the workflow.
 
 use super::options::CompiledOptions;
-use super::secret_expr::{env_references, evaluate_secret_value};
+use super::secret_expr::{env_references, only_tests_values, passes_secret};
 use serde_yaml::{Mapping, Value};
 use std::collections::BTreeMap;
 
-/// `true`: the variable holds a secret. `false`: a variable listed in
-/// `secretNames` is bound to a literal.
+/// `true`: the variable holds a secret. `false`: it is bound to a literal under
+/// a `secretNames` name, or to a test of a secret.
 #[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct EnvBindings(BTreeMap<String, bool>);
 
@@ -27,13 +27,15 @@ impl EnvBindings {
             };
             let text = value.as_str().unwrap_or_default();
             let references = env_references(text);
-            let secret = evaluate_secret_value(text, "", options).0.is_some()
+            let secret = passes_secret(text, options)
                 || references
                     .iter()
                     .any(|other| self.0.get(other) == Some(&true));
             if secret {
                 layered.0.insert(name.to_owned(), true);
-            } else if !text.contains("${{") && options.matches_secret_name(name) {
+            } else if only_tests_values(text)
+                || (!text.contains("${{") && options.matches_secret_name(name))
+            {
                 layered.0.insert(name.to_owned(), false);
             } else {
                 layered.0.remove(name);

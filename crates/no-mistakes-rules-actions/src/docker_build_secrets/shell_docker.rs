@@ -62,6 +62,9 @@ fn report_cli_build_arg(
     let (hit, _) = evaluate_secret_value(spec, &arg_name, ctx.options);
     let msg = if let Some(secret_name) = hit {
         cli_build_arg_message(ctx.rel, line, subcommand, &arg_name, secret_name.as_deref())
+    } else if !spec.contains('=') && !arg_name.is_empty() && variables.forwards(&arg_name) {
+        let source = format!("${arg_name}");
+        cli_variable_message(ctx.rel, line, subcommand, &arg_name, &source, &arg_name)
     } else if let Some(name) = variables.secret_in(word) {
         let source = format!("${name}");
         cli_variable_message(ctx.rel, line, subcommand, &arg_name, &source, &name)

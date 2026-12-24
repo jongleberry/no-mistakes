@@ -40,3 +40,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: docker build --build-arg TOKEN=$NPM_TOKEN .
+  forwarded:
+    runs-on: ubuntu-latest
+    env:
+      SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+      DSN_OR_NONE: ${{ secrets.SENTRY_DSN == '' && 'none' || secrets.SENTRY_DSN }}
+    steps:
+      - run: docker build --build-arg DSN=$DSN_OR_NONE .
+      - run: docker build --build-arg SENTRY_DSN .
+      - run: DSN=$SENTRY_DSN docker build --build-arg DSN .
+      - run: |
+          export DSN="$SENTRY_DSN"
+          docker build --build-arg "DSN" .

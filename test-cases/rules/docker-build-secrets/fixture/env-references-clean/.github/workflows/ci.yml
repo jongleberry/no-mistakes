@@ -38,3 +38,22 @@ jobs:
             LITERAL=$REGISTRY_KEY
       - run: bash scripts/from-here.sh
       - run: bash "$RUNNER_TEMP/push.sh"
+  tests-of-secrets:
+    runs-on: ubuntu-latest
+    env:
+      HAS_DSN: ${{ secrets.SENTRY_DSN != '' }}
+      NO_DSN: ${{ !secrets.SENTRY_DSN }}
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN == '' }}
+      SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+      MODE: release
+    steps:
+      - run: docker build --build-arg HAS_DSN=$HAS_DSN --build-arg NONE=${{ env.NO_DSN }} .
+      - run: docker build --build-arg UNSET_TOKEN_FLAG=$NPM_TOKEN .
+      - run: docker build --build-arg HAS_DSN --build-arg MODE --build-arg UNSET .
+      - run: SENTRY_DSN=local docker build --build-arg SENTRY_DSN .
+      - run: |
+          DSN=$SENTRY_DSN
+          docker build --build-arg DSN .
+      - run: |
+          copy=${{ secrets.SENTRY_DSN == '' }}
+          docker build --build-arg COPY=$copy .

@@ -1,8 +1,8 @@
 use super::env_bindings::EnvBindings;
 use super::findings::unresolved;
 use super::options::CompiledOptions;
-use super::shell_build::{check_script_into, ShellScanCtx};
-use super::shell_invoke::InvokedScript;
+use super::shell_build::{check_script_with_dir, ShellScanCtx};
+use super::shell_invoke::{DirState, InvokedScript};
 use super::shell_walk::constants::ScriptOrigin;
 use super::ActionScriptRef;
 use crate::workflow_script_paths::scripts::resolve_rel_path;
@@ -15,9 +15,18 @@ const MAX_INVOKED_SCRIPT_VISITS: usize = 64;
 /// A script is scanned again for each `env:` it is reached with.
 #[derive(Default)]
 pub(super) struct ScriptScanState {
-    visited: BTreeSet<(String, String, bool, EnvBindings)>,
-    scanned: BTreeMap<(String, bool, EnvBindings), Vec<InvokedScript>>,
+    visited: BTreeSet<(String, String, bool, bool, EnvBindings)>,
+    scanned: BTreeMap<(String, bool, bool, EnvBindings), Vec<InvokedScript>>,
     reported_paths: BTreeSet<String>,
+}
+
+struct Call {
+    base: String,
+    path: String,
+    sourced: bool,
+    unknown_dir: bool,
+    /// The scripts that led here, outermost first.
+    chain: Vec<String>,
 }
 
 pub(super) struct ScriptScan<'a> {
@@ -44,10 +53,23 @@ pub(super) fn scan_invoked_tokens(
         None => String::new(),
     };
     let mut queue = VecDeque::new();
-    enqueue_invoked(&base, tokens, &mut queue);
+    enqueue_invoked(&base, &[], tokens, &mut queue);
     let mut visits = 0usize;
-    while let Some((call_base, path, sourced)) = queue.pop_front() {
-        let visit_key = (call_base.clone(), path.clone(), sourced, scan.env.clone());
+    while let Some(call) = queue.pop_front() {
+        let Call {
+            base: call_base,
+            path,
+            sourced,
+            unknown_dir,
+            mut chain,
+        } = call;
+        let visit_key = (
+            call_base.clone(),
+            path.clone(),
+            sourced,
+            unknown_dir,
+            scan.env.clone(),
+        );
         if !state.visited.insert(visit_key) {
             continue;
         }
@@ -62,14 +84,15 @@ pub(super) fn scan_invoked_tokens(
             break;
         }
         visits += 1;
-        let cache_key = (path.clone(), sourced, scan.env.clone());
+        let cache_key = (path.clone(), sourced, unknown_dir, scan.env.clone());
+        chain.push(path.clone());
         let nested = if let Some(cached) = state.scanned.get(&cache_key) {
             cached.clone()
         } else {
             let mut local = AnalysisDiagnostics::default();
             let discovered = match (scan.load_script)(&path) {
-                ActionScriptRef::Found(src) => check_script_into(
-                    &ShellScanCtx {
+                ActionScriptRef::Found(src) => {
+                    let ctx = ShellScanCtx {
                         rel: &path,
                         base_line: 1,
                         fixed_target: None,
@@ -80,10 +103,16 @@ pub(super) fn scan_invoked_tokens(
                         policy,
                         options: scan.options,
                         env: scan.env,
-                    },
-                    &src,
-                    &mut local,
-                ),
+                    };
+                    let dir = if unknown_dir {
+                        DirState::Unknown
+                    } else {
+                        DirState::root()
+                    };
+                    let mut invoked = Vec::new();
+                    check_script_with_dir(&ctx, &src, dir, 0, &mut local, &mut invoked);
+                    invoked
+                }
                 ActionScriptRef::Unreadable(error) => {
                     let msg = format!("cannot read script ({error})");
                     local.unanalyzable(policy, unresolved(&path, 1, "unanalyzable", &msg));
@@ -100,14 +129,15 @@ pub(super) fn scan_invoked_tokens(
             state.scanned.insert(cache_key, discovered.clone());
             discovered
         };
-        enqueue_invoked(&call_base, &nested, &mut queue);
+        enqueue_invoked(&call_base, &chain, &nested, &mut queue);
     }
 }
 
 fn enqueue_invoked(
     caller_base: &str,
+    chain: &[String],
     items: &[InvokedScript],
-    queue: &mut VecDeque<(String, String, bool)>,
+    queue: &mut VecDeque<Call>,
 ) {
     for item in items {
         let Some(call_base) = (if item.from_root {
@@ -123,9 +153,19 @@ fn enqueue_invoked(
             .target
             .clone()
             .or_else(|| resolve_rel_path(&call_base, &item.token));
-        if let Some(path) = path {
-            queue.push_back((call_base, path, item.sourced));
+        let Some(path) = path else { continue };
+        // A script that names itself through a variable after a `cd` gets a
+        // new folder every round. One re-entry reads it from the new folder.
+        if item.target.is_some() && chain.iter().filter(|entry| **entry == path).count() >= 2 {
+            continue;
         }
+        queue.push_back(Call {
+            base: call_base,
+            path,
+            sourced: item.sourced,
+            unknown_dir: item.unknown_dir,
+            chain: chain.to_vec(),
+        });
     }
 }
 

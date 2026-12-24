@@ -15,6 +15,9 @@ const MAX_INLINE_CMD_DEPTH: usize = 4;
 pub(crate) struct InvokedScript {
     pub(crate) dir: String,
     pub(crate) from_root: bool,
+    /// The call follows a directory change that cannot be read, so relative
+    /// paths inside the script cannot be resolved.
+    pub(crate) unknown_dir: bool,
     pub(crate) sourced: bool,
     pub(crate) token: String,
     /// The script's repository path, when `token` names it through a variable
@@ -139,9 +142,11 @@ pub(super) fn handle_shell_invocation(
                     None => return,
                 }
             }
-            let (dir, from_root) = match cmd_dir {
-                DirState::Relative(dir) => (dir, false),
-                DirState::RepoRoot(dir) => (dir, true),
+            let (dir, from_root, unknown_dir) = match cmd_dir {
+                DirState::Relative(dir) => (dir, false, false),
+                DirState::RepoRoot(dir) => (dir, true, false),
+                // The script's own path does not depend on the folder.
+                DirState::Unknown if target.is_some() => (String::new(), false, true),
                 DirState::Unknown => {
                     ctx.report_unresolved(
                         ctx.base_line + site.row,
@@ -154,6 +159,7 @@ pub(super) fn handle_shell_invocation(
             invoked.push(InvokedScript {
                 dir,
                 from_root,
+                unknown_dir,
                 sourced,
                 token,
                 target,

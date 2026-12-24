@@ -1,9 +1,11 @@
 //! Whether a shell word expands a variable that holds a secret where the
 //! command runs.
 
+mod bare;
+
 use super::super::env_bindings::EnvBindings;
 use super::super::options::CompiledOptions;
-use super::super::secret_expr::evaluate_secret_value;
+use super::super::secret_expr::{only_tests_values, passes_secret};
 use std::collections::BTreeMap;
 use tree_sitter::Node;
 
@@ -43,17 +45,30 @@ impl ShellVariables<'_, '_> {
         if names.is_empty() {
             return None;
         }
-        let mut assigned: BTreeMap<&str, bool> = BTreeMap::new();
+        let assigned = self.assigned();
+        names
+            .into_iter()
+            .find(|name| self.holds(name, &assigned))
+            .map(str::to_owned)
+    }
+
+    /// What the assignments before the command leave in each variable.
+    fn assigned(&self) -> BTreeMap<&str, bool> {
+        let mut assigned = BTreeMap::new();
         for node in self.assignments {
             if node.end_byte() > self.command.start_byte() {
                 break;
             }
             self.assign(*node, &mut assigned);
         }
-        names
-            .into_iter()
-            .find(|name| self.holds(name, &assigned))
-            .map(str::to_owned)
+        assigned
+    }
+
+    fn carries_secret(&self, value: Node<'_>, assigned: &BTreeMap<&str, bool>) -> bool {
+        let mut names = Vec::new();
+        expansions(value, self.script, &mut names);
+        names.iter().any(|name| self.holds(name, assigned))
+            || passes_secret(&self.script[value.byte_range()], self.options)
     }
 
     fn holds(&self, name: &str, assigned: &BTreeMap<&str, bool>) -> bool {
@@ -72,13 +87,13 @@ impl ShellVariables<'_, '_> {
         };
         let name = &self.script[name.byte_range()];
         let text = &self.script[value.byte_range()];
-        let mut names = Vec::new();
-        expansions(value, self.script, &mut names);
-        let secret = names.iter().any(|other| self.holds(other, assigned))
-            || evaluate_secret_value(text, "", self.options).0.is_some();
         // A variable listed in `secretNames` stays one when the shell computes
         // its value.
-        if secret || (self.options.matches_secret_name(name) && !is_literal(value, text)) {
+        if self.carries_secret(value, assigned)
+            || (self.options.matches_secret_name(name)
+                && !is_literal(value, text)
+                && !only_tests_values(text))
+        {
             assigned.insert(name, true);
         } else if runs_before(node, self.command) {
             assigned.insert(name, false);

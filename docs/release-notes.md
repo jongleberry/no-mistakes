@@ -2,6 +2,41 @@
 
 ## Breaking
 
+### Rule entries that never run and invalid options stop the run
+
+Commands that read the configuration now exit 2 where they exited 0 or 1. The
+error names the file, the line and the entry.
+
+- **`has no target, so it never runs`**: an enabled entry has neither
+  `scope: repository` nor a declared project. Add one of them; the rule then
+  runs and can report findings for the first time. To keep it off, set
+  `enabled: false`.
+- **``sets `tests.<runner>`, which this rule never reads``**: delete the
+  selector. It selected nothing. The
+  [rules reference](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#targets)
+  lists the runners that each rule reads.
+- **`invalid options for rule`**: options that turned an assertion off without
+  a message are errors. Examples are an unknown key inside an option, a name
+  that points at nothing, an invalid runner project glob, and a duplicate key
+  in a JSONC file. Correct the option that the error names.
+- **An invalid glob in `tests.dotnet.projects`**: `include` and `exclude` of
+  each project are checked. Before, the project was dropped without a message.
+  Correct the glob.
+- **`test-no-duplicate-bodies requires a rule-level include`**: an enabled
+  entry without `include` now stops every command that reads the
+  configuration. Before, it stopped only a `check` that ran the rule. Add
+  `include`, or set `enabled: false`.
+
+The Node API function `extractExecutedPostgresSql` now rejects its promise for
+an unknown key in a `trustedSqlTags` entry, which it ignored before. An example
+is `note` in `{ module: "@example/db", name: "sql", note: "x" }`. Keep only
+`module` and `name`.
+
+`integration-test-no-mocks` now also runs for an entry that sets only
+`tests.vitest` or `tests.playwright`, so it can report findings for the first
+time. An `assert-no-fetch` entry gives a warning while
+`reactTraits.assertNoFetch` is off; the exit code does not change.
+
 ### Stale SQL helper allowances can change the check exit code
 
 With an existing baseline, `no-mistakes check` can now exit 1 where it
@@ -14,6 +49,26 @@ Review the entries in `baselineRatchet.stale`. Run the same check with
 `--write-baseline` to prune them and commit the reviewed baseline.
 The [saved examples](../test-cases/check-baseline/partial-coverage-preservation/legacy-builder)
 cover both cases and a helper that still executes SQL.
+
+### One file that does not parse can reject a batch with `check`
+
+`analyzeProject()` can now reject when `check` shares a batch with a queue or
+React report. Before, `check` could narrow the files that these reports read, so
+they returned empty or partial results without a warning. They now read every
+discovered file. If one of them does not parse, the batch rejects with the name
+of the file, as it already did without `check`, and the `check` result is lost
+with it. `filters` on the queue report do not avoid this.
+
+Fix the file, or ask for the report in its own call:
+
+```js
+const findings = await check({ root });
+const edges = await queueEdges({ root }); // skips the file that does not parse
+```
+
+A separate React call also rejects if it reads that file; `targets` that leave
+the file out avoid this. `check` keeps its result either way. CLI commands do
+not change.
 
 ### PostgreSQL lock inventories use JSON Lines
 
@@ -52,6 +107,38 @@ reviewed revision, temporarily set `baselineFile` to an unused path such as
 review all sites and allowances against the old catalog, replace the original
 with the new file and restore the setting. Commit the replacement and the
 tool upgrade together.
+
+### Batched queue reports return `empty-glob`
+
+The `queueCheck` and `queues` reports of `analyzeProject()` now return the
+[`empty-glob`](cli/queues-check.md#queue-globs-that-match-nothing) finding, as
+the separate calls already did. A caller that fails on findings can fail after
+an upgrade, without a change in the project, when a queue glob matches no file.
+
+When you upgrade: if a batched report shows `empty-glob`, correct the glob in
+the file and line it names, or remove it.
+
+### Jest `projects` gaps can fail strict planning
+
+With `testPlan.unresolvedConfig: error`, `no-mistakes tests plan` (Jest or all
+frameworks), `testsPlan()`, `no-mistakes impacted-checks` and `impactedChecks()`
+can now fail where they previously passed, without a configuration change. So
+can `tests plan --unresolved-config error` and the `unresolvedConfig: 'error'`
+option of `testsPlan()`; `impacted-checks` has no such override. `tests plan`
+exits 2. A plan reports these gaps:
+
+- A config listed in `projects` has its own `projects`, which Jest ignores. List
+  it in `tests.jest.configs`. See the
+  [saved example](../fixtures/test-plan/jest-project-forms/nested-projects-lost).
+- An inline project's `rootDir`, relative or `<rootDir>/…`, names no folder with
+  a file. Correct the path or remove the project. See the
+  [relative](../fixtures/test-plan/jest-project-forms/missing-root-dir) and
+  [`<rootDir>`](../fixtures/test-plan/jest-project-forms/missing-root-dir-token)
+  examples.
+- A config in a package folder has `projects: ['<rootDir>']` and is not the
+  folder's default config, so its printed command cannot run it from the plan
+  root. Remove `projects` from it. See the
+  [saved example](../fixtures/test-plan/jest-project-forms/lone-own-folder-in-package).
 
 ## Checks that can start reporting
 
@@ -105,9 +192,22 @@ tool upgrade together.
   With a saved baseline, the old entries become stale and `check` fails on
   them. When you upgrade, fix the newly reported SQL, then run `check` with
   `--write-baseline`. Add `--allow-growth` only for new entries you accept.
+- `react check --assert-no-fetch` can now exit 1 where it exited 0. A target
+  such as `./components/button.tsx`, an absolute path, or the exact path of a
+  dynamic page such as `app/[slug]/page.tsx` used to match no file, so its
+  violations were missed. `reactCheck` now reports them too, also with a
+  relative `root` such as `.`. The
+  [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
+  holds two such pages.
 
 ## Migration notes
 
+- [`unique-exports`](rules/unique-exports.md) no longer reports an import that is
+  exported again unchanged, nor a CommonJS name that no checked file reads. Delete a
+  `unique-exports` disable comment if the audit flags it. With
+  `reportUnusedDisableDirectives: report`, such a comment makes a `check` that
+  passed exit 1. An imported type that is exported again now counts as a type, so it
+  can be a new duplicate of a type with the same name.
 - [Pooled patch coverage](rules/coverage-patch.md#upgrading-to-pooled-coverage)
   can make a suppression unnecessary. Four covered lines and one uncovered
   line meet an 80% pooled threshold. Delete the unused directive if the audit

@@ -164,7 +164,7 @@ pub(crate) fn run_with_session(
     let roots: Vec<String> = if scan_override.is_empty() {
         view.selector_roots().to_vec()
     } else {
-        scan_override.to_vec()
+        crate::cli::with_root_relative_spellings(&root, scan_override)
     };
     // A `.`/`./`/empty root anywhere means "scan the whole repo": collapse to the
     // all-roots (empty) case rather than a literal `.` prefix that matches nothing.

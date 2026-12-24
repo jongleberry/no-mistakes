@@ -1,0 +1,39 @@
+name: clean
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: with-argument
+        run: |
+          case "$1" in a) tar --verbose -xf a.tar ;; esac
+      - name: command-as-pattern
+        run: |
+          case "$1" in tar) echo hi ;; esac
+      - name: command-among-alternatives
+        run: |
+          case "$1" in x|tar) echo hi ;; tar|x) echo hi ;; esac
+      - name: command-in-parentheses
+        run: |
+          case "$1" in (tar) echo hi ;; esac
+      - name: variable-pattern
+        run: |
+          case "$1" in "$WANTED") echo hi ;; $OTHER) echo ho ;; esac
+      - name: pattern-on-its-own-line
+        run: |
+          case "$1" in
+            tar)
+              echo hi
+              ;;
+          esac
+      - name: empty-branch
+        run: |
+          case "$1" in tar) ;; *) echo hi ;; esac
+      - name: arguments
+        run: |
+          echo case tar in a
+      - name: here-document
+        run: |
+          cat <<'EOF'
+          case "$1" in a) tar -xf a.tar ;; esac
+          EOF

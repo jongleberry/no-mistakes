@@ -4,7 +4,7 @@ use super::schema_script::changes_schema;
 use crate::catalog::SchemaCatalog;
 use crate::types::SqlSchemaFileFacts;
 use no_mistakes_invocation::RepoPath;
-use no_mistakes_postgres_sql::migration_order::cmp_sql_rel;
+use no_mistakes_postgres_sql::migration_order::{cmp_sql_rel, sort_sql_files};
 use no_mistakes_postgres_sql::schema_state::{SqlSchemaEvent, SqlSchemaEventKind};
 use no_mistakes_postgres_sql::statement_facts::SqlInsertFact;
 use no_mistakes_postgres_sql::SchemaState;
@@ -12,8 +12,9 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
-/// How many whole files a replay covers, and where it cuts the insert's own.
-type Cut = (usize, Option<(PathBuf, usize)>);
+/// The whole files a replay covers, and where it cuts the insert's own. Their number is
+/// not enough: in a circle of names, two inserts can each see one file, but not the same.
+type Cut = (Vec<String>, Option<(PathBuf, usize)>);
 
 #[derive(Default)]
 pub struct ConstraintReplays {
@@ -77,8 +78,8 @@ pub(super) fn replayed(
         .map(|file| (RepoPath::slash_os_display(&file.path), file))
         .filter(|(name, _)| !ordered || cmp_sql_rel(name, &own_name).is_lt())
         .collect();
-    named.sort_by(|left, right| cmp_sql_rel(&left.0, &right.0));
-    let mut whole: Vec<&SqlSchemaFileFacts> = named.into_iter().map(|(_, file)| file).collect();
+    sort_sql_files(&mut named, |(name, _)| name.clone());
+    let (mut seen, mut whole): (Vec<_>, Vec<_>) = named.into_iter().unzip();
     let mut cut = None;
     if let Some(own) = schema
         .iter()
@@ -89,6 +90,7 @@ pub(super) fn replayed(
             .filter(|event| (event.line, event.position_column) < (insert.line, insert.column))
             .count();
         if kept == total {
+            seen.push(own_name);
             whole.push(own);
         } else if kept > 0 || !own.ddl_facts().unanalyzable_statements.is_empty() {
             cut = Some((own, kept));
@@ -97,7 +99,7 @@ pub(super) fn replayed(
     let Some(replays) = replays else {
         return Arc::new(project(&whole, cut.map(|(own, _)| own), insert));
     };
-    let key = (whole.len(), cut.map(|(own, kept)| (own.path.clone(), kept)));
+    let key = (seen, cut.map(|(own, kept)| (own.path.clone(), kept)));
     replays
         .states
         .lock()

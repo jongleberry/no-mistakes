@@ -71,6 +71,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-vitest-project-selection",
           "sourceLine": "- run: pnpm exec vitest run --project widgets \"quoted>name.test.ts\"",
           "target": "quoted>name.test.ts"
+        },
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 14,
+          "message": ".github/workflows/widgets.yml:14: job `test` step 8 narrows Vitest project `widgets` with positional test file `only.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "- run: vitest run --project widgets only.test.ts >> \"$GITHUB_STEP_SUMMARY\"",
+          "target": "only.test.ts"
         }
       ],
       "skills": [

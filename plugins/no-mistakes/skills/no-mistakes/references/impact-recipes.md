@@ -128,9 +128,10 @@ Use the outputs as:
 - `symbols --include both` shows the file's public API and imports.
 - `signature-impact` groups the symbol definition, export paths, production
   callers, test callers, and focused tests before changing a function signature.
-- `dependents FILE#SYMBOL` finds importers of the named export; namespace imports
-  are file-level matches, so follow up with `rg` inside returned files when exact
-  call lines matter.
+- `dependents FILE#SYMBOL` finds importers of the named export; a namespace import
+  counts for the members read as `ns.name`, and for every symbol when the module
+  is passed on whole or read in a way that is not recognized. Follow up with `rg`
+  inside returned files when exact call lines matter.
 - `tests plan vitest` prints selected test paths. Use `impacted-checks` when you
   need runnable local validation commands from the configured test plan and
   changed-file checks.

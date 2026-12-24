@@ -1,0 +1,3 @@
+rules:
+  - rule: unique-exports
+    tests: { dotnet: [Orders.Tests], swift: [OrdersTests] }

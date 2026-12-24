@@ -167,5 +167,67 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "workspace-packages": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/web.yml",
+          "line": 10,
+          "message": ".github/workflows/web.yml:10: job `web` step 3 runs `npm` with `-w`, which changes the working directory, so the script path cannot be proven against workflow path filters. Invoke the script from the repository root or a literal working-directory.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: npm -w web exec -- node scripts/build.mjs",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/web.yml",
+          "line": 8,
+          "message": ".github/workflows/web.yml:8: job `web` step 1 runs `pnpm` with `--filter`, which changes the working directory, so the script path cannot be proven against workflow path filters. Invoke the script from the repository root or a literal working-directory.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: pnpm --filter web exec node scripts/build.mjs",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/web.yml",
+          "line": 9,
+          "message": ".github/workflows/web.yml:9: job `web` step 2 runs `pnpm` with `-r`, which changes the working directory, so the script path cannot be proven against workflow path filters. Invoke the script from the repository root or a literal working-directory.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: pnpm -r exec node scripts/build.mjs",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/web.yml",
+          "line": 12,
+          "message": ".github/workflows/web.yml:12: job `web` step 5 runs repository script `scripts/build.mjs`, which is not covered by on.push.paths. Add `scripts/build.mjs` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: pnpm exec node scripts/build.mjs",
+          "target": "scripts/build.mjs"
+        },
+        {
+          "file": ".github/workflows/web.yml",
+          "line": 13,
+          "message": ".github/workflows/web.yml:13: job `web` step 6 runs repository script `scripts/build.mjs`, which is not covered by on.push.paths. Add `scripts/build.mjs` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: pnpm -w exec node scripts/build.mjs",
+          "target": "scripts/build.mjs"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-workflow-script-paths"
+          ]
+        }
+      ],
+      "warnings": []
+    }
   }
 }

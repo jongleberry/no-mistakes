@@ -1,9 +1,9 @@
 use crate::download_integrity::words::{self, Word};
 mod options;
 use options::{
-    directory_flag, noop_directory_flag, NODE_INLINE_FLAGS, NODE_VAL_FLAGS, PERL_VAL_FLAGS,
-    PYTHON_VAL_FLAGS, RUBY_VAL_FLAGS, SHELL_INLINE_FLAGS, SHELL_VAL_FLAGS, TSX_INLINE_FLAGS,
-    TSX_VAL_FLAGS, TS_NODE_VAL_FLAGS,
+    directory_flag, noop_directory_flag, workspace_flag, NODE_INLINE_FLAGS, NODE_VAL_FLAGS,
+    PERL_VAL_FLAGS, PYTHON_VAL_FLAGS, RUBY_VAL_FLAGS, SHELL_INLINE_FLAGS, SHELL_VAL_FLAGS,
+    TSX_INLINE_FLAGS, TSX_VAL_FLAGS, TS_NODE_VAL_FLAGS,
 };
 
 pub(super) enum ScriptArg<'a> {
@@ -58,11 +58,17 @@ use subcommand::unwrap_subcommand_runner;
 
 fn unwrap_package_runner<'a>(name: &str, words: &'a [Word], start: usize) -> Option<ScriptArg<'a>> {
     let mut idx = start;
+    let mut workspace = None;
     while let Some(word) = words.get(idx) {
         let text = word.text.as_str();
         if text == "--" {
             idx += 1;
             break;
+        }
+        if let Some(width) = workspace_flag(name, text) {
+            workspace = Some(word);
+            idx += width;
+            continue;
         }
         if let Some(skip) = noop_directory_flag(words, idx, true) {
             idx += skip;
@@ -72,7 +78,7 @@ fn unwrap_package_runner<'a>(name: &str, words: &'a [Word], start: usize) -> Opt
             return Some(ScriptArg::DirectoryFlag(word));
         }
         if text.starts_with('-') {
-            idx += 1 + usize::from(matches!(text, "-F" | "--filter" | "--package" | "-p"));
+            idx += 1 + usize::from(matches!(text, "--package" | "-p"));
             continue;
         }
         if (matches!(name, "pnpm" | "npm" | "yarn") && matches!(text, "exec" | "dlx"))
@@ -84,13 +90,16 @@ fn unwrap_package_runner<'a>(name: &str, words: &'a [Word], start: usize) -> Opt
         break;
     }
     let next = words.get(idx)?;
-    if next.text.contains('/') && !next.text.contains("://") {
-        return Some(ScriptArg::Path(next));
-    }
-    let nested = words::basename(&next.text);
-    (nested != name)
-        .then(|| interpreter_script_arg(&nested, words, idx + 1))
-        .flatten()
+    let script = if next.text.contains('/') && !next.text.contains("://") {
+        ScriptArg::Path(next)
+    } else {
+        let nested = words::basename(&next.text);
+        (nested != name)
+            .then(|| interpreter_script_arg(&nested, words, idx + 1))
+            .flatten()?
+    };
+    // The command runs in the directory of each selected workspace package.
+    Some(workspace.map_or(script, ScriptArg::DirectoryFlag))
 }
 
 const TS_NODE_BOOL_FLAGS: &str = "pHTshiv";

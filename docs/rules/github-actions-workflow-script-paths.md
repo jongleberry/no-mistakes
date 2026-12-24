@@ -75,8 +75,8 @@ YAML merge keys or unrecognized `on:` / `paths:` shapes, dynamic `paths`
 expressions, unsupported extended globs, GitHub `?` or `+` quantifiers, dynamic
 command names, `eval`, dynamic or clustered `bash -c`, dynamic script paths
 under `scriptDirs`, dynamic `working-directory`, `cd`, `ts-node --cwd`/`--dir`,
-or package-runner directory changes this check cannot model, unterminated shell
-syntax, nesting
+or package-runner directory changes this check cannot model (such as a script
+run through `pnpm --filter web exec`), unterminated shell syntax, nesting
 past four levels, unreadable local composite actions, a non-string `run` inside
 a local composite action, or a nested `./` action that is dynamic or cannot be
 resolved—the rule abstains from reporting a pass and records an `unanalyzable`

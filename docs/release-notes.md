@@ -1003,6 +1003,10 @@ change is needed unless an entry says so.
   retry loop with any counter name as bounded. Its finding changes to the one for
   a retry without backoff, or goes away when the loop waits. An immediate retry
   is an advisory by default and a finding under `warnings: report`.
+- The same rule no longer reports a batch loop that rebuilds its request in a
+  callback or closure as a full batch retry, nor a counted loop because a
+  callback parameter in it has the counter's name. A disable comment for either
+  finding is now unused: delete it.
 - [`postgres-lock-reason`](rules/postgres-lock-reason.md) now finds a
   `lock-reason:` comment above a statement that is wrapped over several lines. A
   comment above two sibling arrow functions in one array counts for neither: put

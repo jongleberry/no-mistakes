@@ -191,8 +191,16 @@ fn a_function_that_loads_a_module_is_not_a_namespace_of_it() {
     };
     assert_eq!(read("src/dynamic/use-loader.ts"), Files::new());
     assert_eq!(read("src/dynamic/loader.ts"), set(&["tax"]));
-    let namespace = read("src/dynamic/barrel-namespace.ts");
-    assert!(namespace.is_superset(&set(&["price", "tax", "default"])));
+    // `export * as ns`, and a namespace that is imported and exported again.
+    for file in [
+        "src/dynamic/barrel-namespace.ts",
+        "src/dynamic/import-equals-reexported.ts",
+        "src/dynamic/namespace-reexported.ts",
+    ] {
+        let namespace = read(file);
+        let every = set(&["price", "tax", "default"]);
+        assert!(namespace.is_superset(&every), "{file}: {namespace:?}");
+    }
 
     let selects_loader_test = |symbol: &str| {
         let report = query(&["tests", "plan", "--entrypoint", symbol, "--symbols"]);

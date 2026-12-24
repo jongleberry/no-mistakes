@@ -87,6 +87,8 @@ pub struct FileSymbols {
     pub commonjs_exports: usize,
     /// Names that this file reads from other modules, beside `imports`.
     pub module_reads: Vec<ModuleRead>,
+    /// Modules that the exports pass on whole, such as `module.exports = { ...posts }`.
+    pub passed_on: Vec<ModuleRead>,
 }
 
 /// Extract top-level exports and named imports from TypeScript/TSX source.
@@ -142,7 +144,8 @@ pub fn extract_symbols_from_program(program: &Program<'_>, source: &str) -> File
         scan_nested_incomplete_cjs(program, &shadowed, &mut cjs);
     }
     symbols.export_forms = export_forms(program, &symbols, &cjs);
-    symbols.module_reads = module_reads(program, source, &symbols.imports, &shadowed);
+    (symbols.module_reads, symbols.passed_on) =
+        module_reads(program, source, &symbols.imports, &shadowed);
     symbols.commonjs_exports = cjs.exports.len();
     symbols.exports.extend(cjs.exports);
     symbols.incomplete_cjs_exports = cjs.incomplete;

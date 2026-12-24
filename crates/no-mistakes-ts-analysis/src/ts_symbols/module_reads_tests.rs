@@ -2,9 +2,20 @@ use super::*;
 
 /// Each read as `source path`, with `require` or `import` in front.
 fn reads(source: &str) -> Vec<String> {
-    let symbols = extract_symbols(source, true).unwrap();
-    symbols
-        .module_reads
+    described(&extract_symbols(source, true).unwrap().module_reads)
+}
+
+/// Each module that the exports pass on whole, with the keys that hold it.
+fn passed_on(source: &str) -> Vec<String> {
+    let passed_on = extract_symbols(source, true).unwrap().passed_on;
+    let described = described(&passed_on).into_iter().zip(&passed_on);
+    described
+        .map(|(read, module)| format!("{} = {}", module.within.join("."), read.trim_end()))
+        .collect()
+}
+
+fn described(reads: &[ModuleRead]) -> Vec<String> {
+    reads
         .iter()
         .map(|read| {
             let keyword = if read.is_require { "require" } else { "import" };
@@ -116,4 +127,111 @@ fn only_a_loader_named_require_reads_a_module() {
         [""; 0]
     );
     assert_eq!(reads("const lib = tools;\nlib.a;\nthis.b;\n"), [""; 0]);
+}
+
+#[test]
+fn an_object_that_holds_modules_reads_them_by_key() {
+    assert_eq!(
+        reads(
+            r#"
+const lib = { posts: require("./posts"), deep: { users: require("./users") }, [key]: other, run() {} };
+lib.posts.a;
+lib.deep.users.b;
+lib.missing.c;
+lib[name].d;
+class Service {
+  constructor() { this.teams = require("./teams"); getLib().teams = require("./teams"); }
+  run() { return [this.teams.e, <this.teams.F />]; }
+}
+(dev ? require("./dev") : lib.posts).g;
+(dev ? null : lib.posts).i;
+(cached || (cached = require("./cached"))).h;
+"#,
+        ),
+        [
+            "require ./cached h",
+            "require ./posts a",
+            "require ./posts i",
+            "require ./teams F",
+            "require ./teams e",
+            "require ./users b",
+        ],
+    );
+}
+
+#[test]
+fn a_local_with_very_many_values_reads_any_name() {
+    let steps: String = (0..80)
+        .map(|step| format!("lib = lib.n{step};\n"))
+        .collect();
+    let reads = reads(&format!(
+        "let lib = require(\"./lib\");\n{steps}lib.last;\n"
+    ));
+    assert!(reads.contains(&"require ./lib *".to_string()), "{reads:?}");
+}
+
+#[test]
+fn exports_pass_on_whole_modules() {
+    for (source, expected) in [
+        (
+            "module.exports = { a, ...posts, ...require(\"./users\").all };",
+            vec![" = require ./posts", " = require ./users all"],
+        ),
+        ("module.exports = posts;", vec![" = require ./posts"]),
+        (
+            "exports = module.exports = posts;",
+            vec![" = require ./posts"],
+        ),
+        (
+            "module.exports = exports = Object.freeze({ ...posts });",
+            vec![" = require ./posts"],
+        ),
+        (
+            "module.exports = dev ? posts : null;",
+            vec![" = require ./posts"],
+        ),
+        (
+            "Object.assign(module.exports, posts);",
+            vec![" = require ./posts"],
+        ),
+        ("Object.assign(exports, posts);", vec![" = require ./posts"]),
+        (
+            "exports.group = { ...posts };",
+            vec!["group = require ./posts"],
+        ),
+        (
+            "module.exports.group = { posts };",
+            vec!["group.posts = require ./posts"],
+        ),
+        (
+            "module.exports = dev ? posts : require(\"./users\");",
+            vec![],
+        ),
+        (
+            "if (dev) module.exports = posts; else module.exports = require(\"./users\");",
+            vec![],
+        ),
+        (
+            "if (dev) module.exports = { ...posts, a }; else module.exports = { ...posts, b };",
+            vec![" = require ./posts"],
+        ),
+        (
+            "if (dev) Object.assign(exports, posts);",
+            vec![" = require ./posts"],
+        ),
+        ("export = { ...posts };", vec![" = require ./posts"]),
+        (
+            "export default { ...posts };",
+            vec!["default = require ./posts"],
+        ),
+        ("export default function run() {}", vec![]),
+        ("exports = posts;", vec![]),
+        ("other.exports = posts;", vec![]),
+        ("Object.assign(target, posts);", vec![]),
+        ("module.exports = () => ({ ...posts });", vec![]),
+        ("module.exports = [posts];", vec![]),
+    ] {
+        let source = format!("const posts = require(\"./posts\");\n{source}\n");
+        assert_eq!(passed_on(&source), expected, "{source}");
+    }
 }

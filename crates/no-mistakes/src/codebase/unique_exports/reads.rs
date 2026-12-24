@@ -54,6 +54,9 @@ pub(super) fn mark_unread_commonjs<R: ImportResolverFacade>(
     }
 }
 
+/// Longer paths only come from modules that pass each other on in a cycle.
+const MAX_PATH: usize = 16;
+
 /// The resolved module of each specifier in a file.
 type Targets<'f> = HashMap<(&'f Path, &'f str, ImportKind), Option<PathBuf>>;
 
@@ -84,17 +87,12 @@ impl<'f, R: ImportResolverFacade> ReadSearch<'_, 'f, R> {
             self.follow_export(reader, export, &[]);
         }
         for read in &reader.symbols.module_reads {
-            let kind = if read.is_require {
-                ImportKind::Require
-            } else {
-                ImportKind::Static
-            };
-            self.follow(&reader.path, &read.source, kind, &read.path);
+            self.follow(&reader.path, &read.source, read.import_kind(), &read.path);
         }
     }
 
     fn follow(&mut self, from: &'f Path, source: &'f str, kind: ImportKind, path: &[String]) {
-        if path.is_empty() {
+        if path.is_empty() || path.len() > MAX_PATH {
             return;
         }
         let resolve = || {
@@ -156,8 +154,16 @@ impl<'f, R: ImportResolverFacade> ReadSearch<'_, 'f, R> {
                 }
             }
         }
+        // Also for a name that the file defines, because a spread can replace it.
+        for passed in &file.symbols.passed_on {
+            if let Some(rest) = path.strip_prefix(passed.within.as_slice()) {
+                let path = [passed.path.as_slice(), rest].concat();
+                self.follow(&file.path, &passed.source, passed.import_kind(), &path);
+            }
+        }
         // The default import of a CommonJS module is its whole `module.exports`.
-        if is_default && file.symbols.commonjs_exports > 0 {
+        let is_commonjs = file.symbols.commonjs_exports > 0 || !file.symbols.passed_on.is_empty();
+        if is_default && is_commonjs {
             self.read_name(target, rest);
         }
     }

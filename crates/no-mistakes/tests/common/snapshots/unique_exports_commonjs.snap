@@ -307,6 +307,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "exportKind": "value",
+          "exportName": "viaAssign",
+          "file": "src/barrels/users.js",
+          "line": 1,
+          "message": "value export `viaAssign` is already exported from src/barrels/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaBinding",
+          "file": "src/barrels/users.js",
+          "line": 1,
+          "message": "value export `viaBinding` is already exported from src/barrels/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
+        },
+        {
+          "exportKind": "value",
           "exportName": "viaCreatedRequire",
           "file": "src/twins.mjs",
           "line": 25,
@@ -325,12 +343,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "exportKind": "value",
+          "exportName": "viaGroup",
+          "file": "src/barrels/users.js",
+          "line": 1,
+          "message": "value export `viaGroup` is already exported from src/barrels/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
+        },
+        {
+          "exportKind": "value",
           "exportName": "viaHelper",
           "file": "src/twins.mjs",
           "line": 33,
           "message": "value export `viaHelper` is already exported from src/barrels/helpers.js:1; rename or consolidate this exported API",
           "rule": "unique-exports",
           "sourceLine": "export const viaHelper = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaHolder",
+          "file": "src/barrels/users.js",
+          "line": 1,
+          "message": "value export `viaHolder` is already exported from src/barrels/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
         },
         {
           "exportKind": "value",
@@ -388,12 +424,48 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "exportKind": "value",
+          "exportName": "viaReplaced",
+          "file": "src/barrels/replaced.js",
+          "line": 3,
+          "message": "value export `viaReplaced` is already exported from src/barrels/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = { viaReplaced, ...require('./posts') };"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaSpread",
+          "file": "src/barrels/users.js",
+          "line": 1,
+          "message": "value export `viaSpread` is already exported from src/barrels/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
+        },
+        {
+          "exportKind": "value",
           "exportName": "viaStar",
           "file": "src/twins.mjs",
           "line": 29,
           "message": "value export `viaStar` is already exported from src/barrels/star-target.js:1; rename or consolidate this exported API",
           "rule": "unique-exports",
           "sourceLine": "export const viaStar = () => 2;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaThis",
+          "file": "src/barrels/users.js",
+          "line": 1,
+          "message": "value export `viaThis` is already exported from src/barrels/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "viaWrapped",
+          "file": "src/barrels/users.js",
+          "line": 1,
+          "message": "value export `viaWrapped` is already exported from src/barrels/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
         }
       ],
       "integration": [],

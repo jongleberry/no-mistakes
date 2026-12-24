@@ -1,4 +1,4 @@
-impl<'a> Visit<'a> for ModuleReadVisitor {
+impl<'a> Visit<'a> for ModuleReadVisitor<'_> {
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
         if let Some(init) = &decl.init {
             let modules = self.modules(init);
@@ -8,11 +8,22 @@ impl<'a> Visit<'a> for ModuleReadVisitor {
     }
 
     fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'a>) {
+        self.pass_on_assigned(assign);
         let modules = self.modules(&assign.right);
         if !modules.is_empty() {
             match &assign.left {
                 AssignmentTarget::AssignmentTargetIdentifier(id) => {
                     self.bind_name(id.name.as_str(), modules);
+                }
+                AssignmentTarget::StaticMemberExpression(member) => {
+                    let holder = match member.object.get_inner_expression() {
+                        Expression::Identifier(id) => id.name.as_str(),
+                        Expression::ThisExpression(_) => "this",
+                        _ => return walk::walk_assignment_expression(self, assign),
+                    };
+                    let key = member.property.name.as_str();
+                    let held = modules.into_iter().map(|module| module.held_by(key));
+                    self.bind_name(holder, held.collect());
                 }
                 AssignmentTarget::ObjectAssignmentTarget(object) => {
                     for property in &object.properties {
@@ -51,8 +62,35 @@ impl<'a> Visit<'a> for ModuleReadVisitor {
         walk::walk_jsx_member_expression(self, member);
     }
 
+    fn visit_if_statement(&mut self, branch: &IfStatement<'a>) {
+        let Some(alternate) = &branch.alternate else {
+            return walk::walk_if_statement(self, branch);
+        };
+        self.visit_expression(&branch.test);
+        let mut before = std::mem::take(&mut self.passed_on);
+        self.visit_statement(&branch.consequent);
+        let first = std::mem::take(&mut self.passed_on);
+        self.visit_statement(alternate);
+        let second = std::mem::take(&mut self.passed_on);
+        before.extend(chosen(first.into_iter().collect(), second.into_iter().collect()));
+        self.passed_on = before;
+    }
+
+    fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'a>) {
+        if let Some(value) = export.declaration.as_expression() {
+            self.pass_on(Some("default"), value);
+        }
+        walk::walk_export_default_declaration(self, export);
+    }
+
+    fn visit_ts_export_assignment(&mut self, export: &TSExportAssignment<'a>) {
+        self.pass_on(None, &export.expression);
+        walk::walk_ts_export_assignment(self, export);
+    }
+
     /// `import("./x").then(({ name }) => …)`.
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        self.pass_on_arguments(call);
         if let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() {
             let params = match call.arguments.first() {
                 Some(Argument::ArrowFunctionExpression(function)) => Some(&function.params),

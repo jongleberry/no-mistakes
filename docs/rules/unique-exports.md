@@ -37,11 +37,16 @@ CommonJS names count only when another checked file reads them, because a module
 that only a tool loads has names that the tool chose:
 
 - `posts.slugify`, `const { slugify } = require("./posts")`, an import, or a
-  re-export reads the name. So do reads through an index file, and
-  `posts[name]` reads every name.
-- A module that is passed on as a whole, such as an ESLint rule in the index of
-  its plugin or a migration in a list, is not read by name. Neither is one that
+  re-export reads the name, also when the module is held as `this.posts` or
+  `lib.posts`. `posts[name]` reads every name.
+- A read through an index file reads the module behind it, also when the index
+  passes on whole modules: `module.exports = { ...require("./posts") }`,
+  `Object.assign(module.exports, require("./posts"))` or `module.exports = posts`.
+- A module that is only passed on as a whole, such as an ESLint rule in the index
+  of its plugin or a migration in a list, is not read by name. Neither is one that
   no checked file requires.
+- A choice between modules, such as `production ? a : b` or `commands[name].run()`,
+  does not read them by name: they share their names on purpose.
 - A key of a `module.exports` object with only literal data as its value, such as
   `{ port: 3000 }`, never counts. `export default { … }` works the same way.
 

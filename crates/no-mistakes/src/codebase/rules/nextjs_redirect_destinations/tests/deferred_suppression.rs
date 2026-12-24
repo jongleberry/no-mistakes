@@ -49,6 +49,6 @@ fn deferred_entry_file_opt_out_keeps_helper_location_and_entry_provenance() {
     assert_eq!(consumed.directive.line, 1);
     assert_eq!(
         consumed.directive.kind,
-        crate::codebase::rules::suppression::SuppressionDirectiveKind::File
+        no_mistakes_rule_kernel::suppression::SuppressionDirectiveKind::File
     );
 }

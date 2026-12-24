@@ -35,15 +35,16 @@ pub fn react_traits_many_components_fixture() -> ReactTraitsFixture {
 }
 
 pub fn analyze_react_traits_file(fixture: &ReactTraitsFixture) -> ReactTraitsSummary {
-    let analysis = crate::react_traits::analyze::file::analyze_file(&fixture.file, &fixture.root)
-        .unwrap_or_else(|error| {
-            panic!(
-                "Failed to analyze React trait benchmark fixture '{}': {error}. \
+    let analysis =
+        crate::react_traits::analyze::file::analyze_file(&fixture.file, &fixture.root, None)
+            .unwrap_or_else(|error| {
+                panic!(
+                    "Failed to analyze React trait benchmark fixture '{}': {error}. \
                  Fix the fixture syntax or analyzer support. The benchmark requires stable \
                  trait counts to measure file-level analysis.",
-                fixture.file.display()
-            )
-        });
+                    fixture.file.display()
+                )
+            });
     let mut summary = ReactTraitsSummary {
         components: analysis.components.len(),
         ..ReactTraitsSummary::default()
@@ -55,7 +56,12 @@ pub fn analyze_react_traits_file(fixture: &ReactTraitsFixture) -> ReactTraitsSum
         summary.with_context += usize::from(component.uses_context_provider);
         summary.with_suspense += usize::from(component.uses_suspense);
         summary.with_fetch += usize::from(!component.fetches.is_empty());
-        summary.with_children += usize::from(!component.children.is_empty());
+        // One file's analysis leaves imports unresolved, so count this file's own components.
+        let local = component
+            .rendered
+            .iter()
+            .any(|child| child.specifier.is_none());
+        summary.with_children += usize::from(local);
     }
     summary
 }

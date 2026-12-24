@@ -22,9 +22,9 @@ fn catalog_config_helpers_cover_valid_and_invalid_shapes() {
         parse_paths(&serde_json::json!({"@x/*": ["${configDir}/src/*"]}), &root,).unwrap()[0].1[0],
         format!("{}/src/*", root.display())
     );
-    assert!(config_relative_path(&serde_json::json!(1), &root, "baseUrl").is_err());
+    assert!(config_relative_path(&serde_json::json!(1), &root, &root, "baseUrl").is_err());
     assert!(
-        config_relative_path(&serde_json::json!("src"), &root, "baseUrl")
+        config_relative_path(&serde_json::json!("src"), &root, &root, "baseUrl")
             .unwrap()
             .ends_with("src")
     );

@@ -4,7 +4,7 @@ use super::super::expansion::{take_expansion, ANSI_C};
 use super::super::push_char;
 use super::super::shell_syntax::{
     is_ansi_c_start, is_dollar_expansion_starter, is_escaped, quoted_reference_len,
-    quoted_special_len, unescape_quoted,
+    quoted_special_len,
 };
 use super::Scan;
 use variadic::is_braced_variadic;
@@ -14,7 +14,7 @@ impl Scan<'_> {
         let Some(quote) = self.quoting else {
             return false;
         };
-        if quote == '"' && self.expansion(ch) {
+        if self.double_quote_escape(ch) || quote == '"' && self.expansion(ch) {
             return true;
         }
         if quote == ANSI_C && ch == '\\' && self.index + 1 < self.chars.len() {
@@ -58,7 +58,7 @@ impl Scan<'_> {
     }
 
     pub(super) fn expansion(&mut self, ch: char) -> bool {
-        if self.escaped() {
+        if self.escaped_expansion(ch) {
             return false;
         }
         if ch == '`' || (ch == '$' && is_dollar_expansion_starter(self.chars.get(self.index + 1))) {
@@ -88,15 +88,12 @@ impl Scan<'_> {
             self.word_quoted_expansion = self.word_quoted_expansion.or(reference);
         }
         if ch == '`' {
+            if self.whole_backticks() {
+                return true;
+            }
             self.current.dynamic = true;
             if let Some((start, start_line)) = self.backtick_start.take() {
-                let raw = &self.chars[start..self.index];
-                // Inside `"…"`, Bash unescapes `\"` before it runs the body.
-                let body = match self.quoting {
-                    Some('"') if !self.literal_backslash => unescape_quoted(raw),
-                    _ => raw.iter().collect(),
-                };
-                self.substitutions.push((start_line, start, body));
+                self.closed_backticks(start, start_line);
             } else {
                 self.backtick_start = Some((self.index + 1, self.line));
             }
@@ -133,7 +130,9 @@ impl Scan<'_> {
             self.unterminated_substitution = true;
         } else if open == '(' && self.chars.get(body_start) != Some(&'(') {
             let body: String = self.chars[body_start..next - 1].iter().collect();
-            self.substitutions.push((body_line, body_start, body));
+            self.dollar_body(body_line, body_start, body);
+        } else {
+            self.record_inner(body_start, next, body_line);
         }
         self.index = next;
         true
@@ -158,6 +157,6 @@ impl Scan<'_> {
 
     /// The quote character here is escaped, in a shell where `\` can do that.
     fn quote_escaped(&self) -> bool {
-        !self.literal_backslash && self.escaped()
+        !self.dialect.literal_backslash() && self.escaped()
     }
 }

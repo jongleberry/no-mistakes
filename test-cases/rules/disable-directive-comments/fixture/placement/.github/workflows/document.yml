@@ -1,0 +1,9 @@
+---
+# no-mistakes-disable-file github-actions-job-timeouts: bounded by the runner
+name: ci
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hi

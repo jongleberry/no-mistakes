@@ -105,7 +105,6 @@ pub struct FunctionCall {
     /// surrounding callable scope.
     pub callee_binding_scope: Option<usize>,
     pub static_arg: Option<String>,
-    pub static_cwd: Option<String>,
 }
 
 include!("extract_kinds.rs");

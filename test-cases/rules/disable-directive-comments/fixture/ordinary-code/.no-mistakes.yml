@@ -1,0 +1,25 @@
+version: 2
+reportUnusedDisableDirectives: report
+rules:
+  - rule: complexity
+    scope: repository
+    options: { max: 1 }
+  - rule: github-actions-job-timeouts
+    scope: repository
+  - rule: gh-api-argument-safety
+    scope: repository
+  - rule: postgres-no-offset
+    scope: repository
+    options: { executorNames: [], sqlInclude: ["db/**/*.sql"] }
+  - rule: postgres-no-offset
+    scope: repository
+    options: { importSpecifier: psycopg, executorNames: [execute], include: ["jobs/**/*.py"], effort: max }
+  - rule: markdown-link-display-text
+    scope: repository
+  - rule: version-pin-consistency
+    scope: repository
+    options:
+      sourceFile: pins.yml
+      sourceKey: tool.version
+      anchors:
+        - { file: tools.toml, pattern: 'version = "([0-9.]+)"', label: tool }

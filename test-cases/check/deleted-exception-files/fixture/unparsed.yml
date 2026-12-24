@@ -1,0 +1,14 @@
+version: 2
+reportUnusedAllowEntries: report
+tests:
+  vitest: { configs: [vitest.config.ts] }
+  playwright: { configs: [playwright.config.ts] }
+rules:
+  - rule: duplication
+    scope: repository
+    include: ["src/**", "broken/**"]
+    exclude: ["src/legacy/**"]
+    options:
+      minLines: 5
+      minTokens: 40
+      baselineFile: duplication.json

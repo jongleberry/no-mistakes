@@ -1,0 +1,7 @@
+{
+  "name": "app",
+  "dependencies": {
+    "left": "1.0.0",
+    "right": "https://files.example.com/right.tgz"
+  }
+}

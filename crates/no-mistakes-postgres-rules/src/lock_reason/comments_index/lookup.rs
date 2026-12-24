@@ -35,6 +35,10 @@ impl CommentIndex {
         status
     }
 
+    pub fn status_at(&self, offset: u32) -> ReasonStatus {
+        self.status_for_ts_offset(self.position(offset as usize).0, offset)
+    }
+
     fn col_for_offset(&self, line: usize, offset: usize) -> Option<usize> {
         let start = *self.line_starts.get(line.checked_sub(1)?)?;
         let end = self

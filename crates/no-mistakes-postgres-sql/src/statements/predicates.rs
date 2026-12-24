@@ -151,6 +151,7 @@ fn relations_for(
             join_alias_columns: instance.outer_join_column_aliases.clone(),
             inner_scope_predicates: projected.inner_scope,
             uncertain_unqualified_columns: projected.uncertain_unqualified,
+            write_predicate_sql: None,
         })
         .collect()
 }

@@ -1,0 +1,180 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "duplicate_function_body": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: function:fn_copy_name: function body duplicates 1 other function(s) after normalizing names and literals: fn_copy_title. Copied functions drift, so a fix has to be repeated in each copy; replace them with one function parameterized by TG_TABLE_NAME / TG_ARGV",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "{",
+          "target": "function:fn_copy_name"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: function:fn_copy_origin: function body duplicates 1 other function(s) after normalizing names and literals: fn_copy_source. Copied functions drift, so a fix has to be repeated in each copy; replace them with one function parameterized by TG_TABLE_NAME / TG_ARGV",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "{",
+          "target": "function:fn_copy_origin"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: function:fn_copy_source: function body duplicates 1 other function(s) after normalizing names and literals: fn_copy_origin. Copied functions drift, so a fix has to be repeated in each copy; replace them with one function parameterized by TG_TABLE_NAME / TG_ARGV",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "{",
+          "target": "function:fn_copy_source"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: function:fn_copy_title: function body duplicates 1 other function(s) after normalizing names and literals: fn_copy_name. Copied functions drift, so a fix has to be repeated in each copy; replace them with one function parameterized by TG_TABLE_NAME / TG_ARGV",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "{",
+          "target": "function:fn_copy_title"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: function:fn_log_invoices: function body duplicates 1 other function(s) after normalizing names and literals: fn_log_orders. Copied functions drift, so a fix has to be repeated in each copy; replace them with one function parameterized by TG_TABLE_NAME / TG_ARGV",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "{",
+          "target": "function:fn_log_invoices"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: function:fn_log_orders: function body duplicates 1 other function(s) after normalizing names and literals: fn_log_invoices. Copied functions drift, so a fix has to be repeated in each copy; replace them with one function parameterized by TG_TABLE_NAME / TG_ARGV",
+          "rule": "postgres-duplicate-function-body",
+          "sourceLine": "{",
+          "target": "function:fn_log_orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-duplicate-function-body"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "query_annotation": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "batches.ts",
+          "line": 2,
+          "message": "batches.ts:2: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await db.query(\"SELECT id FROM jobs\");",
+          "target": "annotation"
+        },
+        {
+          "file": "batches.ts",
+          "line": 3,
+          "message": "batches.ts:3: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await db.query(\"BEGIN; DELETE FROM jobs\");",
+          "target": "annotation"
+        },
+        {
+          "file": "batches.ts",
+          "line": 4,
+          "message": "batches.ts:4: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await db.query(\"/**/ SELECT id FROM jobs /* later */\");",
+          "target": "annotation"
+        },
+        {
+          "file": "batches.ts",
+          "line": 5,
+          "message": "batches.ts:5: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "await db.query(`BEGIN; DELETE FROM jobs WHERE id = '${id}'`);",
+          "target": "annotation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-query-annotation"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "required_predicates": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "db/queries/posts.sql",
+          "line": 1,
+          "message": "db/queries/posts.sql:1: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM posts WHERE id = $1;",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/posts.sql",
+          "line": 2,
+          "message": "db/queries/posts.sql:2: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "UPDATE posts SET title = $2 WHERE id = $1;",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/posts.sql",
+          "line": 3,
+          "message": "db/queries/posts.sql:3: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "DELETE FROM posts WHERE id = $1;",
+          "target": "posts"
+        },
+        {
+          "file": "db/queries/posts.sql",
+          "line": 4,
+          "message": "db/queries/posts.sql:4: queries against posts must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT id FROM public.posts WHERE id = $1;",
+          "target": "posts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

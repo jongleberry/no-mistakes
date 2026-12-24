@@ -50,6 +50,16 @@ When `normalizeIdentifiers` is true, non-keyword words and quoted identifiers
 become `ID`, except a word immediately followed by `(` which is kept. SQL
 keywords, `NEW`, `OLD`, words starting with `TG_`, `keepIdentifiers`, and
 operators stay in uppercase where they are words.
+The table of `INSERT INTO t (cols)` is a name, not a called one. A keyword
+after `.` is a name too, and so are these column words: `action`, `category`,
+`channel`, `class`, `comment`, `data`, `id`, `key`, `level`, `location`, `metadata`,
+`name`, `object`, `options`, `owner`, `password`, `path`, `plan`, `position`,
+`result`, `scope`, `size`, `source`, `status`, `tag`, `target`, `type`, `url`,
+`value` and `version`. They stay keywords after `%`, `CREATE`, `ALTER` or
+`DROP`, in `PRIMARY KEY`, `FOREIGN KEY`, `FOR KEY` and `FOR NO KEY`, and in
+`MATCHED BY SOURCE` or `TARGET`. Other keywords used as bare column names are
+still compared as keywords, so copies that differ only by one of them are not
+grouped.
 
 The group key is the language, that token sequence, the search path, security,
 parallel mode, null-input behavior, volatility, leakproof, `COST`, `ROWS`,

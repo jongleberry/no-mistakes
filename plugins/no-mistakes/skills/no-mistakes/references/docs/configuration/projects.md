@@ -27,6 +27,19 @@ projects:
 Supported project types include `server`, `nextjs`, `remix`, `vitejs`,
 `library`, `tests`, `rust`, and `cloudflare-workers`.
 
+A `root` is one folder, not a glob. When it contains `*`, `?`, `[`, `]`, `{`, or
+`}` and no folder of exactly that name exists, loading the configuration fails:
+`root: "apps/*"` is an error, and `root: "apps/[tenant]"` is valid when that
+folder exists. Add one project for each folder instead:
+
+```yaml
+projects:
+  admin:
+    root: apps/admin
+  shop:
+    root: apps/shop
+```
+
 `type: remix` infers a project root from `remix.config.*` / Vite+Remix when
 `root` is omitted. That root feeds a thin file-based `server routes` index
 (`app/routes/users.$id.tsx` → `/users/:id`) and `unique-exports` exemptions
@@ -221,6 +234,12 @@ wider scan. Rule `include` is proven against the project-root-relative
 `include`, and the repository-relative form (`root` plus the pattern) must stay
 inside the project root. `options.include` and `options.sqlInclude` are compared
 after `root` is prefixed onto the project patterns.
+
+`root` names a folder, not a glob. When `options.include`, `options.exclude`, or
+`options.sqlInclude` starts with a referenced project's `root` exactly as the
+project spells it, that part is the same folder: with `root: apps/[tenant]`,
+write `apps/[tenant]/sql/v1/**`. The rest of the pattern is a glob. The escaped
+spelling `apps/[[]tenant[]]/sql/v1/**` means the same.
 
 A locked empty `sqlInclude` stays empty for rules that would otherwise replace
 an empty list with `**/*.sql`. Rules that do not reference a `postgres` project

@@ -42,6 +42,9 @@ rules:
 - Follows plain command prefixes (`env`, `VAR=value`, `command`, `exec`,
   `time`), command substitutions, and pipelines. Does not follow invoked script
   paths or nested `bash -c` strings; select script files via `include`.
+- Checks words written after a redirect (`gh api 2>&1 repos/x/y?a=1`) as
+  arguments. Redirect targets (`2>/dev/null`, `>out.json`, `<<<"$body"`) are
+  left out.
 - `unanalyzable` inherits the top-level setting (default `report`).
 
 ## Effort

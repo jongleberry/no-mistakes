@@ -47,6 +47,43 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "redirects": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 12,
+          "message": ".github/workflows/widgets.yml:12: job `test` step 6 narrows Vitest project `widgets` with positional test file `only.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "- run: pnpm exec vitest run >test.log --project widgets only.test.ts",
+          "target": "only.test.ts"
+        },
+        {
+          "file": ".github/workflows/widgets.yml",
+          "line": 13,
+          "message": ".github/workflows/widgets.yml:13: job `test` step 7 narrows Vitest project `widgets` with positional test file `quoted>name.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
+          "rule": "github-actions-vitest-project-selection",
+          "sourceLine": "- run: pnpm exec vitest run --project widgets \"quoted>name.test.ts\"",
+          "target": "quoted>name.test.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-vitest-project-selection"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "report": {
     "exitCode": 1,
     "report": {

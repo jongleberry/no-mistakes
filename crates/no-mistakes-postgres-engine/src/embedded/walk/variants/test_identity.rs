@@ -1,8 +1,9 @@
 //! Which tests in one function must agree. A plain `const`, or a parameter
-//! that is never written, keeps its truth and its `null`/`undefined`
-//! comparisons, so every such test of it shares one decision. Other tests,
-//! such as of a `let`, a destructured binding, a property, or a call, and
-//! every test inside `with`, keep one decision per test site.
+//! that is never written, destructured or not, keeps its truth and its
+//! `null`/`undefined` comparisons, so every such test of it shares one
+//! decision. Other tests, such as of a `let`, a destructured `const`, a
+//! property, or a call, and every test inside `with`, keep one decision per
+//! test site.
 
 use super::super::stable_binds::Writes;
 use super::super::ScopeVisitor;

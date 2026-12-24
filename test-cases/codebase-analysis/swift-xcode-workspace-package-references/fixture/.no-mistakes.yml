@@ -1,0 +1,8 @@
+tests:
+  swift:
+    xcode:
+      workspaces:
+        - path: explicit/Shop.xcworkspace
+          scheme: Shop
+        - path: nested/Shop.xcworkspace
+          scheme: Shop

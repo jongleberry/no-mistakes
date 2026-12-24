@@ -13,6 +13,6 @@ ON CONFLICT (id) DO UPDATE SET (n, values[1]) = (SELECT 1, 2);
 -- a field element with a ROW
 INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])
 ON CONFLICT (id) DO UPDATE SET (n, p.tags[foo.n]) = ROW(1, 2);
--- a list without a subscript is still judged as one value
+-- a list without a subscript is judged column by column too
 INSERT INTO foo (id, values) VALUES (1, ARRAY[1, 0])
 ON CONFLICT (id) DO UPDATE SET (n, values) = (EXCLUDED.n, EXCLUDED.values);

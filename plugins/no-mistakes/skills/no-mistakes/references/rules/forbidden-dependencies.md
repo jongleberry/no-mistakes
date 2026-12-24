@@ -211,7 +211,7 @@ the origin leads to the target, the message names its line. For example, place
 in that origin file. A directive in the forbidden target does not suppress a
 finding attached to a production origin.
 
-Unused `exceptions[].allowedFiles` entries produce non-failing `unused-allow-entry` advisories by default only when all matching source roots and target files were checked with no graph parse failures. Overlapping exceptions are all credited when they suppress a forbidden dependency. Remove stale entries; narrowed scopes stay silent.
+Unused `exceptions[].allowedFiles` entries produce non-failing `unused-allow-entry` advisories by default only when all matching source roots and target files were checked with no graph parse failures and no unresolved resource read: a dynamic path, pattern or `cwd`, or a glob that cannot be parsed. Overlapping exceptions are all credited when they suppress a forbidden dependency. Remove stale entries; narrowed scopes stay silent.
 
 Repository `reportUnusedAllowEntries: report` makes these diagnostics fail;
 `ignore` omits them. See [allow-entry hygiene](../docs/configuration/suppressions.md#allow-entry-hygiene).

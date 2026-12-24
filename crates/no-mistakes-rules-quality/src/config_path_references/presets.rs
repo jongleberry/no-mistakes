@@ -21,7 +21,10 @@ pub fn push_missing(
     extracted: Extracted,
 ) -> Result<()> {
     let opts = Options {
-        allow_globs: matches!(extracted.matching, PathMatch::PathOrGlob),
+        allow_globs: matches!(
+            extracted.matching,
+            PathMatch::PathOrGlob | PathMatch::Glob(_)
+        ),
         base_dir: extracted.base_dir,
         ..Default::default()
     };
@@ -30,7 +33,11 @@ pub fn push_missing(
             .compile_matcher();
         rel_files.iter().any(|rel| matcher.is_match(rel))
     } else {
-        reference_exists(root, path, &opts, &extracted.value, rel_files)?
+        let value = match &extracted.matching {
+            PathMatch::Glob(glob) => glob,
+            _ => &extracted.value,
+        };
+        reference_exists(root, path, &opts, value, rel_files)?
     };
     if !exists {
         let key = extracted.label.unwrap_or_else(|| extracted.at.to_string());

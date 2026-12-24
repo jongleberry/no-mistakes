@@ -1442,6 +1442,183 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "redirects": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "scripts/redirects.sh",
+          "line": 10,
+          "message": "scripts/redirects.sh:10: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api <input.json repos/x/y?f=1",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/redirects.sh",
+          "line": 11,
+          "message": "scripts/redirects.sh:11: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh >out.json api repos/x/y?g=1",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/redirects.sh",
+          "line": 12,
+          "message": "scripts/redirects.sh:12: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "true && gh api >out.json repos/x/y?h=1",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/redirects.sh",
+          "line": 13,
+          "message": "scripts/redirects.sh:13: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/x/y | gh api >out.json repos/x/y?i=1",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/redirects.sh",
+          "line": 14,
+          "message": "scripts/redirects.sh:14: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api <<EOF repos/x/y?j=1",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/redirects.sh",
+          "line": 17,
+          "message": "scripts/redirects.sh:17: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api <<EOF >out.json repos/x/y?k=1",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/redirects.sh",
+          "line": 2,
+          "message": "scripts/redirects.sh:2: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api \"repos/x/y\" 2>/dev/null -f name=foo",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/redirects.sh",
+          "line": 20,
+          "message": "scripts/redirects.sh:20: passes unquoted `&` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api >out.json repos/x/y&per_page=1",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/redirects.sh",
+          "line": 21,
+          "message": "scripts/redirects.sh:21: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "env >out.json GH_HOST=example.com gh api repos/x/y?l=1",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/redirects.sh",
+          "line": 22,
+          "message": "scripts/redirects.sh:22: cannot verify gh api arguments (shell expansion in `gh api` arguments can expand into additional flags).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api repos/x/y >out.json $EXTRA",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/redirects.sh",
+          "line": 23,
+          "message": "scripts/redirects.sh:23: passes unquoted `&` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "true && gh api repos/x/y&per_page=1",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/redirects.sh",
+          "line": 3,
+          "message": "scripts/redirects.sh:3: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api 2>&1 repos/x/y?a=1",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/redirects.sh",
+          "line": 4,
+          "message": "scripts/redirects.sh:4: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api >out.json repos/x/y?a=1",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/redirects.sh",
+          "line": 5,
+          "message": "scripts/redirects.sh:5: Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api \"repos/x/y\" 2>&1 -f name=foo&color=bar",
+          "target": "missingMethod"
+        },
+        {
+          "file": "scripts/redirects.sh",
+          "line": 6,
+          "message": "scripts/redirects.sh:6: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api &>out.log repos/x/y?b=1",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/redirects.sh",
+          "line": 7,
+          "message": "scripts/redirects.sh:7: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api >>out.log repos/x/y?c=1",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/redirects.sh",
+          "line": 8,
+          "message": "scripts/redirects.sh:8: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api >&2 repos/x/y?d=1",
+          "target": "gh api"
+        },
+        {
+          "file": "scripts/redirects.sh",
+          "line": 9,
+          "message": "scripts/redirects.sh:9: passes unquoted `?` in a `gh api` path, which the shell can expand or split. Quote the endpoint path (for example \"repos/owner/repo/issues?page=2\") or pass structured -f/-F fields with an explicit -X/--method.",
+          "rule": "gh-api-argument-safety",
+          "sourceLine": "gh api 2>&- repos/x/y?e=1",
+          "target": "gh api"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "gh-api-argument-safety"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "redirects-clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "shell-advise": {
     "exitCode": 1,
     "report": {

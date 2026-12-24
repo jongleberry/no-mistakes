@@ -42,9 +42,10 @@ pub(crate) fn extract(config: &NoMistakesConfig, source: &Path) -> Vec<Extracted
             at: local_path(reference.origin.unwrap_or_default(), config, source),
             label: Some(reference.field),
             value: reference.value,
-            matching: match reference.kind {
-                Kind::Glob => PathMatch::PathOrGlob,
-                Kind::RepositoryFileGlob => PathMatch::RepositoryFileGlob,
+            matching: match (reference.kind, reference.glob) {
+                (_, Some(glob)) => PathMatch::Glob(glob),
+                (Kind::Glob, None) => PathMatch::PathOrGlob,
+                (Kind::RepositoryFileGlob, None) => PathMatch::RepositoryFileGlob,
                 _ => PathMatch::Path,
             },
             base_dir: BaseDir::Root,

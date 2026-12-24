@@ -21,6 +21,11 @@ blocks. For JavaScript/TypeScript `gh` calls and wrappers (including
   `gh api` path, parsed with `tree-sitter-bash` (including multi-line backslash
   continuations, plain command prefixes `env`, `VAR=value`, `command`, `exec`,
   and `time`, command substitutions, and pipelines).
+- **Arguments after a redirect**: Bash gives a redirect one word and passes the
+  words after it to the command, so `gh api >out.json repos/x/y?a=1` and
+  `gh api "repos/x/y" 2>/dev/null -f name=foo` are checked like any other call.
+  The redirect target itself is not an argument. An adjacent `&` is also
+  reported when the call ends a list, as in `true && gh api path&per_page=1`.
 - **Missing explicit method**: `-f`, `-F`, `--field`, or `--raw-field` without
   a valid alphabetic `-X` / `--method` (except the exact `graphql` endpoint).
 - **Unanalyzable boundaries**: unreadable unquoted path parts, unknown or

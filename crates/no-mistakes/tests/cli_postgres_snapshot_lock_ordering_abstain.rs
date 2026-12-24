@@ -70,3 +70,41 @@ fn export_find_check_json_snapshot() {
         &["--include-sql-verdicts"],
     );
 }
+
+/// Every form in `violation.ts` is reported, and none of its ordered twins.
+#[test]
+fn write_subqueries_check_json_snapshot() {
+    let rule = "postgres-lock-ordering";
+    let root = rules_path(rule, "fixture", "write-subqueries");
+    let reports = assert_saved_fixture_report(
+        "postgres_lock_ordering_write_subqueries",
+        &[
+            (
+                "without_catalog",
+                root.clone(),
+                rules_path(rule, "configs", "default.yml"),
+            ),
+            (
+                "with_catalog",
+                root.clone(),
+                rules_path(rule, "configs", "catalog.yml"),
+            ),
+        ],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+    let count = |case: &str, file: &str| {
+        reports[case]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|finding| finding["file"] == file)
+            .count()
+    };
+    for case in ["without_catalog", "with_catalog"] {
+        assert_eq!(count(case, "src/violation.ts"), 12, "{case}");
+        assert_eq!(count(case, "src/ordered.ts"), 0, "{case}");
+        assert_eq!(count(case, "src/unresolved.ts"), 0, "{case}");
+        assert_eq!(count(case, "src/catalog.ts"), 1, "{case}");
+    }
+}

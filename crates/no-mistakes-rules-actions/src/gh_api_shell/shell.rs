@@ -1,6 +1,8 @@
 //! `tree-sitter-bash` AST walker for `gh api` commands.
 
-use super::{argv, find_gh_api_line, unanalyzable_finding, words, ShellMessageConfig};
+use super::{
+    argv, find_gh_api_line, redirect_words, unanalyzable_finding, words, ShellMessageConfig,
+};
 use crate::docker_build_secrets::secret_expr::mask_github_expressions;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
 use tree_sitter::{Node, Parser};
@@ -50,15 +52,7 @@ pub(super) fn check_script(env: &ScanEnv<'_>, script: &str, diagnostics: &mut An
 
 fn walk(env: &ScanEnv<'_>, script: &str, node: Node<'_>, diagnostics: &mut AnalysisDiagnostics) {
     if node.kind() == "command" {
-        let nodes: Vec<Node<'_>> = node
-            .named_children(&mut node.walk())
-            .filter(|c| {
-                !matches!(
-                    c.kind(),
-                    "variable_assignment" | "file_redirect" | "comment"
-                )
-            })
-            .collect();
+        let nodes = redirect_words::command_words(node);
         let args = words::skip_command_prefixes(script, &nodes);
         if let Some(name) = args
             .first()

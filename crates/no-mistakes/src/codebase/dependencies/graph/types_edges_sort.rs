@@ -50,6 +50,7 @@ pub(super) const fn key(kind: EdgeKind) -> (u8, u8) {
         | EdgeKind::GoImplements
         | EdgeKind::RustUse
         | EdgeKind::RustMod
+        | EdgeKind::RustReexport
         | EdgeKind::RustPackage
         | EdgeKind::RubyRequire
         | EdgeKind::RubyReference
@@ -132,7 +133,10 @@ const fn language(kind: EdgeKind) -> (u8, u8) {
         EdgeKind::GoReference => (42, 0),
         EdgeKind::GoImplements => (42, 1),
         EdgeKind::RustUse => (43, 0),
-        EdgeKind::RustMod => (44, 0),
+        // A re-export link sorts right after the module link.
+        EdgeKind::RustMod | EdgeKind::RustReexport => {
+            (44, matches!(kind, EdgeKind::RustReexport) as u8)
+        }
         EdgeKind::RustPackage => (45, 0),
         EdgeKind::RubyRequire => (46, 0),
         EdgeKind::RubyReference => (47, 0),

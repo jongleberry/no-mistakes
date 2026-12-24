@@ -302,7 +302,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "postgres-generated-column-predicates",
           "file": "src/query.cjs",
-          "message": "parsing src/query.cjs: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Cannot use import statement outside a module\", labels: [LabeledSpan { label: None, span: Span { start: 0, end: 6 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "1:1: syntax error: Cannot use import statement outside a module"
         }
       ],
       "integration": [],
@@ -338,7 +338,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "postgres-generated-column-predicates",
           "file": "src/query.cjs",
-          "message": "parsing src/query.cjs: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Cannot use import statement outside a module\", labels: [LabeledSpan { label: None, span: Span { start: 0, end: 6 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "1:1: syntax error: Cannot use import statement outside a module"
         }
       ],
       "integration": [],

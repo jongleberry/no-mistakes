@@ -29,6 +29,15 @@ fn an_error_without_a_position_keeps_its_message() {
 }
 
 #[test]
+fn a_quoted_control_character_is_escaped() {
+    let error = OxcDiagnostic::error("Invalid Character `\0`").with_label(Span::new(0, 1));
+    assert_eq!(
+        describe("\0", &[error]),
+        r"1:1: syntax error: Invalid Character `\u{0}`"
+    );
+}
+
+#[test]
 fn the_file_is_named_once_however_many_callers_add_it() {
     let once = "src/bad.ts:1:14: syntax error: Unexpected token";
     for error in [

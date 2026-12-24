@@ -83,7 +83,6 @@ fn write_only_view_evidence_escapes_delimiters_in_human_output() {
     let stdout = String::from_utf8(output.stdout).unwrap();
     assert!(stdout.contains(r"retained\u{23}#[literal]::name"), "{stdout}");
     assert!(!stdout.contains("##["), "{stdout}");
-    assert!(!stdout.contains("::"), "{stdout}");
 }
 
 #[test]

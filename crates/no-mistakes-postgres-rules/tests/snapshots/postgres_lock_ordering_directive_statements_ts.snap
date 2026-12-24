@@ -11,12 +11,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "postgres-lock-ordering",
           "file": "src/recovered.ts",
-          "message": "parsing src/recovered.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Missing initializer in const declaration\", labels: [LabeledSpan { label: None, span: Span { start: 245, end: 251 }, primary: false }], help: Some(\"Add an initializer (e.g. ` = undefined`) here\"), note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "7:14: syntax error: Missing initializer in const declaration"
         },
         {
           "consumer": "postgres-lock-ordering",
           "file": "src/unrelated.ts",
-          "message": "parsing src/unrelated.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Missing initializer in const declaration\", labels: [LabeledSpan { label: None, span: Span { start: 226, end: 232 }, primary: false }], help: Some(\"Add an initializer (e.g. ` = undefined`) here\"), note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "7:14: syntax error: Missing initializer in const declaration"
         }
       ],
       "integration": [],

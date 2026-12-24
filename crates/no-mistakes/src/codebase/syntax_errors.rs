@@ -7,6 +7,7 @@ use std::path::Path;
 
 /// Shortens the path in a syntax error. Any other error is returned as it is.
 pub fn from_root(root: &Path, error: anyhow::Error) -> anyhow::Error {
+    let root = &crate::codebase::ts_resolver::normalize_path(root);
     let text = format!("{error:#}");
     match path_in(&text).filter(|path| Path::new(path).starts_with(root)) {
         Some(path) => {

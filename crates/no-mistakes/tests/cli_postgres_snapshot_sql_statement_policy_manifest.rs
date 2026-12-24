@@ -442,7 +442,7 @@ fn postgres_sql_statement_policy_scenario_manifests() {
     assert!(bad.contains("bad id"), "{bad}");
     assert!(bad.contains("bad-id.mts"), "{bad}");
     assert!(bad.contains("EXPLAIN_SCENARIO_IDS"), "{bad}");
-    assert!(incomplete_message(&reports["broken"]).contains("broken.mts:"));
+    assert!(incomplete_message(&reports["broken"]).contains("failed to parse broken.mts"));
     assert!(incomplete_message(&reports["missing-file"]).contains("cannot read not-there.mts"));
     let unproven = reports["unproven"]["report"]["rules"].as_array().unwrap();
     assert!(unproven.iter().any(|finding| finding["message"]

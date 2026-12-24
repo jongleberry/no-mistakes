@@ -86,7 +86,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "ts/ready.test.ts",
           "line": 1,
-          "message": "ts/ready.test.ts: could not analyze test subject: parsing ts/ready.test.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 6, end: 7 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }",
+          "message": "ts/ready.test.ts: could not analyze test subject: 1:7: syntax error: Unexpected token",
           "rule": "test-correspondence",
           "sourceLine": "const =",
           "target": "unanalyzable"

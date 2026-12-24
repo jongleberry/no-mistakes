@@ -2348,7 +2348,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "postgres-held-client-imported-calls",
           "file": "src/order-lines.ts",
-          "message": "parsing src/order-lines.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `}` but found `Identifier`\", labels: [LabeledSpan { label: Some(\"`,` or `}` expected\"), span: Span { start: 42, end: 47 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 33, end: 34 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "1:43: syntax error: Expected `,` or `}` but found `Identifier`"
         }
       ],
       "integration": [],

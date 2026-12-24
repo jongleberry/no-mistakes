@@ -23,7 +23,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "entrypoint-effect-barrier",
           "file": "src/loaders.mts",
-          "message": "parsing src/loaders.mts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 95, end: 95 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 64, end: 65 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "5:1: syntax error: Expected `}` but found `EOF`"
         }
       ],
       "integration": [],
@@ -127,7 +127,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "entrypoint-effect-barrier",
           "file": "src/handlers/users.mts",
-          "message": "parsing src/handlers/users.mts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 27, end: 27 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:1: syntax error: Expected `}` but found `EOF`"
         }
       ],
       "integration": [],
@@ -146,7 +146,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "entrypoint-effect-barrier",
           "file": "src/handlers/users.mts",
-          "message": "parsing src/handlers/users.mts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `}` but found `EOF`\", labels: [LabeledSpan { label: Some(\"`}` expected\"), span: Span { start: 27, end: 27 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:1: syntax error: Expected `}` but found `EOF`"
         }
       ],
       "integration": [],

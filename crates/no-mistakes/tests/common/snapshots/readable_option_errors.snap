@@ -1,0 +1,12 @@
+---
+source: crates/no-mistakes/tests/cli_readable_output.rs
+---
+error: argument-without-condition.yml:10: invalid options for rule `forbidden-calls` at options.targets[0].whenArguments.all[0]: one key is missing; an argument condition sets one of `equals`, `arrayIncludes` or `arrayExcludes`
+error: depth-as-text.yml:7: invalid options for rule `forbidden-calls` at options.maxDepth: invalid type: string "deep", expected a whole number, 0 or more
+error: <root>/project-as-text.yml:2: projects.web: invalid type: string "apps/web", expected a mapping
+error: <root>/queue-factory-typo.yml:3: queues.factories.names: unknown field `names`, expected one of `queue`, `enqueue`, `worker`, `jobScheduler`, `enqueueAndWait`, `enqueueAndWaitPatterns`, `forbidEnqueueAndWaitDeclarations`
+error: root-unknown-field.yml:5: invalid options for rule `forbidden-calls` at options.roots[0]: `files` needs `callbackOf`; a root sets one of `glob`, `file`, `module`, `function`, `vitest` or `playwright`, or `callbackOf` with `files`
+error: <root>/rule-as-text.yml:2: rules[0]: invalid type: string "no-empty-suites", expected a mapping
+error: target-argument-typo.yml:11: invalid options for rule `forbidden-calls` at options.targets[0].whenArguments.all[0].equal: unknown field `equal`, expected one of `position`, `property`, `equals`, `arrayIncludes`, `arrayExcludes`
+error: target-without-selector.yml:7: invalid options for rule `forbidden-calls` at options.targets[0]: one key is missing; a target sets one of `global`, `exact`, `terminal`, `moduleExport` or `function`
+error: <root>/test-config-shape.yml:3: tests.vitest.configs: invalid type: map, expected a string or a list of strings

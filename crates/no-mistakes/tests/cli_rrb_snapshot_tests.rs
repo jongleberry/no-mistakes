@@ -109,7 +109,13 @@ fn test_no_duplicate_bodies_standalone_and_partial_sources() {
     let error =
         test_no_duplicate_bodies::check_with_files(root, &config, &[root.join("broken.test.ts")])
             .unwrap_err();
-    assert!(error.to_string().contains("broken.test.ts"), "{error:#}");
+    let failure = error
+        .downcast_ref::<no_mistakes::codebase::check_outcome::CheckInputFailure>()
+        .unwrap();
+    assert_eq!(
+        failure.file.as_deref(),
+        Some(std::path::Path::new("broken.test.ts"))
+    );
     let reports =
         assert_saved_fixture_report("test_no_duplicate_bodies_partial", &[partial], &[], &[]);
     let report = &reports["partial"]["report"];

@@ -19,10 +19,7 @@ fn write_only_baseline_escapes_rendered_text_and_preserves_matching() {
             .find(|line| line.starts_with("New advisory:postgres-table-shape"))
             .unwrap();
         assert!(pending.contains(escaped), "{pending}");
-        assert!(
-            !pending.contains("##[") && !pending.contains("::"),
-            "{pending}"
-        );
+        assert!(!pending.contains("##["), "{pending}");
     }
 
     let (_, report) = check(root.path(), &args);

@@ -342,7 +342,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "integration-test-no-mocks",
           "file": "selected/disabled.ts",
-          "message": "failed to parse integration file selected/disabled.ts: parsing selected/disabled.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unexpected token\", labels: [LabeledSpan { label: None, span: Span { start: 146, end: 147 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "3:16: syntax error: Unexpected token"
         }
       ],
       "integration": [],

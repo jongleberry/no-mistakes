@@ -11,7 +11,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "postgres-sql-statement-policy",
           "file": "broken/unparseable.test.ts",
-          "message": "parsing broken/unparseable.test.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected function name\", labels: [LabeledSpan { label: None, span: Span { start: 47, end: 48 }, primary: false }], help: Some(\"Function name is required in function declaration or named export\"), note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "message": "2:10: syntax error: Expected function name"
         }
       ],
       "integration": [],

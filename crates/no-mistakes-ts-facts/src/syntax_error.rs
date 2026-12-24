@@ -13,12 +13,13 @@ pub fn describe(source: &str, diagnostics: &[OxcDiagnostic]) -> String {
     let Some(error) = diagnostics.first() else {
         return format!("{LABEL}the parser stopped without a message");
     };
+    let message = printable(&error.message);
     match error.labels.iter().next() {
         Some(label) => {
             let (line, column) = position(source, label.offset() as usize);
-            format!("{line}:{column}: {LABEL}{}", error.message)
+            format!("{line}:{column}: {LABEL}{message}")
         }
-        None => format!("{LABEL}{}", error.message),
+        None => format!("{LABEL}{message}"),
     }
 }
 
@@ -46,6 +47,19 @@ pub fn unlocated(error: &str) -> Option<&str> {
     let position = &before[start..];
     let text = if position.contains(':') { start } else { label };
     Some(&error[text..])
+}
+
+/// The parser quotes the source, which can hold a control character.
+fn printable(message: &str) -> String {
+    let mut text = String::with_capacity(message.len());
+    for character in message.chars() {
+        if character.is_control() {
+            text.extend(character.escape_default());
+        } else {
+            text.push(character);
+        }
+    }
+    text
 }
 
 fn position(source: &str, offset: usize) -> (usize, usize) {

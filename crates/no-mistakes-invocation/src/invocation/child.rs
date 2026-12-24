@@ -181,7 +181,8 @@ pub(super) fn read_pipe<R: Read>(mut pipe: R) -> std::io::Result<Vec<u8>> {
     Ok(bytes)
 }
 
-#[cfg(all(test, unix, any(nm_shard_all, nm_shard_2)))]
+#[cfg(unix)]
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "child/signal_tests.rs"]
 mod signal_tests;
 

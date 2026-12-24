@@ -372,3 +372,66 @@ fn scoped_package_imported_only_by_subpath_in_setup_is_traced() {
     assert_eq!(selected(&plan), every_test, "{plan:#}");
     assert_eq!(plan["warnings"], json!([]));
 }
+
+/// Each test of the saved npm workspace, its confidence, and the path of each
+/// of its reasons. The test that imports neither bumped package stays out.
+fn npm_subpath_plan() -> Value {
+    let test = |name: &str| format!("src/{name}.test.ts");
+    json!([
+        [test("both"), "high", [["zod/mini", "src/both.ts", test("both")]]],
+        [
+            test("deep"),
+            "high",
+            [["zod/mini", "src/inner.ts", "src/middle.ts", "src/outer.ts", test("deep")]]
+        ],
+        [test("on-demand"), "medium", [["zod/v4", "src/lazy.ts", test("on-demand")]]],
+        [test("single"), "high", [["is-number", test("single")]]],
+        [test("typed"), "high", [["zod", "src/typed.ts", test("typed")]]],
+    ])
+}
+
+fn reason_paths(plan: &Value) -> Value {
+    let tests = plan["selected_tests"].as_array().unwrap().iter();
+    tests
+        .map(|test| {
+            let reasons = test["reasons"].as_array().unwrap().iter();
+            let paths: Vec<&Value> = reasons.map(|reason| &reason["path"]).collect();
+            json!([test["test_file"], test["confidence"], paths])
+        })
+        .collect()
+}
+
+#[test]
+fn an_npm_package_with_subpath_imports_is_traced_once() {
+    let repo = tempfile::tempdir().unwrap();
+    let fixture = fixture_dir("package-subpaths-npm");
+    copy_dir_all(&fixture.join("initial"), repo.path());
+    setup_git_repo(repo.path());
+    copy_dir_all(&fixture.join("after"), repo.path());
+    let changed = ["--changed-file", "package-lock.json", "--base", "HEAD"];
+    for command in [&["tests", "plan", "vitest"][..], &["tests", "plan"][..]] {
+        let plan = run(repo.path(), &[command, &changed[..]].concat());
+        assert_eq!(reason_paths(&plan), npm_subpath_plan(), "{command:?}: {plan:#}");
+        assert_eq!(plan["warnings"], json!([]), "{command:?}");
+    }
+}
+
+#[test]
+fn a_yarn_package_with_subpath_imports_is_traced_once() {
+    let repo = tempfile::tempdir().unwrap();
+    let fixture = fixture_dir("package-subpaths-npm");
+    copy_dir_all(&fixture.join("initial"), repo.path());
+    std::fs::remove_file(repo.path().join("package-lock.json")).unwrap();
+    copy_dir_all(&fixture.join("yarn"), repo.path());
+    setup_git_repo(repo.path());
+    copy_dir_all(&fixture.join("after-yarn"), repo.path());
+    let changed = ["--changed-file", "yarn.lock", "--base", "HEAD"];
+    let plan = run(
+        repo.path(),
+        &[&["tests", "plan", "vitest"][..], &changed].concat(),
+    );
+    // Only `zod` is bumped here, so the `is-number` test stays out.
+    let mut expected = npm_subpath_plan();
+    expected.as_array_mut().unwrap().remove(3);
+    assert_eq!(reason_paths(&plan), expected, "{plan:#}");
+}

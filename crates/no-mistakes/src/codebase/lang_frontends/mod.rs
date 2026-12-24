@@ -7,6 +7,7 @@ mod elixir;
 mod facts;
 mod go;
 pub(crate) mod go_interfaces;
+pub(crate) mod go_packages;
 mod http_clients;
 pub(crate) mod http_evidence;
 pub(super) mod http_routes;

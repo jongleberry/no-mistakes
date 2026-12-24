@@ -88,7 +88,10 @@ chooses another project. Direct-owner .NET plans carry the same
 incomplete-project warnings as grouped plans.
 
 A Swift package consumer depends on every source in its declared dependency,
-even when several targets share a directory.
+even when several targets share a directory. An Xcode app is a consumer of each
+local package it links, so a change in the package also selects the tests of the
+app. This holds when the project and the package are only side by side in one
+workspace and the project file stores nothing but the product name.
 
 Swift and .NET plans use the classes declared in each selected file to
 limit the runner command. Swift Testing selects suites by type and top-level

@@ -412,6 +412,17 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   that uses the catalog runs, with a `json-asset-key-fallback` warning. A
   catalog that no test body reads is still narrowed by key. See the
   [saved example](../fixtures/test-plan/json-asset-body-reads/src/entries.test.ts).
+- [Swift test plans](configuration/tests.md#swift) no longer use the first
+  literal of a computed dependency name or local package path in
+  `Package.swift`. `.target(name: "Core" + suffix)` used to select the tests
+  for `Core`, which can be another target; such a test now drops out of the
+  plan. A product with a computed name keeps its literal `package:`, so a test
+  still runs when the source has an `import` from that package. The line gives
+  a `swift-manifest-incomplete` warning, which is new for the `path:` and
+  `name:` of `.package(...)` and the `package:` of `.product(...)`. A `path:`
+  built from top-level `let` string constants is now read, so a plan can also
+  gain tests. See the
+  [saved example](../test-cases/codebase-analysis/swift-manifest-computed-names/fixture/Computed/Package.swift).
 - [Forbidden dependencies](rules/forbidden-dependencies.md#pages-a-playwright-spec-opens)
   can now report a page that a Playwright spec opens through a page object, a
   fixture or a helper, and what that page imports. The shared graph previously

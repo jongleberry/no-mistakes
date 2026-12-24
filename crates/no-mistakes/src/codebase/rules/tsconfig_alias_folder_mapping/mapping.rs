@@ -20,10 +20,10 @@ struct Expected {
 }
 
 impl Expected {
-    fn of(alias: &str, mapping: &AliasMapping, opts: &Options) -> Option<Self> {
+    fn of(alias: &str, mapping: &AliasMapping, base_dir: &str) -> Option<Self> {
         let suffix = alias_suffix(alias, &mapping.prefix)?;
         Some(Self {
-            path: build_path(&[&opts.base_dir, &mapping.root, suffix]),
+            path: build_path(&[base_dir, &mapping.root, suffix]),
             bare: suffix.is_empty(),
         })
     }
@@ -58,16 +58,26 @@ pub(super) fn check_alias(
     };
 
     // Check alias → target direction
+    let base_dir_from_config = anchor.base_dir_from_config(&opts.base_dir);
     for mapping in &opts.mappings {
-        let Some(expected) = Expected::of(alias, mapping, opts) else {
+        let Some(expected) = Expected::of(alias, mapping, &opts.base_dir) else {
             continue;
         };
         for (target, repo_path) in &targets {
             if !expected.matches(repo_path) {
                 let spelling = anchor.spelling(&expected.path);
-                findings.push(report(format!(
-                    "{alias} must target {spelling}, not {target}"
-                )));
+                let mut message = format!("{alias} must target {spelling}, not {target}");
+                // The target may be right and `baseDir` written from the config.
+                if let Some(base_dir) = base_dir_from_config.as_deref().filter(|base_dir| {
+                    Expected::of(alias, mapping, base_dir)
+                        .is_some_and(|other| other.matches(repo_path))
+                }) {
+                    message.push_str(&format!(
+                        "; or, if this target is right, set `baseDir` to `{base_dir}`: \
+                         it is relative to the repository root"
+                    ));
+                }
+                findings.push(report(message));
                 flagged.push(target);
             } else if opts.check_exists
                 && !repo_path
@@ -82,9 +92,10 @@ pub(super) fn check_alias(
         }
     }
 
-    // An alias with a right target for its own prefix may also point elsewhere.
+    // An alias with a right target for its own prefix is not asked to use another
+    // prefix. Its other targets are reported above.
     let valid = opts.mappings.iter().any(|mapping| {
-        Expected::of(alias, mapping, opts).is_some_and(|expected| {
+        Expected::of(alias, mapping, &opts.base_dir).is_some_and(|expected| {
             targets
                 .iter()
                 .any(|(_, repo_path)| expected.matches(repo_path))

@@ -588,5 +588,33 @@ source: crates/no-mistakes/tests/cli_jest_project_forms.rs
     ],
     "unaccounted_changed_files": null,
     "fallback_triggered": true
+  },
+  {
+    "case": "root-dir-file .no-mistakes.yml packages/b/sum.js",
+    "selected": [],
+    "warnings": [
+      [
+        "test-config-fallback",
+        "jest.config.js"
+      ]
+    ],
+    "unaccounted_changed_files": [
+      "packages/b/sum.js"
+    ],
+    "fallback_triggered": true
+  },
+  {
+    "case": "root-dir-folder .no-mistakes.yml packages/b/sum.js",
+    "selected": [
+      {
+        "test_file": "packages/b/sum.test.js",
+        "runs": [
+          "--config jest.config.js --selectProjects b --runTestsByPath packages/b/sum.test.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
   }
 ]

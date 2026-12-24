@@ -21,6 +21,7 @@ pub(super) fn annotate(
     config: &NoMistakesConfig,
     rule: &RuleDef,
     sources: &SourceStore,
+    config_file: &str,
     findings: &mut [RuleFinding],
 ) {
     if config.config_provenance.is_empty() {
@@ -35,7 +36,7 @@ pub(super) fn annotate(
     };
     for finding in findings
         .iter_mut()
-        .filter(|finding| finding.target.is_some())
+        .filter(|finding| finding.file == config_file && finding.target.is_some())
     {
         let origin = ConfigPath::default()
             .key("rules")

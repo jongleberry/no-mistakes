@@ -50,6 +50,12 @@ wrapped across two comment lines. When the marker matches a field name
 (`prevents`, `writer`, or `category`), put that field on the same line as the marker, as in
 `prevents: prevents: double refund; writer: refund worker`.
 A new line beginning with the marker starts a separate reason.
+In TypeScript and TSX, a reason above a statement covers the lock however the
+statement is wrapped, such as when the SQL or the executor call starts on a
+later line, or the lock is appended to SQL that a helper returns. One reason
+above a statement covers every lock in that statement, such as two queries in
+one `Promise.all`. It does not reach into a callback body, the blocks of an
+`if`, or a function declared below it.
 TypeScript and TSX use parser spans for comment boundaries and call extents.
 A reason comment in a call's arguments can follow a semicolon inside a
 callback body. A reason inside a callback belongs to that callback's scope.
@@ -145,6 +151,65 @@ SELECT id FROM items FOR KEY SHARE;
 
 Recovered locks in stored routine bodies use that policy because isolation
 depends on the caller's transaction.
+
+## Helpers that take an executor
+
+A call that only passes a transaction to a helper has no SQL of its own. When
+the helper is read, the rule judges each lock where its SQL is written, so the
+call needs no reason and no advisory. Functions of the configured
+`importSpecifier` package are trusted library calls, as in
+`postgres-lock-inventory`: they are not read, and passing only a transaction,
+names and values to one raises no advisory. Every other package keeps it.
+
+Each call is judged, also a later one in the same transaction. A call keeps an
+advisory when some of that SQL is judged nowhere else:
+
+- the helper cannot be followed, or it hands the executor to code that cannot be
+  read, such as another package, an adapter method or a stored value;
+- it takes a lock through a parameter that no executor type covers;
+- it calls a method without arguments on the executor and uses the result, as in
+  `tx.client().query(...)` or `tx.select().from(jobs).for('update')`;
+- it returns the executor, alone or inside an object;
+- the call, or a call in the helper, passes a library function an argument that
+  can be SQL.
+
+An argument can be SQL unless its shape shows that it is not. These cannot be: a
+number, a boolean, `null`, `undefined`, a regular expression, a comparison or
+other arithmetic, a single word such as `'sp1'`, a template or sum that starts
+with such text and has no spaces (`sp_${id}`), a function or class, and a
+parameter. A name is judged by what is assigned to it in its file, also through
+`import` and re-exports, and a property by its object. A call result, `this`, a
+package import and a name the analyzer cannot look up can be SQL.
+A property read of a class takes its static values, those it inherits included;
+a static getter or block, and a base class that is not a plain name, can be SQL.
+The class passed itself, and its instance fields and methods, do not count.
+
+Such a method call whose result is dropped or only tested, as in
+`await tx.commit()` or `if (tx.isOpen())`, keeps nothing. An advisory that the
+helper's own unread SQL already raises is not repeated at the call.
+
+A helper in a file outside `include` was left out on purpose, so the call is
+silent even when that SQL cannot be read or takes a lock. The two lock rules
+differ here: `postgres-lock-inventory` counts such SQL at the nearest call inside
+its scope.
+
+What is still not seen:
+
+- A local helper that runs SQL it receives as a parameter keeps its advisory
+  inside the helper only, not at the caller that wrote the SQL.
+- SQL passed to a library function as a parameter or a property of one.
+- A callback given to a library function is judged by what it runs, not by text
+  it returns.
+- A rest parameter, `arguments` or `this` used other than by spread.
+- A property read that gives back a client, as in `return tx.client`.
+- An executor put in a local object and read back from it.
+- A method without arguments that runs SQL itself and whose result is dropped or
+  tested. It belongs to the transaction type of the configured library, which is
+  trusted.
+- Text that another function writes into an object it receives, as in
+  `fill(options)` followed by `options.sql`.
+- An object a library function builds from the transaction, as in
+  `wrap(query).run('...')`.
 
 ## Valid example
 

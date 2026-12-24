@@ -8,7 +8,7 @@ use tree_sitter::Node;
 
 /// Command name and arguments of `command`, in source order. Redirects and
 /// their operands are left out.
-pub(super) fn command_words(command: Node<'_>) -> Vec<Node<'_>> {
+pub(crate) fn command_words(command: Node<'_>) -> Vec<Node<'_>> {
     let mut words: Vec<Node<'_>> = command
         .named_children(&mut command.walk())
         .filter(|child| {

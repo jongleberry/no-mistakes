@@ -147,9 +147,9 @@ pub const EXTENSIONS: &[&str] = &[
 ];
 
 /// TypeScript source candidates for a NodeNext/ESM emitted extension.
-/// Tried before the literal file; excludes `.jsx` and declaration files,
+/// Import resolution tries these before the literal file; excludes `.jsx` and declaration files,
 /// which may only appear after the literal file (see `emitted_fallback_candidates`).
-fn emitted_source_candidates(extension: &str) -> &'static [&'static str] {
+pub fn emitted_source_candidates(extension: &str) -> &'static [&'static str] {
     match extension {
         "mjs" => &[".mts"],
         "cjs" => &[".cts"],
@@ -158,10 +158,20 @@ fn emitted_source_candidates(extension: &str) -> &'static [&'static str] {
     }
 }
 
+/// `path`, then the TypeScript sources that emit it. The literal file wins here,
+/// because a URL names a file and does not resolve a module.
+pub fn emitted_module_paths(path: &Path) -> Vec<PathBuf> {
+    let extension = path.extension().and_then(|extension| extension.to_str());
+    let sources = emitted_source_candidates(extension.unwrap_or_default());
+    std::iter::once(path.to_path_buf())
+        .chain(sources.iter().map(|source| path.with_extension(&source[1..])))
+        .collect()
+}
+
 /// Declaration, `.jsx` and JSX source fallbacks for a NodeNext/ESM emitted extension.
 /// Tried only when neither a TypeScript source nor the literal file exists,
 /// so a literal emitted file always takes priority over these fallbacks.
-fn emitted_fallback_candidates(extension: &str) -> &'static [&'static str] {
+pub fn emitted_fallback_candidates(extension: &str) -> &'static [&'static str] {
     match extension {
         "mjs" => &[".d.mts"],
         "cjs" => &[".d.cts"],

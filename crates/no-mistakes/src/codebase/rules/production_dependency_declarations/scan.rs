@@ -24,16 +24,29 @@ const DEFAULT_ALLOWED_FIELDS: &[&str] =
     &["dependencies", "optionalDependencies", "peerDependencies"];
 const DEFAULT_TEST_FILE_PATTERNS: &[&str] = &["**/__tests__/**", "**/*.test.*", "**/*.d.*ts"];
 
+/// The prepared inputs one scan shares: source reads, import facts with
+/// their resolver, the config anchor for finding positions, and the entry's
+/// include/exclude filter for reporting.
+pub(super) struct ScanInput<'a> {
+    pub sources: &'a SourceStore,
+    pub facts: Option<&'a dyn TsFactLookup>,
+    pub resolver: &'a ScopedImportResolver<'a>,
+    pub anchor: &'a ConfigAnchor,
+    pub report_filter: &'a crate::codebase::rules::path_filter::RulePathFilter,
+}
+
 pub(super) fn run(
     root: &Path,
     workspace_roots: &[PathBuf],
     opts: &Options,
     files: &[PathBuf],
-    sources: &SourceStore,
-    (facts, resolver): (Option<&dyn TsFactLookup>, &ScopedImportResolver<'_>),
-    anchor: &ConfigAnchor,
-    report_filter: &crate::codebase::rules::path_filter::RulePathFilter,
+    input: &ScanInput<'_>,
 ) -> anyhow::Result<Vec<RuleFinding>> {
+    let sources = input.sources;
+    let facts = input.facts;
+    let resolver = input.resolver;
+    let anchor = input.anchor;
+    let report_filter = input.report_filter;
     let allowed_fields = match allowed_fields(opts) {
         Ok(fields) => fields,
         Err(message) => {

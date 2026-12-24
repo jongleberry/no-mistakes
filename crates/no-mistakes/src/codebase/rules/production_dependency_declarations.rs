@@ -136,16 +136,14 @@ pub(crate) fn check_with_files_sources_and_facts(
             .cloned()
             .collect();
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
-        scan::run(
-            root,
-            &workspace_roots,
-            &opts,
-            &files,
+        let input = scan::ScanInput {
             sources,
-            (facts, resolver),
-            &anchor,
-            &filter,
-        )
+            facts,
+            resolver,
+            anchor: &anchor,
+            report_filter: &filter,
+        };
+        scan::run(root, &workspace_roots, &opts, &files, &input)
     })
 }
 

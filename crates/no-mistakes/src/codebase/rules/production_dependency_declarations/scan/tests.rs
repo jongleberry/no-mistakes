@@ -35,7 +35,14 @@ fn run_without_files(root: &Path, opts: &Options) -> Vec<RuleFinding> {
     );
     let resolver = ScopedImportResolver::from_lookup(&catalog, &crate::fx::PathSet::default(), None);
     let filter = permissive_filter(root);
-    run(root, &[], opts, &[], &sources, (None, &resolver), &anchor, &filter).unwrap()
+    let input = super::ScanInput {
+        sources: &sources,
+        facts: None,
+        resolver: &resolver,
+        anchor: &anchor,
+        report_filter: &filter,
+    };
+    run(root, &[], opts, &[], &input).unwrap()
 }
 
 pub(super) fn permissive_filter(

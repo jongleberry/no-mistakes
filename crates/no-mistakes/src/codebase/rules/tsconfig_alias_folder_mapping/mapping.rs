@@ -72,7 +72,7 @@ pub(super) fn check_alias(
             } else if opts.check_exists
                 && !repo_path
                     .as_deref()
-                    .is_some_and(|path| target_exists(&anchor.root, &expected.path, path))
+                    .is_some_and(|path| target_exists(&anchor.root, &expected.path, expected.bare, path))
             {
                 findings.push(report(format!(
                     "{alias} targets {target}, which does not exist on disk"

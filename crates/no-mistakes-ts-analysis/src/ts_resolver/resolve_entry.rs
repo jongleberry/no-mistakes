@@ -141,7 +141,8 @@ pub fn resolve_tsconfig_from_visible_and_sources(
     load_selected_tsconfig_from_sources(path, root, sources)
 }
 
-const EXTENSIONS: &[&str] = &[
+/// The source extensions an extensionless specifier may leave out.
+pub const EXTENSIONS: &[&str] = &[
     ".mts", ".ts", ".tsx", ".mjs", ".js", ".jsx", ".cjs", ".cts", ".d.ts", ".d.mts", ".d.cts",
 ];
 

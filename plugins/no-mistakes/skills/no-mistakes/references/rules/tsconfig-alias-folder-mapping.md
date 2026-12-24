@@ -30,9 +30,8 @@ Each configured alias prefix must map to the configured target root/folder and
 match the declared prefix policy. For alias `@api/<suffix>` under root `src/api`,
 accepted targets are `src/api/<suffix>`, `src/api/<suffix>.<ext>`, and
 `src/api/<suffix>/index.<ext>`. The bare alias `@api` belongs to the same
-mapping: it must name `src/api`, `src/api.<ext>` or a file anywhere below
-`src/api` (such as `src/api/client.ts`), without a wildcard. With `checkExists`,
-a target below the folder must be a file. Wildcards such as `@api/<dir>/*` also accept
+mapping: it must name `src/api`, `src/api.<ext>` or a path anywhere below
+`src/api` (such as `src/api/client.ts` or `src/api/client`), without a wildcard. Wildcards such as `@api/<dir>/*` also accept
 `src/api/<dir>/*.<ext>` alongside `src/api/<dir>/*`. Extensions are nonempty
 filename suffixes, including compound suffixes such as `d.ts`; they cannot add
 another directory or wildcard. Mismatched roots, names, and wildcard shapes
@@ -52,8 +51,12 @@ plain path give the same answer when they name the same folder. A target outside
 the repository matches no mapping. A finding writes the expected target as it
 must stand in that tsconfig: with `./` or `../` when there is no `baseUrl`, plain
 when there is one. `checkExists` defaults
-to `false`; enable it to require literal files to be files, directory targets
-to be directories, and wildcard targets' parent directories to exist. A wildcard
+to `false`; enable it to require that TypeScript can find each target. A literal
+target must be a file named with its extension, a module found by adding a
+TypeScript or JavaScript source extension (`users` for `users.ts`), or a
+directory where the target is the extensionless `src/api/<suffix>` itself (for a
+bare alias, also any folder below `src/api`). Wildcard targets need their parent
+directory to exist. A wildcard
 with an extension does not require a matching file. These are explicit policy
 options; there are no inferred alias conventions.
 

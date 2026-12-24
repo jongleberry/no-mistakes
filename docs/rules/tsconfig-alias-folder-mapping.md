@@ -24,8 +24,8 @@ repository matches no mapping.
 For alias `@api/<suffix>` under root `src/api`,
 accepted targets are `src/api/<suffix>`, `src/api/<suffix>.<ext>`, and
 `src/api/<suffix>/index.<ext>`. The bare alias `@api` belongs to the same
-mapping and leads into its folder: it names `src/api` itself or a file anywhere
-inside it, so an entry file need not be called `index`. Wildcards such as `@api/<dir>/*` also accept
+mapping and leads into its folder: it names `src/api` itself or anything inside
+it, so an entry file need not be called `index`. Wildcards such as `@api/<dir>/*` also accept
 `src/api/<dir>/*.<ext>` alongside `src/api/<dir>/*`. Extensions are nonempty
 filename suffixes, including compound suffixes such as `d.ts`; they cannot add
 another directory or wildcard. Mismatched roots, names, and wildcard shapes

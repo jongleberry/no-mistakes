@@ -135,7 +135,8 @@ functions.
 
 The rule honors `no-mistakes-disable-file crap`, `no-mistakes-disable-line crap`,
 and `no-mistakes-disable-next-line crap`. Place line suppressions on or directly
-before the function declaration. The rule runs through `check` and async Node
+before the function declaration. A file directive also hides the stale baseline
+entries of that file. The rule runs through `check` and async Node
 `check()` and `analyzeProject()`.
 
 ## Analysis

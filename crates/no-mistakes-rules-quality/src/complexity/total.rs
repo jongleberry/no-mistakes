@@ -8,6 +8,7 @@ pub(super) const FILE_SYMBOL: &str = "<file>";
 pub(super) fn check_total(
     request: &EvaluateRequest<'_>,
     input: &FileComplexityInput,
+    disabled: &dyn Fn(&str) -> bool,
     diagnostics: &mut AnalysisDiagnostics,
 ) {
     let Some(threshold) = request.options.file_threshold_for(&input.file) else {
@@ -30,7 +31,9 @@ pub(super) fn check_total(
             return;
         }
         target = "stale-baseline";
-        file = request.baseline_file.unwrap_or(file);
+        if !disabled(file) {
+            file = request.baseline_file.unwrap_or(file);
+        }
         line = 1;
         format!("stale baseline entry for file `{}`: file complexity {total} is within fileMax {threshold}. Remove the entry from the complexity baseline", input.file)
     } else if total > u64::from(limit) {

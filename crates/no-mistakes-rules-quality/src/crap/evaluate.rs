@@ -19,13 +19,15 @@ pub struct EvaluateRequest<'a> {
 }
 
 pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
-    evaluate_with_diagnostic_filter(request, |_| true)
+    evaluate_with_diagnostic_filter(request, |_| true, |_| false)
 }
 
 /// Filters source diagnostics without treating partially analyzed files as complete.
+/// `disabled` tells whether a comment in the file turns this rule off.
 pub fn evaluate_with_diagnostic_filter(
     request: EvaluateRequest<'_>,
     includes_diagnostic: impl Fn(&RuleFinding) -> bool,
+    disabled: impl Fn(&str) -> bool,
 ) -> AnalysisDiagnostics {
     let mut output = AnalysisDiagnostics::default();
     let mut stale = BTreeMap::new();
@@ -74,16 +76,17 @@ pub fn evaluate_with_diagnostic_filter(
         }
     }
     for (function, score) in stale.into_values().flatten() {
-        append_stale(&request, function, score, &mut output);
+        append_stale(&request, function, score, &disabled, &mut output);
     }
     if !matches!(request.options.scope, CrapScope::Diff { .. }) {
-        append_missing(&request, &analyzed, &mut output);
+        append_missing(&request, &analyzed, &disabled, &mut output);
     }
     sorted(output)
 }
 fn append_missing(
     request: &EvaluateRequest<'_>,
     analyzed: &BTreeMap<&str, BTreeSet<&str>>,
+    disabled: &dyn Fn(&str) -> bool,
     output: &mut AnalysisDiagnostics,
 ) {
     for indexed in request.baseline.entries() {
@@ -95,7 +98,9 @@ fn append_missing(
             continue;
         }
         let limits = &request.options.limits;
-        let stale = limits.stale_entry(indexed, limits.baseline_file.as_deref());
+        let stale = limits
+            .stale_entry(indexed, limits.baseline_file.as_deref())
+            .unless_disabled(&entry.file, disabled);
         let message = format!(
             "stale {} entry for `{}` in `{}`: function no longer exists; remove the entry",
             stale.kind, entry.symbol, entry.file,
@@ -167,6 +172,7 @@ fn append_stale(
     request: &EvaluateRequest<'_>,
     function: &FunctionComplexity,
     score: f64,
+    disabled: &dyn Fn(&str) -> bool,
     output: &mut AnalysisDiagnostics,
 ) {
     let Some(saved) = request.baseline.get(&function.file, &function.name) else {
@@ -174,7 +180,9 @@ fn append_stale(
     };
     let threshold = request.options.limits.threshold_for(&function.file);
     let limits = &request.options.limits;
-    let stale = limits.stale_entry(saved, limits.baseline_file.as_deref());
+    let stale = limits
+        .stale_entry(saved, limits.baseline_file.as_deref())
+        .unless_disabled(&function.file, disabled);
     let message = format!(
         "stale {} entry for `{}` in `{}`: CRAP score {score:.2} is within threshold {threshold}; remove the entry",
         stale.kind, function.name, function.file,

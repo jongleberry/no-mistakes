@@ -33,14 +33,15 @@ pub fn evaluate(
     scope_roots: &[PathBuf],
     files: &[PathBuf],
     facts: &super::markdown_facts::MarkdownFactMap,
+    disabled: &dyn Fn(&str) -> bool,
 ) -> Result<Vec<RuleFinding>> {
     let mut findings = Vec::new();
     let max_lines = opts.max_lines.unwrap_or(DEFAULT_MAX_LINES);
     let max_chars = opts.max_chars.unwrap_or(DEFAULT_MAX_CHARS);
     let max_tables = opts.max_tables.unwrap_or(DEFAULT_MAX_TABLES);
     let max_mermaid = opts.max_mermaid.unwrap_or(DEFAULT_MAX_MERMAID);
-    let baseline =
-        Baseline::<BaselineEntry>::read(RULE_ID, root, opts.baseline_file.as_deref(), files)?;
+    let baseline_file = opts.baseline_file.as_deref();
+    let baseline = Baseline::<BaselineEntry>::read(RULE_ID, root, baseline_file, files, disabled)?;
     let mut seen = BTreeSet::new();
     for path in targets {
         let Some(_scope_root) = super::markdown_scope::scope_root_for_path(scope_roots, path)

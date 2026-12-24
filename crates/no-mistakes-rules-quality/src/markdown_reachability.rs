@@ -62,6 +62,7 @@ pub struct Scope<'a> {
     pub roots: &'a [PathBuf],
     pub markdown: &'a [PathBuf],
     pub all_files: &'a [PathBuf],
+    pub disabled: &'a dyn Fn(&str) -> bool,
 }
 
 pub fn evaluate(
@@ -90,6 +91,7 @@ pub fn evaluate(
         root,
         policy.baseline_file.as_deref(),
         scope.all_files,
+        scope.disabled,
     )?;
     collect_findings(
         &mut findings,
@@ -108,7 +110,7 @@ fn collect_findings(
     root: &Path,
     states: RuleStates,
     target_names: &BTreeSet<String>,
-    baseline: &Baseline<BaselineEntry>,
+    baseline: &Baseline<'_, BaselineEntry>,
     scope_roots: &[PathBuf],
     max_depth: usize,
 ) -> Result<()> {

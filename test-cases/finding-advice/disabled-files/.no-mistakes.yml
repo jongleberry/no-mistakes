@@ -1,0 +1,24 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["src/**"]
+    options:
+      max: 5
+      baselineFile: complexity.json
+      exceptions:
+        - { file: src/legacy.ts, symbol: parse, max: 20, reason: ported parser }
+        - { file: src/current.ts, symbol: format, max: 20, reason: ported formatter }
+  - rule: crap
+    scope: repository
+    include: ["src/**"]
+    options:
+      max: 30
+      lcovFiles: [coverage.lcov]
+      baselineFile: crap.json
+  - rule: markdown-structure-budget
+    scope: repository
+    options: { baselineFile: budget.json }
+  - rule: markdown-reachability
+    scope: repository
+    options: { baselineFile: reachability.json }

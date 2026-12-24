@@ -36,6 +36,15 @@ fn stale_entries_follow_the_file_that_holds_them_check_json_snapshot() {
 }
 
 #[test]
+fn a_disabled_file_hides_its_stale_entries_check_json_snapshot() {
+    let root = fixture("disabled-files");
+    assert_saved_fixture(
+        "finding_advice_disabled_files",
+        &[("entries", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
 fn manifest_findings_point_at_the_key_check_json_snapshot() {
     let root = fixture("manifest-lines");
     assert_saved_fixture(

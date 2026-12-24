@@ -32,13 +32,21 @@ pub struct EvaluateRequest<'a> {
 /// files never produce false-positive "function no longer exists" findings. Deleted files are
 /// therefore not flagged by partial or absent-file runs.
 pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
+    evaluate_with_disabled_files(request, &|_| false)
+}
+
+/// `disabled` tells whether a comment in the file turns this rule off.
+pub fn evaluate_with_disabled_files(
+    request: EvaluateRequest<'_>,
+    disabled: &dyn Fn(&str) -> bool,
+) -> AnalysisDiagnostics {
     let mut diagnostics = AnalysisDiagnostics::default();
     let mut analyzed_files = BTreeSet::new();
     let mut observed: BTreeMap<(&str, &str), (u32, u32)> = BTreeMap::new();
 
     for input in request.files {
         if input.unanalyzable.is_empty() {
-            check_total(&request, input, &mut diagnostics);
+            check_total(&request, input, disabled, &mut diagnostics);
             analyzed_files.insert(input.file.as_str());
         }
         for mut unanalyzable in input.unanalyzable.iter().cloned() {
@@ -87,7 +95,13 @@ pub fn evaluate(request: EvaluateRequest<'_>) -> AnalysisDiagnostics {
         }
     }
 
-    append_stale_baseline_findings(&request, &analyzed_files, &observed, &mut diagnostics);
+    append_stale_baseline_findings(
+        &request,
+        &analyzed_files,
+        &observed,
+        disabled,
+        &mut diagnostics,
+    );
     sorted(diagnostics)
 }
 
@@ -95,6 +109,7 @@ fn append_stale_baseline_findings(
     request: &EvaluateRequest<'_>,
     analyzed_files: &BTreeSet<&str>,
     observed: &BTreeMap<(&str, &str), (u32, u32)>,
+    disabled: &dyn Fn(&str) -> bool,
     diagnostics: &mut AnalysisDiagnostics,
 ) {
     for indexed in request.baseline.entries() {
@@ -124,6 +139,7 @@ fn append_stale_baseline_findings(
                 Some(custom) => format!("{custom}: {default_message}"),
                 None => default_message,
             };
+            let stale = stale.unless_disabled(&entry.file, disabled);
             diagnostics.findings.push(RuleFinding {
                 rule: RULE_ID.to_string(),
                 file: stale.file,

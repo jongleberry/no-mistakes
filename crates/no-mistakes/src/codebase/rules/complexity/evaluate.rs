@@ -12,8 +12,10 @@ use no_mistakes_rule_kernel::baseline::{read_baseline_with, BaselineIndex, Inval
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::source_access::{read_failure, unanalyzable_source};
+use no_mistakes_rule_kernel::suppression::file_disabled;
 use no_mistakes_rules_quality::complexity::{
-    evaluate, parse_complexity_baseline as parse_doc, EvaluateRequest, FileComplexityInput,
+    evaluate_with_disabled_files, parse_complexity_baseline as parse_doc, EvaluateRequest,
+    FileComplexityInput,
 };
 use rayon::prelude::*;
 use rust_input::rust_input;
@@ -95,11 +97,9 @@ pub(super) fn check_application(
         facts,
         sources,
     )?;
-    let in_scope = |rel: &str| {
-        app.filter
-            .is_match(&crate::config::resolve(root, Path::new(rel)))
-    };
-    Ok(evaluate(EvaluateRequest {
+    let path = |rel: &str| crate::config::resolve(root, Path::new(rel));
+    let in_scope = |rel: &str| app.filter.is_match(&path(rel));
+    let request = EvaluateRequest {
         files: &inputs,
         options: &app.options,
         baseline: &baseline,
@@ -108,6 +108,9 @@ pub(super) fn check_application(
         unanalyzable_policy: app.unanalyzable,
         custom_message: app.message,
         in_scope: &in_scope,
+    };
+    Ok(evaluate_with_disabled_files(request, &|file| {
+        file_disabled(root, file, RULE_ID, sources)
     }))
 }
 

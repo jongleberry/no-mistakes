@@ -9,6 +9,7 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::baseline::{read_baseline_with, BaselineIndex};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::suppression::file_disabled;
 use no_mistakes_rules_quality::crap::{
     evaluate_with_diagnostic_filter, parse_crap_baseline_json, CompiledCrapOptions,
     CrapRuleOptions, EvaluateRequest, LineCoverage,
@@ -138,6 +139,7 @@ fn run_application(
             includes: &|function| selection.includes(function),
         },
         |finding| selection.includes_diagnostic(root, sources, finding),
+        |file| file_disabled(root, file, RULE_ID, sources),
     );
     output.findings.extend(baseline_problem);
     for missing in selection.unmatched_files(root, &paths) {

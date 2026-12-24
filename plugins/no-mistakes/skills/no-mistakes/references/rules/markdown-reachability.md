@@ -93,7 +93,8 @@ For a staged rollout, `baselineFile` may name a tracked JSON object mapping a
 path to `{ "state": "depth", "depth": N }` or
 `{ "state": "unreachable" }`. Entries must exactly match current violations;
 resolved, changed, and deleted entries fail as stale. A stale finding is on the
-entry in the baseline file.
+entry in the baseline file. A file directive in the named document also hides
+its stale entry.
 
 ## Fix
 

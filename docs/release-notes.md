@@ -509,6 +509,14 @@ Review each new finding: fix it, or suppress it with a reason.
   [object](../test-cases/rules/postgres-lock-reason/fixture/statement-above/src/object-arrow.ts)
   and the
   [casts](../test-cases/rules/postgres-lock-reason/fixture/followed-helpers/src/arguments-reported.mts).
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) now
+  treat a parameter typed as a `pg` pool, such as `count(db: Pool)`, as a pool.
+  A function that runs `await db.connect()` and then calls `db.query()` or
+  `fetch()` before the release used to pass. The callback of a configured
+  `transactionHelpers` entry now also counts as held when the rule does not know
+  the pool argument, as in `withTransaction(getPool(), async () => fetch(url))`.
+  Query on the checked-out client, move the external call, or release the client
+  first.
 - [Locks on written rows](rules/postgres-lock-written-rows-only.md) now follows
   a helper that calls the transaction directly, as in `await saveOrder(id, query)`
   with `query` from a transaction factory. `check` can newly fail in these ways:
@@ -637,6 +645,42 @@ Review each new finding: fix it, or suppress it with a reason.
   `echo "x" && git config user.name bot` used to pass. Fix the script or disable
   the line. See the
   [saved example](../test-cases/rules/no-git-identity-mutation/fixture/cases/shell-commands/release.sh).
+- [Cache key digests](rules/github-actions-cache-key-policy.md) written in
+  single quotes can now be reported. The shell writes `echo 'digest=${digest}'`
+  as it stands, so the key never changes with the lockfile. Use double quotes.
+  See the
+  [saved example](../test-cases/rules/github-actions-cache-key-policy/fixture/written-digest/.github/workflows/single-quoted-plain.yml).
+- [Workflow script paths](rules/github-actions-workflow-script-paths.md) can
+  now give an advisory for a script that pnpm, npm or npx runs in a workspace
+  package, such as `pnpm --filter web exec node dist/cli.js`. With
+  `unanalyzable: report` it fails the check. The opposite also holds: a missing
+  path trigger for such a script used to fail the check, and by default it is
+  now only this advisory. `unanalyzable: report` keeps it failing. The
+  [saved example](../test-cases/rules/github-actions-workflow-script-paths/fixture/workspace-packages/.github/workflows/web.yml)
+  also shows the commands that stay quiet.
+- [Workflow environment variables](rules/github-actions-env-policy.md) with
+  `unused` can now report that a variable cannot be proven unused, when its step
+  runs a script in a workspace package, such as `pnpm -r exec node
+  scripts/build.mjs`. The rule used to read the script of that name at the root
+  of the repository instead. With `unanalyzable: report` it fails the check.
+  Run the script with a literal `working-directory`, or list the variable in
+  `unused.allow`. See the
+  [saved example](../test-cases/rules/github-actions-env-policy/fixture/workspace-packages/.github/workflows/ci.yml).
+- Three spellings of a command in a `run` script no longer hide it, so the rules
+  that read these scripts can report it for the first time:
+  - The command after `\;&&` with no space, as in
+    `find . -exec chmod +x {} \;&& tar -xf a.tar`, for example in the
+    [run command policy](rules/github-actions-run-command-policy.md). The same
+    holds after an escaped `|` or `&`.
+  - Commands after an escaped quote, and nested downloads, in a step with
+    `shell: /usr/bin/env bash {0}`. This changes the
+    [run command policy](rules/github-actions-run-command-policy.md) and
+    [download integrity](rules/github-actions-download-integrity.md).
+  - A command on the line of its `case` pattern, as in
+    `case "$1" in a) git diff "$BASE".."$HEAD" ;; esac`. This changes
+    [pull request diff ranges](rules/github-actions-pr-diff-range.md),
+    [polling jobs](rules/github-actions-no-poll-wait-job.md) and
+    [Vitest project selection](rules/github-actions-vitest-project-selection.md).
 
 ### Queues
 
@@ -672,6 +716,22 @@ Review each new finding: fix it, or suppress it with a reason.
   followed, so a finding in it can appear, also in a `.stories.` or `.story.`
   file outside the `stories` globs. See the
   [saved example](../test-cases/rules/require-storybook-stories/fixture/story-import-forms).
+- Test globs with a leading `./` now match. A rule limited to a runner project
+  whose `include` starts with `./` judged no files, and can now report. In the
+  [saved example](../fixtures/test-plan/dot-slash-globs/rule/.no-mistakes.yml),
+  `check` now exits 1 for an unmocked dynamic import. The same applies to
+  [the other test globs](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/tests.md):
+  an `exclude` with `./` now excludes, and test plans and impact queries can
+  select more or fewer files. This includes `include` and `exclude` globs read
+  from runner config files, so a repository with no `./` in its no-mistakes
+  configuration can see different plans and `check` results. For example, the
+  [saved Vitest config](../fixtures/test-plan/dot-slash-globs/runner-config/vitest.config.ts)
+  with `include: ["./src/**/*.check.ts"]` selected no test before, and now
+  selects the changed one. Playwright `selectorInclude` and `selectorExclude`
+  ignore `./` too, and so do the `paths` and `exclude` globs of `changes`
+  categories. A `selectorExclude` with `./` now excludes, so a plan can select
+  fewer tests. A Playwright config's `testIgnore` is read as Playwright reads
+  it, so one that starts with `./` still ignores nothing.
 - [`rust-max-lines-per-file`](rules/rust-max-lines-per-file.md) no longer takes
   a lifetime for the start of a character. Counts mostly go down. A file can
   newly pass its limit when a lifetime hid a multi-line string.
@@ -772,6 +832,16 @@ change is needed unless an entry says so.
 
 ## Migration notes
 
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in
+  Python, C# and Swift: a handler no longer reports a connection that was
+  checked out before its `try` or `do` when every error of the body left it
+  released. The usual form is an inner handler for the same error type, or an
+  inner `finally`, that releases. A `try` inside a handler or `finally` body
+  still starts with the connection held. With an existing baseline, a
+  suppressed finding of this kind becomes stale and `check` exits 1; run
+  `no-mistakes check --write-baseline` and commit the result. The
+  [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/outer-handler-same-type)
+  holds the quiet form and the forms that stay reported.
 - [`require-storybook-stories`](rules/require-storybook-stories.md) now counts
   more `import()` forms in a story, so some findings go away. Where the rule is
   advisory and uses `baselineRatchet`, `check` exits 1 until `--write-baseline`
@@ -809,3 +879,11 @@ change is needed unless an entry says so.
 - [`test-correspondence`](rules/test-correspondence.md) for Go sees more uses, so
   some findings end. Remove the `baselineFile` rows that `unused-allow-entry`
   then names.
+- [`github-actions-run-command-policy`](rules/github-actions-run-command-policy.md)
+  now applies a `requireWrapper.except` entry to a script in a variable folder,
+  such as `"$GITHUB_ACTION_PATH/local.sh"`. Delete a disable comment that covered
+  one if the audit flags it. The default advice names `except` only where an entry
+  can excuse the command. A shell or launcher in a variable folder now has its
+  inner commands judged: `"$DIR/env" curl` was one finding on the path and is now
+  a finding on `curl`, whether or not `except` lists `env`. A saved baseline or a
+  disable comment for the old finding can need an update.

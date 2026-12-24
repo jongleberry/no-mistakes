@@ -1,6 +1,7 @@
 use super::super::{TsFactContext, TsFactPlan, TsFileFacts};
 use super::program::collect_file_facts_from_program_with_semantic;
 use crate::codebase::dependencies::extract::is_indexable;
+use no_mistakes_rule_kernel::source_access::reread_source;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -46,10 +47,7 @@ pub(super) fn collect_file_facts_with_sources_and_session(
     })
     .unwrap_or_else(|error| {
         let mut facts = failure_facts(error);
-        facts.source = plan
-            .source
-            .then(|| sources.read_source_path(path).ok())
-            .flatten();
+        facts.source = plan.source.then(|| reread_source(sources, path)).flatten();
         Some(facts)
     })
 }

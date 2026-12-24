@@ -44,10 +44,10 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::dependency_license_policy::RULE_ID, |rule, _| {
         rules::dependency_license_policy::validate_rule(rule)
     }),
-    (rules::finite_set_consistency::RULE_ID, |rule, _| {
-        rule.strict_rule_options::<rules::finite_set_consistency::Options>()?
-            .validate()
-            .map(drop)
+    (rules::finite_set_consistency::RULE_ID, |rule, context| {
+        let options: rules::finite_set_consistency::Options = rule.strict_rule_options()?;
+        options.validate()?;
+        options.validate_kinds(context.config.requested_rule_analysis(rule)?.effort)
     }),
     (rules::forbidden_calls::RULE_ID, |rule, _| {
         rules::forbidden_calls::config::validate(&rule.strict_rule_options()?).map(drop)
@@ -82,7 +82,8 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         },
     ),
     (rules::test_email_domain_policy::RULE_ID, |rule, _| {
-        rules::test_email_domain_policy::compile_options(&rule.strict_rule_options()?).map(drop)
+        rule.strict_rule_options::<rules::test_email_domain_policy::Options>()?
+            .validate()
     }),
     (rules::test_fixture_size_cap::RULE_ID, |rule, _| {
         rules::test_fixture_size_cap::compile_options(&rule.strict_rule_options()?).map(drop)
@@ -91,9 +92,15 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::test_no_dependency_pins::compile_options(&rule.strict_rule_options()?).map(drop)
     }),
     (rules::test_no_live_repository_scan::RULE_ID, |rule, _| {
-        rule.strict_rule_options::<rules::test_no_live_repository_scan::config::Options>()?
-            .validate()
-            .map(drop)
+        let options: rules::test_no_live_repository_scan::config::Options =
+            rule.strict_rule_options()?;
+        options.validate()?;
+        rules::call_policy::root_options(
+            &rule.rule,
+            options.roots.as_ref(),
+            options.exclude_roots.as_ref(),
+        )
+        .map(drop)
     }),
     (rules::vitest_project_policy::RULE_ID, |rule, context| {
         rule.strict_rule_options::<rules::vitest_project_policy::options::Options>()?
@@ -123,8 +130,11 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::test_reliability::options::validate_test_no_retries(rule.strict_rule_options()?)
             .map(drop)
     }),
-    (rules::test_no_skips::RULE_ID, |rule, _| {
-        let _: no_mistakes_rules_testing::test_no_skips::Options = rule.try_rule_options()?;
+    (rules::test_no_skips::RULE_ID, |rule, context| {
+        rule.strict_rule_options::<no_mistakes_rules_testing::test_no_skips::Options>()?;
+        if context.config.rule_has_effective_target(rule) {
+            rules::test_no_skips::validate_include(rule)?;
+        }
         Ok(())
     }),
     (rules::PLAYWRIGHT_NO_SERIAL, |rule, _| {

@@ -14,6 +14,7 @@ pub enum ExprKind {
     Leaf,
 }
 
+#[deny(clippy::wildcard_enum_match_arm)]
 pub fn classify_expr(expr: &Expr) -> ExprKind {
     match expr {
         Expr::Lambda(_) => ExprKind::Lambda,

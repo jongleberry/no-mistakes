@@ -1,0 +1,64 @@
+[
+  {
+    "eslint": [
+      {
+        "column": 18,
+        "endColumn": 45,
+        "endLine": 5,
+        "file": "users.ts",
+        "line": 5,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      },
+      {
+        "column": 18,
+        "endColumn": 47,
+        "endLine": 10,
+        "file": "users.ts",
+        "line": 10,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      },
+      {
+        "column": 18,
+        "endColumn": 48,
+        "endLine": 15,
+        "file": "users.ts",
+        "line": 15,
+        "message": "Fetch limit + 1 rows, check rows.length > limit, and slice the page to limit.",
+        "messageId": "exactLimit",
+        "ruleId": "no-mistakes/pagination-no-exact-limit-has-next",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "5 report",
+        "10 report",
+        "15 report"
+      ],
+      "oxlint": [
+        "5 report",
+        "10 report",
+        "15 report"
+      ]
+    },
+    "file": "users.ts",
+    "reported": {
+      "eslint": [
+        "5 report",
+        "10 report",
+        "15 report"
+      ],
+      "oxlint": [
+        "5 report",
+        "10 report",
+        "15 report"
+      ]
+    }
+  }
+]

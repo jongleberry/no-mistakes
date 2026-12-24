@@ -34,6 +34,17 @@ fn inputs(
     (config, files, sources)
 }
 
+/// Keep the first sets, and only the comparisons between them.
+fn keep_sets(options: &mut serde_yaml::Value, count: usize) {
+    let sets = options["sets"].as_sequence_mut().unwrap();
+    sets.truncate(count);
+    let names: Vec<_> = sets.iter().map(|set| set["name"].clone()).collect();
+    options["comparisons"]
+        .as_sequence_mut()
+        .unwrap()
+        .retain(|entry| names.contains(&entry["left"]) && names.contains(&entry["right"]));
+}
+
 fn run(
     config: &NoMistakesConfig,
     files: &[PathBuf],
@@ -116,10 +127,7 @@ fn default_and_explicit_max_outputs_match_and_supported_low_results_match_max() 
     let (mut low, _, _) = inputs(Some(Effort::Low), Unanalyzable::Report);
     let mut max = max;
     for config in [&mut low, &mut max] {
-        config.rules[0].options["sets"]
-            .as_sequence_mut()
-            .unwrap()
-            .truncate(3);
+        keep_sets(&mut config.rules[0].options, 3);
     }
     assert_eq!(
         run(&low, &files, &sources, true).findings,
@@ -140,9 +148,8 @@ fn suppressed_unknown_sets_never_participate_in_comparisons() {
             Unanalyzable::Ignore,
         ] {
             let (mut config, files, sources) = inputs(Some(Effort::Low), policy);
-            let sets = config.rules[0].options["sets"].as_sequence_mut().unwrap();
-            sets.truncate(4);
-            sets[3]["file"] = file.into();
+            keep_sets(&mut config.rules[0].options, 4);
+            config.rules[0].options["sets"][3]["file"] = file.into();
             // If skipped extraction were treated as empty, this would invent a mismatch.
             let output = run(&config, &files, &sources, false);
             assert_eq!(output.findings.len(), 1);
@@ -186,9 +193,8 @@ fn each_other_extractor_kind_is_unknown_and_empty_names_fail() {
     ];
     for kind in kinds {
         let (mut config, files, sources) = inputs(Some(Effort::Low), Unanalyzable::Advise);
-        let sets = config.rules[0].options["sets"].as_sequence_mut().unwrap();
-        sets.truncate(4);
-        sets[3]["kind"] = kind.into();
+        keep_sets(&mut config.rules[0].options, 4);
+        config.rules[0].options["sets"][3]["kind"] = kind.into();
         let output = run(&config, &files, &sources, true);
         assert_eq!(output.advisories.len(), 1, "{kind}");
         assert!(output.advisories[0].message.contains(kind));

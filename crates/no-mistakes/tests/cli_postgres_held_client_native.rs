@@ -9,6 +9,11 @@ fn postgres_held_client_native_pools_json_matches_snapshot() {
         ("native_go_allowed", "native-go", "allow.yml"),
         ("native_csharp", "native-csharp", ".no-mistakes.yml"),
         ("native_swift", "native-swift", ".no-mistakes.yml"),
+        (
+            "native_swift_included",
+            "native-swift",
+            "errors-partway.yml",
+        ),
         ("native_python", "native-python", ".no-mistakes.yml"),
     ]
     .map(|(label, dir, cfg)| {

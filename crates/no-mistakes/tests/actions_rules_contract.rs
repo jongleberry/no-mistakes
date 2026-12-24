@@ -188,7 +188,6 @@ fn job_timeouts_effort_policy_prepares_partner_bounds_and_fallbacks() {
         "narrowed",
         "excluded",
         "allowed",
-        "unsupported-tests",
         "suppressed-file",
         "suppressed-line",
         "suppressed-next",

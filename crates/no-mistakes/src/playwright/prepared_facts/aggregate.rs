@@ -48,7 +48,7 @@ pub(crate) fn playwright_aggregate_facts(
                     &static_exports,
                 ) {
                     Some(found) if found.values.is_empty() => {
-                        selectors.push(resolved(AppSelectorValue::Unsupported(found.raw), false))
+                        selectors.push(resolved(AppSelectorValue::Unsupported(found.raw), false));
                     }
                     Some(found) => selectors.extend(
                         found

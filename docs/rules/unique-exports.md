@@ -33,7 +33,8 @@ scope, except for documented framework convention exports described above.
 A file publishes a name once. Overloads, merged interfaces, and with
 `uniqueAcrossTypesAndValues` a type beside a value of the same name, as in
 `export const Status = …; export type Status = …`, are not duplicates of each other.
-Another file with that name gets one finding.
+Another file with that name gets one finding. Without that option, types and values
+are compared apart, so a file that repeats both gets one finding for each.
 
 A module that imports a name and exports it again publishes the same definition:
 `import { db } from "./client"; export { db }` is equal to

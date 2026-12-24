@@ -29,8 +29,8 @@ test("filters orders", async ({ page }) => {
 });
 ```
 
-A `hover({ trial: true })`, which only checks that the pointer could hover, is no user
-action either.
+An action with `trial: true`, such as `hover({ trial: true })`, does not help: Playwright
+then only checks that the action is possible.
 
 ## Allowed
 
@@ -42,6 +42,9 @@ test("filters orders", async ({ page }) => {
   await page.getByRole("button", { name: "Filter" }).click();
 });
 ```
+
+An awaited `hover()`, `clear()` or `setChecked()` is a user action too, like a click or a
+fill.
 
 The lint analyzes inline callbacks containing direct call statements from a
 named `test` import in a selected module. It skips callbacks with declarations,

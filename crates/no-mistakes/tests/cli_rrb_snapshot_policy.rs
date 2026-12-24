@@ -296,6 +296,20 @@ fn unique_exports_same_file_json_matches_snapshot() {
 }
 
 #[test]
+fn unique_exports_same_file_comments_json_matches_snapshot() {
+    let scenario = "same-file";
+    assert_saved_fixture(
+        "unique_exports_same_file_comments",
+        &[
+            unique_tree("needed", scenario, "comments-needed"),
+            unique_tree("needed-default", scenario, "comments-needed-default"),
+            unique_tree("one-missing", scenario, "comments-one-missing"),
+            unique_tree("unused", scenario, "comments-unused"),
+        ],
+    );
+}
+
+#[test]
 fn unique_exports_commonjs_json_matches_snapshot() {
     let handlers = "test-cases/codebase-analysis/unique-exports-commonjs/fixture/handlers";
     assert_saved_fixture(

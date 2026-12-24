@@ -996,6 +996,15 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `Promise.all`, as in `Promise.all([first, ...ids.map((id) => query(sql, [id]))])`,
   and one that is stored in a `const` before `Promise.all(tasks)`. Pass the queries
   through a limiter, or await them in order.
+- The ESLint rule
+  [`playwright-assert-after-navigation`](eslint-rules/playwright-assert-after-navigation.md)
+  now reads a test that calls `clear()`, and one with an action whose options have a
+  spread, such as `click({ ...slow })`. It skipped such a test before, so a navigation
+  without an assertion there is a new finding. Assert on the destination after it.
+  [`playwright-require-interaction`](eslint-rules/playwright-require-interaction.md)
+  reads these tests too. The
+  [saved example](../test-cases/eslint-snippets/fixture/playwright-assert-after-navigation/ordinary-forms/pointer-and-form.spec.ts)
+  shows each form.
 - [`postgres-lock-reason`](rules/postgres-lock-reason.md) can now report two
   kinds of lock that it missed. A reason above a statement no longer covers an
   arrow inside a larger value, such as an object property: move the reason
@@ -1114,7 +1123,8 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   Next.js reads from them, such as `middleware` and `config`. A second definition in
   another file, such as `lib/config.ts`, is no longer reported against such a file. A
   type and a value, or merged interfaces, that share a name in one file are no
-  duplicates, and another file with that name gets one finding instead of two. The
+  duplicates. Another file with that name gets one finding instead of two; for a type
+  and a value, this and the exemption need `uniqueAcrossTypesAndValues: true`. The
   saved examples show
   [Next.js apps](../test-cases/codebase-analysis/unique-exports-nextjs-root-modules/fixture)
   and [one file](../test-cases/codebase-analysis/unique-exports-same-file/fixture).
@@ -1122,9 +1132,15 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   [`playwright-require-interaction`](eslint-rules/playwright-require-interaction.md)
   count an awaited `hover()`, `clear()` and `setChecked()` as a user action, unless it
   has `trial: true`. A test that only hovers is no longer reported.
-- Remove a disable comment for one of these three rules if the audit flags it. With
-  `reportUnusedDisableDirectives: report`, such a comment makes a `check` that passed
-  exit 1.
+- Remove a disable comment for `unique-exports` or `playwright-test-flow` if the audit
+  flags it. With `reportUnusedDisableDirectives: report`, such a comment makes a `check`
+  that passed exit 1. With `baselineRatchet`, a baseline row for a finding of these two
+  rules that went away is stale and does the same, until `check --write-baseline`
+  prunes it.
+- The `unique-exports` audit no longer flags a comment that is still needed: the second
+  of two commented files that publish one definition under another name, or a commented
+  definition whose re-export has a comment too. See the
+  [saved example](../test-cases/codebase-analysis/unique-exports-same-file/fixture/comments-needed-default).
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) no longer
   call an `allowModules` entry stale when it silences a call in a Go, C#, Swift,
   Python or Rust file, or when such a file could not be read. See the

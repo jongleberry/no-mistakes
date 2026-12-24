@@ -47,7 +47,8 @@ scope, except for documented framework convention exports described above.
 A file publishes a name once. Overloads, merged interfaces, and with
 `uniqueAcrossTypesAndValues` a type beside a value of the same name, as in
 `export const Status = …; export type Status = …`, are not duplicates of each other.
-Another file with that name gets one finding.
+Another file with that name gets one finding. Without that option, types and values
+are compared apart, so a file that repeats both gets one finding for each.
 
 A module that imports a name and exports it again publishes the same definition:
 `import { db } from "./client"; export { db }` is equal to
@@ -149,6 +150,9 @@ Read the name directly from `require("./posts")`, or use ES modules, to have it 
 
 Use `no-mistakes-disable-file unique-exports` for a framework-generated or
 intentional alias file, with the public ownership reason in the comment.
+A line comment covers one export. Merged interfaces, or with
+`uniqueAcrossTypesAndValues` a type beside a value, need one on each, because the
+finding otherwise moves to the export without a comment.
 
 Selected source parse failures are prerequisites, not suppressible rule findings.
 Aggregate `check` reports the `unique-exports` consumer in `incomplete`, exits

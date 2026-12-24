@@ -1,0 +1,34 @@
+[
+  {
+    "eslint": [
+      {
+        "column": 9,
+        "endColumn": 71,
+        "endLine": 47,
+        "file": "doubled.spec.ts",
+        "line": 47,
+        "message": "Assertion timeout must not exceed 10000 ms. Increase the test timeout or fix the slow condition instead.",
+        "messageId": "timeout",
+        "ruleId": "no-mistakes/playwright-assertion-timeout-cap",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "47 report"
+      ],
+      "oxlint": [
+        "47 report"
+      ]
+    },
+    "file": "doubled.spec.ts",
+    "reported": {
+      "eslint": [
+        "47 report"
+      ],
+      "oxlint": [
+        "47 report"
+      ]
+    }
+  }
+]

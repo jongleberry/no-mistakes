@@ -7,6 +7,7 @@ fn allowed_requests_language_frontends(allowed: &HashSet<EdgeKind>) -> bool {
         EdgeKind::GoImplements,
         EdgeKind::RustUse,
         EdgeKind::RustMod,
+        EdgeKind::RustReexport,
         EdgeKind::RustPackage,
         EdgeKind::RubyRequire,
         EdgeKind::RubyReference,

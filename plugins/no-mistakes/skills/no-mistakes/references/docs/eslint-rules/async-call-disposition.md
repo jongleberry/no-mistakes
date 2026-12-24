@@ -43,6 +43,23 @@ function returnToCaller(user) {
 }
 ```
 
+`await` or `void` on a branch handles the call inside it, and a rejection handler can be
+an import or a `console` method:
+
+```ts
+import { reportError } from "./errors";
+
+await (user.email ? enqueueEmail(user.id) : undefined);
+enqueueEmail(user.id).catch(console.error);
+enqueueEmail(user.id).catch(reportError);
+```
+
+A statement such as `ready && enqueueEmail(user.id)` drops the promise and is reported.
+A returned branch such as `return ready ? enqueueEmail(user.id) : undefined` is reported
+too: await the branch, or return the call from an `if`. A handler passed in as a parameter
+or read from another object, such as `.catch(logger.error)`, may be missing, so the call
+is still reported.
+
 Awaited test assertions also adopt their promise, including a retained `const`:
 
 ```ts

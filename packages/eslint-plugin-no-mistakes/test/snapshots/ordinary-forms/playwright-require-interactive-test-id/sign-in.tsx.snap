@@ -1,0 +1,94 @@
+[
+  {
+    "eslint": [
+      {
+        "column": 8,
+        "endColumn": 13,
+        "endLine": 10,
+        "file": "sign-in.tsx",
+        "line": 10,
+        "message": "Interactive elements should have a test ID.",
+        "messageId": "missing",
+        "ruleId": "no-mistakes/playwright-require-interactive-test-id",
+        "severity": 2
+      },
+      {
+        "column": 8,
+        "endColumn": 13,
+        "endLine": 11,
+        "file": "sign-in.tsx",
+        "line": 11,
+        "message": "Interactive elements should have a test ID.",
+        "messageId": "missing",
+        "ruleId": "no-mistakes/playwright-require-interactive-test-id",
+        "severity": 2
+      },
+      {
+        "column": 8,
+        "endColumn": 13,
+        "endLine": 12,
+        "file": "sign-in.tsx",
+        "line": 12,
+        "message": "Interactive elements should have a test ID.",
+        "messageId": "missing",
+        "ruleId": "no-mistakes/playwright-require-interactive-test-id",
+        "severity": 2
+      },
+      {
+        "column": 8,
+        "endColumn": 13,
+        "endLine": 13,
+        "file": "sign-in.tsx",
+        "line": 13,
+        "message": "Interactive elements should have a test ID.",
+        "messageId": "missing",
+        "ruleId": "no-mistakes/playwright-require-interactive-test-id",
+        "severity": 2
+      },
+      {
+        "column": 8,
+        "endColumn": 14,
+        "endLine": 14,
+        "file": "sign-in.tsx",
+        "line": 14,
+        "message": "Interactive elements should have a test ID.",
+        "messageId": "missing",
+        "ruleId": "no-mistakes/playwright-require-interactive-test-id",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "10 report",
+        "11 report",
+        "12 report",
+        "13 report",
+        "14 report"
+      ],
+      "oxlint": [
+        "10 report",
+        "11 report",
+        "12 report",
+        "13 report",
+        "14 report"
+      ]
+    },
+    "file": "sign-in.tsx",
+    "reported": {
+      "eslint": [
+        "10 report",
+        "11 report",
+        "12 report",
+        "13 report",
+        "14 report"
+      ],
+      "oxlint": [
+        "10 report",
+        "11 report",
+        "12 report",
+        "13 report",
+        "14 report"
+      ]
+    }
+  }
+]

@@ -6,6 +6,7 @@ use std::{path::Path, sync::Arc};
 mod ancestry;
 mod mapper;
 mod module_initialization;
+mod modules;
 pub(crate) fn collect_file_facts_from_program_with_semantic(
     path: &Path,
     plan: TsFactPlan,
@@ -36,20 +37,9 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     }
     let compare_imports =
         program.source_type.is_typescript() && context.vitest_diff_files.contains(path);
-    let module_bindings =
-        (plan.module_bindings || plan.call_arguments || compare_imports).then(|| {
-            Arc::new(match semantic {
-                Some(built) => module_facts::extract_from_semantic(
-                    &built.semantic,
-                    &built.diagnostics,
-                    plan.call_arguments && parse_error.is_none(),
-                ),
-                None => module_facts::extract_with_arguments(
-                    program,
-                    plan.call_arguments && parse_error.is_none(),
-                ),
-            })
-        });
+    let full = plan.module_bindings || plan.call_arguments || compare_imports;
+    let (module_bindings, module_reads) =
+        modules::collect(program, semantic, plan, full, parse_error.is_none());
     let import_facts = if plan.needs_import_facts() {
         let forwarders = module_bindings
             .as_ref()
@@ -125,6 +115,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         known_nonbuiltin_receiver_calls: builtin_calls.known_nonbuiltin,
         ancestry: ancestry::collect(plan, program, source, &import_facts),
         module_bindings,
+        module_reads,
         operational_error: None,
         parse_error,
         fatal_parse_error: false,

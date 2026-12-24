@@ -1,5 +1,6 @@
 use super::{document::Documents, schema, DeclaredPayloadSchema};
 use crate::codebase::ts_source::SourceStore;
+use no_mistakes_rule_kernel::source_access::reread_source;
 use serde_json::Value;
 use std::collections::BTreeSet;
 use std::path::{Component, Path};
@@ -75,7 +76,8 @@ pub(super) fn finding_line(
     // Anchor at the document opening, not a fabricated pointer-specific span.
     // Leading line directives can then suppress unavailable declarations too.
     if allowed.contains(file) {
-        if let Ok(source) = sources.read_path(&crate::config::resolve(root, Path::new(file))) {
+        if let Some(source) = reread_source(sources, &crate::config::resolve(root, Path::new(file)))
+        {
             return source
                 .lines()
                 .position(|line| {

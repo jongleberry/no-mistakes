@@ -35,6 +35,8 @@ retain the unanalyzable behavior below.
 rules:
   - rule: postgres-no-generated-column-writes
     scope: repository
+    options:
+      importSpecifier: "@example/db"
 ```
 
 An omitted or empty `sqlInclude` becomes `**/*.sql` when it is not locked by a postgres project scope. A locked empty project `sqlInclude` stays empty. There is no hardcoded `backend/` or

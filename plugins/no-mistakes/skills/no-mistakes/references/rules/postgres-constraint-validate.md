@@ -17,7 +17,45 @@ rules:
 
 `sqlInclude` defaults to `**/*.sql`. Pairing is by `table.name` across every
 included SQL file. `alpha.items.body_check` and `beta.items.body_check` are
-separate constraints. Unquoted constraint names use PostgreSQL's lower-case
+separate constraints. `public.items` and `items` are one table unless a migration
+sets `search_path`.
+
+The files run in migration order, and the rule judges the schema they leave:
+
+- A constraint that is dropped and added again `NOT VALID` needs a validate after
+  the second add. The finding is at the last add.
+- A constraint needs no validate when a later migration drops it, its column or
+  its table. A constraint that goes with another object, as in
+  `DROP TABLE posts CASCADE`, still needs one.
+- A renamed table or constraint still pairs with its add.
+- When the rule cannot tell, it says so under `options.unanalyzable`, as an
+  advisory by default: at a `VALIDATE CONSTRAINT` that may not run, such as one
+  inside an `IF` in a `DO` block, or at a second add that has no validate after
+  it when the rule cannot prove what happened to the first one, or when the same
+  migration validated the constraint before.
+- Statements that only undo a migration are left out of the order. These are the
+  part of a file after `-- migrate:down`, `-- +goose Down`, `-- +migrate Down` or
+  `-- Down Migration`; a file with `down`, `undo`, `revert` or `rollback` in its
+  name that has a forward file in the same folder (`001.do.sql` and
+  `001.undo.sql`, `002_x.up.sql` and `002_x.down.sql`, `x.sql` and `x_down.sql`);
+  and a folder with one of these names inside the folder of the migrations or
+  beside `up/`, `do/` or `deploy/`.
+- Any other drop may still be a rollback. It changes nothing when the migration
+  that creates the object also drops it, or when its own migration adds the same
+  table, column or constraint before it. Two files are one migration when they are in
+  the same folder and share a version (`001_add.sql`, `001_remove.sql`), or when
+  they share a name and neither folder has a version (`apply/users.sql`,
+  `backout/users.sql`). A date alone is not a version, so `2026-01-31-create.sql`
+  and `2026-01-31-drop-index.sql` are two migrations.
+- Known limit: in a file without one of the comments above, `DROP CONSTRAINT` and
+  then `ADD CONSTRAINT … NOT VALID` of a validated constraint count as a real
+  second add, also when they are the rollback half. Leave such files out of
+  `sqlInclude`.
+- A table that no included file creates before the statement, or that two
+  statements create, is paired by name alone. Give each database its own project
+  or rule entry with its own `sqlInclude`.
+
+Unquoted constraint names use PostgreSQL's lower-case
 folding. An unnamed single-column `ADD CHECK ... NOT VALID` pairs using its
 generated `table_column_check` name. `NOT VALID` adds inside `DO $$` blocks (including
 idempotent `IF NOT EXISTS` wrappers) pair with a later `VALIDATE CONSTRAINT`,
@@ -79,7 +117,8 @@ installed without scanning old rows and must later become fully validated.
 ## What it catches/requires
 
 Every named `NOT VALID` constraint add in the included SQL must have a matching
-`VALIDATE CONSTRAINT`; a validate for a missing add is also suspicious.
+`VALIDATE CONSTRAINT`, unless a later migration drops the constraint, its column
+or its table. A validate for a missing add is also suspicious.
 
 ## Options and defaults
 

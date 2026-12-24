@@ -1,0 +1,8 @@
+{
+  "name": "subpaths-npm",
+  "private": true,
+  "dependencies": {
+    "@fixture/is-number": "^7.0.0",
+    "@fixture/schema": "^3.25.0"
+  }
+}

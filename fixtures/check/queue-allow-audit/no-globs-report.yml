@@ -1,0 +1,7 @@
+version: 2
+reportUnusedAllowEntries: report
+queues:
+  jobStateAsRecord:
+    allowPaths: [live.ts, fixed/clean.ts]
+  unboundedJobRetention:
+    allowPaths: [live.ts, fixed/clean.ts]

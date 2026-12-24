@@ -35,6 +35,9 @@ pub struct CommentIndex {
     call_ends: no_mistakes_postgres_engine::fx::FxHashMap<u32, (usize, usize)>,
     function_scope_changes: Vec<(u32, Option<u32>)>,
     statements: Vec<(u32, u32)>,
+    /// TypeScript statement ranges, only for finding the line a lock's
+    /// statement starts on. They do not widen any trailing-comment window.
+    statement_heads: Vec<(u32, u32)>,
     ordering_statements: Vec<no_mistakes_postgres_engine::lock_reason::OrderingStatement>,
     block_opens: Vec<u32>,
     siblings: Vec<no_mistakes_postgres_engine::prepared::rust_sql::call_sites::Sibling>,
@@ -66,11 +69,17 @@ impl CommentIndex {
             call_ends: Default::default(),
             function_scope_changes: Vec::new(),
             statements: Vec::new(),
+            statement_heads: Vec::new(),
             ordering_statements: Vec::new(),
             block_opens: Vec::new(),
             siblings: Vec::new(),
             lock_offsets: Vec::new(),
         }
+    }
+
+    fn position(&self, offset: usize) -> (usize, usize) {
+        let line = self.line_starts.partition_point(|&start| start <= offset);
+        (line, offset - self.line_starts[line - 1] + 1)
     }
 
     fn mark_code(&mut self, line: usize, col: usize) {

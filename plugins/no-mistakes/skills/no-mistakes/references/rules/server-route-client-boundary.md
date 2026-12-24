@@ -3,6 +3,11 @@
 Keeps client/helper code out of server route folders.
 
 ```yaml
+projects:
+  api:
+    type: server
+    root: backend
+    routes: ['api/**']
 rules:
   - rule: server-route-client-boundary
     projects: [api]

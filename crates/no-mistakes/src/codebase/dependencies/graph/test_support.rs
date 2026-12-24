@@ -71,6 +71,7 @@ pub(crate) fn from_typed_maps(root: PathBuf, forward: EdgeMap, reverse: EdgeMap)
         selector_import_sites: SelectorImportSites::default(),
         unresolved_playwright_projects: Vec::new(),
         resource_diagnostics: Vec::new(),
+        playwright_navigations: Default::default(),
         skipped_http_helpers: Vec::new(),
         browser_setting_warnings: Vec::new(),
         import_targets: fx_map(),

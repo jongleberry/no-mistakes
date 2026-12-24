@@ -2,7 +2,7 @@
 use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
-const LOST_BASE_URL: &str = "`baseURL` in `playwright.lost.config.ts` at line 6 cannot be read statically. Spec `e2e/lost/cart.spec.ts` uses `http://localhost:3000/cart?step=2` at line 4, whose path is a known route, but the URL matches nothing without `baseURL`. 1 more spec is affected. Coverage and test plans can miss these tests. Use a literal value, or open the path without the origin.";
+const LOST_BASE_URL: &str = "`baseURL` in `playwright.lost.config.ts` at line 6 cannot be read statically. Spec `e2e/lost/cart.spec.ts` uses `http://localhost:3000/cart?step=2` at line 4, whose path is a known route, but the URL matches nothing without `baseURL`. Also affected: `e2e/lost/help.spec.ts`. Coverage and test plans can miss these tests. Use a literal value, or open the path without the origin.";
 const LOST_ATTRIBUTE: &str = "`testIdAttribute` in `playwright.lost.config.ts` at line 7 cannot be read statically. Spec `e2e/lost/help.spec.ts` calls `getByTestId(contact)` at line 5, which matches no selector in the app. Coverage and test plans can miss these tests. Use a literal value, or set `tests.playwright.testIdAttribute` in the no-mistakes config.";
 
 /// Every run must exit 0: the warning never fails a command.

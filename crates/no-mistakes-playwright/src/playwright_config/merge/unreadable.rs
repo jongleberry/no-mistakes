@@ -1,5 +1,6 @@
 use super::browser_setting::BrowserSetting;
 use crate::playwright_config::types::{ParsedOptions, UnreadableBrowserSetting};
+use crate::url::split_origin;
 
 // Collect and deduplicate the decisive unreadable readings of both settings.
 pub fn collect_unreadable(
@@ -41,9 +42,22 @@ pub(crate) fn decisive_unreadable(
         BrowserSetting::Missing | BrowserSetting::Inherit => root_setting,
         decisive => decisive,
     };
-    if decisive.is_unknown() {
-        decisive.unreadable()
-    } else {
-        None
+    let mut reading = decisive
+        .is_unknown()
+        .then(|| decisive.unreadable())
+        .flatten()?;
+    // The root value that an unreadable project value hides is still an origin of
+    // the app.
+    match root_setting {
+        BrowserSetting::Override(Some(value)) if split_origin(value).is_some() => {
+            reading.written_urls.push(value.clone());
+        }
+        BrowserSetting::Unknown(root) => {
+            reading.written_urls.extend(root.written_urls.clone());
+        }
+        _ => {}
     }
+    reading.written_urls.sort();
+    reading.written_urls.dedup();
+    Some(reading)
 }

@@ -120,6 +120,18 @@ fn only_a_loader_named_require_reads_a_module() {
         reads("const require = createRequire(import.meta.url);\nrequire(\"./lib\").a;\n"),
         ["require ./lib a"],
     );
+    for helper in [
+        "const require = makeRequire(import.meta.url)",
+        "const require = nodeModule.createRequire(__filename)",
+        "import { require } from \"./loader\"",
+        "import { load as require } from \"./loader\"",
+    ] {
+        let source = format!("{helper};\nrequire(\"./lib\").a;\n");
+        assert!(
+            reads(&source).contains(&"require ./lib a".to_string()),
+            "{source}"
+        );
+    }
     for ambient in ["const require: any", "function require(id: string): any"] {
         let source = format!("declare {ambient};\nrequire(\"./lib\").a;\n");
         assert_eq!(reads(&source), ["require ./lib a"], "{source}");

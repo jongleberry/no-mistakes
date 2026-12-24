@@ -67,4 +67,5 @@ pub(crate) fn collect_playwright_route_edges(
         Default::default(),
         &super::test_interner(),
     )
+    .edges
 }

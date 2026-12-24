@@ -24,15 +24,34 @@ pub fn normalize_url(raw: &str, base_urls: &[String]) -> Option<String> {
     None
 }
 
-/// The path of an `http(s)` URL without its origin: `/cart` for
-/// `http://localhost:3000/cart`. `None` for any other text.
-pub fn absolute_url_path(raw: &str) -> Option<&str> {
+/// The origin and the path of an `http(s)` URL: `http://localhost:3000` and
+/// `/cart` for `http://localhost:3000/cart`. `None` for any other text.
+pub fn split_origin(raw: &str) -> Option<(&str, &str)> {
     let rest = raw
         .strip_prefix("http://")
         .or_else(|| raw.strip_prefix("https://"))?;
     let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
-    let path = &rest[end..];
-    Some(if path.starts_with('/') { path } else { "/" })
+    let (origin, path) = raw.split_at(raw.len() - rest.len() + end);
+    Some((origin, if path.starts_with('/') { path } else { "/" }))
+}
+
+/// Whether no public site can have the host of this origin: `localhost`, a
+/// container name such as `web`, a private address or a reserved domain.
+pub fn is_local_origin(origin: &str) -> bool {
+    let host = origin.split_once("://").map_or(origin, |(_, host)| host);
+    let host = host.rsplit_once('@').map_or(host, |(_, host)| host);
+    if host.starts_with('[') {
+        return true;
+    }
+    let host = host.split(':').next().unwrap_or(host);
+    if host.contains("${") {
+        return false;
+    }
+    if let Ok(address) = host.parse::<std::net::Ipv4Addr>() {
+        return address.is_loopback() || address.is_private() || address.is_unspecified();
+    }
+    host.rsplit_once('.')
+        .is_none_or(|(_, last)| matches!(last, "localhost" | "test" | "local" | "internal"))
 }
 
 pub fn is_dynamic_pattern_segment(segment: &str) -> bool {

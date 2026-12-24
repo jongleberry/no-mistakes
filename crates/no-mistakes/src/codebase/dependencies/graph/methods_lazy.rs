@@ -1,22 +1,4 @@
 impl DepGraph {
-    pub fn unresolved_playwright_projects(
-        &self,
-    ) -> &[crate::codebase::playwright_hooks::UnresolvedPlaywrightProject] {
-        &self.unresolved_playwright_projects
-    }
-
-    pub fn skipped_http_helpers(&self) -> &[(PathBuf, Vec<SkippedHttpHelperCall>)] {
-        &self.skipped_http_helpers
-    }
-
-    /// Evidence that an unreadable Playwright `baseURL`/`testIdAttribute`
-    /// mattered during edge construction, collected across every app.
-    pub fn browser_setting_warnings(
-        &self,
-    ) -> &[no_mistakes_playwright::analysis::browser_setting_warnings::BrowserSettingWarning] {
-        &self.browser_setting_warnings
-    }
-
     /// Reachable resource reads that produced no edge: a dynamic path, pattern, or
     /// `cwd`, and a glob that cannot be parsed.
     pub fn resource_diagnostics(&self) -> &[ResourceGraphDiagnostic] {

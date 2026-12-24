@@ -4,7 +4,7 @@ use crate::integration_tests::test_config::playwright::Options;
 use crate::integration_tests::test_config::shared;
 use crate::integration_tests::test_config::shared_project_arrays::{Context as Ctx, ExprMap};
 use no_mistakes_playwright::playwright_config::{
-    spread_omits_key, DeviceNames, UnreadableBrowserSetting,
+    spread_omits_key, written_urls, DeviceNames, UnreadableBrowserSetting,
 };
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use oxc_ast::ast::Expression;
@@ -24,23 +24,35 @@ pub(crate) fn property_offset(
 }
 
 pub(crate) fn unreadable(key: &'static str, ctx: &Ctx<'_, '_>, offset: usize) -> BrowserSetting {
+    unreadable_with(key, ctx, offset, Vec::new())
+}
+
+fn unreadable_with(
+    key: &'static str,
+    ctx: &Ctx<'_, '_>,
+    offset: usize,
+    written_urls: Vec<String>,
+) -> BrowserSetting {
     BrowserSetting::Unknown(Arc::new(UnreadableBrowserSetting {
         key,
         file: ctx.path.to_path_buf(),
         line: byte_offset_to_line(ctx.source, offset),
+        written_urls,
     }))
 }
 
 // A `read`/`read_direct` outcome that stayed unreadable gains the value's own
 // provenance; readable and inheriting outcomes pass through.
-fn with_value_provenance(
+fn with_value_provenance<'a>(
     setting: BrowserSetting,
     key: &'static str,
-    value: &Expression<'_>,
+    value: &'a Expression<'a>,
     ctx: &Ctx<'_, '_>,
+    bindings: &ExprMap<'a>,
 ) -> BrowserSetting {
     if matches!(setting, BrowserSetting::Override(None)) {
-        unreadable(key, ctx, value.span().start as usize)
+        let urls = written_urls(value, bindings);
+        unreadable_with(key, ctx, value.span().start as usize, urls)
     } else {
         setting
     }
@@ -117,12 +129,13 @@ pub(super) fn merge_use(
     }
     let read = |key| {
         let bindings = bindings.as_ref();
+        let unreadable = |offset| unreadable_with(key, ctx, offset, written_urls(value, bindings));
         let Some(object) = object else {
             let mut seen = std::collections::BTreeSet::new();
             return if spread_omits_key(value, key, bindings, written, &devices, &mut seen) {
                 BrowserSetting::Missing
             } else {
-                unreadable(key, ctx, value.span().start as usize)
+                unreadable(value.span().start as usize)
             };
         };
         match shared::property_lookup_literal_deep(object, key, bindings, written, &devices) {
@@ -131,13 +144,13 @@ pub(super) fn merge_use(
             // it walked; map back to the property's span when it is in
             // range, falling back to the `use` property itself.
             shared::PropertyLookup::Invalidated(index) => {
-                unreadable(key, ctx, property_offset(object, index, property_start))
+                unreadable(property_offset(object, index, property_start))
             }
             shared::PropertyLookup::OpaqueSpread(index) => {
                 let offset = index
                     .map(|index| property_offset(object, index, property_start))
                     .unwrap_or(property_start as usize);
-                unreadable(key, ctx, offset)
+                unreadable(offset)
             }
             shared::PropertyLookup::Value(expr) => {
                 let resolved = if in_module {
@@ -151,6 +164,7 @@ pub(super) fn merge_use(
                     key,
                     value,
                     ctx,
+                    bindings,
                 )
             }
         }
@@ -175,6 +189,7 @@ pub(super) fn merge_direct(
         },
         value,
         ctx,
+        &ctx.bindings,
     ));
     if name == "baseURL" {
         options.base_url = literal;

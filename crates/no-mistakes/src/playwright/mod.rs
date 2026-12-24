@@ -8,6 +8,7 @@ pub mod fsutil;
 pub mod graph;
 pub mod integration_routes;
 pub mod matcher;
+pub(crate) mod navigation_warnings;
 pub(crate) mod plan_warnings;
 pub mod playwright_config;
 pub mod test_calls;
@@ -91,6 +92,7 @@ fn report_json_with_cache(
             literal_test_ids_only: false,
             literal_html_ids_only: false,
         },
+        options.app.is_some(),
         &snapshot,
     );
     let analysis = analysis?;

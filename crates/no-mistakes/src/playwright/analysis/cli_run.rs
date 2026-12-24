@@ -41,6 +41,7 @@ fn run_with_cache(cli: PlaywrightArgs) -> Result<ExitCode> {
             literal_test_ids_only: false,
             literal_html_ids_only: false,
         },
+        cli.app.is_some(),
         &snapshot,
     );
     let analysis = analysis?;

@@ -46,6 +46,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
     let AnalysisOptions {
         require_routes,
         skip_test_file_errors,
+        one_app_of_several,
         facts,
         route_import_candidate,
         graph_file_universe,
@@ -178,7 +179,10 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
     });
     test_analysis.helper_references.sort();
     test_analysis.helper_references.dedup();
-    let lost = one_per_config_line(std::mem::take(&mut test_analysis.browser_setting_warnings));
+    let mut uses = std::mem::take(&mut test_analysis.browser_setting_uses);
+    // Another app can have the selector that a call did not match here.
+    uses.retain(|setting| !one_app_of_several || setting.warning.key == "baseURL");
+    let lost = one_per_config_line(uses);
     let mut analysis = super::pipeline_finish::finish_analysis(
         root,
         settings,

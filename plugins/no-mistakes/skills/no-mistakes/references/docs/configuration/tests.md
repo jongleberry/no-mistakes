@@ -286,7 +286,8 @@ and trigger conservative project-bounded fallback. Jest does not copy Vitest
   everywhere.
 - An inline `rootDir` that names no folder with a file in the plan, relative or
   `<rootDir>/…`, warns with the value, because that project has no tests. Correct
-  the path. A folder outside `--root` holds no such file, so it warns too.
+  the path. A file path names no folder, and a folder outside `--root` holds no
+  such file, so both warn too.
 - A config listed as a project is one project: its own `projects` are ignored,
   and the plan warns, unless they name only that config. Add the config to
   `tests.jest.configs` to plan its `projects`; that also clears the warning.

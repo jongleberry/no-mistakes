@@ -13,7 +13,7 @@ fn collect_playwright_selector_edges(
     facts: Option<&dyn TsFactLookup>,
 ) -> Vec<Edge> {
     let snapshot = crate::playwright::fsutil::VisiblePathSnapshot::from_paths(root, all_files);
-    let browser_setting_warnings = std::sync::Mutex::new(Vec::new());
+    let browser_setting_uses = std::sync::Mutex::new(Vec::new());
     collect_playwright_selector_edges_with_graph(
         root,
         config_path,
@@ -26,7 +26,7 @@ fn collect_playwright_selector_edges(
             snapshot: &snapshot,
             prepared_settings: Default::default(),
             interner: &intern(),
-            browser_setting_warnings: &browser_setting_warnings,
+            browser_setting_uses: &browser_setting_uses,
         },
     )
     .unwrap_or_default()

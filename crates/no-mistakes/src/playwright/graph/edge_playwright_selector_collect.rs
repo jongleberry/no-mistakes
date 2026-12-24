@@ -120,10 +120,10 @@ fn finish_selector_edges_for_settings(
         test_policy: finish.test_policy,
     })?;
     inputs
-        .browser_setting_warnings
+        .browser_setting_uses
         .lock()
         .unwrap()
-        .append(&mut test_analysis.browser_setting_warnings);
+        .append(&mut test_analysis.browser_setting_uses);
     // Test selection must retain every potential dependency, even without coverage proof.
     test_analysis
         .edges

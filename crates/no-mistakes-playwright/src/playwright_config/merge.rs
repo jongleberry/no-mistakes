@@ -6,11 +6,13 @@ mod browser_settings;
 mod conditional;
 mod devices;
 mod unreadable;
+mod written_urls;
 pub use browser_setting::BrowserSetting;
 pub use browser_settings::read_browser_settings;
 pub use conditional::{omitted_spread_starts, spread_omits_key};
 pub use devices::DeviceNames;
 pub use unreadable::collect_unreadable;
+pub use written_urls::written_urls;
 
 pub const DEFAULT_TEST_MATCH: &[&str] = &[
     "**/*.spec.ts",

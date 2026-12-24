@@ -1,3 +1,4 @@
+use crate::url::{is_local_origin, normalize_url, split_origin};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone)]
@@ -36,6 +37,22 @@ pub struct UnreadableBrowserSetting {
     pub key: &'static str,
     pub file: PathBuf,
     pub line: u32,
+    /// The absolute URLs that the unreadable expression spells out.
+    pub written_urls: Vec<String>,
+}
+
+impl UnreadableBrowserSetting {
+    /// The path of `url` in the app, when this `baseURL` can be its origin: the
+    /// config spells that origin out, or its host is local. Any other origin is
+    /// another site.
+    pub fn app_path(&self, url: &str) -> Option<String> {
+        normalize_url(url, &self.written_urls).or_else(|| {
+            let (origin, path) = split_origin(url)?;
+            let written = |known: &String| split_origin(known).is_some_and(|(it, _)| it == origin);
+            (is_local_origin(origin) || self.written_urls.iter().any(written))
+                .then(|| path.to_owned())
+        })
+    }
 }
 
 #[derive(Default)]

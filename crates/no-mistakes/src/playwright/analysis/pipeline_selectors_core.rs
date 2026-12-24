@@ -40,6 +40,7 @@ pub(super) fn analyze_selectors_with_options(
         AnalysisOptions {
             require_routes: false,
             skip_test_file_errors,
+            one_app_of_several: false,
             facts,
             route_import_candidate,
             graph_file_universe,

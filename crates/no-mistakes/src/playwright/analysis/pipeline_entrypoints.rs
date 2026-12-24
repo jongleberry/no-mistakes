@@ -12,6 +12,7 @@ pub(crate) fn analyze_with_policy_from_snapshot(
     settings: &config::Settings,
     test_policy: playwright_tests::TestPolicy,
     unique_selector_policy: UniqueSelectorPolicy,
+    one_app_of_several: bool,
     snapshot: &VisiblePathSnapshot,
 ) -> Result<Analysis> {
     let facts = standalone_facts(root, settings, unique_selector_policy, snapshot)?;
@@ -23,6 +24,7 @@ pub(crate) fn analyze_with_policy_from_snapshot(
         AnalysisOptions {
             require_routes: true,
             skip_test_file_errors: false,
+            one_app_of_several,
             facts: Some(&facts),
             route_import_candidate: None,
             graph_file_universe: facts.graph_files(),
@@ -48,6 +50,7 @@ pub fn analyze_with_policy_and_facts_from_snapshot(
         AnalysisOptions {
             require_routes: true,
             skip_test_file_errors: false,
+            one_app_of_several: false,
             facts: Some(facts),
             route_import_candidate: None,
             graph_file_universe: facts.graph_files(),

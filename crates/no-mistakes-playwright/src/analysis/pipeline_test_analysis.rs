@@ -121,8 +121,8 @@ pub fn finish_test_file_analysis(
             left.possible_edges.append(&mut right.possible_edges);
             left.edges.append(&mut right.edges);
             left.helper_references.append(&mut right.helper_references);
-            left.browser_setting_warnings
-                .append(&mut right.browser_setting_warnings);
+            left.browser_setting_uses
+                .append(&mut right.browser_setting_uses);
             left
         })
 }

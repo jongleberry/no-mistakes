@@ -1,0 +1,11 @@
+version: 2
+tests:
+  go:
+    workspace: true
+    modules: [services/api]
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: ["app/orders/**/*.go"]
+      forbiddenFiles: ["app/users/**"]

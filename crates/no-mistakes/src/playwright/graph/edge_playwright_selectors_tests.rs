@@ -7,7 +7,9 @@ use crate::codebase::ts_resolver::{normalize_path, TsConfig};
 use crate::codebase::ts_source::{discover_files, VisiblePathSnapshot};
 use crate::playwright::config::test_support::load_settings;
 use crate::playwright::graph::collect_playwright_route_edges_from_snapshot;
-use no_mistakes_playwright::analysis::browser_setting_warnings::BrowserSettingWarning;
+use no_mistakes_playwright::analysis::browser_setting_warnings::{
+    one_per_config_line, BrowserSettingUse,
+};
 use std::path::{Path, PathBuf};
 
 const OBSCURED_SPECS: [&str; 5] = [
@@ -29,7 +31,7 @@ fn overrides_fixture_root() -> PathBuf {
 struct Collected {
     routes: Vec<Edge>,
     selectors: Vec<Edge>,
-    warnings: Vec<BrowserSettingWarning>,
+    uses: Vec<BrowserSettingUse>,
 }
 
 fn collect(root: &Path) -> Collected {
@@ -40,7 +42,7 @@ fn collect(root: &Path) -> Collected {
     let interner = PathInterner::new();
     let scope = PlaywrightGraphScope {
         settings: std::slice::from_ref(&settings),
-        unresolved: None,
+        ..Default::default()
     };
 
     let app_routes = crate::playwright::analysis::pipeline_routes::shared_playwright_routes(
@@ -65,8 +67,9 @@ fn collect(root: &Path) -> Collected {
         (&snapshot, &tsconfig, None),
         scope,
         &interner,
-    );
-    let browser_setting_warnings = std::sync::Mutex::new(Vec::new());
+    )
+    .edges;
+    let browser_setting_uses = std::sync::Mutex::new(Vec::new());
     let selectors = collect_playwright_selector_edges_with_graph(
         root,
         None,
@@ -79,14 +82,14 @@ fn collect(root: &Path) -> Collected {
             snapshot: &snapshot,
             prepared_settings: scope,
             interner: &interner,
-            browser_setting_warnings: &browser_setting_warnings,
+            browser_setting_uses: &browser_setting_uses,
         },
     )
     .unwrap();
     Collected {
         routes,
         selectors,
-        warnings: browser_setting_warnings.into_inner().unwrap(),
+        uses: browser_setting_uses.into_inner().unwrap(),
     }
 }
 
@@ -183,10 +186,14 @@ fn obscured_projects_lose_route_and_selector_attribution_without_evaluating_help
 #[test]
 fn only_the_specs_of_obscured_projects_report_a_lost_base_url() {
     // Every `getByTestId` call matches a configured attribute, so none is lost.
-    let warnings = collect(&overrides_fixture_root()).warnings;
+    let uses = collect(&overrides_fixture_root()).uses;
+    let warnings = one_per_config_line(uses);
     let mut reported: Vec<_> = warnings
         .iter()
-        .map(|warning| (warning.key, warning.test_file.as_str()))
+        .flat_map(|warning| {
+            let specs = std::iter::once(&warning.test_file).chain(&warning.other_specs);
+            specs.map(|spec| (warning.key, spec.as_str()))
+        })
         .collect();
     reported.sort_unstable();
     reported.dedup();

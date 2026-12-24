@@ -6,54 +6,99 @@ fn warning(key: &'static str, config_line: u32, test_file: &str) -> BrowserSetti
         config_file: "/repo/playwright.config.ts".into(),
         config_line,
         test_file: Arc::new(test_file.to_string()),
-        test_line: 4,
+        usage_file: None,
+        usage_line: 4,
         usage: "http://localhost:3000/cart".to_string(),
-        other_specs: 0,
+        other_specs: Vec::new(),
+    }
+}
+
+fn lost(warning: BrowserSettingWarning) -> BrowserSettingUse {
+    BrowserSettingUse {
+        warning,
+        lost: true,
     }
 }
 
 #[test]
 fn one_warning_stands_for_every_spec_of_a_config_line() {
-    let kept = one_per_config_line(vec![
-        warning("testIdAttribute", 6, "e2e/cart.spec.ts"),
-        warning("baseURL", 5, "e2e/help.spec.ts"),
-        // Two apps can report the same spec.
-        warning("baseURL", 5, "e2e/cart.spec.ts"),
-        warning("baseURL", 5, "e2e/cart.spec.ts"),
-        warning("baseURL", 9, "e2e/cart.spec.ts"),
-        warning("baseURL", 5, "e2e/orders.spec.ts"),
-    ]);
-    let kept: Vec<_> = kept
+    let kept = one_per_config_line(
+        [
+            warning("testIdAttribute", 6, "e2e/cart.spec.ts"),
+            warning("baseURL", 5, "e2e/help.spec.ts"),
+            // Two apps can report the same spec.
+            warning("baseURL", 5, "e2e/cart.spec.ts"),
+            warning("baseURL", 5, "e2e/cart.spec.ts"),
+            warning("baseURL", 9, "e2e/cart.spec.ts"),
+            warning("baseURL", 5, "e2e/orders.spec.ts"),
+        ]
+        .map(lost)
+        .to_vec(),
+    );
+    let kept: Vec<(_, _, _, Vec<&str>)> = kept
         .iter()
         .map(|warning| {
             (
                 warning.key,
                 warning.config_line,
                 warning.test_file.as_str(),
-                warning.other_specs,
+                warning
+                    .other_specs
+                    .iter()
+                    .map(|spec| spec.as_str())
+                    .collect(),
             )
         })
         .collect();
     assert_eq!(
         kept,
         [
-            ("baseURL", 5, "e2e/cart.spec.ts", 2),
-            ("baseURL", 9, "e2e/cart.spec.ts", 0),
-            ("testIdAttribute", 6, "e2e/cart.spec.ts", 0),
+            (
+                "baseURL",
+                5,
+                "e2e/cart.spec.ts",
+                vec!["e2e/help.spec.ts", "e2e/orders.spec.ts"]
+            ),
+            ("baseURL", 9, "e2e/cart.spec.ts", vec![]),
+            ("testIdAttribute", 6, "e2e/cart.spec.ts", vec![]),
         ]
     );
 }
 
 #[test]
-fn the_message_counts_the_other_specs() {
-    let message = |other_specs| {
-        BrowserSettingWarning {
-            other_specs,
-            ..warning("baseURL", 5, "e2e/cart.spec.ts")
-        }
-        .message(Path::new("/repo"))
+fn the_message_names_every_other_spec_and_the_file_that_holds_the_use() {
+    let alone = warning("baseURL", 5, "e2e/cart.spec.ts");
+    let message = alone.message(Path::new("/repo"));
+    assert!(message.contains("uses `http://localhost:3000/cart` at line 4,"));
+    assert!(!message.contains("Also affected"), "{message}");
+
+    let specs = ["e2e/help.spec.ts", "e2e/orders.spec.ts"];
+    let reached = BrowserSettingWarning {
+        usage_file: Some(Arc::new("e2e/pages/cart.ts".to_string())),
+        other_specs: specs.map(|spec| Arc::new(spec.to_string())).to_vec(),
+        ..alone
     };
-    assert!(!message(0).contains("affected"), "{}", message(0));
-    assert!(message(1).contains("1 more spec is affected."));
-    assert!(message(2).contains("2 more specs are affected."));
+    let message = reached.message(Path::new("/repo"));
+    assert!(
+        message.contains("in `e2e/pages/cart.ts` at line 4,"),
+        "{message}"
+    );
+    let others = "Also affected: `e2e/help.spec.ts`, `e2e/orders.spec.ts`.";
+    assert!(message.contains(others), "{message}");
+}
+
+#[test]
+fn a_call_that_one_app_matches_is_not_lost() {
+    let pay = warning("testIdAttribute", 5, "e2e/cart.spec.ts");
+    let later = BrowserSettingWarning {
+        usage_line: 9,
+        ..pay.clone()
+    };
+    let matched = BrowserSettingUse {
+        warning: pay.clone(),
+        lost: false,
+    };
+    // The real loss at line 9 must not hide behind the matched call before it.
+    let kept = one_per_config_line(vec![lost(pay), lost(later.clone()), matched]);
+    assert_eq!(kept, [later]);
 }

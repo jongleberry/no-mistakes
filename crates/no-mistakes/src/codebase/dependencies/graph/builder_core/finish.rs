@@ -150,6 +150,7 @@
             unresolved_playwright_projects: Vec::new(),
             browser_setting_warnings: Vec::new(),
             resource_diagnostics,
+            playwright_navigations,
             import_targets,
             root_mock_boundaries: fx_map(),
         };

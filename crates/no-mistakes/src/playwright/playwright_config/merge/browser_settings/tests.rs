@@ -293,6 +293,49 @@ fn settings_that_the_graph_reader_resolves_are_no_longer_unread() {
 }
 
 #[test]
+fn both_readers_keep_the_urls_that_an_unread_base_url_spells_out() {
+    let root = recovery_fixture_root();
+    let path = root.join("written-urls.config.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let standalone = parse_from_path(&source, &path, &root).unwrap();
+    let tsconfig = TsConfig::default();
+    let store = VisiblePathSnapshot::new(&root).source_store_for(&root);
+    let graph = GraphProjects::new(&tsconfig, store);
+    let file = "written-urls.config.ts".into();
+    let resolved = load_selected(&root, &[file], None, Some(&graph.sources), Some(&graph));
+
+    let shop = "https://shop.example.com";
+    for projects in [&standalone.projects, &resolved.unwrap().projects] {
+        let written: Vec<_> = projects
+            .iter()
+            .map(|project| {
+                let mut unread = project.unreadable_browser_settings.iter();
+                let base_url = unread.find(|reading| reading.key == "baseURL").unwrap();
+                (project.name.as_deref().unwrap(), &*base_url.written_urls)
+            })
+            .collect();
+        assert_eq!(
+            written,
+            [
+                ("fallback", &[shop.to_string()][..]),
+                ("template", &[shop.to_string()]),
+                ("local-names", &["http://web:4000".to_string()]),
+                (
+                    "whole-use",
+                    &[
+                        "http://localhost:3000".to_string(),
+                        "https://staging.example.com".to_string()
+                    ]
+                ),
+                ("helper", &[shop.to_string()]),
+                ("direct", &[shop.to_string()]),
+                ("nothing-written", &[]),
+            ]
+        );
+    }
+}
+
+#[test]
 fn non_pure_or_key_bearing_conditional_spreads_remain_unknown() {
     let source = r#"
 const cyc = { ...cyc };

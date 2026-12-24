@@ -44,6 +44,13 @@ impl DiscoveredTestFile {
         attributes
     }
 
+    /// The path of `url` in the app, when an unread `baseURL` can be its origin.
+    pub fn unread_origin_path(&self, url: &str) -> Option<String> {
+        self.unreadable_browser_settings("baseURL")
+            .iter()
+            .find_map(|reading| reading.app_path(url))
+    }
+
     // The unreadable readings of one key across the file's project contexts,
     // deduplicated by config file and line.
     pub fn unreadable_browser_settings(

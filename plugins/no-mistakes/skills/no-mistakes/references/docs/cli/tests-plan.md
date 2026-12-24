@@ -960,14 +960,37 @@ directory. A plan can still return sampled specs alongside this warning.
 `playwright-browser-setting-unreadable` means that a project's `baseURL` or
 `testIdAttribute` cannot be read statically, for example
 `baseURL: process.env.BASE_URL`, and that this cost a match: a spec opens an
-absolute URL that matches nothing although its path is a known route, or a
-`getByTestId` call matches no selector in the app. The plan can miss that spec.
-There is one warning for each config line. See
-[`playwright check`](playwright-check.md) for the fixes.
+absolute URL of the app that matches nothing although its path is a known route, or
+a `getByTestId` call matches no selector in any app. The URL can be in the spec or
+in a page object, fixture or helper that it uses; the message gives the file and
+line. The plan can miss the specs that the message names: apply the fix, or run
+them too. There is one warning for each config line. See
+[`playwright check`](playwright-check.md) for the fixes and for the origins that
+count as the app.
 
 `playwright-http-helper-skipped` identifies a configured helper call whose URL
 could not be linked statically. It includes the call's file, line, and reason
 even when another spec reaches the changed backend through a static call.
+
+`playwright-navigation-unresolved` identifies a `goto` call that a discovered spec
+reaches, directly or through a page object, fixture or helper, with a URL that
+static code does not define, or defines only in part. The plan reports it only when
+a page the call can open uses a changed file and the plan does not select the spec.
+The message names up to three specs. Fix the call, or run the named specs too:
+
+- Pass a root-relative path (`/settings`) as a string literal, a `const`, a member
+  of a route object, or the result of a function that returns one. Do not start a
+  template with an unknown part (`${base}/users`).
+- An unknown segment (`/settings/${tab}`) links the spec to a dynamic page such as
+  `/settings/[tab]`. A static page such as `/settings/billing` gives the warning
+  instead, because `tab` can be `billing`. Pass each static path as a literal.
+- Write a relative path such as `./settings` as a root-relative one.
+- Keep route constants in the repository. The graph does not read `node_modules`.
+- Set a constant where it is declared. A URL that `Object.assign` or `declare const`
+  provides has no value in static code.
+
+The same warning without a `line` names a page object, fixture or helper that does
+not parse. Fix its syntax error.
 
 `playwright-app-binding-ambiguous` means the repository has multiple Next.js apps
 and a discovered Playwright project needs an

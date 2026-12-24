@@ -157,6 +157,11 @@ the file and line it names, or remove it.
   `return Promise.all(urls.map(notify))` and `await fetch(url).then(parse)`
   used to be silent. The client stays checked out until that promise settles.
   Move the call outside the transaction, or release the client first.
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) now
+  treat a parameter typed as a `pg` pool, such as `count(db: Pool)`, as a pool.
+  A function that runs `await db.connect()` and then calls `db.query()` or
+  `fetch()` before the release used to pass. Query on the checked-out client,
+  move the external call, or release the client first.
 
 ## Migration notes
 

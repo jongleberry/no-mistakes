@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ "$1" == */rust-integration-targets.mts ]]; then
+  exec "$RUST_VALIDATION_FIXTURE_REAL_NODE" "$@"
+fi
 [[ "$#" == 2 && "$1" == */rust-snapshot-references.mts && -f "$2" ]] || exit 2
 printf 'audit\n'
 cat -- "$2"

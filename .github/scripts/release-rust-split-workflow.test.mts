@@ -4,6 +4,7 @@ import releaseRustSplitWorkflow from "./fixtures/release-rust-split-workflow.jso
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { test } from "node:test";
+import { integrationTargets } from "./rust-integration-targets.mts";
 import { readWorkflow } from "./workflow-contract.mts";
 import timing from "./fixtures/release-rust-timing.json" with { type: "json" };
 
@@ -11,14 +12,15 @@ const root = path.resolve(import.meta.dirname, "../..");
 const job = () =>
   readWorkflow(path.join(root, ".github/workflows/release.yml")).jobs["validate-rust"];
 const unitName = "Run Rust tests (unit)";
-const integrationName = "Run Rust tests (integration)";
+const measurement = timing.phaseMeasurement;
+const integrationNames = Object.keys(measurement.phaseSeconds);
 
 function violations(value) {
   const problems = [];
   const indices = [
     "Build Rust tests",
     unitName,
-    integrationName,
+    ...integrationNames,
     "Run Rust doctests",
     "Drop Rust test executables",
   ].map((name) => value.steps.findIndex((step) => step.name === name));
@@ -31,7 +33,7 @@ function violations(value) {
     ?.RUST_VALIDATION_REFERENCES_FILE;
   if (references !== "${{ runner.temp }}/release-rust-snapshot-references.txt")
     problems.push("fresh job inventory");
-  for (const name of [unitName, integrationName]) {
+  for (const name of [unitName, ...integrationNames]) {
     const step = value.steps.find((step) => step.name === name);
     if (!step) continue;
     if (step.if !== undefined || step["continue-on-error"]) problems.push("mandatory phase");
@@ -43,14 +45,14 @@ function violations(value) {
       problems.push("bounded phase");
   }
   const unit = value.steps.find((step) => step.name === unitName);
-  const integration = value.steps.find((step) => step.name === integrationName);
   const unitSeconds = timing.testStep.completedUnitHarnessSeconds;
   if ((unit?.["timeout-minutes"] ?? 0) * 60 < unitSeconds + 120) problems.push("unit reserve");
-  if (
-    (integration?.["timeout-minutes"] ?? 0) * 60 <
-    timing.testStep.observedIntegrationLowerBoundSeconds + 120
-  )
-    problems.push("integration reserve");
+  for (const [name, suites] of Object.entries(measurement.phaseSeconds)) {
+    const step = value.steps.find((entry) => entry.name === name);
+    const seconds = Object.values(suites).reduce((sum, entry) => sum + entry, 0);
+    if (seconds > (step?.["timeout-minutes"] ?? 0) * 60 * measurement.maximumPhaseShare)
+      problems.push("integration reserve");
+  }
   return [...new Set(problems)].sort();
 }
 
@@ -99,6 +101,22 @@ function targetViolations(value) {
 
 test("split keeps the complete enabled workspace test-target inventory", () => {
   assert.deepEqual(targetViolations(metadata()), []);
+});
+
+const phaseNames = ["postgres", "rules", "rest"];
+const testTargetNames = (value) =>
+  value.packages
+    .filter((pkg) => value.workspace_members.includes(pkg.id))
+    .flatMap((pkg) => pkg.targets)
+    .filter((target) => target.kind.includes("test"))
+    .map((target) => target.name);
+
+test("the integration phases run every test target name exactly once", () => {
+  const value = metadata();
+  const phases = phaseNames.map((phase) => integrationTargets(phase, value));
+  assert.deepEqual(phases.flat().sort(), [...new Set(testTargetNames(value))].sort());
+  // A renamed suite would fall into "rest" and use up that phase's reserve.
+  assert.deepEqual(phases.slice(0, -1), [["suite_cli_postgres"], ["suite_cli_rules"]]);
 });
 
 for (const scenario of releaseRustTargets) {

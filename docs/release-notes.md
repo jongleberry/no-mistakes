@@ -204,6 +204,12 @@ exits 2. A plan reports these gaps:
 
 ## Checks that can start reporting
 
+- [Git identity writes](rules/no-git-identity-mutation.md) after `&&`, `||`,
+  `;` or `|`, inside `$(…)` and in folded `run` steps can now be reported.
+  `echo "x" && git config user.name bot` used to pass. Fix the script or
+  disable the line. The
+  [saved example](../test-cases/rules/no-git-identity-mutation/fixture/cases/shell-commands/release.sh)
+  holds these forms.
 - Queue policies now run in `no-mistakes check` as soon as their own key under
   `queues` is set: `requiredJobOptions`, `requiredJobOptionsByQueue`,
   `singleFlight`, `unboundedJobRetention` and `jobStateAsRecord`. They used to

@@ -46,7 +46,8 @@ impl ScopeVisitor<'_> {
                 declaration.init.as_ref(),
                 variants.as_deref(),
             )
-            .or(variants);
+            .or(variants)
+            .or_else(|| self.declared_list(declaration));
             self.set_variants(id.name.as_str(), variants);
         }
     }

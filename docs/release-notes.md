@@ -684,6 +684,23 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   relative `root` such as `.`. The
   [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
   holds two such pages.
+- The PostgreSQL rules now read more SQL that they skipped or reported as
+  `unanalyzable`, so they can report true findings in it, such as a lock without
+  a `lock-reason:` comment or a `SELECT *`. They read
+  [filters that a function collects](postgres-facts/finite-sql-alternatives.md#local-lists)
+  in its own array and joins,
+  [counted parameters](postgres-facts/finite-sql-alternatives.md#counted-parameters)
+  such as `$${values.push(id)}`,
+  [shared column lists](postgres-facts/closed-identifiers.md#column-lists) such
+  as `NAMES.join(', ')`, and text built before an `if` that returns or throws.
+  With `baselineRatchet`, the `unanalyzable` entry of a statement that is now
+  read is stale, and the check exits 1 until you prune it with
+  `--write-baseline`. A `no-mistakes-disable` comment for that report is unused:
+  remove it, because it fails a run with `reportUnusedDisableDirectives: report`.
+  The saved examples for
+  [filters](../test-cases/rules/postgres-lock-reason/issue-8755/fixture) and
+  [column lists](../test-cases/rules/postgres-lock-reason/issue-8756/fixture)
+  also show the forms that stay unread.
 - [Locks on written rows](rules/postgres-lock-written-rows-only.md) now
   follows a helper that calls the transaction directly, as in
   `await saveOrder(id, query)` with `query` from a transaction factory. `check`

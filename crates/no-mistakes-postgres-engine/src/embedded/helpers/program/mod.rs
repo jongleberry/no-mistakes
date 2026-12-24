@@ -45,7 +45,14 @@ pub struct Program {
     /// Text of each constant `.join()` in the module, by exact call span.
     /// Filled after the walk, which is what proves the joined array.
     pub joins: std::sync::Arc<crate::fx::FxHashMap<(u32, u32), String>>,
+    /// Closed module lists of strings, by name. Filled with `joins`.
+    pub lists: std::sync::Arc<Lists>,
+    /// Only a returned join makes this a SQL helper. A run that cannot read the
+    /// join says nothing about SQL, so the helper then counts as unresolved.
+    pub join_only: bool,
 }
+
+pub type Lists = crate::fx::FxHashMap<String, Vec<String>>;
 
 impl Program {
     pub fn new(params: Vec<Param>, body: Vec<Stmt>) -> Self {
@@ -57,6 +64,8 @@ impl Program {
             frozen_key: None,
             frozen_entries: Vec::new(),
             joins: Default::default(),
+            lists: Default::default(),
+            join_only: false,
         }
     }
 
@@ -69,7 +78,7 @@ impl Program {
     /// The answer for a call this program could not run. It depends on the
     /// program alone, so a cached failure gives the same one.
     pub fn failure(&self) -> exec::Callee {
-        if self.destructures() {
+        if self.join_only || self.destructures() {
             exec::Callee::without_program(self.is_silent())
         } else {
             exec::Callee::Failed
@@ -127,6 +136,15 @@ pub enum Entry {
     Spread(Expr),
 }
 
+/// `list.map(name => text).join('sep')` over a module list, a parameter or an
+/// array literal. The callback can only build a value.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Columns {
+    pub list: Expr,
+    pub map: Option<(String, Expr)>,
+    pub separator: String,
+}
+
 #[derive(Clone, PartialEq, Eq)]
 pub enum Expr {
     /// A string literal, kept with its physical positions.
@@ -157,8 +175,9 @@ pub enum Expr {
     Add(Box<Expr>, Box<Expr>),
     Append(Box<Expr>, Box<Expr>, Mark),
     Call(String, Vec<Expr>, u32),
-    /// `receiver.join('sep')`: text only when the walk proved it constant.
-    Join(Mark, u32),
+    /// `receiver.join('sep')`: constant text when the walk proved it, or a
+    /// list this helper formats.
+    Join(Mark, u32, Option<Box<Columns>>),
     Opaque,
 }
 

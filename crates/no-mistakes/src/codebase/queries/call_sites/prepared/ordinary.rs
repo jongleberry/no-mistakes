@@ -137,7 +137,7 @@ impl OrdinaryCallSitesPlan {
                     diagnostics: prepare_diagnostics(&self.targets[target], &files, facts),
                     files,
                     graph,
-                    facts: owned,
+                    facts: extended,
                 })
             })
             .collect::<anyhow::Result<_>>()?;

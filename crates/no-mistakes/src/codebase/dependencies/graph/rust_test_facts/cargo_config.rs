@@ -41,5 +41,6 @@ fn overrides_in(dir: &Path, sources: &SourceStore) -> bool {
             config.get("patch").is_some()
                 || config.get("replace").is_some()
                 || config.get("include").is_some()
+                || config.get("paths").is_some()
         })
 }

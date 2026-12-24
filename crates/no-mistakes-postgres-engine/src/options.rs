@@ -11,14 +11,14 @@ const DEFAULT_EXECUTOR_NAMES: &[&str] = &["query", "read", "write"];
 /// Matching is syntactic: `name` imported from `module` or a subpath of it.
 /// Empty `module` or `name` matches nothing.
 #[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TrustedSqlTag {
     pub module: String,
     pub name: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SqlIdentifierAssertion {
     pub module: String,
     pub name: String,

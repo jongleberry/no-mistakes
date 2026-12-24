@@ -65,7 +65,7 @@ fn extracted(specifier: &str, line: u32) -> ExtractedImport {
 }
 
 fn symbols(imports: Vec<NamedImport>, exports: Vec<Export>) -> Option<Arc<FileSymbols>> {
-    Some(Arc::new(FileSymbols { imports, exports, incomplete_cjs_exports: false }))
+    Some(Arc::new(FileSymbols { imports, exports, ..Default::default() }))
 }
 
 fn module_import(specifier: &str, start: u32) -> ModuleImport {

@@ -1,16 +1,29 @@
+mod arguments;
 mod bindings;
 mod constants;
+mod edits;
+mod expand;
+mod gaps;
+mod helpers;
+mod literal_helpers;
+mod merge;
+mod names;
 mod parser;
+mod products;
 mod read;
+mod references;
+mod written;
 use super::scanner::{
     find_label_colon, find_matching_delimiter, read_quoted_string, string_arg, Scanner,
 };
 use bindings::validate_binding_list;
-pub(super) use constants::expand_constants;
+pub(super) use expand::expand_manifest;
+pub(crate) use gaps::ManifestGap;
+pub(super) use merge::targets_by_name;
 use parser::target_calls;
+pub(super) use products::{has_unread_products, parse_manifest_products};
 pub(super) use read::{
-    has_unread_products, parse_local_package_bindings, parse_local_package_paths,
-    parse_manifest_products, parse_manifest_targets,
+    parse_local_package_bindings, parse_local_package_paths, parse_manifest_targets,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

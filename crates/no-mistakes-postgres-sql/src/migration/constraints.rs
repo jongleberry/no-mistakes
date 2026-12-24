@@ -171,6 +171,10 @@ fn fk_metadata(
         referenced_table_name: relation(&fk.foreign_table),
         delete_action: fk.on_delete.as_ref().map(ToString::to_string),
         line,
+        replay_line: match fk.span().start.line as usize {
+            0 => line,
+            own => own,
+        },
     }
 }
 

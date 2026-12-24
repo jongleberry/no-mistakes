@@ -68,6 +68,7 @@ filters.
 ```yaml
 rules:
   - rule: no-single-enqueue-in-loop
+    scope: repository
     options:
       single:
         - module: ./widgets
@@ -82,6 +83,7 @@ Alternatively, select export names with patterns:
 ```yaml
 rules:
   - rule: no-single-enqueue-in-loop
+    scope: repository
     options:
       singleExportPattern: '^enqueue[A-Z]'
       bulkExportPattern: '^enqueueBulk'

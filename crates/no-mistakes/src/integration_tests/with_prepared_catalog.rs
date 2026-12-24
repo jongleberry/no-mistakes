@@ -35,6 +35,11 @@ pub fn check_with_prepared_facts_catalog_and_session(
     if suites.is_empty() {
         return Ok(Vec::new());
     }
+    crate::codebase::rules::record_unresolved_vitest_projects(
+        session,
+        "integration",
+        &config::unread_vitest_configs(root, config, &runner_configs, &prepared_runner_configs)?,
+    );
 
     let analyses: std::collections::BTreeMap<std::path::PathBuf, types::FileAnalysis> = shared
         .ts

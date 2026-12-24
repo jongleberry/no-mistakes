@@ -1,6 +1,6 @@
 import sql from "sql-template-strings";
 import { query } from "@example/db";
-import { addSuffix, defaultCompared, defaultDestructured, defaultFallback, defaultForwarded, defaultMember, defaultNested, defaultOrder, defaultPassed, defaultReturned, defaultTested, forwardedAfterLog, loggedAfter, loggedDefault, loggedFallback, loggedNested, loggedPicked, loggedSettings, relayedDefault } from "./default-helpers.mts";
+import { addSuffix, constantForwarded, constantInPlace, defaultCompared, defaultDestructured, defaultFallback, defaultForwarded, defaultMember, defaultNested, defaultOrder, defaultPassed, defaultReturned, defaultTested, forwardedAfterLog, importedForwarded, loggedAfter, loggedDefault, loggedFallback, loggedNested, loggedPicked, loggedSettings, relayedDefault } from "./default-helpers.mts";
 import type { Options } from "./skipped-helpers.mts";
 
 // A bound SQL default that the caller may replace does not hide the query.
@@ -18,6 +18,9 @@ export async function bound(id: string, options: Options) {
   await query(loggedAfter(options)); // LOCK
   await query(loggedSettings(options)); // LOCK
   await query(forwardedAfterLog(options)); // LOCK
+  await query(constantInPlace(options)); // LOCK
+  await query(constantForwarded(options)); // LOCK
+  await query(importedForwarded(options)); // LOCK
   const statement = sql`SELECT id FROM t`;
   addSuffix(statement, options);
   await query(statement); // LOCK

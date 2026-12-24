@@ -94,7 +94,8 @@ fn narrowing_keeps_the_locks_of_the_files_that_stay() {
 #[test]
 fn a_tag_that_splices_fragments_never_hides_an_unknown_one() {
     let root = fixture("imported-fragments-inline-tag");
-    assert_marked(&root, ".no-mistakes.yml", &["src/uses.mts"]);
+    let files = ["src/constant-uses.mts", "src/uses.mts"];
+    assert_marked(&root, ".no-mistakes.yml", &files);
 }
 
 #[test]

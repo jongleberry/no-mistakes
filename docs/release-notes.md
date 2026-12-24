@@ -494,7 +494,9 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   before, so the query passed, or a lock that the call appends was missed. The
   new finding does not depend on a lock. With a `trustedSqlTags` tag that does
   not bind every value, a query is also unresolved when it uses a fragment that
-  a later spread may replace, as in ``{ filter: sql`active`, ...options }``. A
+  a later spread may replace, as in ``{ filter: sql`active`, ...options }``, or
+  a name from outside the helper that a spread may replace or that is in a list,
+  unless the name is a `const` of a number, text or boolean in the same file. A
   known fragment that a helper gives to another helper of its module is now
   read, so its lock can be a new finding. Some findings disappear instead:
   [EXPLAIN write rollback](rules/postgres-explain-write-rollback.md)

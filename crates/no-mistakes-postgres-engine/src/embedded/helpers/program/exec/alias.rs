@@ -48,18 +48,18 @@ impl Machine<'_> {
     }
 
     /// A value that is not known, and may be any of `values`. A run that is not
-    /// strict still has to know which builders that includes, because a call it
-    /// skips may change them.
+    /// strict still has to know whether one may be SQL, which is never bound as a
+    /// plain value, and which builders that includes, because a call it skips may
+    /// change them.
     pub(super) fn unknown(&self, values: &[&Val]) -> Val {
+        if self.strict || !values.iter().any(|value| may_hold_sql(value)) {
+            return Val::Unknown;
+        }
         let mut held = Vec::new();
         for value in values {
             builders_in(value, &mut held);
         }
-        if self.strict || held.is_empty() {
-            Val::Unknown
-        } else {
-            Val::Hidden(held)
-        }
+        Val::Hidden(held)
     }
 }
 
@@ -99,6 +99,17 @@ impl Path {
                 _ => {}
             }
         }
+    }
+}
+
+/// Whether a value may be SQL, or hold it at any depth. [`Val::Unknown`] is what
+/// a run that is not strict assumes to be a scalar.
+pub(super) fn may_hold_sql(value: &Val) -> bool {
+    match value {
+        Val::Sql(_) | Val::Hidden(_) | Val::Free => true,
+        Val::Arr(items) => items.iter().any(may_hold_sql),
+        Val::Obj(object) => object.props.iter().any(|(_, value)| may_hold_sql(value)),
+        Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef | Val::Unknown => false,
     }
 }
 

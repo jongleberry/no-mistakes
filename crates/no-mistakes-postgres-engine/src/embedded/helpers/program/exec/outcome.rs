@@ -1,6 +1,6 @@
 //! What a finished path tells the caller of its helper.
 
-use super::alias::builders_in;
+use super::alias::{builders_in, may_hold_sql};
 use super::val::{Obj, Path, Val};
 use super::{Machine, Outcome, Ret};
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
@@ -44,13 +44,13 @@ impl Machine<'_> {
     }
 
     /// The parameters whose builders `value` may hold, or `None` when it holds
-    /// no builder at all. A strict run skips no call that could change one.
+    /// no SQL at all. A strict run needs none: it never binds an unknown value.
     fn held(&self, value: &Val, given: &Given) -> Option<Vec<usize>> {
-        let mut held = Vec::new();
-        builders_in(value, &mut held);
-        if self.strict || held.is_empty() {
+        if self.strict || !may_hold_sql(value) {
             return None;
         }
+        let mut held = Vec::new();
+        builders_in(value, &mut held);
         let mut params: Vec<usize> = given
             .iter()
             .filter(|(_, id)| held.contains(id))

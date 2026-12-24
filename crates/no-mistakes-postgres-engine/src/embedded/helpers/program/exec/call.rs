@@ -1,7 +1,7 @@
 //! Calls from one helper into another.
 
 use super::super::Expr;
-use super::alias::{builders_in, repeats_builder};
+use super::alias::{may_hold_sql, repeats_builder};
 use super::bind::primitive;
 use super::ops::SPREAD;
 use super::val::{Obj, Path, Text, Val};
@@ -39,27 +39,24 @@ fn site_arg(value: &Val, path: &Path, strict: bool) -> Option<SiteArg> {
 }
 
 /// An object with properties that are not known. The callee is told the others
-/// only when one is a fragment it may read, or, in a run that is not strict, a
-/// builder that a call which is not run could change.
+/// only when one is a fragment it may read, or, in a run that is not strict, may
+/// be SQL: the callee must not bind that, and a call which is not run could
+/// change it.
 fn open_object(props: &[(String, Val)], path: &Path, strict: bool) -> SiteArg {
-    let mut all = Vec::new();
+    let unread = if strict {
+        SiteArg::Scalar
+    } else {
+        SiteArg::Hidden
+    };
     let known = props
         .iter()
         .map(|(key, value)| {
-            let mut held = Vec::new();
-            builders_in(value, &mut held);
-            let unread = if strict || held.is_empty() {
-                SiteArg::Scalar
-            } else {
-                SiteArg::Hidden
-            };
-            let arg = nested_arg(value, path, strict).unwrap_or(unread);
-            all.append(&mut held);
+            let arg = nested_arg(value, path, strict).unwrap_or(unread.clone());
             (key.clone(), arg)
         })
         .collect();
     let object = SiteArg::OpenObject(known);
-    if object.holds_fragment() || !strict && !all.is_empty() {
+    if object.holds_fragment() || !strict && props.iter().any(|(_, value)| may_hold_sql(value)) {
         object
     } else {
         SiteArg::Scalar

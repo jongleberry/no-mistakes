@@ -1,7 +1,7 @@
 //! Building SQL text: templates, appends, inlined fragments and binds.
 
 use super::super::{Expr, Mark};
-use super::alias::builders_in;
+use super::alias::may_hold_sql;
 use super::val::{empty_sql, Path, Text, Val};
 use super::Machine;
 use crate::embedded::helpers::split::{compose, plain, Marker};
@@ -75,13 +75,9 @@ impl Machine<'_> {
             Val::Sql(_) => return self.fragment(value, path, mark),
             Val::Hidden(_) | Val::Free => return None,
             // The tag also writes the fragments of an array or object.
-            Val::Unknown | Val::Arr(_) | Val::Obj(_) => {
-                let mut held = Vec::new();
-                builders_in(value, &mut held);
-                if self.strict || !held.is_empty() {
-                    return None;
-                }
-            }
+            Val::Unknown | Val::Arr(_) | Val::Obj(_) if self.strict => return None,
+            Val::Arr(_) | Val::Obj(_) if may_hold_sql(value) => return None,
+            Val::Unknown | Val::Arr(_) | Val::Obj(_) => {}
             Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => {}
         }
         Some(self.bind(mark, false))

@@ -17,6 +17,13 @@ pub(super) fn lower(scope: &mut Scope<'_, '_>, expr: &Expression<'_>) -> Expr {
         Expression::NumericLiteral(n) => Expr::Number(n.value.to_bits()),
         Expression::BooleanLiteral(literal) => Expr::Bool(literal.value),
         Expression::NullLiteral(_) => Expr::Null,
+        // A constant of the module. It is a value that is not known, but no SQL.
+        Expression::Identifier(ident)
+            if !scope.is_declared(ident.name.as_str())
+                && scope.ctx.tags.is_plain_constant(ident) =>
+        {
+            Expr::Num
+        }
         Expression::Identifier(ident) => identifier(ident.name.as_str()),
         Expression::TemplateLiteral(literal) if literal.expressions.is_empty() => {
             match unpublished_sql_text(node) {

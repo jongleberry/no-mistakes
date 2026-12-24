@@ -62,18 +62,14 @@ pub(super) fn member(value: &Val, property: &str) -> Option<Val> {
     match value {
         Val::Obj(Obj { props, open }) => {
             let known = props.iter().rposition(|(key, _)| key == property);
-            let mut held = Vec::new();
-            for (key, value) in &props[known.map_or(0, |index| index + 1)..] {
-                if key == SPREAD {
-                    builders_in(value, &mut held);
-                }
-            }
+            let later = &props[known.map_or(0, |index| index + 1)..];
+            let spreads = later.iter().filter(|(key, _)| key == SPREAD);
             let value = known.map(|index| &props[index].1);
             Some(match value {
-                _ if !held.is_empty() => {
-                    value
-                        .into_iter()
-                        .for_each(|value| builders_in(value, &mut held));
+                _ if spreads.clone().next().is_some() => {
+                    let mut held = Vec::new();
+                    let values = spreads.map(|(_, value)| value).chain(value);
+                    values.for_each(|value| builders_in(value, &mut held));
                     Val::Hidden(held)
                 }
                 Some(value) => value.clone(),

@@ -193,7 +193,11 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
   fragment: keep the baseline entry;
 - such a tag interpolates a fragment that a later spread may replace, as in
   ``{ filter: sql`active`, ...options }``: write the fragment after the spread, or
-  choose between the two before the query.
+  choose between the two before the query;
+- such a tag interpolates a name from outside the helper, as in
+  `{ filter: ACTIVE, ...options }` or `[ACTIVE]`, which may be a fragment: write the
+  fragment inside the helper. A `const` of a number, text or boolean in the same file
+  is read as a value, so declare an imported page size there.
 
 A helper, imported or in the same file, with plain parameters and given no fragment
 may call a function that cannot be followed, such as a logger. The query is still

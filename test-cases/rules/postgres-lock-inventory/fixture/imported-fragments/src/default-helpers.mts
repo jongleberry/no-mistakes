@@ -1,6 +1,7 @@
 import sql, { type SQLStatement } from "sql-template-strings";
 import { log } from "@example/log";
 import type { Options } from "./skipped-helpers.mts";
+import { BY_NAME } from "./statement-helpers.mts";
 
 // The caller may replace these defaults. This tag binds every value, so none of
 // them can change the text. The skipped `log(options)` is not given a default.
@@ -131,4 +132,17 @@ export function loggedPicked(options: Options) {
   const tail = sql` LIMIT 1`;
   log({ ...options, picked: pickTail({ tail, ...options }) });
   return sql`SELECT id FROM t`.append(tail);
+}
+
+// A constant of a module is bound in the same way.
+const NEWEST = sql`created_at DESC`;
+export function constantInPlace(options: Options) {
+  const settings = { order: NEWEST, ...options };
+  return sql`SELECT id FROM t ORDER BY ${settings.order} FOR UPDATE`;
+}
+export function constantForwarded(options: Options) {
+  return page({ order: NEWEST, ...options });
+}
+export function importedForwarded(options: Options) {
+  return page({ order: BY_NAME, ...options });
 }

@@ -1,5 +1,6 @@
 //! Values that a later spread may replace, and results that hold a builder.
 
+use super::{builders_in, may_hold_sql, Val};
 use crate::embedded::helpers::program::tests::{exec, exec_as, fails, load};
 use crate::embedded::helpers::{FragmentArg, SiteArg};
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
@@ -61,4 +62,22 @@ fn a_property_may_come_from_every_spread_after_it() {
         exec(&p, "writtenLast", &[SiteArg::Scalar]),
         Some(vec!["sql:SELECT 1 LIMIT 1".to_string()])
     );
+}
+
+/// A name from outside the helper can be a fragment, so a value that holds one
+/// is no plain value, although no builder of the helper is in it.
+#[test]
+fn a_value_from_outside_may_be_sql() {
+    let builders = |value: &Val| {
+        let mut found = Vec::new();
+        builders_in(value, &mut found);
+        found
+    };
+    let outside = Val::Arr(vec![Val::Unknown, Val::Free]);
+    assert!(may_hold_sql(&outside));
+    assert_eq!(builders(&outside), Vec::<usize>::new());
+    let hidden = Val::Arr(vec![Val::Hidden(vec![2])]);
+    assert!(may_hold_sql(&hidden));
+    assert_eq!(builders(&hidden), vec![2]);
+    assert!(!may_hold_sql(&Val::Arr(vec![Val::Unknown, Val::Null])));
 }

@@ -27,9 +27,11 @@ pub(super) fn load(
     }
 }
 
-/// Records a whole-module type that only types the real module inside its own
-/// mock: a type argument of `importOriginal` or an `as` type in the factory, or
-/// the type argument of `vi.importActual` or `jest.requireActual`.
+/// Records a whole-module type that only types a mocked module: the type
+/// argument of its `mock` or `doMock` call, or, inside its factory, the type
+/// argument of `importOriginal`, `vi.importActual` or `jest.requireActual`, an
+/// `as` type or a type annotation. Outside a factory, the last two calls are how
+/// a test reaches the real export, so their type still counts.
 pub(super) fn inline_type(
     value: &TSImportType<'_>,
     node: NodeId,
@@ -49,7 +51,9 @@ pub(super) fn inline_type(
         AstKind::TSTypeParameterInstantiation(_) => {
             type_argument(nodes.parent_id(query), &specifier, semantic)
         }
-        AstKind::TSAsExpression(_) => factory(query, &specifier, semantic).is_some(),
+        AstKind::TSAsExpression(_) | AstKind::TSTypeAnnotation(_) => {
+            factory(query, &specifier, semantic).is_some()
+        }
         _ => false,
     };
     if mocked {
@@ -68,10 +72,16 @@ fn type_argument(list: NodeId, specifier: &str, semantic: &Semantic<'_>) -> bool
             .and_then(|id| semantic.scoping().get_reference(id).symbol_id());
         return symbol.is_some() && factory(list, specifier, semantic) == Some(symbol);
     }
-    matches!(
-        mocker(call, semantic),
-        Some((Mocker::Vitest, "importActual") | (Mocker::Jest, "requireActual"))
-    ) && call.arguments.first().and_then(module_name).as_deref() == Some(specifier)
+    if call.arguments.first().and_then(module_name).as_deref() != Some(specifier) {
+        return false;
+    }
+    match mocker(call, semantic) {
+        Some((_, "mock" | "doMock")) => true,
+        Some((Mocker::Vitest, "importActual") | (Mocker::Jest, "requireActual")) => {
+            factory(list, specifier, semantic).is_some()
+        }
+        _ => false,
+    }
 }
 
 /// The first-parameter symbol of the nearest enclosing factory of a mock of

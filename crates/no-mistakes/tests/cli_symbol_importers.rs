@@ -191,6 +191,9 @@ fn exports_of_and_dead_exports_count_module_loads() {
     // A name that is no longer exported is still asked for by a destructured load.
     let removed = query_in(root, &["dead-exports", "src/price.ts", "discount"]);
     assert_eq!(removed["results"][0]["importerCount"], 1, "{removed}");
+    // The only test of an export reaches it through `requireActual`.
+    let report = query_in(root, &["dependents", "src/fee.ts#waiver"]);
+    assert_eq!(files(&report["files"], "path"), set(&["src/fee.test.ts"]));
 }
 
 #[test]

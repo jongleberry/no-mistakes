@@ -90,9 +90,11 @@ export. For TS/JS, static imports, re-exports, and `import()` or whole-module
 passed on whole. A load read with a computed or string key counts for every
 export. Inline types count: `import("./x").Name` for `Name`, and
 `typeof import("./x")` for every export. A preload that reads nothing, a Vitest
-mock that names a module with `import()`, a `typeof import("./x")` that types a
-module for its own mock, and a computed specifier do not count. So an export a
-test reads only through `importActual` or `requireActual` is reported dead.
+mock that names a module with `import()`, a `typeof import("./x")` that only
+types a mocked module (on its `mock` or `doMock` call, or inside the factory),
+and a computed specifier do not count. `importActual` and `requireActual` calls
+are not counted either; outside a factory, a `typeof import("./x")` type argument
+on one counts for every export.
 `exports-of` lists the same importers.
 
 ```bash

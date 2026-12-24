@@ -32,5 +32,17 @@
   "src/tax.ts": {
     "vat": ["src/tax-user.ts"],
     "duty": ["src/tax-user.ts"]
+  },
+  "src/fee.ts": {
+    "fee": ["src/fee.test.ts"],
+    "waiver": ["src/fee.test.ts"]
+  },
+  "src/levy.ts": {
+    "levy": [],
+    "surcharge": []
+  },
+  "src/depot.ts": {
+    "count": [],
+    "reorder": []
   }
 }

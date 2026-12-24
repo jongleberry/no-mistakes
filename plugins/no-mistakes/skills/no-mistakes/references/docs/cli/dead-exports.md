@@ -21,11 +21,13 @@ destructuring, `.then`, or `React.lazy` and `next/dynamic` for `default`), and
 for every export when the module is passed on whole. A preload that reads nothing
 does not count, and neither does an `import()` that only names a module for
 `vi.mock`, `vi.doMock`, `vi.unmock` or `vi.doUnmock`, or a
-`typeof import("./x")` that types the real module for its own mock (on
-`importOriginal`, on an `as` type in the factory, or on `vi.importActual` and
-`jest.requireActual`). The `importActual` and `requireActual` calls are not
-counted, so an export that a test reads only through them is reported dead. A load read with a computed
-or string key counts for every export. An inline type counts too:
+`typeof import("./x")` that only types a mocked module: on the `mock` or
+`doMock` call itself or, inside that mock's factory, on `importOriginal`,
+`vi.importActual`, `jest.requireActual`, an `as` type or a type annotation.
+Outside a factory, the type on `importActual` or `requireActual` counts for
+every export. The calls themselves are not counted, so without that type an
+export that a test reads only through them is reported dead. A load read with a
+computed or string key counts for every export. An inline type counts too:
 `import("./x").Name` for `Name`, and `typeof import("./x")` for every export.
 Computed specifiers are not detected, so a "dead" verdict means "no file imports
 this symbol." Wildcard edges are counted conservatively: an

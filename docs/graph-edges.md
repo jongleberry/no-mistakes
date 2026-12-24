@@ -439,12 +439,20 @@ test("order has an id", () => {
 });
 ```
 
-A function in the file that nothing calls adds no edge. The exception is a call
-the analyzer cannot resolve, such as `loaders[name]()` or `makeLoader().load()`,
-in module code or in an exported function. Any function in the file could be its
-target, so all literal reads in the file count. Inside a module-level closure
-such a call has no effect, because nearly every test body has one:
-`expect(order.id).toBe(1)`.
+A named function that the file does not export, call, or pass anywhere adds no
+edge. An exported function or class adds its edges whether or not anything calls
+it. The other exception is a call the analyzer cannot resolve, such as
+`loaders[name]()` or `makeLoader().load()`, in module code or in an exported
+function. Any function in the file could be its target, so all literal reads in
+the file count. Inside a module-level closure such a call has no effect, because
+nearly every test body has one: `expect(order.id).toBe(1)`.
+
+Some functions that do run are not followed, so their reads get no edge and no
+warning: a named function expression (`it("x", function reads() {})`), a method
+of a class instance (`new OrderLoader().load()`), and a function in an object
+passed to a call (`register({ load: () => readFileSync("data/order.json") })`).
+A test plan lists such a changed data file under `unaccounted_changed_files`
+unless something else links it.
 
 Computed paths, patterns, or cwd values intentionally produce no edge. Test
 planning reports a source-location warning (`dynamic-resource-path`,
@@ -1042,8 +1050,9 @@ cannot be proven:
   `package.build`, `#[path]`, also in a `cfg_attr`, or `include!`. A file belongs
   to the nearest package at or above it, so a nested package counts as another.
 
-An `include!` whose argument cannot be followed takes every file with the name
-its last literal ends in, and every file when it has none. One built on
+An `include!` whose argument cannot be followed takes every file with the file
+name its last literal ends in. When it has no literal, or the last one ends in no
+file name, it takes every file, in a listed package or not. One built on
 `env!("OUT_DIR")` takes a generated file, which is not in the repository.
 
 `paths` overrides in a Cargo config are not read, and neither is an `include!`

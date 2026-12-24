@@ -6,6 +6,7 @@ use sqlparser::ast::{
     ObjectName, ObjectNamePart,
 };
 use sqlparser::tokenizer::TokenWithSpan;
+mod computed;
 mod target_part;
 mod volatile_calls;
 use target_part::target_part;
@@ -16,16 +17,13 @@ pub(in crate::statements) fn overwritten_columns(assignment: &Assignment) -> Vec
         (AssignmentTarget::ColumnName(column), value) => {
             overwritten_column(column, value).into_iter().collect()
         }
-        (AssignmentTarget::Tuple(columns), Expr::Tuple(values))
-            if columns.len() == values.len() =>
-        {
-            columns
-                .iter()
-                .zip(values)
-                .filter_map(|(column, value)| overwritten_column(column, value))
-                .collect()
-        }
-        _ => Vec::new(),
+        (AssignmentTarget::Tuple(columns), value) => columns
+            .iter()
+            .enumerate()
+            .filter_map(|(index, column)| {
+                overwritten_column(column, row_item(value, index, columns.len())?)
+            })
+            .collect(),
     }
 }
 
@@ -105,7 +103,8 @@ fn from_assignment_at(
                 .then(|| row_item(&assignment.value, index, names.len()))
                 .flatten();
             let value = item.unwrap_or(&assignment.value);
-            let mut form = from_expr_at(value, positions);
+            let form = from_expr_at(value, positions);
+            let mut form = computed::with_computed(form, value, positions, target);
             // Otherwise only a sub-SELECT can fill a column list.
             if names.len() > 1 && item.is_none() && form != SqlValueForm::Subquery {
                 form = SqlValueForm::Other;

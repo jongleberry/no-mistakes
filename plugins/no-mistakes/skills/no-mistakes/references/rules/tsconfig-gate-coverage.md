@@ -47,8 +47,10 @@ group-only job therefore needs an explicit supported shell, and it cannot use
 containers or services for coverage unless `runs-on.labels` contains an exact
 self-hosted operating-system label such as `linux`; a hosted-looking label in
 a runner group can be a custom label and does not establish the operating system.
-Repository-local action steps (`uses: ./path` or `uses: ./` for the repository
-root) count only after an earlier successful `actions/checkout` step in the
+A `tsc` command inside a repository-local composite action is not a gate: put
+the command in a workflow `run` step. Repository-local action steps
+(`uses: ./path` or `uses: ./` for the repository root) are accepted as steps that
+can succeed only after an earlier successful `actions/checkout` step in the
 same job. Checkout at its default location, with a statically empty
 `with.repository`, or with `with.path: .` makes the repository root available,
 when the tracked target directory contains parseable

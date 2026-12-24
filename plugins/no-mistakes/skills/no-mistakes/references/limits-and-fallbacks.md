@@ -103,8 +103,9 @@ needs the package in its Cargo dependency closure, unless that closure cannot
 be proven, and Go needs an import. Two connected Rust crates can still be linked
 by a name that only repeats, such as a method. A Go folder with no `go.mod` at or
 above it is matched by the end of the import path, so it can be linked by an
-import that only shares that end. An `include!` that cannot be followed and has
-no literal part makes names match across all packages. If an expected edge is
+import that only shares that end. An `include!` that cannot be followed and whose
+literals end in no file name, in a listed package or not, makes names match across
+all packages. If an expected edge is
 missing, check that each Rust crate under `tests.rust.packages` has its
 `Cargo.toml` and lists the dependency; the dependency itself need not be listed
 there. See

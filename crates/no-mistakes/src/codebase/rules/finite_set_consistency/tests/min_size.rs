@@ -1,3 +1,4 @@
+use super::test_support::check_prepared;
 use super::*;
 use crate::config::v2::{
     schema::{RuleDef, RuleScope},
@@ -28,7 +29,7 @@ fn config(yaml: &str) -> NoMistakesConfig {
 fn string_union_min_size_fails_closed_when_the_target_is_missing() {
     let root = fixture_root("fixture");
     let files = vec![root.join("src/types.ts")];
-    let findings = check_with_files(
+    let findings = check_prepared(
         &root,
         &config(
             r#"
@@ -51,7 +52,7 @@ comparisons:
     assert!(
         findings[0]
             .message
-            .contains("finite set 'missingUnion' extracted 0 values but minSize is 1"),
+            .contains("`MissingRouteName` is unanalyzable: declaration not found"),
         "{findings:?}"
     );
 }

@@ -3,14 +3,11 @@
 //! instead of line 1. An unresolved key falls back to the nearest resolved
 //! ancestor, then line 1; it is never matched at the wrong depth.
 
-mod declaration;
 mod entries;
 mod json_walk;
 mod yaml_walk;
 
-use super::comments::{strip_comments, strip_sql_comments};
 use super::SetSpec;
-use declaration::{blank_strings, declaration_line};
 
 pub(super) fn set_line(spec: &SetSpec, source: &str) -> usize {
     match spec.kind.as_str() {
@@ -21,20 +18,6 @@ pub(super) fn set_line(spec: &SetSpec, source: &str) -> usize {
         "yaml-string-selector" => {
             super::yaml::selector_key_path(&spec.key).map_or(1, |path| key_line(source, &path))
         }
-        "ts-string-union"
-        | "ts-const-object-keys"
-        | "ts-const-object-property"
-        | "ts-array-literal"
-        | "ts-const-array-property" => declaration_line(
-            &blank_strings(&strip_comments(source)),
-            r"\b(?:type|const|let|var|enum|interface|function|class)\s+",
-            &spec.target,
-        ),
-        "sql-enum" => declaration_line(
-            &strip_sql_comments(source),
-            r"(?i)\bCREATE\s+TYPE\s+",
-            &spec.target,
-        ),
         _ => 1,
     }
 }

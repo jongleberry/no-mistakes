@@ -1,8 +1,5 @@
 use super::super::{CallFacts, FiniteSetInputs, LiteralFacts, SetSpec, Target};
-use super::{
-    extract_path_regex_set, extract_set_with_sources, extract_sql_enum, extract_ts_string_union,
-    ExtractedSet,
-};
+use super::{extract_path_regex_set, extract_set_with_sources, sql_enum, ExtractedSet};
 use crate::markdown_link_display_text::tests::FileSources;
 use no_mistakes_rule_kernel::{finding::RuleFinding, source_access::RuleSources};
 use std::{
@@ -46,74 +43,18 @@ fn extract_set(
     extract_set_with_sources(root, spec, files, target_roots, &TestInputs)
 }
 
+fn extract_sql_enum(source: &str, target: &str) -> BTreeSet<String> {
+    let found = sql_enum::extract(source, target);
+    assert!(found.ambiguous.is_empty(), "{found:?}");
+    found.values
+}
+
 fn fixture_root(name: &str) -> PathBuf {
     no_mistakes_ts_facts::path_norm::normalize_path(
         &Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/finite-set-consistency")
             .join(name),
     )
-}
-
-#[test]
-fn extraction_helpers_parse_blank_lines_and_escaped_quotes() {
-    assert_eq!(
-        extract_ts_string_union(
-            r#"type RouteName =
-  | "users"
-
-  | "billing"
-  | "a\"b";
-"#,
-            "RouteName"
-        ),
-        BTreeSet::from([
-            "a\"b".to_string(),
-            "billing".to_string(),
-            "users".to_string()
-        ])
-    );
-    assert_eq!(
-        extract_sql_enum(
-            "CREATE TYPE route_name AS ENUM ('can''t', 'users');",
-            "route_name"
-        ),
-        BTreeSet::from(["can't".to_string(), "users".to_string()])
-    );
-}
-
-#[test]
-fn string_union_extraction_ignores_semicolons_inside_literals() {
-    assert_eq!(
-        extract_ts_string_union(r#"type RouteName = "a;b" | "c";"#, "RouteName"),
-        BTreeSet::from(["a;b".to_string(), "c".to_string()])
-    );
-    assert_eq!(
-        extract_ts_string_union(
-            r#"type RouteName = 'single;quoted' | `template\`;still quoted` | "done";
-const ignored = "ignored";
-"#,
-            "RouteName",
-        ),
-        BTreeSet::from([
-            "done".to_string(),
-            "single;quoted".to_string(),
-            "template`;still quoted".to_string()
-        ])
-    );
-}
-
-#[test]
-fn extraction_helpers_stop_semicolonless_unions_before_declare() {
-    assert_eq!(
-        extract_ts_string_union(
-            r#"type RouteName =
-  | "users"
-declare const ignored: "ignored"
-"#,
-            "RouteName"
-        ),
-        BTreeSet::from(["users".to_string()])
-    );
 }
 
 #[test]
@@ -154,129 +95,6 @@ fn sql_enum_extraction_preserves_comment_token_boundaries() {
 }
 
 #[test]
-fn string_union_extraction_does_not_require_semicolons() {
-    assert_eq!(
-        extract_ts_string_union("type RouteName = 'users' | 'billing'\n", "RouteName"),
-        BTreeSet::from(["billing".to_string(), "users".to_string()])
-    );
-}
-
-#[test]
-fn string_union_extraction_stops_before_following_declarations() {
-    let source = r#"
-type RouteName = "users" | "billing"
-export const LABELS = { users: "Users" };
-"#;
-
-    assert_eq!(
-        extract_ts_string_union(source, "RouteName"),
-        BTreeSet::from(["billing".to_string(), "users".to_string()])
-    );
-}
-
-#[test]
-fn string_union_extraction_handles_crlf_before_following_declaration() {
-    let source = std::fs::read_to_string(fixture_root("fixture").join("src/crlf-union.ts"))
-        .unwrap()
-        .replace("\r\n", "\n")
-        .replace('\n', "\r\n");
-
-    assert_eq!(
-        extract_ts_string_union(&source, "RouteName"),
-        BTreeSet::from(["billing".to_string(), "users".to_string()])
-    );
-}
-
-#[test]
-fn string_union_extraction_stops_before_blank_lines_and_declaration_keywords() {
-    assert_eq!(
-        extract_ts_string_union(
-            "type RouteName = 'users'\n\nconst x = 'ignored'",
-            "RouteName"
-        ),
-        BTreeSet::from(["users".to_string()])
-    );
-
-    for keyword in [
-        "import",
-        "const",
-        "let",
-        "var",
-        "type",
-        "interface",
-        "class",
-        "enum",
-        "function",
-    ] {
-        let source = format!("type RouteName = 'users'\n{keyword} Next = 'ignored'");
-        assert_eq!(
-            extract_ts_string_union(&source, "RouteName"),
-            BTreeSet::from(["users".to_string()]),
-            "keyword {keyword} should terminate the union"
-        );
-    }
-}
-
-#[test]
-fn string_union_extraction_ignores_commented_literals() {
-    let source = r#"
-type RouteName =
-  | "users"
-  // | "legacy"
-  | "billing" /* "example" */
-"#;
-
-    assert_eq!(
-        extract_ts_string_union(source, "RouteName"),
-        BTreeSet::from(["billing".to_string(), "users".to_string()])
-    );
-}
-
-#[test]
-fn string_union_extraction_ignores_commented_matching_aliases() {
-    let source = r#"
-// type RouteName = "legacy"
-type RouteName = "users" | "billing"
-"#;
-
-    assert_eq!(
-        extract_ts_string_union(source, "RouteName"),
-        BTreeSet::from(["billing".to_string(), "users".to_string()])
-    );
-}
-
-#[test]
-fn string_union_extraction_ignores_matching_alias_text_inside_literals() {
-    let source = r#"
-const docs = 'type RouteName = "legacy"';
-const escapedDocs = "type RouteName = \"escaped\"";
-const templateDocs = `type RouteName = "template"`;
-type RouteName = "users" | "billing";
-"#;
-
-    assert_eq!(
-        extract_ts_string_union(source, "RouteName"),
-        BTreeSet::from(["billing".to_string(), "users".to_string()])
-    );
-}
-
-#[test]
-fn string_union_extraction_supports_ts_single_quote_escapes() {
-    assert_eq!(
-        extract_ts_string_union(r#"type RouteName = 'can\'t' | 'users';"#, "RouteName"),
-        BTreeSet::from(["can't".to_string(), "users".to_string()])
-    );
-}
-
-#[test]
-fn string_union_extraction_supports_template_literal_members() {
-    assert_eq!(
-        extract_ts_string_union(r#"type RouteName = `users` | `billing`;"#, "RouteName"),
-        BTreeSet::from(["billing".to_string(), "users".to_string()])
-    );
-}
-
-#[test]
 fn sql_enum_extraction_ignores_semicolons_inside_labels() {
     assert_eq!(
         extract_sql_enum(
@@ -288,13 +106,57 @@ fn sql_enum_extraction_ignores_semicolons_inside_labels() {
 }
 
 #[test]
-fn object_extraction_preserves_repository_relative_error_files() {
+fn sql_enum_names_may_be_quoted_and_qualified() {
+    let source = r#"
+CREATE TYPE public.route_name AS ENUM ('users');
+CREATE TYPE "Audience" AS ENUM ('staff');
+CREATE TYPE "app"."audience" AS ENUM ('guest');
+"#;
+    let one = |label: &str| BTreeSet::from([label.to_string()]);
+    assert_eq!(extract_sql_enum(source, "route_name"), one("users"));
+    assert_eq!(extract_sql_enum(source, "public.route_name"), one("users"));
+    assert_eq!(extract_sql_enum(source, "ROUTE_NAME"), one("users"));
+    assert_eq!(extract_sql_enum(source, "Audience"), one("staff"));
+    assert_eq!(extract_sql_enum(source, "app.audience"), one("guest"));
+    assert!(extract_sql_enum(source, "other.route_name").is_empty());
+    assert!(extract_sql_enum(source, "not a name").is_empty());
+}
+
+#[test]
+fn an_sql_enum_in_two_schemas_is_ambiguous_without_a_schema() {
+    let source = "\nCREATE TYPE a.kind AS ENUM ('x');\nCREATE TYPE b.kind AS ENUM ('y');\n";
+    let found = sql_enum::extract(source, "kind");
+    assert_eq!(found.line, 2);
+    assert!(found.values.is_empty());
+    assert_eq!(
+        found.ambiguous,
+        BTreeSet::from(["a.kind".to_string(), "b.kind".to_string()])
+    );
+    let found = sql_enum::extract(source, "b.kind");
+    assert_eq!((found.line, found.ambiguous.len()), (3, 0));
+    assert_eq!(found.values, BTreeSet::from(["y".to_string()]));
+}
+
+#[test]
+fn an_unclosed_sql_enum_proves_no_label() {
+    assert!(extract_sql_enum("CREATE TYPE status AS ENUM ('open'", "status").is_empty());
+}
+
+#[test]
+fn sql_enum_line_is_case_insensitive_and_skips_comments() {
+    let sql = "-- CREATE TYPE status AS ENUM ('x');\n\ncreate type status as enum ('a');\n";
+    assert_eq!(sql_enum::extract(sql, "status").line, 3);
+    assert_eq!(sql_enum::extract(sql, "other").line, 1);
+}
+
+#[test]
+fn a_missing_source_file_is_an_error() {
     let root = fixture_root("fixture");
     let spec = SetSpec {
         name: "missing".to_string(),
-        file: "src/missing.ts".to_string(),
-        kind: "ts-string-union".to_string(),
-        target: "RouteName".to_string(),
+        file: "db/missing.sql".to_string(),
+        kind: "sql-enum".to_string(),
+        target: "route_name".to_string(),
         ..Default::default()
     };
 
@@ -333,21 +195,6 @@ fn path_regex_set_matches_project_relative_paths() {
     let extracted = extract_path_regex_set(&root, &spec, &files, &[project_root]).unwrap();
 
     assert_eq!(extracted.values, BTreeSet::from(["users".to_string()]));
-}
-
-#[test]
-fn extract_set_supports_const_object_property_specs() {
-    let root = fixture_root("fixture");
-    let spec = SetSpec {
-        file: "src/types.ts".to_string(),
-        kind: "ts-const-object-property".to_string(),
-        target: "ROUTE_META".to_string(),
-        property: "slug".to_string(),
-        ..Default::default()
-    };
-    let extracted = extract_set(&root, &spec, &[], &[]).unwrap();
-
-    assert!(extracted.values.contains("users"));
 }
 
 fn spec(strip_prefix: &str, exclude_prefix: &str) -> SetSpec {

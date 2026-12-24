@@ -36,7 +36,14 @@ rules:
 ```
 
 Links are resolved from shared Markdown facts (`link_destinations`). External
-URLs are ignored. The parent file itself is not required to link to itself.
+URLs are ignored.
+
+A parent that also matches `children` needs a link too when another configured
+parent sits in a folder above it: with the example above, `docs/README.md` must
+link `docs/api/README.md`. The topmost parent is exempt, because no parent sits
+above it, and so are parents that share its folder. A file's links to itself do
+not count. To exempt a nested parent, leave it out of `children`.
+
 `requireWholeFile: true` ignores destinations that include a `#` fragment so a
 section link does not count as covering the child file. A Markdown link in the
 canonical list form `- <a id="guide"></a>[Guide](guide.md)` is found by shared

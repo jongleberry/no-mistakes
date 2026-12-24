@@ -9,21 +9,13 @@ pub(super) fn extract(
     values: &mut BTreeSet<String>,
     issues: &mut Vec<ExtractionIssue>,
 ) -> usize {
-    let (target, expected) = match &key {
-        Target::Alias(name) => (name, "string literal type alias"),
-        Target::Object(name) => (
-            name,
-            "const object with static keys and string literal values",
-        ),
-    };
+    let (target, expected) = (key.name(), key.expected());
     let mut report = |line, reason: &str| {
         issues.push(ExtractionIssue {
             file: relative_slash_path(root, path),
             line,
-            message: format!(
-                "`{target}` is unanalyzable: {reason}. Provide a top-level {expected}."
-            ),
-            target: Some(target.clone()),
+            message: format!("`{target}` is unanalyzable: {reason}. Provide a {expected}."),
+            target: Some(target.to_string()),
         });
     };
     let Some(file) = inputs.literal_set(path, &key) else {

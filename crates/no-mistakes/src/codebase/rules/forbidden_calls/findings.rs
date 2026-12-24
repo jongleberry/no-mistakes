@@ -1,5 +1,5 @@
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use super::config::{Options, Target, UnknownArguments, UnknownCalls};
+use super::config::{names_global, Options, Target, UnknownArguments, UnknownCalls};
 use super::RULE_ID;
 use crate::codebase::dependencies::graph::{DepGraph, KnownCallTargetRef, ResolvedCallSite};
 use crate::codebase::ts_source::relative_slash_path;
@@ -91,7 +91,7 @@ fn target_matches(root: &Path, selector: &Target, site: &ResolvedCallSite, graph
     }
     site.targets().any(|candidate| match selector {
         Target::Global(selector) => matches!(candidate.target,
-            KnownCallTargetRef::Global { name } if name == selector.global),
+            KnownCallTargetRef::Global { name } if names_global(name, &selector.global)),
         Target::Exact(_) => false,
         Target::Terminal(selector) => terminal_name(candidate.target) == selector.terminal,
         Target::ModuleExport(selector) => module_matches(root, &selector.module_export, candidate.target, graph, &site.file),

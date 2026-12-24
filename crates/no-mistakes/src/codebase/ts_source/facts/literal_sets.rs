@@ -1,103 +1,105 @@
 use no_mistakes_ts_analysis::text::line_number;
 use oxc_ast::ast::{
-    BindingPattern, Declaration, Expression, ObjectPropertyKind, Program, Statement, StringLiteral,
-    TSLiteral, TSType,
+    BindingPattern, Declaration, Program, Statement, TSTypeAliasDeclaration, VariableDeclaration,
 };
-use oxc_span::GetSpan;
+use oxc_ast_visit::{walk, Visit};
 use std::collections::{BTreeMap, BTreeSet};
+
+mod members;
 
 pub(crate) use no_mistakes_rules_quality::finite_set_consistency::{LiteralSet, Target};
 
 pub(crate) type Targets = BTreeSet<Target>;
 pub(crate) type Sets = BTreeMap<Target, LiteralSet>;
 
-/// Only top-level declarations bind the configured module name. Export wrappers
-/// do not change that scope.
+struct Collector<'t, 's> {
+    source: &'s str,
+    targets: Vec<&'t Target>,
+    sets: Sets,
+}
+
+/// A module-level declaration wins, exported or not. Only a kind that also
+/// reads namespaces and functions falls back to the first one found there.
 fn collect(program: &Program<'_>, targets: &Targets) -> Sets {
-    let mut sets = Sets::new();
-    let source = program.source_text;
+    let mut collector = Collector {
+        source: program.source_text,
+        targets: targets.iter().collect(),
+        sets: Sets::new(),
+    };
     for statement in &program.body {
         let declaration = match statement {
             Statement::ExportDeclaration(export) => Some(&export.declaration),
             other => other.as_declaration(),
         };
         match declaration {
-            Some(Declaration::TSTypeAliasDeclaration(alias)) => {
-                let key = Target::Alias(alias.id.name.to_string());
-                if targets.contains(&key) {
-                    let set = sets.entry(key).or_default();
-                    set.line = line_number(source, alias.span.start);
-                    collect_union(source, &alias.type_annotation, set);
-                }
-            }
-            Some(Declaration::VariableDeclaration(vars)) if vars.kind.is_const() => {
-                for var in &vars.declarations {
-                    let BindingPattern::BindingIdentifier(id) = &var.id else {
-                        continue;
-                    };
-                    let key = Target::Object(id.name.to_string());
-                    if targets.contains(&key) {
-                        let set = sets.entry(key).or_default();
-                        set.line = line_number(source, id.span.start);
-                        collect_object(source, var.init.as_ref(), set);
-                    }
-                }
-            }
+            Some(Declaration::TSTypeAliasDeclaration(alias)) => collector.alias(alias),
+            Some(Declaration::VariableDeclaration(vars)) => collector.constants(vars),
             _ => {}
         }
     }
-    sets
+    let Collector { targets, sets, .. } = &mut collector;
+    targets.retain(|target| !target.module_level_only() && !sets.contains_key(target));
+    if !targets.is_empty() {
+        collector.visit_program(program);
+    }
+    collector.sets
 }
 
-fn collect_union(source: &str, ty: &TSType<'_>, set: &mut LiteralSet) {
-    match ty {
-        TSType::TSUnionType(union) => {
-            for member in &union.types {
-                collect_union(source, member, set);
-            }
+impl Collector<'_, '_> {
+    fn alias(&mut self, alias: &TSTypeAliasDeclaration<'_>) {
+        let line = line_number(self.source, alias.span.start);
+        self.declare(alias.id.name.as_str(), true, line, |source, target, set| {
+            members::from_type(source, target, &alias.type_annotation, set);
+        });
+    }
+
+    fn constants(&mut self, vars: &VariableDeclaration<'_>) {
+        if !vars.kind.is_const() {
+            return;
         }
-        TSType::TSParenthesizedType(group) => collect_union(source, &group.type_annotation, set),
-        TSType::TSLiteralType(lit) => {
-            if let TSLiteral::StringLiteral(value) = &lit.literal {
-                record(source, value, set);
-            } else {
-                set.unsupported.insert(line_number(source, lit.span.start));
-            }
+        for var in &vars.declarations {
+            let BindingPattern::BindingIdentifier(id) = &var.id else {
+                continue;
+            };
+            let line = line_number(self.source, id.span.start);
+            self.declare(id.name.as_str(), false, line, |source, target, set| {
+                members::from_initializer(source, target, var.init.as_ref(), set);
+            });
         }
-        _ => {
-            set.unsupported.insert(line_number(source, ty.span().start));
+    }
+
+    fn declare(
+        &mut self,
+        name: &str,
+        is_type: bool,
+        line: usize,
+        read: impl Fn(&str, &Target, &mut LiteralSet),
+    ) {
+        for target in &self.targets {
+            if target.name() != name
+                || target.is_type() != is_type
+                || self.sets.contains_key(target)
+            {
+                continue;
+            }
+            let mut set = LiteralSet {
+                line,
+                ..Default::default()
+            };
+            read(self.source, target, &mut set);
+            self.sets.insert((*target).clone(), set);
         }
     }
 }
 
-fn collect_object(source: &str, init: Option<&Expression<'_>>, set: &mut LiteralSet) {
-    let Some(Expression::ObjectExpression(object)) = init.map(Expression::get_inner_expression)
-    else {
-        set.unsupported.insert(set.line);
-        return;
-    };
-    for entry in &object.properties {
-        let value = match entry {
-            ObjectPropertyKind::ObjectProperty(prop) if !prop.key.is_computed() => {
-                Some(prop.value.get_inner_expression())
-            }
-            _ => None,
-        };
-        if let Some(Expression::StringLiteral(value)) = value {
-            record(source, value, set);
-        } else {
-            set.unsupported
-                .insert(line_number(source, entry.span().start));
-        }
+impl<'a> Visit<'a> for Collector<'_, '_> {
+    fn visit_ts_type_alias_declaration(&mut self, alias: &TSTypeAliasDeclaration<'a>) {
+        self.alias(alias);
     }
-}
 
-fn record(source: &str, value: &StringLiteral<'_>, set: &mut LiteralSet) {
-    if let Some(text) = value.value.as_str() {
-        set.values.insert(text.to_owned());
-    } else {
-        set.unsupported
-            .insert(line_number(source, value.span.start));
+    fn visit_variable_declaration(&mut self, vars: &VariableDeclaration<'a>) {
+        self.constants(vars);
+        walk::walk_variable_declaration(self, vars);
     }
 }
 

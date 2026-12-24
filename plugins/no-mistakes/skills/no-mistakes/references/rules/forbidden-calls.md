@@ -184,6 +184,13 @@ unresolved receivers such as typed callback parameters, renamed bindings,
 `this`, static computed members, and chained receivers whose source spelling
 ends in that member. Dynamic computed access (`page[method]()`) is not guessed.
 
+A `global` target also matches the same call through the global object:
+`global: setTimeout` reports `setTimeout()`, `window.setTimeout()`,
+`globalThis.setTimeout()`, `self.setTimeout()` and `global.setTimeout()`, and
+`global: Math.random` reports `globalThis.Math.random()`. A local variable,
+parameter or import named `window` shadows the object, so a call on it does not
+match.
+
 For transitive traversal, a root's top-level `vi.mock` or `jest.mock` can
 replace a module boundary. The specifier must be a literal string resolving
 through the same codebase resolver to the imported file. An automock can stop

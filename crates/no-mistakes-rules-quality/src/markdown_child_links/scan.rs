@@ -42,7 +42,8 @@ fn scan_group(
         }
         for link in super::links::resolve_parent_links(root, parent, &destinations, known, remapper)
         {
-            if group.require_whole_file && !link.whole_file {
+            // A parent does not reach itself by linking to its own sections.
+            if link.path == **parent || (group.require_whole_file && !link.whole_file) {
                 continue;
             }
             linked.insert(link.path);
@@ -51,13 +52,24 @@ fn scan_group(
     files
         .iter()
         .filter(|path| matches_group(&group.children, &relative(root, path)))
-        .filter(|child| !parents.iter().any(|parent| parent == child))
         .filter(|child| !linked.contains(*child))
+        .filter(|child| !parents.contains(child) || has_parent_above(child, &parents))
         .map(|child| {
             let source = &facts.get_for_rule(child, RULE_ID)?.source;
             Ok(missing_link(root, child, group.require_whole_file, source))
         })
         .collect::<Result<Vec<_>>>()
+}
+
+/// No configured parent sits above the topmost parent, so none can be asked to
+/// link to it. Two parents in one folder are both topmost.
+fn has_parent_above(child: &Path, parents: &[&PathBuf]) -> bool {
+    let folder = child.parent().unwrap_or(child);
+    parents.iter().any(|parent| {
+        parent
+            .parent()
+            .is_some_and(|above| above != folder && folder.starts_with(above))
+    })
 }
 
 fn missing_link(root: &Path, child: &Path, require_whole_file: bool, source: &str) -> RuleFinding {

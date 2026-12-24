@@ -165,7 +165,11 @@ impl Scan<'_> {
         let bare_expansion = self.word_bare_expansion.take();
         let parameter_expansions = std::mem::take(&mut self.word_parameter_expansions);
         let inner_quoting = std::mem::take(&mut self.word_quotes);
-        if quoted || !self.word.is_empty() {
+        // A pattern word is kept only for what it expands.
+        let pattern = self.in_pattern();
+        if pattern && !self.word.contains(['$', '`']) {
+            self.word.clear();
+        } else if quoted || !self.word.is_empty() {
             self.current.words.push(Word {
                 text: std::mem::take(&mut self.word),
                 line: self.word_line,
@@ -173,10 +177,10 @@ impl Scan<'_> {
                 quoted_expansion,
                 bare_expansion,
                 parameter_expansions,
-                header: false,
+                header: pattern,
                 quotes: inner_quoting,
             });
-            if !quoted {
+            if !quoted && !pattern {
                 self.mark_header();
                 self.track_case();
             }

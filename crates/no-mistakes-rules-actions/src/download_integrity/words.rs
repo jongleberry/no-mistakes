@@ -10,8 +10,8 @@ pub struct Word {
     /// The first simple reference outside quotes, as (byte offset, byte length).
     pub bare_expansion: Option<(usize, usize)>,
     pub parameter_expansions: Vec<(usize, usize)>,
-    /// Part of a function definition's header, `name()` or `function name`:
-    /// it declares a name and runs nothing.
+    /// Part of a function definition's header, `name()` or `function name`,
+    /// or of a `case` pattern: it runs nothing.
     pub header: bool,
     pub quotes: ScriptQuotes,
 }

@@ -14,17 +14,12 @@ pub(super) fn scan_nested(
     state: &ScanState<'_>,
     hits: &mut Vec<ScriptHit>,
 ) {
-    let mut bash_scope = if state.bash || script.contains("case") {
+    let mut bash_scope = if state.bash {
         syntax::BashScope::inspect(script, state.line_offset, state.bash)
     } else {
         syntax::BashScope::default()
     };
-    let source = syntax::mask_shell_delimiters(
-        script,
-        &bash_scope.subshells,
-        &bash_scope.case_patterns,
-        &bash_scope.case_substitutions,
-    );
+    let source = syntax::mask_shell_delimiters(script, &bash_scope.subshells);
     let parsed = words::parse_with_quoted_variadics(&source);
     if let Some(reason) = syntax_abstention(&parsed) {
         hits.push(unanalyzable(

@@ -194,6 +194,8 @@ mod cli_gha_snapshot_cache_fd_redirects;
 mod cli_gha_snapshot_cache_key_policy;
 #[path = "cli_gha_snapshot_cache_setup_policy.rs"]
 mod cli_gha_snapshot_cache_setup_policy;
+#[path = "cli_gha_snapshot_case_patterns.rs"]
+mod cli_gha_snapshot_case_patterns;
 #[path = "cli_gha_snapshot_checkout_credentials.rs"]
 mod cli_gha_snapshot_checkout_credentials;
 #[path = "cli_gha_snapshot_command_forms.rs"]

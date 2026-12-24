@@ -124,6 +124,9 @@ Commands are found where the shell runs them:
   (`name() { x; }`, `name () (x)`, `function name { x; }`) is checked like a
   body on its own lines, whether or not the function is called. The header runs
   nothing, so `tar() { :; }` is not a `tar` command.
+- A command on the line of its `case` pattern (`a) x ;;`) is checked like one on
+  its own line. The pattern runs nothing, so `tar) …`, `x|tar) …` and
+  `"$WANTED") …` are not commands; `$(…)` in a pattern runs and is checked.
 - `$(…)` and backticks in an unquoted here-document are checked. A quoted
   delimiter (`<<'EOF'`, `<<\EOF`) and `\$(` are literal. A substitution there
   that never closes is recorded as a diagnostic.

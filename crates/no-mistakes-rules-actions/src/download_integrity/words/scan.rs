@@ -3,10 +3,12 @@ use crate::command_lex::heredoc::Document;
 
 mod arithmetic;
 mod body;
+mod case_pattern;
 mod comment;
 mod header;
 mod heredoc;
 mod redirection;
+mod separator;
 #[cfg(test)]
 mod tests;
 mod word;
@@ -47,6 +49,8 @@ struct Scan<'a> {
     /// A header was read and its body has not started.
     header_open: bool,
     open: Vec<body::Open>,
+    /// Each `case` pattern as `(start, close)` character offsets.
+    patterns: Vec<(usize, usize)>,
 }
 
 pub(super) fn run(
@@ -96,6 +100,7 @@ pub(super) fn run(
         unread_heredoc_substitution: None,
         header_open: false,
         open: Vec::new(),
+        patterns: case_pattern::patterns(script),
     };
     while scan.index < scan.chars.len() && !scan.step() {}
     scan.flush_word();
@@ -122,6 +127,7 @@ impl Scan<'_> {
             || self.comment(ch)
             || self.start_quote(ch)
             || self.expansion(ch)
+            || self.pattern_punctuation(ch)
             || self.arithmetic()
             || self.redirection()
         {
@@ -147,49 +153,6 @@ impl Scan<'_> {
         }
         self.index += 2;
         self.line += 1;
-        true
-    }
-
-    fn separator(&mut self, ch: char) -> bool {
-        let double_ampersand = ch == '&' && self.chars.get(self.index + 1) == Some(&'&');
-        let background = self.strict
-            && ch == '&'
-            && self
-                .index
-                .checked_sub(1)
-                .is_none_or(|prev| !matches!(self.chars[prev], '>' | '<') || self.escaped_at(prev))
-            && self.chars.get(self.index + 1) != Some(&'>')
-            && !self.escaped();
-        if !matches!(ch, '\n' | ';' | '|') && !double_ampersand && !background {
-            return false;
-        }
-        self.flush_word();
-        self.redirect_operand = false;
-        let pipe = ch == '|' && self.chars.get(self.index + 1) != Some(&'|');
-        let wordless_stage = std::mem::take(&mut self.wordless_stage);
-        let continuation = ch == '\n'
-            && self.current.pipeline
-            && !wordless_stage
-            && !self.current.dynamic
-            && self.current.words.is_empty();
-        self.current.pipeline |= pipe;
-        self.current.pipes_to_next = pipe;
-        flush_command(&mut self.current, &mut self.commands, wordless_stage);
-        self.current.pipeline = pipe || continuation;
-        self.current.anchor = self.index + 1;
-        if ch == '\n' {
-            if !self.pending.is_empty() {
-                self.skip_heredocs();
-                return true;
-            }
-            self.line += 1;
-        }
-        if double_ampersand
-            || (ch == '|' && matches!(self.chars.get(self.index + 1), Some('|' | '&')))
-        {
-            self.index += 1;
-        }
-        self.index += 1;
         true
     }
 }

@@ -33,7 +33,15 @@ pub(in crate::codebase::rules::require_storybook_stories) fn resolve_component_k
     }
     let facts = shared.ts.get(file)?;
     let symbols = facts.symbols.as_ref()?;
-    for export in &symbols.exports {
+    // As in ES modules, a named export hides a star export of the same name,
+    // and `export *` never passes on `default`.
+    let exports = || symbols.exports.iter().filter(|export| !export.is_type_only);
+    let named = exports().any(|export| public_name(export) == export_name);
+    if !named && export_name == "default" {
+        return None;
+    }
+    let wanted = if named { export_name } else { "*" };
+    for export in exports().filter(|export| public_name(export) == wanted) {
         let Some((source, target_name)) = export_origin(symbols, export, export_name) else {
             continue;
         };
@@ -56,6 +64,15 @@ pub(in crate::codebase::rules::require_storybook_stories) fn resolve_component_k
     None
 }
 
+/// The name importers use. A default export is recorded under the name of its
+/// local binding.
+fn public_name(export: &Export) -> &str {
+    match export.kind {
+        ExportKind::Default => "default",
+        _ => &export.name,
+    }
+}
+
 /// The import source and the name in it that `export` passes on as
 /// `export_name`: `export { A } from "./a"`, or `import { A } from "./a"` with
 /// a separate `export { A }` or `export default A`.
@@ -64,14 +81,6 @@ fn export_origin<'a>(
     export: &'a Export,
     export_name: &'a str,
 ) -> Option<(&'a str, &'a str)> {
-    // A default export is recorded under the name of its local binding.
-    let public = match export.kind {
-        ExportKind::Default => "default",
-        _ => &export.name,
-    };
-    if export.is_type_only || (public != export_name && public != "*") {
-        return None;
-    }
     if let ExportKind::ReExport { source, imported } = &export.kind {
         let name = if imported == "*" { export_name } else { imported };
         return Some((source, name));

@@ -6,19 +6,18 @@
 use nodejs_semver::{Range, Version};
 
 /// Whether `version` satisfies the npm `range`, so npm, Yarn or pnpm
-/// `linkWorkspacePackages` links the workspace package. `*` also accepts a
-/// prerelease, as workspace linking does. Tags, URLs and other text that is
-/// not a range never match.
+/// `linkWorkspacePackages` links the workspace package. `*` accepts every
+/// version, also a prerelease or a short one such as `1.0`, as workspace
+/// linking does. Tags, URLs and other text that is not a range never match.
 pub(super) fn version_satisfies(range: &str, version: &str) -> bool {
     let (range, version) = (range.trim(), version.trim());
-    if range == version {
+    if range == version || matches!(range, "*" | "x" | "X") {
         return true;
     }
     let Ok(version) = Version::parse(version) else {
         return false;
     };
-    matches!(range, "*" | "x" | "X")
-        || Range::parse(range).is_ok_and(|range| range.satisfies(&version))
+    Range::parse(range).is_ok_and(|range| range.satisfies(&version))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

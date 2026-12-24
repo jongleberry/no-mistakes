@@ -2,6 +2,7 @@ import { Dialog } from "@vendor/dialog";
 import { Panel } from "@acme/ui";
 import { Aliased } from "@/Aliased";
 import Banner from "@/banner";
+import Card, { CardTitle } from "@/card";
 import DefaultAliased from "@/DefaultAliased";
 import * as Kit from "@/kit";
 import { Avatar, Imported, Renamed, Starred, StatusBadge } from "@/widgets";
@@ -19,6 +20,8 @@ export function Page({ typed }: { typed?: typeof OnlyTyped }) {
       <Emitted />
       <Aliased />
       <Banner />
+      <Card />
+      <CardTitle />
       <DefaultAliased />
       <Kit.Member />
       <Avatar />

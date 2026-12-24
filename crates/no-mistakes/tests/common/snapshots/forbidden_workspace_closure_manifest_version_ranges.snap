@@ -136,6 +136,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "forbidden-workspace-closure",
           "sourceLine": "{\"name\": \"@acme/preview\", \"version\": \"2.0.0-rc.1\", \"dependencies\": {\"@acme/secret\": \"1.0.0\"}}",
           "target": "@acme/secret"
+        },
+        {
+          "file": "packages/short/package.json",
+          "import": "@acme/star-short -> @acme/short -> @acme/secret",
+          "line": 1,
+          "message": "@acme/star-short reaches forbidden package '@acme/secret' through package.json dependency chain: @acme/star-short -> @acme/short -> @acme/secret. Remove the dependency or move it outside this workspace closure.",
+          "rule": "forbidden-workspace-closure",
+          "sourceLine": "{\"name\": \"@acme/short\", \"version\": \"1.0\", \"dependencies\": {\"@acme/secret\": \"1.0.0\"}}",
+          "target": "@acme/secret"
         }
       ],
       "warnings": []

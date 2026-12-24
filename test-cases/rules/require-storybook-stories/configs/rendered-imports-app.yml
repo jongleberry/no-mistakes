@@ -7,4 +7,5 @@ rules:
     projects: [web]
     options:
       stories: ["**/*.stories.tsx"]
+      includeAllReactDefaultExports: true
       includeAllReactNamedExports: true

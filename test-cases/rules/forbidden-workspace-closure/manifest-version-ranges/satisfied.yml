@@ -12,6 +12,7 @@ rules:
         - "@acme/major"
         - "@acme/minor"
         - "@acme/star"
+        - "@acme/star-short"
         - "@acme/equals"
         - "@acme/prerelease"
         - "@acme/v-caret"

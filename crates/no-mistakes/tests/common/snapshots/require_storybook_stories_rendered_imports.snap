@@ -28,6 +28,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "src/Orphan.tsx#Orphan"
         },
         {
+          "file": "packages/app/src/card/CardHeader.tsx",
+          "line": 1,
+          "message": "React component `default` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export default function CardHeader() {",
+          "target": "src/card/CardHeader.tsx#default"
+        },
+        {
+          "file": "packages/app/src/card/CardHeader.tsx",
+          "line": 5,
+          "message": "React component `CardTitle` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function CardTitle() {",
+          "target": "src/card/CardHeader.tsx#CardTitle"
+        },
+        {
           "file": "packages/app/src/kit.tsx",
           "line": 4,
           "message": "React component `UnusedMember` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
@@ -107,6 +123,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "require-storybook-stories",
           "sourceLine": "export function Orphan() {",
           "target": "packages/app/src/Orphan.tsx#Orphan"
+        },
+        {
+          "file": "packages/app/src/card/CardHeader.tsx",
+          "line": 1,
+          "message": "React component `default` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export default function CardHeader() {",
+          "target": "packages/app/src/card/CardHeader.tsx#default"
+        },
+        {
+          "file": "packages/app/src/card/CardHeader.tsx",
+          "line": 5,
+          "message": "React component `CardTitle` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function CardTitle() {",
+          "target": "packages/app/src/card/CardHeader.tsx#CardTitle"
         },
         {
           "file": "packages/app/src/kit.tsx",

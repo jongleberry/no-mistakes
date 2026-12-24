@@ -15,6 +15,25 @@ Review the entries in `baselineRatchet.stale`. Run the same check with
 The [saved examples](../test-cases/check-baseline/partial-coverage-preservation/legacy-builder)
 cover both cases and a helper that still executes SQL.
 
+### One file that does not parse can reject a batch with `check`
+
+`analyzeProject()` can now reject when `check` shares a batch with a queue or
+React report. Before, `check` could narrow the files that these reports read, so
+they returned empty or partial results without a warning. They now read every
+discovered file. If one of them does not parse, the batch rejects with the name
+of the file, as it already did without `check`, and the `check` result is lost
+with it. `filters` on the queue report do not avoid this.
+
+Fix the file, or ask for the report in its own call:
+
+```js
+const findings = await check({ root });
+const edges = await queueEdges({ root }); // skips the file that does not parse
+```
+
+`reactAnalyze()` and the other separate React calls also reject on such a file,
+but `check` keeps its result. CLI commands do not change.
+
 ### PostgreSQL lock inventories use JSON Lines
 
 The catalog keeps the default path `.no-mistakes/postgres-locks.json` so

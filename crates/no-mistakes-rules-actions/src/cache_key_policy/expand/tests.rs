@@ -55,6 +55,7 @@ fn a_written_digest_may_be_shortened_but_not_single_quoted() {
     for script in [
         "echo \"digest=${digest%% *}\"",
         "echo digest=${digest#*:}",
+        "echo digest=${digest%% *}",
         "echo digest=\"${digest:0:16}\"",
         "printf 'digest=%s\\n' \"${digest%% *}\"",
         "printf \"digest=${digest%% *}\\n\"",
@@ -70,6 +71,10 @@ fn a_written_digest_may_be_shortened_but_not_single_quoted() {
         "printf 'digest=%s\\n' '$digest'",
         "printf 'digest=$digest'",
         "printf 'digest=%s'",
+        "echo \"digest=$digest",
+        "echo digest=$(sha256sum widgets.lock",
+        "echoes digest=$digest",
+        "echo",
         "echo \"digest=${other%% *}\"",
         "echo \"digest=${digest%% *} extra\"",
         "echo \"digest=${digest/a/b}\"",

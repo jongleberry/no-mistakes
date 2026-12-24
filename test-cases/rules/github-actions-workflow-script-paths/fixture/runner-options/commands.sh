@@ -24,3 +24,12 @@ pnpm -r run test
 npm -w web run build
 pnpm -w exec node scripts/root.mjs
 pnpm exec node scripts/plain.mjs
+npm -ws exec -- node scripts/check.mjs
+npx --workspace=web node scripts/check.mjs
+npx -w web node scripts/check.mjs
+npx node scripts/plain.mjs
+pnpm -r exec bun run build
+pnpm --filter web exec bun --cwd tools run build
+pnpm --filter web exec bun run scripts/check.ts
+pnpm --filter web exec bun --cwd tools scripts/check.ts
+pnpm --filter web exec bun --unknown scripts/check.ts

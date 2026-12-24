@@ -182,6 +182,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/web.yml",
+          "line": 14,
+          "message": ".github/workflows/web.yml:14: job `web` step 7 runs `npx` with `--workspace=web`, which changes the working directory, so the script path cannot be proven against workflow path filters. Invoke the script from the repository root or a literal working-directory.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: npx --workspace=web node scripts/build.mjs",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/web.yml",
           "line": 8,
           "message": ".github/workflows/web.yml:8: job `web` step 1 runs `pnpm` with `--filter`, which changes the working directory, so the script path cannot be proven against workflow path filters. Invoke the script from the repository root or a literal working-directory.",
           "rule": "github-actions-workflow-script-paths",

@@ -286,8 +286,9 @@ steps:
   under `scriptDirs` (including an expansion in the middle of a path segment),
   dynamic `working-directory`, `cd -` when the previous directory is unknown,
   `cd` options this check cannot model, package-runner directory flags such as
-  `pnpm --dir`, a script that pnpm (`-F`, `--filter`, `--filter-prod`, `-r`) or
-  npm (`-w`, `--workspace`, `--workspaces`) runs in workspace packages,
+  `pnpm --dir`, a script that pnpm (`-F`, `--filter`, `--filter-prod`, `-r`,
+  `--recursive`) or npm and npx (`-w`, `--workspace`, `-ws`, `--workspaces`)
+  runs in workspace packages,
   Bun invocations with an unsupported option before the script input (including `--flag=value`), a supported Bun option missing its value
   (such as `--cwd=` or a trailing `--config`), or a dynamic or glob Bun
   `--cwd`, unquoted shell filename patterns such as `scripts/*.sh`,

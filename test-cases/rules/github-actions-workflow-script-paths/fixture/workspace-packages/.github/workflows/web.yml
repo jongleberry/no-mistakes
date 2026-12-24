@@ -11,3 +11,5 @@ jobs:
       - run: pnpm --filter web build
       - run: pnpm exec node scripts/build.mjs
       - run: pnpm -w exec node scripts/build.mjs
+      - run: npx --workspace=web node scripts/build.mjs
+      - run: pnpm -r exec bun run build

@@ -53,6 +53,15 @@ fn package_runner_options_keep_the_script_path_or_report_a_directory_override() 
             ("none", ""),
             ("script", "scripts/root.mjs"),
             ("script", "scripts/plain.mjs"),
+            ("directory", "-ws"),
+            ("directory", "--workspace=web"),
+            ("directory", "-w"),
+            ("script", "scripts/plain.mjs"),
+            ("script", "build"),
+            ("script", "build"),
+            ("directory", "--filter"),
+            ("directory", "--filter"),
+            ("unsupported", "--unknown"),
         ]
     );
 }

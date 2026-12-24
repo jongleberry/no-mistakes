@@ -1,7 +1,5 @@
 use super::output::Write;
-
-mod argument;
-use argument::split_arg;
+use super::shell_bash::{leading_command, Argument};
 
 pub(super) fn brace_open(line: &str) -> bool {
     let line = line.trim();
@@ -14,26 +12,27 @@ pub(super) fn brace_close(line: &str) -> bool {
 
 pub(super) fn command_assign(line: &str) -> Option<Write> {
     let line = line.trim();
-    if let Some(rest) = line.strip_prefix("echo") {
-        if rest.starts_with(char::is_whitespace) {
-            let arg = split_arg(rest);
-            let (name, value) = payload_assign(arg.text)?;
-            return Some(Write {
-                name,
-                value,
-                expand: !arg.literal,
-            });
-        }
-    }
-    let rest = line.strip_prefix("printf")?;
-    if !rest.starts_with(char::is_whitespace) {
+    if !line.starts_with("echo") && !line.starts_with("printf") {
         return None;
     }
-    printf_assign(rest.trim_start())
+    let (command, arguments) = leading_command(line)?;
+    let mut arguments = arguments.into_iter();
+    let first = arguments.next()?;
+    match command {
+        "echo" => {
+            let (name, value) = payload_assign(first.text)?;
+            Some(Write {
+                name,
+                value,
+                expand: !first.literal,
+            })
+        }
+        "printf" => printf_assign(&first, arguments.next()),
+        _ => None,
+    }
 }
 
-fn printf_assign(rest: &str) -> Option<Write> {
-    let format = split_arg(rest);
+fn printf_assign(format: &Argument<'_>, argument: Option<Argument<'_>>) -> Option<Write> {
     let fmt = format.text.replace("\\n", "");
     let (name, pattern) = fmt.split_once('=')?;
     if !is_output_name(name) {
@@ -42,11 +41,10 @@ fn printf_assign(rest: &str) -> Option<Write> {
     // The shell expands `${name%% *}` before `printf` sees the format.
     let expanded = !format.literal && super::expand::shortened(pattern).is_some();
     if pattern.contains('%') && !expanded {
-        let arg = split_arg(format.rest);
-        return (!arg.text.is_empty()).then(|| Write {
+        return argument.map(|argument| Write {
             name: name.to_string(),
-            value: arg.text.to_string(),
-            expand: !arg.literal,
+            value: argument.text.to_string(),
+            expand: !argument.literal,
         });
     }
     Some(Write {

@@ -59,6 +59,12 @@ A `no-mistakes-disable` comment above a call that is now silent is unused: remov
 it. With `reportUnusedDisableDirectives: report`, leaving it fails the run. A
 later call with its own advisory needs its own comment.
 
+[`postgres-lock-inventory`](rules/postgres-lock-inventory.md) can list one more
+lock: a helper that starts a transaction callback is now followed when an option
+beside `query` is a template, a call or a spread, as in
+``transaction({ query, label: `job ${id}` }, async (tx) => { ... })``. Review the
+lock and add it to the baseline.
+
 ### One file that does not parse can reject a batch with `check`
 
 `analyzeProject()` can now reject when `check` shares a batch with a queue or

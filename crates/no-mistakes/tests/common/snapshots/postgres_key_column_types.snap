@@ -519,6 +519,75 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "partition_primary_key": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 1,
+          "message": "schema.sql: constraint:menus.menus_pkey: primary key uses bigint column id, date column served_on; use one of uuid, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE menus (id bigint, served_on date, PRIMARY KEY (id, served_on)) PARTITION BY RANGE (served_on);",
+          "target": "constraint:menus.menus_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 13,
+          "message": "schema.sql: constraint:receipts_0.receipts_0_pkey: primary key uses bigint column id; use one of uuid, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE receipts_0 PARTITION OF archive.receipts FOR VALUES WITH (MODULUS 1, REMAINDER 0);",
+          "target": "constraint:receipts_0.receipts_0_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 15,
+          "message": "schema.sql: constraint:plates.plates_pkey: primary key uses bigint column id; use one of uuid, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE plates (id bigint PRIMARY KEY);",
+          "target": "constraint:plates.plates_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 16,
+          "message": "schema.sql: constraint:soup_plates.soup_plates_pkey: primary key uses bigint column id; use one of uuid, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE soup_plates (PRIMARY KEY (id)) INHERITS (plates);",
+          "target": "constraint:soup_plates.soup_plates_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: constraint:late_menus.late_menus_pkey: primary key uses bigint column id, date column served_on; use one of uuid, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE late_menus PARTITION OF menus FOR VALUES FROM ('2025-01-01') TO ('2026-01-01') PARTITION BY RANGE (served_on);",
+          "target": "constraint:late_menus.late_menus_pkey"
+        },
+        {
+          "file": "schema.sql",
+          "line": 9,
+          "message": "schema.sql: constraint:logs_a.logs_a_pkey: primary key uses bigint column id; use one of uuid, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE logs_a PARTITION OF logs (PRIMARY KEY (id)) DEFAULT;",
+          "target": "constraint:logs_a.logs_a_pkey"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "primary_keys_off": {
     "exitCode": 1,
     "report": {

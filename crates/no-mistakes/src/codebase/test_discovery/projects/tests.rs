@@ -267,6 +267,21 @@ fn swift_project_policy_matches_trimmed_package_boundaries() {
             ".",
         ),
         (
+            vec!["other".to_string(), "./clients/core".to_string()],
+            "./clients/core/Tests/**",
+            "./clients/core",
+        ),
+        (
+            vec!["./clients".to_string(), "clients/a".to_string()],
+            "clients/a/Tests/**",
+            "clients/a",
+        ),
+        (
+            vec![".".to_string(), "./a".to_string()],
+            "./a/Tests/**",
+            "./a",
+        ),
+        (
             vec!["first".to_string(), "clients/core".to_string()],
             "clients/core-extra/**",
             "first",

@@ -16,7 +16,7 @@ pub(super) fn swift_package_for_policy(
         }
         if best
             .as_ref()
-            .is_none_or(|current| package.len() > current.len())
+            .is_none_or(|current| package_depth(&package) > package_depth(current))
         {
             best = Some(package);
         }
@@ -45,11 +45,21 @@ fn glob_matches_package(glob: &str, package: &str) -> bool {
     }
     // `./` is what names a package declared as `.`: without it the tests
     // would also run from the first package.
-    let glob = if package == "." {
-        glob
+    let (glob, package) = if package == "." {
+        (glob, package)
     } else {
-        without_dot_slash(glob)
+        (without_dot_slash(glob), without_dot_slash(package))
     };
     glob.strip_prefix(package)
         .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
+/// How specific a matching package is. A leading `./` adds nothing, and `.` is
+/// the root, so it loses to every folder below it.
+fn package_depth(package: &str) -> usize {
+    if package == "." {
+        0
+    } else {
+        without_dot_slash(package).len()
+    }
 }

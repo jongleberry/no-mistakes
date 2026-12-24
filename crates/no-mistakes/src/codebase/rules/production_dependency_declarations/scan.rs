@@ -32,6 +32,7 @@ pub(super) fn run(
     sources: &SourceStore,
     (facts, resolver): (Option<&dyn TsFactLookup>, &ScopedImportResolver<'_>),
     anchor: &ConfigAnchor,
+    report_filter: &crate::codebase::rules::path_filter::RulePathFilter,
 ) -> anyhow::Result<Vec<RuleFinding>> {
     let allowed_fields = match allowed_fields(opts) {
         Ok(fields) => fields,
@@ -107,6 +108,12 @@ pub(super) fn run(
         );
         for file in &reachable {
             if test_globset.is_match(relative_slash_path(root, file)) {
+                continue;
+            }
+            // The entry's include/exclude decides which files are reported,
+            // never which files take part in the closure: an excluded importer
+            // still makes the files it reaches reportable.
+            if !report_filter.is_match(file) {
                 continue;
             }
             let Some(imports) = imports_by_file.get(file) else {

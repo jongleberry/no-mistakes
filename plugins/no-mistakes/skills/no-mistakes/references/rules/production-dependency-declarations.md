@@ -86,7 +86,10 @@ excluded as described above.
 `workspaceRoots` is required and has no default. `allowedFields` defaults to
 `[dependencies, optionalDependencies, peerDependencies]`; `testFilePatterns`
 defaults to `**/__tests__/**`, `**/*.test.*`, and `**/*.d.*ts`. The shared
-include/exclude filters further bound the scan.
+include/exclude filters decide which files are reported: reachability
+seeding and traversal are unaffected, so an excluded importer still makes the
+files it reaches reportable, and excluding a file hides only that file's own
+findings.
 
 ## Valid example
 

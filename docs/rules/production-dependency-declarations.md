@@ -38,6 +38,14 @@ marked production-reachable and its findings go unseeded. List every root
 that participates in the import graph you care about, not just the packages
 you want findings for.
 
+The shared `include`/`exclude` filters on a rule application decide which
+files are reported, never which files join the scan: reachability seeding and
+traversal see every file regardless of the filters, so excluding a package's
+importer does not shield the imported package from findings, and excluding an
+importing file hides only that file's own findings. With independent entries
+in one configuration, each finding is reported when the entry that owns it
+includes the file.
+
 Checks prepare import facts before evaluating this rule, retaining recovered
 imports and the historical TypeScript/TSX interpretation of source extensions.
 Within each rule application, each distinct source/specifier pair is resolved

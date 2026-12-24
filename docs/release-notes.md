@@ -2,6 +2,20 @@
 
 ## Breaking
 
+### production-dependency-declarations now honors its include and exclude filters
+
+`include`/`exclude` on a [production-dependency-declarations](rules/production-dependency-declarations.md)
+entry were silently ignored: every production-reachable file reported its
+findings regardless of the filters. The filters now decide which files are
+reported (reachability itself is unaffected, so an excluded importer still
+makes the files it reaches reportable).
+
+For a repository that sets `include` or `exclude` on this rule, findings the
+filters cover go away, and a check whose only findings are now filtered can
+exit 0 where it previously exited 1. No configuration can gain findings or
+newly fail. Review the entries and either drop the filters, or keep them and
+treat the removed findings as the false positives they always were.
+
 ### Stale SQL helper allowances can change the check exit code
 
 With an existing baseline, `no-mistakes check` can now exit 1 where it

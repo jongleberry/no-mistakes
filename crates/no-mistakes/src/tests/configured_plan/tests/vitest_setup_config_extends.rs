@@ -27,7 +27,11 @@ fn static_vitest_config_extends_keeps_setup_ownership_exact() {
         ["extended/owned.test.ts"],
         "{plan:#?}"
     );
-    assert!(!plan.fallback_triggered, "{plan:#?}");
+    // Other projects extend a base that is only partly read, which is reported.
+    assert_eq!(
+        plan.fallback_reason.as_deref(),
+        Some("Vitest projects could not be resolved statically")
+    );
     assert_eq!(plan.selected_tests[0].reasons[0].via, ["vitest-setup"]);
 }
 

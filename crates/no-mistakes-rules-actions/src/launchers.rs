@@ -1,6 +1,9 @@
 //! Commands that start the command named after their own options.
 
 mod folder;
+mod narrow;
+
+pub(crate) use narrow::{nice, timeout};
 
 /// How one launcher reads its options.
 pub(crate) struct Launcher {
@@ -34,11 +37,13 @@ pub(crate) fn launcher(name: &str) -> Option<Launcher> {
         "sudo" => (
             &[
                 "-A",
+                "-B",
                 "-b",
                 "-E",
                 "-H",
                 "-i",
                 "-k",
+                "-N",
                 "-n",
                 "-P",
                 "-s",
@@ -79,7 +84,15 @@ pub(crate) fn launcher(name: &str) -> Option<Launcher> {
             true,
         ),
         "time" => (
-            &["-p", "-a", "-v", "--verbose", "--portability", "--append"],
+            &[
+                "-p",
+                "-a",
+                "-q",
+                "-v",
+                "--verbose",
+                "--portability",
+                "--append",
+            ],
             &["-f", "-o", "--format", "--output"],
             false,
         ),
@@ -126,24 +139,6 @@ pub(crate) fn launcher(name: &str) -> Option<Launcher> {
         values,
         folders,
         assignments,
-    })
-}
-
-/// GNU `timeout`, whose command follows its options and a duration. Only the
-/// configured wrapper is read this way.
-pub(crate) fn timeout(name: &str) -> Option<Launcher> {
-    matches!(name, "timeout" | "gtimeout").then_some(Launcher {
-        flags: &[
-            "-f",
-            "-p",
-            "-v",
-            "--foreground",
-            "--preserve-status",
-            "--verbose",
-        ],
-        values: &["-k", "-s", "--kill-after", "--signal"],
-        folders: &[],
-        assignments: false,
     })
 }
 

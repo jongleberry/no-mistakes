@@ -21,6 +21,10 @@ never runs it. The rule answers from the order only when it followed the stateme
 that removed the index or the key. In every other case, such as files that sort
 before the table they change, any matching index in the selected files counts.
 
+An index also counts when it is created after a rename under the new column
+name, or when a partition inherits it from its parent. An `allowedColumns` entry
+for such a foreign key excuses nothing any more, so it is reported as stale.
+
 ## Valid example
 
 ```sql

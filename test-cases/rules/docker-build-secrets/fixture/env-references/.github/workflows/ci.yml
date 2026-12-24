@@ -105,3 +105,9 @@ jobs:
         run: |
           APP_KEY=$SENTRY_DSN
           docker build --build-arg APP_KEY .
+      # The command sits in the subshell that sets the value, or inherits it.
+      - run: |
+          (inner=$SENTRY_DSN; docker build --build-arg A=$inner .)
+          outer=$SENTRY_DSN
+          id=$(docker build -q --build-arg A=$outer .)
+          (export outer; docker build --build-arg outer .)

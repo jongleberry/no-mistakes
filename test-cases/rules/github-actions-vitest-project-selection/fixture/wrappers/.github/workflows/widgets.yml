@@ -13,3 +13,6 @@ jobs:
       - run: sudo -u ci vitest run --project widgets src/user.test.ts
       - run: sudo -Eu ci --group staff vitest run --project widgets src/cluster.test.ts
       - run: /usr/bin/time -o timing.txt vitest run --project widgets src/time.test.ts
+      - run: sudo -Bu ci vitest run --project widgets src/bell.test.ts
+      - run: sudo -Nu ci vitest run --project widgets src/no-update.test.ts
+      - run: /usr/bin/time -qo timing.txt vitest run --project widgets src/quiet.test.ts

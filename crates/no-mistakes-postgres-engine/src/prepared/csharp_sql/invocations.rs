@@ -5,9 +5,7 @@ use super::types::{clean_ident, type_tail, Binding, CommandState, NpgsqlType, Sc
 use crate::EmbeddedSqlReceiverEvidence;
 use tree_sitter::Node;
 
-pub(super) fn executed_method_parts(
-    node: Node<'_>,
-) -> Option<(Node<'_>, Option<Node<'_>>, usize)> {
+pub(super) fn executed_method_parts(node: Node<'_>) -> Option<(Node<'_>, Option<Node<'_>>, usize)> {
     let function = node.child_by_field_name("function")?;
     let conditional = no_mistakes_csharp::conditional_access_context(node);
     let (method_node, receiver) = if let Some(context) = conditional {

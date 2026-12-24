@@ -18,6 +18,7 @@ impl TsFactPlan {
             && (!required.source || self.source)
             && (!required.string_literals || self.string_literals)
             && (!required.static_calls || self.static_calls)
+            && (!required.sql_relations || self.sql_relations)
     }
 
     fn covers_call_facts(self, required: Self) -> bool {

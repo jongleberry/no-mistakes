@@ -30,7 +30,6 @@ findings line 5: sql/005_tuple_reported.sql:5: grid subscript reads n from the t
 findings line 8: sql/005_tuple_reported.sql:8: values = a non-convergent expression
 findings line 11: sql/005_tuple_reported.sql:11: n = a subquery cannot be proven convergent
 findings line 14: sql/005_tuple_reported.sql:14: p subscript reads n from the target row, so a replay can write a different element
-findings line 17: sql/005_tuple_reported.sql:17: n = a non-convergent expression
 findings line 3: sql/007_wrapped.sql:3: INSERT could not be proven replay-safe
 findings line 5: sql/007_wrapped.sql:5: values subscript reads n from the target row, so a replay can write a different element
 findings line 7: sql/007_wrapped.sql:7: values subscript reads n from the target row, so a replay can write a different element

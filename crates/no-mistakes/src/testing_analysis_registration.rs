@@ -15,7 +15,7 @@ static TESTING_HOOKS: Hooks = Hooks {
     test_filters_from_prepared: traversal::test_filters_from_prepared,
     new_test_filter: traversal::new_test_filter,
     test_filter_from_visible: traversal::test_filter_from_visible,
-    legacy_filter_from_visible: dynamic_config::test_filter_from_visible,
+    legacy_filter_from_visible: dynamic_config::runner_test_filter_from_visible,
     dynamic_imports_rule_id: test_no_unmocked_dynamic_imports::RULE_ID,
     needs_playwright_configs: dynamic_config::needs_playwright_configs,
     needs_vitest_configs: dynamic_config::needs_vitest_configs,

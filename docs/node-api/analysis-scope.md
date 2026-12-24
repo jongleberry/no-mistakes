@@ -27,8 +27,9 @@ A `stringLiterals` report adds its files to the request's one fact pass, so it
 returns the same rows alone or beside other reports without a second parse. A
 `staticCallProperties` report does the same.
 
-A `sqlRelations` report returns the same rows as `sqlRelations()`. It shares
-the request's source reads and parses its files itself.
+A `sqlRelations` report adds its files to the request's one fact pass, so it
+returns the same rows as `sqlRelations()`, alone or beside other reports,
+without a second parse.
 
 `effects` also supports binding-aware
 `effects.<kind>.targets` config

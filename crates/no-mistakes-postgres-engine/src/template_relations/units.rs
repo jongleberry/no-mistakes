@@ -9,6 +9,7 @@ use std::cell::OnceCell;
 use std::collections::{BTreeSet, HashSet};
 
 mod appends;
+mod copied;
 mod edges;
 mod fragments;
 mod pieces;

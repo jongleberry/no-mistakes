@@ -108,7 +108,7 @@ fn glob_rules(
         let roots: Vec<_> = expanded
             .into_iter()
             .flatten()
-            .filter_map(|(base, raw)| split_parent_segments(base, &raw))
+            .filter_map(|(base, raw)| split_glob_directory(&base, &raw))
             .collect();
         if roots.is_empty() && negative {
             return None;

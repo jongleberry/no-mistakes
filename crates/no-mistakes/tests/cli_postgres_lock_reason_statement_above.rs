@@ -33,6 +33,10 @@ fn postgres_lock_reason_statement_above_check_json_snapshot() {
             assert_eq!(
                 found,
                 [
+                    ("src/append-constant-bare.ts", 4, false),
+                    ("src/append-constant-bare.ts", 8, false),
+                    ("src/append-constant-unread.ts", 6, false),
+                    ("src/append-constant-unread.ts", 7, false),
                     ("src/callback-body.ts", 8, false),
                     ("src/chain-comment-bare.ts", 7, false),
                     ("src/enclosing-function.ts", 7, false),
@@ -42,6 +46,7 @@ fn postgres_lock_reason_statement_above_check_json_snapshot() {
                     ("src/imported-append-bare.ts", 6, false),
                     ("src/later-append-bare.ts", 7, false),
                     ("src/local-append-bare.ts", 8, false),
+                    ("src/object-arrow.ts", 8, false),
                     ("src/other-statement.ts", 8, false),
                     ("src/unlabelled.ts", 7, true),
                 ],

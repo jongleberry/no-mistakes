@@ -492,6 +492,32 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `EXCLUDED.due + 7`. Three values that used to pass are now findings: a negated
   column of the stored row, a negated conflict column, and any negated `EXCLUDED`
   column under `ON CONFLICT ON CONSTRAINT`.
+- [`postgres-lock-reason`](rules/postgres-lock-reason.md) can now report two
+  kinds of lock that it missed. A reason above a statement no longer covers an
+  arrow inside a larger value, such as an object property: move the reason
+  inside the arrow, to the line above the lock call. A call that receives SQL
+  written through
+  `!`, `as` or parentheses, such as `options!.text = SQL.lock`, now gives an
+  `unanalyzable` finding or advisory, as the same write without a cast did. See
+  the
+  [object](../test-cases/rules/postgres-lock-reason/fixture/statement-above/src/object-arrow.ts)
+  and the
+  [casts](../test-cases/rules/postgres-lock-reason/fixture/followed-helpers/src/arguments-reported.mts).
+
+## Comments that are now read
+
+- [`postgres-lock-reason`](rules/postgres-lock-reason.md) reads a reason above
+  the statement that appends a constant with the lock, such as
+  `statement.append(LOCK)`. The
+  [usage page](../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-lock-reason.md)
+  lists the appends that it cannot trace.
+- [`postgres-lock-ordering`](rules/postgres-lock-ordering.md) and
+  [`postgres-conflict-ordering`](rules/postgres-conflict-ordering.md) read a
+  `deadlock-safe` marker above the TypeScript statement that writes the SQL,
+  such as the `return` of a builder or the declaration of a concise arrow
+  builder. Before, only a marker at the executor call counted. The
+  [saved example](../test-cases/rules/postgres-lock-ordering/fixture/directive-builders-ts/src/waived.ts)
+  shows the accepted places.
 
 ## Migration notes
 

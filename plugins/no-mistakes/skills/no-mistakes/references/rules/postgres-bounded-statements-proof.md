@@ -329,7 +329,9 @@ Every key element must have a finite pin. Supported index shapes include:
   `lower(name) IN ($1, $2)`, and `IN` with a bounded subquery match the same index.
   A list of the scanned row's own values (`ANY(ARRAY[t.alias])`), an unbounded
   subquery, `NOT`, `NOT IN` and `<> ANY` do not. The subquery of such a list is
-  judged on its own too, also when another key already bounds the outer query.
+  judged on its own too, also when another key already bounds the outer query. This
+  holds for any expression over the columns of one table, such as `id::text` or
+  `COALESCE(a, b)`.
   Raw equality on a column also fixes an allowlisted function of that column.
   Equal inputs produce one result, so a unique index on the function admits at
   most one row. Recognized functions are unquoted `lower`, `upper`, and
@@ -347,6 +349,8 @@ Every key element must have a finite pin. Supported index shapes include:
   the one in the query. Either side may be written first, and `(col)::text` counts as
   `col`, because PostgreSQL stores a `varchar` check that way. A check with `OR`,
   `NOT VALID`, or a cast that can change the value (`varchar(3)`) proves nothing.
+  The column must be `text` or `varchar`. On a `citext`, `char` or domain column the
+  check does not clear the finding.
   A cast of one bare column is recognized when the catalog column type and the
   cast target share an equality family. The families are `text`, `varchar`,
   `character varying`, and `char varying`; `smallint`, `integer`, `bigint`,

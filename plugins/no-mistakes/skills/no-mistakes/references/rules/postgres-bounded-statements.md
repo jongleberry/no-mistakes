@@ -839,7 +839,8 @@ one-argument `btrim` when the column type is `text` or `varchar`. Range
 (`text` with `varchar`, the integer types, `uuid`, or `boolean`).
 `lower(col) = $1` against a unique index on raw `col` still reports, unless a
 validated `CHECK (col = lower(col))` makes the two equal for each row. To clear
-such a finding, add that check, or a unique index on `lower(col)`.
+such a finding, add that check, or a unique index on `lower(col)`. The check clears
+it only when the column is `text` or `varchar`, not `citext`, `char` or a domain.
 Redundant predicate parentheses and quoted lowercase identifiers preserve the
 same partial-index proof, including inside scalar closed-range lookups.
 A missing partial predicate or a different expression still reports;

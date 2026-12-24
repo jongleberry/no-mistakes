@@ -408,9 +408,12 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `env`, `sudo` and `time` to `vitest`, and `shellcheck-runner` selects a script
   by the interpreter its shebang runs, such as `#!/usr/bin/bash`.
 - [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) now judges
-  the inner query of `LOWER(col) IN (SELECT …)` and `LOWER(col) = ANY(ARRAY(SELECT …))`,
-  as it does for a plain column. An inner query that can read a whole table is a new
-  finding. Give it a `LIMIT` or a key.
+  the inner query of `IN (SELECT …)` and `= ANY(ARRAY(SELECT …))` after any expression
+  over the columns of one table, as it does after a plain column. Examples are
+  `LOWER(col)`, `id::text` and `COALESCE(a, b)`. An inner query that can read a whole
+  table is a new finding, also when a key bounds the outer query, as in
+  `id = $1 AND id::text IN (SELECT note FROM hosts)`. So is a correlated inner query
+  that uses no key. Give the inner query a `LIMIT` or a key.
 - `forbidden-dependencies` can newly report a Go import. A configured folder
   below a parent `go.mod` and a vendored package now have an import path, and a
   blank or other import now reaches a folder without `go.mod` by the end of its

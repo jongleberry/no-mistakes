@@ -40,3 +40,8 @@ SELECT id FROM hosts AS h(id, note, name) WHERE LOWER(name) = ANY($1);
 -- The outer lookup is by primary key, but the list reads each host.
 SELECT id FROM members WHERE id = $1 AND LOWER(handle) IN (SELECT name FROM hosts);
 SELECT id FROM members WHERE id = $1 AND LOWER(handle) = ANY(ARRAY(SELECT name FROM hosts));
+-- Self-join: only one side is fixed, and the other matches any number of rows.
+SELECT a.id, b.id FROM members AS a JOIN members AS b ON b.city = a.city WHERE LOWER(a.handle) = ANY($1);
+SELECT a.id, b.id FROM hosts AS a JOIN hosts AS b ON b.note = a.note WHERE LOWER(a.name) = ANY($1);
+-- The CHECK is on hosts, and the list tests the column of the table without it.
+SELECT h.id FROM hosts AS h JOIN raw_names AS r ON r.id = h.id WHERE LOWER(r.name) = ANY($1);

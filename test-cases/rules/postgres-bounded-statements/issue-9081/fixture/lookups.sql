@@ -24,3 +24,6 @@ SELECT id FROM zones WHERE LOWER(name) IN ($1, $2);
 SELECT id FROM racks WHERE host_id = $1 AND LOWER(name) = ANY($2);
 SELECT id FROM loose_names WHERE LOWER(name) = $1;
 SELECT id FROM hosts WHERE LOWER(name) IS NOT DISTINCT FROM $1;
+-- Joins: the key of one table fixes the primary key of the other.
+SELECT a.id, b.city FROM members AS a JOIN members AS b ON b.id = a.id WHERE LOWER(a.handle) = ANY($1);
+SELECT h.id FROM hosts AS h JOIN raw_names AS r ON r.id = h.id WHERE LOWER(h.name) = ANY($1);

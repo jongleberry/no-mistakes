@@ -237,6 +237,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "open.sql",
+          "line": 44,
+          "message": "open.sql:44: SELECT can return every row of members; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT a.id, b.id FROM members AS a JOIN members AS b ON b.city = a.city WHERE LOWER(a.handle) = ANY($1);",
+          "target": "table:members"
+        },
+        {
+          "file": "open.sql",
+          "line": 45,
+          "message": "open.sql:45: SELECT can return every row of hosts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT a.id, b.id FROM hosts AS a JOIN hosts AS b ON b.note = a.note WHERE LOWER(a.name) = ANY($1);",
+          "target": "table:hosts"
+        },
+        {
+          "file": "open.sql",
+          "line": 47,
+          "message": "open.sql:47: SELECT can return every row of hosts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason; SELECT can return every row of raw_names; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT h.id FROM hosts AS h JOIN raw_names AS r ON r.id = h.id WHERE LOWER(r.name) = ANY($1);",
+          "target": "table:hosts, table:raw_names"
+        },
+        {
+          "file": "open.sql",
           "line": 6,
           "message": "open.sql:6: SELECT can return every row of members; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
           "rule": "postgres-bounded-statements",

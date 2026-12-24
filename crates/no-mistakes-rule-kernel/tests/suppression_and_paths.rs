@@ -1,4 +1,4 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::finding::{join_targets, RuleFinding};
 use no_mistakes_rule_kernel::path_filter::{GlobMatcher, ProjectScope, RulePathFilter, RuleScope};
 use no_mistakes_rule_kernel::paths::{
     is_portably_absolute_path, normalize_discovery_path, relative_slash_path,
@@ -456,4 +456,35 @@ fn unix_relative_slash_path_preserves_literal_backslashes() {
     assert_eq!(nested, "v:/legacy.js");
     assert_eq!(literal_backslash, r"v:\legacy.js");
     assert_ne!(nested, literal_backslash);
+}
+
+#[test]
+fn findings_that_differ_only_in_their_target_are_joined() {
+    let about = |line, target: Option<&str>| RuleFinding {
+        target: target.map(str::to_owned),
+        ..finding("topology", "ci.yml", line)
+    };
+    let mut findings = vec![
+        about(3, Some("edge b")),
+        about(3, Some("edge a")),
+        about(3, Some("edge a")),
+        about(3, Some("unanalyzable")),
+        about(3, Some("workflow c")),
+        about(3, None),
+        about(4, Some("edge a")),
+    ];
+    join_targets(&mut findings);
+    let left: Vec<_> = findings
+        .iter()
+        .map(|finding| (finding.line, finding.target.as_deref()))
+        .collect();
+    assert_eq!(
+        left,
+        [
+            (3, None),
+            (3, Some("edge a; edge b; workflow c")),
+            (3, Some("unanalyzable")),
+            (4, Some("edge a")),
+        ]
+    );
 }

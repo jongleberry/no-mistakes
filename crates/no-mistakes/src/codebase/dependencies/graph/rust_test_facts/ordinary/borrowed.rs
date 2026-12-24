@@ -74,7 +74,7 @@ impl Links<'_> {
         let includes = links.includes.iter().map(|target| (target.clone(), true));
         let mut children: Vec<_> = includes.collect();
         for module in links.parsed().into_iter().flat_map(|p| &p.modules) {
-            let conditional = module.conditional_paths.iter().map(|path| Module {
+            let conditional = module.conditional_paths.iter().map(|(path, _)| Module {
                 path: Some(path.clone()),
                 ..module.clone()
             });

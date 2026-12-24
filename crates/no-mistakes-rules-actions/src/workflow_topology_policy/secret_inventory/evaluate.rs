@@ -159,7 +159,12 @@ pub fn lint(
         }
         if document.composite {
             for reference in &document.references {
-                findings.push(finding(path, reference.line, "composite actions cannot access the secrets context directly; pass the value explicitly through inputs or env".into()));
+                findings.push(finding(
+                    path,
+                    reference.line,
+                    "composite actions cannot access the secrets context directly".into(),
+                    "; pass the value explicitly through inputs or env",
+                ));
                 complete = false;
             }
         }

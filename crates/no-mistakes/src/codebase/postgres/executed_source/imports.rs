@@ -54,7 +54,6 @@ pub(super) fn extract_source_with_imports(
 // supplied modules before projection consumes any file's pending facts.
 pub(super) fn project_choices(
     entries: &mut [(PathBuf, CheckFileFacts)],
-    sources: &[ExecutedPostgresSource],
     resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
 ) {
     use crate::codebase::ts_resolver::normalize_path;
@@ -107,10 +106,10 @@ pub(super) fn project_choices(
             .proven
             .insert(seq);
     }
-    for ((_, file), source) in entries.iter_mut().zip(sources) {
+    for (_, file) in entries.iter_mut() {
         let facts = &mut file.postgres_mut().embedded_sql[0].1;
         if !facts.pending_relative.typed.proven.is_empty() {
-            super::super::project_relative_scoped_facts(facts, &source.source, None, |_| None);
+            super::super::project_relative_scoped_facts(facts, None, |_| None);
         }
     }
 }

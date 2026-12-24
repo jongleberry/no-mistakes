@@ -294,6 +294,7 @@ fn missing_source_keeps_an_unsuppressed_relative_member() {
                 receiver: "db".into(),
                 recovered_sql: Vec::new(),
                 ratchet_only: false,
+                suppressed: false,
             },
         )]),
         call_spans: std::collections::BTreeMap::from([(0, (4, 12))]),
@@ -368,6 +369,7 @@ fn embedded_facts(path: &Path, spans: Vec<(u32, u32)>) -> EmbeddedSqlFileFacts {
                     receiver: "db".into(),
                     recovered_sql: Vec::new(),
                     ratchet_only: false,
+                    suppressed: false,
                 },
             )
             .collect(),

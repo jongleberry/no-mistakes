@@ -11,6 +11,8 @@ pub struct UnprovenMemberQuery {
     pub reason: Option<String>,
     pub recovered_sql: Vec<String>,
     pub ratchet_only: bool,
+    /// Comments suppress this line for every rule that shares the options profile.
+    pub suppressed: bool,
 }
 
 impl UnprovenMemberQuery {
@@ -57,6 +59,7 @@ impl UnprovenMemberQuery {
             receiver: source[receiver.start as usize..receiver.end as usize].to_owned(),
             recovered_sql,
             ratchet_only: !legacy,
+            suppressed: false,
         })
     }
 }
@@ -128,27 +131,15 @@ pub fn has_diagnostic_leading_statement(sql: &str) -> bool {
     super::walk::scope::has_diagnostic_leading_statement(sql)
 }
 
-/// Keep a span unless every rule that shares this profile suppresses its line.
-///
-/// An empty rule list is a direct extract, not a vacuous suppression.
-pub fn keep_unproven_span(source: &str, span: (u32, u32), rule_ids: &[String]) -> bool {
-    if rule_ids.is_empty() {
-        return true;
-    }
-    let line = no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(source, span.0 as usize);
-    !rule_ids
-        .iter()
-        .all(|rule_id| crate::hooks::has_matching_disable_directive(source, line, rule_id))
-}
-
-pub fn retain_unproven_spans(facts: &mut EmbeddedSqlFileFacts, source: &str) {
+/// Drops the sites that only the ratchet reads or that comments suppress. The ratchet
+/// keeps them all.
+pub fn retain_unproven_spans(facts: &mut EmbeddedSqlFileFacts) {
     if let Some(sites) = &mut facts.ratchet_unproven {
         sites.extend(facts.unproven_member_queries.iter().cloned());
     }
-    let rule_ids = facts.postgres_rule_ids.clone();
     facts
         .unproven_member_queries
-        .retain(|site| !site.ratchet_only && keep_unproven_span(source, site.span, &rule_ids));
+        .retain(|site| !site.ratchet_only && !site.suppressed);
 }
 
 #[cfg(test)]

@@ -13,7 +13,8 @@ pub(super) struct Proof<'a> {
     /// Per changed file: what every link reaches, and what named links reach.
     reach: FxHashMap<PathBuf, (PathSet, PathSet)>,
     integration: FxHashMap<PathBuf, bool>,
-    /// Changed files that had a unit test turned down.
+    /// Changed files that had a unit test, or a test that mounts the file,
+    /// turned down.
     pub(super) unit_only: PathSet,
 }
 
@@ -36,6 +37,9 @@ impl<'a> Proof<'a> {
     /// Whether selecting `test` shows that the users of `changed` were found.
     pub(super) fn proves(&mut self, test: &Path, changed: &Path) -> bool {
         let facts = self.facts;
+        if facts.proves_nothing(test) || facts.stands_in(changed) {
+            return false;
+        }
         // A source file's inline tests say nothing about the tests of its users.
         if test == changed {
             return !facts.source_with_tests(changed);

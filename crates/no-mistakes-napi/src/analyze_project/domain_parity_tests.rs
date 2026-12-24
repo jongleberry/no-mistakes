@@ -3,6 +3,9 @@ use super::*;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
+#[path = "domain_parity_tests/batch_independence.rs"]
+mod batch_independence;
+
 fn repo_fixture(parts: &[&str]) -> PathBuf {
     let mut path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     for part in parts {

@@ -50,6 +50,9 @@ Dynamic slot expressions are not evaluated or followed through variables.
 
 A string or expression-free template key, optional chaining, one `const` alias, and `.call` or a literal-array `.apply` are the same static call when this file can see the binding. A nested component that reuses an imported local name is that local component, not the import. `const Alias = Save` is the import only when that `Save` binding is the import, so `function Wrapper(Save) { const Alias = Save; return <Alias />; }` is not `SaveButton`. A computed identifier key is not a static name. `const { Button: Action } = require("./ui")`, `const Action = UI.Button` after `require("./ui")` or `import UI = require("./ui")`, and `import { "Button" as Action }` are that configured component. `as`, `satisfies`, `!`, and instantiation expressions on the alias are transparent, and a `role` value wrapped the same way is still that role.
 
+`<input type="hidden">` needs no test ID, because a user cannot see or operate it. An input
+whose `type` is dynamic, or is followed by a spread that may replace it, still needs one.
+
 Another file's re-export is not visible here.
 
 ```tsx

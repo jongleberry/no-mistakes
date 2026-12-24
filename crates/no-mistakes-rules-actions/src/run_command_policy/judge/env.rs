@@ -1,16 +1,19 @@
 use super::{unanalyzable, Hit, HitKind};
-use crate::download_integrity::words::{command_at, is_assignment, Command, Word};
-use crate::run_command_policy::matcher::is_dynamic_word;
-use crate::run_command_policy::options::{CompiledOptions, CompiledPolicy};
+use crate::download_integrity::words::{is_assignment, Word};
+use crate::run_command_policy::options::CompiledPolicy;
 use std::collections::BTreeSet;
 
+mod change;
 mod wrapper;
+pub(super) use change::first_change;
 
 #[derive(Clone, Default)]
 pub(in crate::run_command_policy) struct EnvState {
     names: BTreeSet<String>,
     unknown: bool,
     mutated: bool,
+    /// The step's shell is not a Bourne one, so `\` escapes no quote.
+    literal_backslash: bool,
 }
 
 impl EnvState {
@@ -18,16 +21,25 @@ impl EnvState {
         Self {
             names,
             unknown,
-            mutated: false,
+            ..Self::default()
         }
     }
 
     pub(in crate::run_command_policy) fn unknown_caller() -> Self {
         Self {
-            names: BTreeSet::new(),
             unknown: true,
-            mutated: false,
+            ..Self::default()
         }
+    }
+
+    /// The same environment for a script that `literal`ly keeps backslashes.
+    pub(in crate::run_command_policy) fn reading(mut self, literal: bool) -> Self {
+        self.literal_backslash = literal;
+        self
+    }
+
+    pub(super) fn literal_backslash(&self) -> bool {
+        self.literal_backslash
     }
 
     pub(super) fn mark_mutated(&mut self) {
@@ -35,7 +47,8 @@ impl EnvState {
     }
 
     pub(super) fn with_assignments(&self, words: &[Word], at: usize) -> Self {
-        let mut child = self.clone();
+        // A shell that a command starts is a Bourne one.
+        let mut child = self.clone().reading(false);
         if wrapper::environment_uncertain(words, at) {
             child.names.clear();
             child.unknown = true;
@@ -147,57 +160,4 @@ fn push_unknown(
             policy.label
         ),
     ));
-}
-
-/// The first of `commands` after which the shell's environment may differ.
-/// Only `requireEnv` reads it, so nothing is looked at without one.
-pub(super) fn first_change(commands: &[Command], compiled: &CompiledOptions) -> Option<usize> {
-    let policies = &compiled.commands;
-    if policies.iter().all(|policy| policy.require_env.is_empty()) {
-        return None;
-    }
-    commands.iter().position(|command| {
-        command_at(&command.words).is_some_and(|(name, at)| {
-            // A name that cannot be read is not judged.
-            !is_dynamic_word(&command.words[at], command.dynamic)
-                && shell_env_may_change(&name, &command.words, at, compiled)
-        })
-    })
-}
-
-fn shell_env_may_change(name: &str, words: &[Word], at: usize, compiled: &CompiledOptions) -> bool {
-    let args: Vec<&str> = words
-        .iter()
-        .skip(at + 1)
-        .map(|word| word.text.as_str())
-        .collect();
-    let touches_required = |args: &[&str]| {
-        args.iter().any(|arg| {
-            arg.contains('$')
-                || arg.contains('`')
-                || compiled.commands.iter().any(|policy| {
-                    policy
-                        .require_env
-                        .iter()
-                        .any(|name| arg.split_once('=').map_or(*arg, |(head, _)| head) == name)
-                })
-        })
-    };
-    let has_short_flag = |flag: char| {
-        args.iter()
-            .any(|arg| arg.starts_with('-') && !arg.starts_with("--") && arg[1..].contains(flag))
-    };
-    match name {
-        "source" | "." => true,
-        "export" | "unset" => touches_required(&args),
-        "declare" | "local" | "readonly" | "typeset" => {
-            has_short_flag('x') && touches_required(&args)
-        }
-        "set" => args.iter().any(|arg| {
-            matches!(*arg, "-a" | "+a")
-                || *arg == "allexport"
-                || (arg.starts_with('-') && !arg.starts_with("--") && arg[1..].contains('a'))
-        }),
-        _ => false,
-    }
 }

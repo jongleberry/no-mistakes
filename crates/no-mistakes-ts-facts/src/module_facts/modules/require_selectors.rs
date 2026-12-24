@@ -10,6 +10,9 @@ pub(super) fn collect<'s, 'a>(
     if facts.loads.len() + facts.created_requires.len() == before {
         return;
     }
+    if super::selectors::discarded::unused(id, semantic) {
+        facts.discarded_loads.insert(value.span.start);
+    }
     let mut calls = Vec::new();
     if let Some(names) = super::selectors::awaited(id, semantic, &mut calls) {
         facts

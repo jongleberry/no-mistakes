@@ -1,4 +1,5 @@
 use super::{MigrationRunner, Options, RULE_ID};
+use no_mistakes_rule_kernel::validate_options::{invalid, option};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -20,24 +21,36 @@ pub struct RuleOptions {
 
 impl RuleOptions {
     pub fn validate(&self) -> anyhow::Result<()> {
-        anyhow::ensure!(
-            !self.advise_narrower_partial_twins || self.use_schema_catalog,
-            "{RULE_ID}: adviseNarrowerPartialTwins requires useSchemaCatalog"
-        );
-        anyhow::ensure!(
-            !self.detect_repeated_definitions || !self.use_schema_catalog,
-            "{RULE_ID}: detectRepeatedDefinitions requires SQL-file mode (useSchemaCatalog: false)"
-        );
-        anyhow::ensure!(
-            self.migration_runner.is_none() || self.detect_repeated_definitions,
-            "{RULE_ID}: migrationRunner requires detectRepeatedDefinitions: true"
-        );
-        anyhow::ensure!(
-            self.narrower_partial_twin_reasons
-                .iter()
-                .all(|(name, reason)| !name.trim().is_empty() && !reason.trim().is_empty()),
-            "{RULE_ID}: narrowerPartialTwinReasons requires an index name and a nonempty reason"
-        );
+        let reasons = &self.narrower_partial_twin_reasons;
+        let blank_reason = reasons
+            .iter()
+            .any(|(name, reason)| name.trim().is_empty() || reason.trim().is_empty());
+        for (broken, key, detail) in [
+            (
+                self.advise_narrower_partial_twins && !self.use_schema_catalog,
+                "adviseNarrowerPartialTwins",
+                "adviseNarrowerPartialTwins requires useSchemaCatalog",
+            ),
+            (
+                self.detect_repeated_definitions && self.use_schema_catalog,
+                "detectRepeatedDefinitions",
+                "detectRepeatedDefinitions requires SQL-file mode (useSchemaCatalog: false)",
+            ),
+            (
+                self.migration_runner.is_some() && !self.detect_repeated_definitions,
+                "migrationRunner",
+                "migrationRunner requires detectRepeatedDefinitions: true",
+            ),
+            (
+                blank_reason,
+                "narrowerPartialTwinReasons",
+                "narrowerPartialTwinReasons requires an index name and a nonempty reason",
+            ),
+        ] {
+            if broken {
+                return Err(invalid(RULE_ID, option(key), detail));
+            }
+        }
         Ok(())
     }
 

@@ -38,6 +38,14 @@ function unwrapExpression(node, opts) {
   return node;
 }
 
+// The component name in `memo(Inner)` or `memo(forwardRef(Inner))`.
+function wrappedComponentName(node, opts) {
+  let current = unwrapTransparent(node);
+  while (current?.type === "CallExpression" && isConfiguredWrapper(current.callee, opts))
+    current = unwrapTransparent(wrapperArguments(current)[0]);
+  return current?.type === "Identifier" ? current.name : null;
+}
+
 function wrapperArguments(node) {
   const args = node.arguments || [];
   const name = staticCalleeName(node.callee);
@@ -103,4 +111,5 @@ module.exports = {
   isExpressionWrapper,
   isFunctionNode,
   nonEmptyStrings,
+  wrappedComponentName,
 };

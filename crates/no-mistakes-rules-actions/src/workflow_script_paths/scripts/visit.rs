@@ -81,13 +81,15 @@ pub(super) fn try_shell_c(
         return false;
     };
     let op_line = operand.line + state.line_offset;
-    if paths::is_dynamic_word(operand, command.dynamic) {
+    if paths::is_dynamic_word(operand, command.dynamic) && !operand.script_commands_are_written() {
         hits.push(unanalyzable(
             op_line,
             operand.text.clone(),
             format!("passes a dynamic script to `{name} -c`, which cannot be statically checked {}. Run the script directly with a literal path.", paths::proof_target(state.all_scripts)),
         ));
-        return true;
+        if !operand.holds_escaped_quotes() {
+            return true;
+        }
     }
     let options = command.words[at + 1..]
         .iter()
@@ -116,12 +118,16 @@ pub(super) fn try_shell_c(
         ));
     }
     descend(
-        &operand.text,
+        &operand.script(),
         dir.clone(),
         op_line,
         pipeline,
         name == "bash",
-        state,
+        // The shell that the command starts is a Bourne one.
+        &ScanState {
+            literal_backslash: false,
+            ..*state
+        },
         hits,
     );
     true
@@ -174,6 +180,7 @@ fn descend(
         depth: state.depth + 1,
         pipeline,
         bash,
+        literal_backslash: state.literal_backslash,
         all_scripts: state.all_scripts,
     };
     super::scan_nested(body, dir, &nested, hits);

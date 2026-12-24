@@ -153,37 +153,4 @@ fn record_project_filters_call() {
     }
 }
 
-pub(crate) fn named_project_match(
-    root: &Path,
-    config: &NoMistakesConfig,
-    runner: TestRunner,
-    names: &[String],
-    path: &Path,
-    rel: &str,
-    fallback: bool,
-) -> bool {
-    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(root);
-    let visible = snapshot.paths_for(root);
-    let tsconfig = resolve_tsconfig_lossy(root, &visible);
-    let projects = projects::runner_projects_lossy_from_visible(root, config, runner, &visible, &tsconfig);
-    let mut rejected = crate::fx::fx_set();
-    let mut incomplete = false;
-    for project in &projects {
-        let Some(name) = project.policy_name.as_ref().filter(|name| names.contains(name)) else { continue };
-        let matches = if let Some(directory) = &project.directory_fallback {
-            incomplete |= !directory.names_complete;
-            fallback && directory.patterns.may_match(path)
-        } else if let Ok(filter) = compile_project_filter(project) {
-            filter.is_match(rel)
-        } else {
-            continue;
-        };
-        if matches { return true; }
-        rejected.insert(name);
-    }
-    // Missing policies can contribute candidates only when the list is incomplete.
-    fallback && (rejected.is_empty() || (incomplete && names.iter()
-        .any(|name| config.tests.playwright.projects.contains_key(name) && !rejected.contains(name))))
-}
-
 include!("cargo_api.rs");

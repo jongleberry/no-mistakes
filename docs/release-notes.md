@@ -30,6 +30,16 @@ An `unmatched-producer` finding in it and its queue edges disappear, and a
 change to the worker of its job no longer selects the tests of the script
 through the queue.
 
+A worker file that also enqueues jobs needs to be in `enqueues` too. With
+`enqueues: ["producers/**"]` and `workers: ["workers/**"]`, a job that a
+processor in `workers/` enqueues loses its edge, so the chain of jobs breaks
+there, and producer findings such as `debounce-ttl` in that file disappear. Add
+`"workers/**"` to `enqueues` to keep them. `self-dedup-enqueue` and
+`queue-cycle` judge the processor, so they follow `workers`.
+
+`queues.includeTests` only lifts the exclusion of test files. A test file must
+still match the globs to take part.
+
 The globs of all projects form one set per side, so a glob that only names
 another language's files, such as `**/tasks.py`, now leaves out every
 TypeScript file on that side.

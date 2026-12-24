@@ -135,13 +135,19 @@ JavaScript, the globs of all projects form one set per side:
 | Every list that is set is `[]` | None. The side is off. |
 
 - A finding is reported only at a file in scope of its side.
-  `unmatched-producer`, `self-dedup-enqueue`, `invalid-job-id`, `debounce-ttl`,
+  `unmatched-producer`, `invalid-job-id`, `debounce-ttl`,
   `scheduler-template-option`, `missing-job-option`, `unbounded-job-retention`,
   `mixed-priority`, `job-state-as-record` and `single-flight-ordering` follow
   `enqueues`. `unmatched-worker`, `unmatched-worker-unresolved-producers`,
-  `shared-queue-rate-limit` and `worker-rate-limit-per-process` follow
-  `workers`. `queue-cycle` needs its files on both sides. `enqueue-and-wait`
-  and `enqueue-and-wait-declaration` follow `waitScopes` instead.
+  `shared-queue-rate-limit`, `worker-rate-limit-per-process`,
+  `self-dedup-enqueue` and `queue-cycle` follow `workers`: the last two judge
+  what a processor enqueues, so its file does not need to be in `enqueues`.
+  `enqueue-and-wait` and `enqueue-and-wait-declaration` follow `waitScopes`
+  instead.
+- A worker file that also enqueues jobs needs to be in `enqueues` too.
+  Otherwise its queue edges (job chains) and its producer findings such as
+  `debounce-ttl` disappear. With the configuration below, `"workers/**"` in
+  `enqueues` keeps them for the processors.
 - Matching reads every file. A producer in scope whose worker is outside
   `workers` is not `unmatched-producer`, and a worker in scope whose producer is
   outside `enqueues` is not `unmatched-worker`. When one side is off, the other
@@ -152,6 +158,18 @@ JavaScript, the globs of all projects form one set per side:
 - The producers and workers that the `queues` report lists are the ones in
   scope.
 - A glob that does not compile leaves its side unnarrowed.
+- `queues.includeTests` only lifts the exclusion of test files. A test file
+  must still match the globs.
+
+```yaml
+projects:
+  app:
+    type: server
+    root: .
+    queues:
+      enqueues: ["producers/**", "workers/**"]
+      workers: ["workers/**"]
+```
 
 To narrow only one side, set only that key. Other languages and Kafka topics
 match their globs as before: without a glob for a side, that side has no

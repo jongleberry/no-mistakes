@@ -1185,6 +1185,15 @@ findings are held back. See the
   [saved example](../test-cases/rules/postgres-lock-ordering/fixture/directive-builders-ts/src/waived.ts)
   shows the accepted places.
 
+## New options
+
+- [`postgres-relational-storage`](rules/postgres-relational-storage.md#generated-members)
+  has `checkGeneratedCompositePrimaryKeys`, which is off by default. With it, a
+  composite primary key member needs a foreign key also when its default
+  generates a UUID. It needs `checkCompositePrimaryKeys: true`.
+  A row's own generated id, such as `id` in `(id, created_at)`, is reported too,
+  so list it in `compositePrimaryKeys` with a reason.
+
 ## Test plans
 
 - [Resource impact](../plugins/no-mistakes/skills/no-mistakes/references/docs/graph-edges.md)

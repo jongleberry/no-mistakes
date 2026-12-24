@@ -93,10 +93,11 @@ impl<'a> Modules<'a> {
                     .entry(parent)
                     .or_default()
                     .push(child);
-                self.includes_by_file
-                    .entry(file)
-                    .or_default()
-                    .push((inc.scope.clone(), child));
+                self.includes_by_file.entry(file).or_default().push((
+                    inc.scope.clone(),
+                    child,
+                    inc.test_only,
+                ));
                 pending.push((child, child.parent() == Some(inc_mod_dir.as_path())));
             }
         }

@@ -1,6 +1,9 @@
 use super::check_json_snapshot::assert_saved_fixture;
 use std::path::PathBuf;
 
+#[path = "cli_check_unused_allow_entries/deleted_files.rs"]
+mod deleted_files;
+
 #[test]
 fn unused_allow_entries_check_json_snapshot() {
     let root =

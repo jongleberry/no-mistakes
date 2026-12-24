@@ -54,12 +54,11 @@ pub fn load_from_files_with_session(
     root: &Path,
     files: &[PathBuf],
     session: Option<&AnalysisSession>,
-) -> Result<WorkspaceMap> {
+) -> Result<IndexedWorkspaceMap> {
     let Some(session) = session else {
-        return load_from_files(root, files);
+        return load_indexed_from_files(root, files);
     };
     let snapshot = session.visible_paths(root);
     let sources = snapshot.source_store_for(root);
     (hooks().load_workspace_with_sources)(root, files, &sources)
-        .map(|indexed| WorkspaceMap::clone(&indexed))
 }

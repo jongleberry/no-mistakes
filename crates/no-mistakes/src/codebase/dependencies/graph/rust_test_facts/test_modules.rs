@@ -5,6 +5,7 @@ use super::{Edge, PathInterner, RustTestFacts};
 use crate::fx::{fx_set, FxHashMap, PathSet};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
+pub(super) mod compiled;
 mod fixtures;
 mod libtest;
 mod targets;
@@ -102,6 +103,7 @@ fn collect_test_module_targets(
                 }
             }
         }
+        facts.compiled.record(&meta.targets, &seeds, modules);
         let mut out = TargetWalkOut {
             harness_containers: &mut facts.harness_containers,
             test_module_targets: &mut facts.test_module_targets,
@@ -160,7 +162,7 @@ fn walk_target(out: &mut TargetWalkOut<'_>, seed: TargetWalkSeed<'_>, modules: &
             next_ancestors.push(*child);
             queue.push_back((*child, next_segs, child_test, next_ancestors));
         }
-        for (scope, child) in include_links {
+        for (scope, child, _) in include_links {
             let child = *child;
             if ancestors.contains(&child) {
                 continue;

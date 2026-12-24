@@ -46,12 +46,15 @@ pub(super) fn parse_test_plan(
     sources: Option<&SourceStore>,
     diagnostics: &mut Vec<SwiftXcodeDiagnostic>,
 ) -> Option<ParsedXcodeTestPlan> {
-    let Some(source) = SourceStore::read_optional(sources, plan_path) else {
-        diagnostics.push(SwiftXcodeDiagnostic {
-            path: plan_path.to_path_buf(),
-            message: "Cannot read configured `.xctestplan` file".to_string(),
-        });
-        return None;
+    let source = match SourceStore::read_prepared_or_open(sources, plan_path) {
+        Ok(source) => source,
+        Err(error) => {
+            diagnostics.push(SwiftXcodeDiagnostic {
+                path: plan_path.to_path_buf(),
+                message: format!("Cannot read configured `.xctestplan` file: {error}"),
+            });
+            return None;
+        }
     };
     parse_test_plan_source(plan_path, &source, diagnostics)
 }

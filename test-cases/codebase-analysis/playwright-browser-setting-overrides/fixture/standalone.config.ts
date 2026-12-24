@@ -87,7 +87,7 @@ export default {
       name: "conditional-foreign-keys",
       testDir: "e2e/conditional-foreign-keys",
       use: {
-        ...(process.env.CI ? { launchOptions: { slowMo: 50 } } : {}),
+        ...(process.env.CI ? { launchOptions: { slowMo: Number(process.env.SLOW_MO) } } : {}),
       },
     },
     {

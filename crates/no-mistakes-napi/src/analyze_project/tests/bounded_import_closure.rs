@@ -148,7 +148,6 @@ fn analyze_project_paths_projection_matches_standalone() {
 }
 
 include!("derived_resolve_check.rs");
-include!("derived_resolve_agreement.rs");
 
 #[test]
 fn analyze_project_graph_projection_matches_standalone() {

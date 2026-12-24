@@ -1,3 +1,7 @@
+use super::*;
+use crate::analyze_project::analyze_project_json_impl;
+use serde_json::json;
+
 #[test]
 fn dependencies_keep_covering_provenance_while_the_derived_check_matches_standalone() {
     let root = no_mistakes::codebase::ts_resolver::normalize_path(
@@ -13,8 +17,7 @@ fn dependencies_keep_covering_provenance_while_the_derived_check_matches_standal
     .unwrap();
     let value: Value = serde_json::from_str(&output).unwrap();
     assert_eq!(
-        value["reports"][0]["result"]["tsconfig_provenance"][0]["config"],
-        "tsconfig.json",
+        value["reports"][0]["result"]["tsconfig_provenance"][0]["config"], "tsconfig.json",
         "{value}"
     );
     let standalone: Value = serde_json::from_str(

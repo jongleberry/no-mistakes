@@ -1,4 +1,4 @@
-//! Column actions that change how values are stored or sampled, never what a column is.
+//! Actions on how values are stored, sampled or counted. The schema replay records none of that.
 use super::{option_names, options, signed_integer, table_header, Cursor};
 use sqlparser::tokenizer::Token;
 
@@ -27,4 +27,48 @@ fn column_storage(c: &mut Cursor<'_>) -> bool {
         return c.word("DEFAULT") || c.identifier();
     }
     (c.word("SET") && options(c)) || (c.word("RESET") && option_names(c))
+}
+
+/// `ALTER SEQUENCE` whose every action sets its counter or storage. A column default spells
+/// the sequence's name and schema, and the replay records its owner, so `RENAME`,
+/// `SET SCHEMA` and `OWNED BY` are left out.
+pub(in super::super) fn parse_sequence_values(c: &mut Cursor<'_>) -> bool {
+    if !c.words(&["ALTER", "SEQUENCE"]) {
+        return false;
+    }
+    c.words(&["IF", "EXISTS"]);
+    if !c.name() {
+        return false;
+    }
+    if c.words(&["SET", "LOGGED"]) || c.words(&["SET", "UNLOGGED"]) {
+        return true;
+    }
+    while sequence_value(c) {
+        if c.0.peek_token().token == Token::EOF {
+            return true;
+        }
+    }
+    false
+}
+
+fn sequence_value(c: &mut Cursor<'_>) -> bool {
+    if c.word("AS") {
+        return c.data_type();
+    }
+    if c.word("NO") {
+        return ["MINVALUE", "MAXVALUE", "CYCLE"].iter().any(|w| c.word(w));
+    }
+    if c.word("RESTART") {
+        return signed_integer(c) || !c.word("WITH") || signed_integer(c);
+    }
+    if c.word("INCREMENT") {
+        c.word("BY");
+        return signed_integer(c);
+    }
+    if c.word("START") {
+        c.word("WITH");
+        return signed_integer(c);
+    }
+    c.word("CYCLE")
+        || (["MINVALUE", "MAXVALUE", "CACHE"].iter().any(|w| c.word(w)) && signed_integer(c))
 }

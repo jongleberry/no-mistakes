@@ -1,0 +1,10 @@
+projects:
+  control-web: { type: nextjs, root: web }
+tests:
+  playwright:
+    projects:
+      e2e: { include: ["tests/e2e/**/*.spec.ts"] }
+    apps:
+      e2e: { project: control-web }
+rules:
+  - rule: playwright-unique-test-ids

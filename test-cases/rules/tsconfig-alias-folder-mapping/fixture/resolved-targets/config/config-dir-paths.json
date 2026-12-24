@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@api/*": ["${configDir}/src/api/*"],
+      "@api/users": ["${configDir}/src/api/users.ts"]
+    }
+  }
+}

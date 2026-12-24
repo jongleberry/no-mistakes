@@ -72,7 +72,8 @@ reports a call whose resolved callee is a repository function when:
     new Pool(...)` imported by both modules).
 - **External call (`target: "external-call"`)**:
   - The call is awaited (including inside `Promise.all`, `Promise.allSettled`,
-    `Promise.any`, or `Promise.race` array literals) and the imported helper
+    `Promise.any`, or `Promise.race` array literals), or a transaction callback
+    returns it, and the imported helper
     (directly or transitively) calls global `fetch` / `globalThis.fetch`,
     `Bun.redis` / `globalThis.Bun.redis`, `new Bun.RedisClient(...)`, an export
     from an external module (or `redis` / `RedisClient` from `"bun"`), or a
@@ -143,6 +144,20 @@ The same applies when a handler returns the saved promise, as in
 `finally` runs before the function adopts its return value. An `await`
 before that release still lets the query run.
 
+A call written in the returned value counts like a saved one. In a transaction
+callback, `return fetch(url)` and `async () => fetch(url)` are reported, because
+the helper waits for that promise before it releases the client. So are
+`return fetch(url).then(parse)`, `.catch` and `.finally` chains, both arms of
+`?:`, the operands of `&&`, `||` and `??`, the last comma operand, and the
+elements of an array passed to `Promise.all`, `allSettled`, `race` or `any`.
+`await fetch(url).then(parse)` reports `fetch` too.
+
+A call written inside an object or array literal, inside the arguments of an
+ordinary call, or in a condition is not treated as returned. A function that
+releases its own client in `finally` stays quiet when it returns a call, because
+the release runs before the promise settles.
+`return fetch(url).finally(() => client.release())` is reported.
+
 For `return Promise.all([pending])`, the transaction can stay open while
 the query runs. The rule follows saved inputs, including array spreads, to
 `Promise.all`, `allSettled`, `race`, and `any` because the saved query can
@@ -208,8 +223,8 @@ releases the shadow, so the outer checkout stays held.
 - Helpers given the transaction callback's client parameter (`tx`).
 - Calls after the transaction callback finishes or after `client.release()`.
 - Calls in later comma operands after an earlier operand released the client.
-- Calls to imported external helpers that are not awaited (for example `notify(id)` without
-  `await`).
+- Calls to imported external helpers that are neither awaited nor returned (for
+  example a `notify(id);` statement).
 - A promise saved in a `const` when every path releases the client before this function suspends
   (`const pending = schedule(); client.release(); await pending`).
 - External modules listed in `allowModules` (as well as `pg` and
@@ -484,6 +499,7 @@ and run the check again.
 ## Additional pool shapes
 
 ```yaml
+# Partial: under the rule's `options`
 extraModules: ["@example/driver"]
 poolConstructors: [SQL]
 globalPools: [Runtime.sql]
@@ -512,3 +528,18 @@ Ambiguous handles, wrong-pool releases, and one-arm releases do not clear a
 hold. Unparseable files, C# files with top-level statements, unresolved imported
 helpers passed a held pool, and uncertain pool origins follow the configured
 `unanalyzable` policy.
+
+Release with `defer`, `using`, `with` or `finally` instead of on the last line
+of a `try` or `do` block: an error before that line, also from `yield conn` or
+`await task`, leaves the connection held in the handler. This includes code
+between the checkout and an inner `try`, such as `cur = conn.cursor()`: move it
+inside. A release in `except` or `catch` counts for every error only when the
+handler takes every error, not one type; in Python, release in `finally` or
+`except BaseException` when an outer handler takes `CancelledError`. In Go, a
+deferred rollback under `if err != nil` does not run after `return nil`, or when
+an inner `err :=` hides the one it reads; `defer tx.Rollback(ctx)` without a
+condition always runs. Put `defer courier.Send(ctx)` before the checkout, so
+that it runs after the deferred release. "Could not prove which pool" marks a
+checkout the rule cannot follow; give the receiver a declared pool type in the
+same file. When Go reports `getPool().Exec(ctx, sql)`, run the query on the held
+connection, or release it first. A factory from another package is not followed.

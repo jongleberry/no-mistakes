@@ -84,6 +84,7 @@ describe("scope compatibility", () => {
     listener.CallExpression(testCall);
     listener.AssignmentExpression(assignment);
     listener["CallExpression:exit"](testCall);
+    listener["Program:exit"]();
 
     assert.equal(reports.length, 1);
     assert.equal(reports[0].messageId, "shared");

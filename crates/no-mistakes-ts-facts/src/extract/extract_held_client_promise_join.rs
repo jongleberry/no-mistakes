@@ -5,7 +5,7 @@ mod returns;
 #[path = "extract_held_client_suspension.rs"]
 mod suspension;
 use super::extract_held_client::HeldClientCheckout;
-use super::extract_held_client_helpers::collect_awaited_calls;
+use super::extract_held_client_awaited_calls::collect_awaited_calls;
 use super::ImportCollector;
 use crate::fx::FxHashSet;
 use oxc_ast::ast::{AwaitExpression, Statement};

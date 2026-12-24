@@ -1,5 +1,5 @@
 use super::{expressions, mapping_key, python, shell, ScopeScan, TrackedFiles};
-use crate::run_scripts::run_default;
+use crate::run_scripts::{assume_bourne, is_bourne_step, run_default};
 use crate::workflow_script_paths::scripts::{scan_run_all, ScriptHitKind, WorkingDir};
 use serde_yaml::{Mapping, Value};
 
@@ -101,6 +101,8 @@ fn scan_step(
         .or_else(|| default_str(job, "shell"))
         .or_else(|| default_str(root_mapping, "shell"))
         .map(str::to_string);
+    let bourne = is_bourne_step(shell.as_deref(), job.is_none_or(assume_bourne));
+    scan.literal_backslash = !bourne;
     let powershell = match run_shell(shell.as_deref()) {
         RunShell::Posix => {
             shell::scan_posix_script(script, scan);
@@ -123,6 +125,8 @@ fn scan_step(
             false
         }
     };
+    // The files that the step invokes say their own shell.
+    scan.literal_backslash = false;
     let dir = scalar(step, "working-directory")
         .or_else(|| default_str(job, "working-directory"))
         .or_else(|| default_str(root_mapping, "working-directory"))
@@ -131,7 +135,7 @@ fn scan_step(
     if powershell {
         return;
     }
-    for hit in scan_run_all(script, shell.as_deref(), dir) {
+    for hit in scan_run_all(script, shell.as_deref(), dir, bourne) {
         match hit.kind {
             ScriptHitKind::Invocation { path, dir, .. } => {
                 files::scan_file(&path, host, scan, depth + 1, &dir);

@@ -178,6 +178,7 @@ impl PreparedTestPlanInputs {
             graph_plan,
             prepared_graph_config,
             prepared_test_projects,
+            ignored_test_projects: OnceLock::new(),
             test_filter,
             graph: OnceLock::new(),
             discovered_tests: Mutex::new(HashMap::new()),

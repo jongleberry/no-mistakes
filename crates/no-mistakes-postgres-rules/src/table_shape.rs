@@ -97,7 +97,7 @@ struct TriggerOptions {
 }
 
 #[derive(Deserialize, Default)]
-#[serde(default, rename_all = "camelCase")]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 struct BannedOptions {
     pattern: String,
     message: String,

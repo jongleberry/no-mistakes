@@ -28,7 +28,16 @@ find = page.getByTestId;
 find('[data-pw="save-button"]');
 ```
 
+```ts
+page.locator('[data-pw="list"] > li');
+page.locator('[data-pw="row"][data-state="open"]');
+```
+
 ## Limits
+
+Only a selector that is one test-id attribute and nothing else is reported.
+`getByTestId` would match other elements for a selector with a combinator, a
+second condition, a pseudo-class such as `:visible`, `>>`, or a comma.
 
 A string or expression-free template key, optional chaining, one single-write `const`, `let`, or `var` alias, and `.call` or a literal-array `.apply` are the same static call when this file can see the binding. A computed identifier key is not a static name. `as const`, `as any`, and an instantiation expression on `page.locator` or its selector argument are still that call. A line suppression on one `dragAndDrop` selector does not hide the other selector.
 

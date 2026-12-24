@@ -6,6 +6,7 @@ struct EdgeMaps<'a> {
     resource_edge_details: &'a mut ResourceEdgeDetails,
     selector_import_sites: &'a mut SelectorImportSites,
     resource_diagnostics: &'a mut Vec<ResourceGraphDiagnostic>,
+    playwright_navigations: &'a mut crate::codebase::playwright_hooks::PlaywrightNavigations,
     callable_export_resolutions: &'a mut FxHashMap<(PathBuf, String), ExportedCallableResolution>,
     module_files: &'a mut FxHashMap<String, FxHashSet<PathBuf>>,
     resolved_call_sites: &'a mut Vec<ResolvedCallSite>,
@@ -38,6 +39,7 @@ fn collect_and_merge_all_edges(
         resource_edge_details,
         selector_import_sites,
         resource_diagnostics,
+        playwright_navigations,
         callable_export_resolutions,
         module_files,
         resolved_call_sites,
@@ -64,16 +66,16 @@ fn collect_and_merge_all_edges(
         edge_inputs, facts, resolution.resolver, workspace, &import_targets,
         (forward, reverse), selector_import_sites,
     );
+    // Call targets, class bases and Playwright page objects follow workspace
+    // package names exactly like import edges; every consumer of them reads
+    // through this one resolver.
+    let package_resolver =
+        WorkspaceFallbackResolver::new(resolution.resolver, workspace, edge_inputs.graph_files);
     if edge_inputs.plan.calls || edge_inputs.plan.extends {
-        // Call targets and class bases follow workspace package names exactly
-        // like import edges; every consumer of the call graph reads through
-        // this one resolver.
-        let call_resolver =
-            WorkspaceFallbackResolver::new(resolution.resolver, workspace, edge_inputs.graph_files);
         let pass = collect_call_edges_for_core(
             edge_inputs,
             facts.expect("call plan requires TS facts"),
-            &call_resolver,
+            &package_resolver,
             callable_export_resolutions,
             module_files,
         );
@@ -88,6 +90,17 @@ fn collect_and_merge_all_edges(
         class_declarations.extend(pass.classes);
     }
     let resolver = resolution.resolver;
+    let edge_inputs = &GraphEdgeBuildInputs {
+        playwright_settings: crate::codebase::playwright_hooks::PlaywrightGraphScope {
+            imports: Some(crate::codebase::playwright_hooks::GraphImports {
+                targets: &import_targets,
+                resolver: &package_resolver,
+            }),
+            ..edge_inputs.playwright_settings
+        },
+        interner: edge_inputs.interner.clone(),
+        ..*edge_inputs
+    };
     let dotnet_diagnostics = collect_remaining_edges(
         edge_inputs,
         playwright_snapshot,
@@ -99,6 +112,7 @@ fn collect_and_merge_all_edges(
             resource_edge_details,
             selector_import_sites: &mut *selector_import_sites,
             resource_diagnostics,
+            playwright_navigations,
             callable_export_resolutions,
             module_files,
             resolved_call_sites,
@@ -180,17 +194,6 @@ fn collect_package_edges_for_core(
         edge_inputs.graph_files,
         &edge_inputs.interner,
     )
-}
-
-fn collect_asset_edges_for_core(
-    edge_inputs: &GraphEdgeBuildInputs<'_>,
-    parsed_imports: &ParsedImports<'_>,
-    resolver: &dyn ImportResolution,
-) -> Vec<Edge> {
-    if !edge_inputs.plan.assets {
-        return Vec::new();
-    }
-    collect_asset_edges(parsed_imports, resolver, edge_inputs.graph_files, &edge_inputs.interner)
 }
 
 include!("builder_edges_symbols.rs");

@@ -49,6 +49,7 @@ fn embedded(
         exported_const_records: Default::default(),
         imported_record_escapes: Vec::new(),
         exported_programs: Default::default(),
+        silent_functions: Default::default(),
         pending_imported: Vec::new(),
         imported_call_lines: Default::default(),
         source_comment_spans: Vec::new(),
@@ -74,6 +75,7 @@ fn embedded(
                     receiver: "db".into(),
                     recovered_sql: Vec::new(),
                     ratchet_only: false,
+                    suppressed: false,
                 },
             )
             .collect(),

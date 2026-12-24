@@ -1,0 +1,42 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "duplicate-bodies": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/after-import.test.ts",
+          "line": 3,
+          "message": "directive for `test-no-duplicate-bodies` cannot disable the file after its content has started; `no-mistakes-disable-file` must come before the first statement; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file test-no-duplicate-bodies: too late",
+          "target": "test-no-duplicate-bodies"
+        },
+        {
+          "file": "tests/block.test.ts",
+          "line": 11,
+          "message": "directive for `test-no-duplicate-bodies` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "/* no-mistakes-disable-next-line test-no-duplicate-bodies: not needed */",
+          "target": "test-no-duplicate-bodies"
+        },
+        {
+          "file": "tests/shared-line.test.ts",
+          "line": 2,
+          "message": "directive for `test-no-duplicate-bodies` shares its line with code, so it cannot apply to the next line; put it on its own line above the finding, or use `no-mistakes-disable-line`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "import { listTickets } from \"../src/tickets\"; // no-mistakes-disable-next-line test-no-duplicate-bodies: shares its line",
+          "target": "test-no-duplicate-bodies"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

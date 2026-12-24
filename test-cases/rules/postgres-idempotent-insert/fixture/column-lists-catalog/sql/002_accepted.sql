@@ -3,3 +3,5 @@ INSERT INTO g (a, b) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET (a, b) = (EXC
 INSERT INTO g (a, b) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET (a, b) = ROW(EXCLUDED.a, g.b);
 INSERT INTO g (a) VALUES ($1) ON CONFLICT (k) DO UPDATE SET (a) = ROW(EXCLUDED.a);
 INSERT INTO g (a, c) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET (a, c) = (1, 2), arr[g.k] = 1;
+INSERT INTO g (a, c) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET (a, c) = ROW(EXCLUDED.a, EXCLUDED.c);
+INSERT INTO g (a, b) VALUES ($1, $2) ON CONFLICT (k) DO UPDATE SET (a, b) = ROW(g.a, g.b);

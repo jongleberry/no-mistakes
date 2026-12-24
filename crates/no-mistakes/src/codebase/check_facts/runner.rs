@@ -109,6 +109,8 @@ pub(crate) fn collect_prepared_runner_facts(
             && plan.production_import_paths.contains(path)
             && helper.production_imports.is_none()
         {
+            // The runner cache already read this helper for its facts.
+            // ast-grep-ignore: no-discarded-source-read
             if let Ok(source) =
                 crate::codebase::ts_source::SourceStore::read_prepared_or_open(Some(&sources), path)
             {

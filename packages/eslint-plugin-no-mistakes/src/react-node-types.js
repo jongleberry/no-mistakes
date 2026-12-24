@@ -24,6 +24,7 @@ const {
 
 function createReactNodeFacts(program, context) {
   const reactNodeNames = new Set(["React.ReactNode"]);
+  const reactTypeNames = new Map();
   const unresolvedNamespaces = new Set();
   const unresolvedTypes = new Set();
   const aliases = new Map();
@@ -49,6 +50,8 @@ function createReactNodeFacts(program, context) {
   for (const statement of program.body || []) {
     if (statement.type !== "ImportDeclaration" || statement.source.value !== "react") continue;
     for (const specifier of statement.specifiers || []) {
+      if (specifier.type === "ImportSpecifier")
+        reactTypeNames.set(specifier.local.name, keyName(specifier.imported));
       if (specifier.type === "ImportSpecifier" && keyName(specifier.imported) === "ReactNode") {
         reactNodeNames.add(specifier.local.name);
       }
@@ -130,6 +133,7 @@ function createReactNodeFacts(program, context) {
     aliases,
     objectProps,
     reactNodeNames,
+    reactTypeNames,
     unresolvedNamespaces,
     unresolvedObjectProps,
     unresolvedTypes,

@@ -24,11 +24,22 @@ With more than one `type: nextjs` project configured, each rule application
 must be bound to the app it covers — either via `projects:`:
 
 ```yaml
+projects:
+  web:
+    type: nextjs
+    root: web
+  admin:
+    type: nextjs
+    root: admin
 rules:
   - rule: playwright-coverage
     projects: [web]
     tests:
       playwright: [web]
+  - rule: playwright-coverage
+    projects: [admin]
+    tests:
+      playwright: [admin]
 ```
 
 or via [`tests.playwright.apps.<project>.project`](../docs/configuration/tests.md#multiple-frontend-apps).

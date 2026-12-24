@@ -1,0 +1,6 @@
+projects:
+  web: { root: web }
+  admin: { root: admin }
+rules:
+  - rule: require-storybook-stories
+    scope: repository

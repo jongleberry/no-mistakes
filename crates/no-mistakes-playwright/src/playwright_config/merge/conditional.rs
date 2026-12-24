@@ -1,3 +1,4 @@
+use super::DeviceNames;
 use crate::ast::js_literal;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
@@ -9,6 +10,7 @@ pub fn omitted_spread_starts<'a>(
     object: &'a ObjectExpression<'a>,
     key: &str,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
+    devices: &DeviceNames,
 ) -> BTreeSet<u32> {
     let mut missing = BTreeSet::new();
     let mut stack = vec![object];
@@ -24,8 +26,14 @@ pub fn omitted_spread_starts<'a>(
             };
             if let Some(target) = property_target_object(&spread.argument, bindings, &mut seen) {
                 stack.push(target);
-            } else if spread_omits_key(&spread.argument, key, bindings, &BTreeSet::new(), &mut seen)
-            {
+            } else if spread_omits_key(
+                &spread.argument,
+                key,
+                bindings,
+                &BTreeSet::new(),
+                devices,
+                &mut seen,
+            ) {
                 missing.insert(spread.span.start);
             }
         }
@@ -38,6 +46,7 @@ pub fn spread_omits_key<'a>(
     key: &str,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     reassigned: &BTreeSet<String>,
+    devices: &DeviceNames,
     seen: &mut BTreeSet<String>,
 ) -> bool {
     let mut pending = vec![expression];
@@ -66,9 +75,9 @@ pub fn spread_omits_key<'a>(
                 if reassigned.contains(name) || !seen.insert(name.to_string()) {
                     return false;
                 }
-                let ok = bindings
-                    .get(name)
-                    .is_some_and(|bound| spread_omits_key(bound, key, bindings, reassigned, seen));
+                let ok = bindings.get(name).is_some_and(|bound| {
+                    spread_omits_key(bound, key, bindings, reassigned, devices, seen)
+                });
                 seen.remove(name);
                 if !ok {
                     return false;
@@ -79,6 +88,7 @@ pub fn spread_omits_key<'a>(
                     return false;
                 }
             }
+            other if devices.descriptor_omits(other, key, bindings) => {}
             _ => return false,
         }
     }
@@ -156,6 +166,14 @@ fn is_pure_read(expr: &Expression<'_>) -> bool {
             is_pure_read(&unary.argument)
         }
         Expression::BinaryExpression(bin) => is_pure_read(&bin.left) && is_pure_read(&bin.right),
+        Expression::ObjectExpression(object) => object.properties.iter().all(|property| {
+            matches!(property, ObjectPropertyKind::ObjectProperty(p)
+                if !p.key.is_computed() && is_pure_read(&p.value))
+        }),
+        Expression::ArrayExpression(array) => array
+            .elements
+            .iter()
+            .all(|item| item.as_expression().is_some_and(is_pure_read)),
         _ => false,
     }
 }

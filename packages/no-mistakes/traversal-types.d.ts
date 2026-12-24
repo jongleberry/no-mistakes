@@ -172,6 +172,7 @@ export interface ProjectOptions {
   /** Path to the no-mistakes config file (e.g. .no-mistakes.yml). Auto-discovered in root if omitted. */
   config?: string;
   filters?: string[];
+  /** Paths in `targets`, `files` and `roots` are relative to `root` or absolute. */
   targets?: string[];
   files?: string[];
   roots?: string[];

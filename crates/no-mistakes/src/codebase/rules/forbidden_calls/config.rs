@@ -93,15 +93,15 @@ pub(super) struct ModuleExportSelector {
     pub(super) export: String,
 }
 pub(in crate::codebase::rules) fn validate(options: &Options) -> Result<()> {
-    validate_roots_non_empty(&options.roots)?;
+    validate_roots_non_empty(RULE_ID, &options.roots)?;
     if options.targets.is_empty() && options.unknown_calls != UnknownCalls::Finding {
         bail!("{RULE_ID}: each application requires targets or unknownCalls: finding");
     }
     if options.max_depth == Some(0) {
         bail!("{RULE_ID}: maxDepth must be greater than zero");
     }
-    validate_roots(&options.roots)?;
-    validate_exclude_roots(options.exclude_roots.as_ref())?;
+    validate_roots(RULE_ID, &options.roots)?;
+    validate_exclude_roots(RULE_ID, options.exclude_roots.as_ref())?;
     for target in &options.targets {
         if let Some(conditions) = target.arguments() {
             arguments::validate(conditions)?;

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "entries": [
+    {"file": "src/price.ts", "symbol": "price", "max": 20},
+    {"file": "src/old.ts", "symbol": "pick", "max": 20},
+    {"file": "src/legacy/old.ts", "symbol": "pick", "max": 20},
+    {"file": "packages/app/src/old.ts", "symbol": "sum", "max": 20}
+  ]
+}

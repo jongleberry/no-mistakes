@@ -157,8 +157,10 @@ when another selected test reaches it without that mock.
 
 ## Options and defaults
 
-There are no rule-local options. The selected `tests.vitest` or `tests.jest`
-project determines the test universe and mock semantics.
+There are no rule-local options. The rule target determines the test universe
+and mock semantics. `tests.vitest` and `tests.playwright` name runner projects.
+There is no `tests.jest` target: use `scope: repository` or `projects`, which
+also check the tests of discovered Jest configs.
 
 `projects: [web]` without `include` or `tests:` checks the test files of that
 project: files that a runner config or a runner project policy matches, and

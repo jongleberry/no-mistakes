@@ -88,6 +88,7 @@ pub(super) fn parse_internal(
             explicit_tag: built.explicit_tag,
             primitive: built.primitive,
             raw: built.raw,
+            bytes: span.byte_range(),
         });
         if built.anchor != 0 {
             document.anchors.insert(built.anchor, id);

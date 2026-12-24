@@ -1,9 +1,10 @@
 mod entries;
 mod recovery;
 use super::ast_nav::{
-    default_export_object, project_objects, projects_line, top_level_object_bindings,
+    default_export_object, lookup, project_objects, projects_line, top_level_object_bindings,
+    Property,
 };
-use super::merge::{merge_project, parse_options};
+use super::merge::{merge_project, parse_options, DeviceNames};
 use super::types::{ParsedOptions, PlaywrightConfig};
 use super::writes::ImportContext;
 use crate::ast;
@@ -106,7 +107,8 @@ fn parse_program_partial(
         config.name = super::partial_identity::stable_name(program, source, imports);
         return Ok((config, vec![(None, unresolved(cause).into())]));
     }
-    let mut root_options = parse_options(root_object, source, path, &bindings)?;
+    let devices = DeviceNames::from_program(program);
+    let mut root_options = parse_options(root_object, source, path, &bindings, &devices)?;
     if opaque_name {
         if root_options.directory_error.is_some() || root_options.directory_accessor.is_some() {
             return Ok((empty(), vec![(None, unresolved(Cause::Directory).into())]));
@@ -128,10 +130,8 @@ fn parse_program_partial(
     // Ordered lookup already identifies unknown lists. Earlier spreads can
     // still supply inherited filters, so resolve them without inventing a project.
     let recover_selection = graph.is_some() && super::ast_nav::may_override_selection(root_object);
-    let root_unknown = matches!(
-        super::ast_nav::lookup(root_object, &bindings, "testDir"),
-        super::ast_nav::Property::Unknown(_)
-    );
+    let directory = lookup(root_object, &bindings, "testDir");
+    let root_unknown = matches!(directory, Property::Unknown(_));
     let default_dir_unknown = project_objects.is_empty() && root_unknown;
     if default_dir_unknown {
         project_objects.push(None);
@@ -152,8 +152,8 @@ fn parse_program_partial(
     // when the list is empty and Playwright creates a default project.
     root_options.directory_unknown = root_unknown
         && matches!(
-            super::ast_nav::lookup(root_object, &bindings, "projects"),
-            super::ast_nav::Property::Value(..)
+            lookup(root_object, &bindings, "projects"),
+            Property::Value(..)
         );
     let missing_error = || {
         diagnostic::list_or_directory_error(
@@ -173,6 +173,7 @@ fn parse_program_partial(
             path,
             config_dir,
             bindings: &bindings,
+            devices: &devices,
             root_options: &root_options,
             root_unknown,
             missing_error: &missing_error,

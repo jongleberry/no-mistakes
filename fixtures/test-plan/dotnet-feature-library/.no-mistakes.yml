@@ -1,0 +1,11 @@
+tests:
+  dotnet:
+    projects:
+      shop:
+        project: src/Shop/Shop.csproj
+      shop-steps:
+        project: tests/Shop.Steps/Shop.Steps.csproj
+      shop-specs:
+        project: tests/Shop.Specs/Shop.Specs.csproj
+      shop-plain:
+        project: tests/Shop.Plain/Shop.Plain.csproj

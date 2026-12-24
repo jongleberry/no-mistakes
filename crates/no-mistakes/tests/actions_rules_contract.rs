@@ -118,6 +118,7 @@ fn prepared_job_timeout_effort(name: &str) -> (PathBuf, NoMistakesConfig, Vec<Pa
         "suppressed-file",
         "suppressed-line",
         "suppressed-next",
+        "suppressed-apostrophe",
     ]
     .map(|s| root.join(format!(".github/workflows/{s}.yml")))
     .to_vec();
@@ -188,10 +189,10 @@ fn job_timeouts_effort_policy_prepares_partner_bounds_and_fallbacks() {
         "narrowed",
         "excluded",
         "allowed",
-        "unsupported-tests",
         "suppressed-file",
         "suppressed-line",
         "suppressed-next",
+        "suppressed-apostrophe",
     ] {
         let (config, findings) = effort_job_timeout_findings(&format!("{name}.yml"));
         assert_eq!(

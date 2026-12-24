@@ -229,12 +229,11 @@ fn runner_derived_invalid_and_unconfigured_scopes_keep_full_discovery() {
         config::test_discovery_scope(&root, &files, &config),
         FamilyPathScope::All
     );
-    for name in [
-        "runner-derived.yml",
-        "invalid-include.yml",
-        "invalid-exclude.yml",
-        "disabled.yml",
-    ] {
+    for name in ["invalid-include.yml", "invalid-exclude.yml"] {
+        let error = crate::config::v2::load_v2_config(&root, Some(&root.join(name))).unwrap_err();
+        assert!(error.to_string().contains("invalid glob `[`"), "{error:#}");
+    }
+    for name in ["runner-derived.yml", "disabled.yml"] {
         let config = crate::config::v2::load_v2_config(&root, Some(&root.join(name))).unwrap();
         assert_eq!(
             config::test_discovery_scope(&root, &files, &config),

@@ -1,7 +1,7 @@
 use super::*;
 use crate::lock_reason::Policy;
 use no_mistakes_postgres_engine::{
-    extract_sql_statement_facts, statements::SqlFactSite, EmbeddedSqlSourcePosition,
+    extract_sql_statement_facts, statements::SqlFactSite, EmbeddedSqlSourcePosition, SqlByteOrigins,
 };
 use no_mistakes_postgres_sql::statement_facts::{SqlFactPosition, SqlVariantLocations};
 use std::path::PathBuf;
@@ -32,6 +32,10 @@ fn lock_helpers_keep_variant_offsets_when_legacy_embedded_offsets_are_sparse() {
     let start = 100u32;
     let offsets: SqlByteOrigins = (start..start + SQL.len() as u32).collect::<Vec<_>>().into();
     let helper_offset = Some(start as usize + SQL.find("lock_row").unwrap());
+    let variant = EmbeddedSqlVariant {
+        sql_source_offsets: offsets,
+        ..Default::default()
+    };
     let comments = CommentIndex::for_sql(SQL);
     let check = VariantContext {
         rel: "caller.ts",
@@ -40,7 +44,8 @@ fn lock_helpers_keep_variant_offsets_when_legacy_embedded_offsets_are_sparse() {
         call_start: 6,
         marker: options.marker,
         sql_comments: &comments,
-        variant_offsets: Some(&offsets),
+        variant: Some(&variant),
+        syntax: None,
         ts_index: None,
         call_status: ReasonStatus::Absent,
         isolation: None,

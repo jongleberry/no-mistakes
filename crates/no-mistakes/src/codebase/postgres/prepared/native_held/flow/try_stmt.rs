@@ -1,8 +1,8 @@
 //! `try` evaluation: which states reach a handler, a `finally` body, and the enclosing block.
 use super::super::model::{Handler, StmtIr};
-use super::control::{eval_block, fall_through, Engine, FlowOut, FlowState, Throws};
+use super::control::{eval_block, fall_through, Engine, FlowOut, FlowState, Mode, Throws};
 use super::exits::merge_opt_state;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn eval_try<E: Engine>(
     engine: &mut E,
@@ -12,6 +12,7 @@ pub(super) fn eval_try<E: Engine>(
 ) -> FlowOut<E::S> {
     let StmtIr::Try {
         body,
+        runs_defers,
         handlers,
         end_can_throw,
         else_body,
@@ -29,10 +30,11 @@ pub(super) fn eval_try<E: Engine>(
     if !cancelled {
         eval_cancellation(engine, body, handlers, st);
     }
-    let outer_undecided = engine.mode().undecided.clone();
+    let outer_undecided = std::mem::take(&mut engine.mode().undecided);
     let mut body_st = st.clone();
     let mut raised = None;
-    let body_out = eval_block(engine, body, &mut body_st, false, Some(&mut raised));
+    let body_out = eval_block(engine, body, &mut body_st, *runs_defers, Some(&mut raised));
+    let undecided = std::mem::replace(&mut engine.mode().undecided, outer_undecided);
     let mut catch_entry = st.clone();
     let completed = body_out.fell_through.then_some(&body_st);
     let ends = completed.into_iter().chain(&body_out.returns);
@@ -41,10 +43,8 @@ pub(super) fn eval_try<E: Engine>(
         catch_entry = E::S::join_states(catch_entry, state.clone());
     }
     let mut uncaught = raised.filter(|_| !caught);
-    if caught {
-        engine.mode().undecided = outer_undecided;
-    } else if let Some(state) = &mut uncaught {
-        go_past(state, handlers);
+    if !caught {
+        go_past(uncaught.as_mut(), undecided, handlers, engine.mode());
     }
     let mut returns = body_out.returns;
     let mut fallthrough = None;
@@ -115,20 +115,36 @@ fn eval_cleanup<E: Engine>(
         if outer_settled.contains(&id) {
             mode.assumed.insert(id);
         } else {
-            mode.undecided.insert(id);
+            mode.undecided.insert(id, BTreeSet::new());
         }
     }
     out
 }
 
-/// Notes the types that would have stopped the error in `state` at one of these handlers.
-fn go_past<S: FlowState>(state: &mut S, handlers: &[Handler]) {
+/// Notes the types that would have stopped an error at one of these handlers, for the error in
+/// `raised` and for one that may have left the body at an undecided point.
+fn go_past<S: FlowState>(
+    raised: Option<&mut S>,
+    undecided: BTreeMap<usize, BTreeSet<String>>,
+    handlers: &[Handler],
+    mode: &mut Mode,
+) {
     let whole = handlers.iter().filter(|handler| !handler.filtered);
-    let types: BTreeSet<_> = whole.flat_map(|h| h.types.iter().flatten()).collect();
-    let held: Vec<_> = state.held_mut().keys().copied().collect();
-    for id in held {
-        let passed = state.deferred_mut().passed.entry(id).or_default();
-        passed.extend(types.iter().copied().cloned());
+    let types = whole.flat_map(|h| h.types.iter().flatten()).cloned();
+    let types: BTreeSet<_> = types.collect();
+    if let Some(state) = raised {
+        let held: Vec<_> = state.held_mut().keys().copied().collect();
+        for id in held {
+            let passed = state.deferred_mut().passed.entry(id).or_default();
+            passed.extend(types.iter().cloned());
+        }
+    }
+    for (id, mut passed) in undecided {
+        passed.extend(types.iter().cloned());
+        let points = mode.undecided.entry(id);
+        points
+            .and_modify(|known| known.retain(|name| passed.contains(name)))
+            .or_insert(passed);
     }
 }
 
@@ -137,13 +153,11 @@ fn go_past<S: FlowState>(state: &mut S, handlers: &[Handler]) {
 /// statement of the `try` body itself left it held.
 fn enter<S: FlowState>(state: &mut S, handler: &Handler, seen: &BTreeSet<usize>) {
     let passed = std::mem::take(&mut state.deferred_mut().passed);
-    let Some(types) = &handler.types else {
+    if handler.types.is_none() {
         return;
-    };
+    }
     state.held_mut().retain(|id, _| match passed.get(id) {
-        Some(taken) if !taken.is_empty() => {
-            seen.contains(id) && !types.iter().all(|name| taken.contains(name))
-        }
+        Some(taken) if !taken.is_empty() => seen.contains(id) && !handler.is_covered_by(taken),
         _ => true,
     });
 }

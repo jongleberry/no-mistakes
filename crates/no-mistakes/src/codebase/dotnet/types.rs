@@ -38,6 +38,11 @@ pub(crate) struct DotnetProjectFacts {
     pub assembly_name: String,
     pub root_namespace: String,
     pub is_test: bool,
+    /// MSBuild evaluated a multi-framework project without one of its
+    /// frameworks, so it listed no default compile items.
+    pub without_framework: bool,
+    /// Enabled runner properties that count only if the project file sets them.
+    pub runner_properties_to_confirm: Vec<&'static str>,
     pub defines: Option<BTreeSet<String>>,
     pub speculative_files: BTreeSet<PathBuf>,
     pub widened_compile_files: BTreeSet<PathBuf>,

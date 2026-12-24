@@ -297,6 +297,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/transaction.ts",
           "import": "Promise.all",
+          "line": 12,
+          "message": "This callback performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "return Promise.all(urls.map((url) => fetch(url)));",
+          "target": "external-call"
+        },
+        {
+          "file": "src/transaction.ts",
+          "import": "Promise.all",
           "line": 6,
           "message": "This callback queries or connects on the held pool while a client from that pool is checked out. Use the checked-out client in the callback, or run it after the client is released.",
           "rule": "postgres-held-client-imported-calls",

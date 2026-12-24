@@ -33,12 +33,13 @@ pub(crate) struct ImportTargetRecord {
     graph_edges: u8,
 }
 
-pub(crate) const ORDERED_IMPORT_EDGES: [EdgeKind; 6] = [
+pub(crate) const ORDERED_IMPORT_EDGES: [EdgeKind; 7] = [
     EdgeKind::Import,
     EdgeKind::TypeImport,
     EdgeKind::DynamicImport,
     EdgeKind::ConditionalDynamicImport,
     EdgeKind::Require,
+    EdgeKind::ConditionalRequire,
     EdgeKind::RequireResolve,
 ];
 
@@ -50,6 +51,7 @@ pub(crate) const fn import_edge_bit(kind: EdgeKind) -> u8 {
         EdgeKind::ConditionalDynamicImport => 1 << 3,
         EdgeKind::Require => 1 << 4,
         EdgeKind::RequireResolve => 1 << 5,
+        EdgeKind::ConditionalRequire => 1 << 6,
         _ => 0,
     }
 }

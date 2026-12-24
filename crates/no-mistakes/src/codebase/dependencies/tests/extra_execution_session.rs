@@ -48,6 +48,7 @@ fn shared_traversal_keeps_the_session_owned_seeded_dataset() {
             session: std::sync::Arc::clone(&session),
             include_check_plan: false,
             needs_reverse_graph: false,
+            covering_ownership: false,
             framework_plan: crate::codebase::test_discovery::FrameworkPreparationPlan::for_graph(
                 build_plan,
             ),
@@ -55,14 +56,8 @@ fn shared_traversal_keeps_the_session_owned_seeded_dataset() {
     )
     .unwrap();
 
-    assert!(std::sync::Arc::ptr_eq(
-        &shared.visible_paths_arc(),
-        &visible_paths,
-    ));
-    assert!(std::sync::Arc::ptr_eq(
-        &shared.dataset,
-        &session.dataset(&root),
-    ));
+    assert!(std::sync::Arc::ptr_eq(&shared.visible_paths_arc(), &visible_paths));
+    assert!(std::sync::Arc::ptr_eq(&shared.dataset, &session.dataset(&root)));
 }
 
 #[test]

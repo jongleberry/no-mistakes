@@ -18,10 +18,17 @@ fn describe(gap: &JestGap, config: &str) -> (&'static str, String) {
             IGNORED,
             "Jest ignores the `projects` of this config because another config lists it as a project. Add it to `tests.jest.configs` to plan them.".into(),
         ),
-        JestGap::MissingRootDir(value) => (
-            MISSING_ROOT_DIR,
-            format!("Jest project `rootDir` `{value}` names no folder with a file in this plan, so that project has no tests. Correct the path; write it as `<rootDir>/...` to read it from this config's folder."),
-        ),
+        JestGap::MissingRootDir(value) => {
+            let advice = if value.contains("<rootDir>") {
+                ""
+            } else {
+                "; write it as `<rootDir>/...` to read it from this config's folder"
+            };
+            (
+                MISSING_ROOT_DIR,
+                format!("Jest project `rootDir` `{value}` names no folder with a file in this plan, so that project has no tests. Correct the path{advice}."),
+            )
+        }
         JestGap::UnrunnableFromRoot => (
             UNRUNNABLE,
             format!("Jest uses `{config}` for its own `projects` list only when it is started in that list's folder. Started at the plan root, it looks for the folder's default config instead of this file, so the printed command does not run this config's tests. Remove `projects` from it: a list that names only its own folder adds nothing."),

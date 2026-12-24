@@ -1,3 +1,5 @@
+type ReportAmbiguity<'a> = &'a dyn Fn(&Path, &[usize]);
+
 impl TsConfigCatalog {
     /// Catalog order matches `resolver_scope_index_for`.
     pub fn config_paths(&self) -> Vec<(usize, PathBuf)> {
@@ -17,51 +19,76 @@ impl TsConfigCatalog {
     }
 
     fn selection(&self, importing_file: &Path) -> Option<usize> {
+        self.select(importing_file, &|file, candidates| {
+            self.push_diagnostic(self.ambiguity(file, candidates));
+        })
+    }
+
+    /// Select without recording an ambiguity, for callers that compare or
+    /// inspect owners instead of resolving a file's imports.
+    fn silent_selection(&self, importing_file: &Path) -> Option<usize> {
+        self.select(importing_file, &|_, _| {})
+    }
+
+    fn select(&self, importing_file: &Path, ambiguous: ReportAmbiguity<'_>) -> Option<usize> {
         if self.forced {
             return (!self.configs.is_empty()).then_some(0);
         }
         let importing_file = real_path(importing_file).unwrap_or_else(|| normalize_path(importing_file));
-        let applicable = self
-            .configs
-            .iter()
-            .enumerate()
-            .filter(|(_, config)| config.matcher.owns_source(&importing_file))
-            .collect::<Vec<_>>();
-        let selected = self.deepest_unique(importing_file.as_path(), &applicable);
+        let applicable = self.applicable_configs(&importing_file);
+        let contested = std::cell::RefCell::new(Vec::new());
+        let selected = self.deepest_unique(&importing_file, &applicable, &|_, candidates| {
+            contested.replace(candidates.to_vec());
+        });
+        let contested = contested.into_inner();
         match selected {
             Some(index) if !self.blocked_by_broken_boundary(&importing_file, self.configs[index].matcher.ownership_depth()) => {
-                Some(index)
+                return Some(index);
             }
-            Some(_) => None,
-            None => self.nearest_fallback(&importing_file),
+            // A broken folder below that owner cuts it off, but not a config
+            // between the broken folder and the file.
+            Some(_) if !self.covering_ownership => return None,
+            _ => {}
         }
+        let selected = self.nearest_fallback(&importing_file, ambiguous);
+        // Several configs cover the file. When the directory rules still pick
+        // one of them, the file has its aliases and nothing is lost.
+        let decided = self.covering_ownership
+            && selected.is_some_and(|index| contested.contains(&index));
+        if !contested.is_empty() && !decided {
+            ambiguous(&importing_file, &contested);
+        }
+        selected
     }
 
-    fn deepest_unique(&self, file: &Path, matches: &[(usize, &CatalogConfig)]) -> Option<usize> {
+    fn deepest_unique(
+        &self,
+        file: &Path,
+        matches: &[(usize, &CatalogConfig)],
+        ambiguous: ReportAmbiguity<'_>,
+    ) -> Option<usize> {
         let deepest = matches.iter().map(|(_, config)| config.matcher.ownership_depth()).max()?;
         let candidates = matches
             .iter()
             .filter(|(_, config)| config.matcher.ownership_depth() == deepest)
             .map(|(index, _)| *index)
             .collect::<Vec<_>>();
+        let candidates = self.prefer_rooted(candidates);
         (candidates.len() == 1).then_some(candidates[0]).or_else(|| {
-            self.ambiguous(file, &candidates);
+            ambiguous(file, &candidates);
             None
         })
     }
 
-    fn nearest_fallback(&self, file: &Path) -> Option<usize> {
-        let valid = self
-            .configs
+    /// A config that only the scan reaches must not compete with a rooted one
+    /// in the same directory, which is the only one the legacy catalog knows.
+    fn prefer_rooted(&self, candidates: Vec<usize>) -> Vec<usize> {
+        let rooted = candidates
             .iter()
-            .enumerate()
-            .filter(|(_, config)| file.starts_with(&config.matcher.real_dir))
+            .copied()
+            .filter(|index| self.configs[*index].rooted)
             .collect::<Vec<_>>();
-        let valid_depth = valid.iter().map(|(_, config)| config.matcher.ownership_depth()).max();
-        if valid_depth.is_none_or(|depth| self.blocked_by_broken_boundary(file, depth)) {
-            return None;
-        }
-        self.deepest_unique(file, &valid)
+        if rooted.is_empty() { candidates } else { rooted }
     }
 
     fn blocked_by_broken_boundary(&self, file: &Path, owner_depth: usize) -> bool {
@@ -73,16 +100,16 @@ impl TsConfigCatalog {
             .is_some_and(|broken_depth| broken_depth >= owner_depth)
     }
 
-    fn ambiguous(&self, file: &Path, indexes: &[usize]) {
+    fn ambiguity(&self, file: &Path, indexes: &[usize]) -> TsConfigDiagnostic {
         let mut candidates = indexes.iter().map(|index| self.configs[*index].path.clone()).collect::<Vec<_>>();
         candidates.sort();
-        self.push_diagnostic(TsConfigDiagnostic {
+        TsConfigDiagnostic {
             kind: TsConfigDiagnosticKind::AmbiguousOwnership,
             config: None,
             file: Some(file.to_path_buf()),
             detail: "multiple TypeScript configs claim this source at the same directory depth".to_string(),
             candidates,
-        });
+        }
     }
 
     fn push_diagnostic(&self, diagnostic: TsConfigDiagnostic) {

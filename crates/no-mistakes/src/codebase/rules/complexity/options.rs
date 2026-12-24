@@ -1,7 +1,7 @@
 use super::RULE_ID;
 use crate::codebase::rules::path_filter::RulePathFilter;
 use crate::codebase::ts_resolver::normalize_path;
-use crate::config::v2::{NoMistakesConfig, Unanalyzable};
+use crate::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
 use no_mistakes_rules_quality::complexity::{CompiledComplexityOptions, ComplexityRuleOptions};
 use std::collections::BTreeSet;
@@ -38,7 +38,7 @@ pub(super) struct Application<'a> {
     pub(super) options: CompiledComplexityOptions,
     pub(super) filter: RulePathFilter,
     pub(super) target_files: Vec<PathBuf>,
-    pub(super) message: Option<&'a str>,
+    pub(super) rule: &'a RuleDef,
     pub(super) unanalyzable: Unanalyzable,
 }
 
@@ -74,7 +74,7 @@ pub(super) fn applications<'a>(
             options,
             filter,
             target_files,
-            message: rule.message.as_deref(),
+            rule,
             unanalyzable,
         });
     }

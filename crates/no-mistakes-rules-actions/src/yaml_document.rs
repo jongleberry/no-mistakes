@@ -26,6 +26,8 @@ pub struct Node {
     explicit_tag: bool,
     pub primitive: Option<String>,
     pub raw: Option<String>,
+    /// The source bytes of a node; for a collection, only those of its start.
+    pub bytes: Option<std::ops::Range<usize>>,
 }
 
 pub struct Document {

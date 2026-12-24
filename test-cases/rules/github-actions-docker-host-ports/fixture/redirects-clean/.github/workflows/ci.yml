@@ -1,0 +1,16 @@
+on: push
+jobs:
+  build:
+    runs-on: self-hosted
+    steps:
+      - run: docker run -d -p 80 nginx
+      - run: docker run -d 2>&1 -p 127.0.0.1::80 nginx
+      - run: docker run >run.log -p 0:80 nginx
+      - run: docker run -d > run.log -p "$PORT:80" nginx
+      - run: docker run -d &>run.log -p 80 nginx
+      - run: docker run -i <<<"-p 8080:80" nginx
+      - run: docker run -d > -p 8081:80
+      - run: docker run -d nginx 2>&1 -p 8082:80
+      - run: echo docker run 2>&1 -p 8083:80
+      - run: docker run -d nginx > run.log -p 8084:80
+      - run: docker run -d -e "X=>" nginx -p 8085:80

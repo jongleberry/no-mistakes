@@ -5,6 +5,13 @@ use super::{
 use crate::config::v2::NoMistakesConfig;
 use std::path::Path;
 
+/// What one caller of [`analyze_with`] selects and reports.
+pub(super) struct Selection<'a> {
+    pub(super) filters: &'a [String],
+    /// Off for aggregate `check`: `empty-glob` belongs to `queues check`.
+    pub(super) report_empty_globs: bool,
+}
+
 pub fn analyze_project_with_prepared_facts_and_catalog_and_session_for_check(
     root: &Path,
     tsconfig_catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
@@ -20,7 +27,10 @@ pub fn analyze_project_with_prepared_facts_and_catalog_and_session_for_check(
         root,
         tsconfig_catalog,
         config,
-        &[],
+        Selection {
+            filters: &[],
+            report_empty_globs: false,
+        },
         shared,
         session,
         |root, producers, workers, facts, scope| {
@@ -65,7 +75,10 @@ pub(super) fn analyze(
         root,
         tsconfig_catalog,
         config,
-        filters,
+        Selection {
+            filters,
+            report_empty_globs: true,
+        },
         shared,
         session,
         build_report,
@@ -85,7 +98,7 @@ pub(super) fn analyze_with<T>(
     root: &Path,
     tsconfig_catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
     config: &NoMistakesConfig,
-    filters: &[String],
+    selection: Selection<'_>,
     shared: &crate::codebase::check_facts::CheckFactMap,
     session: &crate::codebase::analysis_session::AnalysisSession,
     builder: impl FnOnce(
@@ -98,7 +111,7 @@ pub(super) fn analyze_with<T>(
 ) -> anyhow::Result<T> {
     let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
     let root = root.as_path();
-    let filter = build_filter(filters)?;
+    let filter = build_filter(selection.filters)?;
     let queue_inputs = shared.queue_source_files();
     let parse_failures = queue_inputs
         .as_deref()
@@ -154,6 +167,9 @@ pub(super) fn analyze_with<T>(
         &workspace,
         &visible_files,
     );
+    if selection.report_empty_globs {
+        crate::queue::globs::record_unmatched_globs(root, config, session, &mut facts);
+    }
     crate::queue::job_options::stamp(&mut facts, &config.queues);
     let (lang_producers, lang_workers) =
         crate::queue::lang::language_queue_sites(root, session, config, filter.as_ref())?;

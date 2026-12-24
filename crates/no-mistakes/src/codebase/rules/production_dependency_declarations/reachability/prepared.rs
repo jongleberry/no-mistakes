@@ -19,9 +19,8 @@ impl PreparedReachability {
         ctx: &ReachabilityContext<'_>,
         sources: &SourceStore,
     ) -> Self {
-        // Ordinary DepGraph imports use tsconfig catalogs, extension rewrites,
-        // and workspace membership. This rule's manually scoped workspace and
-        // literal extension priority differ, so those edges cannot substitute.
+        // `workspaceRoots` scopes this rule's workspace and visible files, so
+        // ordinary DepGraph edges cannot substitute.
         // Resolve each distinct (source, specifier, load kind) once, retaining
         // typed edges in the canonical EdgeIndex shape instead of a second adjacency map.
         let mut resolved = ctx
@@ -47,13 +46,7 @@ impl PreparedReachability {
                             if let Some(observer) = sources.observer() {
                                 observer.increment("production_dependencies.resolutions", 1);
                             }
-                            resolve_target(
-                                ctx.workspace,
-                                file,
-                                &import.specifier,
-                                load,
-                                ctx.visible,
-                            )
+                            resolve_target(ctx, file, &import.specifier, load)
                         });
                     if let Some(target) = target {
                         edges.push(CanonicalEdge::new(file.clone(), target.clone(), kind));

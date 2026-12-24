@@ -11,11 +11,13 @@ const {
   reportUnanalyzable,
   resolveModuleBinding,
 } = require("./module-binding");
+const { staticNumber } = require("./playwright-static-number");
 const { invokedCall, memberName, patternKey, variableFor } = require("./playwright-static-call");
 
 const DEFAULT_MAX_TIMEOUT_MS = 10000;
 const TIMEOUT_MATCHERS = new Set([
   ...LOCATOR_MATCHERS,
+  "configure",
   "poll",
   "toBeOK",
   "toHaveScreenshot",
@@ -104,9 +106,12 @@ function namespaceExpect(node, context) {
   return fact?.status === "namespace" && fact.source === "@playwright/test";
 }
 
-function numericLiteral(node) {
-  const target = unwrapExpression(node);
-  return target?.type === "Literal" && typeof target.value === "number" ? target.value : null;
+// `test.describe` and many other objects have a `configure` with a timeout of their own, so an
+// object that is not proven to be `expect` is not judged.
+function configuresExpect(node, context, expectNames) {
+  const receiver = unwrapExpression(node);
+  const direct = receiver.type === "Identifier" || memberName(receiver) === "expect";
+  return direct && expectRoot(receiver, context, expectNames) === true;
 }
 
 function propertyName(node) {
@@ -153,7 +158,9 @@ module.exports = Object.assign(
         if (!invoked || invoked.callee?.type !== "MemberExpression") return;
         const method = memberName(invoked.callee);
         if (!TIMEOUT_MATCHERS.has(method)) return;
-        const root = expectRoot(invoked.callee.object, context, expectNames);
+        const receiver = invoked.callee.object;
+        if (method === "configure" && !configuresExpect(receiver, context, expectNames)) return;
+        const root = expectRoot(receiver, context, expectNames);
         const options = unwrapExpression(invoked.arguments.at(-1));
         const timeout =
           options?.type === "ObjectExpression"
@@ -166,7 +173,7 @@ module.exports = Object.assign(
           return;
         }
         if (!root || !timeout) return;
-        if (numericLiteral(timeout.value) > max) {
+        if (staticNumber(timeout.value, context) > max) {
           context.report({ node, messageId: "timeout", data: { max } });
         }
       }

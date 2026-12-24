@@ -1,0 +1,6 @@
+rules:
+  - rule: unique-exports
+    scope: repository
+  - rule: unique-exports
+    name: strict exports
+    include: ["src/**"]

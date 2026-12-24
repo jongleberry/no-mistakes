@@ -158,14 +158,15 @@ pub fn emitted_source_candidates(extension: &str) -> &'static [&'static str] {
     }
 }
 
-/// Declaration and `.jsx` fallbacks for a NodeNext/ESM emitted extension.
+/// Declaration, `.jsx` and JSX source fallbacks for a NodeNext/ESM emitted extension.
 /// Tried only when neither a TypeScript source nor the literal file exists,
-/// so the literal `.js`/`.mjs`/`.cjs` always takes priority over `.d.*` and `.jsx`.
+/// so a literal emitted file always takes priority over these fallbacks.
 pub fn emitted_fallback_candidates(extension: &str) -> &'static [&'static str] {
     match extension {
         "mjs" => &[".d.mts"],
         "cjs" => &[".d.cts"],
         "js" => &[".jsx", ".d.ts"],
+        "jsx" => &[".tsx", ".ts"],
         _ => &[],
     }
 }

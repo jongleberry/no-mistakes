@@ -1,0 +1,17 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: read after an apostrophe
+        env:
+          READ_AFTER_APOSTROPHE: a
+          NEVER_READ: b
+        run: |
+          echo it\'s done
+          echo "$READ_AFTER_APOSTROPHE"
+      - name: nested shell script
+        env:
+          NEVER_READ_NESTED: c
+        run: |
+          bash -c "sh -c \"echo done now\""

@@ -1,0 +1,10 @@
+{
+  "rules": [
+    {
+      "rule": "agents-md-max-size",
+      "scope": "repository",
+      "options": { "maxLines": 10,
+        "maxLines": 90000 }
+    }
+  ]
+}

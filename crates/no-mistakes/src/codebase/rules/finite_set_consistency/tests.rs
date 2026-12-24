@@ -157,29 +157,29 @@ comparisons:
 }
 
 #[test]
-fn ignores_unknown_kinds_and_unresolved_comparison_names() {
+fn rejects_unknown_kinds_and_unresolved_comparison_names() {
     let root = fixture_root("fixture");
     let files = vec![root.join("src/types.ts")];
-    let findings = check_with_files(
-        &root,
-        &config(
+    let error = |kind: &str, right: &str| {
+        let options = format!(
             r#"
 sets:
-  - name: routes
-    file: src/types.ts
-    kind: ts-string-union
-    target: RouteName
   - name: known
     file: src/types.ts
-    kind: unknown-kind
+    kind: {kind}
+    target: RouteName
 comparisons:
   - left: known
-    right: missing
-"#,
-        ),
-        &files,
-    )
-    .unwrap();
+    right: {right}
+"#
+        );
+        check_with_files(&root, &config(&options), &files)
+            .unwrap_err()
+            .to_string()
+    };
 
-    assert!(findings.is_empty(), "unexpected findings: {findings:?}");
+    let kind = error("unknown-kind", "known");
+    assert!(kind.contains("options.sets[0].kind"), "{kind}");
+    let name = error("ts-string-union", "missing");
+    assert!(name.contains("options.comparisons[0].right"), "{name}");
 }

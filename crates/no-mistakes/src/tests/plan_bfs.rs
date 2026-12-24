@@ -117,7 +117,7 @@ pub(crate) fn bfs_path_find_from(
         if let Some(neighbors) = graph.dependents_of_node(&current) {
             for (neighbor, kind) in neighbors {
                 // A re-export link counts only when its file is what changed.
-                if *kind == EdgeKind::RustReexport && current != *start {
+                if *kind == EdgeKind::RustReexport && !starts.contains(&current) {
                     continue;
                 }
                 if owner_widened_files.contains(&current)
@@ -194,3 +194,7 @@ pub(crate) fn path_confidence(edges: &[EdgeKind]) -> Confidence {
 }
 
 include!("impact_reason_label.rs");
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "plan_bfs_tests.rs"]
+mod bfs_tests;

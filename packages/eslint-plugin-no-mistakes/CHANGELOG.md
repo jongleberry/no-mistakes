@@ -36,7 +36,9 @@ timeout of `expect.configure`.
 
 - New findings: a `.map` call that is spread into the array, as in
   `Promise.all([first, ...ids.map((id) => query(sql, [id]))])`, is reported like
-  one passed directly.
+  one passed directly. So is one that is stored in a `const` before
+  `Promise.all(tasks)`. A batch in a `let` and one that is changed before the wait
+  stay unreported.
 - Findings that go away: a query inside a function that is handed to a call that
   can be a limiter, such as `limit(() => query(sql))` or `queue.add(() => query(sql))`.
   This includes wrappers of another file that have no limit, such as

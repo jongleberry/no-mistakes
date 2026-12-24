@@ -68,6 +68,10 @@ function forwardedMapCall(argument, context) {
   };
 }
 
+function mappedCall(expression, context) {
+  return mapCall(expression) ?? forwardedMapCall(expression, context);
+}
+
 // `[first, ...rows.map(run)]` waits for the same batch as `rows.map(run)`.
 function batchExpressions(argument) {
   const value = unwrapTs(argument);
@@ -83,8 +87,8 @@ function fanoutMapCalls(call, isPromiseAll, context) {
   const outer = direct ? call : invokedMethod(call, context);
   if (!outer || !isPromiseAll(outer.callee)) return [];
   return batchExpressions(outer.arguments[0])
-    .map((batch) => (direct && mapCall(batch)) || forwardedMapCall(batch, context))
+    .map((batch) => (direct ? mappedCall(batch, context) : forwardedMapCall(batch, context)))
     .filter(Boolean);
 }
 
-module.exports = { fanoutMapCalls, invokedMethod };
+module.exports = { fanoutMapCalls, invokedMethod, mappedCall };

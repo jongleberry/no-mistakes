@@ -24,7 +24,16 @@ await Promise.all(statements.map(db.read));
 ```
 
 ```ts
+import { query } from "@example/db";
+
 await Promise.all([first, ...userIds.map((id) => query("SELECT 1", [id]))]);
+```
+
+```ts
+import { query } from "@example/db";
+
+const tasks = userIds.map((id) => query("SELECT 1", [id]));
+await Promise.all(tasks);
 ```
 
 ## Allowed
@@ -38,6 +47,7 @@ for (const id of userIds) {
 ```
 
 ```ts
+import { query } from "@example/db";
 import { limit } from "./limits";
 
 await Promise.all(userIds.map((id) => limit(() => query("SELECT 1", [id]))));
@@ -110,9 +120,10 @@ These calls run the function without a limit, so the query is reported:
   `Array.from`, `setTimeout`, `setImmediate` and `queueMicrotask`;
 - `withTransaction`, `withTransactionOptions` and each name in
   `transactionCallbackNames`;
-- a function of the same file that only runs its parameter, such as
-  `const run = (task) => task()`. A branch, or an `await` of anything else, can
-  hold the parameter back, so such a function can be a limiter.
+- a function of the same file that runs its parameter at once, such as
+  `const run = (task) => task()`. A branch or an `await` before that call can hold
+  it back, so such a function can be a limiter. One after the call cannot: a
+  wrapper that logs a slow query or returns `rows[0] ?? null` has no limit.
 
 A clean result does not prove that an imported `retry(fn)`, `span(fn)` or
 `withTx(fn)` limits anything: the rule reads one file. Add transaction wrappers
@@ -171,7 +182,15 @@ await runBatch(userIds, (id) => query("UPDATE users SET ready = true WHERE id = 
 
 Every `.map` call that is spread into the array of `Promise.all` is judged like
 one passed directly, also through nested array literals. One `Promise.all` gives
-one finding. A batch that is stored in a variable first is not followed.
+one finding.
+
+A batch stored in a `const` is reported at the `Promise.all(tasks)` or
+`Promise.all([first, ...tasks])` that waits for it in the same function. These
+stored batches are not reported:
+
+- one in a `let` or `var`;
+- one that is changed above the wait, as in `tasks.push(other)`,
+  `tasks.length = 5` or `tasks[0] = other`.
 
 `Promise["all"]` and a no-expression ``Promise[`all`]`` are `Promise.all`.
 Static `.call` and literal-array `.apply` wrappers on both `Promise.all` and

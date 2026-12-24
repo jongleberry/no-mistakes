@@ -1,13 +1,15 @@
 "use strict";
 
 const { rule } = require("../helpers");
+const { unwrapTransparentParent } = require("./async-ast");
 const { ruleSuppression } = require("../rule-suppression");
 const helpers = require("./postgres-runtime-helpers");
-const { fanoutMapCalls } = require("./postgres-fanout-calls");
+const { fanoutMapCalls, mappedCall } = require("./postgres-fanout-calls");
 const { limiterCheck } = require("./postgres-fanout-limiters");
 const { mappedParameterCalls } = require("./postgres-fanout-parameters");
 const { containsConcurrentTransactionQueries } = require("./postgres-transaction-fanout");
 const { reportUnanalyzable, unanalyzablePolicy } = require("./postgres-unanalyzable");
+const { changedBefore, storedBatchLists } = require("./stored-batch");
 
 const {
   callbackContainsExecutor,
@@ -54,11 +56,29 @@ module.exports = Object.assign(
       const suppressed = ruleSuppression(context, "postgres-no-unbounded-query-fanout");
       let bindings = new Set();
       const parameterCalls = new Map();
+      // Each `Promise.all(tasks)`, with the batches declared above it that it waits for.
+      const storedBatches = new Map();
       const mayLimit = limiterCheck(context, options);
       const reportLimiter = (node) => {
         // The default stays silent: a limiter is the usual way to follow this rule.
         if (configured.unanalyzable === "report")
           context.report({ node, messageId: "unanalyzableLimiter" });
+      };
+
+      const rememberStoredBatch = (node) => {
+        const mapped = mappedCall(node, context);
+        if (!mapped) return;
+        const batch = unwrapTransparentParent(node);
+        for (const list of storedBatchLists(context, batch)) {
+          const wait = list.parent;
+          if (
+            wait.type === "CallExpression" &&
+            wait.arguments[0] === list &&
+            isPromiseAllCallee(wait.callee) &&
+            !changedBefore(context, batch, wait)
+          )
+            storedBatches.set(wait, [...(storedBatches.get(wait) ?? []), mapped]);
+        }
       };
 
       const checkParameterCalls = (mapped) => {
@@ -97,6 +117,7 @@ module.exports = Object.assign(
           }
         },
         CallExpression(node) {
+          rememberStoredBatch(node);
           if (suppressed(node)) return;
           const transaction = containsConcurrentTransactionQueries(node, context, options);
           if (transaction === "unresolved") {
@@ -112,7 +133,10 @@ module.exports = Object.assign(
             context.report({ node, messageId: "concurrentTransactionQueries" });
             return;
           }
-          const batches = fanoutMapCalls(node, isPromiseAllCallee, context)
+          const batches = [
+            ...fanoutMapCalls(node, isPromiseAllCallee, context),
+            ...(storedBatches.get(node) ?? []),
+          ]
             .filter(
               ({ source }) => !isStaticallyBounded(source, options.chunkFunctionNames, context),
             )

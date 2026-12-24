@@ -16,7 +16,12 @@ export const oneOutside = (ids: string[], names: string[]) =>
     ...names.map((name) => query("SELECT 1", [name])),
   ]);
 
-export const withoutQuery = (ids: string[]) =>
+export async function stored(ids: string[]) {
+  const tasks = ids.map((id) => limit(() => query("SELECT 1", [id])));
+  return Promise.all(tasks); // unanalyzable
+}
+
+export const withoutQuery =(ids: string[]) =>
   Promise.all(ids.map((id) => limit(() => id.length)));
 
 async function runBatch(items: string[], update: (id: string) => unknown) {

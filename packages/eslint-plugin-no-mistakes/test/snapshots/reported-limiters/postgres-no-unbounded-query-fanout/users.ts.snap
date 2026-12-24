@@ -46,11 +46,22 @@
         "severity": 2
       },
       {
+        "column": 10,
+        "endColumn": 28,
+        "endLine": 21,
+        "file": "users.ts",
+        "line": 21,
+        "message": "Could not resolve whether the call that receives this query limits how many run at once. If it does not, await each query in order or pass the queries through a limiter.",
+        "messageId": "unanalyzableLimiter",
+        "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
+        "severity": 2
+      },
+      {
         "column": 3,
         "endColumn": 62,
-        "endLine": 26,
+        "endLine": 31,
         "file": "users.ts",
-        "line": 26,
+        "line": 31,
         "message": "Could not resolve whether the call that receives this query limits how many run at once. If it does not, await each query in order or pass the queries through a limiter.",
         "messageId": "unanalyzableLimiter",
         "ruleId": "no-mistakes/postgres-no-unbounded-query-fanout",
@@ -63,14 +74,16 @@
         "8 unanalyzable",
         "10 report",
         "14 report",
-        "26 unanalyzable"
+        "21 unanalyzable",
+        "31 unanalyzable"
       ],
       "oxlint": [
         "5 unanalyzable",
         "8 unanalyzable",
         "10 report",
         "14 report",
-        "26 unanalyzable"
+        "21 unanalyzable",
+        "31 unanalyzable"
       ]
     },
     "file": "users.ts",
@@ -80,14 +93,16 @@
         "8 unanalyzable",
         "10 report",
         "14 report",
-        "26 unanalyzable"
+        "21 unanalyzable",
+        "31 unanalyzable"
       ],
       "oxlint": [
         "5 unanalyzable",
         "8 unanalyzable",
         "10 report",
         "14 report",
-        "26 unanalyzable"
+        "21 unanalyzable",
+        "31 unanalyzable"
       ]
     }
   }

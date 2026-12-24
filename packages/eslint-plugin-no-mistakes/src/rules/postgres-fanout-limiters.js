@@ -35,8 +35,18 @@ const UNLIMITED_METHODS = new Map([
   ].map((name) => [name, 0]),
 ]);
 const UNLIMITED_GLOBALS = new Set(["queueMicrotask", "setImmediate", "setTimeout"]);
-const BRANCHES =
-  /^(?:If|Switch|For|ForIn|ForOf|While|DoWhile)Statement$|^(?:Conditional|Logical)Expression$/;
+// Each branch, with the part of it that always runs first.
+const BRANCHES = new Map([
+  ["ConditionalExpression", "test"],
+  ["DoWhileStatement", "body"],
+  ["ForInStatement", "right"],
+  ["ForOfStatement", "right"],
+  ["ForStatement", "init"],
+  ["IfStatement", "test"],
+  ["LogicalExpression", "left"],
+  ["SwitchStatement", "discriminant"],
+  ["WhileStatement", "test"],
+]);
 
 function calleeName(callee, context) {
   if (callee.type === "MemberExpression") return memberPropertyName(callee);
@@ -53,9 +63,21 @@ function calledParameter(identifier) {
   return call.type === "CallExpression" && call.callee === callee ? call : null;
 }
 
+function contains(node, call) {
+  return Boolean(node) && node.range[0] <= call.range[0] && call.range[1] <= node.range[1];
+}
+
+// Whether a branch or an await can delay `call`. One that starts later, or that only uses
+// the result of the call, cannot: the call has already started.
+function holdsBack(node, call) {
+  if (node.range[0] >= call.range[0]) return false;
+  if (node.type === "AwaitExpression") return !contains(node, call);
+  return BRANCHES.has(node.type) && !contains(node[BRANCHES.get(node.type)], call);
+}
+
 // A function of this file that always runs its parameter at once, such as
-// `async (run) => { const rows = await run(); return rows; }`. A branch or
-// another await can hold the parameter back until there is room.
+// `async (run) => { const rows = await run(); return rows[0] ?? null; }`. A branch or an
+// await before the first call can hold the parameter back until there is room.
 function runsAtOnce(fn, index, context) {
   if (fn.generator) return false;
   const parameter = fn.params.filter((item) => item.name !== "this")[index];
@@ -66,20 +88,16 @@ function runsAtOnce(fn, index, context) {
   const calls = references.map(({ identifier }) => calledParameter(identifier));
   if (!calls.length || calls.some((call) => !call || findContainingFunction(call) !== fn))
     return false;
-  let straight = true;
+  let held = false;
   traverse(
     context,
     fn.body,
     (node) => {
-      if (
-        BRANCHES.test(node.type) ||
-        (node.type === "AwaitExpression" && !calls.includes(unwrapExpression(node.argument)))
-      )
-        straight = false;
+      held ||= holdsBack(node, calls[0]);
     },
     fn,
   );
-  return straight;
+  return !held;
 }
 
 function runsWithoutLimit(call, argument, context, options) {

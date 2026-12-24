@@ -110,6 +110,59 @@ async function timed(this: void, label: string, task: () => Promise<unknown>) {
 export const measured = (ids: string[]) =>
   Promise.all(ids.map((id) => timed("load", () => query("SELECT 1", [id])))); // report
 
+// A branch or an await after the call cannot hold it back.
+declare function writeAudit(rows: unknown): Promise<void>;
+declare function isMissing(error: unknown): boolean;
+
+async function logSlow<T>(label: string, task: () => Promise<T>) {
+  const start = Date.now();
+  const result = await task();
+  const ms = Date.now() - start;
+  if (ms > 200) console.warn(label, ms);
+  return result;
+}
+export const slowLogged = (ids: string[]) =>
+  Promise.all(ids.map((id) => logSlow("load", () => query("SELECT 1", [id])))); // report
+
+async function firstRow(task: () => Promise<unknown[]>) {
+  const rows = await task();
+  return rows[0] ?? null;
+}
+export const firstRows = (ids: string[]) =>
+  Promise.all(ids.map((id) => firstRow(() => query("SELECT 1", [id])))); // report
+
+async function audited(task: () => Promise<unknown>) {
+  const rows = await task();
+  await writeAudit(rows);
+  return rows;
+}
+export const auditedRows = (ids: string[]) =>
+  Promise.all(ids.map((id) => audited(() => query("SELECT 1", [id])))); // report
+
+async function orMissing(task: () => Promise<unknown>) {
+  try {
+    return await task();
+  } catch (error) {
+    if (isMissing(error)) return null;
+    throw error;
+  }
+}
+export const missingRows = (ids: string[]) =>
+  Promise.all(ids.map((id) => orMissing(() => query("SELECT 1", [id])))); // report
+
+async function orNull(task: () => Promise<unknown>) {
+  return await task().catch(() => null);
+}
+export const nullRows = (ids: string[]) =>
+  Promise.all(ids.map((id) => orNull(() => query("SELECT 1", [id])))); // report
+
+async function hasRows(task: () => Promise<unknown[]>) {
+  if ((await task()).length > 0) return true;
+  return false;
+}
+export const testedRows = (ids: string[]) =>
+  Promise.all(ids.map((id) => hasRows(() => query("SELECT 1", [id])))); // report
+
 // Functions of this file that can hold their parameter back.
 declare function freeSlot(): Promise<void>;
 declare const waiting: (() => Promise<unknown>)[];
@@ -121,6 +174,17 @@ async function afterSlot(task: () => Promise<unknown>) {
 }
 export const slotted = (ids: string[]) =>
   Promise.all(ids.map((id) => afterSlot(() => query("SELECT 1", [id]))));
+
+async function afterLoop(task: () => Promise<unknown>) {
+  while (active >= 5) await freeSlot();
+  return await task();
+}
+export const looped = (ids: string[]) =>
+  Promise.all(ids.map((id) => afterLoop(() => query("SELECT 1", [id]))));
+
+const ifFree = (task: () => Promise<unknown>) => active < 5 && task();
+export const skipped = (ids: string[]) =>
+  Promise.all(ids.map((id) => ifFree(() => query("SELECT 1", [id]))));
 
 function whenFree(task: () => Promise<unknown>) {
   if (active >= 5) return Promise.reject(new Error("busy"));

@@ -21,6 +21,7 @@ it.each([
   ["playwright-require-interaction", "retried.spec.ts"],
   ["playwright-require-interactive-test-id", "sign-in.tsx"],
   ["postgres-no-unbounded-query-fanout", "limiters.ts"],
+  ["postgres-no-unbounded-query-fanout", "load.ts"],
   ["postgres-no-unbounded-query-fanout", "spreads.ts"],
   ["postgres-no-unbounded-query-fanout", "users.ts", "reported-limiters"],
   ["test-no-delayed-rejects", "load.test.ts"],

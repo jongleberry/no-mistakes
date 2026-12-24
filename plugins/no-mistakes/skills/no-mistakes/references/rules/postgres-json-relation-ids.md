@@ -66,6 +66,7 @@ rules:
 | `include`, `exclude` | string arrays | rule defaults | Narrow TypeScript/JavaScript executor files. |
 | `sqlInclude` | string array | `**/*.sql` | Selects migration/schema SQL files to inspect. |
 | `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags` | standard PostgreSQL executor options | project defaults | Select executed embedded SQL. Configure the import and executor profile as for other PostgreSQL rules. |
+| `unanalyzable` | `report`, `advise` or `ignore` | `advise` | `ignore` drops the unread-query findings. They stay advisories under `report`. |
 
 With no options the rule reports nothing. It assumes no key naming convention.
 Select migrations with `postgresCatalog.sqlInclude` or project PostgreSQL
@@ -97,12 +98,13 @@ finding names the table. `MERGE` and a sub-`SELECT` used as one value, such as
 
 With `idKeyPattern` set, an executed JS/TS query that cannot be read is an
 advisory: "cannot verify postgres-json-relation-ids (executor SQL could not be
-resolved)". It is not raised when the known text is a statement that writes no
-column, such as `` `SELECT id FROM events WHERE ${filter}` `` or
-`"DELETE FROM events WHERE " + filter`. A known start that is not a `SELECT`,
-`INSERT`, `UPDATE`, `DELETE` or `MERGE` is still reported. To fix it, make the
-query text static and bind the values. To turn these advisories off, set
-`options.unanalyzable: ignore`; suppress one with
+resolved)". It is raised only when the start is unknown or can write a column:
+`INSERT`, `UPDATE`, `MERGE`, or `WITH`, `EXPLAIN` and `PREPARE` around one. So
+`` `SELECT id FROM events WHERE ${filter}` ``,
+`"DELETE FROM events WHERE " + filter` and `` `TRUNCATE ${tables}` `` are quiet.
+The start of a `{ text, values }` query is the start of its `text`. To fix a
+finding, make the query text static and bind the values. To turn these
+advisories off, set `options.unanalyzable: ignore`; suppress one with
 `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`. Unread
 Rust queries are not reported.
 

@@ -768,6 +768,11 @@ page-object fixture shows each form.
   `trpc[ns][proc].query()` produce no edge. Unfiltered `dependencies` and
   `--relationship all` omit these edges; request `--relationship trpc`.
 
+A navigation or request is an edge wherever it is written, for example inside an
+inline JSX handler or a `try` block, so that dependents and test plans do not
+miss a caller because of the syntax around it. A local name that hides a router,
+helper, or backend register object gives no edge.
+
 Swift endpoint literals such as `Endpoint(path: "/api/items/\(id)")` reuse
 `http` edges. Interpolated Swift path segments are treated as `*` route
 segments for matching configured backend route definitions.

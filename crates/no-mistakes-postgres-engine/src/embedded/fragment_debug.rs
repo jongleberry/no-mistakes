@@ -117,6 +117,9 @@ pub struct EmbeddedSqlFileFacts {
     pub fragment_variants: Vec<Vec<EmbeddedSqlVariant>>,
     /// Fragments attached to unanalyzable executor calls, keyed by call span.
     pub call_fragments: crate::fx::FxHashMap<(u32, u32), Vec<CallSqlFragment>>,
+    /// What is written about the start of a call's query, keyed by call span.
+    #[doc(hidden)]
+    pub object_starts: std::collections::BTreeMap<(u32, u32), super::object_starts::KnownStart>,
     /// Fragments appended to an outer SQL builder from a runtime for-of loop.
     pub runtime_loop_appends: Vec<CallSqlFragment>,
     /// Builders composed in this file, filled only on `track_composed_builders`.

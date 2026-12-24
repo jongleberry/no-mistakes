@@ -1,0 +1,14 @@
+version: 2
+rules:
+  - rule: route-consistency
+    scope: repository
+    options:
+      backendPattern: server/**/*.ts
+      backendRegisterObject: app
+      backendPrefixes:
+        - /api
+tests:
+  swift:
+    packages:
+      - swift-packages/isolated
+      - swift-packages/clients

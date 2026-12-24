@@ -44,6 +44,30 @@ impl RelationCoverage {
         }
     }
 
+    /// Columns copied from `source`, or from a table the replay does not know, are as
+    /// uncertain as there. A gap in the generated ones keeps naming the statement behind it.
+    pub(crate) fn copy_columns_gap(
+        &mut self,
+        source: Option<&Self>,
+        reason: &str,
+        at: &SchemaProvenance,
+    ) {
+        if source.is_some_and(|source| source.columns.is_proven()) {
+            return;
+        }
+        let owned = |(file, line): (&str, usize)| (file.to_owned(), line);
+        let first = self.generated_columns_gap().map(owned).or_else(|| {
+            source.map_or_else(
+                || Some((at.file.clone(), at.line)),
+                |source| source.generated_columns_gap().map(owned),
+            )
+        });
+        self.mark_unknown(SchemaCoverageCategory::Columns, reason, at);
+        self.generated = first.map_or(GeneratedColumns::Kept, |(file, line)| {
+            GeneratedColumns::LostAt(file, line)
+        });
+    }
+
     pub(crate) fn force_columns_unknown(&mut self, reason: &str, at: &SchemaProvenance) {
         self.lose_generated_columns(at);
         self.columns = unknown_coverage(reason, at, false);

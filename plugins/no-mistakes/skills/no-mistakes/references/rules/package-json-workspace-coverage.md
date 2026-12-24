@@ -127,6 +127,7 @@ This rule does not read `node_modules`. A source whose key does not start with
 source, the omitted-packages default `["*"]` stays in effect.
 
 ```yaml
+# pnpm-workspace.yaml
 include:
   "@acme/pnpm-policy":
     - packages

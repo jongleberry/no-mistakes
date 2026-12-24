@@ -25,6 +25,41 @@ so each public name has one definition the agent can reuse or rename.
 Two analyzed files must not define the same public export name in the checked
 scope, except for documented framework convention exports described above.
 
+A module that imports a name and exports it again publishes the same definition:
+`import { db } from "./client"; export { db }` is equal to
+`export { db } from "./client"`. This holds for renamed, default, namespace and
+type-only imports, and for a CommonJS `const { parse } = require("./parse")` or
+`const lib = require("./parse")` whose `parse` or `lib.parse` is exported
+unchanged. A binding that is assigned again, wrapped or given a
+default is a new definition.
+
+An imported type that is exported again counts as a type, also when its package is
+not analyzed: `import type { Props } from "ui-kit"; export { Props }` and an
+`export interface Props {}` in another file are duplicates, as with
+`export type { Props } from "ui-kit"`.
+
+CommonJS names count only when another checked file reads them, because a module
+that only a tool loads has names that the tool chose:
+
+- `posts.slugify`, `const { slugify } = require("./posts")`, an import, or a
+  re-export reads the name, also when the module is held as `this.posts` or
+  `lib.posts`. `posts[name]` reads every name.
+- A read through an index file reads the module behind it, also when the index
+  passes on whole modules: `module.exports = { ...require("./posts") }`,
+  `Object.assign(module.exports, require("./posts"))` or `module.exports = posts`.
+- A module that is only passed on as a whole, such as an ESLint rule in the index
+  of its plugin or a migration in a list, is not read by name. Neither is one that
+  no checked file requires.
+- A choice between modules, such as `production ? a : b` or `commands[name].run()`,
+  does not read them by name: they share their names on purpose.
+- A key of a `module.exports` object with only literal data as its value, such as
+  `{ port: 3000 }`, does not count unless a later write can replace it. A template
+  string with a computed part, such as `` `${base}/posts` ``, is not literal data.
+  `export default { … }` keys never count.
+
+A duplicate in CommonJS modules that nothing in the checked scope reads by name is
+therefore not reported.
+
 ## Valid example
 
 ```ts

@@ -100,7 +100,7 @@ fn standalone_rule_reports_iam_role_inline_policies_as_unanalyzable() {
             ("outside/inline_role.tf", 28, Some("unanalyzable")),
             ("outside/inline_role.tf", 38, Some("unanalyzable")),
             ("outside/inline_role.tf", 50, Some("unanalyzable")),
-            ("outside/inline_role.tf", 56, Some("unanalyzable")),
+            // Line 56 reads `edge_cases[0].json`, a document in the same file.
         ]
     );
 }

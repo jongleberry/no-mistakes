@@ -235,3 +235,44 @@ fn postgres_native_branches_check_json_snapshot() {
     assert_eq!(report["rules"].as_array().unwrap().len(), 31);
     assert_eq!(report["advisories"].as_array().unwrap().len(), 4);
 }
+
+/// `Named.cs` uses Npgsql's `@name` and `:name`; `Positional.cs` holds the same
+/// statements with `$n` on the same lines. Both must give the same findings.
+fn assert_named_parameters_match_positional(name: &str, rule: &str, expected: &[u64]) {
+    let root = rules_path(rule, "fixture", "csharp-npgsql-parameters");
+    let report = assert_saved_fixture_report(
+        name,
+        &[("npgsql", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = report["npgsql"]["report"]["rules"].as_array().unwrap();
+    for file in ["App/Named.cs", "App/Positional.cs"] {
+        let mut lines = findings
+            .iter()
+            .filter(|finding| finding["file"] == file)
+            .map(|finding| finding["line"].as_u64().unwrap())
+            .collect::<Vec<_>>();
+        lines.sort_unstable();
+        assert_eq!(lines, expected, "{file}");
+    }
+    assert_eq!(findings.len(), expected.len() * 2);
+}
+
+#[test]
+fn postgres_csharp_npgsql_parameters_bounded_check_json_snapshot() {
+    assert_named_parameters_match_positional(
+        "postgres_csharp_npgsql_parameters_bounded",
+        "postgres-bounded-statements",
+        &[43, 45, 47, 49, 52, 56, 83, 85, 89, 92],
+    );
+}
+
+#[test]
+fn postgres_csharp_npgsql_parameters_uuid_check_json_snapshot() {
+    assert_named_parameters_match_positional(
+        "postgres_csharp_npgsql_parameters_uuid",
+        "postgres-no-transformed-uuid-predicates",
+        &[19, 24],
+    );
+}

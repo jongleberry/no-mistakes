@@ -1,5 +1,20 @@
 use super::super::parse_msbuild_json;
+use super::has_test_signals;
+use std::collections::BTreeSet;
 use std::path::PathBuf;
+
+#[test]
+fn tunit_is_a_test_package_but_its_assertion_library_is_not() {
+    for (package, expected) in [("TUnit", true), ("TUnit.Assertions", false)] {
+        let packages = BTreeSet::from([package.to_owned()]);
+
+        assert_eq!(
+            has_test_signals(|_| false, &packages),
+            expected,
+            "{package}"
+        );
+    }
+}
 
 #[test]
 fn an_empty_is_test_project_is_judged_by_packages_only_without_package_files() {

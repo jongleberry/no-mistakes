@@ -64,6 +64,7 @@ fn dependents_lists_every_importer_that_may_use_the_symbol() {
 fn signature_impact_reports_the_same_importers() {
     let reads_price = [
         "src/barrel/use-namespace.ts",
+        "src/static/named-beside-namespace.ts",
         "tests/barrel-namespace-passed-on.test.ts",
         "tests/barrel-namespace.test.ts",
     ];

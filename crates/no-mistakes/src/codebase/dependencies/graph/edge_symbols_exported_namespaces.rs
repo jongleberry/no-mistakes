@@ -95,23 +95,30 @@ fn namespace_read_edges(
             (!own && !namespaces.contains_key(reader)).then_some((reader, module, *kind))
         })
         .collect();
-    let symbols: FxHashSet<&NodeId> = readers.iter().map(|(reader, ..)| *reader).collect();
-    let by_member: FxHashSet<(&NodeId, &Path)> = edges
-        .iter()
-        .filter_map(|(from, to, _)| match (from, to) {
-            (NodeId::Symbol { .. }, NodeId::Symbol { file, .. }) if symbols.contains(from) => {
-                Some((from, file.as_ref()))
+    let nodes: FxHashSet<&NodeId> = readers.iter().map(|(reader, ..)| *reader).collect();
+    let mut by_member: FxHashSet<(&NodeId, &Path)> = fx_set();
+    // A file may import an export directly as well. That edge is certain and must
+    // not be marked as a possible read.
+    let mut certain: FxHashSet<(&NodeId, &NodeId, EdgeKind)> = fx_set();
+    for (from, to, kind) in edges.iter().filter(|(from, ..)| nodes.contains(from)) {
+        match (from, to) {
+            (NodeId::Symbol { .. }, NodeId::Symbol { file, .. }) => {
+                by_member.insert((from, file.as_ref()));
             }
-            _ => None,
-        })
-        .collect();
+            _ => {
+                certain.insert((from, to, *kind));
+            }
+        }
+    }
     let mut found = Vec::new();
     for (reader, module, kind) in readers {
         if by_member.contains(&(reader, module)) {
             continue;
         }
         for (symbol, _) in exports.get(module).into_iter().flatten() {
-            found.push((reader.clone(), (*symbol).clone(), kind));
+            if !certain.contains(&(reader, *symbol, kind)) {
+                found.push((reader.clone(), (*symbol).clone(), kind));
+            }
         }
     }
     found

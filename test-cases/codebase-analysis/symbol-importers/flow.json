@@ -38,6 +38,12 @@
         "symbol": "equals"
       },
       {
+        "id": "src/static/named-beside-namespace.ts",
+        "kind": "file",
+        "depth": 1,
+        "file": "src/static/named-beside-namespace.ts"
+      },
+      {
         "id": "src/static/named-top-level.ts",
         "kind": "file",
         "depth": 1,
@@ -96,6 +102,11 @@
       },
       {
         "from": "src/require/import-equals.cts#equals",
+        "to": "src/price.ts#price",
+        "kind": "import"
+      },
+      {
+        "from": "src/static/named-beside-namespace.ts",
         "to": "src/price.ts#price",
         "kind": "import"
       },

@@ -322,13 +322,26 @@ catalog. Resolve the binding before declaring a view bound.
 - `unbounded` treats the view as an unsized relation. A statement cap can bound
   it; otherwise the finding targets `view:<catalog-name>`.
 - A catalog view with no `viewBounds` entry is judged when its definition
-  projects one base table's primary key one-to-one. `SELECT id, ... FROM base`
-  and `SELECT base.* FROM base LEFT JOIN other ON other.pk = base.column` are
-  that shape: the joined table's whole primary key must match a base column or
-  a literal, so the join cannot multiply rows. The projected primary-key
-  columns are the view's key, and a lookup or join on that key is bounded the
-  same way as a table. The rule uses the primary key only, not some other
-  unique index, and it does not follow a view that reads another view.
+  gives at most one row for each row of one base table and shows that table's
+  primary key. That primary key is the view's key, and a lookup or join on it is
+  bounded the same way as a table. The rule does not use another unique index of
+  the base table, and it does not follow a view that reads another view. The
+  key holds when:
+  - Each `JOIN`, `INNER JOIN` or `LEFT JOIN` has an `ON` that sets every column
+    of one unconditional unique key of the joined table equal to a column of the
+    base table, a column of a table joined earlier in this way, or a literal.
+  - Every other item in the select list is a column of a joined table, a bare
+    column name in a view with joins, a literal, a scalar subquery, `EXISTS`, a
+    window call, or an expression whose calls are all scalar. A call is scalar
+    when it is a known built-in or a catalog function that does not return a set.
+    `ORDER BY` follows the same rule for calls.
+
+  An unlimited read of a view is a finding only for the narrower shape:
+  `SELECT base columns FROM base`, with `LEFT JOIN`s against base columns or
+  literals. With an inner join, a joined-table column or another expression in
+  the list, the view stays an `unknown-relation` advisory, and only its key is
+  used.
+
   `viewBounds: unbounded` stays an unsized relation even when a key could be
   derived. A read that renames columns, as in `FROM v AS x(a, b)`, has no view
   key because aliases rename positionally, so it is judged as an unsized view.
@@ -337,8 +350,9 @@ catalog. Resolve the binding before declaring a view bound.
   view unbounded because the tenant column is still open.
 - Any other catalog view stays an `unknown-relation` advisory and is not a
   finding. That includes aggregates, projections that omit the primary key,
-  `DISTINCT`, `GROUP BY`, `UNION`, limits inside the view, and joins that can
-  multiply rows. Names the catalog does not contain, and a bare name shared by
+  `DISTINCT`, `GROUP BY`, `UNION`, limits inside the view, set-returning or
+  unknown functions, `RIGHT`, `FULL`, `CROSS` and `NATURAL` joins, `USING`,
+  and joins that can multiply rows. Names the catalog does not contain, and a bare name shared by
   a table and a view, stay `unknown-relation` too. Use `unanalyzableSql: advise`
   for that residual advice and `--include-sql-verdicts` to inspect the verdicts.
 

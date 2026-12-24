@@ -264,6 +264,134 @@
     "left_outer": {
       "materialized": false,
       "definition": "SELECT b.id FROM base b LEFT OUTER JOIN related r ON ((r.id = b.id))"
+    },
+    "scalar_subquery": {
+      "materialized": false,
+      "definition": "SELECT id, (SELECT count(r.id) FROM related r) AS total FROM base"
+    },
+    "exists_item": {
+      "materialized": false,
+      "definition": "SELECT id, EXISTS (SELECT 1 FROM related r) AS found FROM base"
+    },
+    "literal_items": {
+      "materialized": false,
+      "definition": "SELECT id, 1 AS one, 'x'::text AS kind FROM base"
+    },
+    "scalar_call": {
+      "materialized": false,
+      "definition": "SELECT id, lower(coalesce(abs(tenant)::text, 'x')) AS label FROM base"
+    },
+    "window_call": {
+      "materialized": false,
+      "definition": "SELECT id, row_number() OVER () AS position FROM base"
+    },
+    "inner_join": {
+      "materialized": false,
+      "definition": "SELECT b.id FROM base b JOIN related r ON r.id = b.id"
+    },
+    "inner_keyword": {
+      "materialized": false,
+      "definition": "SELECT b.id FROM base b INNER JOIN related r ON r.id = b.id"
+    },
+    "inner_joined_column": {
+      "materialized": false,
+      "definition": "SELECT b.id, r.id AS related_id FROM base b JOIN related r ON r.id = b.id"
+    },
+    "left_joined_column": {
+      "materialized": false,
+      "definition": "SELECT b.id, r.id AS related_id FROM base b LEFT JOIN related r ON r.id = b.id"
+    },
+    "inner_bare_item": {
+      "materialized": false,
+      "definition": "SELECT b.id, tenant FROM base b JOIN related r ON r.id = b.id"
+    },
+    "inner_star": {
+      "materialized": false,
+      "definition": "SELECT b.* FROM base b JOIN related r ON r.id = b.id"
+    },
+    "chain_inner": {
+      "materialized": false,
+      "definition": "SELECT b.id FROM base b JOIN related r ON r.id = b.id JOIN base_composite c ON c.tenant = r.id AND c.id = b.tenant"
+    },
+    "chain_left": {
+      "materialized": false,
+      "definition": "SELECT b.id FROM base b LEFT JOIN related r ON r.id = b.id LEFT JOIN related s ON s.id = r.id"
+    },
+    "alias_frees_name": {
+      "materialized": false,
+      "definition": "SELECT i.id FROM base i JOIN base ON base.id = i.tenant"
+    },
+    "set_item": {
+      "materialized": false,
+      "definition": "SELECT b.id, unnest(ARRAY[1, 2]) AS n FROM base b JOIN related r ON r.id = b.id"
+    },
+    "nested_set_item": {
+      "materialized": false,
+      "definition": "SELECT id, coalesce(unnest(ARRAY[1, 2]), 1) AS n FROM base"
+    },
+    "case_set_item": {
+      "materialized": false,
+      "definition": "SELECT id, CASE WHEN true THEN pick(id) END AS n FROM base"
+    },
+    "set_after_star": {
+      "materialized": false,
+      "definition": "SELECT b.*, unnest(ARRAY[1, 2]) AS n FROM base b JOIN related r ON r.id = b.id"
+    },
+    "set_order": {
+      "materialized": false,
+      "definition": "SELECT id, 1 AS one FROM base ORDER BY unnest(ARRAY[1, 2])"
+    },
+    "unknown_call": {
+      "materialized": false,
+      "definition": "SELECT id, pick(tenant) AS n FROM base"
+    },
+    "aggregate_item": {
+      "materialized": false,
+      "definition": "SELECT id, count(*) AS n FROM base"
+    },
+    "composite_star": {
+      "materialized": false,
+      "definition": "SELECT id, (pick(tenant)).* FROM base"
+    },
+    "cross_join": {
+      "materialized": false,
+      "definition": "SELECT b.id FROM base b CROSS JOIN related r"
+    },
+    "full_join": {
+      "materialized": false,
+      "definition": "SELECT b.id FROM base b FULL JOIN related r ON r.id = b.id"
+    },
+    "natural_join": {
+      "materialized": false,
+      "definition": "SELECT b.id FROM base b NATURAL JOIN related r"
+    },
+    "inner_using": {
+      "materialized": false,
+      "definition": "SELECT b.id FROM base b JOIN related r USING (id)"
+    },
+    "inner_true": {
+      "materialized": false,
+      "definition": "SELECT b.id FROM base b JOIN related r ON true"
+    },
+    "inner_or": {
+      "materialized": false,
+      "definition": "SELECT b.id FROM base b JOIN related r ON r.id = b.id OR r.id = 1"
+    },
+    "inner_partial": {
+      "materialized": false,
+      "definition": "SELECT b.id FROM base b JOIN base_composite r ON r.id = b.id"
+    },
+    "chain_unproven": {
+      "materialized": false,
+      "definition": "SELECT b.id FROM base b LEFT JOIN related r ON r.id = b.id JOIN related s ON s.id = keyless.id"
+    },
+    "chain_forward": {
+      "materialized": false,
+      "definition": "SELECT b.id FROM base b JOIN related r ON r.id = s.id JOIN related s ON s.id = b.id"
+    },
+    "repeated_name": {
+      "materialized": false,
+      "definition": "SELECT b.id FROM base b JOIN related ON related.id = b.id JOIN related ON related.id = b.tenant"
     }
   }
 }

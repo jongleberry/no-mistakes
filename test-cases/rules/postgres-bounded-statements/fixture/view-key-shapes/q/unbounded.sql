@@ -1,0 +1,14 @@
+SELECT v.id FROM v_sub v JOIN items root ON root.id = v.root_id;
+SELECT v.id FROM v_join v JOIN items root ON root.id = v.root_id;
+SELECT v.id FROM v_left_column v JOIN items root ON root.id = v.root_id;
+SELECT v.id FROM v_computed v JOIN items root ON root.id = v.root_id;
+SELECT v.id FROM v_sub v JOIN tags root ON root.item_id = v.root_id WHERE v.id = ANY($1::uuid[]);
+SELECT v.id FROM v_join v JOIN tags root ON root.item_id = v.root_id WHERE v.id = ANY($1::uuid[]);
+SELECT v.id FROM v_many v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[]);
+SELECT v.id FROM v_unnest v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[]);
+SELECT v.id FROM v_set_function v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[]);
+SELECT v.id FROM v_unknown v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[]);
+SELECT v.id FROM v_aggregate v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[]);
+SELECT v.id FROM v_cross v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[]);
+SELECT v.id FROM v_or v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[]);
+SELECT v.id FROM v_inherited v JOIN items root ON root.id = v.root_id WHERE v.id = ANY($1::uuid[]);

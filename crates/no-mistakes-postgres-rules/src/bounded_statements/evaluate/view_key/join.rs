@@ -1,4 +1,5 @@
-use super::qualified_column;
+use super::projection::qualified_column;
+use super::Shape;
 use no_mistakes_postgres_engine::SchemaCatalog;
 use no_mistakes_postgres_sql::idents::{
     ident_key, object_name_ident, object_name_key, unwrap_expr,
@@ -53,47 +54,75 @@ fn qualifiers(name: &ObjectName, alias: Option<&TableAlias>) -> Vec<String> {
     names
 }
 
-pub(super) fn preserves_rows(
-    join: &Join,
+/// The qualifiers of the joined tables, when no join can give a base row twice.
+pub(super) fn joined_tables(
+    joins: &[Join],
     base_quals: &[String],
     catalog: &SchemaCatalog,
-    reject_inheritance_parents: bool,
-) -> bool {
+    shape: Shape,
+) -> Option<Vec<String>> {
+    // The tables with at most one row for each base row: an `ON` may compare against them.
+    let mut anchors = base_quals.to_vec();
+    for join in joins {
+        let mut quals = preserves_rows(join, &anchors, catalog, shape)?;
+        if shape == Shape::Wide {
+            quals.drain(..quals.len().saturating_sub(1));
+            if quals.iter().any(|qual| anchors.contains(qual)) {
+                return None;
+            }
+            anchors.append(&mut quals);
+        }
+    }
+    Some(anchors.split_off(base_quals.len()))
+}
+
+fn preserves_rows(
+    join: &Join,
+    anchor_quals: &[String],
+    catalog: &SchemaCatalog,
+    shape: Shape,
+) -> Option<Vec<String>> {
     if join.global {
-        return false;
+        return None;
     }
     let constraint = match &join.join_operator {
         JoinOperator::Left(constraint) | JoinOperator::LeftOuter(constraint) => constraint,
-        _ => return false,
+        // An inner join may drop rows, so it keeps a key and not every row.
+        JoinOperator::Join(constraint) | JoinOperator::Inner(constraint)
+            if shape == Shape::Wide =>
+        {
+            constraint
+        }
+        _ => return None,
     };
     let JoinConstraint::On(expr) = constraint else {
-        return false;
+        return None;
     };
-    let Some((name, quals)) = plain_table(&join.relation) else {
-        return false;
-    };
+    let (name, quals) = plain_table(&join.relation)?;
+    let strict = shape != Shape::Reportable;
     if catalog.view_relation(&name).is_some()
-        || (reject_inheritance_parents && catalog.has_inheritance_descendants(&name))
+        || (strict && catalog.has_inheritance_descendants(&name))
     {
-        return false;
+        return None;
     }
     // Equality on every column of an unconditional unique key matches at most
     // one row, including for nullable keys because ordinary equality rejects NULL.
-    catalog
-        .unique_keys_for_scan(&name, !reject_inheritance_parents)
+    let unique = catalog
+        .unique_keys_for_scan(&name, !strict)
         .iter()
         .any(|key| {
             let mut matched = Vec::new();
             !key.is_empty()
-                && equalities(expr, &quals, base_quals, key, &mut matched)
+                && equalities(expr, &quals, anchor_quals, key, &mut matched)
                 && key.iter().all(|column| matched.contains(column))
-        })
+        });
+    unique.then_some(quals)
 }
 
 fn equalities(
     expr: &Expr,
     join_quals: &[String],
-    base_quals: &[String],
+    anchor_quals: &[String],
     key_columns: &[String],
     matched: &mut Vec<String>,
 ) -> bool {
@@ -103,8 +132,8 @@ fn equalities(
             op: BinaryOperator::And,
             right,
         } => {
-            equalities(left, join_quals, base_quals, key_columns, matched)
-                && equalities(right, join_quals, base_quals, key_columns, matched)
+            equalities(left, join_quals, anchor_quals, key_columns, matched)
+                && equalities(right, join_quals, anchor_quals, key_columns, matched)
         }
         Expr::BinaryOp {
             op: BinaryOperator::Or,
@@ -115,7 +144,7 @@ fn equalities(
             op: BinaryOperator::Eq,
             right,
         } => {
-            if let Some(column) = key_equality(left, right, join_quals, base_quals, key_columns) {
+            if let Some(column) = key_equality(left, right, join_quals, anchor_quals, key_columns) {
                 matched.push(column);
             }
             true
@@ -128,7 +157,7 @@ fn key_equality(
     left: &Expr,
     right: &Expr,
     join_quals: &[String],
-    base_quals: &[String],
+    anchor_quals: &[String],
     key_columns: &[String],
 ) -> Option<String> {
     for (join_side, other) in [(left, right), (right, left)] {
@@ -138,7 +167,7 @@ fn key_equality(
         if key_columns
             .iter()
             .any(|key| key.eq_ignore_ascii_case(&column))
-            && (qualified_column(other, base_quals).is_some() || literal(other))
+            && (qualified_column(other, anchor_quals).is_some() || literal(other))
         {
             return Some(column);
         }

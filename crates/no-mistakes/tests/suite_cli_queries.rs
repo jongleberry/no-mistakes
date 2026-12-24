@@ -52,6 +52,8 @@ mod cli_integration_route_coverage;
 mod cli_invocation;
 #[path = "cli_invocation_lock.rs"]
 mod cli_invocation_lock;
+#[path = "cli_json_empty.rs"]
+mod cli_json_empty;
 #[path = "cli_lockfile.rs"]
 mod cli_lockfile;
 #[path = "cli_lockfile2.rs"]

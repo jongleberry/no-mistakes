@@ -14,6 +14,9 @@ a test was missing.
 Key options: `--root`, `--config`, `--tsconfig`, `--changed`, `--plan`, and
 `--format text|json` (default `text`).
 
+When no path is found, `--format json` prints `{}`; the text format prints the
+`No path found` sentence.
+
 For live Cargo plans, use `--framework cargo` with `--changed` and omit
 `--plan` and `--tsconfig`. In Node, call
 `await testsWhy({ framework: "cargo", changed: "src/lib.rs", test: "tests/probe.rs" })`.

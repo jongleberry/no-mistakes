@@ -11,4 +11,7 @@ React component trees.
 
 Key option: `--assert-no-fetch`.
 
+With nothing to report, `--format json` prints `[]` and `--format yml` an empty
+list; the text formats print nothing.
+
 Node API: `reactCheck(options)`.

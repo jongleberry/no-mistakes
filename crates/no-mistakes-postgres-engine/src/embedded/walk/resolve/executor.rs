@@ -31,6 +31,34 @@ pub(crate) fn executor_call_at(
     callee: String,
     sql_index: usize,
 ) -> EmbeddedSqlCall {
+    attribute_forms_limit(|| resolve_call_at(visitor, call, callee, sql_index))
+}
+
+/// One call's forms multiplication runs synchronously inside `resolve`. The
+/// thread-local note is cleared before and read after, so an over-limit
+/// statement stamps only the call whose own composition hit the limit, never
+/// an unrelated dynamic call in the same file. The note is always consumed:
+/// a nested resolution reads and clears its own hits first, and a hit this
+/// call survives cannot belong to any outer scope.
+fn attribute_forms_limit(resolve: impl FnOnce() -> EmbeddedSqlCall) -> EmbeddedSqlCall {
+    crate::embedded::forms_limit::clear();
+    let mut recovered = resolve();
+    if crate::embedded::forms_limit::hit()
+        && recovered.variants.is_empty()
+        && (recovered.sql_text.is_none() || recovered.kind == EmbeddedSqlKind::Dynamic)
+    {
+        recovered.forms_limit_exceeded = true;
+    }
+    crate::embedded::forms_limit::clear();
+    recovered
+}
+
+fn resolve_call_at(
+    visitor: &ScopeVisitor<'_>,
+    call: &CallExpression<'_>,
+    callee: String,
+    sql_index: usize,
+) -> EmbeddedSqlCall {
     let argument = crate::embedded::call_argument(call, sql_index).map(|arg| {
         if sql_index == 0 && visitor.executor_options.track_explain_write_rollback {
             crate::embedded::member_query_text(call).unwrap_or(arg)
@@ -73,37 +101,39 @@ pub(in crate::embedded::walk) fn executor_call_from_binding(
     callee: String,
     binding: &BindingState,
 ) -> EmbeddedSqlCall {
-    let line = byte_offset_to_line(visitor.source, call.span.start as usize);
-    let (sql_text, recovered_placeholder_positions) = binding
-        .sql
-        .clone()
-        .map(super::super::super::placeholders::publish_placeholders_with_positions)
-        .map_or_else(
-            || (None, Vec::new()),
-            |(sql, positions)| (Some(sql), positions),
-        );
-    let variants = if matches!(
-        binding.kind,
-        EmbeddedSqlKind::Dynamic | EmbeddedSqlKind::Composed
-    ) {
-        variants::publish_for_argument(
-            visitor,
-            first_call_argument(call),
-            binding.variants.clone(),
+    attribute_forms_limit(|| {
+        let line = byte_offset_to_line(visitor.source, call.span.start as usize);
+        let (sql_text, recovered_placeholder_positions) = binding
+            .sql
+            .clone()
+            .map(super::super::super::placeholders::publish_placeholders_with_positions)
+            .map_or_else(
+                || (None, Vec::new()),
+                |(sql, positions)| (Some(sql), positions),
+            );
+        let variants = if matches!(
             binding.kind,
-        )
-    } else {
-        Vec::new()
-    };
-    EmbeddedSqlCall {
-        variants,
-        line,
-        callee,
-        sql_text,
-        kind: binding.kind,
-        declaration_line: Some(binding.line),
-        sql_source_positions: binding.sql_source_positions.clone(),
-        recovered_placeholder_positions,
-        ..Default::default()
-    }
+            EmbeddedSqlKind::Dynamic | EmbeddedSqlKind::Composed
+        ) {
+            variants::publish_for_argument(
+                visitor,
+                first_call_argument(call),
+                binding.variants.clone(),
+                binding.kind,
+            )
+        } else {
+            Vec::new()
+        };
+        EmbeddedSqlCall {
+            variants,
+            line,
+            callee,
+            sql_text,
+            kind: binding.kind,
+            declaration_line: Some(binding.line),
+            sql_source_positions: binding.sql_source_positions.clone(),
+            recovered_placeholder_positions,
+            ..Default::default()
+        }
+    })
 }

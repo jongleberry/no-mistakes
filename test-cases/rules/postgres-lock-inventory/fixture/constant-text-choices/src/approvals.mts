@@ -1,5 +1,6 @@
 import { write } from "@example/db";
 import sql from "sql-template-strings";
+import type { SQLStatement } from "sql-template-strings";
 
 interface Options {
   includeAwaitingApproval?: boolean;
@@ -66,4 +67,8 @@ export async function lockWide(id: string, options?: Wide) {
     .append(wideFilter("p", options))
     .append(sql` AS a FROM posts p WHERE p.id = ${id} FOR UPDATE`);
   await write(statement);
+}
+
+export async function runAnything(text: string) {
+  await write(text);
 }

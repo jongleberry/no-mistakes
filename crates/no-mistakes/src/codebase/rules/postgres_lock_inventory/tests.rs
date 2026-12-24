@@ -458,11 +458,30 @@ fn constant_text_choices_over_bound_names_the_limit() {
         over[0].reason, "executor SQL alternatives exceed the analysis limit",
         "the gap names the limit so it can be told apart from dynamic SQL"
     );
-    // The over-bound line is the only unresolved executor call in the file.
+    // The over-bound line and the genuinely dynamic call are the only
+    // unresolved executor calls in the file.
     assert_eq!(
         report.unanalyzed.len(),
-        1,
+        2,
         "every other shape resolves: {:?}",
         report.unanalyzed
+    );
+    // One over-limit statement must not lend its reason to an unrelated
+    // dynamic call in the same file: `runAnything` composes no alternatives,
+    // so its gap stays the generic one.
+    let dynamic: Vec<_> = report
+        .unanalyzed
+        .iter()
+        .filter(|site| site.line == 157)
+        .collect();
+    assert_eq!(
+        dynamic.len(),
+        1,
+        "the dynamic call beside the over-limit statement is reported: {:?}",
+        report.unanalyzed
+    );
+    assert_eq!(
+        dynamic[0].reason, "executor SQL could not be resolved",
+        "unrelated dynamic SQL keeps the generic reason"
     );
 }

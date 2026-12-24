@@ -152,3 +152,7 @@ export async function lockPostNarrow(id: string, options?: Wide) {
     .append(sql` AS a FROM posts p WHERE p.id = ${id} FOR UPDATE`);
   await query(statement);
 }
+
+export async function runAnything(text: string) {
+  await query(text);
+}

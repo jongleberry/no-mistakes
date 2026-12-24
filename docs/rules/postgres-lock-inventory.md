@@ -96,7 +96,7 @@ A helper can pick between constant texts by an option, such as one conditional
 that chooses one of two `sql` templates. Every combination of the constant
 choices is a form of the statement, and the inventory reads each form, so a
 lock that exists in only one of them is still found. The number of forms is
-bounded; a statement whose forms pass the bound stays unresolved, as before,
+bounded; a statement whose forms pass the bound stays unresolved,
 but its gap says "executor SQL alternatives exceed the analysis limit"
 instead of "executor SQL could not be resolved", so a bounded explosion can
 be told apart from genuinely dynamic SQL. The bound is 16 forms, or 64 where

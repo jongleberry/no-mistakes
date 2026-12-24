@@ -185,6 +185,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "constant-text-choices": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/approvals.mts",
+          "line": 42,
+          "message": "new PostgreSQL lock site (for-update, 83890cd5d4f57c6b01f8e0ef9295956d#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": ".append(sql` AS b FROM posts p WHERE p.id = ${id} FOR UPDATE`);",
+          "target": "for-update"
+        },
+        {
+          "file": "src/approvals.mts",
+          "line": 69,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL alternatives exceed the analysis limit). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(statement);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/approvals.mts",
+          "line": 73,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write(text);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "disable-directives": {
     "exitCode": 1,
     "report": {

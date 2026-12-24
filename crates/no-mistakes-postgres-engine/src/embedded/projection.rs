@@ -58,7 +58,6 @@ pub fn extract_with_scope_demand(
     scoped: &mut scoped_bindings::ScopedCollection,
 ) -> EmbeddedSqlFileFacts {
     record_embedded_collection!();
-    super::forms_limit::clear();
     let bindings = executor_bindings(program, options);
     let collect = |scoped: &scoped_bindings::ScopedCollection, demand| {
         walk::collect_calls(
@@ -120,15 +119,6 @@ pub fn extract_with_scope_demand(
         let requests = walk::import_requests(&facts, program);
         if !requests.is_empty() {
             facts.pending_relative.imports = Some(Box::new(ImportDemand { requests }));
-        }
-    }
-    if super::forms_limit::hit() {
-        for call in &mut facts.calls {
-            if call.variants.is_empty()
-                && (call.sql_text.is_none() || call.kind == super::EmbeddedSqlKind::Dynamic)
-            {
-                call.forms_limit_exceeded = true;
-            }
         }
     }
     facts.pending_relative.candidates = candidates;

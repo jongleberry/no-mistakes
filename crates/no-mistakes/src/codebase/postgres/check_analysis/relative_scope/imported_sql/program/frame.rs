@@ -91,8 +91,18 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
             stack,
         };
         let stamp = (origin != self.root).then_some(origin.as_path());
+        // The cached `limited` must be this helper execution's own: an earlier
+        // over-limit multiplication in the same completion leaves the note set,
+        // and a replay would then blame a helper that never hit the limit. The
+        // prior state is restored afterwards so the completion-level read still
+        // sees every hit.
+        let prior = no_mistakes_postgres_engine::embedded::forms_limit::hit();
+        no_mistakes_postgres_engine::embedded::forms_limit::clear();
         let outcomes = run_helper_program(&program, args, stamp, &mut child, strict);
         let limited = no_mistakes_postgres_engine::embedded::forms_limit::hit();
+        if prior {
+            no_mistakes_postgres_engine::embedded::forms_limit::set();
+        }
         self.shared.cache.insert(
             key,
             (outcomes.clone(), self.shared.failures.clone(), limited),

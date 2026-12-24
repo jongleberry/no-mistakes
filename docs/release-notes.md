@@ -15,12 +15,17 @@ follow imports into a skipped folder, as they do for a name entry.
 - `unique-exports` now finishes and reports what it could not before. A rule's
   own `include` that names a skipped folder, built in or configured, reports the
   folder's duplicates. A file that only another rule's `include` reopens is left
-  out.
+  out. Known limit: the `include` must write the folder out, as in `web/gen/**`,
+  or name it after a leading `**/`, as in `**/gen/**`. With a brace or wildcard before the folder, such as
+  `{src,web/gen}/**`, `*/gen/**` or `web/*/gen/**`, the folder stays skipped and
+  nothing says so.
 - In `test-no-unmocked-dynamic-imports`, a plain name such as `gen` now skips a
   folder of that name at any depth, not only at the repository root.
 
 The [saved example](../test-cases/check-discovery/skip-path-entries) shows each
 case.
+
+### `react check` and `tests why` print empty results in JSON and YAML
 
 `react check --format json` and `--format yml` now print an empty list when
 there is nothing to report, and `tests why --format json` prints `{}`. A script

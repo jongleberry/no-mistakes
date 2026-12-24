@@ -5,6 +5,7 @@ rules:
       allow:
         - job: a.yml#x
           maxMinutes: 20
+    scope: repository
   - rule: github-actions-job-timeouts
     scope: repository
     options:

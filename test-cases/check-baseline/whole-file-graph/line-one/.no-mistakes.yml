@@ -1,0 +1,56 @@
+baselineRatchet: .no-mistakes-baseline.json
+reportUnusedDisableDirectives: ignore
+projects:
+  web: { type: nextjs, root: web }
+tests:
+  vitest:
+    projects:
+      unit: { include: ["tests/unit/**/*.test.ts"] }
+  playwright:
+    configs: web/playwright.config.ts
+rules:
+  - rule: dependency-license-policy
+    scope: repository
+    severity: advisory
+    options: { inputPath: licenses.json, deniedLicensePrefixes: [GPL] }
+  - rule: forbidden-dependencies
+    scope: repository
+    severity: advisory
+    options: { roots: [packages/a/src/index.ts], forbiddenModules: [left-pad] }
+  - rule: forbidden-workspace-closure
+    scope: repository
+    severity: advisory
+    options:
+      packages: ["@example/a"]
+      forbidden: ["@example/b"]
+      dependencyTypes: [dependencies]
+  - rule: lint-rule-enforcement
+    scope: repository
+    severity: advisory
+    include: ["workers/**"]
+    options: { linter: oxlint, configFile: .oxlintrc.json, requiredRules: [no-var] }
+  - rule: markdown-child-links
+    scope: repository
+    severity: advisory
+    options:
+      groups: [{ parents: [README.md], children: ["docs/**/*.md"] }]
+  - rule: playwright-coverage
+    projects: [web]
+    severity: advisory
+  - rule: required-entrypoint-reachability
+    scope: repository
+    severity: advisory
+    options: { sourceGlobs: ["workers/**/*.ts"], entrypoints: [runtime/register.ts] }
+  - rule: vitest-project-mapping
+    scope: repository
+    severity: advisory
+    include: ["tests/**"]
+    options: { explicitProjectsOnly: true }
+  - rule: workflow-topology-policy
+    scope: repository
+    severity: advisory
+    options:
+      jobInventory: { .github/workflows/ci.yml: [lint, test] }
+  - rule: workspace-package-cycles
+    scope: repository
+    severity: advisory

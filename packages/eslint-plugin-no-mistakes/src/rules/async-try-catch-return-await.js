@@ -8,6 +8,7 @@ const {
   traverse,
   unwrapExpression,
 } = require("./async-ast");
+const { returnsPlainValue } = require("./async-plain-calls");
 const { handlerOptionsSchema } = require("./async-schema");
 const { createTargetMatcher } = require("./async-targets");
 
@@ -15,15 +16,21 @@ function isAwaited(node) {
   return node?.type === "AwaitExpression";
 }
 
-function mayReturnPromise(node) {
+function mayReturnPromise(node, context) {
   const expression = unwrapExpression(node);
   if (expression?.type === "ConditionalExpression") {
-    return mayReturnPromise(expression.consequent) || mayReturnPromise(expression.alternate);
+    return (
+      mayReturnPromise(expression.consequent, context) ||
+      mayReturnPromise(expression.alternate, context)
+    );
   }
   if (expression?.type === "LogicalExpression") {
-    return mayReturnPromise(expression.left) || mayReturnPromise(expression.right);
+    return (
+      mayReturnPromise(expression.left, context) || mayReturnPromise(expression.right, context)
+    );
   }
-  return expression?.type === "CallExpression" || isPromiseConstructor(expression);
+  if (expression?.type === "CallExpression") return !returnsPlainValue(expression, context);
+  return isPromiseConstructor(expression);
 }
 
 function isPromiseConstructor(node) {
@@ -67,7 +74,7 @@ function assignedVariable(node, context) {
 
 function promiseAliasWrite(node, context, promiseAliases) {
   const expression = unwrapExpression(node);
-  if (mayReturnPromise(expression)) return node;
+  if (mayReturnPromise(expression, context)) return node;
   if (expression?.type !== "Identifier") return null;
   const variable = resolveVariable(expression, context);
   return variable ? promiseAliases.get(variable) : null;
@@ -190,7 +197,7 @@ module.exports = rule(
           return;
         const argument = unwrapExpression(child.argument);
         if (
-          mayReturnPromise(argument) ||
+          mayReturnPromise(argument, context) ||
           returnsPromiseAlias(argument, context, promiseAliases, node.block)
         ) {
           reportReturn(child);

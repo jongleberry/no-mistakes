@@ -418,3 +418,44 @@ fn playwright_explicit_roots_override_nextjs_default_selector_root() {
         "{selector_plan:#}"
     );
 }
+
+/// The scoped plan reads only the files it reaches. One that it does not reach
+/// has no imports in the graph, so the tests behind it are left out silently.
+#[test]
+fn a_project_scope_follows_import_equals_and_module_urls_out_of_the_project() {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/plan-scope-module-references"),
+    );
+    let selected = |config: &str, changed: &str| {
+        let (plan, _) = run_plan(&[
+            "tests",
+            "plan",
+            "vitest",
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            config,
+            "--changed-file",
+            changed,
+            "--format",
+            "json",
+        ]);
+        let tests = plan["selected_tests"].as_array().unwrap().iter();
+        let files = tests.map(|test| test["test_file"].as_str().unwrap().to_owned());
+        (plan["inventory"]["scope"].clone(), files.collect::<Vec<_>>())
+    };
+    for (changed, test) in [
+        ("shared/rates.ts", "app/src/total.test.ts"),
+        ("workers/pixels.ts", "app/src/resize.test.ts"),
+        ("workers/edges.ts", "app/src/crop.test.ts"),
+    ] {
+        for (config, scope) in [
+            (".no-mistakes.yml", "projects"),
+            (".no-mistakes.repository.yml", "repository"),
+        ] {
+            let expected = (serde_json::json!(scope), vec![test.to_owned()]);
+            assert_eq!(selected(config, changed), expected, "{changed}");
+        }
+    }
+}

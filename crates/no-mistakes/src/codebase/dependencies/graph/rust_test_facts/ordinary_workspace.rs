@@ -1,16 +1,23 @@
 #[path = "ordinary_workspace_load.rs"]
 mod load;
+#[path = "ordinary_reach.rs"]
+mod reach;
 use super::manifests::workspace_deps::parse::{detect_build_script, is_excluded};
 use super::manifests::workspace_deps_resolve::{workspace_patterns, WorkspaceResolution};
 use super::manifests::Package;
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, PathSet};
-use load::load_manifests;
+use load::{borrowed_targets, load_manifests, other_manifests, package_display_name};
+use load::{nearest, package_dirs};
 use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub(crate) struct OrdinaryWorkspace {
     pub(crate) target_roots: PathSet,
+    /// Targets that a manifest takes from another package, or from no package.
+    pub(crate) borrowed_targets: PathSet,
+    /// The folder of every package in the inventory, listed or not.
+    pub(crate) package_dirs: PathSet,
     pub(crate) packages: FxHashMap<PathBuf, OrdinaryPackage>,
     pub(crate) excluded_dirs: Vec<PathBuf>,
     pub(crate) failed_manifests: PathSet,
@@ -24,12 +31,20 @@ pub(crate) struct OrdinaryPackage {
     pub(crate) dep_aliases: FxHashMap<String, PathBuf>,
     pub(crate) build_dep_aliases: FxHashMap<String, PathBuf>,
     pub(crate) dep_packages: Vec<PathBuf>,
+    /// The dependency closure, or `None` when it cannot be proven.
+    pub(crate) reachable: Option<PathSet>,
 }
 
 impl OrdinaryWorkspace {
     pub(crate) fn owner_dir<'a>(&self, path: &'a Path) -> Option<&'a Path> {
         path.ancestors()
             .find(|anc| self.packages.contains_key(*anc))
+    }
+
+    /// The package that holds `path`. Unlike `owner_dir`, this counts a nested
+    /// package that is not listed.
+    pub(crate) fn package_dir<'a>(&self, path: &'a Path) -> Option<&'a Path> {
+        nearest(&self.package_dirs, path)
     }
 
     pub(crate) fn is_excluded_file(&self, path: &Path) -> bool {
@@ -55,6 +70,9 @@ pub(crate) fn ordinary_workspace(
             ..Default::default()
         };
     }
+    let others = other_manifests(all_files, &raw, &failed_manifests, sources);
+    let package_dirs = package_dirs(raw.iter().chain(&others.0));
+    let borrowed_targets = borrowed_targets(raw.iter().chain(&others.0), &package_dirs);
     let ws_excludes: FxHashMap<PathBuf, globset::GlobSet> = raw
         .iter()
         .filter_map(|(dir, val)| Some((dir.clone(), workspace_patterns(val, "exclude")?)))
@@ -116,6 +134,15 @@ pub(crate) fn ordinary_workspace(
         }
     }
     let res = WorkspaceResolution::build(&raw);
+    // A Cargo config override can redirect any dependency of any package.
+    let redirected = super::cargo_config::overrides(root, raw.keys(), sources);
+    let mut reachable = if redirected {
+        fx_map()
+    } else {
+        let dirs: Vec<_> = crates.keys().collect();
+        let (raw, failed) = (raw.clone(), failed_manifests.clone());
+        reach::closures(root, &dirs, &others, raw, failed)
+    };
     let mut packages = fx_map();
     for (dir, pkg) in &crates {
         let Some(raw_val) = raw.get(dir) else {
@@ -152,34 +179,16 @@ pub(crate) fn ordinary_workspace(
                 dep_aliases,
                 build_dep_aliases,
                 dep_packages,
+                reachable: reachable.remove(dir),
             },
         );
     }
     OrdinaryWorkspace {
         target_roots: roots,
+        borrowed_targets,
+        package_dirs,
         packages,
         excluded_dirs,
         failed_manifests,
-    }
-}
-
-fn package_display_name(
-    root: &Path,
-    dir: &Path,
-    configured_roots: &[PathBuf],
-    configured_names: &[String],
-) -> String {
-    if let Some((_, name)) = configured_roots
-        .iter()
-        .zip(configured_names.iter())
-        .find(|(cfg_root, _)| cfg_root.as_path() == dir)
-    {
-        return name.trim_end_matches('/').to_string();
-    }
-    let rel = dir.strip_prefix(root).unwrap_or(dir);
-    if rel.as_os_str().is_empty() {
-        ".".to_string()
-    } else {
-        no_mistakes_invocation::RepoPath::slash_os_display(rel)
     }
 }

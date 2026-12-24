@@ -3,7 +3,7 @@ use crate::codebase::postgres::{
     package_name, package_root_for_specifier, project_relative_scoped_facts,
 };
 use crate::codebase::ts_resolver::ImportResolver;
-use crate::codebase::ts_source::{FileIdMap, SourceStore};
+use crate::codebase::ts_source::FileIdMap;
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -42,7 +42,6 @@ pub(super) fn remember_package_root(
 
 pub(super) fn project_packages(
     files: &mut FileIdMap<CheckFileFacts>,
-    sources: &SourceStore,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     resolver: &ImportResolver<'_>,
 ) {
@@ -65,15 +64,9 @@ pub(super) fn project_packages(
                 workspace,
                 resolver,
             );
-            let source = sources
-                .read_source_path(path)
-                .unwrap_or_else(|_| std::sync::Arc::<str>::from(""));
-            project_relative_scoped_facts(
-                embedded,
-                source.as_ref(),
-                package_root.as_deref(),
-                |specifier| resolver.resolve(specifier, path),
-            );
+            project_relative_scoped_facts(embedded, package_root.as_deref(), |specifier| {
+                resolver.resolve(specifier, path)
+            });
         }
     }
 }

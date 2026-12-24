@@ -75,8 +75,7 @@ impl SharedTraversalContext {
             })
             .extend(collected);
         // Keep the traversal we just published. Graph/symbol caches must still
-        // rebuild against the merged facts, but the generation stays so the
-        // freshly cached traversal remains addressable.
+        // rebuild against the merged facts.
         self.graph = None;
         self.graph_cache.clear();
         self.symbol_index_cache.clear();

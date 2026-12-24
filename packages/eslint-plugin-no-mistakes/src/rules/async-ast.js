@@ -63,6 +63,21 @@ function unwrapTransparentParent(node) {
   return current;
 }
 
+// The outermost expression whose value is this promise, as in `ready && send()`.
+// `promise && other` drops the promise.
+function selectedExpression(node) {
+  let current = unwrapTransparentParent(node);
+  for (;;) {
+    const { parent } = current;
+    const selected =
+      (parent?.type === "ConditionalExpression" && parent.test !== current) ||
+      (parent?.type === "LogicalExpression" &&
+        (parent.right === current || parent.operator !== "&&"));
+    if (!selected) return current;
+    current = unwrapTransparentParent(parent);
+  }
+}
+
 function visitorKeys(context, node) {
   return context.sourceCode.visitorKeys[node.type] || [];
 }
@@ -126,6 +141,7 @@ module.exports = {
   isTransparentExpression,
   isUnconditionalBeforeReturn,
   returnValues,
+  selectedExpression,
   traverse,
   unwrapExpression,
   unwrapSequence,

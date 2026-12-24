@@ -11,8 +11,7 @@ fn register_helper_assignment_alias(
     let target = helper_alias_target(&assignment.right, bindings);
     remove_shadowed_helper_name(ident.name.as_str(), bindings);
     if let Some(target) = target {
-        bindings.identifiers.insert(ident.name.to_string());
-        bindings.aliases.insert(ident.name.to_string(), target);
+        insert_shared(&mut bindings.identifiers, ident.name.to_string());
+        insert_shared_alias(&mut bindings.aliases, ident.name.to_string(), target);
     }
 }
-

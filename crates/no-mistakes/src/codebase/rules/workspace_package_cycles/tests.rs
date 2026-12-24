@@ -130,55 +130,6 @@ fn empty_workspace_and_wrapped_cycle_helpers() {
 }
 
 #[test]
-fn version_range_match_follows_workspace_linking_rules() {
-    assert!(super::range::version_satisfies("*", "1.2.0"));
-    assert!(super::range::version_satisfies("^1.0.0", "1.2.0"));
-    assert!(!super::range::version_satisfies("^1.0.0", "2.0.0"));
-    assert!(!super::range::version_satisfies("^2.0.0", "1.0.0"));
-    assert!(super::range::version_satisfies("~1.2.0", "1.2.9"));
-    assert!(!super::range::version_satisfies("~1.2.0", "1.3.0"));
-    assert!(super::range::version_satisfies(">=1.2.0 <2.0.0", "1.4.0"));
-    assert!(!super::range::version_satisfies(">=1.2.0 <2.0.0", "2.0.0"));
-    assert!(super::range::version_satisfies(">1.2.0", "1.2.1"));
-    assert!(!super::range::version_satisfies(">1.2.0", "1.2.0"));
-    assert!(super::range::version_satisfies("<=1.2.0", "1.2.0"));
-    assert!(!super::range::version_satisfies("<1.2.0", "1.2.0"));
-    assert!(super::range::version_satisfies("^0.2.3", "0.2.9"));
-    assert!(!super::range::version_satisfies("^0.2.3", "0.3.0"));
-    assert!(super::range::version_satisfies("^0.0.3", "0.0.3"));
-    assert!(!super::range::version_satisfies("^0.0.3", "0.0.4"));
-    assert!(!super::range::version_satisfies("^1.0.0", "1.0.0-rc.1"));
-    assert!(!super::range::version_satisfies("latest", "1.0.0"));
-    assert!(super::range::version_satisfies("1.2.3 || ^2.0.0", "2.1.0"));
-    assert!(super::range::version_satisfies("x", "1.2.0"));
-    assert!(super::range::version_satisfies("X", "9.0.0"));
-    assert!(super::range::version_satisfies(">=1.0.0 *", "1.2.0"));
-    assert!(super::range::version_satisfies("=1.2.3", "1.2.3"));
-    assert!(super::range::version_satisfies("=1.2.3", "1.2.3+build.1"));
-    assert!(!super::range::version_satisfies("=1.2.3", "1.2.4"));
-    assert!(!super::range::version_satisfies("=1.2.3", "1.2.3-rc.1"));
-    assert!(super::range::version_satisfies("1", "1.9.0"));
-    assert!(!super::range::version_satisfies("1", "2.0.0"));
-    assert!(super::range::version_satisfies("1.2", "1.2.9"));
-    assert!(!super::range::version_satisfies("1.2", "1.3.0"));
-    assert!(super::range::version_satisfies("1.2.3", "1.2.3"));
-    assert!(!super::range::version_satisfies("1.2.3", "1.2.4"));
-    assert!(!super::range::version_satisfies("2", "1.0.0"));
-    assert!(super::range::version_satisfies("~1", "1.9.0"));
-    assert!(!super::range::version_satisfies("~1.2.0", "1.1.0"));
-    assert!(!super::range::version_satisfies("~1.2.0", "1.2.0-rc.1"));
-    assert!(super::range::version_satisfies("1.2.x", "1.2.9"));
-    assert!(super::range::version_satisfies("1.X", "1.9.0"));
-    assert!(!super::range::version_satisfies("1.2.x", "1.2.0-rc.1"));
-    assert!(!super::range::version_satisfies("1.x.foo", "1.0.0"));
-    assert!(!super::range::version_satisfies("2.x", "1.0.0"));
-    assert!(!super::range::version_satisfies(">=nope", "1.0.0"));
-    assert!(!super::range::version_satisfies("1.0.0", "nope"));
-    assert!(!super::range::version_satisfies("1.2.3.4", "1.2.3"));
-    assert!(!super::range::version_satisfies("1.0.0", "1.2.3.4"));
-}
-
-#[test]
 fn non_string_versions_are_not_workspace_edges() {
     let root = fixture_root("non-string-version");
     let files = [

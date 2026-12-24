@@ -2,11 +2,11 @@ use super::{
     global_config_fallback, relative_path, warnings, Confidence, ImpactReason, PlanArgs,
     SelectedTest, TestPlan, Warning, WarningKey,
 };
-use crate::tests::configured_plan::lockfile_seeds::package_scope::scoped_importer_start_nodes;
+use crate::tests::configured_plan::lockfile_seeds::package_scope::PackageSubpaths;
 use crate::tests::configured_plan::native_semantic_seeds::NativeSemanticSeedResult;
 use crate::tests::prepared_plan::PreparedTestPlanRequest;
 use crate::tests::{push_unique_warnings, untraceable_package_dependency_warning};
-use no_mistakes::codebase::dependencies::graph::{DepGraph, NodeId};
+use no_mistakes::codebase::dependencies::graph::DepGraph;
 use no_mistakes::codebase::test_filter::TestFileFilter;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
@@ -47,22 +47,15 @@ pub(super) fn trace_and_fallback(
     let root = &prepared.root;
     let workspace_map = &prepared.workspace_map;
     let mut untraceable_dependencies = BTreeSet::new();
+    let subpaths = PackageSubpaths::of(graph, &prepared.lockfile_changed_packages);
+    // Only a plan without a framework can have symbol nodes in its graph.
+    let one_search = args.framework.is_some() || !args.include_symbols;
     for change in &prepared.lockfile_changed_packages {
         let pkg_name = &change.package_name;
         let lockfile_rel = &change.lockfile_rel;
         let manifest_scope = &change.manifest_scope;
-        let Some(start_node) = lockfile_start_node(
-            graph,
-            workspace_map.resolve_package(pkg_name),
-            pkg_name,
-            lockfile_rel,
-            change.warn_if_untraceable,
-            &mut untraceable_dependencies,
-        ) else {
-            continue;
-        };
         let start_nodes =
-            scoped_importer_start_nodes(graph, &start_node, manifest_scope, workspace_map);
+            subpaths.start_nodes(graph, pkg_name, manifest_scope, workspace_map, one_search);
         let mut seeded_any_test = false;
         for scoped_start in start_nodes {
             trace_lockfile_seed(
@@ -127,25 +120,6 @@ pub(super) fn trace_and_fallback(
             ));
         }
     }
-    None
-}
-
-fn lockfile_start_node(
-    graph: &DepGraph,
-    workspace_entry: Option<&PathBuf>,
-    package_name: &str,
-    lockfile_rel: &str,
-    warn_if_untraceable: bool,
-    untraceable: &mut BTreeSet<(String, String)>,
-) -> Option<NodeId> {
-    let module_node = NodeId::module(package_name.to_string());
-    if graph.has_reverse_node(&module_node) {
-        return Some(module_node);
-    }
-    if let Some(entry) = workspace_entry {
-        return Some(NodeId::file(entry.clone()));
-    }
-    record_untraceable(warn_if_untraceable, lockfile_rel, package_name, untraceable);
     None
 }
 

@@ -13,9 +13,10 @@ impl Scan<'_> {
         {
             return false;
         }
-        let start = self.index;
+        let (start, line) = (self.index, self.line);
         self.index = skip_arithmetic(self.chars, self.index, &mut self.line);
         self.arithmetic_ranges.push(start..self.index);
+        self.record_inner(start + 2, self.index, line);
         self.wordless_stage = true;
         true
     }

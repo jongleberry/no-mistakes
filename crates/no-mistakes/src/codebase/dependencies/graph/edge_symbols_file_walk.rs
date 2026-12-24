@@ -1,5 +1,4 @@
 struct ExportedValueEdgeInputs<'a> {
-    root: &'a std::path::Path,
     path: &'a std::path::Path,
     file_facts: &'a crate::codebase::ts_source::facts::TsFileFacts,
     symbols: &'a crate::codebase::ts_symbols::FileSymbols,
@@ -25,7 +24,6 @@ struct ExportedValueEdgeInputs<'a> {
 
 fn collect_exported_value_edges(input: ExportedValueEdgeInputs<'_>, edges: &mut Vec<Edge>) {
     let ExportedValueEdgeInputs {
-        root,
         path,
         file_facts,
         symbols,
@@ -79,7 +77,6 @@ fn collect_exported_value_edges(input: ExportedValueEdgeInputs<'_>, edges: &mut 
             }
             collect_symbol_runtime_owner_file_edges(
                 SymbolRuntimeEdgeInputs {
-                    root,
                     path,
                     caller_exports: &caller_exports,
                     caller: &caller,

@@ -192,7 +192,6 @@ fn record_member_call(
             target_identity: CallTargetIdentity::RepositoryFunction,
             callee_binding_scope: None,
             static_arg: None,
-            static_cwd: None,
         });
     }
 }

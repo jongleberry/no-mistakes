@@ -87,8 +87,8 @@ test asserts, or isolate shared state that another test can change.
 Use a reasoned `allowlist` entry for an intentional exception. To suppress a
 single occurrence, use `no-mistakes-disable-line test-no-retries` or
 `no-mistakes-disable-next-line test-no-retries` at the finding. To suppress a
-file, add `no-mistakes-disable-file test-no-retries`. Use `#` in YAML and `//`
-in TypeScript or JavaScript.
+file, add `no-mistakes-disable-file test-no-retries`. Use `#` in YAML and TOML
+and `//` in TypeScript or JavaScript.
 
 ## Limits
 
@@ -138,4 +138,6 @@ that suppresses no finding. Remove the reported entry. Each matching
 exception gets credit, including overlapping paths and projects. A path
 glob needs at least one eligible file and complete checks of all matches.
 Project entries need complete coverage of the rule’s inputs. Partial
-coverage or a parse failure in that scope leaves the entry unreported.
+coverage or a parse failure in that scope leaves the entry unreported. A
+literal path is also reported when a run over the whole repository proves that
+its file was deleted.

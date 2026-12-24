@@ -90,7 +90,7 @@ impl SummaryIndex<'_> {
             let overlap = site.callback_join && !synchronous;
             let waits_for_site =
                 waited && (overlap || super::local_sites::joins_result(file, site));
-            let external = !file.detached_results.contains(&site.offset);
+            let external = !file.detached_results.contains(&(site.offset, site.end));
             if external {
                 summary.record_external(
                     self.project,

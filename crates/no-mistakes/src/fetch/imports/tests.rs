@@ -1,7 +1,13 @@
 use super::*;
 use crate::ast;
+use crate::codebase::import_lookup::ImportSources;
+use crate::fetch::import_routes::{
+    route_reaches_target_from_visible_with_facts_and_session, RouteTargetFacts,
+};
+use crate::fetch::route_analysis::PreparedImports;
+use crate::fetch::ParsedFileCache;
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 fn fetch_fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -156,51 +162,38 @@ fn pass4a_ignored_import_candidate_does_not_shadow_visible_route_fallback() {
     let root = crate::codebase::ts_resolver::normalize_path(fixture.path());
     let route = root.join("fetch/nested/route.ts");
     let target = root.join("fetch/nested/target.ts");
-    let visible_files = crate::codebase::ts_source::discover_visible_paths(&root)
-        .into_iter()
-        .collect();
+    assert!(reaches(&root, &route, &target, &mut HashSet::new()));
+}
 
-    let reaches = crate::fetch::import_routes::route_reaches_target_from_visible(
-        &route,
-        &target,
-        &mut HashSet::new(),
-        &mut HashMap::new(),
-        &visible_files,
-    )
-    .unwrap();
-
-    assert!(reaches);
+fn reaches(root: &Path, path: &Path, target: &Path, visited: &mut HashSet<PathBuf>) -> bool {
+    let paths = crate::codebase::ts_source::discover_visible_paths(root);
+    let session = crate::codebase::analysis_session::AnalysisSession::disabled();
+    let imports = ImportSources::from_visible(root, &paths, &session, None).unwrap();
+    let lookup = imports.lookup(&session);
+    let visible_files = paths.iter().cloned().collect();
+    let mut facts = RouteTargetFacts {
+        root,
+        visited,
+        parsed_files: &mut ParsedFileCache::default(),
+        prepared: PreparedImports {
+            visible_files: &visible_files,
+            lookup: &lookup,
+        },
+    };
+    route_reaches_target_from_visible_with_facts_and_session(&session, path, target, &mut facts)
+        .unwrap()
 }
 
 #[test]
-fn visible_facts_route_traversal_compatibility_wrapper_reaches_an_import() {
+fn visible_facts_route_traversal_reaches_an_import() {
     let root = crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/fetch/visible-facts-route-wrapper"),
     );
     let route = root.join("route.ts");
     let target = root.join("target.ts");
-    let visible_files = crate::codebase::ts_source::discover_visible_paths(&root)
-        .into_iter()
-        .collect();
-    let mut visited = HashSet::new();
-    let mut import_cache = HashMap::new();
-    let mut parsed_files = crate::fetch::ParsedFileCache::default();
 
-    // Keep this on the legacy wrapper: session-aware pipeline tests cover the
-    // prepared path, while this protects the compatibility adapter itself.
-    let reaches = crate::fetch::import_routes::route_reaches_target_from_visible_with_facts(
-        &route,
-        &target,
-        &root,
-        &mut visited,
-        &mut import_cache,
-        &mut parsed_files,
-        &visible_files,
-    )
-    .unwrap();
-
-    assert!(reaches);
+    assert!(reaches(&root, &route, &target, &mut HashSet::new()));
 }
 
 #[test]
@@ -211,35 +204,12 @@ fn visible_facts_route_traversal_skips_unlisted_and_visited_files() {
     );
     let route = root.join("route.ts");
     let target = root.join("target.ts");
-    let visible_files = crate::codebase::ts_source::discover_visible_paths(&root)
-        .into_iter()
-        .collect();
-    let mut parsed_files = crate::fetch::ParsedFileCache::default();
 
-    let hidden = crate::fetch::import_routes::route_reaches_target_from_visible_with_facts(
-        &root.join("missing.ts"),
-        &target,
-        &root,
-        &mut HashSet::new(),
-        &mut HashMap::new(),
-        &mut parsed_files,
-        &visible_files,
-    )
-    .unwrap();
-    assert!(!hidden);
+    let missing = root.join("missing.ts");
+    assert!(!reaches(&root, &missing, &target, &mut HashSet::new()));
 
     let mut visited = HashSet::from([crate::codebase::ts_resolver::normalize_path(&route)]);
-    let already = crate::fetch::import_routes::route_reaches_target_from_visible_with_facts(
-        &route,
-        &target,
-        &root,
-        &mut visited,
-        &mut HashMap::new(),
-        &mut parsed_files,
-        &visible_files,
-    )
-    .unwrap();
-    assert!(!already);
+    assert!(!reaches(&root, &route, &target, &mut visited));
 }
 
 #[test]

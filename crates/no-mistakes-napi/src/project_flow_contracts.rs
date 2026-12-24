@@ -1,6 +1,6 @@
 pub(crate) fn server_contracts_json_impl(options: serde_json::Value) -> napi::Result<String> {
     let (options, root, tsconfig) = project_setup(options)?;
-    let filters = server_contract_filters(&options);
+    let filters = server_contract_filters(&root, &options);
     let prepared = no_mistakes::server_routes::prepare_analysis(&root, tsconfig.as_deref())
         .map_err(to_napi_error)?;
     let report = no_mistakes::server_routes::analyze_project_with_prepared(&prepared, &filters)
@@ -11,9 +11,11 @@ pub(crate) fn server_contracts_json_impl(options: serde_json::Value) -> napi::Re
     Ok(no_mistakes::cli::json_string(&contracts))
 }
 
-fn server_contract_filters(options: &ProjectOptions) -> Vec<String> {
+/// `files` and `roots` limit the client files of a contract report.
+pub(crate) fn server_contract_filters(root: &Path, options: &ProjectOptions) -> Vec<String> {
+    let roots = project_roots(options);
     let mut filters = options.filters.clone();
-    filters.extend(project_roots(options));
+    filters.extend(no_mistakes::cli::with_root_relative_spellings(root, &roots));
     filters
 }
 

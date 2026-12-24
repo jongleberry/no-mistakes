@@ -15,6 +15,7 @@ pub mod jsx;
 pub mod module_facts;
 pub mod node_builtins;
 pub mod path_norm;
+pub mod runtime_flags;
 pub mod syntax_helpers;
 #[cfg(test)]
 pub(crate) mod test_support;

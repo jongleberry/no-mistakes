@@ -863,7 +863,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "job inventory mismatch: .github/workflows/ci#public.yml: expected lint, missing, test, got lint, test",
           "rule": "workflow-topology-policy",
-          "sourceLine": "name: audit"
+          "sourceLine": "name: audit",
+          "target": "job inventory mismatch: .github/workflows/ci#public.yml: expected lint, missing, test, got lint, test"
         }
       ],
       "skills": [
@@ -903,7 +904,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 8,
           "message": "required direct edge missing: .github/workflows/ci#public.yml#lint -> .github/workflows/ci#public.yml#test",
           "rule": "workflow-topology-policy",
-          "sourceLine": "test:"
+          "sourceLine": "test:",
+          "target": "required direct edge missing: .github/workflows/ci#public.yml#lint -> .github/workflows/ci#public.yml#test"
         }
       ],
       "skills": [
@@ -931,7 +933,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "required job missing: .github/workflows/ci#public.yml#missing.yml",
           "rule": "workflow-topology-policy",
-          "sourceLine": "name: audit"
+          "sourceLine": "name: audit",
+          "target": "required job missing: .github/workflows/ci#public.yml#missing.yml"
         }
       ],
       "skills": [
@@ -971,27 +974,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "concurrency intent stale: .github/workflows/ci#public.yml",
           "rule": "workflow-topology-policy",
-          "sourceLine": "name: audit"
+          "sourceLine": "name: audit",
+          "target": "concurrency intent stale: .github/workflows/ci#public.yml"
         },
         {
           "file": ".github/workflows/ci#public.yml",
           "line": 1,
           "message": "concurrency intent stale: .github/workflows/ci#public.yml#missing.yml",
           "rule": "workflow-topology-policy",
-          "sourceLine": "name: audit"
+          "sourceLine": "name: audit",
+          "target": "concurrency intent stale: .github/workflows/ci#public.yml#missing.yml"
         },
         {
           "file": ".github/workflows/ci#public.yml",
           "line": 4,
           "message": "concurrency intent stale: .github/workflows/ci#public.yml#lint",
           "rule": "workflow-topology-policy",
-          "sourceLine": "lint:"
+          "sourceLine": "lint:",
+          "target": "concurrency intent stale: .github/workflows/ci#public.yml#lint"
         },
         {
           "file": ".github/workflows/missing#pipeline.yml",
           "line": 1,
           "message": "concurrency intent stale: .github/workflows/missing#pipeline.yml",
-          "rule": "workflow-topology-policy"
+          "rule": "workflow-topology-policy",
+          "target": "concurrency intent stale: .github/workflows/missing#pipeline.yml"
         }
       ],
       "skills": [
@@ -1043,7 +1050,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 8,
           "message": "required direct edge missing: .github/workflows/ci.yml#lint -> .github/workflows/ci.yml#test",
           "rule": "workflow-topology-policy",
-          "sourceLine": "test:"
+          "sourceLine": "test:",
+          "target": "required direct edge missing: .github/workflows/ci.yml#lint -> .github/workflows/ci.yml#test"
         }
       ],
       "skills": [

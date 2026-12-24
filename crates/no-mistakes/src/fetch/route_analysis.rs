@@ -1,7 +1,7 @@
+use crate::codebase::import_lookup::ImportLookup;
 use crate::fetch::cache::Cache;
 use crate::fetch::file_analysis::{
-    analyze_file, analyze_file_from_visible, analyze_file_from_visible_with_facts,
-    VisibleFileAnalysis,
+    analyze_file, analyze_file_from_visible_with_facts, VisibleFileAnalysis,
 };
 use crate::fetch::file_facts::ParsedFileCache;
 use crate::fetch::import_routes::is_route_handler_file;
@@ -18,26 +18,7 @@ pub fn collect_route_fetches(
     cache: &mut Cache,
 ) -> Result<Vec<FetchOccurrence>> {
     let session = crate::codebase::analysis_session::AnalysisSession::disabled();
-    collect_route_fetches_inner(&session, route, frontend_root, root, cache, None, None)
-}
-
-pub fn collect_route_fetches_from_visible(
-    route: &Route,
-    frontend_root: &Path,
-    root: &Path,
-    cache: &mut Cache,
-    visible_files: &crate::fx::PathSet,
-) -> Result<Vec<FetchOccurrence>> {
-    let session = crate::codebase::analysis_session::AnalysisSession::disabled();
-    collect_route_fetches_inner(
-        &session,
-        route,
-        frontend_root,
-        root,
-        cache,
-        Some(visible_files),
-        None,
-    )
+    collect_route_fetches_inner(&session, route, frontend_root, root, cache, None)
 }
 
 #[doc(hidden)]
@@ -47,7 +28,7 @@ pub fn collect_route_fetches_from_visible_with_facts(
     root: &Path,
     cache: &mut Cache,
     parsed_files: &mut ParsedFileCache,
-    visible_files: &crate::fx::PathSet,
+    prepared: PreparedImports<'_>,
 ) -> Result<Vec<FetchOccurrence>> {
     let session = crate::codebase::analysis_session::AnalysisSession::disabled();
     collect_route_fetches_from_visible_with_facts_and_session(
@@ -57,8 +38,15 @@ pub fn collect_route_fetches_from_visible_with_facts(
         root,
         cache,
         parsed_files,
-        visible_files,
+        prepared,
     )
+}
+
+/// The files a traversal may visit, and what resolves their imports.
+#[derive(Clone, Copy)]
+pub struct PreparedImports<'a> {
+    pub visible_files: &'a crate::fx::PathSet,
+    pub lookup: &'a ImportLookup<'a>,
 }
 
 /// Traverse prepared fetch facts using the caller-owned source/parse session.
@@ -70,7 +58,7 @@ pub fn collect_route_fetches_from_visible_with_facts_and_session(
     root: &Path,
     cache: &mut Cache,
     parsed_files: &mut ParsedFileCache,
-    visible_files: &crate::fx::PathSet,
+    prepared: PreparedImports<'_>,
 ) -> Result<Vec<FetchOccurrence>> {
     collect_route_fetches_inner(
         session,
@@ -78,8 +66,7 @@ pub fn collect_route_fetches_from_visible_with_facts_and_session(
         frontend_root,
         root,
         cache,
-        Some(visible_files),
-        Some(parsed_files),
+        Some((parsed_files, prepared)),
     )
 }
 
@@ -89,8 +76,7 @@ fn collect_route_fetches_inner(
     frontend_root: &Path,
     root: &Path,
     cache: &mut Cache,
-    visible_files: Option<&crate::fx::PathSet>,
-    parsed_files: Option<&mut ParsedFileCache>,
+    prepared: Option<(&mut ParsedFileCache, PreparedImports<'_>)>,
 ) -> Result<Vec<FetchOccurrence>> {
     let route_is_page = route.file.file_stem().and_then(|s| s.to_str()) == Some("page");
     let route_is_route_handler = is_route_handler_file(&route.file);
@@ -102,8 +88,7 @@ fn collect_route_fetches_inner(
         visited: &mut visited,
         fetches: &mut fetches,
         cache,
-        visible_files,
-        parsed_files,
+        prepared,
         session,
     };
     let _route_is_client = traversal.analyze(&route.file, (false, route_is_route_handler))?;
@@ -131,9 +116,9 @@ fn collect_page_layout_fetches(
         for stem in ["layout", "loading", "error", "not-found", "template"] {
             for ext in ["tsx", "ts", "jsx", "js"] {
                 let layout_file = parent.join(format!("{stem}.{ext}"));
-                if traversal.visible_files.map_or_else(
+                if traversal.prepared.as_ref().map_or_else(
                     || layout_file.is_file(),
-                    |visible| visible.contains(&layout_file),
+                    |(_, prepared)| prepared.visible_files.contains(&layout_file),
                 ) {
                     traversal.analyze(&layout_file, (false, route_is_route_handler))?;
                 }
@@ -149,49 +134,38 @@ struct FetchTraversal<'a> {
     visited: &'a mut HashSet<(PathBuf, bool, bool)>,
     fetches: &'a mut Vec<FetchOccurrence>,
     cache: &'a mut Cache,
-    visible_files: Option<&'a crate::fx::PathSet>,
-    parsed_files: Option<&'a mut ParsedFileCache>,
+    prepared: Option<(&'a mut ParsedFileCache, PreparedImports<'a>)>,
     session: &'a crate::codebase::analysis_session::AnalysisSession,
 }
 
 impl FetchTraversal<'_> {
     fn analyze(&mut self, path: &Path, inherited: (bool, bool)) -> Result<bool> {
-        match (self.visible_files, &mut self.parsed_files) {
-            (Some(visible), Some(parsed_files)) => analyze_file_from_visible_with_facts(
-                path,
-                inherited,
-                &mut VisibleFileAnalysis {
-                    session: self.session,
-                    root: self.root,
-                    visited: self.visited,
-                    fetches: self.fetches,
-                    cache: self.cache,
-                    parsed_files,
-                    visible_files: visible,
-                },
-            ),
-            (Some(visible), None) => analyze_file_from_visible(
+        let Some((parsed_files, prepared)) = &mut self.prepared else {
+            let (inherited_is_client, inherited_is_route_handler) = inherited;
+            return analyze_file(
                 path,
                 self.root,
                 self.visited,
                 self.fetches,
                 self.cache,
-                inherited,
-                (visible, self.session),
-            ),
-            (None, _) => {
-                let (inherited_is_client, inherited_is_route_handler) = inherited;
-                analyze_file(
-                    path,
-                    self.root,
-                    self.visited,
-                    self.fetches,
-                    self.cache,
-                    inherited_is_client,
-                    inherited_is_route_handler,
-                )
-            }
-        }
+                inherited_is_client,
+                inherited_is_route_handler,
+            );
+        };
+        analyze_file_from_visible_with_facts(
+            path,
+            inherited,
+            &mut VisibleFileAnalysis {
+                session: self.session,
+                root: self.root,
+                visited: self.visited,
+                fetches: self.fetches,
+                cache: self.cache,
+                parsed_files,
+                visible_files: prepared.visible_files,
+                lookup: prepared.lookup,
+            },
+        )
     }
 }
 

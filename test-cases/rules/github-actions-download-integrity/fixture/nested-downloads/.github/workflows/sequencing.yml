@@ -1,0 +1,16 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsSL https://example.invalid/first -o first
+          sha256sum -c first.sha256
+          V=$(curl -fsSL https://example.invalid/after-check)
+      - run: |
+          V=$(curl -fsSL https://example.invalid/before-check)
+          curl -fsSL https://example.invalid/second -o second
+          sha256sum -c second.sha256
+      - run: |
+          sha256sum -c early.sha256
+          bash -c 'curl -fsSL https://example.invalid/shell-after-check | sh'

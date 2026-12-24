@@ -1,9 +1,10 @@
 //! C# `using` statement and fallback statement lowering.
 use super::super::model::{BindingKind, StmtIr};
-use super::exprs::{extract_expr, lower_arg_effects_pub};
+use super::exprs::extract_expr;
 use super::helpers::{
     extract_acquire_decl, extract_var_decl, member_call, member_path, unwrap_await,
 };
+use super::invocations::lower_arg_effects;
 use super::stmts::{extract_block, extract_stmt, extract_stmt_or_block};
 use super::{find_child, CsCtx};
 use tree_sitter::Node;
@@ -111,7 +112,7 @@ fn extract_using_decl(
     out: &mut Vec<StmtIr>,
 ) {
     if let Some((binding, pool, line, callee, call)) = extract_acquire_decl(decl, ctx) {
-        lower_arg_effects_pub(call, ctx, out);
+        lower_arg_effects(call, ctx, out);
         out.push(StmtIr::ScopedAcquire {
             line,
             callee,
@@ -142,7 +143,9 @@ fn extract_using_expr(
     if let Some(handle) = member_path(inner, ctx) {
         out.push(StmtIr::Try {
             body: body_stmts,
+            runs_defers: false,
             handlers: Vec::new(),
+            end_can_throw: true,
             else_body: Vec::new(),
             finally_body: vec![StmtIr::Release {
                 handle,
@@ -155,7 +158,7 @@ fn extract_using_expr(
     if inner.kind() == "invocation_expression" {
         if let Some((recv, method)) = member_call(inner, ctx) {
             if matches!(method.as_str(), "OpenConnectionAsync" | "OpenConnection") {
-                lower_arg_effects_pub(inner, ctx, out);
+                lower_arg_effects(inner, ctx, out);
                 out.push(StmtIr::ScopedAcquire {
                     line: inner.start_position().row + 1,
                     callee: format!("{recv}.{method}"),

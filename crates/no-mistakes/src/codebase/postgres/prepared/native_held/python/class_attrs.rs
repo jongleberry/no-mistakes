@@ -144,15 +144,12 @@ fn collect_method_attrs(
                 }
             }
             Stmt::Assign(a) => {
-                if let Some(name) = a
-                    .targets
-                    .first()
-                    .and_then(|t| recv_name(t, ctx))
+                let kind = classify_attr_rhs(&a.value, param_kinds, ctx);
+                a.targets
+                    .iter()
+                    .filter_map(|t| recv_name(t, ctx))
                     .filter(|n| n.starts_with("self."))
-                {
-                    let kind = classify_attr_rhs(&a.value, param_kinds, ctx);
-                    merge_attr(attrs, name, kind);
-                }
+                    .for_each(|name| merge_attr(attrs, name, kind));
             }
             Stmt::If(i) => {
                 collect_method_attrs(&i.body, param_kinds, ctx, attrs);

@@ -221,7 +221,7 @@ fn lang_route_helpers_cover_alias_controller_and_module_views() {
         remap_aliased_handler(&file, "Users.index"),
         "Admin.Users.index"
     );
-    assert!(reference_target_allowed(&file, &other, "Admin::Users"));
+    assert!(dart_target_allowed(&file, &other, "Admin::Users"));
     assert_eq!(
         import_reaches_module("Admin.Users", "Admin.Users", "index"),
         (true, true)

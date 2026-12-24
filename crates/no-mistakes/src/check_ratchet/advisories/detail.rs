@@ -1,4 +1,4 @@
-use super::{fingerprint, BaselineSite};
+use super::{fingerprint, whole_file, BaselineSite};
 
 pub(super) fn normalized_target<'a>(
     rule: &str,
@@ -58,6 +58,7 @@ pub(super) fn site(input: SiteInput<'_>) -> BaselineSite {
     } else {
         input.source
     };
+    let whole_file = whole_file::applies(input.rule, input.line, input.target);
     let scope = if input.line.is_some() { "line" } else { "file" };
     let text = source.split_whitespace().collect::<Vec<_>>().join(" ");
     // Preserve the historical fingerprint slot for catalog objects, including
@@ -71,16 +72,26 @@ pub(super) fn site(input: SiteInput<'_>) -> BaselineSite {
     let import = import.unwrap_or("");
     let (fp, legacy_fingerprints) = match input.sql {
         Some((fp, legacy)) => (fp, legacy),
-        None => (
-            fingerprint([scope, text.as_str(), target.as_ref(), import]),
-            vec![super::legacy::non_sql_fingerprint(
+        None => {
+            let mut legacy = Vec::new();
+            let mut identity = text.as_str();
+            if whole_file {
+                legacy.push(fingerprint([scope, text.as_str(), target.as_ref(), import]));
+                identity = "";
+            }
+            if whole_file::newly_named(input.rule, input.line, input.target) {
+                legacy.push(fingerprint([scope, text.as_str(), "", import]));
+            }
+            legacy.push(super::legacy::non_sql_fingerprint(
                 input.rule,
                 &input.file,
                 input.line,
                 &text,
                 input.message,
-            )],
-        ),
+            ));
+            let current = fingerprint([scope, identity, target.as_ref(), import]);
+            (current, legacy)
+        }
     };
     BaselineSite {
         diagnostic_file: None,

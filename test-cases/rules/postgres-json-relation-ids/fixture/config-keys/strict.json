@@ -1,1 +1,1 @@
-{"rules":[{"rule":"postgres-json-relation-ids","options":{"keyColumnMap":{"accountId":"a","accountId":"b"}}},]}
+{"rules":[{"rule":"postgres-json-relation-ids","options":{"keyColumnMap":{"accountId":"a","accountId":"b"}},"scope":"repository"},]}

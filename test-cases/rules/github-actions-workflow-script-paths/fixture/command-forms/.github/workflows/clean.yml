@@ -31,6 +31,16 @@ jobs:
           cat <<-'EOF'
           	$(./scripts/missing.sh)
           	EOF
+      - name: env-folder
+        run: env -C scripts ./present.sh
+      - name: env-other-folder
+        run: env -C app ./scripts/missing.sh
+      - name: env-joined-other-folder
+        run: env --chdir=app ./scripts/missing.sh
+      - name: sudo-other-folder
+        run: sudo -D app ./scripts/missing.sh
+      - name: sudo-long-other-folder
+        run: sudo --chdir app bash -c './scripts/missing.sh'
       - name: tsx-preload
         run: tsx --import ./scripts/present.sh scripts/present.sh
       - name: tsx-loader

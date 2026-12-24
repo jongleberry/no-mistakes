@@ -2,6 +2,7 @@
 
 use super::nested::{command_option, is_shell, joined, ssh_command};
 use super::{stdin, tree, Text, Word};
+use crate::launchers::{launcher, Step};
 use tree_sitter::Node;
 
 /// Whether a command under `node` does. `depth` counts `ssh` hosts.
@@ -79,7 +80,13 @@ fn sudo_opens_shell(args: &[Word]) -> bool {
             if value.is_some_and(|at| at + 1 == flags.len()) {
                 args.next();
             }
-        } else if !text.starts_with("--") && !text.contains('=') {
+        } else if text.starts_with("--") {
+            // `--user deploy`: the value is not the command that `sudo` starts.
+            let step = launcher("sudo").map(|sudo| sudo.step(text));
+            if matches!(step, Some(Step::Option(2))) {
+                args.next();
+            }
+        } else if !text.contains('=') {
             return false;
         }
     }

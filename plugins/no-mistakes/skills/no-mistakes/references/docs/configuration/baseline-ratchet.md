@@ -80,7 +80,14 @@ the SQL in these places keeps the old allowance, so review such edits by hand.
 A finding about a whole file, such as a size limit, an uncovered route or a
 missing `package.json` field, has no line of its own. Its fingerprint uses what
 the finding is about, for example the dependency or the missing file, and not the
-text of line 1. A parse failure, and a rule that falls back to line 1 because it
+text of line 1. `forbidden-workspace-closure`, `workflow-topology-policy` and
+`package-json-nested-workspace-coverage` report several subjects on one line of a
+manifest or workflow, so their fingerprints name the subject on every line: a row
+for an unapproved dependency on `mail` does not cover one on `queue`. When one
+finding lists several entries, such as `missing nested workspace entries: a, b`,
+the whole list is the subject. After you fix only some of them, the shorter list is
+new: run `no-mistakes check --write-baseline --allow-growth` and review the change.
+A parse failure, and a rule that falls back to line 1 because it
 cannot find the real line, still use that text.
 
 Baselines written by 0.117.0 or earlier use the older fingerprints for both. They

@@ -2,8 +2,9 @@ use no_mistakes_postgres_engine::SchemaCatalog;
 use no_mistakes_postgres_rules::lock_ordering::{
     findings_for_prepared_call, prepared_findings, CompiledOptions, UNPARSEABLE_TARGET,
 };
+use no_mistakes_postgres_rules::lock_reason::SourceWaiver;
 pub(super) fn findings_for_file(
-    (file, source, waivers): (&str, &str, &[bool]),
+    (file, source, waivers): (&str, &str, &[SourceWaiver]),
     embedded: &crate::codebase::postgres::EmbeddedSqlFileFacts,
     opts: &CompiledOptions,
     catalog: Option<&SchemaCatalog>,
@@ -23,7 +24,7 @@ pub(super) fn findings_for_file(
             }
             output.extend(findings_for_prepared_call(
                 file,
-                waivers[call_index],
+                waivers[call_index].version(0),
                 original,
                 opts,
                 catalog,
@@ -37,7 +38,7 @@ pub(super) fn findings_for_file(
                     .ok_or(anyhow::anyhow!("prepared SQL variant facts are missing"))?;
                 prepared_findings(
                     file,
-                    (&call, waivers[call_index]),
+                    (&call, waivers[call_index].version(variant_index)),
                     statement,
                     opts,
                     catalog,

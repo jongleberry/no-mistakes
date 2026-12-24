@@ -28,6 +28,20 @@ pub(super) fn collect_imports(root: Node<'_>, ctx: &mut GoCtx<'_>) {
     }
 }
 
+/// Drivers for PostgreSQL, and the packages that wrap `database/sql`.
+pub(super) fn is_driver(path: &str) -> bool {
+    [
+        "database/sql",
+        "github.com/jackc/pgx",
+        "github.com/jackc/pgconn",
+        "github.com/jmoiron/sqlx",
+        "github.com/lib/pq",
+    ]
+    .iter()
+    .filter_map(|module| path.strip_prefix(module))
+    .any(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
 fn is_pg_pool_import(raw: &str) -> bool {
     if raw == "database/sql" || raw == "github.com/jackc/pgx/pgxpool" {
         return true;
@@ -90,6 +104,7 @@ pub(super) fn classify_type(ty: &str, ctx: &GoCtx<'_>) -> BindingKind {
     if is_go_composite_non_pool(trimmed) || is_go_builtin(trimmed) {
         return BindingKind::NonPool;
     }
+    let trimmed = without_type_args(trimmed);
     if let Some((pkg, name)) = trimmed.split_once('.') {
         if ctx.pool_pkgs.iter().any(|p| p == pkg) {
             let is_sql = ctx.imports.get(pkg).is_some_and(|p| p == "database/sql");
@@ -109,6 +124,11 @@ pub(super) fn classify_type(ty: &str, ctx: &GoCtx<'_>) -> BindingKind {
         return BindingKind::NonPool;
     }
     BindingKind::Unknown
+}
+
+/// `Repo` in `Repo[T]`.
+pub(super) fn without_type_args(ty: &str) -> &str {
+    ty.split_once('[').map_or(ty, |(name, _)| name)
 }
 
 fn is_go_composite_non_pool(ty: &str) -> bool {

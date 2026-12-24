@@ -84,6 +84,10 @@ pub(crate) fn prepare(
     {
         batches::collect(root, files, sources, plan, facts, demand, &mut out);
     }
+    if !plan.postgres_held_scans.is_empty() {
+        out.native_held
+            .extend(native_held::collect_go(files, sources, plan));
+    }
     out
 }
 

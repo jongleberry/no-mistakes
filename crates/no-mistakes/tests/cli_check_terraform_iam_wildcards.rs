@@ -13,6 +13,7 @@ fn terraform_iam_wildcard_reports_match_snapshot() {
             ("ignore", root.clone(), root.join("ignore.yml")),
             ("default_off", root.clone(), root.join("default.yml")),
             ("incomplete", root.clone(), root.join("incomplete.yml")),
+            ("indexed", root.clone(), root.join("indexed.yml")),
             ("opentofu", root.clone(), root.join("opentofu.yml")),
         ],
         &[],
@@ -104,6 +105,21 @@ fn terraform_iam_wildcard_reports_match_snapshot() {
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0]["file"], "incomplete/receipt.tf");
     assert_eq!(findings[0]["line"], 2);
+
+    // `[0]` and `[each.key]` select one scanned document, so only its own
+    // wildcard is reported. Every other reference stays unanalyzable.
+    let mut indexed = finding_locations(reports["indexed"]["report"]["rules"].as_array().unwrap());
+    indexed.sort_unstable();
+    assert_eq!(
+        indexed,
+        [
+            (Some("indexed/indexed.tf"), Some(13), None),
+            (Some("indexed/indexed.tf"), Some(27), Some("unanalyzable")),
+            (Some("indexed/indexed.tf"), Some(31), Some("unanalyzable")),
+            (Some("indexed/indexed.tf"), Some(35), Some("unanalyzable")),
+            (Some("indexed/indexed.tf"), Some(39), Some("unanalyzable")),
+        ]
+    );
 }
 
 fn finding_locations(

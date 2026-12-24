@@ -1,7 +1,7 @@
 use super::*;
 use std::path::PathBuf;
 
-fn facts(file: &str) -> TypeScriptModuleFacts {
+pub(super) fn facts(file: &str) -> TypeScriptModuleFacts {
     let result = analyze_typescript_modules(&TypeScriptModulesOptions {
         root: Some(
             PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -91,7 +91,7 @@ fn discarded_import_results_are_isolated_from_export_policy_selectors() {
     let discarded: Vec<_> = facts
         .loads
         .iter()
-        .filter(|load| facts.discarded_dynamic_imports.contains(&load.span.start))
+        .filter(|load| facts.discarded_loads.contains(&load.span.start))
         .map(|load| load.specifier.as_str())
         .collect();
     assert_eq!(
@@ -108,6 +108,6 @@ fn discarded_import_results_are_isolated_from_export_policy_selectors() {
     assert!(facts.dynamic_import_selectors.is_empty());
     let public = serde_json::to_value(&facts).unwrap();
     let mut without_discarded = facts.clone();
-    without_discarded.discarded_dynamic_imports.clear();
+    without_discarded.discarded_loads.clear();
     assert_eq!(public, serde_json::to_value(without_discarded).unwrap());
 }

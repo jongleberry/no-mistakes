@@ -53,12 +53,13 @@ rather than passing silently:
   `aws_iam_user_policy`, `aws_iam_group_policy`, and `aws_iam_role`
   `inline_policy`) whose `policy` attribute is not a reference to a
   `data "aws_iam_policy_document"` declared in the same file (for example
-  `jsonencode(...)` or an external data source)
+  `jsonencode(...)` or an external data source). One index is accepted, for a
+  document with `count` or `for_each`: `.name[0].json`, `.name[each.key].json`
 - Selected `.tf.json` and `.tofu.json` files
 
 The check does not run Terraform or evaluate the effective deployed policy.
-Unreadable or malformed selected `.tf` or `.tofu` files appear in `incomplete`. Other
-files continue to produce findings.
+Unreadable or malformed selected `.tf` or `.tofu` files appear in `incomplete`.
+Other files continue to produce findings.
 
 ## Valid example
 

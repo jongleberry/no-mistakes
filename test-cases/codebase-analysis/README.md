@@ -47,3 +47,5 @@ file whenever you add a new fixture so orphans are immediately visible.
 | `native-http-boundaries/` | `tests/cli_native_http_evidence.rs`; `no-mistakes-napi` `native_evidence` — ASP.NET dynamic `MapGroup` fallback, lambda skip, cross-file helper limit, and named-only verb argument boundary cases |
 | `native-kafka-support/` | `cli_codebase_acceptance::queue_virtual::native_kafka_support_projects_csharp_and_swift_edges` (#8097). Compare Kafka topic edges for Rust, TypeScript, C#, and Swift SDK calls. |
 | `rust-use-layout/` | Manual audit (#7936), no owning test yet. Compare compact and multiline re-exports with an unrelated module. |
+| `unique-exports-commonjs/` | `tests/cli_rrb_snapshot_policy.rs` — CommonJS configs, migrations, handlers and index files are clean; names that another file reads and two modules define are reported (#8812) |
+| `unique-exports-import-barrels/` | `tests/cli_rrb_snapshot_policy.rs` — `import` then `export` resolves to its origin, inside a project scope and with an exclude (#8736) |

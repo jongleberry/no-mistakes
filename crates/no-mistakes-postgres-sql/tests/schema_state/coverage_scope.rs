@@ -193,6 +193,7 @@ fn replay_limits_unsupported_trigger_and_policy_recovery_to_their_categories() {
                     valid_unsupported: true,
                     unsupported_index: None,
                     procedural_body: false,
+                    beside_unread: false,
                     source_order: vec![ordinal + 1],
                     insert_keyword_count: 0,
                     recovered_insert_count: 0,

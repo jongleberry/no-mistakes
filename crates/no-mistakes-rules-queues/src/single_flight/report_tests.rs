@@ -196,7 +196,7 @@ fn unresolved_origin_emits_abstention_only_for_configured_matches() {
     assert_eq!(diagnostics.len(), 2);
     assert!(diagnostics
         .iter()
-        .all(|diag| diag.kind == DiagnosticKind::CheckAbstention));
+        .all(|diag| diag.kind == DiagnosticKind::PolicyAbstention));
     assert!(diagnostics[0].message.contains("shared/index.ts#sweep"));
     assert!(diagnostics[1].message.contains("shared/alias.ts#tidy"));
 }

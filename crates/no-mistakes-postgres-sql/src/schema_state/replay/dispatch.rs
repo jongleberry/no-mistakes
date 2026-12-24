@@ -2,6 +2,7 @@ use super::super::events::{SqlSchemaEvent, SqlSchemaEventKind as Kind};
 use super::super::model::SchemaProvenance;
 use super::super::SchemaState;
 use super::{alter, apply_table, columns, indexes_sequences, resolve, scope};
+use crate::schema_state::removals::Before;
 use crate::schema_state::SqlSchemaTableMutation;
 
 mod opaque;
@@ -86,7 +87,12 @@ pub(super) fn apply_object_event(
             if table.schema.as_deref() == Some("pg_temp") {
                 state.unmodeled_temp_names.remove(&table.name);
             }
+            let before =
+                resolve::relation_key(state, table).map(|key| Before::of(state, &key, provenance));
             apply_table::drop_table(state, table, *if_exists, *cascade, provenance);
+            if let Some(before) = before {
+                before.record(state);
+            }
             tx.retain_live_commit_drops(state);
         }
         Kind::ForeignServer {

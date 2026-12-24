@@ -1,26 +1,29 @@
 mod counted_update;
 
 use super::literals::unwrap_ast;
-use crate::flow_index::FlowIndex;
+use crate::flow_index::{FlowIndex, Loop};
 use oxc_ast::ast::{Expression, ForStatement, Statement};
 use oxc_ast_visit::Visit;
 use oxc_span::GetSpan;
 use oxc_syntax::operator::{BinaryOperator, LogicalOperator, UpdateOperator};
 
-fn counter(expr: &Expression<'_>) -> Option<&'static str> {
+/// A loop is a retry loop when its whole condition compares a counter of one of
+/// these names. `items && attempts < 5` does not make it one.
+fn counts_retries(expr: &Expression<'_>) -> bool {
     let id = match unwrap_ast(expr) {
-        Expression::Identifier(id) => id.name.as_str(),
-        Expression::UpdateExpression(update) => update.argument.get_identifier_name()?,
-        _ => return None,
-    };
-    match id {
-        "attempt" | "attempts" | "retries" | "retryCount" => Some("retry"),
-        "page" | "pages" | "pageCount" => Some("page"),
+        Expression::Identifier(id) => Some(id.name.as_str()),
+        Expression::UpdateExpression(update) => update.argument.get_identifier_name(),
         _ => None,
-    }
+    };
+    matches!(id, Some("attempt" | "attempts" | "retries" | "retryCount"))
 }
 
-fn cap(expr: &Expression<'_>, exit: bool, advances: &impl Fn(&str, bool) -> bool) -> bool {
+fn cap(
+    expr: &Expression<'_>,
+    exit: bool,
+    scope: &Loop,
+    advances: &impl Fn(&str, bool) -> bool,
+) -> bool {
     match unwrap_ast(expr) {
         Expression::LogicalExpression(logical)
             if logical.operator
@@ -30,7 +33,7 @@ fn cap(expr: &Expression<'_>, exit: bool, advances: &impl Fn(&str, bool) -> bool
                     LogicalOperator::And
                 } =>
         {
-            cap(&logical.left, exit, advances) || cap(&logical.right, exit, advances)
+            cap(&logical.left, exit, scope, advances) || cap(&logical.right, exit, scope, advances)
         }
         Expression::BinaryExpression(test) => {
             let direction = if exit {
@@ -45,15 +48,15 @@ fn cap(expr: &Expression<'_>, exit: bool, advances: &impl Fn(&str, bool) -> bool
                 )
             };
             direction
-                && counter(&test.left).is_some()
                 && match unwrap_ast(&test.left) {
                     Expression::Identifier(id) => advances(id.name.as_str(), false),
                     other => increment(other).is_some_and(|id| advances(id, true)),
                 }
-                && matches!(
-                    unwrap_ast(&test.right),
-                    Expression::NumericLiteral(_) | Expression::Identifier(_)
-                )
+                && match unwrap_ast(&test.right) {
+                    Expression::NumericLiteral(_) => true,
+                    Expression::Identifier(limit) => scope.keeps(limit.name.as_str()),
+                    _ => false,
+                }
         }
         _ => false,
     }
@@ -129,12 +132,11 @@ impl FlowIndex {
                 Statement::ExpressionStatement(e) if increment(&e.expression) == Some(id))
                 })
         };
-        let bounded = test.is_some_and(|test| {
-            cap(test, false, &advances) || update.is_some_and(|step| counted(test, step, scope))
-        }) || statements.iter().any(|stmt| {
-            matches!(stmt, Statement::IfStatement(branch)
-                if branch.consequent.span().end as usize <= end && self.exits(&branch.consequent, false) && cap(&branch.test,true,&advances))
-        });
+        let bounded = test.is_some_and(|test| cap(test, false, scope, &advances))
+            || statements.iter().any(|stmt| {
+                matches!(stmt, Statement::IfStatement(branch)
+                if branch.consequent.span().end as usize <= end && self.exits(&branch.consequent, false) && cap(&branch.test, true, scope, &advances))
+            });
         let terminal = statements.last().is_some_and(|last| self.terminal(last));
         let delayed = |edge| super::retry_paths::delayed(body, edge, &|e| self.timers.awaited(e));
         let backoff = (!terminal || !scope.carried.is_empty())
@@ -144,7 +146,7 @@ impl FlowIndex {
             scope.terminal = terminal;
             scope.bounded = bounded;
             scope.backoff = backoff;
-            scope.retry |= matches!(test.map(unwrap_ast), Some(Expression::BinaryExpression(b)) if counter(&b.left) == Some("retry"));
+            scope.retry |= matches!(test.map(unwrap_ast), Some(Expression::BinaryExpression(b)) if counts_retries(&b.left));
         }
     }
 }
@@ -162,29 +164,4 @@ fn can_replay_update(expr: &Expression<'_>) -> bool {
         }
         _ => increment(expr).is_some(),
     }
-}
-
-fn counted(
-    test: &Expression<'_>,
-    update: &Expression<'_>,
-    scope: &crate::flow_index::Loop,
-) -> bool {
-    let (Expression::BinaryExpression(test), Expression::UpdateExpression(step)) = (test, update)
-    else {
-        return false;
-    };
-    let Expression::Identifier(counter) = &test.left else {
-        return false;
-    };
-    scope.single_write(counter.name.as_str())
-        && step.operator == UpdateOperator::Increment
-        && step.argument.get_identifier_name() == Some(counter.name.as_str())
-        && matches!(
-            test.operator,
-            BinaryOperator::LessThan | BinaryOperator::LessEqualThan
-        )
-        && matches!(
-            test.right,
-            Expression::NumericLiteral(_) | Expression::Identifier(_)
-        )
 }

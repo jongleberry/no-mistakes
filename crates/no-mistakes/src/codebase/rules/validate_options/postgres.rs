@@ -14,10 +14,10 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::postgres_no_add_column::RULE_ID,
         decode::<rules::postgres_no_add_column::Options>,
     ),
-    (
-        rules::postgres_redundant_index::RULE_ID,
-        decode::<rules::postgres_redundant_index::Options>,
-    ),
+    (rules::postgres_redundant_index::RULE_ID, |rule, _| {
+        rule.strict_rule_options::<rules::postgres_redundant_index::Options>()?
+            .validate()
+    }),
     (
         rules::postgres_require_fk_on_delete::RULE_ID,
         decode::<rules::simple_schema_rule::Options>,

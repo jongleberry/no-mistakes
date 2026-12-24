@@ -50,6 +50,7 @@ fn facts(calls: Vec<EmbeddedSqlCall>, pending: PendingRelativeScope) -> Embedded
         forwarded_sql_slots: Default::default(),
         exported_helpers: Default::default(),
         exported_programs: Default::default(),
+        silent_functions: Default::default(),
         exported_constants: Default::default(),
         exported_const_records: Default::default(),
         imported_record_escapes: Vec::new(),
@@ -72,6 +73,7 @@ fn facts(calls: Vec<EmbeddedSqlCall>, pending: PendingRelativeScope) -> Embedded
         unproven_member_queries: Vec::new(),
         postgres_rule_ids: Vec::new(),
         record_unproven_spans: true,
+        object_queries: Default::default(),
         ratchet_unproven: None,
         explain_write_rollback: Vec::new(),
         composed_builders: Vec::new(),
@@ -87,7 +89,7 @@ fn sqls(facts: &EmbeddedSqlFileFacts) -> Vec<String> {
 }
 
 fn project(facts: &mut EmbeddedSqlFileFacts, root: Option<&Path>, resolved: Option<PathBuf>) {
-    project_relative_scoped_facts(facts, "", root, |_| resolved.clone());
+    project_relative_scoped_facts(facts, root, |_| resolved.clone());
 }
 
 fn embedded_fixture(name: &str) -> PathBuf {
@@ -163,6 +165,7 @@ fn excluded_profile_drops_relative_member_spans() {
                 receiver: "db".into(),
                 recovered_sql: Vec::new(),
                 ratchet_only: false,
+                suppressed: false,
             },
         )]),
         call_spans: std::collections::BTreeMap::from([(1, (4, 12))]),

@@ -95,6 +95,7 @@ This rule does not read `node_modules`. A source whose key does not start with
 a finding.
 
 ```yaml
+# pnpm-workspace.yaml
 include:
   "@acme/pnpm-policy":
     - overrides
@@ -104,6 +105,7 @@ include:
 `sharedWorkspaceLockfile` is false. This rule does not read `packageConfigs`.
 
 ```yaml
+# pnpm-workspace.yaml
 sharedWorkspaceLockfile: false
 packageConfigs:
   "@acme/app":

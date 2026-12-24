@@ -38,6 +38,14 @@ pub(super) fn classify_non_registry_specifier(reference: &str) -> Option<&'stati
     has_scheme_prefix(trimmed).then_some("other")
 }
 
+/// Whether `reference` is an http(s) tarball URL that a package registry serves.
+pub fn is_registry_tarball_url(reference: &str) -> bool {
+    let trimmed = reference.trim();
+    (strip_prefix_ignore_case(trimmed, "https://").is_some()
+        || strip_prefix_ignore_case(trimmed, "http://").is_some())
+        && classify_non_registry_http_url(trimmed).is_none()
+}
+
 fn classify_non_registry_http_url(raw: &str) -> Option<&'static str> {
     let Ok(url) = Url::parse(raw) else {
         return Some("tarball");

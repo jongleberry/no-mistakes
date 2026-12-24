@@ -22,6 +22,7 @@ pub(super) mod export_trust;
 mod filtered;
 mod filters;
 mod find;
+mod formatted;
 pub mod imported;
 mod indexed;
 mod joins;
@@ -57,7 +58,8 @@ struct RefinedDomain {
 }
 #[derive(Default)]
 pub(in crate::embedded::walk) struct Domains {
-    loop_joins: FxHashMap<(u32, u32), String>,
+    /// Texts of `.join` calls that only the module pass can read, by span.
+    joined_calls: FxHashMap<(u32, u32), String>,
     const_strings: FxHashMap<std::num::NonZeroU32, String>,
     // An entry proves the tuple shape. Its set lists fields widened by assertions.
     widened_fields: FxHashMap<String, FxHashSet<String>>,
@@ -120,6 +122,11 @@ pub(in crate::embedded::walk) struct Column {
 impl ScopeVisitor<'_> {
     fn domains(&self) -> &Domains {
         &self.literal_objects.closed.domains
+    }
+    /// Whether a nested function may change what `name` holds before the call
+    /// at `position` reads it.
+    pub(in crate::embedded::walk) fn is_captured(&self, name: &str, position: u32) -> bool {
+        self.domains().reassigned.is_captured(name, position)
     }
     fn domain_scope(&self, name: &str) -> Option<usize> {
         self.scopes.iter().rposition(|s| s.contains_key(name))

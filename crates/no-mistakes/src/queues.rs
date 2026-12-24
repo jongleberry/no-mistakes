@@ -1,7 +1,9 @@
 use super::common_graph_args::GraphCommandArgs;
 use anyhow::{Context, Result};
 use clap::{Args, Subcommand};
-use no_mistakes::cli::{resolve_root, root_scoped_edge_depth, Format};
+use no_mistakes::cli::{
+    resolve_root, root_scoped_edge_depth, with_root_relative_spellings, Format,
+};
 use no_mistakes::queue::{
     analyze_project_indexed, analyze_project_with_config, CheckFinding, RelatedDirection,
 };
@@ -24,11 +26,13 @@ pub(crate) struct QueuesArgs {
 pub(crate) enum QueuesCommand {
     /// Print queue dependency edges.
     Edges {
-        /// Only show edges whose source exactly matches these files/nodes.
+        /// Only show edges whose source exactly matches these files/nodes. A file may be
+        /// root-relative, start with `./`, or be absolute.
         files: Vec<String>,
     },
     /// Print files/nodes related to the given files/nodes.
     Related {
+        /// Files (root-relative, starting with `./`, or absolute) or nodes such as `file#job`.
         #[arg(required = true)]
         files: Vec<String>,
         #[arg(long, value_enum, default_value = "both")]
@@ -81,7 +85,7 @@ pub(crate) fn run(args: QueuesArgs) -> Result<ExitCode> {
                 )
             })?;
             let depth = root_scoped_edge_depth(files, args.common.depth);
-            let edges = report.edge_view(files, depth);
+            let edges = report.edge_view(&with_root_relative_spellings(&root, files), depth);
             render::print_edges(&edges, format)?;
             Ok(ExitCode::SUCCESS)
         }
@@ -93,7 +97,10 @@ pub(crate) fn run(args: QueuesArgs) -> Result<ExitCode> {
                     &args.common.filters,
                 )
             })?;
-            let edges = report.related(files, (*direction).into());
+            let edges = report.related(
+                &with_root_relative_spellings(&root, files),
+                (*direction).into(),
+            );
             render::print_related(files, &edges, format)?;
             Ok(ExitCode::SUCCESS)
         }

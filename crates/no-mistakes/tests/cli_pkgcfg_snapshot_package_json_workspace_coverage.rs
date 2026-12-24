@@ -77,6 +77,17 @@ fn package_json_workspace_coverage_json_matches_snapshot() {
                 root("unmatched-package-json"),
                 config("package-roots.yml"),
             ),
+            // An allowlist entry names a package, not the file that declares the workspaces.
+            (
+                "allowlisted_workspace_file",
+                root("unmatched-package-json"),
+                config("allowlist-workspace-file.yml"),
+            ),
+            (
+                "allowlisted_pnpm_workspace",
+                root("unmatched-pattern"),
+                config("allowlist-pnpm-workspace.yml"),
+            ),
             (
                 "included_package_globs",
                 root("included-packages"),

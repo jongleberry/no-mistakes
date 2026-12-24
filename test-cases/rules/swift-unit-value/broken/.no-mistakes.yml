@@ -1,0 +1,28 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["Sources/**/*.swift"]
+    options:
+      max: 2
+  - rule: swift-max-lines-per-file
+    scope: repository
+    include: ["Sources/**/*.swift"]
+    options:
+      srcMax: 5
+  - rule: forbidden-lint-suppressions
+    scope: repository
+    options:
+      files: ["Sources/**/*.swift"]
+      ruleIds: ["force_cast"]
+  - rule: test-no-skips
+    scope: repository
+    include: ["Tests/**/*.swift"]
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: ["Tests/**/*.swift"]
+  - rule: test-no-live-repository-scan
+    scope: repository
+    include: ["Tests/**/*.swift"]
+    options:
+      language: swift

@@ -6,21 +6,25 @@
 //! unsupported construct, unresolvable callee or read of a caller-owned
 //! builder fails the whole run, so the call stays `Dynamic`.
 
+mod alias;
+mod bind;
 mod call;
+mod columns;
 mod expr;
 mod forms;
 mod loops;
 mod ops;
+mod outcome;
 mod sql;
 mod stmt;
 mod val;
 
-use super::{Param, Program};
+use super::Program;
 use crate::embedded::helpers::SiteArg;
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 use crate::embedded::MAX_EMBEDDED_SQL_VARIANTS;
 use std::path::Path as FsPath;
-use val::{empty_sql, Obj, Path, Text, Val};
+use val::Val;
 
 /// Deepest chain of helper-calls-helper that is followed.
 pub const MAX_CALL_DEPTH: u8 = 8;
@@ -28,14 +32,18 @@ pub const MAX_CALL_DEPTH: u8 = 8;
 /// What a helper call produced on one path.
 #[derive(Clone, PartialEq, Eq)]
 pub enum Ret {
-    /// Nothing, or a scalar that is not SQL.
+    /// Nothing, or a value that holds no builder.
     Void,
+    /// A value that is not known to the caller and may hold a builder: one the
+    /// caller passed at these parameter indexes, or one of the helper's own.
+    Held(Vec<usize>),
     /// A string the helper built, with provenance when it wrote it.
     Str(String, Option<RecoveredSql>),
     /// A fresh builder.
     Sql(RecoveredSql),
-    /// A closed object whose `text` property holds proven SQL text.
-    TextObj(RecoveredSql),
+    /// A closed object whose `text` property holds proven SQL text. `Some` when
+    /// its other properties hold a builder, as in [`Self::Held`].
+    TextObj(RecoveredSql, Option<Vec<usize>>),
     /// The builder the caller passed at this parameter index.
     Param(usize),
 }
@@ -43,22 +51,41 @@ pub enum Ret {
 #[derive(Clone, PartialEq, Eq)]
 pub struct Outcome {
     pub ret: Ret,
-    /// Text appended to each parameter that received a builder.
-    pub suffixes: Vec<(usize, RecoveredSql)>,
+    /// Text appended to each parameter that received a builder. `None` when a
+    /// call that was not run may have changed a builder given there, itself or
+    /// in an object.
+    pub suffixes: Vec<(usize, Option<RecoveredSql>)>,
 }
 
 /// Result of asking for a helper by name.
 pub enum Callee {
-    /// No program of that name: it may still be an ignorable non-SQL function.
+    /// No program of that name, or one that destructures a parameter and could
+    /// not be run. It may change SQL, so only a run that is not strict may
+    /// skip the call, and then the text of every builder it can reach is lost.
     Unresolved,
-    /// A program exists but could not be run for these arguments.
+    /// Not run either, but its whole body is known and cannot change any SQL.
+    Silent,
+    /// A program that destructures nothing could not be run for these
+    /// arguments, or the call is recursive or too deep to follow.
     Failed,
     Done(Vec<Outcome>),
 }
 
+impl Callee {
+    /// The answer for a function that has no program.
+    pub fn without_program(silent: bool) -> Self {
+        if silent {
+            Self::Silent
+        } else {
+            Self::Unresolved
+        }
+    }
+}
+
 /// Looks helpers up in the module being executed (and beyond, for imports).
 pub trait Callees {
-    fn call(&mut self, name: &str, args: &[SiteArg]) -> Callee;
+    /// `strict` is the caller's (see [`run`]).
+    fn call(&mut self, name: &str, args: &[SiteArg], strict: bool) -> Callee;
 }
 
 pub(super) struct Machine<'a> {
@@ -66,80 +93,53 @@ pub(super) struct Machine<'a> {
     pub(super) callees: &'a mut dyn Callees,
     pub(super) params: Vec<String>,
     pub(super) joins: &'a crate::fx::FxHashMap<(u32, u32), String>,
+    pub(super) lists: &'a super::Lists,
+    /// A value that is not known may be SQL whatever its declaration says.
+    pub(super) strict: bool,
 }
 
 /// Every alternative outcome of `program` called with `args`, or `None`.
 /// `stamp` is the module recorded as the origin of the program's own text
 /// (`None` when it is the executor's own module).
+///
+/// A `strict` run fails instead of reading an unknown value as a scalar, and so
+/// does every helper it calls. Destructured parameters and fragment arguments
+/// need one: a run that is not strict fails on them, so that a call which holds
+/// them never rests on a value some other helper only assumed to be a scalar.
+/// An object with unknown properties is let in, and fails the run once it reads
+/// a fragment in there.
 pub fn run<'a>(
     program: &'a Program,
     args: &[SiteArg],
     stamp: Option<&FsPath>,
     callees: &'a mut dyn Callees,
+    strict: bool,
 ) -> Option<Vec<Outcome>> {
+    let given = |arg: &SiteArg| arg.holds_fragment() && !matches!(arg, SiteArg::OpenObject(_));
+    if !strict && (program.destructures() || args.iter().any(given)) {
+        return None;
+    }
     let mut machine = Machine {
         stamp,
         callees,
-        params: program.params.iter().map(|p| p.name.clone()).collect(),
+        params: bind::names(program),
         joins: &program.joins,
+        lists: &program.lists,
+        strict,
     };
-    let mut path = Path::new();
-    let mut builders = Vec::new();
-    for (index, param) in program.params.iter().enumerate() {
-        let value = match args.get(index) {
-            Some(SiteArg::Builder) => {
-                if !param.builder {
-                    return None;
-                }
-                let value = path.new_builder(empty_sql(), Some(index));
-                if let Val::Sql(id) = value {
-                    builders.push((index, id));
-                }
-                value
-            }
-            Some(SiteArg::Undefined) | None => default_value(&mut machine, param, &mut path)?,
-            Some(arg) => arg_value(arg),
-        };
-        path.bind(&param.name, value);
-    }
+    let (path, builders) = machine.bind_arguments(program, args)?;
     let paths = machine.block(&program.body, vec![path])?;
     let mut outcomes = Vec::new();
     for path in paths {
+        let scalar = !matches!(path.returned, None | Some(Val::Undef));
         let outcome = machine.outcome(path, &builders)?;
+        // `Void` reads as `undefined`, which would decide a test on a scalar.
+        if strict && scalar && outcome.ret == Ret::Void {
+            return None;
+        }
         if !outcomes.contains(&outcome) {
             outcomes.push(outcome);
         }
     }
     (outcomes.len() <= MAX_EMBEDDED_SQL_VARIANTS).then_some(outcomes)
-}
-
-fn default_value(machine: &mut Machine<'_>, param: &Param, path: &mut Path) -> Option<Val> {
-    let Some(default) = &param.default else {
-        return Some(Val::Undef);
-    };
-    let mut results = machine.eval(default, path.clone())?;
-    let (next, value) = results.pop().filter(|_| results.is_empty())?;
-    *path = next;
-    Some(value)
-}
-
-fn arg_value(arg: &SiteArg) -> Val {
-    match arg {
-        SiteArg::Literal(literal) => Val::Str(Text {
-            value: literal.text.clone(),
-            prov: None,
-        }),
-        SiteArg::Bool(value) => Val::Bool(*value),
-        SiteArg::Null => Val::Null,
-        SiteArg::Undefined => Val::Undef,
-        SiteArg::Object(props) => Val::Obj(Obj {
-            props: props
-                .iter()
-                .map(|(key, value)| (key.clone(), arg_value(value)))
-                .collect(),
-            open: false,
-        }),
-        SiteArg::Array(items) => Val::Arr(items.iter().map(arg_value).collect()),
-        SiteArg::Scalar | SiteArg::Builder => Val::Unknown,
-    }
 }

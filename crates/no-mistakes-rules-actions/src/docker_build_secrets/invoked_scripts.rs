@@ -1,100 +1,49 @@
+use super::env_bindings::EnvBindings;
 use super::findings::unresolved;
 use super::options::CompiledOptions;
-use super::shell_build::{check_script_into, ShellScanCtx};
-use super::shell_invoke::InvokedScript;
+use super::shell_build::{check_script_with_dir, ShellScanCtx};
+use super::shell_invoke::{DirState, InvokedScript};
 use super::shell_walk::constants::ScriptOrigin;
 use super::ActionScriptRef;
 use crate::workflow_script_paths::scripts::resolve_rel_path;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
-use serde_yaml::{Mapping, Value};
+
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 const MAX_INVOKED_SCRIPT_VISITS: usize = 64;
 
+/// A script is scanned again for each `env:` it is reached with.
 #[derive(Default)]
 pub(super) struct ScriptScanState {
-    visited: BTreeSet<(String, String, bool)>,
-    scanned: BTreeMap<(String, bool), Vec<InvokedScript>>,
+    visited: BTreeSet<(String, String, bool, bool, EnvBindings)>,
+    scanned: BTreeMap<(String, bool, bool, EnvBindings), Vec<InvokedScript>>,
     reported_paths: BTreeSet<String>,
 }
 
-pub(super) struct RunDefaults<'a> {
-    pub(super) shell: Option<&'a str>,
-    pub(super) workdir: Option<&'a str>,
+struct Call {
+    base: String,
+    path: String,
+    sourced: bool,
+    unknown_dir: bool,
+    /// The scripts that led here, outermost first.
+    chain: Vec<String>,
 }
 
-pub(super) fn effective_job_defaults<'a>(
-    wf: &RunDefaults<'a>,
-    job: &'a Mapping,
-) -> RunDefaults<'a> {
-    let job_defaults = run_defaults(job);
-    RunDefaults {
-        shell: job_defaults
-            .shell
-            .or(wf.shell)
-            .or_else(|| windows_default_shell(job)),
-        workdir: job_defaults.workdir.or(wf.workdir),
-    }
-}
-
-pub(super) fn run_defaults(mapping: &Mapping) -> RunDefaults<'_> {
-    let run = mapping_get(mapping, "defaults")
-        .and_then(Value::as_mapping)
-        .and_then(|d| mapping_get(d, "run"))
-        .and_then(Value::as_mapping);
-    RunDefaults {
-        shell: run
-            .and_then(|r| mapping_get(r, "shell"))
-            .and_then(Value::as_str),
-        workdir: run
-            .and_then(|r| mapping_get(r, "working-directory"))
-            .and_then(Value::as_str),
-    }
-}
-
-fn is_windows_runner_label(label: &str) -> bool {
-    let lower = label.to_ascii_lowercase();
-    lower == "windows" || lower.starts_with("windows-")
-}
-
-fn windows_default_shell(job: &Mapping) -> Option<&'static str> {
-    let is_windows = match mapping_get(job, "runs-on")? {
-        Value::String(label) => is_windows_runner_label(label),
-        Value::Sequence(items) => items
-            .iter()
-            .any(|i| i.as_str().is_some_and(is_windows_runner_label)),
-        _ => false,
-    };
-    is_windows.then_some("pwsh")
-}
-
-pub(super) fn mapping_get<'a>(map: &'a Mapping, name: &str) -> Option<&'a Value> {
-    map.get(Value::String(name.to_owned()))
-}
-
-pub(super) fn is_posix_shell(shell: Option<&str>) -> bool {
-    let Some(shell) = shell else {
-        return true;
-    };
-    let head = shell
-        .split_whitespace()
-        .next()
-        .unwrap_or("")
-        .rsplit(['/', '\\'])
-        .next()
-        .unwrap_or("");
-    matches!(head, "bash" | "sh" | "zsh" | "dash" | "ash" | "ksh")
+pub(super) struct ScriptScan<'a> {
+    pub(super) policy: Unanalyzable,
+    pub(super) options: &'a CompiledOptions,
+    pub(super) env: &'a EnvBindings,
+    pub(super) load_script: &'a dyn Fn(&str) -> ActionScriptRef,
 }
 
 pub(super) fn scan_invoked_tokens(
     tokens: &[InvokedScript],
     workdir: Option<&str>,
-    policy: Unanalyzable,
-    options: &CompiledOptions,
-    load_script: &dyn Fn(&str) -> ActionScriptRef,
+    scan: &ScriptScan<'_>,
     state: &mut ScriptScanState,
     diagnostics: &mut AnalysisDiagnostics,
 ) {
+    let policy = scan.policy;
     let base = match workdir {
         Some(dir) if dir.contains("${{") => return,
         Some(dir) => match resolve_rel_path(".", dir) {
@@ -104,10 +53,23 @@ pub(super) fn scan_invoked_tokens(
         None => String::new(),
     };
     let mut queue = VecDeque::new();
-    enqueue_invoked(&base, tokens, &mut queue);
+    enqueue_invoked(&base, &[], tokens, &mut queue);
     let mut visits = 0usize;
-    while let Some((call_base, path, sourced)) = queue.pop_front() {
-        let visit_key = (call_base.clone(), path.clone(), sourced);
+    while let Some(call) = queue.pop_front() {
+        let Call {
+            base: call_base,
+            path,
+            sourced,
+            unknown_dir,
+            mut chain,
+        } = call;
+        let visit_key = (
+            call_base.clone(),
+            path.clone(),
+            sourced,
+            unknown_dir,
+            scan.env.clone(),
+        );
         if !state.visited.insert(visit_key) {
             continue;
         }
@@ -122,14 +84,15 @@ pub(super) fn scan_invoked_tokens(
             break;
         }
         visits += 1;
-        let cache_key = (path.clone(), sourced);
+        let cache_key = (path.clone(), sourced, unknown_dir, scan.env.clone());
+        chain.push(path.clone());
         let nested = if let Some(cached) = state.scanned.get(&cache_key) {
             cached.clone()
         } else {
             let mut local = AnalysisDiagnostics::default();
-            let discovered = match load_script(&path) {
-                ActionScriptRef::Found(src) => check_script_into(
-                    &ShellScanCtx {
+            let discovered = match (scan.load_script)(&path) {
+                ActionScriptRef::Found(src) => {
+                    let ctx = ShellScanCtx {
                         rel: &path,
                         base_line: 1,
                         fixed_target: None,
@@ -138,11 +101,18 @@ pub(super) fn scan_invoked_tokens(
                             allow_dollar_zero: !sourced,
                         }),
                         policy,
-                        options,
-                    },
-                    &src,
-                    &mut local,
-                ),
+                        options: scan.options,
+                        env: scan.env,
+                    };
+                    let dir = if unknown_dir {
+                        DirState::Unknown
+                    } else {
+                        DirState::root()
+                    };
+                    let mut invoked = Vec::new();
+                    check_script_with_dir(&ctx, &src, dir, 0, &mut local, &mut invoked);
+                    invoked
+                }
                 ActionScriptRef::Unreadable(error) => {
                     let msg = format!("cannot read script ({error})");
                     local.unanalyzable(policy, unresolved(&path, 1, "unanalyzable", &msg));
@@ -159,14 +129,15 @@ pub(super) fn scan_invoked_tokens(
             state.scanned.insert(cache_key, discovered.clone());
             discovered
         };
-        enqueue_invoked(&call_base, &nested, &mut queue);
+        enqueue_invoked(&call_base, &chain, &nested, &mut queue);
     }
 }
 
 fn enqueue_invoked(
     caller_base: &str,
+    chain: &[String],
     items: &[InvokedScript],
-    queue: &mut VecDeque<(String, String, bool)>,
+    queue: &mut VecDeque<Call>,
 ) {
     for item in items {
         let Some(call_base) = (if item.from_root {
@@ -178,9 +149,23 @@ fn enqueue_invoked(
         }) else {
             continue;
         };
-        if let Some(path) = resolve_rel_path(&call_base, &item.token) {
-            queue.push_back((call_base, path, item.sourced));
+        let path = item
+            .target
+            .clone()
+            .or_else(|| resolve_rel_path(&call_base, &item.token));
+        let Some(path) = path else { continue };
+        // A script that names itself through a variable after a `cd` gets a
+        // new folder every round. One re-entry reads it from the new folder.
+        if item.target.is_some() && chain.iter().filter(|entry| **entry == path).count() >= 2 {
+            continue;
         }
+        queue.push_back(Call {
+            base: call_base,
+            path,
+            sourced: item.sourced,
+            unknown_dir: item.unknown_dir,
+            chain: chain.to_vec(),
+        });
     }
 }
 

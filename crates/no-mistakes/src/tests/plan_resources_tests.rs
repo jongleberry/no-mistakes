@@ -465,3 +465,6 @@ fn configured_vitest_and_playwright_plans_keep_resource_impact_scoped_to_the_run
         assert_eq!(plan.selected_tests[0].reasons[0].via[0], "resource");
     }
 }
+
+include!("plan_resources_tests/emitted.rs");
+include!("plan_resources_tests/untracked.rs");

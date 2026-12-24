@@ -2,7 +2,7 @@ use super::options::TrustedSqlTag;
 use super::scoped_bindings::from_configured_module;
 use super::EmbeddedSqlKind;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::Expression;
+use oxc_ast::ast::{Expression, IdentifierReference};
 use std::collections::HashSet;
 
 pub(in crate::embedded) mod fragments;
@@ -41,6 +41,11 @@ impl SqlTagNames {
             if self.template_strings.contains(name.name.as_str()))
     }
 
+    /// Whether some tag of the file may write a fragment into the text.
+    pub(in crate::embedded::tags) fn writes_fragments(&self) -> bool {
+        !self.imported.is_subset(&self.template_strings)
+    }
+
     /// Records fragment bindings once every trusted import is known.
     pub(crate) fn collect_fragments(
         &mut self,
@@ -51,6 +56,11 @@ impl SqlTagNames {
             self.fragments =
                 fragments::collect_fragment_bindings(program, self, sql_statement_types);
         }
+    }
+
+    /// Whether the name is a `const` of a number, text or boolean.
+    pub(crate) fn is_plain_constant(&self, name: &IdentifierReference<'_>) -> bool {
+        self.fragments.is_plain(name)
     }
 
     pub(crate) fn contains(&self, name: &str) -> bool {

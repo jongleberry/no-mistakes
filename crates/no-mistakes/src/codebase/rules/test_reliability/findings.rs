@@ -4,6 +4,7 @@ use crate::codebase::ts_source::has_disable_file_comment;
 use crate::fx::FxHashSet;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::source_access::reread_source;
 use no_mistakes_rules_testing::test_reliability::{finding_details, unresolved_binding_message};
 use std::path::{Path, PathBuf};
 
@@ -148,11 +149,10 @@ pub(in crate::codebase::rules::test_reliability) fn unreadable(
     id: &str,
     message: String,
 ) -> Result<Vec<RuleFinding>> {
-    let message = format!("{message}. Repair this file so {id} can verify its test settings.");
-    if inputs
-        .sources
-        .read_path(path)
-        .is_ok_and(|source| has_disable_file_comment(&source, id))
+    let goal = format!("{id} can verify its test settings");
+    let message = no_mistakes_rule_kernel::syntax::unparsed_file_message(&message, &goal);
+    if reread_source(inputs.sources, path)
+        .is_some_and(|source| has_disable_file_comment(&source, id))
     {
         return Ok(vec![RuleFinding {
             rule: id.into(),

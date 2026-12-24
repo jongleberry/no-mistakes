@@ -107,7 +107,7 @@ pub(super) fn directly_covered_components(
                 continue;
             }
             let Some(target_path) = resolvers
-                .story
+                .component
                 .resolve(&import.source, file)
                 .map(|p| normalize_path(&p))
             else {

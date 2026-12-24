@@ -39,13 +39,22 @@ is judged. Package scripts stay out of scope: `pnpm test` and
 `pnpm test -- --project widgets src/widgets.test.ts` are not Vitest, because
 the script body is not in the workflow. Leading assignments, the shell words
 `if`, `elif`, `then`, `else`, `do`, `while`, and `until`, and the wrappers
-`sudo`, `command`, `time`, `nice`, `nohup`, and `env` do not hide the command.
+`sudo`, `command`, `time`, `nice`, `nohup`, and `env` do not hide the command,
+and neither do their options with a value, such as `nice -n 10`,
+`env -u CI`, `env --unset=CI`, or `sudo -u ci`. That value is never read as the
+command or as a test file. Other wrappers, such as `timeout` or `xargs`, are
+not followed.
+An invocation on the line of its `case` pattern (`unit) vitest … ;;`) is read
+like one on its own line. A pattern such as `vitest)` is not an invocation.
 The rule skips text inside here-documents, including when a line opens several.
 If a closing delimiter is missing, the rule still checks earlier invocations.
 Redirects such as `>test.log` or `2>&1` and their targets are not arguments, so
 they are never a positional file, and flags after them still count. The
 exception is a target that holds a command substitution, such as
-`>"$(date +%s).log"`: it is kept as an argument, so that invocation is not judged.
+`>"$(date +%s).log"`: it is kept as an argument, so that invocation is not judged. A process
+substitution is not parsed as one either, and its words stay arguments:
+`> >(tee logs/v.log)` reports `logs/v.log)` as a positional file. What follows a
+`;`, `|` or `&` inside it is read as a command of its own.
 
 A positional test file is a finding for a configured project selected with
 `--project` or `--project=<name>`. The same file is a finding when the command

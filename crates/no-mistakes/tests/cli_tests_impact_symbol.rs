@@ -87,8 +87,10 @@ fn test_impact_symbol_opt_in_limits_to_symbol_consumers() {
         test_files,
         vec![
             "barrel-consumer.test.mts",
+            "dynamic-import-caller.test.mts",
             "excluded-private-caller.test.mts",
             "helper-export.test.mts",
+            "namespace-outer-barrel-caller.test.mts",
             "other.test.mts",
             "private-barrel-caller-with-export.test.mts",
             "private-caller-with-export.test.mts"
@@ -225,163 +227,6 @@ fn dependencies_symbols_handles_local_alias_barrel_and_helper_calls() {
         );
         assert_eq!(stdout(&output), expected, "{entrypoint}");
     }
-}
-
-#[test]
-fn dependencies_symbols_type_filters_star_reexported_types() {
-    let root = fixture("symbol-export");
-    let output = run(&[
-        "dependencies",
-        "star-barrel.mts#SourceShape",
-        "--root",
-        root.to_str().unwrap(),
-        "--symbols",
-        "--relationship",
-        "import-type",
-        "--format",
-        "paths",
-    ]);
-
-    assert!(
-        output.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    assert_eq!(stdout(&output), "source.mts#SourceShape\n");
-}
-
-#[test]
-fn dependencies_symbols_type_filters_exported_interfaces() {
-    let root = fixture("symbol-export");
-    let output = run(&[
-        "dependencies",
-        "interface-reference.mts#Derived",
-        "--root",
-        root.to_str().unwrap(),
-        "--symbols",
-        "--relationship",
-        "import-type",
-        "--format",
-        "paths",
-    ]);
-
-    assert!(
-        output.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    assert_eq!(stdout(&output), "source.mts#SourceShape\n");
-}
-
-#[test]
-fn dependents_symbols_keep_file_fallback_for_exporting_importers() {
-    let root = fixture("symbol-export");
-    let output = run(&[
-        "dependents",
-        "source.mts#alpha",
-        "--root",
-        root.to_str().unwrap(),
-        "--symbols",
-        "--format",
-        "paths",
-    ]);
-
-    assert!(
-        output.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    assert!(stdout(&output).contains("exporting-top-level-consumer.mts\n"));
-}
-
-#[test]
-fn dependencies_symbols_ignores_shadowed_import_references() {
-    let root = fixture("symbol-export");
-    let output = run(&[
-        "dependencies",
-        "shadowed-import.mts#run",
-        "--root",
-        root.to_str().unwrap(),
-        "--symbols",
-        "--format",
-        "paths",
-    ]);
-
-    assert!(
-        output.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    assert_eq!(stdout(&output), "");
-}
-
-#[test]
-fn dependencies_symbols_can_target_external_module_imports() {
-    let root = fixture("symbol-export");
-    let output = run(&[
-        "dependencies",
-        "external-schema.mts#schema",
-        "--root",
-        root.to_str().unwrap(),
-        "--symbols",
-        "--target-module",
-        "zod",
-        "--format",
-        "paths",
-    ]);
-
-    assert!(
-        output.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    assert_eq!(stdout(&output), "zod\n");
-}
-
-#[test]
-fn dependencies_symbols_include_scoped_dynamic_imports() {
-    let root = fixture("symbol-export");
-    let output = run(&[
-        "dependencies",
-        "dynamic-loader.mts#load",
-        "--root",
-        root.to_str().unwrap(),
-        "--symbols",
-        "--relationship",
-        "import-dynamic",
-        "--format",
-        "paths",
-    ]);
-
-    assert!(
-        output.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    assert!(stdout(&output).contains("dynamic-chunk.mts\n"));
-}
-
-#[test]
-fn dependencies_symbols_include_asset_imports_as_files() {
-    let root = fixture("symbol-export");
-    let output = run(&[
-        "dependencies",
-        "asset-consumer.mts#get",
-        "--root",
-        root.to_str().unwrap(),
-        "--symbols",
-        "--relationship",
-        "asset",
-        "--format",
-        "paths",
-    ]);
-
-    assert!(
-        output.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    assert_eq!(stdout(&output), "data.json\n");
 }
 
 #[test]

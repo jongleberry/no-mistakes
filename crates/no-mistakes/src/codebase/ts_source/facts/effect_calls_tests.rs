@@ -49,7 +49,6 @@ fn deduplicates_scoped_copies_by_offset_and_keeps_the_canonical_owner() {
         target_identity: CallTargetIdentity::Unknown,
         callee_binding_scope: None,
         static_arg: None,
-        static_cwd: None,
     };
     let effects = collect_effect_calls(
         &[
@@ -105,7 +104,6 @@ fn excludes_synthetic_callback_construction_transitions() {
         target_identity: CallTargetIdentity::RepositoryFunction,
         callee_binding_scope: None,
         static_arg: None,
-        static_cwd: None,
     };
     let effects = collect_effect_calls(
         &[call(true), call(false)],

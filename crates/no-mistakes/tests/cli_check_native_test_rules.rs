@@ -78,6 +78,8 @@ fn test_no_live_repository_scan_native_check_json_snapshot() {
             ("go_report", root.clone(), root.join("go-report.yml")),
             ("csharp", root.clone(), root.join("csharp.yml")),
             ("swift", root.clone(), root.join("swift.yml")),
+            ("csharp_names", root.clone(), root.join("csharp-names.yml")),
+            ("swift_names", root.clone(), root.join("swift-names.yml")),
         ],
     );
 }
@@ -128,4 +130,14 @@ fn test_no_skips_cargo_targets_check_json_snapshot() {
             ("partial", root.clone(), root.join("partial.yml")),
         ],
     );
+}
+
+#[test]
+fn test_no_retries_nextest_latin1_check_json_snapshot() {
+    let cases = ["disabled", "enabled", "utf8"].map(|case| {
+        let root = rules_path("test-no-retries", "fixture/nextest-latin1", case);
+        let config = root.join(".no-mistakes.yml");
+        (case, root, config)
+    });
+    assert_saved_fixture("test_no_retries_nextest_latin1", &cases);
 }

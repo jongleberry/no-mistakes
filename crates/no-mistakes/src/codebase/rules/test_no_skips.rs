@@ -2,7 +2,7 @@ use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};
 use crate::codebase::dependencies::graph::rust_test_facts::{cargo_target_roots, CargoTargetRoots};
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
-use crate::config::v2::NoMistakesConfig;
+use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 pub use no_mistakes_rules_testing::test_no_skips::{
@@ -14,6 +14,14 @@ use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
 mod mounts;
+
+pub(super) fn validate_include(rule: &RuleDef) -> Result<()> {
+    anyhow::ensure!(
+        !rule.include.is_empty(),
+        "{RULE_ID} requires a rule-level include listing the native test files to check"
+    );
+    Ok(())
+}
 
 pub fn check_with_files(
     root: &Path,
@@ -35,10 +43,7 @@ pub(super) fn check_prepared(
     let mut findings = Vec::new();
     let mut cargo_targets: Option<CargoTargetRoots> = None;
     for rule in config.rule_applications(RULE_ID) {
-        anyhow::ensure!(
-            !rule.include.is_empty(),
-            "{RULE_ID} requires a rule-level include listing the native test files to check"
-        );
+        validate_include(rule)?;
         let options: Options = rule.try_rule_options()?;
         let (selected, _) = super::selected_files::select_with_scope(
             root,
@@ -120,7 +125,7 @@ pub(super) fn check_prepared(
                     Vec::new()
                 });
                 if let Some(reason) = gap {
-                    let message = format!("{reason}. Repair this file so {RULE_ID} can check it.");
+                    let message = no_mistakes_rule_kernel::syntax::unparsed_file_message(&reason, &format!("{RULE_ID} can check it"));
                     if let Some(session) =
                         session.filter(|session| session.partial_checks_enabled())
                     {

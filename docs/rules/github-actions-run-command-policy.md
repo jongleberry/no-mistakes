@@ -31,7 +31,17 @@ a forbidden value in a positional argument. Commands outside the repository's
 policy pass without a finding.
 A command counts wherever the shell runs it, including the body of a one-line
 function, a substitution in an unquoted here-document and a `bash -c` script
-after other shell options, so a layout choice cannot hide a call.
+after other shell options, so a layout choice cannot hide a call. The same holds
+for a command on the line of its `case` pattern (`a) x ;;`), and a pattern such
+as `tar)` is not read as a `tar` command. An escaped
+quote (`\"`, `\'`) is read as Bash reads it, so it neither hides the commands
+after it nor turns quoted text into one. The same holds for the escaped `;` of
+`find . -exec x {} \;&& y`, where `y` is checked. In a step whose shell may not
+be a Bourne one, `\` escapes no quote. A step with
+`shell: /usr/bin/env bash {0}` is read as Bash.
+A `-c` script that only quotes its variables, as in `sh -c "echo \"$X\""`, is
+checked too: its commands are written out. One that also expands something
+outside those quotes is reported as dynamic and still checked, so the report does not hide the written commands.
 
 With `requireWrapper`, every external command must start under the wrapper,
 whether or not any entry names it. The rule follows what Bash runs: pipes,
@@ -40,6 +50,10 @@ loops and literal `bash -c` scripts. Shell builtins and calls to functions the
 script has defined pass, because a wrapper cannot start them. A command whose
 name is only known at run time is reported, because nothing shows it is under
 the wrapper.
+
+An exception names a file, not a path, so it also holds where only the folder is
+a variable: `"$GITHUB_ACTION_PATH/local.sh"` is how a composite action starts its
+own script. When a variable may be part of the file name, no exception can apply.
 
 A command entry may also set `requireEnv`. The rule uses parsed command facts,
 not text search: for every matched invocation, each listed name must be visible

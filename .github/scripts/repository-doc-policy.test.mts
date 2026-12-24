@@ -5,6 +5,7 @@ import { cpSync, lstatSync, mkdtempSync, readFileSync, renameSync, rmSync } from
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { parse } from "yaml";
 
 const root = join(import.meta.dirname, "../..");
 const CONSUMER_TOKENS = ["voucha", "@data-stores/valkey", "voucha.ai"];
@@ -30,6 +31,27 @@ test("the repository README documents test frameworks and links to the project g
     assert.ok(readme.includes(text), `README.md must contain ${text}`);
 });
 
+// The Rust docs test checks docs/rules and the skill; the root README is not a Rust input.
+function untargetedExamples(markdown) {
+  return [...markdown.matchAll(/^```yaml\n(.*?)^```$/gmsu)]
+    .flatMap(([, code]) => parse(code)?.rules ?? [])
+    .filter((entry) => entry.enabled !== false && entry.rule !== "assert-no-fetch")
+    .filter((entry) => entry.scope !== "repository" && !entry.projects?.length)
+    .map((entry) => entry.rule);
+}
+
+test("rule examples in the repository README have a target", () => {
+  const readme = readFileSync(join(root, "README.md"), "utf8");
+  assert.ok(readme.includes("\nrules:\n"), "README.md must show a rules example");
+  assert.deepEqual(
+    untargetedExamples(readme),
+    [],
+    "An entry without a target stops the run; add `scope: repository` or `projects`.",
+  );
+  const example = "```yaml\nrules:\n  - rule: unique-exports\n    include: [src/**]\n```\n";
+  assert.deepEqual(untargetedExamples(example), ["unique-exports"]);
+});
+
 const HASH_LOCKED_NOTES = new Set([
   "docs/performance/2238/39488578982/README.md",
   "docs/performance/2238/39488578982/tables.md",
@@ -45,8 +67,7 @@ test("markdown cites pull requests, not Actions run pages", () => {
     .filter(Boolean);
   const offenders = files.filter(
     (file) =>
-      !HASH_LOCKED_NOTES.has(file) &&
-      ACTIONS_RUN_LINK.test(readFileSync(join(root, file), "utf8")),
+      !HASH_LOCKED_NOTES.has(file) && ACTIONS_RUN_LINK.test(readFileSync(join(root, file), "utf8")),
   );
   assert.deepEqual(
     offenders,

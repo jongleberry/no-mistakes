@@ -197,7 +197,19 @@ fn go_plan_selects_the_tests_of_the_changed_package_and_its_importers() {
     for (changed, expected) in [
         ("cart/discount.go", vec!["go test ./api", "go test ./cart"]),
         ("cart/totals.go", vec!["go test ./api", "go test ./cart"]),
-        ("cmd/shop/settings.go", vec!["go test ./cmd/shop"]),
+        // A test of any package can start the program.
+        (
+            "cmd/shop/settings.go",
+            vec![
+                "go test ./api",
+                "go test ./cart",
+                "go test ./clock",
+                "go test ./cmd/shop",
+                "go test ./coupon",
+                "go test ./forms",
+                "go test ./price",
+            ],
+        ),
         ("price/round.go", vec!["go test ./price"]),
         ("coupon/discount.go", vec!["go test ./coupon"]),
         ("forms/not_field.go", vec!["go test ./forms"]),
@@ -215,4 +227,25 @@ fn go_package_links_respect_the_build_context_and_plan_scope() {
     );
     let scoped = ["--config", "scoped.yml", "--environment", "pre-push"];
     assert_eq!(package_plan("cart/discount.go", &scoped), ["go test ./api"]);
+}
+
+#[test]
+fn go_exported_names_are_found_without_a_test_correspondence_rule() {
+    // The line-based reader misses `ErrB` of a grouped `var` and `Max` of
+    // `var Min, Max`, which `second.go` and `upper.go` use.
+    let root = fixture("go-exported-names");
+    let root = root.to_str().unwrap();
+    let output = run(&[
+        "dependents",
+        "names/names.go",
+        "--root",
+        root,
+        "--format",
+        "paths",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(
+        stdout(&output).trim(),
+        "names/first.go\nnames/second.go\nnames/upper.go"
+    );
 }

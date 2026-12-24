@@ -4,7 +4,7 @@ use super::support::{load_catalog, Database};
 use no_mistakes::codebase::postgres::{
     expression_matches, extract_migration_facts, CatalogTable, SchemaCatalog, SchemaState,
 };
-use no_mistakes_postgres_sql::migration_order::cmp_sql_rel;
+use no_mistakes_postgres_sql::migration_order::sort_sql_files;
 use std::path::{Path, PathBuf};
 
 mod ddl_events;
@@ -187,7 +187,7 @@ fn run_differential(label: &str, fixture_subdir: &str, rel_files: &[&str], schem
     };
     let dir = schema_state_fixtures().join(fixture_subdir);
     let mut ordered: Vec<&str> = rel_files.to_vec();
-    ordered.sort_by(|left, right| cmp_sql_rel(left, right));
+    sort_sql_files(&mut ordered, |rel| (*rel).to_owned());
     for rel in &ordered {
         database.load(&dir.join(rel));
     }

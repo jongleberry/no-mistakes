@@ -1,3 +1,5 @@
+include!("edge_symbols_namespace_uses.rs");
+
 struct SymbolGraphFiles<'a> {
     indexable: &'a [PathBuf],
     all: &'a [PathBuf],

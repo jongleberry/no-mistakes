@@ -40,7 +40,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "backend/index.js: file uses .js extension — align with scope policy",
           "rule": "file-extension-policy",
-          "sourceLine": "module.exports = {};"
+          "sourceLine": "module.exports = {};",
+          "target": ".js"
         }
       ],
       "warnings": []
@@ -60,7 +61,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "backend/index.ts: file uses .ts extension — align with scope policy",
           "rule": "file-extension-policy",
-          "sourceLine": "export {};"
+          "sourceLine": "export {};",
+          "target": ".ts"
         }
       ],
       "warnings": []
@@ -124,7 +126,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "backend/control.js: file uses .js extension — align with scope policy",
           "rule": "file-extension-policy",
-          "sourceLine": "module.exports = {};"
+          "sourceLine": "module.exports = {};",
+          "target": ".js"
         }
       ],
       "warnings": []
@@ -144,7 +147,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "src/helper.js: file uses .js extension — align with scope policy",
           "rule": "file-extension-policy",
-          "sourceLine": "module.exports = function helper() {"
+          "sourceLine": "module.exports = function helper() {",
+          "target": ".js"
         }
       ],
       "warnings": []
@@ -164,7 +168,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "foo/../../src: configured root escapes the repository",
           "rule": "file-extension-policy",
-          "sourceLine": "version: 2"
+          "sourceLine": "version: 2",
+          "target": "foo/../../src"
         }
       ],
       "warnings": []
@@ -184,7 +189,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "..: configured root escapes the repository",
           "rule": "file-extension-policy",
-          "sourceLine": "version: 2"
+          "sourceLine": "version: 2",
+          "target": ".."
         }
       ],
       "warnings": []
@@ -204,7 +210,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "../src: configured root escapes the repository",
           "rule": "file-extension-policy",
-          "sourceLine": "version: 2"
+          "sourceLine": "version: 2",
+          "target": "../src"
         }
       ],
       "warnings": []
@@ -224,7 +231,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "src/../..: configured root escapes the repository",
           "rule": "file-extension-policy",
-          "sourceLine": "version: 2"
+          "sourceLine": "version: 2",
+          "target": "src/../.."
         }
       ],
       "warnings": []
@@ -244,7 +252,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "backend/services/auth/index.js: file uses .js extension — align with scope policy",
           "rule": "file-extension-policy",
-          "sourceLine": "exports.authenticate = function () {"
+          "sourceLine": "exports.authenticate = function () {",
+          "target": ".js"
         }
       ],
       "warnings": []
@@ -288,7 +297,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "backend/services/auth/index.js: file uses .js extension — align with scope policy",
           "rule": "file-extension-policy",
-          "sourceLine": "module.exports = {};"
+          "sourceLine": "module.exports = {};",
+          "target": ".js"
         }
       ],
       "warnings": []
@@ -332,7 +342,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "src/helper.js: file uses .js extension — align with scope policy",
           "rule": "file-extension-policy",
-          "sourceLine": "module.exports = function helper() {"
+          "sourceLine": "module.exports = function helper() {",
+          "target": ".js"
         }
       ],
       "warnings": []
@@ -352,7 +363,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "../outside: configured root escapes the repository",
           "rule": "file-extension-policy",
-          "sourceLine": "version: 2"
+          "sourceLine": "version: 2",
+          "target": "../outside"
         }
       ],
       "warnings": []
@@ -372,7 +384,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "src/helper.js: file uses .js extension — align with scope policy",
           "rule": "file-extension-policy",
-          "sourceLine": "module.exports = function helper() {"
+          "sourceLine": "module.exports = function helper() {",
+          "target": ".js"
         }
       ],
       "warnings": []
@@ -392,7 +405,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "src/helper.js: file uses .js extension — align with scope policy",
           "rule": "file-extension-policy",
-          "sourceLine": "module.exports = function helper() {"
+          "sourceLine": "module.exports = function helper() {",
+          "target": ".js"
         }
       ],
       "warnings": []
@@ -412,7 +426,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "src/helper.js: file uses .js extension — align with scope policy",
           "rule": "file-extension-policy",
-          "sourceLine": "module.exports = function helper() {"
+          "sourceLine": "module.exports = function helper() {",
+          "target": ".js"
         }
       ],
       "warnings": []

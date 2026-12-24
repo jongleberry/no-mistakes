@@ -2,6 +2,25 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "invalid-utf8-manifest": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "invalid-utf8/package.json",
+          "line": 1,
+          "message": "invalid-utf8/package.json: cannot be parsed as JSON, so its workspaces and dependencies are not checked: invalid utf-8 sequence of 1 bytes from index 31. Fix the file; JSON allows no comments",
+          "rule": "package-json-nested-workspace-coverage"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "reported": {
     "exitCode": 1,
     "report": {

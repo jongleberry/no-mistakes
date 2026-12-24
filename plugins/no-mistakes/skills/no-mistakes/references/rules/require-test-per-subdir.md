@@ -72,9 +72,13 @@ Findings are on a directory, so no comment can suppress them. List a directory
 whose tests live elsewhere in `excludeDirs`, with the reason beside it:
 
 ```yaml
-options:
-  roots: [src]
-  excludeDirs: [payments] # tested by the contract suite
+rules:
+  - rule: require-test-per-subdir
+    scope: repository
+    options:
+      roots: [src]
+      testGlob: "**/*.test.ts"
+      excludeDirs: [payments] # tested by the contract suite
 ```
 
 ## Related rules

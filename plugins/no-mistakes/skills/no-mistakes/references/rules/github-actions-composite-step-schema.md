@@ -62,19 +62,22 @@ and the rule's default list is out of date, set `allowedKeys` to the default
 list plus that key (here `timeout-minutes`):
 
 ```yaml
-options:
-  allowedKeys:
-    - name
-    - id
-    - if
-    - uses
-    - run
-    - shell
-    - with
-    - env
-    - working-directory
-    - continue-on-error
-    - timeout-minutes
+rules:
+  - rule: github-actions-composite-step-schema
+    scope: repository
+    options:
+      allowedKeys:
+        - name
+        - id
+        - if
+        - uses
+        - run
+        - shell
+        - with
+        - env
+        - working-directory
+        - continue-on-error
+        - timeout-minutes
 ```
 
 ## Analysis

@@ -5,18 +5,30 @@
 use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_checked};
 use std::path::PathBuf;
 
-fn case(name: &'static str) -> (&'static str, PathBuf, PathBuf) {
-    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+fn saved(path: &str) -> PathBuf {
+    no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/check/documented-suppressions")
-            .join(name),
-    );
+            .join("../..")
+            .join(path),
+    )
+}
+
+fn case(name: &'static str) -> (&'static str, PathBuf, PathBuf) {
+    let root = saved("fixtures/check/documented-suppressions").join(name);
     (name, root.clone(), root.join(".no-mistakes.yml"))
 }
 
 #[test]
 fn findings_are_on_the_line_a_suppression_can_name() {
-    assert_saved_fixture("documented_suppressions_reported", &[case("reported")]);
+    let manifests = saved("test-cases/rules/package-json-nested-workspace-coverage");
+    let config = manifests.join("configs/invalid-utf8.yml");
+    assert_saved_fixture(
+        "documented_suppressions_reported",
+        &[
+            case("reported"),
+            ("invalid-utf8-manifest", manifests, config),
+        ],
+    );
 }
 
 #[test]

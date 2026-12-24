@@ -22,16 +22,19 @@ pub(super) fn analyze_project(
     )
 }
 
-pub(super) fn analyze_project_indexed(
+#[doc(hidden)]
+pub fn analyze_project_indexed_with_config(
     root: &Path,
     tsconfig_path: Option<&Path>,
+    config_path: Option<&Path>,
     filters: &[String],
-    snapshot: crate::codebase::ts_source::VisiblePathSnapshot,
 ) -> anyhow::Result<PreparedProjectReport> {
+    let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);
     analyze_project_inner(
-        root,
+        &root,
         tsconfig_path,
-        None,
+        config_path,
         filters,
         snapshot,
         build_prepared_report,

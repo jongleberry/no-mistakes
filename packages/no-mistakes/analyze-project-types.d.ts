@@ -24,11 +24,27 @@ import type {
   ResolveCheckFilesOptions,
   ResolveCheckOptions,
 } from "./query-types";
-import type { QueueCheckOptions, QueueRelatedOptions } from "./queue-report-types";
 import type {
-  InfraOptions,
+  ProjectOptions,
+  ProjectScopeOptions,
+  QueueCheckOptions,
+  QueueEdgesOptions,
+  QueueRelatedOptions,
+  ReactAnalyzeOptions,
+  ReactCheckOptions,
+  ReactUsagesOptions,
+  ServerRouteEdgesOptions,
+  ServerRouteListOptions,
+  ServerRouteRelatedOptions,
+} from "./project-option-types";
+import type {
+  InfraOutputsOptions,
+  InfraResourceRefsOptions,
+  InfraTestForOptions,
+  PlaywrightCheckOptions,
   PlaywrightOptions,
   PlaywrightRelatedOptions,
+  PlaywrightTestsOptions,
   SwiftOptions,
 } from "./report-types";
 import type {
@@ -41,7 +57,6 @@ import type {
 } from "./test-types";
 import type {
   CheckOptions,
-  ProjectOptions,
   SymbolsListOptions,
   SymbolsSignatureImpactOptions,
   TraverseGraphOptions,
@@ -52,18 +67,14 @@ import type {
 /** Shared `analyzeProject()` options after the request-level `root`/`tsconfig`/`config`. */
 export type BatchedProjectOptions = Omit<ProjectOptions, "root" | "tsconfig" | "config">;
 export type BatchedFlowOptions = Omit<FlowOptions, "root" | "tsconfig" | "config">;
-export type BatchedTraverseOptions = TraverseOptions & Pick<ProjectOptions, "config">;
+export type BatchedTraverseOptions = TraverseOptions & Pick<ProjectScopeOptions, "config">;
 export type BatchedDependencyTraverseOptions = (TraverseGraphOptions | TraversePathsOptions) &
-  Pick<ProjectOptions, "config">;
+  Pick<ProjectScopeOptions, "config">;
 export type BatchedQueueCheckOptions = Omit<QueueCheckOptions, "root" | "tsconfig" | "config">;
-export type BatchedQueueRelatedOptions = Omit<QueueRelatedOptions, "root" | "tsconfig" | "config">;
-export type BatchedServerRouteRelatedOptions = BatchedProjectOptions &
-  ({ files: string[] } | { roots: string[] });
-export type BatchedReactUsagesOptions = Pick<
-  ProjectOptions,
-  "root" | "tsconfig" | "config" | "targets" | "include" | "effort"
-> &
-  Required<Pick<ProjectOptions, "target">>;
+export type BatchedQueueRelatedOptions = BatchedRootTsConfigOptions<QueueRelatedOptions>;
+export type BatchedServerRouteRelatedOptions =
+  BatchedRootTsConfigOptions<ServerRouteRelatedOptions>;
+export type BatchedReactUsagesOptions = ReactUsagesOptions;
 export type BatchedCheckOptions = Pick<
   CheckOptions,
   "root" | "tsconfig" | "config" | "includeSuppressed" | "effort"
@@ -101,24 +112,26 @@ export type AnalyzeProjectReportRequest =
   | ({ type: "flow"; id?: string } & BatchedFlowOptions)
   | ({ type: "effects"; id?: string } & Omit<EffectsOptions, "root" | "tsconfig" | "config">)
   | ({ type: "rscCallers"; id?: string } & Omit<RscCallersOptions, "root" | "tsconfig" | "config">)
-  | ({ type: "queues" | "queueEdges"; id?: string } & BatchedProjectOptions)
+  | ({ type: "queues"; id?: string } & BatchedProjectOptions)
+  | ({ type: "queueEdges"; id?: string } & BatchedRootTsConfigOptions<QueueEdgesOptions>)
   | ({ type: "queueCheck"; id?: string } & BatchedQueueCheckOptions)
   | ({ type: "queueRelated"; id?: string } & BatchedQueueRelatedOptions)
+  | ({ type: "serverRoutes"; id?: string } & BatchedProjectOptions)
   | ({
-      type: "serverRoutes" | "serverRouteList" | "serverRouteEdges";
+      type: "serverRouteList" | "serverContracts";
       id?: string;
-    } & BatchedProjectOptions)
-  | ({ type: "serverContracts"; id?: string } & BatchedProjectOptions)
+    } & BatchedRootTsConfigOptions<ServerRouteListOptions>)
+  | ({
+      type: "serverRouteEdges";
+      id?: string;
+    } & BatchedRootTsConfigOptions<ServerRouteEdgesOptions>)
   | ({ type: "serverRouteRelated"; id?: string } & BatchedServerRouteRelatedOptions)
-  | ({ type: "reactAnalyze" | "reactCheck"; id?: string } & Pick<
-      ProjectOptions,
-      "targets" | "depth" | "assertNoFetch" | "effort"
-    >)
+  | ({ type: "reactAnalyze"; id?: string } & BatchedRootTsConfigOptions<ReactAnalyzeOptions>)
+  | ({ type: "reactCheck"; id?: string } & BatchedRootTsConfigOptions<ReactCheckOptions>)
   | ({ type: "reactUsages"; id?: string } & BatchedReactUsagesOptions)
-  | ({
-      type: "playwrightCheck" | "playwrightEdges" | "playwrightTests";
-      id?: string;
-    } & Omit<PlaywrightOptions, "root" | "config">)
+  | ({ type: "playwrightCheck"; id?: string } & Omit<PlaywrightCheckOptions, "root" | "config">)
+  | ({ type: "playwrightEdges"; id?: string } & Omit<PlaywrightOptions, "root" | "config">)
+  | ({ type: "playwrightTests"; id?: string } & Omit<PlaywrightTestsOptions, "root" | "config">)
   | ({ type: "playwrightRelated"; id?: string } & Omit<PlaywrightRelatedOptions, "root" | "config">)
   | ({ type: "check"; id?: string } & BatchedCheckOptions)
   | ({ type: "importers"; id?: string } & BatchedQueryFileOptions<ImportersOptions>)
@@ -162,9 +175,11 @@ export type AnalyzeProjectReportRequest =
       id?: string;
     } & BatchedRootTsConfigOptions<ImpactedChecksOptions>)
   | ({
-      type: "infraResourceRefs" | "infraOutputs" | "infraTestFor";
+      type: "infraResourceRefs";
       id?: string;
-    } & BatchedRootConfigOptions<InfraOptions>)
+    } & BatchedRootConfigOptions<InfraResourceRefsOptions>)
+  | ({ type: "infraOutputs"; id?: string } & BatchedRootConfigOptions<InfraOutputsOptions>)
+  | ({ type: "infraTestFor"; id?: string } & BatchedRootConfigOptions<InfraTestForOptions>)
   | ({
       type: "swiftImporters" | "swiftTestTargets";
       id?: string;

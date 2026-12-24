@@ -24,6 +24,7 @@ pub(crate) fn related_json_impl(options: serde_json::Value) -> napi::Result<Stri
 }
 
 pub(crate) fn symbols_json_impl(options: serde_json::Value) -> napi::Result<String> {
+    super::option_fields::reject_unread("symbols", &options)?;
     let options = parse_options_value::<SymbolOptions>(options)?;
     let args = build_symbols_args(options).map_err(to_napi_error)?;
     no_mistakes::codebase::symbols::run_json(args).map_err(to_napi_error)

@@ -34,20 +34,20 @@ import type {
   ResolveCheckFilesOptions,
   ResolveCheckResult,
   ResolveCheckBatchResult,
-  GraphEdge,
+  PlaywrightCheckOptions,
   PlaywrightOptions,
+  PlaywrightTestsOptions,
   PlaywrightCoverageReport,
   PlaywrightEdgesReport,
   PlaywrightRelatedReport,
   PlaywrightTestsReport,
   PlaywrightRelatedOptions,
-  ProjectOptions,
+  ReactAnalyzeOptions,
+  ReactCheckOptions,
   ReactComponentFacts,
+  ReactUsagesOptions,
   ReactUsagesReport,
   ReactViolation,
-  ServerRoute,
-  ServerRoutesReport,
-  ServerContractsReport,
   SignatureImpactResult,
   SymbolsListOptions,
   SymbolsOptions,
@@ -80,6 +80,7 @@ export * from "./index-complexity";
 export * from "./index-dynamodb";
 export * from "./index-postgres-lock-inventory";
 export * from "./index-queues";
+export * from "./index-server";
 
 export function dependencies(
   options: WithInvocationOptions<TraversePathsOptions>,
@@ -177,7 +178,7 @@ export function testsGraphMermaid(
   options: WithInvocationOptions<TestsPlanDocumentOptions>,
 ): Promise<string>;
 export function playwrightCheck(
-  options?: WithInvocationOptions<PlaywrightOptions>,
+  options?: WithInvocationOptions<PlaywrightCheckOptions>,
 ): Promise<PlaywrightCoverageReport>;
 export function playwrightEdges(
   options?: WithInvocationOptions<PlaywrightOptions>,
@@ -186,31 +187,16 @@ export function playwrightRelated(
   options: WithInvocationOptions<PlaywrightRelatedOptions>,
 ): Promise<PlaywrightRelatedReport>;
 export function playwrightTests(
-  options?: WithInvocationOptions<PlaywrightOptions>,
+  options?: WithInvocationOptions<PlaywrightTestsOptions>,
 ): Promise<PlaywrightTestsReport>;
-export function serverRoutes(
-  options?: WithInvocationOptions<ProjectOptions>,
-): Promise<WithInvocationResult<ServerRoutesReport>>;
-export function serverRouteList(
-  options?: WithInvocationOptions<ProjectOptions>,
-): Promise<ServerRoute[]>;
-export function serverRouteEdges(
-  options?: WithInvocationOptions<ProjectOptions>,
-): Promise<GraphEdge[]>;
-export function serverRouteRelated(
-  options: WithInvocationOptions<ProjectOptions>,
-): Promise<GraphEdge[]>;
-export function serverContracts(
-  options?: WithInvocationOptions<ProjectOptions>,
-): Promise<WithInvocationResult<ServerContractsReport>>;
 export function reactAnalyze(
-  options?: WithInvocationOptions<ProjectOptions>,
+  options?: WithInvocationOptions<ReactAnalyzeOptions>,
 ): Promise<ReactComponentFacts[]>;
 export function reactCheck(
-  options?: WithInvocationOptions<ProjectOptions>,
+  options?: WithInvocationOptions<ReactCheckOptions>,
 ): Promise<ReactViolation[]>;
 export function reactUsages(
-  options: WithInvocationOptions<ProjectOptions & { target: string }>,
+  options: WithInvocationOptions<ReactUsagesOptions>,
 ): Promise<WithInvocationResult<ReactUsagesReport>>;
 
 export { changesDiff } from "./changes-types";

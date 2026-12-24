@@ -113,7 +113,7 @@ fn pass5a_public_wrappers_create_one_request_snapshot() {
                 include_str!("../../../server_routes/graph.rs"),
                 include_str!("../../../server_routes/graph_prepare.rs")
             ),
-            "pub fn prepare_analysis(",
+            "pub fn prepare_analysis_with_config(",
         ),
     ];
 

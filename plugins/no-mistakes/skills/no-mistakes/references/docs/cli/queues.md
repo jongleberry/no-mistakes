@@ -25,7 +25,8 @@ when language packages are configured on a TypeScript-only tree.
 | [`queues related`](queues-related.md) | Print files/nodes related to queue files or jobs. |
 | [`queues check`](queues-check.md) | Report unmatched producers and workers, cycles, self-dedup enqueues, shared-queue rate limits, per-process worker rate limits, enqueue waits, invalid custom job ids, job-scheduler template options, mixed priorities, missing required job options, unbounded job retention, and advisory queue job state usage; pass `--include-diagnostics` to include queue diagnostics alongside findings. |
 
-Shared options: `--root`, `--tsconfig`, repeatable `--filter`, `--depth`
+Shared options: `--root`, `--tsconfig`, `--config <path>` (relative to the
+project root; discovered there when omitted), repeatable `--filter`, `--depth`
 (alias `--max-depth`; with roots and no depth, edges default to depth 1, and
 with no roots an omitted depth prints every edge), `--format` (default
 `human`), `--json`, and `--timings`.

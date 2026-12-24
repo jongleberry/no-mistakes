@@ -7,6 +7,11 @@ pub(crate) fn write_check_baseline_json_impl(options: serde_json::Value) -> napi
 }
 
 fn run_check(options: serde_json::Value, write_baseline: bool) -> napi::Result<String> {
+    let function = match write_baseline {
+        true => "writeCheckBaseline",
+        false => "check",
+    };
+    crate::option_fields::reject_unread(function, &options)?;
     let options = parse_options_value::<ProjectOptions>(options)?;
     if !write_baseline && options.allow_growth {
         return Err(napi::Error::from_reason(

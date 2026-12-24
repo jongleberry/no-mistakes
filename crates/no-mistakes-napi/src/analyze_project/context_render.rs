@@ -17,7 +17,8 @@ fn render_server_report(
     match report_type {
         "serverRoutes" => Ok(json_raw(report)),
         "serverRouteList" => {
-            let files = no_mistakes::cli::with_root_relative_spellings(root, &options.files);
+            let files = crate::options::project_roots(options);
+            let files = no_mistakes::cli::with_root_relative_spellings(root, &files);
             let routes = report.routes_named(&files);
             Ok(json_raw(&routes))
         }

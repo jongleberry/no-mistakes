@@ -13,7 +13,7 @@ mod tests;
 use crate::baseline_file_io as write;
 
 #[derive(Debug, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct PostgresLockInventoryOptions {
     pub root: PathBuf,
     pub config: Option<PathBuf>,

@@ -13,6 +13,17 @@ A query that selects distinct IDs from a choice of tables counts once even
 when several table names are possible. Two statements on the same line still
 count twice. Each executor call counts independently, and imported statements
 use the file and line of the SQL declaration for reporting and exclusions.
+
+Editing a file moves the statements below the edit. A finding is only useful
+when it leads to the statement that changed, so SQL statements are compared file
+by file, and a file whose count did not change is not named. When a file has more
+statements and others in it moved, the message says that it cannot tell which one
+is new. The baseline holds positions, not SQL text, so two cases stay unseen:
+
+- A new statement that takes the exact position of an old one is not listed;
+  the old one, at its new position, is.
+- A statement moved to another file is listed as new there.
+
 When the catalog is outside the rule's scope, a decrease with no new object
 and a retired shape both point to the baseline file.
 

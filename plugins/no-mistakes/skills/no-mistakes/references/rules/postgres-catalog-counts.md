@@ -151,6 +151,32 @@ shape’s baseline array with the current matching object keys, including any
 new keys that replaced old ones. An equal count passes, including same-count
 replacements.
 
+### Statements that moved
+
+`sql-shape` and `sql-unanalyzable` keys are positions
+(`queries/report.sql:3#2`), and an edit above a statement changes its key. These
+selectors are compared per file:
+
+- A file whose count did not change is not listed, even when its keys differ or
+  one statement replaced another. Its old baseline keys stay valid.
+- In a file whose count rose, the keys that the baseline lacks are listed under
+  `added objects` when there are as many as the rise.
+- When there are more, some statements only moved. The message then reads
+  `queries/middle.sql rose from 3 to 4, so at least 1 of these is new and the
+  others may only have moved`, followed by the keys in line order. Compare the
+  file with its last reviewed version to find the new statement.
+
+A falling count lists `removed objects` in the same way, with their old
+positions. The baseline has no SQL text. A new statement at the exact position of
+an old one is therefore not listed, and the moved old one is; a statement moved to
+another file is listed as added there.
+
+To accept a rise with only `added objects`, add those keys to the baseline. When
+the message says that others may have moved, replace that file's keys with its
+current ones: set the shape's array to `[]` for one run, and the finding lists
+every current key. Keys of files that the message does not name can stay, unless
+the next run reports that one of those counts fell.
+
 This baseline has no cursor tables, but the catalog contains `search_cursors`.
 
 ```jsonc
@@ -177,7 +203,8 @@ line or immediately before it. Use `-- no-mistakes-disable-line postgres-catalog
 suppresses findings anchored to that migration.
 
 An increased count points to an added object's defining migration line when
-available. A count change with no added object points to line 1 of the first
+available. For SQL statements it points to a key under `added objects`, or else to
+the first key of a file where some statements moved. A count change with no added object points to line 1 of the first
 migration. Use the reported line for a line directive. Prefer a targeted `exclude` for a
 generated object family that should stay outside the count.
 

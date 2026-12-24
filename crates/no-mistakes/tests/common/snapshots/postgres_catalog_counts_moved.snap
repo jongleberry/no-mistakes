@@ -1,0 +1,133 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "added": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/report.sql",
+          "line": 3,
+          "message": "distinct: count increased from 3 to 4; added objects: queries/report.sql:3#2",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "SELECT DISTINCT weight FROM parcels;",
+          "target": "distinct"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "equal": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/report.sql",
+          "line": 3,
+          "message": "distinct: count increased from 4 to 6; added objects: queries/report.sql:3#2; queries/middle.sql rose from 3 to 4, so at least 1 of these is new and the others may only have moved: queries/middle.sql:9#3, queries/middle.sql:12#4",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "SELECT DISTINCT weight FROM parcels;",
+          "target": "distinct"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "removed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "distinct: count decreased from 4 to 3; lower the baseline; removed objects: queries/trimmed.sql:2#2",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "{\"formatVersion\":2,\"coverage\":\"complete\",\"tables\":{}}",
+          "target": "distinct"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unclear": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries/middle.sql",
+          "line": 9,
+          "message": "distinct: count increased from 3 to 4; queries/middle.sql rose from 3 to 4, so at least 1 of these is new and the others may only have moved: queries/middle.sql:9#3, queries/middle.sql:12#4",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "SELECT DISTINCT carrier",
+          "target": "distinct"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

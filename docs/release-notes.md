@@ -807,6 +807,21 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Migration notes
 
+- [`postgres-catalog-counts`](rules/postgres-catalog-counts.md) no longer lists a
+  SQL statement that only moved inside its file as added or removed, and no longer
+  points at one in a file whose count did not change. When it cannot tell which
+  statement of a file is new, the message says so. Counts and the format
+  of `baselineFile` are unchanged, so committed count baselines keep working. The
+  text of a finding with moved statements changes, and its location can change.
+  Two things depend on the location:
+  - A disable comment on a statement that only moved no longer hides the finding,
+    so `check` can exit 1. Put the comment at the new location.
+  - Where the rule is advisory and uses `baselineRatchet`, the row of such a
+    finding is stale and `check` exits 1 until `--write-baseline` updates it.
+
+  The [saved example](../test-cases/rules/postgres-catalog-counts/moved) shows
+  each case.
+
 - [`production-dependency-declarations`](rules/production-dependency-declarations.md)
   now applies `include` and `exclude`, which it ignored before. Some findings go
   away, and a `check` can exit 0 where it exited 1:

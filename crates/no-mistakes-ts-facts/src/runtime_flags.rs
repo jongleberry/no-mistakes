@@ -48,3 +48,9 @@ pub const TS_NODE_VAL_FLAGS: &[&str] = &[
     "--experimentalSpecifierResolution",
     "--experimental-specifier-resolution",
 ];
+
+/// Whether the flag makes `node`, `tsx`, `ts-node` or `bun` run code given on
+/// the command line instead of a file.
+pub fn evaluates_code(flag: &str) -> bool {
+    TSX_INLINE_FLAGS.contains(&flag) || flag == "-pe"
+}

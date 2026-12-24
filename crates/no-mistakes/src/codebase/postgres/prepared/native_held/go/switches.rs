@@ -1,15 +1,17 @@
 //! Go `switch` and `select` lowering.
 use super::super::model::StmtIr;
 use super::exprs::extract_expr_effects;
+use super::names::{hide_all, switch_alias};
 use super::nil_checks::mark_failed_checkout;
-use super::stmts::{extract_block, extract_stmt};
+use super::stmts::{extract_block, extract_stmt, scope};
 use super::GoCtx;
 use tree_sitter::Node;
 
 pub(super) fn extract_switch(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
     let mut scoped = Vec::new();
-    let has_init = node.child_by_field_name("initializer").is_some();
-    let dest: &mut Vec<StmtIr> = if has_init { &mut scoped } else { &mut *out };
+    let alias = switch_alias(node, ctx);
+    let has_scope = alias.is_some() || node.child_by_field_name("initializer").is_some();
+    let dest: &mut Vec<StmtIr> = if has_scope { &mut scoped } else { &mut *out };
     if let Some(init) = node.child_by_field_name("initializer") {
         extract_stmt(init, ctx, dest);
     }
@@ -17,6 +19,7 @@ pub(super) fn extract_switch(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<Stmt
     if let Some(val) = switched {
         extract_expr_effects(val, ctx, dest);
     }
+    hide_all(alias, node, dest);
     let mut cur = node.walk();
     let cases: Vec<_> = node
         .named_children(&mut cur)
@@ -44,6 +47,7 @@ pub(super) fn extract_switch(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<Stmt
             }
         }
         if last.is_some_and(|stmt| stmt.kind() == "fallthrough_statement") {
+            body = vec![scope(body)];
             body.append(&mut next_body);
         }
         arm.extend(body.iter().cloned());
@@ -56,12 +60,8 @@ pub(super) fn extract_switch(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<Stmt
         arms,
         exhaustive: cases.iter().any(|case| case.kind() == "default_case"),
     });
-    if has_init {
-        out.push(StmtIr::Block {
-            body: scoped,
-            runs_defers: false,
-            propagates_return: true,
-        });
+    if has_scope {
+        out.push(scope(scoped));
     }
 }
 

@@ -1,6 +1,7 @@
 //! Same-file helper summary collection for native held-client flow.
-use super::super::model::{FuncIr, NativeLang, StmtIr};
+use super::super::model::{ModuleIr, NativeLang, StmtIr};
 use super::control::{eval_block, finish_scope, Engine, FlowOut, Mode, Throws};
+use super::declare::{summarize_declare, summarize_hide};
 use super::exits::{merge_opt_state, release_scoped};
 use super::state::{HandleTarget, HelperSummary, ParamKey};
 use super::summary_state::{record_keys, summarize_call, SummaryState};
@@ -8,16 +9,17 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn summarize_helpers(
     lang: NativeLang,
-    funcs: &[FuncIr],
+    module: &ModuleIr,
     module_pools: &BTreeSet<String>,
 ) -> BTreeMap<String, HelperSummary> {
     let mut map: BTreeMap<String, HelperSummary> = BTreeMap::new();
-    let max_passes = funcs.len().saturating_add(2).max(4);
+    let max_passes = module.funcs.len().saturating_add(2).max(4);
     let mut settled = false;
     for _ in 0..max_passes {
         let mut next: BTreeMap<String, HelperSummary> = BTreeMap::new();
-        for func in funcs {
+        for func in &module.funcs {
             let mut st = SummaryState::default();
+            st.imports_driver = module.imports_driver;
             for name in module_pools {
                 if !func.shadowed_params.contains(name) {
                     st.aliases.insert(
@@ -81,6 +83,11 @@ impl Engine for Summary<'_> {
     ) -> FlowOut<SummaryState> {
         match stmt {
             StmtIr::Copy { binding, source } => st.copy_binding(binding, source),
+            StmtIr::Hide { binding, outer } => summarize_hide(binding, outer.as_deref(), st),
+            StmtIr::Declare {
+                binding,
+                source: Some(source),
+            } => summarize_declare(binding, source, st),
             StmtIr::Clobber { binding }
             | StmtIr::NewPool { binding }
             | StmtIr::OpaquePool { binding }

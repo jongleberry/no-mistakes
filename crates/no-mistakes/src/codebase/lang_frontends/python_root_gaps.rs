@@ -141,7 +141,7 @@ fn bare_module<'a>(facts: &'a LangFactMap, package: &Package, import: &str) -> O
 
 fn unproven(root: &Path, import: &str, module: &Path) -> String {
     let folder = module.parent().and_then(Path::file_name);
-    let folder = folder.unwrap_or_default().to_string_lossy();
+    let folder = folder.and_then(|name| name.to_str()).unwrap_or_default();
     format!(
         "`{import}` can be `{}` or a library, because other files import that folder as \
          `{folder}`. So no edge was added. Write `{folder}.{import}` if you mean the file.",

@@ -90,8 +90,12 @@ await Promise.all(
   package. If the package root cannot be determined, relative imports do not match.
 - `chunkFunctionNames` lists approved chunk helpers and defaults to
   `["chunkArray"]`.
-- `transactionCallbackNames` lists transaction-wrapper exports of
-  `importSpecifier` and defaults to `[]`.
+- `transactionCallbackNames` lists the names of transaction wrappers and
+  defaults to `[]`. A listed function or method runs its callback without a
+  limit, wherever it comes from, so a mapped query inside the callback is
+  reported. The check for
+  [queries sharing a transaction](#queries-sharing-a-transaction) uses the same
+  list, with the stricter matching described there.
 - `unanalyzable` is `advise` (the default), `report`, or `ignore`. A dynamic
   module whose mapped callback calls a configured executor is reported as
   `unanalyzable` instead of `unboundedFanout`. `advise` and `report` use the
@@ -153,8 +157,12 @@ as `withRetry(() => query(sql, [id]))`, is not reported either. These calls are 
 run the function without a limit, so the query inside is reported:
 
 - `.then`, `.catch` and `.finally`;
-- array methods that take the function first, such as `rows.map(fn)` and `rows.forEach(fn)`;
-- functions of the module in `importSpecifier`, and wrappers in `transactionCallbackNames`.
+- array methods that take the function first, such as `rows.map(fn)` and `rows.forEach(fn)`,
+  and `Array.from(ids, fn)`;
+- functions of the module in `importSpecifier`;
+- functions and methods named in `transactionCallbackNames`, from any module, the same file
+  or an object, with the function at any argument position:
+  `this.db.inTransaction(() => query(sql, [id]), options)`.
 
 A local wrapper can take the mapped callback as a plain parameter. The rule
 follows direct calls to a stable local function when `map` receives that
@@ -250,8 +258,8 @@ configure `executorTypeNames: ["Pool", "Client"]` alongside
 
 ## Queries sharing a transaction
 
-Set `transactionCallbackNames` to the transaction-wrapper exports of
-`importSpecifier`. Direct wrapper matching (`concurrentTransactionQueries`)
+For this check, `transactionCallbackNames` must name transaction-wrapper
+exports of `importSpecifier`. Direct wrapper matching (`concurrentTransactionQueries`)
 requires `importSpecifier` for named imports, namespace member calls, and
 static CommonJS `require`. The list defaults to empty. The rule reports
 `Promise.all([…])` when two calls use the same inline transaction callback's

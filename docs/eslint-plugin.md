@@ -460,7 +460,9 @@ shared executor configuration validates; this rule still reads every tagged temp
 and `transactionCallbackNames?: string[]` (default empty).
 
 Set `transactionCallbackNames` to check literal `Promise.all([...])` batches
-whose helper calls share one configured transaction callback executor.
+whose helper calls share one configured transaction callback executor. A listed
+function or method, wherever it comes from, also counts as running its callback
+without a limit, so a mapped query inside the callback is reported.
 
 The Rust-only `reportUnmatchedExecutorNames` option (reports configured executor
 names no scanned file imports) is not available in these ESLint rules: they run per

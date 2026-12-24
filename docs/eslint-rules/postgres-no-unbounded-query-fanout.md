@@ -104,8 +104,12 @@ as `withRetry(() => query(sql, [id]))`, is not reported either. These calls are 
 run the function without a limit, so the query inside is reported:
 
 - `.then`, `.catch` and `.finally`;
-- array methods that take the function first, such as `rows.map(fn)` and `rows.forEach(fn)`;
-- functions of the module in `importSpecifier`, and wrappers in `transactionCallbackNames`.
+- array methods that take the function first, such as `rows.map(fn)` and `rows.forEach(fn)`,
+  and `Array.from(ids, fn)`;
+- functions of the module in `importSpecifier`;
+- functions and methods named in `transactionCallbackNames`, from any module, the same file
+  or an object, with the function at any argument position:
+  `this.db.inTransaction(() => query(sql, [id]), options)`.
 
 A local wrapper can take the mapped callback as a plain parameter. The rule
 follows direct calls to a stable local function when `map` receives that

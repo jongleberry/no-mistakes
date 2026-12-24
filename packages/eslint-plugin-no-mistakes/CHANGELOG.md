@@ -40,5 +40,6 @@ No preset turns on `postgres-no-unbounded-query-fanout`. Where it is on, its fin
   `Promise.all([first, ...ids.map((id) => query(sql))])`.
 - Gone: a query inside a function that is passed to an unknown call, such as
   `limit(() => query(sql))`, because that call can be a limiter. This includes wrappers that
-  do not limit, such as `withRetry(() => query(sql))`. List transaction wrappers in
-  `transactionCallbackNames` to keep them reported.
+  do not limit, such as `withRetry(() => query(sql))`. List the names of transaction wrappers in
+  `transactionCallbackNames` to keep them reported. A listed name counts for a function of any
+  module or of the same file and for a method such as `this.db.inTransaction(fn, options)`.

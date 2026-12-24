@@ -88,4 +88,4 @@ function transactionCallback(fn, context, options) {
     : false;
 }
 
-module.exports = { transactionCallback };
+module.exports = { destructuredFactoryWrapper, transactionCallback };

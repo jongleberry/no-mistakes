@@ -4,7 +4,7 @@ use super::{
 };
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::queries::render::Report;
-use crate::codebase::ts_resolver::ImportResolver;
+use crate::codebase::ts_resolver::{module_url_candidates, ImportResolver};
 use anyhow::Result;
 use rayon::prelude::*;
 use serde::Serialize;
@@ -42,7 +42,7 @@ fn compute_target(
         &target.abs_file,
         &target.root,
         target.visible_files(),
-        |call| resolver.module_url_candidates(call, &target.abs_file, workspace, &[]),
+        |call| module_url_candidates(call, &target.abs_file, resolver, workspace),
     ));
     let imports: Vec<ImportRow> = rows;
     let unresolved: Vec<String> = imports

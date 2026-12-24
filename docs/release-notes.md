@@ -50,10 +50,11 @@ return `allResolve: false`. Correct the path or restore the script.
 
 Only a path that starts with `./` or `../` can fail. Any other path, such as
 `@/workers/resize.worker.ts` or `package/worker.js`, names a file beside the
-module first, and then a tsconfig alias, a `baseUrl` path or a workspace package,
-as it does in Vite. When none of them has the file, the URL is `unknown`: a file
-of an installed package is not part of the project. The dependency graph follows
-the same paths, so `dependents` and test plans can list more files.
+module first, and then a tsconfig alias, a `baseUrl` path or a workspace package.
+When none of them has the file, the URL is `unknown`: a file of an installed
+package is not part of the project, and an alias of the bundler config is not
+read. The dependency graph follows the same paths, so `dependents` and test plans
+can list more files.
 
 Any other missing URL target is `unknown` and does not fail. That includes a
 worker URL that is stored first, as in
@@ -534,7 +535,9 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `relationships` follows all of them; an entry with `relationships` follows the
   ones that it lists:
   - `resource`: a literal `new URL("./file", import.meta.url)`, also when nothing
-    calls the function that holds it.
+    calls the function that holds it. The path can also name a tsconfig alias, a
+    `baseUrl` path or a workspace package, as in
+    `new URL("@/workers/resize.worker.ts", import.meta.url)`.
   - `import` or `import-require`: a literal `require()` in a callback, a class
     method or a function that nothing calls, and `import x = require("./file")`,
     also at the top level of a module.

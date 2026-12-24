@@ -446,6 +446,7 @@ fn a_project_scope_follows_import_equals_and_module_urls_out_of_the_project() {
         ("workers/pixels.ts", "app/src/resize.test.ts"),
         ("workers/edges.ts", "app/src/crop.test.ts"),
         ("workers/levels.ts", "app/src/mask.test.ts"),
+        ("packages/tint/src/hue.ts", "app/src/tint.test.ts"),
     ] {
         for (config, scope) in [
             (".no-mistakes.yml", "projects"),

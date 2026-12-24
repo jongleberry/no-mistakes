@@ -17,9 +17,7 @@ fn collect_resource_edges_for_plan(
     let no_workspace = Default::default();
     let workspace = edge_inputs.workspace.unwrap_or(&no_workspace);
     let module_urls = |importer: &Path, call: &ResourceCall| {
-        let conditions = resolver.custom_conditions(importer);
-        crate::codebase::ts_resolver::ImportResolver::new(glob_tsconfig(edge_inputs, importer))
-            .module_url_candidates(call, importer, workspace, conditions)
+        module_url_candidates(call, importer, resolver, workspace)
     };
     Ok(Some(collect_timed_resource_edges(
         edge_inputs.root,

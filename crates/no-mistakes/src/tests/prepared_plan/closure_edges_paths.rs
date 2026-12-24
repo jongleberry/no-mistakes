@@ -2,7 +2,7 @@
 
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::dependencies::graph::GraphFiles;
-use crate::codebase::ts_resolver::{normalize_path, ScopedImportResolver};
+use crate::codebase::ts_resolver::{module_url_candidates, normalize_path, ScopedImportResolver};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use std::path::{Path, PathBuf};
@@ -27,7 +27,7 @@ pub(super) fn module_url_scripts<'a>(
     lookup: &'a GraphFiles,
 ) -> impl Iterator<Item = PathBuf> + 'a {
     facts.resource_calls.iter().filter_map(move |call| {
-        let paths = resolver.module_url_candidates(call, importer, workspace);
+        let paths = module_url_candidates(call, importer, resolver, workspace);
         let found = paths.iter().find_map(|path| lookup.visible_path(path))?;
         is_indexable(found).then(|| found.to_path_buf())
     })

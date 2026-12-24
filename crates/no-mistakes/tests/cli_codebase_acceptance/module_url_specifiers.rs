@@ -20,6 +20,7 @@ const FORMS: &[(&str, &str, &str, Option<&str>)] = &[
         "resolved",
         Some("src/workers/resize.worker.ts"),
     ),
+    // The folder `src/encoder` does not hide the alias `encoder`.
     (
         "src/alias-exact.ts",
         "encoder",
@@ -55,6 +56,25 @@ const FORMS: &[(&str, &str, &str, Option<&str>)] = &[
         "@gallery/plain/src/plain.worker.js",
         "resolved",
         Some("packages/plain/src/plain.worker.js"),
+    ),
+    (
+        "src/package-condition.ts",
+        "@gallery/filters/blur",
+        "resolved",
+        Some("packages/filters/src/blur.worker.ts"),
+    ),
+    (
+        "src/package-wildcard.ts",
+        "@gallery/filters/workers/sharpen",
+        "resolved",
+        Some("packages/filters/src/workers/sharpen.worker.ts"),
+    ),
+    // The alias `*` matches, but has no file, so the package is next.
+    (
+        "catch-all/src/package-worker.ts",
+        "@gallery/codec/worker",
+        "resolved",
+        Some("packages/codec/src/codec.worker.ts"),
     ),
     (
         "src/beside.ts",
@@ -152,12 +172,21 @@ fn a_change_behind_an_aliased_worker_selects_its_test() {
         file_paths(&report).contains(&"src/alias.test.ts".to_owned()),
         "{report}"
     );
-    let plan = run_json(
-        &root,
-        &["tests", "plan", "vitest", "--changed-file", "src/pixels.ts"],
-    );
-    assert_eq!(
-        plan["selected_tests"][0]["test_file"], "src/alias.test.ts",
-        "{plan}"
-    );
+    let args = ["tests", "plan", "vitest", "--changed-file", "src/pixels.ts"];
+    assert_eq!(selected(&run_json(&root, &args)), ["src/alias.test.ts"]);
+}
+
+#[test]
+fn a_deleted_worker_behind_an_alias_selects_its_test() {
+    let root = fixture(ROOT);
+    let diff = root.join("deleted-worker.diff");
+    let args = ["tests", "plan", "--diff", diff.to_str().expect("utf8 path")];
+    let plan = run_json(&root, &args);
+    assert_eq!(selected(&plan), ["src/alias-deleted.test.ts"], "{plan}");
+}
+
+fn selected(plan: &Value) -> Vec<&str> {
+    let tests = plan["selected_tests"].as_array().expect("selected tests");
+    let files = tests.iter().map(|test| test["test_file"].as_str());
+    files.map(|file| file.expect("test file")).collect()
 }

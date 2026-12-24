@@ -5,6 +5,7 @@
   "workspaces": ["packages/*"],
   "dependencies": {
     "@gallery/codec": "workspace:*",
+    "@gallery/filters": "workspace:*",
     "@gallery/plain": "workspace:*",
     "image-editor": "1.0.0"
   },

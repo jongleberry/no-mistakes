@@ -35,7 +35,7 @@ fn collect_resource_edges(
     };
     let workspace = Default::default();
     let module_urls = |importer: &Path, call: &ResourceCall| {
-        ImportResolver::new(&config).module_url_candidates(call, importer, &workspace, &[])
+        module_url_candidates(call, importer, &ImportResolver::new(&config), &workspace)
     };
     collect_timed_resource_edges(
         root,

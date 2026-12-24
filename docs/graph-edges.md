@@ -434,10 +434,11 @@ const worker = new Worker(new URL("./resize.worker.ts", import.meta.url));
 ```
 
 A path that does not start with `./` or `../` names a file beside the module first.
-When there is none, a bundler such as Vite resolves the path as a module, so the edge
-leads to the file behind a tsconfig alias, a `baseUrl` path or a workspace package.
+When there is none, the edge leads to the file behind a tsconfig alias, a `baseUrl`
+path or a workspace package, because bundlers also resolve such a path as a module.
 Unlike for an import, no extension and no index file is added. A path that none of
-them has, such as a file of an installed package, gives no edge.
+them has, such as a file of an installed package, gives no edge. Aliases of a bundler
+config are not read.
 
 ```ts
 const worker = new Worker(new URL("@/workers/resize.worker.ts", import.meta.url));

@@ -5,6 +5,34 @@ pub use crate::codebase::ts_source::facts::react_analysis::component::{
     AggregatedFacts, ComponentFacts, ComponentRef, Environment, FetchCall,
 };
 
+/// One React answer, and what it could not use.
+#[derive(Debug, Clone)]
+pub struct Reported<T> {
+    pub items: Vec<T>,
+    /// Files that could not be read or parsed, sorted.
+    pub incomplete_files: Vec<IncompleteFile>,
+    /// The scanned files among them. No component of these is in `items`.
+    pub unread_targets: Vec<String>,
+}
+
+impl<T> Reported<T> {
+    pub fn complete(items: Vec<T>) -> Self {
+        Self {
+            items,
+            incomplete_files: Vec::new(),
+            unread_targets: Vec::new(),
+        }
+    }
+
+    pub fn map<U>(self, convert: impl FnOnce(&[T]) -> Vec<U>) -> Reported<U> {
+        Reported {
+            items: convert(&self.items),
+            incomplete_files: self.incomplete_files,
+            unread_targets: self.unread_targets,
+        }
+    }
+}
+
 /// The component a `react usages` query was run against.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

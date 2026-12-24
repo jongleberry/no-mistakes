@@ -1,4 +1,12 @@
-const { assert, test, readFileSync, join, packageRoot } = require("./context");
+const {
+  assert,
+  test,
+  readFileSync,
+  join,
+  packageRoot,
+  repositoryRoot,
+  assertFixturesCompile,
+} = require("./context");
 
 test("react usages names the files it could not read", () => {
   const declarations = readFileSync(join(packageRoot, "react-report-types.d.ts"), "utf8");
@@ -6,4 +14,18 @@ test("react usages names the files it could not read", () => {
     declarations,
     /export interface ReactUsagesReport \{[\s\S]*?incompleteFiles\?: QueryIncompleteFile\[\];/,
   );
+});
+
+// no-mistakes-timeout-reason: typechecks the public fixture through the TypeScript program API
+test("reports name the files they could not read", { timeout: 20_000 }, () => {
+  const fixture = join(repositoryRoot, "fixtures", "node-api", "incomplete-files", "public.mts");
+  assertFixturesCompile([fixture], (ts) => ({
+    noEmit: true,
+    strict: true,
+    skipLibCheck: true,
+    types: [],
+    target: ts.ScriptTarget.ESNext,
+    module: ts.ModuleKind.NodeNext,
+    moduleResolution: ts.ModuleResolutionKind.NodeNext,
+  }));
 });

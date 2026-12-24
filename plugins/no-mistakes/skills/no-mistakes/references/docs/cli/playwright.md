@@ -74,6 +74,18 @@ route's `possibleTests`. A confirmed visit from a sibling project still counts.
 An explicit `testInclude` selects files directly. Playwright projects still supply
 base URLs and test-ID attributes for those files.
 
+Fetch rows and fetch edges come from the modules that a route reaches. `.js`,
+`.mjs` and `.cjs` files there may contain JSX. When one of these modules cannot
+be read or parsed, all four commands list it in `incompleteFiles` (`file`,
+`reason`, `message`) and warn on stderr, and the fetch calls behind it are
+missing. Every other row is unaffected and the exit code does not change. The
+field is left out when every file was read. `playwright related` lists such files
+of the whole app, not only those behind the given files.
+
+A file under the selector roots (by default the app folder) must parse, or all
+four commands exit 2. JSX in a `.js`, `.mjs` or `.cjs` file there counts as a
+parse error: rename the file to `.jsx`.
+
 Shared options: `--root`, `--config`, repeatable `--playwright-config`,
 `--project`, `--app`, `--json`, `--assert-conditional-tests`,
 `--allow-skipped-tests`, `--assert-unique-test-ids`,

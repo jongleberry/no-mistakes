@@ -54,6 +54,8 @@ mod cli_integration_route_coverage;
 mod cli_invocation;
 #[path = "cli_invocation_lock.rs"]
 mod cli_invocation_lock;
+#[path = "cli_js_jsx_reports.rs"]
+mod cli_js_jsx_reports;
 #[path = "cli_lockfile.rs"]
 mod cli_lockfile;
 #[path = "cli_lockfile2.rs"]

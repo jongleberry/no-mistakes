@@ -3,6 +3,10 @@
 Browser coverage depends on the relationship between application behavior and
 assertions. The reports connect tests to routes, selectors and network calls.
 
+A module that does not parse does not end a report when only network calls are
+read from it. The report names the file, because those calls are missing. A file
+that is searched for selectors still has to parse.
+
 Only confirmed selections count toward coverage. An uncertain match can
 still identify a candidate for a test run.
 

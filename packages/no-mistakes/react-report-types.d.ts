@@ -1,4 +1,25 @@
 import type { QueryIncompleteFile } from "./query-types";
+import type { ProjectOptions } from "./traversal-types";
+
+export interface ReactReportOptions extends ProjectOptions {
+  /**
+   * Return an object with `incompleteFiles` instead of a bare array:
+   * `{ components }` from `reactAnalyze`, `{ findings }` from `reactCheck`.
+   */
+  includeDiagnostics?: boolean;
+}
+
+export interface ReactAnalyzeReport {
+  components: ReactComponentFacts[];
+  /** Files that could not be read or parsed, so their components are missing. */
+  incompleteFiles: QueryIncompleteFile[];
+}
+
+export interface ReactCheckReport {
+  findings: ReactViolation[];
+  /** Files that could not be read or parsed, so they were not checked. */
+  incompleteFiles: QueryIncompleteFile[];
+}
 
 export interface ReactComponentFacts {
   name: string;
@@ -35,6 +56,8 @@ export interface ReactAggregatedFacts {
   usesContextProvider: boolean;
   usesSuspense: boolean;
   hasFetch: boolean;
+  /** Files below the component that could not be read. Omitted when there are none. */
+  incompleteFiles?: QueryIncompleteFile[];
 }
 
 export interface ReactViolation {

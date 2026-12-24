@@ -1,14 +1,15 @@
-use crate::codebase::import_lookup::{ImportInputs, ImportLookup};
-use crate::react_traits::analyze::link::link_components;
+use crate::codebase::import_lookup::ImportInputs;
 use crate::react_traits::pipeline::glob::{expand_globs_from_files, targets_or_default};
-use crate::react_traits::report::types::{AggregatedFacts, ComponentFacts, FileConfig};
+use crate::react_traits::report::types::{AggregatedFacts, ComponentFacts, FileConfig, Reported};
 use anyhow::Result;
 use no_mistakes_invocation::RepoPath;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 mod facts_only;
+mod files;
 mod prerequisites;
+use files::PreparedFiles;
 
 pub fn run_analyze_with_loaded_config_and_facts(
     root: &Path,
@@ -16,7 +17,7 @@ pub fn run_analyze_with_loaded_config_and_facts(
     targets: &[String],
     shared: &crate::codebase::check_facts::CheckFactMap,
     resolution: &ImportInputs<'_>,
-) -> Result<Vec<ComponentFacts>> {
+) -> Result<Reported<ComponentFacts>> {
     let file_config = super::check::file_config_from_loaded(config);
     run_analyze_inner_with_facts(root, &file_config, targets, shared, resolution)
 }
@@ -27,9 +28,8 @@ pub(crate) fn run_analyze_inner_with_facts(
     targets: &[String],
     shared: &crate::codebase::check_facts::CheckFactMap,
     resolution: &ImportInputs<'_>,
-) -> Result<Vec<ComponentFacts>> {
-    let lookup = resolution.lookup();
-    facts_only::run(root, file_config, targets, shared, &lookup)
+) -> Result<Reported<ComponentFacts>> {
+    facts_only::run(root, file_config, targets, shared, resolution)
 }
 
 pub struct PreparedComponentFacts {
@@ -45,39 +45,30 @@ pub(crate) fn run_with_session(
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
     resolution: &ImportInputs<'_>,
 ) -> Result<Vec<PreparedComponentFacts>> {
-    let lookup = resolution.lookup();
     let root = crate::codebase::ts_source::normalize_discovery_path(root);
     let files = target_files(&root, file_config, targets, shared.files())?;
-    let mut file_cache = HashMap::new();
-    let mut parse_errors = HashMap::new();
-    for (path, facts) in &shared.ts {
-        let path = crate::codebase::ts_source::normalize_discovery_path(path);
-        if let Some(analysis) = &facts.react {
-            let linked = linked(&analysis.components, &root, &path, &lookup);
-            file_cache.insert(path.clone(), linked);
-        }
-        if let Some(error) = &facts.parse_error {
-            parse_errors.insert(path, error);
-        }
-    }
+    let PreparedFiles {
+        components: file_cache,
+        unread,
+    } = files::prepare(&root, shared, resolution);
     let child_path_index = child_path_index(&root, &file_cache);
     let mut all_results = Vec::new();
     for file in files {
-        if let Some(error) = parse_errors.get(&file) {
-            prerequisites::accept(session, &[(file.clone(), error.as_str())])?;
+        if let Some(failure) = unread.get(&file) {
+            prerequisites::accept(session, &[(file.clone(), failure)])?;
             continue;
         }
         let Some(components) = file_cache.get(&file).cloned() else {
             continue;
         };
         for mut facts in components.iter().cloned() {
-            if !parse_errors.is_empty() {
+            if !unread.is_empty() {
                 let failures = prerequisites::child_failures(
                     &facts,
                     &root,
                     &file_cache,
                     &child_path_index,
-                    &parse_errors,
+                    &unread,
                 );
                 if !prerequisites::accept(session, &failures)? {
                     continue;
@@ -99,15 +90,6 @@ pub(crate) fn run_with_session(
         }
     }
     Ok(all_results)
-}
-
-fn linked(
-    components: &[ComponentFacts],
-    root: &Path,
-    file: &Path,
-    lookup: &ImportLookup<'_>,
-) -> std::sync::Arc<Vec<ComponentFacts>> {
-    std::sync::Arc::new(link_components(components, root, file, lookup))
 }
 
 fn target_files(

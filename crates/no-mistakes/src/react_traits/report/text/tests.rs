@@ -177,6 +177,7 @@ fn aggregated_facts_keeps_the_public_seven_field_literal_shape() {
         uses_context_provider: false,
         uses_suspense: false,
         has_fetch: false,
+        incomplete_files: Vec::new(),
     };
 }
 

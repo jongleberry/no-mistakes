@@ -1,6 +1,6 @@
 use anyhow::{Context, Result};
 use clap::{Args, Subcommand};
-use no_mistakes::cli::{print_json, resolve_root, Format};
+use no_mistakes::cli::{print_json, resolve_root, warn_incomplete_files, Format};
 use no_mistakes::react_traits;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -68,22 +68,23 @@ pub(crate) fn run(args: ReactArgs) -> Result<ExitCode> {
     let root = resolve_root(&root, &cwd);
     match &command {
         ReactCommand::Analyze { targets } => {
-            let results = react_traits::run_analyze(&root, config.as_deref(), targets, None)?;
+            let reported = react_traits::run_analyze(&root, config.as_deref(), targets, None)?;
+            let results = reported.components();
             match effective_format {
                 Format::Json => {
-                    print_json(&results);
+                    print_json(results);
                 }
                 Format::Yml => {
-                    println!("{}", no_mistakes::cli::yaml_string(&results));
+                    println!("{}", no_mistakes::cli::yaml_string(results));
                 }
-                Format::Md => react_traits::print_results_md(&results),
+                Format::Md => react_traits::print_results_md(results),
                 Format::Paths => {
-                    for r in &results {
+                    for r in results {
                         println!("{}", r.file);
                     }
                 }
                 Format::Human => {
-                    react_traits::print_results(&results, 0);
+                    react_traits::print_results(results, 0);
                 }
             }
             Ok(ExitCode::SUCCESS)
@@ -92,29 +93,36 @@ pub(crate) fn run(args: ReactArgs) -> Result<ExitCode> {
             targets,
             assert_no_fetch,
         } => {
-            let violations =
+            let reported =
                 react_traits::run_check(&root, config.as_deref(), targets, *assert_no_fetch)?;
+            let violations = reported.findings();
+            // Exit 2 also with findings: a file that was asked for is not judged.
+            let exit = match (reported.unread_targets.is_empty(), violations.is_empty()) {
+                (false, _) => 2,
+                (true, false) => 1,
+                (true, true) => 0,
+            };
             if violations.is_empty() {
-                return Ok(ExitCode::SUCCESS);
+                return Ok(ExitCode::from(exit));
             }
             match effective_format {
                 Format::Json => {
-                    print_json(&violations);
+                    print_json(violations);
                 }
                 Format::Yml => {
-                    println!("{}", no_mistakes::cli::yaml_string(&violations));
+                    println!("{}", no_mistakes::cli::yaml_string(violations));
                 }
-                Format::Md => react_traits::print_violations_md(&violations),
+                Format::Md => react_traits::print_violations_md(violations),
                 Format::Paths => {
-                    for v in &violations {
+                    for v in violations {
                         println!("{}", v.file);
                     }
                 }
                 Format::Human => {
-                    react_traits::print_violations(&violations);
+                    react_traits::print_violations(violations);
                 }
             }
-            Ok(ExitCode::from(1))
+            Ok(ExitCode::from(exit))
         }
         ReactCommand::Usages {
             target,
@@ -124,12 +132,7 @@ pub(crate) fn run(args: ReactArgs) -> Result<ExitCode> {
             let include = react_traits::UsagesInclude::parse(include.as_deref())?;
             let report =
                 react_traits::run_usages(&root, config.as_deref(), target, scan, &include)?;
-            for unread in &report.incomplete_files {
-                eprintln!(
-                    "warning: {}: this file could not be read, so its callsites are missing: {}",
-                    unread.file, unread.message
-                );
-            }
+            warn_incomplete_files(&report.incomplete_files, "its callsites are missing");
             match effective_format {
                 Format::Json => {
                     print_json(&report);

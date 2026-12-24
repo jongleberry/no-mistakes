@@ -63,6 +63,22 @@ impl SkipDirMatcher {
             .any(|prefix| prefix.contains(&repo_rel))
     }
 
+    /// Whether an entry names `path` or a folder above it from `root`: a path
+    /// entry as written, a single name as the first folder.
+    pub(crate) fn names_from_root(&self, root: &Path, path: &Path) -> bool {
+        let relative = path.strip_prefix(root).ok().and_then(|relative| {
+            no_mistakes_invocation::RepoPath::from_relative_os_path(relative).ok()
+        });
+        relative.is_some_and(|relative| {
+            let first = relative.as_str().split('/').next().unwrap_or_default();
+            self.single_segments.contains(first)
+                || self
+                    .relative_prefixes
+                    .iter()
+                    .any(|prefix| prefix.contains(&relative))
+        })
+    }
+
     /// The matcher for paths walked from `base`: [`Self::rebased_for`] inside
     /// the repository. Outside it there is no repository-relative path, so only
     /// single names apply.

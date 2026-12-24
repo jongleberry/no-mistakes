@@ -106,6 +106,7 @@ pub fn into_ordered_path_exclusion(
 }
 
 pub use super::postgres::check_analysis::{SqlApplicationFacts, SqlFactContext};
+pub(crate) use crate::codebase::unique_exports::origin_facts::Origins;
 pub use batch::{collect_check_fact_batch_with_session, BatchCheckFactRequest};
 pub use collect::{
     collect_check_facts, collect_check_facts_with_graph_files_and_playwright,
@@ -120,6 +121,7 @@ pub(crate) use collect::{
     collect_check_facts_with_precollected_graph_facts_and_sources, collect_wave_check_file_facts,
     graph_only_files,
 };
+pub(crate) use collect_helpers::collect_fact_map_with_sources;
 #[doc(hidden)]
 pub use family_scope::{
     configure_family_path_scopes, configure_nextjs_api_route_source_scope,

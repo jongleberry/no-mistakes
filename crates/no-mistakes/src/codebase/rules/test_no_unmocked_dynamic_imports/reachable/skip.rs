@@ -27,9 +27,7 @@ impl DependencySkip {
             // A project below a skipped folder name stays reachable. A project
             // that an entry names from the repository root does not.
             preserved_roots.extend(targets.into_iter().filter(|target| {
-                target
-                    .strip_prefix(root)
-                    .is_ok_and(|relative| !skip.iter().any(|entry| relative.starts_with(entry)))
+                target.starts_with(root) && !matcher.names_from_root(root, target)
             }));
         }
         preserved_roots.sort();

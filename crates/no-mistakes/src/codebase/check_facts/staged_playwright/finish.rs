@@ -70,6 +70,7 @@ pub(super) fn finish_map(input: FinishMapInput) -> CheckFactMap {
         postgres_payload: Default::default(),
         integration_route_links,
         files,
+        unique_export_origins: None,
         graph_files,
         graph_files_complete,
         queue_paths: plan.queue.then(|| plan.queue_paths.clone()),

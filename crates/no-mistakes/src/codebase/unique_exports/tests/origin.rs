@@ -33,6 +33,7 @@ fn source_file(root: &Path, rel: &str, source: &str) -> SourceFile {
         defer_suppression: false,
         is_nextjs_project: false,
         is_remix_route_module: false,
+        unreadable: false,
     }
 }
 

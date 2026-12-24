@@ -154,6 +154,7 @@ pub(super) fn collect_swift_edges(
             prepared_facts: None,
             sources: None,
             session: &session,
+            reverse_seeds: None,
         },
         session.interner(),
     )

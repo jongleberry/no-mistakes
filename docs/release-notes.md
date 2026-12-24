@@ -715,11 +715,13 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   it with `--write-baseline --allow-growth`. See the
   [saved example](../test-cases/rules/postgres-lock-reason/fixture/followed-helpers/src/library-sql.mts).
 
-  The inventory can also report that it is incomplete, where such SQL cannot be
-  read in full. That includes SQL a helper passes by the name of a constant. A
-  label written in the call, as in
-  `advisoryLock('nightly billing', { query })`, is not read as SQL, because its
-  first word cannot start a statement.
+  The inventory can also report that it is incomplete, where SQL written at the
+  call cannot be read in full. Inside a helper, a first argument given by name,
+  by a call or as an object is not read, and the inventory says nothing about it.
+  A string is read as SQL only when its first word can start a statement, so
+  `advisoryLock('nightly billing', { query })` is quiet. A label such as
+  `'refresh totals'` starts with such a word: it is read, and the inventory
+  reports it incomplete.
   [`postgres-lock-written-rows-only`](rules/postgres-lock-written-rows-only.md)
   follows the same calls, so it can report more too.
 

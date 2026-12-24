@@ -77,17 +77,25 @@ fn postgres_lock_reason_followed_helpers_check_json_snapshot() {
             // A bare lock is reported where it is written (10); a call keeps its
             // advisory only where no check reads the lock (77 to 89).
             assert_eq!(lines("src/built-leaves.mts"), [10]);
-            assert_eq!(lines("src/built-once.mts"), [77, 81, 85, 89, 125, 129, 133]);
+            assert_eq!(
+                lines("src/built-once.mts"),
+                [77, 81, 85, 89, 125, 129, 133, 152, 156]
+            );
             // Nothing proves what receives the value, or keeps it as a value.
             assert_eq!(lines("src/value-only.mts"), [83, 87, 91, 95, 99, 103]);
-            // 13, 53 and 83 are bare locks; the rest is SQL not read in full.
-            assert_eq!(lines("src/library-sql.mts"), [13, 40, 44, 53, 62, 83]);
+            // 14, 54 and 84 are bare locks; the rest is SQL not read in full,
+            // or SQL not written at the call (129 to 133).
+            assert_eq!(
+                lines("src/library-sql.mts"),
+                [14, 41, 45, 54, 63, 84, 129, 130, 131, 133]
+            );
             // An option beside the transaction leaves no gap in the inventory.
             let inventory = reports["inventory"].to_string();
-            assert!(!inventory.contains("library-sql.mts:69"), "{inventory}");
-            assert!(!inventory.contains("library-sql.mts:75"), "{inventory}");
-            // Nor does a label with spaces, which is not SQL.
-            for line in [92, 96, 97] {
+            assert!(!inventory.contains("library-sql.mts:70"), "{inventory}");
+            assert!(!inventory.contains("library-sql.mts:76"), "{inventory}");
+            // Nor does a label with spaces, which is not SQL, nor a key, a
+            // loaded row, an object or a constant given first.
+            for line in [93, 97, 98, 107, 111, 115, 118, 121, 125] {
                 let site = format!("library-sql.mts:{line}");
                 assert!(!inventory.contains(&site), "{inventory}");
             }

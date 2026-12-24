@@ -36,13 +36,19 @@ fn is_literal(value: &Expression<'_>) -> bool {
     )
 }
 
-/// Inside a helper: the transaction the library runs the SQL on.
+/// Inside a helper: the transaction the library runs the SQL on. Only SQL
+/// written at the call is read: a name, a call or an object may be anything.
 pub(super) fn helper_origins(
     walker: &BodyWalker<'_, '_>,
     call: &CallExpression<'_>,
 ) -> Option<Vec<ExecutorOrigin>> {
     let sql = call.arguments.first()?.as_expression()?;
-    if resolve_tracked_expr(walker, sql).is_some() {
+    if !matches!(
+        unwrap_ts_wrappers(sql),
+        Expression::StringLiteral(_)
+            | Expression::TemplateLiteral(_)
+            | Expression::TaggedTemplateExpression(_)
+    ) {
         return None;
     }
     let mut origins = Vec::new();

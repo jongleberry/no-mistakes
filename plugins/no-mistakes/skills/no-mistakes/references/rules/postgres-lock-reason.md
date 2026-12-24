@@ -253,8 +253,10 @@ but the transaction (`query`, `{ query }` or `{ client: query.client }`) and
 numbers, booleans or `null`, is judged like executor SQL. Put the `lock-reason:`
 comment above the call. The function must be imported by name. A label written
 there, whose first word cannot start a statement (`'nightly billing'`), is not
-SQL and raises nothing. Inside a helper, SQL given by the name of a constant is
-not read; write it in the call.
+SQL and raises nothing. A label that starts with a statement word, such as
+`'refresh totals'`, is read as SQL: reword it. Inside a helper, only a string or
+template written at the call is read; SQL given by the name of a constant keeps
+the advisory, so write it in the call.
 
 Inside a helper, an object built once is followed like the inline form:
 `const next = { ...options, query }`, `options ?? {}`, `options || {}` and
@@ -335,6 +337,8 @@ What is still not seen:
 - Where the transaction opens, `{ client: query.client }` beside a value that is
   not a literal, and an object with a spread, as in `{ ...options, query }`.
   Write the SQL on the transaction there.
+- A clause given without its statement, such as `'FOR UPDATE SKIP LOCKED'`: it
+  is taken for a label, so put the `lock-reason:` comment there yourself.
 
 ## Valid example
 

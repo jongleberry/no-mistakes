@@ -2,6 +2,7 @@
 // cannot be read in full, or something else passed could be SQL, the call keeps
 // its advisory.
 import { advisoryLock, beginTransaction, cursorRows, type TransactionQuery } from '@app/db'
+import sql from 'sql-template-strings'
 
 declare function filter(): string
 
@@ -95,4 +96,40 @@ export async function labelled() {
   await using query = await beginTransaction()
   await advisoryLock('nightly billing', { query })
   await named(query)
+}
+
+// A first argument that is not SQL written at the call is not read. The caller
+// keeps its advisory, and the inventory stays quiet.
+declare function hashKey(id: string): number
+const JOBS = 'SELECT id FROM jobs'
+
+async function keyed(userId: string, query: TransactionQuery) {
+  await advisoryLock(hashKey(userId), { query })
+}
+async function keyedLocal(userId: string, query: TransactionQuery) {
+  const key = hashKey(userId)
+  await advisoryLock(key, { query })
+}
+async function loaded(userId: string, query: TransactionQuery) {
+  const user = await query('SELECT id FROM users')
+  await cursorRows(user.id, { query })
+}
+async function inserted(row: { id: string }, query: TransactionQuery) {
+  await cursorRows({ id: row.id }, { query })
+}
+async function constant(query: TransactionQuery) {
+  await cursorRows(JOBS, { query })
+}
+// Written SQL with a value, as the issue has it.
+async function tagged(ownerId: string, query: TransactionQuery) {
+  await cursorRows(sql`SELECT id FROM items WHERE owner_id = ${ownerId}`, { client: query.client })
+}
+export async function unwritten() {
+  await using query = await beginTransaction()
+  await keyed('a', query)
+  await keyedLocal('a', query)
+  await loaded('a', query)
+  await inserted({ id: 'a' }, query)
+  await constant(query)
+  await tagged('a', query)
 }

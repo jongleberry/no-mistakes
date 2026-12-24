@@ -174,7 +174,9 @@ The library is trusted for its own code, not for SQL given to it. SQL written as
 its first argument, with only the transaction and literal values beside it, is
 judged like executor SQL: a lock there needs its reason, and SQL that cannot be
 read in full keeps the advisory. A label written there, whose first word cannot
-start a statement (`'nightly billing'`), is not SQL.
+start a statement (`'nightly billing'`), is not SQL. Inside a helper, only a
+string or template written at the call is read; a name, a call or an object
+there keeps the advisory.
 
 Some uses of a transaction cannot lock, so they raise nothing where the code
 proves what receives it: `assert` or `ok` imported from `node:assert`, `assert`
@@ -239,6 +241,8 @@ What is still not seen:
   options, as in `{ client: options.query.client }`.
 - Where the transaction opens, `{ client: query.client }` beside a value that is
   not a literal, and an object with a spread, as in `{ ...options, query }`.
+- A clause given without its statement, such as `'FOR UPDATE SKIP LOCKED'`: it
+  is taken for a label.
 
 ## Valid example
 

@@ -132,3 +132,26 @@ export async function spreadBareCall() {
   await using query = await beginTransaction()
   await spreadBare({ query }) // reported
 }
+
+// The object built once is spread beside another option, or the callback is a
+// `function`.
+async function respread(options: Options, query: TransactionQuery) {
+  const next = { ...options, query }
+  await transaction({ ...next, label: 'claim' }, async (inner) => {
+    await inner('SELECT id FROM claims FOR UPDATE')
+  })
+}
+async function classic(options: Options, query: TransactionQuery) {
+  const next = { ...options, query }
+  await transaction(next, async function (inner) {
+    await inner('SELECT id FROM grants FOR UPDATE')
+  })
+}
+export async function respreadCall() {
+  await using query = await beginTransaction()
+  await respread({}, query) // reported
+}
+export async function classicCall() {
+  await using query = await beginTransaction()
+  await classic({}, query) // reported
+}

@@ -21,8 +21,35 @@ rules:
 `sqlInclude` defaults to `**/*.sql`. Unique and primary-key columns count as
 covering btree indexes. A partial index is accepted only when its predicate is
 exactly `WHERE <fk-column> IS NOT NULL`. Indexes are considered across every
-included SQL file, not only the file that declares the foreign key. A
-schema-qualified index table such as `public.child` still covers an
+included SQL file, not only the file that declares the foreign key.
+
+The files run in migration order, and the rule judges the schema they leave:
+
+- A foreign key whose last index a later statement drops is a finding at that
+  `DROP INDEX` or `DROP CONSTRAINT`. Create the replacement index in the same
+  migration, or put the allow directive on that line or on the foreign-key line.
+- A foreign key on a dropped table or column, or one that is itself dropped, is
+  not a finding. Remove its `allowedColumns` or `allowedTables` entry, which is
+  now stale.
+- A renamed table, column or index keeps its history. Allowlists still use the
+  names written where the foreign key is declared.
+- When a statement may or may not run, such as `DROP INDEX` inside an `IF` in a
+  `DO` block, the rule cannot tell whether the index is left. It reports that at
+  the statement under `options.unanalyzable`, as an advisory by default. One
+  statement gives one diagnostic, however many foreign keys it affects. An
+  `allowedColumns` or `allowedTables` entry silences it; an allow directive
+  silences only findings.
+- A drop counts only when a later migration runs it. A drop in the migration that
+  creates the object may be its rollback, so it changes nothing. One migration is
+  one file (`-- migrate:down`, `-- +goose Down`), files with the same version
+  (`001.do.sql`, `001.undo.sql`), or files with the same name in folders without a
+  version (`deploy/users.sql`, `revert/users.sql`). Leave other rollback files out
+  of `sqlInclude`.
+- A table that no included file creates, or that two statements create, is judged
+  from the statements alone, without the order. Give each database its own project
+  or rule entry with its own `sqlInclude`.
+
+A schema-qualified index table such as `public.child` still covers an
 unqualified foreign-key table name `child`.
 
 The following block is an allowlist reference. Valid and Counterexample execute

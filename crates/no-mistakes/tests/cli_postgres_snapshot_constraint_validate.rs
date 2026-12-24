@@ -48,6 +48,14 @@ fn postgres_constraint_validate_check_json_snapshot() {
         ),
         ("disable_file", "disable-file", "migration.yml"),
         ("disable_lines", "disable-lines", "migration.yml"),
+        ("history_reported", "history-reported", "migrations.yml"),
+        ("history_clean", "history-clean", "migrations.yml"),
+        ("history_unproven", "history-unproven", "migrations.yml"),
+        ("history_scopes", "history-scopes", "migrations.yml"),
+        ("history_rollbacks", "history-rollbacks", "migrations.yml"),
+        ("history_guarded", "history-guarded", "migrations.yml"),
+        ("history_unproven_ignore", "history-unproven", "history-ignore.yml"),
+        ("history_change_excluded", "history-reported", "exclude-change.yml"),
     ]
     .map(|(label, fixture, config)| {
         (

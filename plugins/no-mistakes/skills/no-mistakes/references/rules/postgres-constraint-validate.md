@@ -17,7 +17,31 @@ rules:
 
 `sqlInclude` defaults to `**/*.sql`. Pairing is by `table.name` across every
 included SQL file. `alpha.items.body_check` and `beta.items.body_check` are
-separate constraints. Unquoted constraint names use PostgreSQL's lower-case
+separate constraints. `public.items` and `items` are one table unless a migration
+sets `search_path`.
+
+The files run in migration order, and the rule judges the schema they leave:
+
+- A constraint that is dropped and added again `NOT VALID` needs a validate after
+  the second add. The finding is at the last add.
+- A constraint that is dropped, or whose table is dropped, needs no validate.
+- A renamed table or constraint still pairs with its add.
+- When the rule cannot tell, it says so under `options.unanalyzable`, as an
+  advisory by default: at a `VALIDATE CONSTRAINT` that may not run, such as one
+  inside an `IF` in a `DO` block, or at a second add that has no validate after
+  it when the rule cannot prove what happened to the first one, or when the same
+  migration validated the constraint before.
+- A drop counts only when a later migration runs it. A drop in the migration that
+  creates the object may be its rollback, so it changes nothing. One migration is
+  one file (`-- migrate:down`, `-- +goose Down`), files with the same version
+  (`001.do.sql`, `001.undo.sql`), or files with the same name in folders without a
+  version (`deploy/users.sql`, `revert/users.sql`). Leave other rollback files out
+  of `sqlInclude`.
+- A table that no included file creates, or that two statements create, is paired
+  by name alone. Give each database its own project or rule entry with its own
+  `sqlInclude`.
+
+Unquoted constraint names use PostgreSQL's lower-case
 folding. An unnamed single-column `ADD CHECK ... NOT VALID` pairs using its
 generated `table_column_check` name. `NOT VALID` adds inside `DO $$` blocks (including
 idempotent `IF NOT EXISTS` wrappers) pair with a later `VALIDATE CONSTRAINT`,

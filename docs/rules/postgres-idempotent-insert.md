@@ -34,6 +34,13 @@ omitted columns, `SELECT *`, SELECT column references, and sources without a
 column list still fail. Disjunctive `WHERE` and constant `SET` plus a matching
 `WHERE` still fail.
 
+A `SET` value may also be computed, as in `name = trim(EXCLUDED.name)`, because
+the same input gives the same result on every replay. That holds when the value
+reads only constants and `EXCLUDED` columns through arithmetic, `||`, casts and
+immutable built-in functions. A value that reads the target row, such as
+`visits = users.visits + 1`, changes again on each replay, and a function the
+rule does not know may do so too, so both are findings.
+
 A `SET` target that writes part of a column (a subscript, a slice, or a field of
 a composite) must also choose the same part on every replay. A subscript or
 slice bound is stable when everything in it is a constant, an `EXCLUDED` value

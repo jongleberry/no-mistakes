@@ -28,6 +28,16 @@ fn postgres_fk_index_check_json_snapshot() {
             "custom-directive",
             "allow-directive.yml",
         ),
+        ("history_reported", "history-reported", migrations),
+        ("history_clean", "history-clean", migrations),
+        ("history_unproven", "history-unproven", migrations),
+        ("history_scopes", "history-scopes", migrations),
+        ("history_rollbacks", "history-rollbacks", migrations),
+        ("history_opaque", "history-opaque", migrations),
+        ("history_unproven_report", "history-unproven", "history-report.yml"),
+        ("history_first_file_only", "history-reported", "first-file.yml"),
+        ("history_change_excluded", "history-reported", "exclude-change.yml"),
+        ("history_stale_table", "history-clean", "history-stale.yml"),
     ]
     .map(|(label, fixture, config)| {
         (

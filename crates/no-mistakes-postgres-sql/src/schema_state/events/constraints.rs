@@ -40,6 +40,44 @@ pub enum SqlSchemaConstraintDef {
     },
 }
 
+impl super::SqlSchemaEvent {
+    /// The one table or view that an `ALTER` names, when it touches no other.
+    pub fn altered_relation(&self) -> Option<&str> {
+        use super::SqlSchemaEventKind as Kind;
+        match &self.kind {
+            Kind::AddColumn { table, .. }
+            | Kind::AddConstraint { table, .. }
+            | Kind::ValidateConstraint { table, .. }
+            | Kind::OpaqueAlter {
+                table,
+                partition: None,
+                ..
+            } => Some(&table.name),
+            Kind::AlterTable {
+                table, mutation, ..
+            } if mutation.other_relation().is_none() => Some(&table.name),
+            _ => None,
+        }
+    }
+
+    /// The line of each constraint that this statement declares; schema replay records these.
+    pub fn constraint_lines(&self) -> impl Iterator<Item = usize> + '_ {
+        use super::SqlSchemaEventKind as Kind;
+        let constraints = match &self.kind {
+            Kind::CreateTable(table) => table.constraints.as_slice(),
+            Kind::AddColumn { constraints, .. } => constraints.as_slice(),
+            Kind::AddConstraint { constraint, .. } => std::slice::from_ref(constraint),
+            _ => &[],
+        };
+        constraints.iter().map(|constraint| match constraint {
+            SqlSchemaConstraintDef::PrimaryKey { line, .. }
+            | SqlSchemaConstraintDef::Unique { line, .. }
+            | SqlSchemaConstraintDef::ForeignKey { line, .. }
+            | SqlSchemaConstraintDef::Check { line, .. } => *line,
+        })
+    }
+}
+
 impl SqlSchemaConstraintDef {
     pub(crate) fn affected_categories(&self) -> Vec<super::SchemaCoverageCategory> {
         use super::SchemaCoverageCategory as Cat;

@@ -163,6 +163,13 @@ omitted columns, `SELECT *`, SELECT column references, and sources without a
 column list still fail. Disjunctive `WHERE` and constant `SET` plus a matching
 `WHERE` still fail.
 
+A `SET` value may also be computed, as in `name = trim(EXCLUDED.name)`, because
+the same input gives the same result on every replay. That holds when the value
+reads only constants and `EXCLUDED` columns through arithmetic, `||`, casts and
+immutable built-in functions. A value that reads the target row, such as
+`visits = users.visits + 1`, changes again on each replay, and a function the
+rule does not know may do so too, so both are findings.
+
 A `SET` target that writes part of a column (a subscript, a slice, or a field of
 a composite) must also choose the same part on every replay. A subscript or
 slice bound is stable when everything in it is a constant, an `EXCLUDED` value
@@ -318,6 +325,23 @@ ON CONFLICT (id) DO UPDATE SET seen = now();
 
 Use `DO NOTHING`, `WHERE NOT EXISTS`, `SET col = EXCLUDED.col`, or
 `COALESCE(table.col, now())` so replay is an identity.
+
+For `a non-convergent expression` findings, build the value from constants and
+`EXCLUDED` columns only. These forms are accepted, alone or nested, and inside
+`COALESCE`, `GREATEST` and `LEAST`:
+
+- `+ - * / %`, `||`, and a leading `-`, `+` or `NOT`;
+- casts to `boolean`, integer, `numeric`, floating-point, `text`, `varchar`,
+  `uuid`, `json` and `jsonb` types;
+- `NULLIF`, `TRIM`, `SUBSTRING`, and `abs`, `btrim`, `ceil`, `ceiling`,
+  `char_length`, `floor`, `initcap`, `left`, `length`, `lower`, `lpad`, `ltrim`,
+  `md5`, `regexp_replace`, `replace`, `reverse`, `right`, `round`, `rpad`,
+  `rtrim`, `split_part`, `substr`, `translate`, `trunc` and `upper`, written
+  without a schema or quotes.
+
+Everything else is reported, including `CASE`, casts to date, time and project
+types, and bind parameters. Compute such a value in `VALUES` and assign
+`EXCLUDED.col`. A conflict column still accepts only `EXCLUDED.col` or itself.
 
 For `col subscript ...` findings, address the element with a constant, an
 `EXCLUDED` value (`SET col[EXCLUDED.position] = EXCLUDED.value`) or an arbiter

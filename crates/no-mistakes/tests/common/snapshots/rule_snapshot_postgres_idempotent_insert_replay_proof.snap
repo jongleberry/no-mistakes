@@ -188,6 +188,756 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "computed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/003_reported.sql",
+          "line": 11,
+          "message": "sql/003_reported.sql:11: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 14,
+          "message": "sql/003_reported.sql:14: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 17,
+          "message": "sql/003_reported.sql:17: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 2,
+          "message": "sql/003_reported.sql:2: visits = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 20,
+          "message": "sql/003_reported.sql:20: visits = a COALESCE expression referencing a different column",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 23,
+          "message": "sql/003_reported.sql:23: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 26,
+          "message": "sql/003_reported.sql:26: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 29,
+          "message": "sql/003_reported.sql:29: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 32,
+          "message": "sql/003_reported.sql:32: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 35,
+          "message": "sql/003_reported.sql:35: seen_at = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 38,
+          "message": "sql/003_reported.sql:38: seen_at = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 41,
+          "message": "sql/003_reported.sql:41: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 44,
+          "message": "sql/003_reported.sql:44: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 47,
+          "message": "sql/003_reported.sql:47: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 5,
+          "message": "sql/003_reported.sql:5: visits = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 50,
+          "message": "sql/003_reported.sql:50: state = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 53,
+          "message": "sql/003_reported.sql:53: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 56,
+          "message": "sql/003_reported.sql:56: settings = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 59,
+          "message": "sql/003_reported.sql:59: ON CONFLICT arbiter column name must be assigned EXCLUDED.name or left unchanged",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO tags (id, name) VALUES ($1, $2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 62,
+          "message": "sql/003_reported.sql:62: ON CONFLICT expression arbiter depends on email; assign EXCLUDED.email or leave it unchanged",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, email, state, cents) VALUES ($1, $2, $3, $4)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 65,
+          "message": "sql/003_reported.sql:65: visits = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 8,
+          "message": "sql/003_reported.sql:8: visits = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "src/upsert.ts",
+          "line": 12,
+          "message": "src/upsert.ts:12: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "return query(`INSERT INTO users (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET name = trim($2)`, [id, name]);",
+          "target": "insert"
+        },
+        {
+          "file": "src/upsert.ts",
+          "line": 8,
+          "message": "src/upsert.ts:8: visits = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "return query(`INSERT INTO users (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET visits = users.visits + 1`, [id]);",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "computed_convergence_off": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/003_reported.sql",
+          "line": 32,
+          "message": "sql/003_reported.sql:32: name = a volatile value (random) re-applies on every replay",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 35,
+          "message": "sql/003_reported.sql:35: seen_at = a volatile value (now) re-applies on every replay",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 59,
+          "message": "sql/003_reported.sql:59: ON CONFLICT arbiter column name must be assigned EXCLUDED.name or left unchanged",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO tags (id, name) VALUES ($1, $2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 62,
+          "message": "sql/003_reported.sql:62: ON CONFLICT expression arbiter depends on email; assign EXCLUDED.email or leave it unchanged",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, email, state, cents) VALUES ($1, $2, $3, $4)",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "computed_excluded": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/upsert.ts",
+          "line": 12,
+          "message": "src/upsert.ts:12: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "return query(`INSERT INTO users (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET name = trim($2)`, [id, name]);",
+          "target": "insert"
+        },
+        {
+          "file": "src/upsert.ts",
+          "line": 8,
+          "message": "src/upsert.ts:8: visits = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "return query(`INSERT INTO users (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET visits = users.visits + 1`, [id]);",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "computed_no_arbiter": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/003_reported.sql",
+          "line": 11,
+          "message": "sql/003_reported.sql:11: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 14,
+          "message": "sql/003_reported.sql:14: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 17,
+          "message": "sql/003_reported.sql:17: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 2,
+          "message": "sql/003_reported.sql:2: visits = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 20,
+          "message": "sql/003_reported.sql:20: visits = a COALESCE expression referencing a different column",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 23,
+          "message": "sql/003_reported.sql:23: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 26,
+          "message": "sql/003_reported.sql:26: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 29,
+          "message": "sql/003_reported.sql:29: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 32,
+          "message": "sql/003_reported.sql:32: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 35,
+          "message": "sql/003_reported.sql:35: seen_at = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 38,
+          "message": "sql/003_reported.sql:38: seen_at = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 41,
+          "message": "sql/003_reported.sql:41: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 44,
+          "message": "sql/003_reported.sql:44: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 47,
+          "message": "sql/003_reported.sql:47: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 5,
+          "message": "sql/003_reported.sql:5: visits = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 50,
+          "message": "sql/003_reported.sql:50: state = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 53,
+          "message": "sql/003_reported.sql:53: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 56,
+          "message": "sql/003_reported.sql:56: settings = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 65,
+          "message": "sql/003_reported.sql:65: visits = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 8,
+          "message": "sql/003_reported.sql:8: visits = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "src/upsert.ts",
+          "line": 12,
+          "message": "src/upsert.ts:12: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "return query(`INSERT INTO users (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET name = trim($2)`, [id, name]);",
+          "target": "insert"
+        },
+        {
+          "file": "src/upsert.ts",
+          "line": 8,
+          "message": "src/upsert.ts:8: visits = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "return query(`INSERT INTO users (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET visits = users.visits + 1`, [id]);",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "computed_project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/upsert.ts",
+          "line": 12,
+          "message": "src/upsert.ts:12: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "return query(`INSERT INTO users (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET name = trim($2)`, [id, name]);",
+          "target": "insert"
+        },
+        {
+          "file": "src/upsert.ts",
+          "line": 8,
+          "message": "src/upsert.ts:8: visits = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "return query(`INSERT INTO users (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET visits = users.visits + 1`, [id]);",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "computed_volatility_off": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sql/003_reported.sql",
+          "line": 11,
+          "message": "sql/003_reported.sql:11: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 14,
+          "message": "sql/003_reported.sql:14: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 17,
+          "message": "sql/003_reported.sql:17: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 2,
+          "message": "sql/003_reported.sql:2: visits = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 20,
+          "message": "sql/003_reported.sql:20: visits = a COALESCE expression referencing a different column",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 23,
+          "message": "sql/003_reported.sql:23: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 26,
+          "message": "sql/003_reported.sql:26: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 29,
+          "message": "sql/003_reported.sql:29: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 32,
+          "message": "sql/003_reported.sql:32: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 35,
+          "message": "sql/003_reported.sql:35: seen_at = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 38,
+          "message": "sql/003_reported.sql:38: seen_at = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 41,
+          "message": "sql/003_reported.sql:41: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 44,
+          "message": "sql/003_reported.sql:44: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 47,
+          "message": "sql/003_reported.sql:47: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 5,
+          "message": "sql/003_reported.sql:5: visits = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 50,
+          "message": "sql/003_reported.sql:50: state = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 53,
+          "message": "sql/003_reported.sql:53: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 56,
+          "message": "sql/003_reported.sql:56: settings = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 59,
+          "message": "sql/003_reported.sql:59: ON CONFLICT arbiter column name must be assigned EXCLUDED.name or left unchanged",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO tags (id, name) VALUES ($1, $2)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 62,
+          "message": "sql/003_reported.sql:62: ON CONFLICT expression arbiter depends on email; assign EXCLUDED.email or leave it unchanged",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, email, state, cents) VALUES ($1, $2, $3, $4)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 65,
+          "message": "sql/003_reported.sql:65: visits = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
+          "line": 8,
+          "message": "sql/003_reported.sql:8: visits = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "src/upsert.ts",
+          "line": 12,
+          "message": "src/upsert.ts:12: name = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "return query(`INSERT INTO users (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET name = trim($2)`, [id, name]);",
+          "target": "insert"
+        },
+        {
+          "file": "src/upsert.ts",
+          "line": 8,
+          "message": "src/upsert.ts:8: visits = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "return query(`INSERT INTO users (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET visits = users.visits + 1`, [id]);",
+          "target": "insert"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "constraint": {
     "exitCode": 1,
     "report": {
@@ -3630,26 +4380,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "sql/002_accepted.sql",
-          "line": 2,
-          "message": "sql/002_accepted.sql:2: n = a non-convergent expression",
-          "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET n = abs(EXCLUDED.n);",
-          "target": "insert"
-        },
-        {
-          "file": "sql/002_accepted.sql",
           "line": 3,
           "message": "sql/002_accepted.sql:3: note = a non-convergent expression",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET note = app.random();",
-          "target": "insert"
-        },
-        {
-          "file": "sql/002_accepted.sql",
-          "line": 4,
-          "message": "sql/002_accepted.sql:4: note = a non-convergent expression",
-          "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET note = lower(EXCLUDED.note);",
           "target": "insert"
         },
         {
@@ -3864,26 +4598,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "sql/002_accepted.sql",
-          "line": 2,
-          "message": "sql/002_accepted.sql:2: n = a non-convergent expression",
-          "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET n = abs(EXCLUDED.n);",
-          "target": "insert"
-        },
-        {
-          "file": "sql/002_accepted.sql",
           "line": 3,
           "message": "sql/002_accepted.sql:3: note = a non-convergent expression",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET note = app.random();",
-          "target": "insert"
-        },
-        {
-          "file": "sql/002_accepted.sql",
-          "line": 4,
-          "message": "sql/002_accepted.sql:4: note = a non-convergent expression",
-          "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET note = lower(EXCLUDED.note);",
           "target": "insert"
         },
         {
@@ -3965,26 +4683,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "sql/002_accepted.sql",
-          "line": 2,
-          "message": "sql/002_accepted.sql:2: n = a non-convergent expression",
-          "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET n = abs(EXCLUDED.n);",
-          "target": "insert"
-        },
-        {
-          "file": "sql/002_accepted.sql",
           "line": 3,
           "message": "sql/002_accepted.sql:3: note = a non-convergent expression",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET note = app.random();",
-          "target": "insert"
-        },
-        {
-          "file": "sql/002_accepted.sql",
-          "line": 4,
-          "message": "sql/002_accepted.sql:4: note = a non-convergent expression",
-          "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET note = lower(EXCLUDED.note);",
           "target": "insert"
         },
         {
@@ -4154,26 +4856,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "sql/002_accepted.sql",
-          "line": 2,
-          "message": "sql/002_accepted.sql:2: n = a non-convergent expression",
-          "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET n = abs(EXCLUDED.n);",
-          "target": "insert"
-        },
-        {
-          "file": "sql/002_accepted.sql",
           "line": 3,
           "message": "sql/002_accepted.sql:3: note = a non-convergent expression",
           "rule": "postgres-idempotent-insert",
           "sourceLine": "INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET note = app.random();",
-          "target": "insert"
-        },
-        {
-          "file": "sql/002_accepted.sql",
-          "line": 4,
-          "message": "sql/002_accepted.sql:4: note = a non-convergent expression",
-          "rule": "postgres-idempotent-insert",
-          "sourceLine": "INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET note = lower(EXCLUDED.note);",
           "target": "insert"
         },
         {

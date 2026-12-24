@@ -10,6 +10,12 @@ installed without scanning old rows and must later become fully validated.
 Every named `NOT VALID` constraint add in the included SQL must have a matching
 `VALIDATE CONSTRAINT`; a validate for a missing add is also suspicious.
 
+The rule judges the schema that is left after every selected migration has run.
+A constraint that is dropped and added again `NOT VALID` needs a validate after
+the second add, and a constraint or table that a later migration drops needs
+none. A rename does not separate the two statements, and a rollback in the same
+migration does not remove the constraint.
+
 ## Valid example
 
 ```sql

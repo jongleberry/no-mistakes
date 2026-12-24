@@ -11,6 +11,14 @@ Each foreign-key leading column must have a usable btree or hash index. The
 rule accepts primary/unique keys and the narrowly safe `IS NOT NULL` partial
 index shape, but not GIN, GiST, BRIN, or unrelated predicates.
 
+The rule judges the schema that is left after every selected migration has run,
+because that is the schema PostgreSQL searches. It follows later `DROP` and
+`RENAME` statements: a foreign key whose only index a later migration drops is a
+finding at that `DROP INDEX`, and a table, column or foreign key that is gone is
+not a finding. A rollback in the same migration is not a later step, and
+a table that no migration or more than one statement creates is judged from its
+own statements.
+
 ## Valid example
 
 ```sql

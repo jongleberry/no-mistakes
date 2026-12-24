@@ -1,5 +1,5 @@
 use super::super::{
-    classify_prepared, classify_resolution_operations, unresolved_glob_alias_rows,
+    classify_prepared, classify_resolution_operations, module_url_rows, unresolved_glob_alias_rows,
     ResolveCheckReport, Status,
 };
 use super::{batch_report, BatchResolveCheckReport};
@@ -97,6 +97,12 @@ pub fn batch_report_from_prepared_facts(
             rows.extend(unresolved_glob_alias_rows(
                 &file_facts.namespaces.import_meta_globs,
                 &resolver,
+            ));
+            rows.extend(module_url_rows(
+                &file_facts.resource_calls,
+                file,
+                root,
+                visible,
             ));
             let imports = rows;
             let unresolved: Vec<String> = imports

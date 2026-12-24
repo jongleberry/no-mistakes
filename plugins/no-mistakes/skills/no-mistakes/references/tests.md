@@ -219,7 +219,9 @@ plus both sides of detected renames and copies. They also expose `inventory`
 and `projects`) showing the files analyzed by the planner; when `projects` are
 configured, the graph is bounded by `projects.<name>.{root,include,exclude}`,
 `filesystem.skipDirectories` (single names or relative paths), active runner
-configs/framework roots, and transitive static imports from those seeds. In a
+configs/framework roots, and what those seeds load transitively: every literal
+import form, including `import x = require("./file")`, and each script named by a
+literal `new URL("./file", import.meta.url)`, such as a worker. In a
 Playwright plan, a `type: server` project that declares `routes` contributes
 only files matched by those route globs or by a backend route glob active in
 the planned graph. An HTTP backend glob applies only when backend prefixes

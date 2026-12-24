@@ -84,6 +84,8 @@ restores the imported annotation; matching still requires the configured module
 and export identity.
 `resolveCheck` import rows include `computed: true` for non-literal
 `import()` / `require()` specifiers, which are classified `unresolved`.
+A `new URL("./file", import.meta.url)` row has `kind: "url"`. Its status is `unknown`
+when the file is missing and nothing proves that it is loaded.
 `resolveCheck` also resolves recognized workspace package imports through the
 same visible `exports`/`main` resolver as dependency `workspace` edges; missing or
 blocked workspace subpaths are `unresolved`. Third-party and unmatched packages

@@ -123,6 +123,8 @@ src/main.mts
 - `--relationship import-dynamic` follows every string-literal `import()`,
   including `if`/`switch`, nested functions, and JSX handlers
   (`conditional-dynamic-import` when the call graph does not prove execution)
+- A `require()` that the call graph does not prove is `conditional-require`, for example
+  in a test callback or a `module.exports` function
 - `--relationship route-import` follows runtime static imports/re-exports and
   literal dynamic imports without function-reachability pruning. It excludes
   type-only imports and `require()`. Use `route` for URL-route, Playwright

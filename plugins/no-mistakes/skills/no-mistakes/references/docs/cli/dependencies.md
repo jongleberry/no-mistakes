@@ -25,7 +25,8 @@ Use this when an agent needs upstream context before editing: imports,
 workspace/package edges, routes, queues, tests, markdown links, CI, HTTP,
 process, asset, resource, and React edges can all be included. Use
 `--relationship resource` to restrict output to literal runtime filesystem
-reads, directory reads, and supported static glob matches.
+reads, directory reads, supported static glob matches, and
+`new URL("./file", import.meta.url)` references.
 
 Use `--relationship call` to follow statically resolved lexical calls from the
 input file. `FILE#SYMBOL` starts that traversal at the selected callable even
@@ -56,6 +57,10 @@ runs (`conditional-dynamic-import`, for example a JSX `onClick` loader).
 including loaders inside `if`/`switch`, nested functions, and JSX handlers.
 Executed loaders are `dynamic-import`; the rest are
 `conditional-dynamic-import`.
+
+`--relationship import-require` follows every string-literal `require()`. A call that
+the static call graph proves is `require`. One in a test callback, a `module.exports`
+function, or a class method is `conditional-require`.
 
 Literal dynamic imports resolve relative paths, workspace wildcard `exports`,
 and package `#imports` through the prepared visible resolver catalog, including

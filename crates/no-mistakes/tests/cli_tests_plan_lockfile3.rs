@@ -246,16 +246,16 @@ fn bumped_workspace(bump: &str) -> tempfile::TempDir {
     repo
 }
 
-const ZOD_BUMP: [&str; 2] = ["pnpm-lock.yaml", "packages/app/package.json"];
+const SCHEMA_BUMP: [&str; 2] = ["pnpm-lock.yaml", "packages/app/package.json"];
 
 #[test]
 fn package_bump_selects_tests_that_import_a_subpath() {
-    let repo = bumped_workspace("after-zod");
+    let repo = bumped_workspace("after-schema");
     let changed = [
         "--changed-file",
-        ZOD_BUMP[0],
+        SCHEMA_BUMP[0],
         "--changed-file",
-        ZOD_BUMP[1],
+        SCHEMA_BUMP[1],
         "--base",
         "HEAD",
     ];
@@ -268,7 +268,7 @@ fn package_bump_selects_tests_that_import_a_subpath() {
         assert_eq!(
             subpath["path"],
             json!([
-                "zod/v4",
+                "@fixture/schema/v4",
                 "packages/app/src/subpath.ts",
                 "packages/app/src/subpath.test.ts"
             ]),
@@ -282,19 +282,19 @@ fn package_bump_selects_tests_that_import_a_subpath() {
 
 #[test]
 fn a_file_with_several_subpath_imports_is_traced_once_from_the_strongest() {
-    let repo = bumped_workspace("after-zod");
-    let changed = ["--changed-file", ZOD_BUMP[0], "--base", "HEAD"];
+    let repo = bumped_workspace("after-schema");
+    let changed = ["--changed-file", SCHEMA_BUMP[0], "--base", "HEAD"];
     for command in [&["tests", "plan", "vitest"][..], &["tests", "plan"][..]] {
         let plan = run(repo.path(), &[command, &changed[..]].concat());
         let several = &plan["selected_tests"][5];
         assert_eq!(several["test_file"], APP_TESTS[5], "{plan:#}");
-        // `zod/locales` sorts first, but it is a dynamic import.
+        // `@fixture/schema/locales` sorts first, but it is a dynamic import.
         assert_eq!(several["confidence"], "high", "{command:?}");
         let reasons = several["reasons"].as_array().unwrap();
         assert_eq!(reasons.len(), 1, "{command:?}: {several:#}");
         assert_eq!(
             reasons[0]["path"],
-            json!(["zod/v4-mini", APP_TESTS[5]]),
+            json!(["@fixture/schema/v4-mini", APP_TESTS[5]]),
             "{command:?}"
         );
     }
@@ -324,7 +324,7 @@ fn a_node_builtin_subpath_is_not_the_npm_package_of_that_name() {
 
 #[test]
 fn package_bump_narrows_subpath_importers_by_include_glob() {
-    let repo = bumped_workspace("after-zod");
+    let repo = bumped_workspace("after-schema");
     let plan = run(
         repo.path(),
         &[
@@ -332,7 +332,7 @@ fn package_bump_narrows_subpath_importers_by_include_glob() {
             "plan",
             "vitest",
             "--changed-file",
-            ZOD_BUMP[0],
+            SCHEMA_BUMP[0],
             "--base",
             "HEAD",
             "--include-glob",

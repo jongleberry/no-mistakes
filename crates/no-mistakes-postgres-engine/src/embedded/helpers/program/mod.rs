@@ -102,8 +102,9 @@ pub struct Param {
 pub struct Field {
     pub key: String,
     pub name: String,
-    /// Known to hold SQL: its type is `SQLStatement`, or its default builds SQL.
-    /// An unknown value of it is never read as a bound scalar.
+    /// May hold SQL: its type allows an `SQLStatement`, also in a union such as
+    /// `SQLStatement | string`, or its default builds SQL or is a call. An
+    /// unknown value of it is never read as a bound scalar.
     pub builder: bool,
     pub default: Option<Expr>,
 }

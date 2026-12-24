@@ -284,6 +284,7 @@ fn import_meta_glob_marks_matched_exports_referenced() {
         "negated/modules/kept.ts",
         "star/modules/report.ts",
         "query/modules/asset.ts",
+        "empty-import/modules/report.ts",
     ] {
         let report = glob_report(file);
         assert!(

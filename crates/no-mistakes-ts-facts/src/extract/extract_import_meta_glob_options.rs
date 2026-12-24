@@ -54,7 +54,9 @@ fn apply_glob_options(object: &ObjectExpression<'_>, options: &mut GlobOptions) 
                         static_import_specifier(value)?;
                     }
                     Some("import") => {
-                        options.import_name = Some(static_import_specifier(value)?);
+                        // Vite treats an empty name as no name: the whole module.
+                        let name = static_import_specifier(value)?;
+                        options.import_name = Some(name).filter(|name| !name.is_empty());
                     }
                     Some("query") => {
                         if static_import_specifier(value).is_none() && !literal_query(value) {

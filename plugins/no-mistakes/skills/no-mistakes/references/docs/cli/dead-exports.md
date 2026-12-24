@@ -44,12 +44,13 @@ start. A variable (also a constant one), a concatenation or an alias may name an
 file. An `import.meta.glob` call that cannot be read (a non-literal argument or
 option, an extglob group, or a pattern that starts with `**`) is listed with the
 same reason, unless its literal patterns end in another extension or a `**`
-pattern does not match the queried file. A glob whose pattern, exclusion or
-`base` uses an alias that no tsconfig `paths` entry names gives no importer
-either, because only the Vite config may know that alias. It is listed with the
-reason `unresolved-glob`, unless its patterns end in another extension: an
-`@assets/*.svg` glob leaves a `.ts` file certain. To fix it, add the alias to
-`paths`. Wildcard edges are counted conservatively: an
+pattern does not match the queried file. Only the Vite config may know an alias
+that no tsconfig `paths` entry names. A glob pattern under such an alias gives no
+importer, but the other patterns of the call still do. When an exclusion or the
+`base` uses such an alias, the whole call gives none, because each match is in
+doubt. The file is listed with the reason `unresolved-glob`, unless the patterns
+in doubt end in another extension: an `@assets/*.svg` glob leaves a `.ts` file
+certain. To fix it, add the alias to `paths`. Wildcard edges are counted conservatively: an
 `export *` barrel or `import * as ns` that may forward a symbol keeps it
 "referenced" even if that specific symbol is shadowed or unused through the
 barrel — `dead-exports` favors a false "referenced" over a false "dead".

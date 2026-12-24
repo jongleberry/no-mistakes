@@ -96,6 +96,18 @@ fn an_unknown_alias_for_other_extensions_leaves_every_query_certain() {
 }
 
 #[test]
+fn a_known_alias_is_judged_by_the_extension_of_its_target() {
+    // Both globs have an unknown exclusion. `@modules/*.js` names `.ts` files, and
+    // `@icons/*` names only `.svg` files, so it is the clean twin.
+    let report = dead_exports("glob-alias-extension", "src/money.ts");
+    assert_eq!(report["partial"], true, "{report}");
+    let incomplete = report["incompleteFiles"].as_array().unwrap();
+    assert_eq!(incomplete.len(), 1, "{report}");
+    assert_eq!(incomplete[0]["file"], "src/modules.ts");
+    assert_eq!(incomplete[0]["reason"], "unresolved-glob");
+}
+
+#[test]
 fn a_template_under_another_folder_leaves_the_file_certain() {
     let report = dead_exports("template", "src/money.ts");
     assert_eq!(report["partial"], false, "{report}");

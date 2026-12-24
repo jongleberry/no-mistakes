@@ -86,10 +86,12 @@ listed as for `dead-exports` below.
 
 Yes/no on whether anything still imports the given exports (all exports if no
 names). Exits non-zero when any are dead. Works before or after deleting the
-export. For TS/JS, static imports, re-exports, and `import()`, whole-module
-`require()` or `import.meta.glob` loads count: by the names read, or every export when the module is
+export. For TS/JS, static imports, re-exports, and `import()` or whole-module
+`require()` loads count: by the names read, or every export when the module is
 passed on whole. A load read with a computed or string key counts for every
-export. Inline types count: `import("./x").Name` for `Name`, and
+export. An `import.meta.glob` counts for every export of each file it matches,
+whatever the file reads from it; with `{ import: "name" }` only that export
+counts. Inline types count: `import("./x").Name` for `Name`, and
 `typeof import("./x")` for every export. A preload that reads nothing, a Vitest
 mock that names a module with `import()`, a `typeof import("./x")` that only
 types a mocked module (on its `mock` or `doMock` call, or inside the factory),

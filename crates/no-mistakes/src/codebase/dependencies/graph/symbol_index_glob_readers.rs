@@ -2,19 +2,27 @@ impl GlobMatchInputs<'_> {
     /// The patterns of `glob` whose matches are unknown, with braces expanded:
     /// those under an alias that no tsconfig names, or all of them when the
     /// `base` or an exclusion cannot be resolved. Vite may know such an alias.
+    /// A known alias is replaced first: its target may have another extension.
     /// Extraction already records a `**` pattern as computed.
     pub(crate) fn unresolved_patterns(
         &self,
         importer: &Path,
         glob: &no_mistakes_ts_facts::extract::ImportMetaGlob,
     ) -> Vec<String> {
+        let tsconfig = glob_tsconfig(self, importer);
         let unresolved = unresolved_alias_inputs(self, importer, glob);
         let all = glob_rules(self, importer, &glob.patterns, glob.base.as_deref()).is_none();
         glob.patterns
             .iter()
             .filter(|pattern| !pattern.starts_with('!') && !pattern.starts_with("**"))
             .filter(|pattern| all || unresolved.iter().any(|(input, _)| input == *pattern))
-            .flat_map(|pattern| expand_braces(pattern).unwrap_or_else(|_| vec![pattern.clone()]))
+            .flat_map(|pattern| {
+                expand_glob_pattern(self, importer, self.root, tsconfig, pattern).map_or_else(
+                    || vec![pattern.clone()],
+                    |expanded| expanded.into_iter().map(|(_, raw)| raw).collect(),
+                )
+            })
+            .flat_map(|raw| expand_braces(&raw).unwrap_or_else(|_| vec![raw]))
             .collect()
     }
 }

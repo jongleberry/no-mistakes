@@ -48,13 +48,12 @@ fn open_object(props: &[(String, Val)], path: &Path, strict: bool) -> SiteArg {
         .map(|(key, value)| {
             let mut held = Vec::new();
             builders_in(value, &mut held);
-            let arg = nested_arg(value, path, strict).unwrap_or_else(|| {
-                if strict || held.is_empty() {
-                    SiteArg::Scalar
-                } else {
-                    SiteArg::Hidden
-                }
-            });
+            let unread = if strict || held.is_empty() {
+                SiteArg::Scalar
+            } else {
+                SiteArg::Hidden
+            };
+            let arg = nested_arg(value, path, strict).unwrap_or(unread);
             all.append(&mut held);
             (key.clone(), arg)
         })

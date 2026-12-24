@@ -142,6 +142,17 @@ exits 2. A plan reports these gaps:
 
 ## Checks that can start reporting
 
+- Queue policies now run in `no-mistakes check` as soon as their own key under
+  `queues` is set: `requiredJobOptions`, `requiredJobOptionsByQueue`,
+  `singleFlight`, `unboundedJobRetention` and `jobStateAsRecord`. They used to
+  stay silent unless a project also declared producer or worker globs, so
+  `check` can now exit 1 with an unchanged configuration. `queues check`
+  already reported these findings. The saved examples show
+  [the first three](../fixtures/check/queue-standalone-options) and
+  [the last two](../fixtures/check/queue-standalone-policies). An `allowPaths`
+  entry of `unboundedJobRetention` or `jobStateAsRecord` that suppresses nothing
+  is now reported as an advisory too, and fails the check with
+  `reportUnusedAllowEntries: report`.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
   can now report awaited calls through exported member aliases of **any**
   configured external module. This includes packages outside Bun. The check
@@ -163,8 +174,15 @@ exits 2. A plan reports these gaps:
   [`resource` edge](graph-edges.md). In the
   [saved example](../fixtures/test-plan/test-body-resources/src/api.ts), a
   rule that forbids `data/**` now reports `data/route.json`. The function that
-  nothing calls stays quiet. A computed path in such a callback now produces a
-  `dynamic-resource-path` warning in a test plan that reaches the file.
+  nothing calls stays quiet. A test plan that reaches the file can now report
+  `dynamic-resource-path`, `dynamic-resource-pattern`, `dynamic-resource-cwd`
+  or `unsupported-resource-pattern` for a read in such a callback.
+- [Test plans](test-plan.md) can now select more tests after a key change in a
+  JSON catalog listed in `testPlan.jsonAssets` that a test body also reads. The
+  read is a use of the catalog that key analysis cannot trace, so every test
+  that uses the catalog runs, with a `json-asset-key-fallback` warning. A
+  catalog that no test body reads is still narrowed by key. See the
+  [saved example](../fixtures/test-plan/json-asset-body-reads/src/entries.test.ts).
 - [Forbidden dependencies](rules/forbidden-dependencies.md#pages-a-playwright-spec-opens)
   can now report a page that a Playwright spec opens through a page object, a
   fixture or a helper, and what that page imports. The shared graph previously

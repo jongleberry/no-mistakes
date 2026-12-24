@@ -15,10 +15,6 @@ fn cap(expr: &Expr, exit: bool, advances: &impl Fn(&str) -> bool) -> bool {
     };
     direction
         && name(&b.left).is_some_and(|id| advances(&id))
-        && matches!(
-            name(&b.left).as_deref(),
-            Some("pages" | "page_count" | "attempt" | "attempts" | "retries")
-        )
         && matches!(&*b.right, Expr::Lit(_) | Expr::Path(_))
 }
 

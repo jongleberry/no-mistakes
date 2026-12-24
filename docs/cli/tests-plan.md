@@ -102,6 +102,17 @@ VSTest filters over 16 KiB. The filter budget leaves room for the rest
 of the Windows command line and is independent for each linked project
 target, so one oversized project does not widen another target's filter.
 
+A .NET class that the filter leaves out does not run, so the plan counts
+attributes that may mark a test: the built-in ones, classes that extend them in
+the project itself or in one it references, and, in test projects, package
+attributes named like a test such as `[SkippableFact]`. Elsewhere a name alone is
+not enough, and a name declared in an unrelated project does not count, which
+keeps production code from being read as a test and gaining dependencies.
+Reqnroll and SpecFlow generate their test classes from `.feature` files, so
+those files count as tests of their test project, which runs whole. Where the
+step definitions live in another project, a change to the project or to one it
+references selects it, because a scenario names no class or method to follow.
+
 Swift plans keep helper files in the dependency paths and mark them as
 support. A static factory such as
 `static func testInput() -> String` is a helper. An instance method such as

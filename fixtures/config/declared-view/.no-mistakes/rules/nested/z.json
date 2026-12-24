@@ -1,1 +1,1 @@
-[{"rule":"rust-max-lines-per-file","name":"last-policy","options":{"srcMax":300}}]
+[{"rule":"rust-max-lines-per-file","name":"last-policy","options":{"srcMax":300},"scope":"repository"}]

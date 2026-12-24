@@ -3,7 +3,8 @@ mod scc;
 
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::source_access::RuleSources;
-use no_mistakes_rule_kernel::validate_options::ConfigPath;
+use no_mistakes_rule_kernel::validate_options::{invalid, option, ConfigPath};
+use crate::codebase::package_deps::ALL_DEPENDENCY_FIELDS;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::codebase::workspaces;
 use crate::config::v2::NoMistakesConfig;
@@ -14,18 +15,30 @@ use std::path::{Path, PathBuf};
 
 pub const RULE_ID: &str = "workspace-package-cycles";
 
-const DEFAULT_DEPENDENCY_TYPES: &[&str] = &[
-    "dependencies",
-    "devDependencies",
-    "peerDependencies",
-    "optionalDependencies",
-];
-
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct Options {
     pub(crate) dependency_types: Vec<String>,
     pub(crate) allowlist: Vec<String>,
+}
+
+impl Options {
+    pub(super) fn validate(&self) -> Result<()> {
+        for (index, field) in self.dependency_types.iter().enumerate() {
+            if !ALL_DEPENDENCY_FIELDS.contains(&field.as_str()) {
+                let detail = format!(
+                    "unknown value `{field}`; expected one of `{}`",
+                    ALL_DEPENDENCY_FIELDS.join("`, `")
+                );
+                return Err(invalid(
+                    RULE_ID,
+                    option("dependencyTypes").index(index),
+                    detail,
+                ));
+            }
+        }
+        Ok(())
+    }
 }
 
 pub(crate) fn check_with_files(
@@ -45,14 +58,8 @@ pub(crate) fn check_with_files_and_sources(
 ) -> Result<Vec<RuleFinding>> {
     super::selected_files::run_parallel_rule_applications(config, RULE_ID, &|rule| {
         let opts: Options = rule.try_rule_options()?;
-        let target_roots = super::target_roots(root, config, rule);
-        let skip = super::skip_dir_set(config);
-        let files: Vec<PathBuf> = all_files
-            .iter()
-            .filter(|p| super::file_allowed_by_roots_and_skip(root, &skip, p, &target_roots))
-            .cloned()
-            .collect();
-        let files = super::path_filter::filter_rule_files(root, config, rule, &files)?;
+        opts.validate()?;
+        let files = super::selected_files::selected_rule_files(root, config, rule, all_files)?;
         let workspace = workspaces::load_from_source_store(root, sources)?;
         let mut findings = scan_workspace(root, &opts, &workspace, sources);
         if opts.allowlist.is_empty() {
@@ -155,7 +162,7 @@ fn scan_workspace(
 
 fn dependency_types(opts: &Options) -> Vec<&str> {
     if opts.dependency_types.is_empty() {
-        DEFAULT_DEPENDENCY_TYPES.to_vec()
+        ALL_DEPENDENCY_FIELDS.to_vec()
     } else {
         opts.dependency_types.iter().map(String::as_str).collect()
     }

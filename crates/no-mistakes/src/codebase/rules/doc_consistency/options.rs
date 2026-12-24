@@ -8,7 +8,7 @@ pub(crate) struct SubstringSpec {
 }
 
 #[derive(Deserialize, Default, Clone)]
-#[serde(default, rename_all = "camelCase")]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct BannedPattern {
     pub(crate) files: Vec<String>,
     pub(crate) pattern: String,

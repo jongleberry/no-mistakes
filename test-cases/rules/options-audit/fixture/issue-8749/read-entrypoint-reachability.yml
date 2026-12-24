@@ -1,0 +1,8 @@
+rules:
+  - rule: required-entrypoint-reachability
+    scope: repository
+    tests:
+      playwright: [e2e]
+    options:
+      sourceGlobs: ["src/a.ts"]
+      entrypoints: ["src/b.ts"]

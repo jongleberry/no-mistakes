@@ -646,22 +646,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "invalid_multiple_targets": {
-    "exitCode": 1,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "incomplete": [
-        {
-          "consumer": "require-storybook-stories",
-          "message": "require-storybook-stories requires exactly one project target"
-        }
-      ],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
-      "warnings": []
-    }
+    "exitCode": 2,
+    "stderr": "error: ../../configs/project-invalid-multiple-targets.yml:13: require-storybook-stories requires exactly one project target; list one name in `projects` and remove `scope`\n"
   },
   "mdx_story": {
     "exitCode": 0,

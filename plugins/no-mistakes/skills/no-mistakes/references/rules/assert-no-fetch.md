@@ -14,7 +14,7 @@ A component is a violation when its own fetch facts are non-empty or a child agg
 app/components/Fetcher.tsx#Fetcher: assert-no-fetch GET /api/users at app/components/Fetcher.tsx:4; components here must not fetch while they render, so load the data in a route or loader and pass it as props
 ```
 
-A `rules` entry for this id does not turn the check on. `react check` and aggregate `check` read `reactTraits.assertNoFetch`, or the CLI and Node `assertNoFetch` flag. The default is off.
+A `rules` entry for this id does not turn the check on, and needs no target. An entry gives a warning while `reactTraits.assertNoFetch` is off. `react check` and aggregate `check` read `reactTraits.assertNoFetch`, or the CLI and Node `assertNoFetch` flag. The default is off.
 
 ## Options and defaults
 

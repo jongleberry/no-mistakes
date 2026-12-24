@@ -5,20 +5,62 @@
 ### `resolve-check` can exit 1 for a missing worker script
 
 `resolve-check` now checks each literal `new URL("./file", import.meta.url)`.
-When the script of a `Worker` or `SharedWorker` does not exist, the URL is
-`unresolved` and the command exits 1 where it exited 0. `resolveCheck()` and
-the `resolveCheckDependencies` report return `allResolve: false`. Correct the
-path or restore the script. Any other missing URL target is `unknown` and does
-not fail.
+When it is written inside the call of a `Worker` or `SharedWorker` constructor
+and the script does not exist, the URL is `unresolved` and the command exits 1
+where it exited 0. `resolveCheck()` and the `resolveCheckDependencies` report
+return `allResolve: false`. Correct the path or restore the script.
+
+Any other missing URL target is `unknown` and does not fail. That includes a
+worker URL that is stored first, as in
+`const url = new URL("./gone.worker.ts", import.meta.url); new Worker(url)`. A
+URL passed to a recognized file read or glob has no row, so a missing file there
+is not reported.
 
 The same URLs are now `resource` edges in the graph, so
 [`forbidden-dependencies`](rules/forbidden-dependencies.md) can report a path
 through one, and `check` can fail, also when nothing calls the function that
 holds the URL. This affects an entry without `relationships`, which follows
 every edge, and one that lists `resource`. Remove the reference, or set
-`relationships` to the edges that the entry is about. An entry that includes
-`import` can also report a path through a literal `require()` in a callback, a
-class method or a function that nothing calls.
+`relationships` to the edges that the entry is about.
+
+An entry without `relationships`, or one that lists `import` or
+`import-require`, can also report a path through:
+
+- a literal `require()` in a callback, a class method or a function that nothing
+  calls;
+- `import x = require("./file")`, also at the top level of a module.
+
+`import type x = require("./file")` is a type import. An entry without
+`relationships`, or one that lists `import` or `import-type`, can report a path
+through it, unless `includeTypeImports` is `false`.
+
+### Nested tsconfig files now decide imports in graph queries
+
+`dependencies`, `dependents`, `related` and `tests plan` now resolve each file
+with the nearest `tsconfig.json` or `jsconfig.json` that covers it, also when
+nothing refers to that config. Before, a nested config counted only in a
+workspace package, in the folder of a configured test runner, or through
+`references`. Without a change in your configuration:
+
+- **Links can appear or disappear.** An alias of a nested config is now a link
+  to a file. A link that resolved through the root config is gone when a nearer
+  config has no such alias, or points it to another file. `tests plan` can then
+  select other tests.
+- **New diagnostics can appear.** A report can name a nested config that cannot
+  be read or extended, or a folder whose configs leave a file undecided
+  (`diagnostics`, or `warnings` in `tests plan`). A batched report of
+  `analyzeProject()` names the same problems as its separate call. These
+  diagnostics do not change the exit code.
+- **Plans for native runners lose some warnings.** A plan for a framework that
+  does not run JavaScript, such as `go` or `swift`, names a tsconfig problem only
+  when its tests reach a TypeScript or JavaScript file, or when project `routes`
+  cover one. A `cargo` plan names none.
+
+`tsconfig_provenance` in a JSON report shows the config that each requested file
+uses. To get a lost link back, declare the alias in the nested config, or extend
+the config that has it. To force one resolver for the whole request, pass
+`--tsconfig <file>` (`tsconfig` in the Node API). See
+[monorepo resolution](../plugins/no-mistakes/skills/no-mistakes/references/monorepo-resolution.md).
 
 ### Rule entries that never run and invalid options stop the run
 

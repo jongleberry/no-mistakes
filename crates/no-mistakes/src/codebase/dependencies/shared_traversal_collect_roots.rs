@@ -63,8 +63,9 @@ fn record_tsconfig_problems(
             catalog.record_held_configs(read.clone());
             let import_only =
                 !args.include_symbols && relationships_are_import_only(&args.relationships);
-            let graph = if import_only { Vec::new() } else { graph_ambiguities() };
-            catalog.scope_ambiguities(&graph, &catalog.ambiguities(read));
+            let read = catalog.ambiguities(read);
+            let graph = if import_only { read.clone() } else { graph_ambiguities() };
+            catalog.scope_ambiguities(&graph, &read);
         }
         Direction::Dependents => {
             let importers = shared.graph_files.indexable().iter();

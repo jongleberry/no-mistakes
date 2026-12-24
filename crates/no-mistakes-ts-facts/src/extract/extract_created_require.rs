@@ -175,7 +175,6 @@ fn record_require_import(collector: &mut ImportCollector, call: &CallExpression<
             target_identity: collector.call_target_identity(callee),
             callee_binding_scope: collector.callee_binding_scope(callee),
             static_arg: call.arguments.first().and_then(static_path_argument),
-            static_cwd: None,
         });
         let kind = if callee == "require.resolve" {
             ImportKind::RequireResolve

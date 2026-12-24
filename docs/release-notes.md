@@ -222,6 +222,25 @@ exits 2. A plan reports these gaps:
   [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/client-factories)
   shows both calls alongside unrelated clients that stay quiet.
 
+- [Workflow script paths](rules/github-actions-workflow-script-paths.md) can
+  now report a file that `node`, `tsx` or `ts-node` preloads with a flag such
+  as `--import` or `--require`. For `tsx` and `ts-node` it also judges the
+  script after `--import` or `--loader`, and for `node` after
+  `--experimental-loader`, where it could stop at the preloaded file. In the
+  `node-preload` step of the
+  [saved example](../test-cases/rules/github-actions-workflow-script-paths/fixture/command-forms/.github/workflows/bad.yml),
+  `scripts/instrument.mjs` is now reported. Add such a file to the path filter
+  that the finding names. The `unused` check of `github-actions-env-policy`
+  reads preloaded files too, so a variable that only such a file reads is no
+  longer reported. The graph has more `process` edges, so a test plan can
+  select more tests and give more `process-spawn` warnings. Some edges go away:
+  those to files of another program in a `Bun.spawn` array (`git add x.mjs`),
+  behind a wrapper with no runtime after it (`timeout 10 ./x.sh`), after
+  `python -m`, and to the value of a flag such as `--env-file x.mjs`.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) follows `process`
+  edges when `relationships` is omitted, so it can now fail on a file that a
+  program is started with, for example `spawn("node", ["server/job.mjs"])`.
+  Removed `process` edges can also make a finding go away.
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator
   expressions. The shared graph previously treated these reads on ordinary

@@ -109,6 +109,7 @@ pub(crate) fn take_pending(
         .collect();
     Some(PendingImportedSql {
         span,
+        arm: None,
         template,
         sites,
         correlation,

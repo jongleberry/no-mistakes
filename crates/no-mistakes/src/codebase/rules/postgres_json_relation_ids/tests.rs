@@ -89,8 +89,16 @@ fn executed_embedded_inserts_and_updates_use_physical_source_lines() {
 }
 
 #[test]
-fn opaque_embedded_statements_and_unexecuted_prose_are_ignored() {
-    assert!(run(IDS, &["src/dynamic.ts"]).is_empty());
+fn opaque_embedded_statements_are_unread_and_unexecuted_prose_is_ignored() {
+    let findings = run(IDS, &["src/dynamic.ts"]);
+    let unread = findings
+        .iter()
+        .map(|f| (f.line, f.target.as_deref()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        unread,
+        [(2, Some("unanalyzable")), (3, Some("unanalyzable"))]
+    );
 }
 
 #[test]

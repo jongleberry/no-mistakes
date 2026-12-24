@@ -167,8 +167,11 @@ rules:
     scope: repository
     options:
       max: 15
-      baselineFile: .no-mistakes/complexity-baseline.json
+      baselineFile: .complexity-baseline.json
 ```
+
+Keep the baseline outside `.no-mistakes/`: that folder holds only
+configuration, and an unknown file in it stops every command.
 
 ## Valid example
 

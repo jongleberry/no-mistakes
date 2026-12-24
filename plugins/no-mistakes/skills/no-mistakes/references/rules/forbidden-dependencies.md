@@ -43,6 +43,9 @@ extractor proves the complete file result is empty; exported components keep
 full analysis. Explicit `relationships: [import]` requests no React facts.
 
 ```yaml
+projects:
+  web:
+    root: web
 rules:
   - rule: forbidden-dependencies
     projects: [web]

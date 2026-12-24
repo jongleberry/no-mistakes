@@ -131,6 +131,45 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "object_form": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "object_form_reported": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "apps/package.json",
+          "line": 3,
+          "message": "apps/package.json: missing nested workspace entries: ../packages/utils",
+          "rule": "package-json-nested-workspace-coverage",
+          "sourceLine": "\"workspaces\": {"
+        },
+        {
+          "file": "apps/package.json",
+          "line": 3,
+          "message": "apps/package.json: unused nested workspace entries: ../packages/unused",
+          "rule": "package-json-nested-workspace-coverage",
+          "sourceLine": "\"workspaces\": {"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "parent_path": {
     "exitCode": 0,
     "report": {

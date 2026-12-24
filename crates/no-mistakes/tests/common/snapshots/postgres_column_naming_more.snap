@@ -783,6 +783,96 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "reserved_quoted_direct": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 18,
+          "message": "schema.sql: column:composite_lines.user_id: _user_id is reserved for foreign keys to Users or other.Users; this column is only part of a composite foreign key to \"Users\"",
+          "rule": "postgres-column-naming",
+          "sourceLine": "user_id uuid,",
+          "target": "column:composite_lines.user_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 30,
+          "message": "schema.sql: column:member_lines.user_id: _user_id is reserved for foreign keys to Users or other.Users; this column is only part of a composite foreign key to members",
+          "rule": "postgres-column-naming",
+          "sourceLine": "user_id uuid,",
+          "target": "column:member_lines.user_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 35,
+          "message": "schema.sql: column:wrong_table_lines.bad_user_id: _user_id is reserved for foreign keys to Users or other.Users; this column references accounts",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_user_id uuid REFERENCES accounts (id)",
+          "target": "column:wrong_table_lines.bad_user_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 39,
+          "message": "schema.sql: column:lowercase_lines.user_id: _user_id is reserved for foreign keys to Users or other.Users; this column references users",
+          "rule": "postgres-column-naming",
+          "sourceLine": "user_id uuid REFERENCES users (id)",
+          "target": "column:lowercase_lines.user_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "reserved_quoted_follow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 35,
+          "message": "schema.sql: column:wrong_table_lines.bad_user_id: _user_id is reserved for foreign keys to Users or other.Users; this column references accounts",
+          "rule": "postgres-column-naming",
+          "sourceLine": "bad_user_id uuid REFERENCES accounts (id)",
+          "target": "column:wrong_table_lines.bad_user_id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 39,
+          "message": "schema.sql: column:lowercase_lines.user_id: _user_id is reserved for foreign keys to Users or other.Users; this column references users",
+          "rule": "postgres-column-naming",
+          "sourceLine": "user_id uuid REFERENCES users (id)",
+          "target": "column:lowercase_lines.user_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "reserved_reviewer_user_id": {
     "exitCode": 1,
     "report": {

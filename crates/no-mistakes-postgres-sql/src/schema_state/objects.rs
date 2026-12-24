@@ -53,6 +53,9 @@ pub struct SchemaRelation {
     pub foreign_keys: BTreeMap<String, SchemaForeignKey>,
     pub check_constraints: BTreeMap<String, SchemaCheckConstraint>,
     pub indexes: BTreeMap<String, SchemaIndex>,
+    /// Indexes that a statement removed while the table stayed, with that statement.
+    #[serde(skip)]
+    pub removed_indexes: Vec<(SchemaIndex, SchemaProvenance)>,
     #[serde(default)]
     pub view: Option<SchemaView>,
     #[serde(default)]

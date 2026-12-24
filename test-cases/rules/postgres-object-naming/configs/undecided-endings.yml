@@ -1,0 +1,12 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [schema.sql]
+version: 2
+rules:
+  - rule: postgres-object-naming
+    scope: repository
+    options:
+      plural:
+        enabled: true
+        irregularPlurals: { axis: axes }
+        nonPluralTokens: [status]

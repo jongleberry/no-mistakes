@@ -1,0 +1,8 @@
+projects:
+  app:
+    root: .
+    queues:
+      enqueues: []
+      cluster: orders
+queues:
+  unboundedJobRetention: true

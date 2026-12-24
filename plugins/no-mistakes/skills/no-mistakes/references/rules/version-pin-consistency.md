@@ -64,6 +64,7 @@ EXAMPLE_TOOL_VERSION: 0.24.1
 Fix: update the source pin and every matching capture in the same change.
 
 ```yaml
+# .github/actions/setup-example-tool/action.yml
 EXAMPLE_TOOL_VERSION: 0.24.2
 ```
 

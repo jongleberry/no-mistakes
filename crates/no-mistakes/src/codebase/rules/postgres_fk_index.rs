@@ -45,5 +45,6 @@ fn scan(
         sources,
         &opts.eval,
         audit_stale,
+        facts.migration_histories(),
     ))
 }

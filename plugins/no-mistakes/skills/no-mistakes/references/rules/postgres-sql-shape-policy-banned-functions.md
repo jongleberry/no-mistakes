@@ -49,6 +49,7 @@ rules:
 Each function entry may also be an object that limits the ban to clauses:
 
 ```yaml
+# Partial: under the rule's `options`
 shapeOptions:
   bannedFunctionCall:
     functions:

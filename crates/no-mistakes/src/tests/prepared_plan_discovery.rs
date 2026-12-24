@@ -86,7 +86,7 @@ impl PreparedTestPlanRequest {
                     &self.root,
                     &self.config,
                     test_runner(framework),
-                    &self.prepared_test_projects,
+                    self.test_projects_for(framework),
                     &self.root_visible_paths,
                     &self.tsconfig,
                 )

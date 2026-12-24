@@ -334,7 +334,7 @@ fn a_missing_target_file_has_unknown_prop_types() {
 fn a_target_outside_the_prepared_facts_has_unknown_prop_types() {
     let target = fixture().join("app/components/not-on-disk.tsx");
     assert_eq!(
-        super::helpers::prop_type_names_from_facts(&target, None),
+        super::helpers::prop_type_names_from_facts(&target, None, &AnalysisSession::disabled()),
         Err("the file is not part of this analysis".to_string())
     );
 }

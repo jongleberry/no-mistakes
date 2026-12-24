@@ -169,6 +169,25 @@ fn reverse_target_symbols_keep_typescript_parsing_for_js_and_mjs() {
 }
 
 #[test]
+fn a_js_component_with_jsx_has_exports_with_and_without_importers() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-usages/js-target/fixture");
+    for no_importers in [true, false] {
+        let report = compute(&ExportsOfArgs {
+            file: PathBuf::from("lib/Card.js"),
+            root: Some(root.clone()),
+            tsconfig: None,
+            no_importers,
+            format: None,
+            json: false,
+        })
+        .unwrap();
+        let names: Vec<_> = report.exports.iter().map(|e| e.name.as_str()).collect();
+        assert_eq!(names, ["CardProps", "Card"], "no_importers: {no_importers}");
+    }
+}
+
+#[test]
 fn reverse_target_symbols_keep_legacy_parse_mode_for_cts_and_declarations() {
     let fixture =
         crate::codebase::queries::test_support::materialize_root_fixture("legacy-target-symbols");

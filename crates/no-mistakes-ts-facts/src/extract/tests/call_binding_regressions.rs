@@ -496,7 +496,7 @@ fn call_facts_scope_loop_and_switch_lexical_bindings() {
     }));
 }
 
-// ── is_indexable / is_tsx_file ──────────────────────────────────────
+// ── is_indexable / may_contain_jsx ──────────────────────────────────────
 
 #[test]
 fn is_indexable_ts() {
@@ -518,9 +518,11 @@ fn is_indexable_rejects_non_ts() {
 }
 
 #[test]
-fn is_tsx_file_detects_tsx() {
-    assert!(is_tsx_file(Path::new("a.tsx")));
-    assert!(is_tsx_file(Path::new("a.jsx")));
-    assert!(!is_tsx_file(Path::new("a.ts")));
-    assert!(!is_tsx_file(Path::new("a.mts")));
+fn every_javascript_file_may_contain_jsx() {
+    for path in ["a.tsx", "a.jsx", "a.js", "a.mjs", "a.cjs"] {
+        assert!(may_contain_jsx(Path::new(path)), "{path}");
+    }
+    for path in ["a.ts", "a.mts", "a.cts", "a.runner-config"] {
+        assert!(!may_contain_jsx(Path::new(path)), "{path}");
+    }
 }

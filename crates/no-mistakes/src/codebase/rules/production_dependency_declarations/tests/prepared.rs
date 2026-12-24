@@ -2,7 +2,7 @@ use super::*;
 use crate::codebase::check_facts::{
     collect_check_facts_with_graph_files_playwright_sources_and_session, CheckFactPlan,
 };
-use crate::codebase::dependencies::extract::{is_tsx_file, ImportExtractor};
+use crate::codebase::dependencies::extract::{may_contain_jsx, ImportExtractor};
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::codebase::ts_source::{FileInventory, SourceStore};
 use std::sync::Arc;
@@ -90,7 +90,7 @@ fn prepared_import_projection_matches_legacy_syntax_for_every_fixture_path() {
     let facts = prepared(&root, &files, &config(""), &sources, &session);
     for file in &files {
         let source = sources.read_path(file).unwrap();
-        let extractor = if is_tsx_file(file) {
+        let extractor = if may_contain_jsx(file) {
             ImportExtractor::for_tsx()
         } else {
             ImportExtractor::for_typescript()

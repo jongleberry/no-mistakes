@@ -1,8 +1,11 @@
 //! Pure helpers for the `react usages` pipeline: include parsing, target
 //! splitting, symbol matching, story/test classification, and prop type lookup.
 
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFileFacts;
-use crate::codebase::ts_symbols::{extract_symbols_at_path, ExportKind};
+use crate::codebase::ts_symbols::{
+    extract_symbols_at_path, extract_symbols_from_program, ExportKind,
+};
 use anyhow::Result;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -91,17 +94,20 @@ pub(crate) fn prop_type_names_with_sources(
 ) -> PropTypes {
     let source = crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, path)
         .map_err(unread)?;
-    let is_tsx = matches!(
-        path.extension().and_then(|e| e.to_str()),
-        Some("tsx") | Some("jsx")
-    );
-    let symbols =
-        extract_symbols_at_path(path, &source, is_tsx).map_err(|_| UNPARSED.to_string())?;
+    let jsx = crate::codebase::dependencies::extract::may_contain_jsx(path);
+    let symbols = extract_symbols_at_path(path, &source, jsx).map_err(|_| UNPARSED.to_string())?;
     Ok(prop_type_names_from_symbols(&symbols))
 }
 
 /// The same answer from the facts that a batched request prepared.
-pub(crate) fn prop_type_names_from_facts(path: &Path, facts: Option<&CheckFileFacts>) -> PropTypes {
+///
+/// The shared facts read `.js` without JSX, so a component there has no symbols.
+/// The session then gives the parse that `symbols` uses.
+pub(crate) fn prop_type_names_from_facts(
+    path: &Path,
+    facts: Option<&CheckFileFacts>,
+    session: &AnalysisSession,
+) -> PropTypes {
     let Some(facts) = facts else {
         return Err("the file is not part of this analysis".to_string());
     };
@@ -109,7 +115,12 @@ pub(crate) fn prop_type_names_from_facts(path: &Path, facts: Option<&CheckFileFa
         return Ok(prop_type_names_from_symbols(symbols));
     }
     let Some(error) = &facts.ts.operational_error else {
-        return Err(UNPARSED.to_string());
+        let source = session.read_source(path).map_err(unread)?;
+        return session
+            .with_legacy_symbols_program(path, &source, |program, source, _| {
+                prop_type_names_from_symbols(&extract_symbols_from_program(program, source))
+            })
+            .map_err(|_| UNPARSED.to_string());
     };
     let read = format!("failed to read {}: ", path.display());
     Err(unread(error.strip_prefix(&read).unwrap_or(error)))

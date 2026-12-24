@@ -19,12 +19,8 @@ fn extract_processor_job_names(
     }
 
     let proc_source = std::fs::read_to_string(processors_file).unwrap_or_default();
-    let is_tsx = processors_file
-        .extension()
-        .and_then(|e| e.to_str())
-        .map(|e| e == "tsx" || e == "jsx")
-        .unwrap_or(false);
-    let symbols = extract_symbols_at_path(processors_file, &proc_source, is_tsx).ok()?;
+    let jsx = crate::codebase::dependencies::extract::may_contain_jsx(processors_file);
+    let symbols = extract_symbols_at_path(processors_file, &proc_source, jsx).ok()?;
     Some(
         symbols
             .exports

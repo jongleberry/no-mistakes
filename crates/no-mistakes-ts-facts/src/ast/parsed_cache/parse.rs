@@ -109,17 +109,11 @@ fn source_type(path: &Path, mode: ParseMode) -> anyhow::Result<SourceType> {
             SourceType::from_path(path).map_err(Into::into)
         }
         ParseMode::TypeScriptFallback => SourceType::from_path(path).or(Ok(SourceType::ts())),
-        ParseMode::LegacySymbols => {
-            let is_tsx = matches!(
-                path.extension().and_then(|extension| extension.to_str()),
-                Some("tsx" | "jsx")
-            );
-            Ok(if is_tsx {
-                SourceType::tsx()
-            } else {
-                SourceType::ts()
-            })
-        }
+        ParseMode::LegacySymbols => Ok(if crate::extract::may_contain_jsx(path) {
+            SourceType::tsx()
+        } else {
+            SourceType::ts()
+        }),
     }
 }
 

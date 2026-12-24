@@ -696,6 +696,8 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   page could link to a changed file. Repair the page to narrow the plan again.
 - `react usages` and `reactUsages()` set the new `propTypesError` when the target
   file cannot be read or parsed. `propTypes` is still `[]` then.
+- `react usages`, `symbols` and `exports-of` now read a `.js`, `.mjs` or `.cjs`
+  target that contains JSX. `symbols` and `exports-of` failed on it before.
 - [`forbidden-dependencies`](rules/forbidden-dependencies.md) no longer calls an
   exception unused when the rule follows `md` links and reached such a page. Where
   `baselineRatchet` holds a row for that advisory, the row is stale and `check`

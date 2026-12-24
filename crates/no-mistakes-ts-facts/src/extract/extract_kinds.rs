@@ -20,11 +20,12 @@ pub enum CallTargetIdentity {
     Unknown,
 }
 
-/// Returns `true` for `.tsx` / `.jsx` files (which need the TSX grammar).
-pub fn is_tsx_file(path: &Path) -> bool {
+/// Returns `true` for a file that may contain JSX, and so needs the TSX grammar
+/// to give its symbols. That includes `.js`, where JSX is common.
+pub fn may_contain_jsx(path: &Path) -> bool {
     matches!(
         path.extension().and_then(|e| e.to_str()),
-        Some("tsx" | "jsx")
+        Some("tsx" | "jsx" | "js" | "mjs" | "cjs")
     )
 }
 

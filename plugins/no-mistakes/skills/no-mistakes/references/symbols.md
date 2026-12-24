@@ -120,5 +120,5 @@ src/queues.mts:3:withRetry
   Failures without retained source also fail because missing edges cannot prove
   independence.
 - In signature-impact mode, `--format paths` emits only suggested test files
-- TSX/JSX files are auto-detected by extension and parsed with the appropriate grammar
+- `.tsx`, `.jsx`, `.js`, `.mjs` and `.cjs` files may contain JSX. `.ts`, `.mts` and `.cts` files may not
 - Only top-level statements are walked — nested or conditional exports are not surfaced

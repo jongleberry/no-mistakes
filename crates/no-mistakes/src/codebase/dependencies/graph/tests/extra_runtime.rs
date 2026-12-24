@@ -150,6 +150,15 @@ fn processor_job_names_fallback_reads_symbols_from_disk() {
 }
 
 #[test]
+fn processor_job_names_are_read_from_a_js_file_with_jsx() {
+    let processors = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-usages/js-target/fixture/lib/Button.js");
+    let names = extract_processor_job_names(&processors, None).unwrap();
+
+    assert_eq!(names, vec!["Button".to_string()]);
+}
+
+#[test]
 fn queue_edges_skip_files_missing_shared_queue_facts() {
     let root = crate::codebase::ts_resolver::normalize_path(&fixture("codebase-intel"));
     let tsconfig =

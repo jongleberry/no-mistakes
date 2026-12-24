@@ -76,7 +76,8 @@ pub fn run_usages_with_loaded_config_and_facts(
                 path = normalized_candidate;
             }
         }
-        helpers::prop_type_names_from_facts(&path, shared.ts.get(&path).map(|facts| &**facts))
+        let facts = shared.ts.get(&path).map(|facts| &**facts);
+        helpers::prop_type_names_from_facts(&path, facts, resolution.session)
     });
     let (prop_types, prop_types_error) = helpers::prop_type_fields(prop_types);
     Ok(UsagesReport {

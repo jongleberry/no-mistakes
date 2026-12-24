@@ -1,4 +1,4 @@
-use crate::codebase::dependencies::extract::is_tsx_file;
+use crate::codebase::dependencies::extract::may_contain_jsx;
 use crate::codebase::ts_resolver::{normalize_path, TsConfig};
 use crate::codebase::ts_symbols::{extract_symbols_at_path, FileSymbols};
 use anyhow::{Context, Result};
@@ -186,7 +186,7 @@ pub(crate) fn read_symbols(
     let source = sources
         .read_source_path(abs_file)
         .context(format!("reading {}", abs_file.display()))?;
-    extract_symbols_at_path(abs_file, &source, is_tsx_file(abs_file))
+    extract_symbols_at_path(abs_file, &source, may_contain_jsx(abs_file))
         .context(format!("extracting symbols from {}", abs_file.display()))
 }
 

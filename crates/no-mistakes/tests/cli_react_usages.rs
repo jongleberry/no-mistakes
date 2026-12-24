@@ -208,3 +208,40 @@ fn react_usages_says_that_the_prop_types_of_a_broken_target_are_unknown() {
     assert_eq!(report["propTypesError"], "cannot parse the file");
     assert!(usages("stories").get("propTypesError").is_none());
 }
+
+#[test]
+fn react_usages_reads_the_prop_types_of_a_js_component_with_jsx() {
+    let root = react_fixture("js-target");
+    for (target, prop_types, error) in [
+        ("Button", serde_json::json!([]), None),
+        ("Card", serde_json::json!(["CardProps"]), None),
+        (
+            "Broken",
+            serde_json::json!([]),
+            Some("cannot parse the file"),
+        ),
+    ] {
+        let page = format!("src/{target}Page.tsx");
+        let output = run(&[
+            "react",
+            "--root",
+            root.to_str().unwrap(),
+            "--json",
+            "usages",
+            &format!("lib/{target}.js"),
+            "--scan",
+            &page,
+        ]);
+        assert!(output.status.success());
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(report["callsites"][0]["file"], page, "{target}");
+        assert_eq!(report["propTypes"], prop_types, "{target}");
+        assert_eq!(
+            report
+                .get("propTypesError")
+                .and_then(|error| error.as_str()),
+            error,
+            "{target}"
+        );
+    }
+}

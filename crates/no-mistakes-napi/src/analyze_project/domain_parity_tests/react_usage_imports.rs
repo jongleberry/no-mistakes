@@ -84,12 +84,12 @@ fn assert_both_fail(fixture_name: &str, broken: &str) {
     }
 }
 
-#[test]
-fn prepared_react_usages_of_a_broken_target_match_standalone() {
+/// The report of one target, which both ways into `reactUsages` must agree on.
+fn usages_both_ways(fixture_name: &str, target: &str, page: &str) -> Value {
     let options = json!({
-        "root": category_fixture("react-traits-usages", "broken-target"),
-        "targets": ["src/**/*.tsx"],
-        "target": "lib/Broken.tsx",
+        "root": category_fixture("react-traits-usages", fixture_name),
+        "targets": [page],
+        "target": target,
     });
     let standalone = parse_json(
         crate::react_usages_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
@@ -107,8 +107,34 @@ fn prepared_react_usages_of_a_broken_target_match_standalone() {
     ))
     .unwrap();
 
-    assert_eq!(report_results(&output), std::slice::from_ref(&standalone));
-    assert_eq!(standalone["callsites"][0]["file"], "src/Page.tsx");
-    assert_eq!(standalone["propTypes"], json!([]));
-    assert_eq!(standalone["propTypesError"], "cannot parse the file");
+    assert_eq!(
+        report_results(&output),
+        std::slice::from_ref(&standalone),
+        "{target}"
+    );
+    standalone
+}
+
+#[test]
+fn prepared_react_usages_of_a_broken_target_match_standalone() {
+    let report = usages_both_ways("broken-target", "lib/Broken.tsx", "src/Page.tsx");
+    assert_eq!(report["callsites"][0]["file"], "src/Page.tsx");
+    assert_eq!(report["propTypes"], json!([]));
+    assert_eq!(report["propTypesError"], "cannot parse the file");
+}
+
+#[test]
+fn prepared_react_usages_of_a_js_target_with_jsx_match_standalone() {
+    for (target, prop_types, error) in [
+        ("Button", json!([]), None),
+        ("Card", json!(["CardProps"]), None),
+        ("Broken", json!([]), Some("cannot parse the file")),
+    ] {
+        let page = format!("src/{target}Page.tsx");
+        let report = usages_both_ways("js-target", &format!("lib/{target}.js"), &page);
+        assert_eq!(report["callsites"][0]["file"], page, "{target}");
+        assert_eq!(report["propTypes"], prop_types, "{target}");
+        let found = report.get("propTypesError").and_then(Value::as_str);
+        assert_eq!(found, error, "{target}");
+    }
 }

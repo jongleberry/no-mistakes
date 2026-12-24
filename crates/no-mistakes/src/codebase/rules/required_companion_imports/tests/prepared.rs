@@ -2,7 +2,7 @@ use super::*;
 use crate::codebase::check_facts::{
     collect_check_facts_with_graph_files_playwright_sources_and_session, CheckFactPlan,
 };
-use crate::codebase::dependencies::extract::{is_tsx_file, ImportExtractor};
+use crate::codebase::dependencies::extract::{may_contain_jsx, ImportExtractor};
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::codebase::ts_source::{FileInventory, SourceStore};
 use std::sync::Arc;
@@ -100,7 +100,7 @@ fn prepared_companions_select_and_project_each_shared_input_once() {
         .filter(|file| file.starts_with(root.join("stories")) && file.exists())
     {
         let source = sources.read_path(file).unwrap();
-        let extractor = if is_tsx_file(file) {
+        let extractor = if may_contain_jsx(file) {
             ImportExtractor::for_tsx()
         } else {
             ImportExtractor::for_typescript()

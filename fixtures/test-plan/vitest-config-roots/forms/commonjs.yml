@@ -1,0 +1,6 @@
+tests:
+  vitest:
+    configs: vitest.commonjs.config.cjs
+rules:
+  - rule: vitest-project-mapping
+    scope: repository

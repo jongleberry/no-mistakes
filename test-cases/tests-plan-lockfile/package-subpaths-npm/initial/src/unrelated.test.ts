@@ -1,0 +1,1 @@
+test("unrelated", () => 1);

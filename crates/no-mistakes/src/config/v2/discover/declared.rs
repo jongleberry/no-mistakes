@@ -25,6 +25,7 @@ pub fn declared_config(root: &Path, cli_config: Option<&Path>) -> Result<serde_j
         config.config_provenance = provenance;
         super::aliases::mark_deprecated(&mut config, &deprecated);
         super::fragment_validation::finish(root, &mut config, &documents, &documents[0].path)?;
+        super::project_roots::validate(root, &config, &documents)?;
     }
     Ok(serde_json::to_value(merged)?)
 }

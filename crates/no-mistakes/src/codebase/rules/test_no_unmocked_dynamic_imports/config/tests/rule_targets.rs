@@ -430,3 +430,28 @@ fn project_rule_target_prefixes_rule_filters_with_project_root() {
     assert!(!filter.is_match("tests/generated.test.mts"));
     assert!(!filter.is_match("tests/other.test.mts"));
 }
+
+#[test]
+fn a_bracket_project_root_is_a_folder_in_rule_and_project_globs() {
+    let mut config = NoMistakesConfig::default();
+    config.projects.insert(
+        "tenant".to_string(),
+        Project {
+            root: Some("apps/[tenant]".to_string()),
+            exclude: vec!["src/skipped/**".to_string()],
+            ..Default::default()
+        },
+    );
+    config.rules.push(RuleDef {
+        rule: super::super::super::RULE_ID.to_string(),
+        projects: vec!["tenant".to_string()],
+        include: vec!["src/**/*.test.ts".to_string()],
+        ..Default::default()
+    });
+
+    let filter = test_filter(&root_fixture("integration-tests/basic"), &config).unwrap();
+
+    assert!(filter.is_match("apps/[tenant]/src/a.test.ts"));
+    assert!(!filter.is_match("apps/[tenant]/src/skipped/a.test.ts"));
+    assert!(!filter.is_match("apps/t/src/a.test.ts"));
+}

@@ -2,8 +2,9 @@
 pub struct ReceiverDispatch {
     pub callbacks: FxHashMap<CallableId, IterationReceiver>,
     pub super_access: FxHashMap<usize, (bool, bool)>,
-    /// Sorted indices of `symbol_references` that only name the object of a
-    /// longer reference: `ns` in `ns.member`, but not in `const { member } = ns`.
+    /// Sorted indices of `symbol_references` that are no use of their own: `ns`
+    /// in `ns.member`, `extends ns.Member`, `</ns.Member>` and `export { ns }`,
+    /// but not in `const { member } = ns`.
     pub objects: Vec<usize>,
     pub getters: FxHashMap<CallableId, FxHashSet<String>>,
     pub setters: FxHashMap<CallableId, FxHashSet<String>>,
@@ -64,8 +65,29 @@ impl ImportCollector {
         }
     }
 
-    /// Marks the reference at `index`, when `span` is the object of the
-    /// reference that was recorded before it.
+    /// Records a dotted name whose `head` the walk visits next.
+    fn push_qualified_reference(
+        &mut self,
+        name: String,
+        span: oxc_span::Span,
+        head: oxc_span::Span,
+    ) {
+        let index = self.symbol_references.len();
+        self.push_value_symbol_reference(name);
+        self.note_object_reference(index, span);
+        self.note_erased_reference(index);
+        self.reference_object = Some(head);
+    }
+
+    /// Marks the reference at `index` as a type name, inside `walk_as_type_names`.
+    fn note_erased_reference(&mut self, index: usize) {
+        if self.namespace.type_depth > 0 && index < self.symbol_references.len() {
+            self.erased_references.push(index);
+        }
+    }
+
+    /// Marks the reference at `index`, when `span` is the name that was announced
+    /// as no use of its own.
     fn note_object_reference(&mut self, index: usize, span: oxc_span::Span) {
         if self.reference_object == Some(span) && index < self.symbol_references.len() {
             self.receiver_dispatch.objects.push(index);

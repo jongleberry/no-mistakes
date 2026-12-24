@@ -245,11 +245,33 @@ fn objects_marks_the_references_that_only_name_a_receiver() {
         "const shelf = { first: ns.price };",
         "type Price = ns.price;",
         "<ns.price />;",
+        "<ns.price></ns.price>;",
+        "interface Shelf extends ns.price {}",
+        "class Shelf implements ns.price {}",
+        "class Shelf extends ns.price {}",
+        "type Price = typeof ns.price;",
+        "type Price = (typeof ns)['price'];",
+        "import price = ns.price;",
     ] {
         assert_eq!(used(by_member), ["ns.price"], "{by_member}");
     }
     assert_eq!(used("ns.inner.price(1);"), ["ns.inner.price"]);
-    assert_eq!(used("<ns.inner.price />;"), ["ns.inner.price"]);
+    for nested in [
+        "<ns.inner.price></ns.inner.price>;",
+        "interface Shelf extends ns.inner.price {}",
+        "type Price = typeof ns.inner.price;",
+        "type Price = (typeof ns.inner)['price'];",
+    ] {
+        assert_eq!(used(nested), ["ns.inner.price"], "{nested}");
+    }
+    for exported in [
+        "export { ns };",
+        "export { ns as shelf };",
+        "export type { ns };",
+        "export default ns;",
+    ] {
+        assert!(used(exported).is_empty(), "{exported}");
+    }
     for whole in [
         "const { price } = ns;",
         "show(ns);",
@@ -257,8 +279,11 @@ fn objects_marks_the_references_that_only_name_a_receiver() {
         "const shelf = { ns };",
         "const shelf = { ...ns };",
         "type Prices = typeof ns;",
+        "type Price = (typeof ns)[Key];",
+        "export const shelf = ns;",
     ] {
         assert_eq!(used(whole), ["ns"], "{whole}");
     }
     assert_eq!(used("ns.price(ns);"), ["ns.price", "ns"]);
+    assert_eq!(used("export { ns }; show(ns);"), ["ns"]);
 }

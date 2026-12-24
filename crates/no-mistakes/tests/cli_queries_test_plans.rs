@@ -76,6 +76,8 @@ mod cli_tests_impact_native;
 mod cli_dotnet_encoding;
 #[path = "cli_tests_impact_rendering.rs"]
 mod cli_tests_impact_rendering;
+#[path = "cli_symbol_dependency_kinds.rs"]
+mod cli_symbol_dependency_kinds;
 #[path = "cli_tests_impact_symbol.rs"]
 mod cli_tests_impact_symbol;
 #[path = "cli_tests_impact_symbol_extra.rs"]

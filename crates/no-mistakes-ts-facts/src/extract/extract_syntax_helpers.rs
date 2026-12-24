@@ -158,11 +158,18 @@ fn visit_jsx_opening_element_with_value_reference(
                 collector.symbol_references[index].target_identity = target;
                 collector.value_flow.callbacks.jsx_renders.push((index, opening.span.start));
             }
-            if let oxc_ast::ast::JSXElementName::MemberExpression(member) = &opening.name {
-                let head = member.get_identifier().map(|head| head.span);
-                collector.reference_object = head.or(collector.reference_object);
-            }
         }
     }
+    collector.note_jsx_member_head(&opening.name);
     walk::walk_jsx_opening_element(collector, opening);
+}
+
+impl ImportCollector {
+    /// `ns` in `<ns.Member>` and `</ns.Member>` is no use of its own.
+    fn note_jsx_member_head(&mut self, name: &oxc_ast::ast::JSXElementName<'_>) {
+        if let oxc_ast::ast::JSXElementName::MemberExpression(member) = name {
+            let head = member.get_identifier().map(|head| head.span);
+            self.reference_object = head.or(self.reference_object);
+        }
+    }
 }

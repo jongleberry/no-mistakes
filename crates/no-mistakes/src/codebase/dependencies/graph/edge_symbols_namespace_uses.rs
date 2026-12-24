@@ -7,13 +7,21 @@ struct NamespaceUse<'a> {
     caller: Option<&'a str>,
     file: &'a Path,
     symbol: &'a str,
-    /// `price`, or `pricing.price` for a namespace in a namespace. `None` when
-    /// the name is used whole: destructured, passed on or indexed.
-    member: Option<&'a str>,
+    read: NamespaceRead<'a>,
 }
 
-/// The uses of the names that may be exported namespaces, in a file that reads a
-/// member of one.
+#[derive(Clone, Copy, PartialEq)]
+enum NamespaceRead<'a> {
+    /// The name is exported again, or it only starts a longer name.
+    Nothing,
+    /// `price`, or `pricing.price` for a namespace in a namespace.
+    Member(&'a str),
+    /// The name is destructured, passed on or indexed.
+    Whole,
+}
+
+/// The uses of the names that may be exported namespaces, in a file that does not
+/// use each of them whole.
 fn namespace_uses<'a>(
     file: &'a crate::codebase::ts_source::facts::TsFileFacts,
     imported_symbols: &'a HashMap<String, ImportedSymbolTarget>,
@@ -22,9 +30,9 @@ fn namespace_uses<'a>(
 ) -> Vec<NamespaceUse<'a>> {
     let mut objects = file.receiver_dispatch.objects.iter().copied().peekable();
     let references = file.symbol_references.iter().enumerate();
-    let references = references.filter(|(index, _)| objects.next_if_eq(index).is_none());
     let mut uses: Vec<_> = references
-        .filter_map(|(_, reference)| {
+        .filter_map(|(index, reference)| {
+            let no_use = objects.next_if_eq(&index).is_some();
             let (local, member) = split_member(&reference.callee);
             let (file, symbol, member) = match imported_symbols.get(local) {
                 Some(ImportedSymbolTarget::Symbol { file, symbol, .. }) => (file, &**symbol, member),
@@ -42,7 +50,11 @@ fn namespace_uses<'a>(
                 caller: reference.caller.as_deref(),
                 file,
                 symbol,
-                member,
+                read: match member {
+                    _ if no_use => NamespaceRead::Nothing,
+                    Some(member) => NamespaceRead::Member(member),
+                    None => NamespaceRead::Whole,
+                },
             })
         })
         .collect();
@@ -53,8 +65,8 @@ fn namespace_uses<'a>(
             namespace_source(file, name.symbol).is_some() || passes_on(file, name.symbol)
         })
     };
-    let mut by_member = uses.iter().filter(|name| name.member.is_some());
-    if by_member.any(&mut may_be_namespace) {
+    let mut in_part = uses.iter().filter(|name| name.read != NamespaceRead::Whole);
+    if in_part.any(&mut may_be_namespace) {
         uses.retain(may_be_namespace);
     } else {
         uses.clear();
@@ -79,11 +91,12 @@ fn note_namespace_uses<'a>(
         let read = members
             .entry((reader.clone(), target))
             .or_insert_with(|| Some(BTreeSet::new()));
-        match (name.member, read.as_mut()) {
-            (Some(member), Some(members)) => {
+        match (name.read, read.as_mut()) {
+            (NamespaceRead::Whole, _) => *read = None,
+            (NamespaceRead::Member(member), Some(members)) => {
                 members.insert(member.to_string());
             }
-            _ => *read = None,
+            _ => {}
         }
     }
 }

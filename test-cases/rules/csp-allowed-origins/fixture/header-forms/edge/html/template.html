@@ -1,1 +1,4 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'nonce-{{ index .Nonces "page" }}'; img-src https://cdn.example.com <%= extra("img") %>">
+{% if page.csp %}
+<meta http-equiv="Content-Security-Policy-Report-Only" content="default-src 'self'; img-src {% cycle "a;" "b;" %}">
+{% endif %}

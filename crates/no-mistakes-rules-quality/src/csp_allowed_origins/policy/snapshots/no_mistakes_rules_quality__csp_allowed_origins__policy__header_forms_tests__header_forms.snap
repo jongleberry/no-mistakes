@@ -39,6 +39,7 @@ edge/template/branches.yaml: 2
 edge/template/commas.yaml: 2
 edge/template/ingress.yaml: 2
 edge/template/vercel.json: 2
+edge/terraform/expressions.tf: 6
 edge/terraform/header-lines.tf: 1
 edge/terraform/interpolation-forms.tf: 4
 edge/terraform/interpolation.tf: 1

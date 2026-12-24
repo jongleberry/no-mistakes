@@ -8,6 +8,7 @@ impl SqlSchemaEvent {
             execution_position: None,
             search_path: None,
             source_order,
+            beside_unread: false,
             kind,
         }
     }

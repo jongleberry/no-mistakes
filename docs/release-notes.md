@@ -178,6 +178,12 @@ error names the file, the line and the entry.
   entry without `include` now stops every command that reads the
   configuration. Before, it stopped only a `check` that ran the rule. Add
   `include`, or set `enabled: false`.
+- The same now holds for a `test-no-skips` entry without a rule-level
+  `include`, and for a `require-storybook-stories` entry that does not name
+  exactly one project or that also sets `scope`. Add `include`, or list one name
+  in `projects` and remove `scope`.
+- **An unknown key under `reactTraits`** was ignored and now stops every command
+  that reads the configuration. Keep only `frontendRoot` and `assertNoFetch`.
 
 In the Node API, `check()` rejects these configurations, and
 `extractExecutedPostgresSql` rejects an unknown key in a `trustedSqlTags` entry,

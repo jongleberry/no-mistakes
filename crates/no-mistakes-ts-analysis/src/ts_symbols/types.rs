@@ -83,8 +83,10 @@ pub struct FileSymbols {
     pub incomplete_cjs_exports: bool,
     /// Forms of `exports`, by index. An absent index is an ordinary export.
     pub export_forms: HashMap<usize, ExportForm>,
-    /// True when every export is a CommonJS export.
-    pub commonjs: bool,
+    /// How many of the last `exports` are CommonJS exports.
+    pub commonjs_exports: usize,
+    /// Names that this file reads from other modules, beside `imports`.
+    pub module_reads: Vec<ModuleRead>,
 }
 
 /// Extract top-level exports and named imports from TypeScript/TSX source.
@@ -140,7 +142,8 @@ pub fn extract_symbols_from_program(program: &Program<'_>, source: &str) -> File
         scan_nested_incomplete_cjs(program, &shadowed, &mut cjs);
     }
     symbols.export_forms = export_forms(program, &symbols, &cjs);
-    symbols.commonjs = symbols.exports.is_empty() && !cjs.exports.is_empty();
+    symbols.module_reads = module_reads(program, source, &symbols.imports, &shadowed);
+    symbols.commonjs_exports = cjs.exports.len();
     symbols.exports.extend(cjs.exports);
     symbols.incomplete_cjs_exports = cjs.incomplete;
     symbols

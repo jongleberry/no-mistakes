@@ -28,22 +28,25 @@ scope, except for documented framework convention exports described above.
 A module that imports a name and exports it again publishes the same definition:
 `import { db } from "./client"; export { db }` is equal to
 `export { db } from "./client"`. This holds for renamed, default, namespace and
-type-only imports, and for a CommonJS `const { parse } = require("./parse")` that
-is exported unchanged. A binding that is assigned again, wrapped or given a
+type-only imports, and for a CommonJS `const { parse } = require("./parse")` or
+`const lib = require("./parse")` whose `parse` or `lib.parse` is exported
+unchanged. A binding that is assigned again, wrapped or given a
 default is a new definition.
 
-CommonJS names count when the module chooses them: `exports.parse = …` and
-`module.exports = { parse }`. These names do not, because the tool that loads
-the file chooses them:
+CommonJS names count only when another checked file reads them, because a module
+that only a tool loads has names that the tool chose:
 
-- Exports of a config file (`babel.config.js`, `webpack.config.prod.js`,
-  `.eslintrc.js`).
-- Keys written out in a settings object, which is a `module.exports` object with
-  at least one literal, array or object value. `export default { … }` works the
-  same way. A key that passes on a named binding, such as `{ version: "1", parse }`,
-  still counts.
-- `up`, `down`, `config`, `setup`, `shorthands` and `_meta` in a migration, which
-  is a module that exports both `up` and `down`.
+- `posts.slugify`, `const { slugify } = require("./posts")`, an import, or a
+  re-export reads the name. So do reads through an index file, and
+  `posts[name]` reads every name.
+- A module that is passed on as a whole, such as an ESLint rule in the index of
+  its plugin or a migration in a list, is not read by name. Neither is one that
+  no checked file requires.
+- A key of a `module.exports` object with only literal data as its value, such as
+  `{ port: 3000 }`, never counts. `export default { … }` works the same way.
+
+A duplicate in CommonJS modules that nothing in the checked scope reads by name is
+therefore not reported.
 
 ## Valid example
 

@@ -1,6 +1,6 @@
 use super::*;
 
-/// The form of each export: the import it forwards, `tool`, or `own`.
+/// The form of each export: the import it forwards, `data`, or `own`.
 fn forms(source: &str) -> Vec<(String, String)> {
     let symbols = extract_symbols(source, false).unwrap();
     symbols
@@ -13,7 +13,10 @@ fn forms(source: &str) -> Vec<(String, String)> {
                     let import = &symbols.imports[*import];
                     format!("{}#{}", import.source, import.imported)
                 }
-                Some(ExportForm::ToolKey) => "tool".to_string(),
+                Some(ExportForm::ImportMember(import, name)) => {
+                    format!("{}.{name}", symbols.imports[*import].source)
+                }
+                Some(ExportForm::InlineData) => "data".to_string(),
                 None => "own".to_string(),
             };
             (export.name.clone(), form)
@@ -102,14 +105,75 @@ exports.again = kept;
 }
 
 #[test]
-fn settings_and_migration_names_belong_to_the_tool() {
+fn a_member_of_a_required_module_is_forwarded() {
     assert_forms(
-        "const a = require('./a');\nmodule.exports = { mode: 'x', run() {}, a, b: require('./b') };\n",
-        &[("mode", "tool"), ("run", "tool"), ("a", "./a#*"), ("b", "own")],
+        r#"
+const lib = require("./lib");
+const { nested, ...rest } = require("./nested");
+let next = require("./next");
+next = {};
+module.exports = {
+  a: lib.a, renamed: lib.b, called: lib.c(), deep: lib.d.e, computed: lib["f"],
+  nested: nested.g, rest: rest.h, next: next.i, own: local.j,
+};
+"#,
+        &[
+            ("a", "./lib.a"),
+            ("renamed", "./lib.b"),
+            ("called", "own"),
+            ("deep", "own"),
+            ("computed", "own"),
+            ("nested", "own"),
+            ("rest", "own"),
+            ("next", "own"),
+            ("own", "own"),
+        ],
     );
+}
+
+#[test]
+fn only_object_keys_with_written_out_values_are_inline_data() {
     assert_forms(
-        "module.exports = { up() {}, down: () => {}, seed() {} };\n",
-        &[("up", "tool"), ("down", "tool"), ("seed", "own")],
+        r#"
+module.exports = {
+  text: "x", count: -1, on: true, none: null, big: 1n, pattern: /x/, line: `a${b}`,
+  list: ["a", { b: 1 }], nested: { a: [] },
+  run() {}, arrow: () => 1, url: process.env.URL, made: create(),
+  plugins: [create()], methods: { run() {} }, spread: { ...base }, items: [...base],
+};
+"#,
+        &[
+            ("text", "data"),
+            ("count", "data"),
+            ("on", "data"),
+            ("none", "data"),
+            ("big", "data"),
+            ("pattern", "data"),
+            ("line", "data"),
+            ("list", "data"),
+            ("nested", "data"),
+            ("run", "own"),
+            ("arrow", "own"),
+            ("url", "own"),
+            ("made", "own"),
+            ("plugins", "own"),
+            ("methods", "own"),
+            ("spread", "own"),
+            ("items", "own"),
+        ],
     );
-    assert_forms("exports.up = () => {};\n", &[("up", "own")]);
+    assert_forms("exports.LIMIT = 10;\n", &[("LIMIT", "own")]);
+}
+
+#[test]
+fn a_key_that_can_be_written_again_is_not_inline_data() {
+    assert_forms(
+        "module.exports = { a: 1, ...rest, b: 2 };\n",
+        &[("a", "own"), ("b", "data")],
+    );
+    assert_forms("module.exports = { a: 1, a: () => 2 };\n", &[("a", "own")]);
+    assert_forms(
+        "module.exports = { a: 1 };\nObject.assign(module.exports, rest);\n",
+        &[("a", "own")],
+    );
 }

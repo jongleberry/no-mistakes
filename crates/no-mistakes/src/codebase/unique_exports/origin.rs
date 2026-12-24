@@ -44,7 +44,13 @@ impl<R: ImportResolverFacade> OriginSearch<'_, R> {
             return None;
         }
         if imported == "*" {
-            return Some(super::forms::namespace_origin(file));
+            return Some(super::forms::namespace_origin(
+                file,
+                self.files,
+                self.resolver,
+                self.workspace,
+                self.remapper,
+            ));
         }
         if !self.visiting.insert(target.clone()) {
             return None;
@@ -110,17 +116,15 @@ impl<R: ImportResolverFacade> OriginSearch<'_, R> {
         source: &str,
         reimported: &str,
     ) -> Option<ExportOrigin> {
-        let resolved_origin = match resolve_export_source(
+        let resolved_origin = resolve_export_source(
             source,
             &file.path,
             self.resolver,
             self.workspace,
             self.remapper,
             export_source_load_kind(export),
-        ) {
-            Some(resolved) => self.find(&resolved, reimported),
-            None => None,
-        };
+        )
+        .and_then(|resolved| self.find(&resolved, reimported));
         if export.is_type_only {
             if let Some(origin) = resolved_origin {
                 Some(self.with_current_suppression(

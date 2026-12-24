@@ -114,7 +114,6 @@ fn push_object_exports(
     cjs: &mut CjsExportState,
 ) -> ObjectExportsOutcome {
     let mut outcome = ObjectExportsOutcome { emitted: false, unenumerable: false };
-    let settings = is_settings_object(obj);
     for prop in &obj.properties {
         let entry = match prop {
             ObjectPropertyKind::MethodProperty(prop) => {
@@ -122,15 +121,15 @@ fn push_object_exports(
             }
             ObjectPropertyKind::ObjectProperty(prop) => property_key_name(&prop.key).map(|name| {
                 let (kind, local) = cjs_value_export(&name, prop.value.get_inner_expression(), shadowed);
-                (name, kind, local, cjs_binding_value(&prop.value))
+                (name, kind, local, cjs_key_value(&prop.value))
             }),
             ObjectPropertyKind::SpreadProperty(_) => None,
         };
-        let Some((name, kind, local, binding)) = entry else {
+        let Some((name, kind, local, value)) = entry else {
             outcome.unenumerable = true;
             cjs.incomplete = true;
             // A later spread or computed key can replace the names before it.
-            cjs.values.retain(|_, value| matches!(value, CjsValue::ToolKey));
+            cjs.values.clear();
             continue;
         };
         if name == "__esModule" {
@@ -138,8 +137,7 @@ fn push_object_exports(
         }
         if !cjs.exports.iter().any(|existing| existing.name == name && !existing.is_type_only) {
             let is_require = matches!(kind, ExportKind::ReExport { .. });
-            let tool_key = (settings && !is_require).then_some(CjsValue::ToolKey);
-            cjs.record_value(&name, binding.or(tool_key));
+            cjs.record_value(&name, value);
             cjs.exports.push(Export { name, local, kind, line, is_type_only: false, is_require });
             outcome.emitted = true;
         } else {

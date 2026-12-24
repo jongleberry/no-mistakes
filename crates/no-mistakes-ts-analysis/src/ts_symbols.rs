@@ -32,4 +32,7 @@ mod commonjs_ts_tests;
 #[path = "ts_symbols/export_forms_tests.rs"]
 mod export_forms_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "ts_symbols/module_reads_tests.rs"]
+mod module_reads_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

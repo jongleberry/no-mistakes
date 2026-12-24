@@ -273,6 +273,7 @@ fn unique_exports_import_barrels_json_matches_snapshot() {
 
 #[test]
 fn unique_exports_commonjs_json_matches_snapshot() {
+    let handlers = "test-cases/codebase-analysis/unique-exports-commonjs/fixture/handlers";
     assert_saved_fixture(
         "unique_exports_commonjs",
         &[
@@ -280,6 +281,10 @@ fn unique_exports_commonjs_json_matches_snapshot() {
             unique_tree("migrations", "commonjs", "migrations"),
             unique_tree("index_files", "commonjs", "index-files"),
             unique_tree("reported", "commonjs", "reported"),
+            unique_tree("readers", "commonjs", "readers"),
+            unique_tree("handlers", "commonjs", "handlers"),
+            case("handlers_project", handlers, "project.yml"),
+            case("handlers_with_tests", handlers, "with-tests.yml"),
         ],
     );
 }

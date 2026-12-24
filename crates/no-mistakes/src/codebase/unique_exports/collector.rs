@@ -39,7 +39,7 @@ pub(super) fn collect_file_exports<R: ImportResolverFacade>(
     }
     let mut out = Vec::new();
     for (index, export) in file.symbols.exports.iter().enumerate() {
-        if super::forms::is_tool_key(file, index) || should_skip_export(file, export) {
+        if file.uncounted.contains(&index) || should_skip_export(file, export) {
             continue;
         }
         match &export.kind {

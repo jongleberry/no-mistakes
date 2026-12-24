@@ -1,3 +1,16 @@
+/// A default (`{ parse = fallback }`) or a rest object is a new value.
+fn binds_required_value(pattern: &BindingPattern<'_>, local: &str) -> bool {
+    let is_local = |pattern: &BindingPattern<'_>| {
+        matches!(pattern, BindingPattern::BindingIdentifier(id) if id.name == local)
+    };
+    match pattern {
+        BindingPattern::ObjectPattern(object) => {
+            object.properties.iter().any(|property| is_local(&property.value))
+        }
+        _ => is_local(pattern),
+    }
+}
+
 impl<'a> Visit<'a> for BindingWrites {
     fn visit_simple_assignment_target(&mut self, target: &SimpleAssignmentTarget<'a>) {
         if let SimpleAssignmentTarget::AssignmentTargetIdentifier(id) = target {

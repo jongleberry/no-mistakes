@@ -1,23 +1,32 @@
+use super::origin::resolve_export_source;
+use super::reads::star_source;
+use super::types::export_source_load_kind;
 use super::{ExportBucket, ExportOrigin, SourceFile};
+use crate::codebase::ts_resolver::ImportResolverFacade;
+use crate::codebase::ts_source::FrozenPathRemapper;
 use crate::codebase::ts_symbols::{ExportForm, ExportKind, FileSymbols};
+use crate::codebase::workspace_resolution::WorkspaceMap;
+use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 /// Reads an exported import binding as the `export … from` that it equals, so
 /// both spellings share one path to their origin.
 pub(super) fn with_forwarded_imports(symbols: Arc<FileSymbols>) -> Arc<FileSymbols> {
-    let forwarded: Vec<(usize, usize)> = symbols
+    let forwarded: Vec<(usize, usize, Option<String>)> = symbols
         .export_forms
         .iter()
         .filter_map(|(export, form)| match form {
-            ExportForm::Import(import) => Some((*export, *import)),
-            ExportForm::ToolKey => None,
+            ExportForm::Import(import) => Some((*export, *import, None)),
+            ExportForm::ImportMember(import, name) => Some((*export, *import, Some(name.clone()))),
+            ExportForm::InlineData => None,
         })
         .collect();
     if forwarded.is_empty() {
         return symbols;
     }
     let mut symbols = Arc::unwrap_or_clone(symbols);
-    for (export, import) in forwarded {
+    for (export, import, member) in forwarded {
         let import = &symbols.imports[import];
         let export = &mut symbols.exports[export];
         if export.kind == ExportKind::Default {
@@ -25,7 +34,7 @@ pub(super) fn with_forwarded_imports(symbols: Arc<FileSymbols>) -> Arc<FileSymbo
         }
         export.kind = ExportKind::ReExport {
             source: import.source.clone(),
-            imported: import.imported.clone(),
+            imported: member.unwrap_or_else(|| import.imported.clone()),
         };
         export.is_type_only |= import.is_type_only;
         export.is_require = import.is_require;
@@ -33,8 +42,28 @@ pub(super) fn with_forwarded_imports(symbols: Arc<FileSymbols>) -> Arc<FileSymbo
     Arc::new(symbols)
 }
 
-/// Every namespace import of one module publishes the same object.
-pub(super) fn namespace_origin(file: &SourceFile) -> ExportOrigin {
+/// Every namespace import of one module publishes the same object. A module that
+/// only holds one `export * from` publishes the namespace of its target.
+pub(super) fn namespace_origin<'a, R: ImportResolverFacade>(
+    mut file: &'a SourceFile,
+    files: &'a HashMap<PathBuf, SourceFile>,
+    resolver: &R,
+    workspace: &WorkspaceMap,
+    remapper: &FrozenPathRemapper,
+) -> ExportOrigin {
+    let mut seen = HashSet::new();
+    while let ([export], true) = (file.symbols.exports.as_slice(), seen.insert(&file.path)) {
+        let target = star_source(export)
+            .filter(|_| !export.is_type_only)
+            .and_then(|source| {
+                let load = export_source_load_kind(export);
+                resolve_export_source(source, &file.path, resolver, workspace, remapper, load)
+            });
+        match target.and_then(|target| files.get(&target)) {
+            Some(target) if !target.disabled => file = target,
+            _ => break,
+        }
+    }
     ExportOrigin {
         file: file.rel.clone(),
         line: 0,
@@ -43,19 +72,4 @@ pub(super) fn namespace_origin(file: &SourceFile) -> ExportOrigin {
         suppressed: false,
         suppression_location: None,
     }
-}
-
-/// A name that the tool which loads the module chose is not an API name of
-/// this repository. It stays an origin for a module that re-exports it.
-pub(super) fn is_tool_key(file: &SourceFile, export: usize) -> bool {
-    file.symbols.export_forms.get(&export) == Some(&ExportForm::ToolKey)
-        || (file.symbols.commonjs && is_tool_config(&file.rel))
-}
-
-/// `babel.config.js`, `webpack.config.prod.cjs` and `.eslintrc.js`.
-fn is_tool_config(rel: &str) -> bool {
-    let name = rel.rsplit('/').next().unwrap_or(rel);
-    let stem = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
-    stem.split('.').skip(1).any(|part| part == "config")
-        || (stem.starts_with('.') && stem.ends_with("rc"))
 }

@@ -63,6 +63,7 @@ pub(super) fn collect_source_files_from_facts_with_sources(
                 is_nextjs_project: nextjs_projects.contains_file(path),
                 is_remix_route_module: super::remix::is_route_module(path, remix_roots),
                 symbols: super::forms::with_forwarded_imports(symbols),
+                uncounted: HashSet::new(),
             })
         })
         .collect();

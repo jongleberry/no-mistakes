@@ -1,50 +1,58 @@
-/// Names that migration runners (knex, Sequelize, db-migrate, node-pg-migrate)
-/// read from a migration module. They count only beside both `up` and `down`.
-const MIGRATION_NAMES: [&str; 6] = ["up", "down", "config", "setup", "shorthands", "_meta"];
-
 /// What an export publishes when it is more than a declaration in its own file.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ExportForm {
     /// The unchanged binding of `FileSymbols::imports[index]`.
     Import(usize),
-    /// A CommonJS name that the tool which loads the module chose: a key of a
-    /// settings object or an entry point of a migration.
-    ToolKey,
+    /// A member of the module that `FileSymbols::imports[index]` holds.
+    ImportMember(usize, String),
+    /// A key of a `module.exports` object whose value is written out as data.
+    InlineData,
 }
 
 enum CjsValue {
     /// The plain identifier that was assigned.
     Binding(String),
-    ToolKey,
+    /// `lib.name` of a plain identifier.
+    Member(String, String),
+    InlineData,
 }
 
 fn cjs_binding_value(value: &Expression<'_>) -> Option<CjsValue> {
     match value.get_inner_expression() {
         Expression::Identifier(id) => Some(CjsValue::Binding(id.name.to_string())),
+        Expression::StaticMemberExpression(member) => member
+            .object
+            .get_identifier_reference()
+            .map(|id| CjsValue::Member(id.name.to_string(), member.property.name.to_string())),
         _ => None,
     }
 }
 
-/// `module.exports = { … }` with a written-out data value is a settings object,
-/// like `export default { … }`. An object of only functions is an API.
-fn is_settings_object(object: &oxc_ast::ast::ObjectExpression<'_>) -> bool {
-    object.properties.iter().any(|property| {
-        matches!(
-            property,
-            ObjectPropertyKind::ObjectProperty(property) if matches!(
-                property.value.get_inner_expression(),
-                Expression::StringLiteral(_)
-                    | Expression::NumericLiteral(_)
-                    | Expression::BooleanLiteral(_)
-                    | Expression::NullLiteral(_)
-                    | Expression::BigIntLiteral(_)
-                    | Expression::RegExpLiteral(_)
-                    | Expression::TemplateLiteral(_)
-                    | Expression::ArrayExpression(_)
-                    | Expression::ObjectExpression(_)
-            )
-        )
-    })
+fn cjs_key_value(value: &Expression<'_>) -> Option<CjsValue> {
+    cjs_binding_value(value).or_else(|| is_inline_data(value).then_some(CjsValue::InlineData))
+}
+
+/// True for a literal, and for an array or object of only such values.
+fn is_inline_data(value: &Expression<'_>) -> bool {
+    match value.get_inner_expression() {
+        Expression::StringLiteral(_)
+        | Expression::NumericLiteral(_)
+        | Expression::BooleanLiteral(_)
+        | Expression::NullLiteral(_)
+        | Expression::BigIntLiteral(_)
+        | Expression::RegExpLiteral(_)
+        | Expression::TemplateLiteral(_) => true,
+        Expression::UnaryExpression(unary) => is_inline_data(&unary.argument),
+        Expression::ArrayExpression(array) => array
+            .elements
+            .iter()
+            .all(|element| element.as_expression().is_some_and(is_inline_data)),
+        Expression::ObjectExpression(object) => object.properties.iter().all(|property| {
+            matches!(property, ObjectPropertyKind::ObjectProperty(property)
+                if is_inline_data(&property.value))
+        }),
+        _ => false,
+    }
 }
 
 fn export_forms(
@@ -66,18 +74,16 @@ fn export_forms(
             forms.extend(import.map(|import| (index, ExportForm::Import(import))));
         }
     }
-    let exports_name = |name: &str| cjs.exports.iter().any(|export| export.name == name);
-    let migration = exports_name("up") && exports_name("down");
     for (offset, export) in cjs.exports.iter().enumerate() {
         let form = match cjs.values.get(&export.name) {
-            _ if migration && MIGRATION_NAMES.contains(&export.name.as_str()) => {
-                Some(ExportForm::ToolKey)
-            }
-            Some(CjsValue::ToolKey) => Some(ExportForm::ToolKey),
-            Some(CjsValue::Binding(local)) if !cjs.overwritten => {
-                bindings.unchanged(local).map(ExportForm::Import)
-            }
-            _ => None,
+            _ if cjs.overwritten => None,
+            Some(CjsValue::InlineData) => Some(ExportForm::InlineData),
+            Some(CjsValue::Binding(local)) => bindings.unchanged(local).map(ExportForm::Import),
+            Some(CjsValue::Member(local, name)) => bindings
+                .unchanged(local)
+                .filter(|import| symbols.imports[*import].imported == "*")
+                .map(|import| ExportForm::ImportMember(import, name.clone())),
+            None => None,
         };
         forms.extend(form.map(|form| (symbols.exports.len() + offset, form)));
     }
@@ -171,19 +177,6 @@ impl ImportBindings<'_, '_> {
             writes.visit_program(self.program);
             writes.rewritten
         })
-    }
-}
-
-/// A default (`{ parse = fallback }`) or a rest object is a new value.
-fn binds_required_value(pattern: &BindingPattern<'_>, local: &str) -> bool {
-    let is_local = |pattern: &BindingPattern<'_>| {
-        matches!(pattern, BindingPattern::BindingIdentifier(id) if id.name == local)
-    };
-    match pattern {
-        BindingPattern::ObjectPattern(object) => {
-            object.properties.iter().any(|property| is_local(&property.value))
-        }
-        _ => is_local(pattern),
     }
 }
 

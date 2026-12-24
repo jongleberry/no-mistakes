@@ -8,6 +8,8 @@ fn python_accepts_other_encodings_only_when_a_leading_comment_names_one() {
         b"\n# coding=cp1252\n",
         b"\r\n# coding=cp1252\r\n",
         b"# coding: latin-1\n# coding: utf-8\n",
+        b"# Jos\xe9\n# -*- coding: latin-1 -*-\nX = 1\n",
+        b"# Jos\xe9, coding: latin-1\nX = 1\n",
     ] {
         assert!(python_declares_encoding(source), "{source:?}");
     }

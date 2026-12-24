@@ -62,7 +62,7 @@ fn python_declares_encoding(bytes: &[u8]) -> bool {
     let declared = RE
         .get_or_init(|| {
             Regex::new(
-                r"\A(?:[ \t\x0c\r]*(?:#[^\n]*)?\n)??[ \t\x0c]*#[^\n]*?coding[:=][ \t]*([-_.a-zA-Z0-9]+)",
+                r"(?-u)\A(?:[ \t\x0c\r]*(?:#[^\n]*)?\n)??[ \t\x0c]*#[^\n]*?coding[:=][ \t]*([-_.a-zA-Z0-9]+)",
             )
             .expect("the PEP 263 pattern is valid")
         })
@@ -82,7 +82,7 @@ pub(crate) fn read_or_record(
     match read_frontend_source(path, sources) {
         Ok(source) => Some(source),
         Err(error) => {
-            sources.record_unread_source(path, language, error.to_string());
+            sources.record_unread_source(path, language, &error);
             None
         }
     }
@@ -99,7 +99,7 @@ pub(super) fn read_manifest(
         Ok(source) => Ok(Some(source)),
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
         Err(error) => {
-            sources.record_unread_source(&path, language, error.to_string());
+            sources.record_unread_source(&path, language, &error);
             Err(path)
         }
     }
@@ -143,11 +143,15 @@ impl SourceStore {
         &self,
         path: &Path,
         language: SourceLanguage,
-        error: String,
+        error: &std::io::Error,
     ) {
+        // A queue glob can match a link to a folder, which is not a source.
+        if error.kind() == ErrorKind::IsADirectory {
+            return;
+        }
         self.unread_sources
             .get_or_init(Default::default)
-            .insert((path.to_owned(), language), error);
+            .insert((path.to_owned(), language), error.to_string());
     }
 
     /// Files a frontend could not read, with the read error of each, for the

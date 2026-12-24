@@ -196,6 +196,67 @@ fn dependents_reports_unread_files_of_the_languages_it_follows() {
     assert_eq!(only_imports["diagnostics"], serde_json::json!([]), "{only_imports}");
 }
 
+#[test]
+fn http_route_and_queue_queries_report_unread_files_of_every_language() {
+    let root = fixture("unread-http-callers");
+    let both = ["go/latin1_client.go", "python/latin1_client.py"];
+    for relationship in ["http", "route", "queue"] {
+        let report = dependents(&root, "python/api.py", &["--relationship", relationship]);
+        assert_eq!(unread(&report), both, "{report}");
+        if relationship == "http" {
+            let files = report["files"].as_array().unwrap();
+            let paths: Vec<_> = files.iter().map(|file| &file["path"]).collect();
+            assert_eq!(paths, ["go/client.go", "python/client.py"], "{report}");
+        }
+    }
+    // The Go relationship has its own diagnostic, so the file is named once.
+    let go = dependents(&root, "go/client.go", &["--relationship", "go"]);
+    assert!(unread(&go).is_empty(), "{go}");
+    let kind = ["kind", "unanalyzable-go-source"];
+    assert_eq!(sorted_files(&go, "diagnostics", kind), both[..1], "{go}");
+}
+
+#[test]
+fn a_linked_folder_is_not_an_unread_source() {
+    let root = fixture("queue-linked-folder");
+    let report = dependents(&root, "shared/config.ts", &[]);
+    assert_eq!(report["files"][0]["path"], "workers/mail.ts", "{report}");
+    assert_eq!(report["diagnostics"], serde_json::json!([]), "{report}");
+}
+
+#[test]
+fn a_cargo_explanation_keeps_its_path_and_names_the_unread_file() {
+    let root = fixture("rejected-sources");
+    let why = |changed: &str| {
+        run(&[
+            "tests",
+            "why",
+            REJECTED[1].2,
+            "--framework",
+            "cargo",
+            "--changed",
+            changed,
+            "--root",
+            root.to_str().unwrap(),
+            "--format",
+            "json",
+        ])
+    };
+    let found = why(REJECTED[1].1);
+    assert!(found.status.success(), "{found:?}");
+    let steps: Value = serde_json::from_str(&stdout(&found)).unwrap();
+    let path = &steps[REJECTED[1].1];
+    assert_eq!(path[1]["node"], REJECTED[1].2, "{steps}");
+    let reason = path[0]["fallback_reason"].as_str().unwrap();
+    assert!(reason.contains(REJECTED[1].3), "{reason}");
+
+    // The unread file could hold the path, so "no path" would be a guess.
+    let missing = why("rust/Cargo.lock");
+    assert!(!missing.status.success(), "{missing:?}");
+    let error = String::from_utf8_lossy(&missing.stderr);
+    assert!(error.contains("cannot explain the test") && error.contains(REJECTED[1].3), "{error}");
+}
+
 #[cfg(unix)]
 #[test]
 fn a_file_without_read_permission_is_reported_in_every_language() {

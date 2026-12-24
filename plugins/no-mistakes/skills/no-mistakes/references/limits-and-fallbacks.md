@@ -33,7 +33,8 @@ An import or a declaration whose own name contains such a byte does not resolve.
 
 An unread file has no edges, so its dependents and tests can be missing from a
 result. `dependencies` and `dependents` name it in `diagnostics` with kind
-`unreadable-source` (`unanalyzable-go-source` for Go), and `tests plan`,
+`unreadable-source` (`unanalyzable-go-source` for a Go file, unless the query
+follows only HTTP, route or queue edges), and `tests plan`,
 `tests impact` and `impacted-checks` name it in `warnings` with type
 `unreadable-source` (`python-fixture-unanalyzable` for a Python plan). Save the
 file as UTF-8, declare its encoding, or fix its permissions, then run the

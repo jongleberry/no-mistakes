@@ -84,7 +84,7 @@ pub(crate) fn collect_rust_facts(
         // keeps its place in `unread_files` without a read failure.
         match sources.read_path(manifest) {
             Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
-                sources.record_unread_source(manifest, SourceLanguage::Rust, error.to_string());
+                sources.record_unread_source(manifest, SourceLanguage::Rust, &error);
             }
             _ => {}
         }

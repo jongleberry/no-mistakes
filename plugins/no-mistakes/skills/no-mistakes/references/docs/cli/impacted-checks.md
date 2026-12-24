@@ -16,6 +16,11 @@ project or imported MSBuild file is missing, unreadable or invalid,
 `dotnet-msbuild-fallback` entries in `warnings` (and prints them on `stderr` for
 `--format paths`).
 
+For `unreadable-source` in `warnings`, fix the encoding or permissions of the
+source or manifest in `file`, then run the command again. A test connected
+through that file can be missing from `checks`. See
+[source encodings](../../limits-and-fallbacks.md#source-encodings).
+
 Generic checks are explicit: the command does not infer lint or formatting
 commands from `package.json`, linter configuration, or CI workflows. A selected
 test command does not imply that lint has been covered. Configure each local

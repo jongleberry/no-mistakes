@@ -127,7 +127,7 @@ pub(crate) fn scan_file(path: &Path, sources: &SourceStore) -> Option<(Vec<Strin
     let source = sources
         .read_source_path(path)
         .map_err(|error| {
-            sources.record_unread_source(path, SourceLanguage::Queue, error.to_string());
+            sources.record_unread_source(path, SourceLanguage::Queue, &error);
         })
         .ok()?;
     Some(extract_kafka_topics_for(&source, file))

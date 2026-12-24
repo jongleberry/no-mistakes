@@ -1,6 +1,6 @@
 # Node/N-API Guide
 
-The async `testsWhy()` binding mirrors `tests why` for live Cargo paths and saved plans, and rejects only when it finds no path and a .NET project that could own the test failed to load.
+The async `testsWhy()` binding mirrors `tests why` for live Cargo paths and saved plans, and rejects only when it finds no path and something that could hold one failed to load: a .NET project that could own the test, or a source that a live Cargo analysis could not read.
 
 The Node package exposes the same Rust analysis as the CLI. Applications
 receive structured reports directly, without subprocess startup or output
@@ -38,7 +38,8 @@ has no owner while a configured .NET project failed to load.
 For configured Go modules, `dependencies()` and `dependents()` report
 `go-implements` in `via` when a concrete type satisfies an interface.
 An unreadable or malformed Go file appears in `diagnostics` with kind
-`unanalyzable-go-source`. Results from other files remain available.
+`unanalyzable-go-source`, or `unreadable-source` when only its HTTP, route or
+queue edges were asked for. Results from other files remain available.
 
 A source or manifest of another configured language that cannot be read appears
 in `diagnostics` with kind `unreadable-source`, and in the `warnings` of

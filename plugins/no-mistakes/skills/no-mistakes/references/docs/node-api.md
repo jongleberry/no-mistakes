@@ -345,7 +345,8 @@ file(s) and failed project(s) when any requested file is unowned while a
 configured .NET project failed to load. `testsWhy()`, live or with `planJson`,
 applies a failed .NET project only to a test it could own (a C# test, or a file
 under its folder or in its compile items): the path carries it in
-`fallbackReason`, and the call rejects only when there is no path.
+`fallbackReason`, and the call rejects only when there is no path. With
+`framework: "cargo"`, it treats each `unreadable-source` warning the same way.
 
 `check()` and `{ type: "check" }` reports from `analyzeProject()` include an
 optional `CheckReport.incomplete` array when a requested consumer cannot finish.

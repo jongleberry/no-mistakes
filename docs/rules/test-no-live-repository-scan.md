@@ -321,7 +321,8 @@ path derived from `env!("CARGO_MANIFEST_DIR")`, `option_env!("CARGO_MANIFEST_DIR
 or `std::env::current_dir()` to:
 
 - built-in directory enumerators (`fs::read_dir`, `WalkDir::new`,
-  `WalkBuilder::new`, `glob::glob`, `glob::glob_with`);
+  `WalkBuilder::new`, `glob::glob`, `glob::glob_with`), also under a name that
+  `use` imports or renames. A function that the file declares itself is not one;
 - configured `entrypoints` functions or methods (such as analysis or test-plan
   entrypoints); or
 - configured subprocess `analyzers` via `std::process::Command::new(...)`.
@@ -360,9 +361,11 @@ files using `tree-sitter-go`, `tree-sitter-c-sharp`, or `tree-sitter-swift`:
   `Environment.CurrentDirectory`, `AppContext.BaseDirectory`,
   `Directory.GetCurrentDirectory()`, and shared `Path.GetTempPath()`. Owned temp
   subdirectories (`CreateTempSubdirectory`, `Path.Combine(Path.GetTempPath(),
-  Guid.NewGuid())`) and `fixtureDirs` pass.
+  Guid.NewGuid())`) and `fixtureDirs` pass. `Directory`, `DirectoryInfo` and
+  `Path` mean the `System.IO` types also without a `using`, because
+  `ImplicitUsings` can import them, unless the file declares or aliases the name.
 - **Swift (`swift`)**: `FileManager` `contentsOfDirectory`,
-  `subpathsOfDirectory`, and `enumerator` when `Foundation` is imported, including calls on typed `FileManager` parameters,
+  `subpathsOfDirectory`, and `enumerator` when `Foundation` or `XCTest` is imported, including calls on typed `FileManager` parameters,
   distinguishing `currentDirectoryPath` / `temporaryDirectory` /
   `NSTemporaryDirectory()` from owned `UUID().uuidString` subdirectories and
   `fixtureDirs`.

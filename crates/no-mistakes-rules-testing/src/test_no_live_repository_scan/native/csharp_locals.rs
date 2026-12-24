@@ -3,17 +3,12 @@ use super::csharp_eval::{eval_expr, first_arg};
 use super::PathKind;
 use tree_sitter::Node;
 
-pub(super) fn is_dir_info_type(raw: &str, has_io: bool) -> bool {
-    let ty = raw.trim().trim_start_matches("global::");
-    ty == "System.IO.DirectoryInfo" || (has_io && ty == "DirectoryInfo")
-}
-
 pub(super) fn is_dir_info_expr(expr: Node<'_>, ctx: &CsharpCtx<'_>, locals: &CsharpLocals) -> bool {
     match expr.kind() {
         "object_creation_expression" => expr
             .child_by_field_name("type")
             .and_then(|t| ctx.source.get(t.byte_range()))
-            .is_some_and(|ty| is_dir_info_type(ty, ctx.has_io)),
+            .is_some_and(|ty| ctx.own.is_system_io(ty, "DirectoryInfo")),
         "identifier" => ctx
             .source
             .get(expr.byte_range())
@@ -28,34 +23,16 @@ pub(super) fn is_dir_info_expr(expr: Node<'_>, ctx: &CsharpCtx<'_>, locals: &Csh
             let recv = func
                 .child_by_field_name("expression")
                 .and_then(|r| ctx.source.get(r.byte_range()))
-                .unwrap_or("")
-                .trim()
-                .trim_start_matches("global::");
+                .unwrap_or("");
             let member = func
                 .child_by_field_name("name")
                 .and_then(|n| ctx.source.get(n.byte_range()))
                 .unwrap_or("")
                 .trim();
-            member == "CreateTempSubdirectory"
-                && (recv == "System.IO.Directory" || (ctx.has_io && recv == "Directory"))
+            member == "CreateTempSubdirectory" && ctx.own.is_system_io(recv, "Directory")
         }
         _ => false,
     }
-}
-
-pub(super) fn has_system_io_using(root: Node<'_>, source: &str) -> bool {
-    let mut stack = vec![root];
-    while let Some(node) = stack.pop() {
-        if node.kind() == "using_directive" {
-            let text = source.get(node.byte_range()).unwrap_or("");
-            if text.contains("System.IO") {
-                return true;
-            }
-        }
-        let mut c = node.walk();
-        stack.extend(node.named_children(&mut c));
-    }
-    false
 }
 
 pub(super) fn bind_locals(stmt: Node<'_>, ctx: &CsharpCtx<'_>, locals: &mut CsharpLocals) {
@@ -67,7 +44,7 @@ pub(super) fn bind_locals(stmt: Node<'_>, ctx: &CsharpCtx<'_>, locals: &mut Csha
         let decl_dir_info = var_decl
             .child_by_field_name("type")
             .and_then(|t| ctx.source.get(t.byte_range()))
-            .is_some_and(|ty| is_dir_info_type(ty, ctx.has_io));
+            .is_some_and(|ty| ctx.own.is_system_io(ty, "DirectoryInfo"));
         let mut vc = var_decl.walk();
         for d in var_decl
             .named_children(&mut vc)

@@ -1,5 +1,6 @@
 use super::csharp_eval::{eval_expr, first_arg};
-use super::csharp_locals::{bind_locals, has_system_io_using, is_dir_info_expr, is_dir_info_type};
+use super::csharp_locals::{bind_locals, is_dir_info_expr};
+use super::csharp_names::OwnNames;
 use super::{finding, unanalyzable, PathKind};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::{HashMap, HashSet};
@@ -36,12 +37,12 @@ pub(super) fn scan(
             )],
         );
     }
-    let has_io = has_system_io_using(tree.root_node(), source);
-    let helpers = collect_helpers(tree.root_node(), source, dirs, has_io);
+    let own = &OwnNames::collect(tree.root_node(), source);
+    let helpers = collect_helpers(tree.root_node(), source, dirs, own);
     let ctx = CsharpCtx {
         source,
         dirs,
-        has_io,
+        own,
         helpers: &helpers,
     };
     let mut findings = Vec::new();
@@ -53,7 +54,7 @@ pub(super) fn scan(
 pub(super) struct CsharpCtx<'a> {
     pub(super) source: &'a str,
     pub(super) dirs: &'a [&'a str],
-    pub(super) has_io: bool,
+    pub(super) own: &'a OwnNames,
     pub(super) helpers: &'a HashMap<String, PathKind>,
 }
 
@@ -61,7 +62,7 @@ fn collect_helpers(
     root: Node<'_>,
     source: &str,
     dirs: &[&str],
-    has_io: bool,
+    own: &OwnNames,
 ) -> HashMap<String, PathKind> {
     let mut map = HashMap::new();
     let mut stack = vec![root];
@@ -76,7 +77,7 @@ fn collect_helpers(
                 let ctx = CsharpCtx {
                     source,
                     dirs,
-                    has_io,
+                    own,
                     helpers: &map,
                 };
                 for stmt in body.named_children(&mut c) {
@@ -146,7 +147,6 @@ fn check_invocation(
         .and_then(|r| ctx.source.get(r.byte_range()))
         .unwrap_or("")
         .trim();
-    let recv_clean = recv_text.trim_start_matches("global::");
     let member = func
         .child_by_field_name("name")
         .and_then(|n| ctx.source.get(n.byte_range()))
@@ -163,15 +163,15 @@ fn check_invocation(
     ) {
         return;
     }
-    let target = if recv_clean == "System.IO.Directory" || (ctx.has_io && recv_clean == "Directory")
-    {
+    let target = if ctx.own.is_system_io(recv_text, "Directory") {
         first_arg(node).map(|arg| ("Directory", eval_expr(arg, ctx, &locals.paths)))
     } else if let Some(r) = recv.filter(|r| r.kind() == "object_creation_expression") {
         let ty = r
             .child_by_field_name("type")
             .and_then(|t| ctx.source.get(t.byte_range()))
             .unwrap_or("");
-        is_dir_info_type(ty, ctx.has_io)
+        ctx.own
+            .is_system_io(ty, "DirectoryInfo")
             .then(|| first_arg(r).map(|arg| ("DirectoryInfo", eval_expr(arg, ctx, &locals.paths))))
             .flatten()
     } else if recv.is_some_and(|r| r.kind() == "identifier") && locals.dir_infos.contains(recv_text)

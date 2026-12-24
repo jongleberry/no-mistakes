@@ -136,6 +136,59 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "csharp_names": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "names/Aliases.cs",
+          "line": 9,
+          "message": "`DirectoryInfo.GetFiles` enumerates live repository path (Environment.CurrentDirectory). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "new DirectoryInfo(Environment.CurrentDirectory).GetFiles();",
+          "target": "DirectoryInfo.GetFiles"
+        },
+        {
+          "file": "names/ImplicitUsings.cs",
+          "line": 5,
+          "message": "`Directory.GetFiles` enumerates live repository path (Directory.GetCurrentDirectory). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "Directory.GetFiles(Directory.GetCurrentDirectory());",
+          "target": "Directory.GetFiles"
+        },
+        {
+          "file": "names/ImplicitUsings.cs",
+          "line": 6,
+          "message": "`DirectoryInfo.GetFiles` enumerates live repository path (Environment.CurrentDirectory). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "new DirectoryInfo(Environment.CurrentDirectory).GetFiles();",
+          "target": "DirectoryInfo.GetFiles"
+        },
+        {
+          "file": "names/OwnClass.cs",
+          "line": 13,
+          "message": "`Directory.GetFiles` enumerates live repository path (Environment.CurrentDirectory). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "System.IO.Directory.GetFiles(Environment.CurrentDirectory);",
+          "target": "Directory.GetFiles"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "go": {
     "exitCode": 1,
     "report": {
@@ -451,6 +504,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "`contentsOfDirectory` enumerates live repository path (currentDirectoryPath). Use a bounded fixture directory or an owned temporary directory instead.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "_ = try fm.contentsOfDirectory(atPath: FileManager.default.currentDirectoryPath)",
+          "target": "contentsOfDirectory"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "swift_names": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "names/XCTestOnly.swift",
+          "line": 6,
+          "message": "`contentsOfDirectory` enumerates live repository path (currentDirectoryPath). Use a bounded fixture directory or an owned temporary directory instead.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "_ = try fm.contentsOfDirectory(atPath: fm.currentDirectoryPath)",
           "target": "contentsOfDirectory"
         }
       ],

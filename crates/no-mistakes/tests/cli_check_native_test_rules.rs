@@ -78,6 +78,8 @@ fn test_no_live_repository_scan_native_check_json_snapshot() {
             ("go_report", root.clone(), root.join("go-report.yml")),
             ("csharp", root.clone(), root.join("csharp.yml")),
             ("swift", root.clone(), root.join("swift.yml")),
+            ("csharp_names", root.clone(), root.join("csharp-names.yml")),
+            ("swift_names", root.clone(), root.join("swift-names.yml")),
         ],
     );
 }

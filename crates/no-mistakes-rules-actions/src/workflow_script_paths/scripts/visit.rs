@@ -63,6 +63,18 @@ fn inspect_command(
             hits,
         );
     }
+    let preloads = extract::preloads(&looked_up, &command.words, at + 1, arg.as_ref());
+    for word in &preloads {
+        paths::check_candidate(
+            word,
+            command.dynamic,
+            dir,
+            state.script_dirs,
+            state.all_scripts,
+            state.line_offset,
+            hits,
+        );
+    }
     super::argument::check_argument(name, arg, command.dynamic, dir, state, hits);
 }
 

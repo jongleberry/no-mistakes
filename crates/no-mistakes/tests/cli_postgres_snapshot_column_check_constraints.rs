@@ -9,6 +9,7 @@ fn postgres_column_check_constraints_check_json_snapshot() {
         ("fail", "fail", "catalog-migrations.yml"),
         ("pass", "pass", "catalog-migrations.yml"),
         ("disjunctions", "disjunctions", "catalog-migrations.yml"),
+        ("between", "between", "catalog-migrations.yml"),
         ("report", "fail", "report.yml"),
         ("severity_advisory", "fail", "severity-advisory.yml"),
         ("mixed_severities", "fail", "mixed-severities.yml"),

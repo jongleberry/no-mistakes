@@ -93,6 +93,13 @@ local package it links, so a change in the package also selects the tests of the
 app. This holds when the project and the package are only side by side in one
 workspace and the project file stores nothing but the product name.
 
+A `Package.swift` is a program, and many packages build their targets with a
+small helper function. The plan reads such calls, so these modules select their
+tests like targets written out. Code that only a Swift run can answer, such as a
+loop or a name from an environment value, gives a warning with its line instead.
+Without the warning, a plan that misses a test target looks the same as a
+complete one.
+
 Swift and .NET plans use the classes declared in each selected file to
 limit the runner command. Swift Testing selects suites by type and top-level
 tests by function name. A parameterized test runs all its cases.
@@ -149,6 +156,16 @@ a file read is not limited by Cargo dependencies. The plan names that file, the
 condition and, where one place is at fault, the line, so the cause of a wide
 selection can be found. A file that several packages compile counts for each of
 them.
+
+A workspace can list only some of its packages in `tests.rust.packages`. A file
+that Cargo cannot judge in an unlisted package, changed or not, counts for the
+listed packages that depend on it, since only those can use its library. With no
+listed dependent it adds nothing, as an ordinary file there does. The configured
+suite is still selected when the dependents do not bound the file: a dependency
+override can hide some of them, a test of any package can read a fixture, and a
+test of any package can start the binary of the package, or of a package that
+depends on it, when either has a binary. That last case needs the file itself to
+be changed.
 
 Cargo’s default test harness matches substrings. A filter for `first::`
 can also run `other::the_first::case`. When module names overlap in one

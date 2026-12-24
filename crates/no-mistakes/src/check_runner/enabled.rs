@@ -72,6 +72,7 @@ pub fn fact_plan(enabled: EnabledChecks) -> CheckFactPlan {
         playwright_fixture_support: false,
         companion_import_plans: Default::default(),
         symbols: enabled.unique_exports || enabled.storybook_stories,
+        member_reads: enabled.unique_exports,
         symbols_paths: Default::default(),
         legacy_symbol_paths: Default::default(),
         react: enabled.react || enabled.storybook_stories,

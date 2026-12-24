@@ -1,4 +1,5 @@
 mod symbols;
+mod test_project;
 mod usings;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -13,6 +14,7 @@ mod evaluate;
 pub(in crate::codebase::dotnet) use evaluate::evaluate_project_with_program;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 pub(in crate::codebase::dotnet) use evaluate::msbuild_command;
+pub(in crate::codebase::dotnet) use test_project::has_test_signals;
 
 pub(super) fn build_inventory_set<'a>(
     root: &Path,
@@ -139,14 +141,13 @@ pub(in crate::codebase::dotnet) fn parse_msbuild_json(
         project_dir: project_dir.to_path_buf(),
         assembly_name: property(properties, "AssemblyName").unwrap_or_default(),
         root_namespace: property(properties, "RootNamespace").unwrap_or_default(),
-        is_test: property(properties, "IsTestProject")
-            .is_some_and(|value| value.eq_ignore_ascii_case("true")),
         ..Default::default()
     };
     facts.defines = symbols::evaluated(properties);
     facts.compile_files = item_paths(items, "Compile", project_dir);
     facts.project_references = item_paths(items, "ProjectReference", project_dir);
     facts.package_references = usings::evaluated_package_references(properties, items);
+    facts.is_test = test_project::evaluated(properties, &facts.package_references);
     facts.usings = usings::evaluated_usings(items);
     facts.internals_visible_to = usings::evaluated_friends(items);
     usings::apply_import_flags(properties, project_dir, &mut facts);

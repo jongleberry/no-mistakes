@@ -567,6 +567,15 @@ the plan combines the owners reached by each change. A direct edit or a
 reason that cannot be attributed to a project keeps every discovered owner.
 Adding a recognized test method never removes a sibling file from discovery.
 Explicit includes and exclusions still control the configured scope.
+
+A plan works before `dotnet restore`. Test packages set `IsTestProject` in their
+build files, so when MSBuild reports it empty for a project that is not restored,
+or that targets several frameworks, the project is a test project if it
+references `Microsoft.NET.Test.Sdk`, `Microsoft.Testing.Platform`, xUnit or
+`TUnit`, or sets `EnableMSTestRunner`, `EnableNUnitRunner`,
+`UseMicrosoftTestingPlatformRunner` or `TestingPlatformDotnetTestSupport` to
+`true`. An explicit `false` is kept; mark any other test project `test: true`.
+
 When MSBuild is unavailable, static discovery collects top-level properties
 before compile items, so a later property group wins. A property assigned
 inside a `Target` does not replace that value. Includes and removals then

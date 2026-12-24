@@ -4,10 +4,14 @@ use serde_json::Value;
 use std::path::PathBuf;
 
 fn plan(fixture: &str, changed: &str) -> (Vec<String>, Option<String>) {
+    plan_with(fixture, changed, &[])
+}
+
+fn plan_with(fixture: &str, changed: &str, narrowing: &[&str]) -> (Vec<String>, Option<String>) {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/test-plan/cargo-workspace-plan")
         .join(fixture);
-    let output = run(&[
+    let mut args = vec![
         "tests",
         "plan",
         "cargo",
@@ -17,7 +21,9 @@ fn plan(fixture: &str, changed: &str) -> (Vec<String>, Option<String>) {
         changed,
         "--format",
         "json",
-    ]);
+    ];
+    args.extend_from_slice(narrowing);
+    let output = run(&args);
     assert!(output.status.success(), "{output:?}");
     let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
     let tests = plan["selected_tests"]
@@ -127,5 +133,33 @@ fn every_file_with_a_re_export_on_the_way_is_used() {
         expected.sort_unstable();
         assert_eq!(names, expected, "{changed}");
         assert_eq!(reason, None, "{changed}");
+    }
+}
+
+#[test]
+fn widening_stays_inside_what_narrows_the_plan() {
+    for narrowing in [
+        ["--environment", "ci"],
+        ["--include-glob", "src/**"],
+        ["--limit-files", "1"],
+    ] {
+        let (tests, reason) = plan_with("inline-binary", "src/config.rs", &narrowing);
+        assert_eq!(tests, ["src/config.rs"], "{narrowing:?}");
+        assert_eq!(reason, Some(format!("`src/config.rs` {OWN_TESTS}")));
+    }
+}
+
+#[test]
+fn re_export_links_stay_inside_what_narrows_the_plan() {
+    let config = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/test-plan/cargo-workspace-plan/reexport/parser-only.yml");
+    for (narrowing, package, count) in [
+        (["--config", config.to_str().unwrap()], "parser/", 6),
+        (["--include-glob", "report/**"], "report/", 2),
+    ] {
+        let (tests, reason) = plan_with("reexport", "parser/src/lib.rs", &narrowing);
+        assert_eq!(tests.len(), count, "{narrowing:?}: {tests:?}");
+        assert!(tests.iter().all(|t| t.starts_with(package)), "{tests:?}");
+        assert_eq!(reason, None);
     }
 }

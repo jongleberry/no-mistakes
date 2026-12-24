@@ -576,8 +576,7 @@ one makes a test project in these cases:
   `Microsoft.Testing.Platform` or a package below it,
   `Microsoft.NET.Test.Sdk`, or xUnit (`xunit` or `xunit.*`).
 - After a restore, for a project with several target frameworks, it references
-  `TUnit`, `MSTest`, `Microsoft.Testing.Platform` or a package below it. xUnit
-  packages do not count here.
+  `TUnit` or `MSTest`. No other package counts here.
 - In both cases, it sets `EnableMSTestRunner`, `EnableNUnitRunner`,
   `UseMicrosoftTestingPlatformRunner` or `TestingPlatformDotnetTestSupport` to
   `true`.

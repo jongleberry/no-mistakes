@@ -17,24 +17,23 @@ pub(in crate::codebase::dotnet) fn has_test_signals(
     has_per_framework_signals(enabled, package_references)
         || any_package(package_references, |package| {
             package == "microsoft.net.test.sdk"
+                || package == "microsoft.testing.platform"
+                || package.starts_with("microsoft.testing.platform.")
                 || package == "xunit"
                 || package.starts_with("xunit.")
         })
 }
 
 // The signals that still count when a restored project is evaluated without one
-// of its frameworks: these packages report nothing there. The other test
-// packages set `IsTestProject` even then.
+// of its frameworks: these packages set `IsTestProject` only in the build files
+// of one framework.
 fn has_per_framework_signals(
     enabled: impl Fn(&str) -> bool,
     package_references: &BTreeSet<String>,
 ) -> bool {
     RUNNER_PROPERTIES.iter().any(|name| enabled(name))
         || any_package(package_references, |package| {
-            package == "tunit"
-                || package == "mstest"
-                || package == "microsoft.testing.platform"
-                || package.starts_with("microsoft.testing.platform.")
+            package == "tunit" || package == "mstest"
         })
 }
 

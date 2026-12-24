@@ -32,6 +32,7 @@ fn an_empty_is_test_project_is_judged_by_packages_msbuild_could_not_import() {
         ("unrestored-mstest", true),
         ("restored-multi-framework-mstest", true),
         ("restored-multi-framework-assert-library", false),
+        ("restored-multi-framework-platform", false),
         ("unrestored-runner", true),
         ("unrestored-library", false),
         ("unrestored-opted-out", false),

@@ -101,6 +101,7 @@ argument of a library function is SQL, as for
 [`postgres-lock-reason`](postgres-lock-reason.md#helpers-that-take-an-executor):
 
 ```yaml
+# Partial: under the rule's `options`
 libraryFunctions:
   - { name: cursorRows, statementArgument: 0 }
   - { name: advisoryLock } # no argument is SQL

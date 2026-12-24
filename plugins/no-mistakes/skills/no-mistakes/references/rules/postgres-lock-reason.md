@@ -252,6 +252,7 @@ The library is not read, so declare which of its arguments is SQL. The same
 option goes under `postgres-lock-inventory`, and needs `importSpecifier`:
 
 ```yaml
+# Partial: under the rule's `options`
 libraryFunctions:
   - { name: cursorRows, statementArgument: 0 } # SQL is the first argument
   - { name: advisoryLock } # no argument is SQL: a key

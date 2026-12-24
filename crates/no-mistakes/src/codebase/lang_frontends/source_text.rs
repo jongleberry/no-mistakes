@@ -162,13 +162,13 @@ impl SourceStore {
     /// languages that `keep` accepts.
     pub(crate) fn unread_sources(
         &self,
-        keep: impl Fn(SourceLanguage) -> bool,
+        keep: impl Fn(&Path, SourceLanguage) -> bool,
     ) -> BTreeMap<PathBuf, String> {
         self.unread_sources
             .get()
             .into_iter()
             .flat_map(|unread| unread.iter())
-            .filter(|entry| keep(entry.key().1))
+            .filter(|entry| keep(&entry.key().0, entry.key().1))
             .map(|entry| (entry.key().0.clone(), entry.value().clone()))
             .collect()
     }

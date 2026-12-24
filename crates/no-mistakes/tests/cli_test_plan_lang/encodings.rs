@@ -197,6 +197,15 @@ fn dependents_reports_unread_files_of_the_languages_it_follows() {
 }
 
 #[test]
+fn a_go_mod_that_cannot_be_decoded_is_reported() {
+    let root = fixture("rejected-manifests");
+    for relationship in [&[][..], &["--relationship", "go"]] {
+        let report = dependents(&root, "money.go", relationship);
+        assert_eq!(unread(&report), ["go.mod"], "{report}");
+    }
+}
+
+#[test]
 fn http_route_and_queue_queries_report_unread_files_of_every_language() {
     let root = fixture("unread-http-callers");
     let both = ["go/latin1_client.go", "python/latin1_client.py"];

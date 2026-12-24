@@ -22,7 +22,7 @@ fn skipped(
     let facts = collect(&root, &files, &["app".to_owned()], &sources);
     assert!(facts.files.is_empty(), "{file}: {:?}", facts.files);
     assert_eq!(facts.unread_files, files.iter().cloned().collect());
-    let recorded = sources.unread_sources(|_| true);
+    let recorded = sources.unread_sources(|_, _| true);
     assert!(recorded.keys().eq(&files), "{file}: {recorded:?}");
 }
 
@@ -79,7 +79,7 @@ fn a_missing_manifest_is_not_unread() {
         .is_empty());
     collect_go_facts(&root, &files, &packages, &sources);
     collect_rust_facts(&root, &files, &packages, &sources);
-    assert!(sources.unread_sources(|_| true).is_empty());
+    assert!(sources.unread_sources(|_, _| true).is_empty());
 }
 
 #[test]
@@ -93,7 +93,7 @@ fn manifests_that_cannot_be_decoded_are_unread() {
     let rust = collect_rust_facts(&root, &files, &packages, &sources);
     assert!(rust.files.contains_key(&root.join("src/lib.rs")));
     assert!(rust.unread_files.iter().eq([&root.join("Cargo.toml")]));
-    let recorded = sources.unread_sources(|_| true);
+    let recorded = sources.unread_sources(|_, _| true);
     assert!(recorded
         .keys()
         .eq([&root.join("Cargo.toml"), &root.join("go.mod")]));
@@ -108,7 +108,7 @@ fn a_go_mod_above_the_listed_folder_that_cannot_be_decoded_is_unread() {
     assert_eq!(price.module.as_deref(), Some("price"));
     assert!(facts.unread_files.iter().eq([&root.join("go.mod")]));
     assert!(sources
-        .unread_sources(|_| true)
+        .unread_sources(|_, _| true)
         .keys()
         .eq([&root.join("go.mod")]));
 }

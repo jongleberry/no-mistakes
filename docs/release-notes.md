@@ -417,6 +417,11 @@ or permissions, because tests connected through it can be missing. See
   below a parent `go.mod` and a vendored package now have an import path, and a
   blank or other import now reaches a folder without `go.mod` by the end of its
   path, as a use of its names already did.
+- [`forbidden-dependencies`](rules/forbidden-dependencies.md) can newly report an
+  import of a PHP, Ruby, Java, Kotlin, Dart or Python file that is not UTF-8,
+  because the file now
+  [stays in the graph](#sources-that-are-not-utf-8-stay-in-graphs-and-test-plans).
+  Remove the import, or add an entry under `exceptions`.
 - [`require-storybook-stories`](rules/require-storybook-stories.md) can now
   follow a `.stories.` or `.story.` file outside the `stories` globs for the
   first time, when a story loads it with one of the newly counted `import()`

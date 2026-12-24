@@ -26,7 +26,7 @@ pub(crate) fn warnings(
         Some(_) => return Vec::new(),
     };
     sources
-        .unread_sources(|language| {
+        .unread_sources(|_, language| {
             language == SourceLanguage::Queue || planned.is_none_or(|planned| planned == language)
         })
         .into_iter()

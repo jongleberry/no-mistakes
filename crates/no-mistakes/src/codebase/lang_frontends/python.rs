@@ -32,7 +32,7 @@ pub(crate) fn collect_python_facts(
         }
         parse_python_file(root, path, &roots, packages, source)
     });
-    for (path, error) in sources.unread_sources(|unread| unread == language) {
+    for (path, error) in sources.unread_sources(|_, unread| unread == language) {
         sources.record_python_error(&path, error);
     }
     facts.pytest = fixtures.into_iter().collect();

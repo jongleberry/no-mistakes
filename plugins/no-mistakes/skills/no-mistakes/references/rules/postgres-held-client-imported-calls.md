@@ -202,8 +202,8 @@ reassignment.
 A configured helper that takes its pool as a typed parameter is not reported
 where it runs its own callback, because each caller's callback is already held.
 The same holds when the entry names a package whose source is among the checked
-files, and when the helper reassigns that parameter. A callback passed by name, as in `withTransaction(db, publish)`, is not looked
-into there.
+files, and when the helper reassigns that parameter. A callback passed by name,
+as in `withTransaction(db, publish)`, is not looked into there.
 
 These are not followed: a type alias (`type Db = Pool`), a union such as
 `Pool | null`, a property of an object type or a destructured parameter,

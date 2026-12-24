@@ -2,6 +2,7 @@ use super::super::{prepared::PreparedPostgresFacts, SchemaCatalog};
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 use crate::codebase::postgres_analysis::MapPayload;
 use crate::codebase::ts_source::SourceStore;
+use no_mistakes_postgres_rules::HistoryCache;
 use std::{
     collections::BTreeMap,
     path::Path,
@@ -24,6 +25,7 @@ pub(crate) struct PostgresMapFacts {
     pub(crate) prepared: PreparedPostgresFacts,
     pub(crate) catalog_projection_paths: BTreeMap<String, Option<String>>,
     pub(crate) partial_catalogs: std::collections::BTreeSet<String>,
+    pub(crate) migration_histories: Arc<HistoryCache>,
     pub(crate) catalogs: BTreeMap<String, Result<Arc<SchemaCatalog>, Arc<anyhow::Error>>>,
 }
 
@@ -32,6 +34,10 @@ static EMPTY: LazyLock<PostgresMapFacts> = LazyLock::new(PostgresMapFacts::defau
 impl CheckFactMap {
     pub(crate) fn postgres(&self) -> &PreparedPostgresFacts {
         &self.postgres_map().prepared
+    }
+
+    pub(crate) fn migration_histories(&self) -> &HistoryCache {
+        &self.postgres_map().migration_histories
     }
 
     fn postgres_map(&self) -> &PostgresMapFacts {

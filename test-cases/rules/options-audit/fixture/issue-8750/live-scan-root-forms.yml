@@ -1,0 +1,42 @@
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      roots: []
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      roots:
+        - file: src/orders.ts
+        - glob: ["src/**", ""]
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      roots:
+        - vitest: false
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      roots:
+        - vitest: []
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      roots:
+        - playwright: false
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      roots:
+        - playwright: []
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      roots:
+        - files: src/**
+          callbackOf: { global: test, argument: 1 }
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      roots: [{ vitest: true }]
+      excludeRoots: " "

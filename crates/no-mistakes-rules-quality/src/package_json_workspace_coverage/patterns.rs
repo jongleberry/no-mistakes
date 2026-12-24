@@ -9,7 +9,7 @@ use no_mistakes_rule_kernel::workspace_glob::{
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-pub fn config_finding(file: &str, detail: &str) -> RuleFinding {
+pub fn config_finding(file: &str, subject: &str, detail: &str) -> RuleFinding {
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
@@ -18,7 +18,7 @@ pub fn config_finding(file: &str, detail: &str) -> RuleFinding {
         line: 1,
         message: format!("{file}: {detail}"),
         import: None,
-        target: None,
+        target: Some(subject.to_string()),
     }
 }
 

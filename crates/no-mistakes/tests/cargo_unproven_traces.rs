@@ -56,6 +56,107 @@ fn inline_tests_alone_do_not_prove_the_users_of_a_source_file() {
 }
 
 #[test]
+fn a_source_file_that_a_test_mounts_is_still_source() {
+    let (tests, reason) = plan("mounted-source", "src/config.rs");
+    assert!(tests.iter().any(|t| t == "tests/cli.rs"), "{tests:?}");
+    assert_eq!(reason, Some(format!("`src/config.rs` {UNIT_ONLY}")));
+}
+
+#[test]
+fn a_mounted_file_needs_no_tests_of_its_own_to_be_source() {
+    let (tests, reason) = plan("mounted-plain", "src/config.rs");
+    assert!(tests.iter().any(|t| t == "tests/cli.rs"), "{tests:?}");
+    assert!(reason.is_some());
+}
+
+#[test]
+fn a_test_helper_that_no_product_builds_stays_narrow() {
+    let (tests, reason) = plan("mounted-plain", "tests/common/mod.rs");
+    assert_eq!(tests, ["tests/unit.rs"]);
+    assert_eq!(reason, None);
+}
+
+#[test]
+fn another_packages_custom_harness_is_selected() {
+    let (tests, reason) = plan("custom-harness", "engine/src/lib.rs");
+    assert!(tests.iter().any(|t| t == "cli/tests/e2e.rs"), "{tests:?}");
+    assert!(reason.is_some());
+}
+
+#[test]
+fn conditional_imports_that_name_themselves_are_expanded_once() {
+    for fixture in ["rival-imports", "renamed-rival-imports"] {
+        let (tests, _) = plan(fixture, "src/lib.rs");
+        assert_eq!(tests, ["tests/report.rs"], "{fixture}");
+    }
+}
+
+#[test]
+fn a_conditional_module_alias_keeps_the_files_behind_it() {
+    let (tests, _) = plan("aliased-modules", "src/unix/raw.rs");
+    assert_eq!(tests, ["tests/alias.rs", "tests/direct.rs"]);
+}
+
+#[test]
+fn a_helper_that_only_unit_tests_compile_stays_narrow() {
+    for (fixture, changed, expected) in [
+        (
+            "test-mounted-helper",
+            "tests/common/mod.rs",
+            &["tests/common/mod.rs", "tests/expected.rs"][..],
+        ),
+        (
+            "test-included-helper",
+            "tests/support/limits.rs",
+            &["tests/limit.rs"],
+        ),
+    ] {
+        let (tests, reason) = plan(fixture, changed);
+        assert_eq!(tests, expected, "{changed}");
+        assert_eq!(reason, None, "{changed}");
+    }
+}
+
+#[test]
+fn test_only_items_leave_a_file_its_own_proof() {
+    let (tests, reason) = plan("test-only-items", "src/helpers.rs");
+    assert_eq!(tests, ["src/helpers.rs"]);
+    assert_eq!(reason, None);
+}
+
+#[test]
+fn another_packages_filtered_tests_are_not_announced() {
+    let narrowing = ["--include-glob", "engine/**"];
+    let (tests, reason) = plan_with("other-binary", "engine/src/code.rs", &narrowing);
+    assert_eq!(tests, ["engine/tests/code.rs"]);
+    assert_eq!(reason, None);
+}
+
+#[test]
+fn a_plan_for_every_framework_follows_re_exports_from_the_changed_file_only() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/test-plan/cargo-workspace-plan/reexport");
+    let output = run(&[
+        "tests",
+        "plan",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "parser/src/shapes/square.rs",
+        "--format",
+        "json",
+    ]);
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let tests: Vec<_> = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(tests, ["parser/tests/area.rs", "parser/tests/version.rs"]);
+}
+
+#[test]
 fn a_binary_needs_its_integration_tests_even_when_none_can_run() {
     let narrowing = ["--environment", "ci"];
     let (tests, reason) = plan_with("inline-binary-main-tests", "src/config.rs", &narrowing);
@@ -80,6 +181,7 @@ fn a_binary_without_integration_tests_stays_narrow() {
 #[test]
 fn a_file_nothing_re_exports_does_not_reach_users_of_the_re_exporting_file() {
     let (tests, reason) = plan("reexport", "parser/src/unexported.rs");
+    assert!(tests.iter().any(|t| t == "parser/tests/parse.rs"), "{tests:?}");
     assert!(tests.iter().all(|t| t.starts_with("parser/")), "{tests:?}");
     assert!(reason.is_some_and(|r| r.ends_with("did not trace to any specific Cargo test")));
 }

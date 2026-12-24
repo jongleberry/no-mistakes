@@ -19,6 +19,7 @@ macro_rules! visit_import_collector_tail {
             &mut self,
             declaration: &oxc_ast::ast::TSImportEqualsDeclaration<'a>,
         ) {
+            self.note_import_equals_require(declaration);
             self.note_import_equals_member(declaration);
             walk::walk_ts_import_equals_declaration(self, declaration);
         }

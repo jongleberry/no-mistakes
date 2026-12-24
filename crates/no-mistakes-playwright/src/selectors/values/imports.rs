@@ -61,6 +61,8 @@ impl ImportSource<'_> {
             };
             return vec![StaticValue::plain(marker(PENDING_PREFIX, &pending))];
         }
+        // Like an import that does not resolve, this leaves the selector dynamic.
+        // ast-grep-ignore: no-discarded-source-read
         let Ok(source) =
             no_mistakes_ts_analysis::source_access::read_prepared_or_open(self.sources, &path)
         else {

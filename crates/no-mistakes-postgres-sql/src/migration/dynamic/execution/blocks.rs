@@ -144,7 +144,7 @@ pub(super) fn has_closing_label(code: &[&TokenWithSpan]) -> bool {
     false
 }
 
-pub(super) fn branch_header_end(code: &[&TokenWithSpan], at: usize) -> Option<usize> {
+pub(in crate::migration) fn branch_header_end(code: &[&TokenWithSpan], at: usize) -> Option<usize> {
     let boundary = if ["FOR", "FOREACH", "WHILE"]
         .iter()
         .any(|head| unquoted_word(code[at], head))

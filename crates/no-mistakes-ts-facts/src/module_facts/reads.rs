@@ -60,7 +60,9 @@ impl TypeScriptModuleFacts {
         let loads = self.loads.iter().chain(&self.created_requires);
         loads
             .map(|load| self.load_read(load))
-            .chain(self.imports.iter().flat_map(import_reads))
+            .chain(self.imports.iter().flat_map(|import| {
+                import_reads(import, self.mocked_types.contains(&import.span.start))
+            }))
             .chain(self.import_equals.iter().map(import_equals_read))
             .collect()
     }
@@ -103,7 +105,8 @@ impl TypeScriptModuleFacts {
     }
 }
 
-fn import_reads(import: &ModuleImport) -> Vec<ModuleRead> {
+/// `mocked` marks a type that only types a mocked module, which reads nothing.
+fn import_reads(import: &ModuleImport, mocked: bool) -> Vec<ModuleRead> {
     let read = |type_only, names, namespace| ModuleRead {
         specifier: import.specifier.clone(),
         kind: if type_only {
@@ -116,6 +119,7 @@ fn import_reads(import: &ModuleImport) -> Vec<ModuleRead> {
     };
     if import.bindings.is_empty() {
         let names = match (&import.qualifier, &import.picked) {
+            _ if mocked => Some(Vec::new()),
             (Some(name), _) => Some(vec![name.clone()]),
             (None, Some(names)) => Some(names.clone()),
             // An `import "x"` declaration evaluates the module and reads nothing.

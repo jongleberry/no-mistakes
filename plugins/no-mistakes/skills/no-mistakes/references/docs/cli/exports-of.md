@@ -13,7 +13,7 @@ single call. The export list is parsed from the target file; the per-export
 
 `--no-importers` skips the reverse scan and returns only the export list
 (instant). Re-exports include their resolved source as `resolved`. A namespace
-import (`import * as ns`) is listed for every named export.
+import (`import * as ns`) is listed for every export.
 
 An export's `importers` list also holds files that load the module with `import()`, a
 whole-module `require()` or an inline `import("./x")` type, by the same rules as

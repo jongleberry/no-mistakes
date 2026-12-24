@@ -26,40 +26,6 @@ pub(super) fn typed_mock_import(
     vitest_mock_call(call, semantic) && call.arguments.get(1).is_some_and(inert_factory)
 }
 
-/// Whether the import only names the module for Vitest to mock or unmock, so
-/// it reads no export, like the string form. Any factory counts. `vi` is the
-/// `vitest` import or the unbound global.
-pub(super) fn names_mocked_module(
-    import: &ImportExpression<'_>,
-    node: oxc_semantic::NodeId,
-    semantic: &Semantic<'_>,
-) -> bool {
-    let Some(AstKind::CallExpression(call)) = loads::unwrapped_parent(node, semantic) else {
-        return false;
-    };
-    let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
-        return false;
-    };
-    let Expression::Identifier(object) = member.object.get_inner_expression() else {
-        return false;
-    };
-    let method = member.property.name.as_str();
-    matches!(method, "mock" | "doMock" | "unmock" | "doUnmock")
-        && matches!(object.name.as_str(), "vi" | "vitest")
-        && call
-            .arguments
-            .first()
-            .is_some_and(|argument| argument.span() == import.span)
-        && object
-            .reference_id
-            .get()
-            .and_then(|reference| semantic.scoping().get_reference(reference).symbol_id())
-            .is_none_or(|symbol| {
-                let declaration = semantic.scoping().symbol_declaration(symbol);
-                vitest_binding(declaration, semantic)
-            })
-}
-
 /// `vi.mock` or `vi.doMock` where `vi` is the non-type `vitest` import.
 pub(super) fn vitest_mock_call(call: &CallExpression<'_>, semantic: &Semantic<'_>) -> bool {
     if call.optional {
@@ -87,7 +53,7 @@ pub(super) fn vitest_mock_call(call: &CallExpression<'_>, semantic: &Semantic<'_
     vitest_binding(semantic.scoping().symbol_declaration(symbol), semantic)
 }
 
-fn vitest_binding(declaration: oxc_semantic::NodeId, semantic: &Semantic<'_>) -> bool {
+pub(super) fn vitest_binding(declaration: oxc_semantic::NodeId, semantic: &Semantic<'_>) -> bool {
     let AstKind::ImportSpecifier(binding) = semantic.nodes().kind(declaration) else {
         return false;
     };

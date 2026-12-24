@@ -1,0 +1,157 @@
+//! `import()` calls and `typeof import("x")` types that a test mock only uses
+//! to name or type a module. They read no export.
+
+use super::{
+    loads, mocks, Argument, AstKind, BindingPattern, CallExpression, Expression, GetSpan,
+    ImportExpression, Semantic, TSImportType, TypeScriptModuleFacts,
+};
+use oxc_syntax::{node::NodeId, symbol::SymbolId};
+
+/// Records an `import()` that is the module argument of a Vitest mock or unmock
+/// call. It reads nothing, like the string form, whatever the factory does.
+pub(super) fn load(
+    import: &ImportExpression<'_>,
+    node: NodeId,
+    semantic: &Semantic<'_>,
+    facts: &mut TypeScriptModuleFacts,
+) {
+    let Some(AstKind::CallExpression(call)) = loads::unwrapped_parent(node, semantic) else {
+        return;
+    };
+    let names_module = call
+        .arguments
+        .first()
+        .is_some_and(|argument| argument.span() == import.span);
+    if names_module && mocker(call, semantic).is_some_and(|(_, method)| is_mock(method)) {
+        facts.mocked_loads.insert(import.span.start);
+    }
+}
+
+/// Records a whole-module type that only types the real module inside its own
+/// mock: a type argument of `importOriginal` or an `as` type in the factory, or
+/// the type argument of `vi.importActual` or `jest.requireActual`.
+pub(super) fn inline_type(
+    value: &TSImportType<'_>,
+    node: NodeId,
+    semantic: &Semantic<'_>,
+    facts: &mut TypeScriptModuleFacts,
+) {
+    if value.qualifier.is_some() {
+        return;
+    }
+    let nodes = semantic.nodes();
+    let query = nodes.parent_id(node);
+    let AstKind::TSTypeQuery(_) = nodes.kind(query) else {
+        return;
+    };
+    let specifier = crate::ast::js_literal(&value.source);
+    let mocked = match nodes.parent_kind(query) {
+        AstKind::TSTypeParameterInstantiation(_) => {
+            type_argument(nodes.parent_id(query), &specifier, semantic)
+        }
+        AstKind::TSAsExpression(_) => factory(query, &specifier, semantic).is_some(),
+        _ => false,
+    };
+    if mocked {
+        facts.mocked_types.insert(value.span.start);
+    }
+}
+
+fn type_argument(list: NodeId, specifier: &str, semantic: &Semantic<'_>) -> bool {
+    let AstKind::CallExpression(call) = semantic.nodes().parent_kind(list) else {
+        return false;
+    };
+    if let Expression::Identifier(callee) = call.callee.get_inner_expression() {
+        let symbol = callee
+            .reference_id
+            .get()
+            .and_then(|id| semantic.scoping().get_reference(id).symbol_id());
+        return symbol.is_some() && factory(list, specifier, semantic) == Some(symbol);
+    }
+    matches!(
+        mocker(call, semantic),
+        Some((Mocker::Vitest, "importActual") | (Mocker::Jest, "requireActual"))
+    ) && call.arguments.first().and_then(module_name).as_deref() == Some(specifier)
+}
+
+/// The first-parameter symbol of the nearest enclosing factory of a mock of
+/// `specifier`.
+fn factory(node: NodeId, specifier: &str, semantic: &Semantic<'_>) -> Option<Option<SymbolId>> {
+    let nodes = semantic.nodes();
+    nodes.ancestors(node).find_map(|ancestor| {
+        let (span, params) = match ancestor.kind() {
+            AstKind::ArrowFunctionExpression(function) => (function.span, &function.params),
+            AstKind::Function(function) => (function.span, &function.params),
+            _ => return None,
+        };
+        let AstKind::CallExpression(call) = nodes.parent_kind(ancestor.id()) else {
+            return None;
+        };
+        let [module, factory] = call.arguments.as_slice() else {
+            return None;
+        };
+        if factory.span() != span
+            || !mocker(call, semantic).is_some_and(|(_, method)| is_mock(method))
+            || module_name(module).as_deref() != Some(specifier)
+        {
+            return None;
+        }
+        Some(match params.items.first().map(|item| &item.pattern) {
+            Some(BindingPattern::BindingIdentifier(id)) => id.symbol_id.get(),
+            _ => None,
+        })
+    })
+}
+
+/// The module a `"x"` or `import("x")` argument names.
+fn module_name<'a>(argument: &'a Argument<'_>) -> Option<std::borrow::Cow<'a, str>> {
+    match argument.as_expression()?.get_inner_expression() {
+        Expression::StringLiteral(value) => Some(crate::ast::js_literal(value)),
+        Expression::ImportExpression(import) => match import.source.get_inner_expression() {
+            Expression::StringLiteral(value) => Some(crate::ast::js_literal(value)),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+fn is_mock(method: &str) -> bool {
+    matches!(method, "mock" | "doMock" | "unmock" | "doUnmock")
+}
+
+#[derive(Clone, Copy)]
+enum Mocker {
+    Vitest,
+    Jest,
+}
+
+/// `vi.x()` or `jest.x()`, on the unbound global or the test library's import.
+fn mocker<'a>(call: &'a CallExpression<'_>, semantic: &Semantic<'_>) -> Option<(Mocker, &'a str)> {
+    let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
+        return None;
+    };
+    let Expression::Identifier(object) = member.object.get_inner_expression() else {
+        return None;
+    };
+    let mocker = match object.name.as_str() {
+        "vi" | "vitest" => Mocker::Vitest,
+        "jest" => Mocker::Jest,
+        _ => return None,
+    };
+    let symbol = object
+        .reference_id
+        .get()
+        .and_then(|id| semantic.scoping().get_reference(id).symbol_id());
+    let trusted = symbol.is_none_or(|symbol| {
+        let declaration = semantic.scoping().symbol_declaration(symbol);
+        match mocker {
+            Mocker::Vitest => mocks::vitest_binding(declaration, semantic),
+            Mocker::Jest => matches!(
+                semantic.nodes().parent_kind(declaration),
+                AstKind::ImportDeclaration(import)
+                    if crate::ast::js_literal(&import.source) == "@jest/globals"
+            ),
+        }
+    });
+    trusted.then(|| (mocker, member.property.name.as_str()))
+}

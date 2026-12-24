@@ -24,6 +24,7 @@ mod imports;
 pub(super) mod imports_namespace;
 pub(super) mod loads;
 pub(super) mod mock_boundaries;
+mod mocked_reads;
 mod mocks;
 mod selectors;
 mod type_selection;
@@ -59,14 +60,17 @@ pub(super) fn collect(semantic: &Semantic<'_>, facts: &mut TypeScriptModuleFacts
             AstKind::ImportDeclaration(value) if root_module => {
                 imports::collect(value, semantic, facts);
             }
-            AstKind::TSImportType(value) => facts.imports.push(ModuleImport {
-                specifier: crate::ast::js_literal(&value.source).into_owned(),
-                type_only: true,
-                span: value.span.into(),
-                bindings: Vec::new(),
-                qualifier: imports::qualifier_root(value),
-                picked: type_selection::selected(value, node.id(), semantic),
-            }),
+            AstKind::TSImportType(value) => {
+                mocked_reads::inline_type(value, node.id(), semantic, facts);
+                facts.imports.push(ModuleImport {
+                    specifier: crate::ast::js_literal(&value.source).into_owned(),
+                    type_only: true,
+                    span: value.span.into(),
+                    bindings: Vec::new(),
+                    qualifier: imports::qualifier_root(value),
+                    picked: type_selection::selected(value, node.id(), semantic),
+                });
+            }
             AstKind::ExportFromDeclaration(value) if root_module => exports::from(value, facts),
             AstKind::ExportAllDeclaration(value) if root_module => exports::all(value, facts),
             AstKind::ExportNamedDeclaration(value) if root_module => {
@@ -86,9 +90,7 @@ pub(super) fn collect(semantic: &Semantic<'_>, facts: &mut TypeScriptModuleFacts
                 if mocks::typed_mock_import(value, node.id(), semantic) {
                     facts.mock_import_spans.push(value.span.into());
                 }
-                if mocks::names_mocked_module(value, node.id(), semantic) {
-                    facts.mocked_loads.insert(value.span.start);
-                }
+                mocked_reads::load(value, node.id(), semantic, facts);
                 loads::dynamic(value, facts);
                 static_dynamic.collect(value, node.id(), facts);
             }

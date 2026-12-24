@@ -30,7 +30,7 @@ pub fn check_content_with_deferred_suppression(
                 "{line_count} lines (max {max_lines}) - trim to keep agent context lean"
             ),
             import: None,
-            target: None,
+            target: Some("max-lines".to_string()),
         });
     }
     let char_count = content.chars().count();
@@ -46,7 +46,7 @@ pub fn check_content_with_deferred_suppression(
                 format_char_budget(content, char_count, max_chars)
             ),
             import: None,
-            target: None,
+            target: Some("max-chars".to_string()),
         });
     }
     findings
@@ -82,7 +82,7 @@ pub fn check_advisory_content(
             format_char_budget(content, char_count, max_chars)
         ),
         import: None,
-        target: None,
+        target: Some("near-max-chars".to_string()),
     })
 }
 

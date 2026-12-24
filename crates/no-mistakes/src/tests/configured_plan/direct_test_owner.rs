@@ -159,7 +159,7 @@ fn direct_owner_warnings(
     prepared: &super::super::prepared_plan::PreparedTestPlanRequest,
     graph: &no_mistakes::codebase::dependencies::graph::DepGraph,
 ) -> Vec<Warning> {
-    let mut warnings = prepared.tsconfig_warnings();
+    let mut warnings = prepared.tsconfig_warnings(Some(framework));
     let mut warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
     for changed in prepared
         .changed_files

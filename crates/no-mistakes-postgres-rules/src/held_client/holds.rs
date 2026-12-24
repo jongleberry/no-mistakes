@@ -1,7 +1,7 @@
 use super::factory_holds::{resolve_call_pools, resolve_factory_checkout};
 use super::helpers::HelperResolver;
 use super::model::{ArgExpr, CallSite, FileId, PoolId, ProjectProjection};
-use super::pools::{ExprResolution, PoolResolver};
+use super::pools::PoolResolver;
 use super::summaries::SummaryIndex;
 use rustc_hash::{FxHashMap, FxHashSet};
 
@@ -115,11 +115,7 @@ pub(super) fn collect_held_checkouts(
             if !pools.options.checkout(prop) {
                 return None;
             }
-            let ExprResolution::Pool(pool_id) =
-                pools.resolve_expr(file_id, checkout.owner, receiver)
-            else {
-                return None;
-            };
+            let held = pools.held_pools(file_id, checkout.owner, receiver)?;
             Some(ResolvedCheckout {
                 connect_offset: checkout.connect_offset,
                 owner: checkout.owner,
@@ -129,7 +125,7 @@ pub(super) fn collect_held_checkouts(
                 hidden_scopes: checkout.hidden_scopes.clone(),
                 hold_start: checkout.hold_start,
                 hold_end: checkout.hold_end,
-                pools: vec![pool_id],
+                pools: held,
                 is_factory: false,
             })
         })
@@ -146,7 +142,7 @@ pub(super) fn collect_held_callbacks(
     let file = project.file(file_id);
     let mut held: FxHashMap<u32, HeldCallback> = FxHashMap::default();
     for site in &file.call_sites {
-        let Some((pool_arg, ArgExpr::Callable(callback_id))) =
+        let Some((pool_arg, ArgExpr::Callable(callback_id), configured)) =
             transaction_arguments(project, helpers, pools, file_id, site)
         else {
             continue;
@@ -156,10 +152,11 @@ pub(super) fn collect_held_callbacks(
         }
         match pool_arg {
             Some(pool_arg) => {
-                if let ExprResolution::Pool(pool_id) =
-                    pools.resolve_expr(file_id, site.caller_id, pool_arg)
-                {
-                    held.entry(*callback_id).or_default().pools.insert(pool_id);
+                // A configured helper holds its callback even when its pool is not known.
+                let found = pools.held_pools(file_id, site.caller_id, pool_arg);
+                if configured || found.is_some() {
+                    let entry = held.entry(*callback_id).or_default();
+                    entry.pools.extend(found.unwrap_or_default());
                 }
             }
             None => {
@@ -179,10 +176,10 @@ fn transaction_arguments<'a>(
     pools: &PoolResolver<'_>,
     file_id: FileId,
     site: &'a CallSite,
-) -> Option<(Option<&'a ArgExpr>, &'a ArgExpr)> {
+) -> Option<(Option<&'a ArgExpr>, &'a ArgExpr, bool)> {
     if let ArgExpr::Member(receiver, method) = &site.callee_expr {
         if pools.options.transaction_methods.contains(method) && site.spread_at.is_none() {
-            return Some((Some(receiver), site.arguments.last()?));
+            return Some((Some(receiver), site.arguments.last()?, false));
         }
     }
     let slots = helpers.resolve(project, file_id, site)?;
@@ -195,5 +192,5 @@ fn transaction_arguments<'a>(
         Some(idx) => Some(site.arguments.get(idx)?),
         None => None,
     };
-    Some((pool, site.arguments.get(slots.callback_argument)?))
+    Some((pool, site.arguments.get(slots.callback_argument)?, true))
 }

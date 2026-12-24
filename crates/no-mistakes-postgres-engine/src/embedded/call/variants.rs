@@ -9,7 +9,7 @@ pub const MAX_EMBEDDED_SQL_VARIANTS: usize = 16;
 pub const MAX_FROZEN_OBJECT_SQL_VARIANTS: usize = 64;
 
 /// One complete alternative, with its own physical origin and generated binds.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct EmbeddedSqlVariant {
     pub sql_text: String,
     /// Physical source byte origin for each byte of `sql_text`.

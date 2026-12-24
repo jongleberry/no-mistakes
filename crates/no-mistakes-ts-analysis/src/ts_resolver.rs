@@ -78,6 +78,10 @@ mod extends_tests;
 mod normalize_path_tests;
 
 #[cfg(test)]
+#[path = "ts_resolver/config_dir_tests.rs"]
+mod config_dir_tests;
+
+#[cfg(test)]
 #[path = "ts_resolver/catalog_effective_config_tests.rs"]
 mod catalog_effective_config_tests;
 
@@ -88,6 +92,22 @@ mod catalog_membership_tests;
 #[cfg(test)]
 #[path = "ts_resolver/catalog_matcher_tests.rs"]
 mod catalog_matcher_tests;
+
+#[cfg(test)]
+#[path = "ts_resolver/catalog_builder_tests.rs"]
+mod catalog_builder_tests;
+
+#[cfg(test)]
+#[path = "ts_resolver/catalog_fallback_tests.rs"]
+mod catalog_fallback_tests;
+
+#[cfg(test)]
+#[path = "ts_resolver/catalog_held_tests.rs"]
+mod catalog_held_tests;
+
+#[cfg(test)]
+#[path = "ts_resolver/catalog_diagnostics_tests.rs"]
+mod catalog_diagnostics_tests;
 
 #[cfg(test)]
 #[path = "ts_resolver/jsconfig_and_suffix_tests.rs"]

@@ -89,15 +89,30 @@ as a list of paths, or when no usable library exists; state that reason where
 the scanner lives. A grammar crate adds binary size, so weigh that cost per
 grammar.
 
-## Recall over precision
+## Test plans, graphs, and checks
 
-A missed mistake is worse than a noisy report. An over-report costs a reviewer
-or agent a moment to dismiss or suppress; a silent omission cannot be detected
-at all. So `no-mistakes` never treats an input it cannot prove as clean:
-uncertain inputs (dynamic or unproven shapes) are surfaced through the
-`unanalyzable` policy, while definite violations are always findings. When a
-report says an input is unanalyzable, rewrite the code to a statically provable
-shape, raise `effort`, or suppress it with a reason. See
+A wrong answer costs something different in each kind of output, so each has
+its own rule.
+
+**Test plans: recall over precision.** A test that the code cannot prove
+unrelated is selected. An extra test costs some CI time. A skipped test lets a
+broken change pass, and nothing in the run shows it. The selection stays inside
+the configured scope ([unprovable selections](#unprovable-selections)).
+
+**Graphs: honest.** Every real link is there, none is made up, and what cannot
+be read is said. Agents read a graph as fact. A made-up link sends them to
+unrelated code. A missing link with no notice reads as "nothing depends on
+this".
+
+**Checks: no false positives.** An ordinary finding says that the code is
+wrong. False ones waste the reader's time, annoy people, and get the rule
+suppressed or turned off, which also loses its real findings. So an input that
+a `check` rule cannot judge (a dynamic or unproven shape) is never an ordinary
+finding. It is never silently clean either: it goes through
+`options.unanalyzable`, where the repository chooses whether to fail on it,
+note it, or ignore it. Definite violations are always findings. When a report
+says an input is unanalyzable, rewrite the code to a statically provable shape,
+raise `effort`, or suppress it with a reason. See
 [how analysis works](../README.md#how-analysis-works).
 
 ## Three jobs

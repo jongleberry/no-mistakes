@@ -68,23 +68,19 @@ fn swift_dependency_roots(
     source_package: &crate::codebase::swift::SwiftPackageFacts,
     target: &crate::codebase::swift::SwiftTargetFacts,
 ) -> Vec<PathBuf> {
-    let mut roots = vec![source_package.package_root.clone()];
-    roots.extend(
-        source_package
-            .targets
-            .values()
-            .flat_map(|t| t.roots.iter().cloned()),
-    );
+    let mut packages = vec![source_package];
     for dependency in &target.dependencies {
-        for package in swift_dependency_packages(facts, source_package, target, dependency) {
-            roots.push(package.package_root.clone());
-            roots.extend(
-                package
-                    .targets
-                    .values()
-                    .flat_map(|t| t.roots.iter().cloned()),
-            );
-        }
+        let found = swift_dependency_packages(facts, source_package, target, dependency);
+        packages.extend(found);
+    }
+    packages.extend(swift_local_packages(facts, source_package, |identity| {
+        target.import_packages.contains(identity)
+    }));
+    let mut roots = Vec::new();
+    for package in packages {
+        roots.push(package.package_root.clone());
+        let targets = package.targets.values();
+        roots.extend(targets.flat_map(|t| t.roots.iter().cloned()));
     }
     roots.sort();
     roots.dedup();
@@ -130,26 +126,31 @@ fn swift_dependency_packages<'a>(
     // declared with the same name. Keep the local module only if requested.
     let local = target.local_dependencies.contains(dependency)
         && source_package.targets.contains_key(dependency);
-    source_package
-        .local_package_bindings
-        .iter()
-        .filter(|(_, identity)| explicit_identity.is_none_or(|expected| expected == *identity))
-        .filter_map(|(local, _)| {
-            let key = crate::codebase::ts_resolver::normalize_path(
-                &source_package.package_root.join(local),
-            );
-            facts
-                .packages
-                .iter()
-                .find(|package| package.identity_path() == key)
-        })
-        .filter(|package| {
-            explicit_identity.is_some()
-                || package.products.contains_key(dependency)
-                || package.targets.contains_key(dependency)
-        })
-        .chain(local.then_some(source_package))
-        .collect()
+    swift_local_packages(facts, source_package, |identity| {
+        explicit_identity.is_none_or(|expected| expected == identity)
+    })
+    .filter(|package| {
+        explicit_identity.is_some()
+            || package.products.contains_key(dependency)
+            || package.targets.contains_key(dependency)
+    })
+    .chain(local.then_some(source_package))
+    .collect()
+}
+
+/// The packages that `source_package` references by path, by their identity.
+fn swift_local_packages<'a>(
+    facts: &'a crate::codebase::swift::SwiftFactMap,
+    source_package: &'a crate::codebase::swift::SwiftPackageFacts,
+    is_wanted: impl Fn(&str) -> bool,
+) -> impl Iterator<Item = &'a crate::codebase::swift::SwiftPackageFacts> {
+    let bindings = source_package.local_package_bindings.iter();
+    bindings.filter_map(move |(local, identity)| {
+        let root = source_package.package_root.join(local);
+        let key = crate::codebase::ts_resolver::normalize_path(&root);
+        let mut packages = facts.packages.iter().filter(|_| is_wanted(identity));
+        packages.find(|package| package.identity_path() == key)
+    })
 }
 
 fn swiftpm_owning_package<'a>(

@@ -15,6 +15,7 @@ mod reads;
 mod remix;
 mod scan;
 mod types;
+mod unresolved;
 mod with_facts;
 
 pub(crate) use nextjs::{framework_consumed_export, is_framework_entrypoint_file};
@@ -72,7 +73,7 @@ fn analyze_unique_exports<R: ImportResolverFacade>(
     source_files: Vec<SourceFile>,
     options: UniqueExportsOptions,
     resolver: R,
-    workspace: crate::codebase::workspace_resolution::WorkspaceMap,
+    workspace: crate::codebase::workspace_resolution::IndexedWorkspaceMap,
 ) -> Result<Vec<PreparedUniqueExportFinding>> {
     let mut by_path: HashMap<PathBuf, SourceFile> = source_files
         .into_iter()

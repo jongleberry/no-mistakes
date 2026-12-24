@@ -1,19 +1,23 @@
 //! Names that a story takes from `import()`, recorded like a static import.
 //!
 //! Only names that the syntax shows count. A bare `import("./Badge")`, or a
-//! module object that is kept or passed on, names no component.
+//! module object that is only passed on, names no component.
+//!
+//! The `dynamic_import_selectors` facts are not used here. They prove every name
+//! of a module or none, and do not prove `<ui.Badge />` on a kept module object.
 
+mod members;
 mod syntax;
 
 use super::UsedRuntimeImport;
+use members::Module;
 use no_mistakes_ts_facts::extract::static_import_specifier;
 use oxc_ast::ast::{
-    Argument, ArrowFunctionExpression, BindingPattern, CallExpression, Expression,
+    Argument, ArrowFunctionExpression, BindingIdentifier, BindingPattern, CallExpression,
     ImportExpression, Program, StaticMemberExpression, VariableDeclarator,
 };
-use oxc_ast_visit::{walk, Visit};
 use std::collections::HashSet;
-use syntax::{awaited_import, callee_text, import_expression, react_lazy_callees, then_import};
+use syntax::{awaited_import, callee_text, react_lazy_callees, returned_import, then_import};
 
 struct Taken {
     source: String,
@@ -28,13 +32,19 @@ pub(crate) struct DynamicStoryImports {
     taken: Vec<Taken>,
     /// `callee(() => import("./Badge"))`; counts when `callee` is React's `lazy`.
     lazy: Vec<(String, Taken)>,
+    /// Module objects that the story keeps; their members are read at the end.
+    modules: Vec<Module>,
 }
 
 impl DynamicStoryImports {
-    /// `const { Badge } = await import("./Badge")`
+    /// `const { Badge } = await import("./Badge")`, or `const ui = await …`.
     pub(crate) fn record_declarator(&mut self, declarator: &VariableDeclarator<'_>) {
-        if let Some(import) = declarator.init.as_ref().and_then(awaited_import) {
-            self.record_pattern(import, &declarator.id);
+        let Some(import) = declarator.init.as_ref().and_then(awaited_import) else {
+            return;
+        };
+        match &declarator.id {
+            BindingPattern::BindingIdentifier(module) => self.record_module(import, module),
+            pattern => self.record_pattern(import, pattern),
         }
     }
 
@@ -46,7 +56,8 @@ impl DynamicStoryImports {
         }
     }
 
-    /// `import("./Badge").then((m) => m.Badge)` or `lazy(() => import("./Badge"))`
+    /// `import("./Badge").then((m) => m.Badge)`, or `lazy` with a callback that
+    /// returns `import("./Badge")`.
     pub(crate) fn record_call(&mut self, call: &CallExpression<'_>) {
         let Some(Argument::ArrowFunctionExpression(callback)) = call.arguments.first() else {
             return;
@@ -55,7 +66,7 @@ impl DynamicStoryImports {
             self.record_callback(import, callback);
             return;
         }
-        let import = callback.get_expression().and_then(import_expression);
+        let import = returned_import(callback);
         if let (Some(callee), Some(import)) = (callee_text(&call.callee), import) {
             self.lazy
                 .extend(taken(import, "default", None).map(|taken| (callee, taken)));
@@ -70,18 +81,20 @@ impl DynamicStoryImports {
         let Some(parameter) = callback.params.items.first() else {
             return;
         };
-        let BindingPattern::BindingIdentifier(module) = &parameter.pattern else {
-            self.record_pattern(import, &parameter.pattern);
-            return;
-        };
-        let mut members = Members {
-            object: module.name.as_str(),
-            names: Vec::new(),
-        };
-        members.visit_arrow_function_body(&callback.body);
-        let names = members.names.iter();
-        self.taken
-            .extend(names.filter_map(|name| taken(import, name, None)));
+        match &parameter.pattern {
+            BindingPattern::BindingIdentifier(module) => self.record_module(import, module),
+            pattern => self.record_pattern(import, pattern),
+        }
+    }
+
+    fn record_module(&mut self, import: &ImportExpression<'_>, binding: &BindingIdentifier<'_>) {
+        if let Some(source) = static_import_specifier(&import.source) {
+            self.modules.push(Module {
+                binding: binding.span.start,
+                source,
+                offset: import.span.start,
+            });
+        }
     }
 
     fn record_pattern(&mut self, import: &ImportExpression<'_>, pattern: &BindingPattern<'_>) {
@@ -117,9 +130,11 @@ impl DynamicStoryImports {
             let local = taken.local.as_deref();
             local.is_none_or(|local| referenced.contains(local))
         };
+        let members = members::read(&self.modules, program);
         self.taken
             .into_iter()
             .chain(lazy)
+            .chain(members)
             .filter(used)
             .map(|taken| UsedRuntimeImport {
                 line: crate::codebase::ts_source::byte_offset_to_line(source, taken.offset),
@@ -139,19 +154,4 @@ fn taken(import: &ImportExpression<'_>, name: &str, local: Option<String>) -> Op
         local,
         offset: import.span.start as usize,
     })
-}
-
-/// The members that a callback reads from its module parameter.
-struct Members<'n> {
-    object: &'n str,
-    names: Vec<String>,
-}
-
-impl<'a> Visit<'a> for Members<'_> {
-    fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
-        if matches!(&member.object, Expression::Identifier(object) if object.name == self.object) {
-            self.names.push(member.property.name.to_string());
-        }
-        walk::walk_static_member_expression(self, member);
-    }
 }

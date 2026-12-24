@@ -49,22 +49,23 @@ pub(super) fn extract_assign(
         return;
     }
     extract_expr_effects(expr, ctx, out);
-    let lit_node = if expr.kind() == "composite_literal" {
-        Some(expr)
-    } else if expr.kind() == "unary_expression" {
-        expr.child_by_field_name("operand")
-            .filter(|o| o.kind() == "composite_literal")
-    } else {
-        None
-    };
     let final_kind = if kind == BindingKind::Unknown {
-        lit_node
-            .and_then(|l| l.child_by_field_name("type"))
-            .map_or(BindingKind::Unknown, |t| ctx.classify_type(ctx.text(t)))
+        literal_type(expr, ctx).map_or(BindingKind::Unknown, |ty| ctx.classify_type(ty))
     } else {
         kind
     };
     push_binding_fallback(target, final_kind, out);
+}
+
+/// The type of `Store{...}` and `&Store{...}`.
+pub(super) fn literal_type<'a>(expr: Node<'a>, ctx: &GoCtx<'a>) -> Option<&'a str> {
+    let literal = if expr.kind() == "unary_expression" {
+        expr.child_by_field_name("operand")?
+    } else {
+        expr
+    };
+    let ty = (literal.kind() == "composite_literal").then(|| literal.child_by_field_name("type"));
+    ty?.map(|ty| ctx.text(ty))
 }
 
 pub(super) fn extract_expr_effects(expr: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {

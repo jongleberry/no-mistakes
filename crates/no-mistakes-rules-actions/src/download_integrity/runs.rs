@@ -1,4 +1,5 @@
 use super::judge::{self, Hit};
+use super::words::Dialect;
 use super::{SkipAnnotationScope, RULE_ID};
 use crate::script_expressions::{step_run_lines, StepRun};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
@@ -19,6 +20,8 @@ pub struct Policy<'a> {
     pub hosts: &'a [String],
     pub helpers: &'a [String],
     pub low: Option<Unanalyzable>,
+    /// Applies at both efforts to commands nested past the depth limit.
+    pub unanalyzable: Unanalyzable,
     pub strict: bool,
     pub skip_scope: SkipAnnotationScope,
 }
@@ -29,22 +32,27 @@ impl Policy<'_> {
         script: &str,
         env: Option<&Mapping>,
         skip_scope: Option<SkipAnnotationScope>,
-        literal: bool,
+        dialect: Dialect,
     ) -> Vec<Hit> {
         let hits = judge::scan_script(
             script,
+            dialect,
             self.helpers,
             self.low.is_some(),
             self.strict,
             env,
             skip_scope,
-            literal,
         );
         judge::filter_trusted(hits, self.hosts)
     }
 
     fn record(&self, diagnostics: &mut AnalysisDiagnostics, hit: &Hit, finding: RuleFinding) {
-        if let Some(policy) = self.low.filter(|_| hit.unanalyzable) {
+        let policy = if hit.too_deep {
+            Some(self.unanalyzable)
+        } else {
+            self.low.filter(|_| hit.unanalyzable)
+        };
+        if let Some(policy) = policy {
             diagnostics.unanalyzable(policy, finding);
         } else {
             diagnostics.findings.push(finding);
@@ -76,7 +84,7 @@ pub fn check_workflow(
             *scope == SkipAnnotationScope::Step
                 || line_scope_attributable(&lines, place, body.script)
         });
-        for hit in policy.hits(body.script, body.env, skip_scope, !body.bourne) {
+        for hit in policy.hits(body.script, body.env, skip_scope, body.dialect) {
             if skip_scope == Some(SkipAnnotationScope::Line)
                 && yaml_line_skipped(&lines, place, workflow_line(place, hit.line))
             {
@@ -95,7 +103,7 @@ pub fn check_shell(rel: &str, source: &str, policy: &Policy<'_>) -> AnalysisDiag
         source.trim_start_matches('\u{feff}'),
         None,
         Some(policy.skip_scope),
-        false,
+        Dialect::Bourne,
     ) {
         let finding = script_finding(rel, &hit, policy.strict);
         policy.record(&mut diagnostics, &hit, finding);

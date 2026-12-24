@@ -1,0 +1,9 @@
+tests:
+  dotnet:
+    projects:
+      api:
+        project: src/Api/Api.csproj
+      lib:
+        project: src/Lib/Lib.csproj
+      unit:
+        project: tests/Unit/Unit.csproj

@@ -19,8 +19,10 @@ fn collect_route_helper_imports<'a>(program: &'a Program<'a>) -> Vec<RouteHelper
                         {
                             imports.push(RouteHelperImport {
                                 local: specifier.local.name.as_str().to_string(),
-                                imported: no_mistakes_ts_facts::ast::module_export_name(&specifier.imported)
-                                    .into_owned(),
+                                imported: no_mistakes_ts_facts::ast::module_export_name(
+                                    &specifier.imported,
+                                )
+                                .into_owned(),
                                 source: source.to_string(),
                             });
                         }
@@ -49,8 +51,10 @@ fn collect_route_helper_imports<'a>(program: &'a Program<'a>) -> Vec<RouteHelper
                         continue;
                     }
                     imports.push(RouteHelperImport {
-                        local: no_mistakes_ts_facts::ast::module_export_name(&specifier.exported).into_owned(),
-                        imported: no_mistakes_ts_facts::ast::module_export_name(&specifier.local).into_owned(),
+                        local: no_mistakes_ts_facts::ast::module_export_name(&specifier.exported)
+                            .into_owned(),
+                        imported: no_mistakes_ts_facts::ast::module_export_name(&specifier.local)
+                            .into_owned(),
                         source: source.to_string(),
                     });
                 }
@@ -60,7 +64,9 @@ fn collect_route_helper_imports<'a>(program: &'a Program<'a>) -> Vec<RouteHelper
                     local: export
                         .exported
                         .as_ref()
-                        .map(|name| no_mistakes_ts_facts::ast::module_export_name(name).into_owned())
+                        .map(|name| {
+                            no_mistakes_ts_facts::ast::module_export_name(name).into_owned()
+                        })
                         .unwrap_or_else(|| "*".to_string()),
                     imported: "*".to_string(),
                     source: no_mistakes_ts_facts::ast::js_literal(&export.source).into_owned(),
@@ -75,8 +81,10 @@ fn collect_route_helper_imports<'a>(program: &'a Program<'a>) -> Vec<RouteHelper
                 for specifier in &export.specifiers {
                     if !specifier.export_kind.is_type() {
                         named_aliases.push((
-                            no_mistakes_ts_facts::ast::module_export_name(&specifier.local).into_owned(),
-                            no_mistakes_ts_facts::ast::module_export_name(&specifier.exported).into_owned(),
+                            no_mistakes_ts_facts::ast::module_export_name(&specifier.local)
+                                .into_owned(),
+                            no_mistakes_ts_facts::ast::module_export_name(&specifier.exported)
+                                .into_owned(),
                         ));
                     }
                 }
@@ -131,7 +139,7 @@ fn default_export_alias_name<'a>(
     }
 }
 
-fn default_export_expression_alias_name<'a>(expr: &'a Expression<'a>) -> Option<&'a str> {
+fn default_export_expression_alias_name<'a>(expr: &Expression<'a>) -> Option<&'a str> {
     match expr {
         Expression::Identifier(id) => Some(id.name.as_str()),
         Expression::ParenthesizedExpression(parenthesized) => {
@@ -139,43 +147,4 @@ fn default_export_expression_alias_name<'a>(expr: &'a Expression<'a>) -> Option<
         }
         _ => None,
     }
-}
-
-fn collect_route_helper_refs_from_program<'a>(
-    program: &'a Program<'a>,
-    source: &str,
-    file: &str,
-    helpers: &[RouteHelper],
-    imports: &[RouteHelperImport],
-) -> Vec<RouteHelperRef> {
-    let mut router_bindings = collect_import_bindings(&program.body);
-    collect_router_bindings_for_scope(&program.body, &mut router_bindings);
-    let mut helper_bindings = collect_route_helper_bindings(helpers, imports);
-    let local_helpers = helpers
-        .iter()
-        .map(|helper| helper.name.clone())
-        .collect::<HashSet<_>>();
-
-    let mut refs = Vec::new();
-    for stmt in &program.body {
-        collect_helper_refs_from_statement(
-            stmt,
-            source,
-            file,
-            &mut router_bindings,
-            &mut helper_bindings,
-            &local_helpers,
-            &mut refs,
-        );
-    }
-    refs.sort_by(|a, b| {
-        (&a.file, a.line, &a.callee, &a.wrapper_pattern).cmp(&(
-            &b.file,
-            b.line,
-            &b.callee,
-            &b.wrapper_pattern,
-        ))
-    });
-    refs.dedup();
-    refs
 }

@@ -1,6 +1,7 @@
 use crate::codebase::analysis_session::PathInterner;
 use crate::codebase::check_facts::PlaywrightOccurrenceKey;
 use crate::codebase::dependencies::graph::{Edge, EdgeKind, NodeId, TsFactLookup};
+use crate::codebase::playwright_hooks::{PlaywrightGraphScope, PlaywrightRouteEdges};
 use crate::codebase::ts_source::VisiblePathSnapshot;
 use crate::playwright::analysis::{test_file, types::Edge as PlaywrightEdge};
 use crate::playwright::{
@@ -14,10 +15,12 @@ use std::{
     path::{Path, PathBuf},
 };
 
+#[path = "edge_playwright_navigations.rs"]
+mod playwright_navigations;
 #[path = "edge_playwright_route_layouts.rs"]
 mod playwright_route_layouts;
 pub(crate) use playwright_route_layouts::collect_layout_chain_files_from_file_set;
-use playwright_route_layouts::route_and_layout_edges;
+use playwright_route_layouts::{route_and_layout_edges, with_layouts};
 
 /// Build Playwright route-test edges for every resolved frontend app.
 /// `prepared_settings` empty means no app was prepared (e.g. an unprepared
@@ -36,71 +39,68 @@ pub(crate) fn collect_playwright_route_edges_from_snapshot(
         &crate::codebase::ts_resolver::TsConfig,
         Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
     ),
-    prepared_settings: crate::codebase::playwright_hooks::PlaywrightGraphScope<'_>,
+    prepared_settings: PlaywrightGraphScope<'_>,
     interner: &PathInterner,
-) -> Vec<Edge> {
-    if !prepared_settings.settings.is_empty() {
-        let mut edges: Vec<Edge> = prepared_settings
-            .settings
-            .iter()
-            .flat_map(|settings| {
-                collect_playwright_route_edges_for_settings(
-                    root,
-                    all_files,
-                    facts,
-                    (snapshot, tsconfig, catalog, prepared_settings.unresolved),
-                    settings,
-                    interner,
-                )
-            })
-            .collect();
-        edges.sort();
-        edges.dedup();
-        return edges;
-    }
-    let Ok(settings) = load_settings_from_visible(root, config_path, &[], None, None, snapshot)
-    else {
-        return Vec::new();
+) -> PlaywrightRouteEdges {
+    let loaded;
+    let settings = if prepared_settings.settings.is_empty() {
+        let Ok(settings) = load_settings_from_visible(root, config_path, &[], None, None, snapshot)
+        else {
+            return PlaywrightRouteEdges::default();
+        };
+        loaded = [settings];
+        &loaded[..]
+    } else {
+        prepared_settings.settings
     };
-    collect_playwright_route_edges_for_settings(
-        root,
-        all_files,
-        facts,
-        (snapshot, tsconfig, catalog, prepared_settings.unresolved),
-        &settings,
-        interner,
-    )
+    let mut routes = PlaywrightRouteEdges::default();
+    for settings in settings {
+        let app = collect_playwright_route_edges_for_settings(
+            root,
+            all_files,
+            facts,
+            (snapshot, tsconfig, catalog, prepared_settings),
+            settings,
+            interner,
+        );
+        routes.edges.extend(app.edges);
+        routes.navigations.extend(app.navigations);
+    }
+    routes.edges.par_sort_unstable();
+    routes.edges.dedup();
+    routes.navigations.sort();
+    routes
 }
 
 fn collect_playwright_route_edges_for_settings(
     root: &Path,
     all_files: &[PathBuf],
     facts: Option<&dyn TsFactLookup>,
-    (snapshot, tsconfig, catalog, unresolved): (
+    (snapshot, tsconfig, catalog, scope): (
         &VisiblePathSnapshot,
         &crate::codebase::ts_resolver::TsConfig,
         Option<&crate::codebase::ts_resolver::TsConfigCatalog>,
-        Option<&crate::codebase::playwright_hooks::UnresolvedProjects>,
+        PlaywrightGraphScope<'_>,
     ),
     settings: &Settings,
     interner: &PathInterner,
-) -> Vec<Edge> {
+) -> PlaywrightRouteEdges {
     let all_file_set: HashSet<PathBuf> = all_files.iter().cloned().collect();
     let frontend_root = RepoPath::resolve_os_path(root, &settings.frontend_root);
     let routes = crate::playwright::analysis::pipeline_routes::shared_playwright_routes(
         root, settings, facts, snapshot,
     );
     if routes.is_empty() {
-        return Vec::new();
+        return PlaywrightRouteEdges::default();
     }
     let Ok((test_files, _)) = crate::playwright::analysis::pipeline_setup::discover_graph_tests(
         root,
         settings,
         facts,
         snapshot,
-        Some((tsconfig, catalog, unresolved)),
+        Some((tsconfig, catalog, scope.unresolved)),
     ) else {
-        return Vec::new();
+        return PlaywrightRouteEdges::default();
     };
     let route_idx = crate::playwright::analysis::routes_index::route_index(root, &routes);
     let selector_regexes = crate::playwright::selectors::compile_selector_regexes_with_html_ids(
@@ -158,31 +158,36 @@ fn collect_playwright_route_edges_for_settings(
     if let Ok(integration) = integration_routes::edges(root, settings, &routes, facts) {
         test_edges.extend(integration);
     }
-
-    let mut edges = Vec::new();
-    for edge in test_edges {
-        let PlaywrightEdge::Route {
-            test_file,
-            route_file,
-            ..
-        } = edge
-        else {
-            continue;
+    let mut navigations = Default::default();
+    if let (Some(facts), Some(imports)) = (facts, scope.imports) {
+        let specs = playwright_navigations::Navigations {
+            facts,
+            imports,
+            context: &test_analysis,
         };
-        let test_file = RepoPath::resolve_os_path(root, test_file.as_str());
-        let page_file = RepoPath::resolve_os_path(root, route_file.as_str());
-        if !all_file_set.contains(&test_file) || !all_file_set.contains(&page_file) {
-            continue;
-        }
-        edges.extend(route_and_layout_edges(
-            test_file,
-            page_file,
-            &frontend_root,
-            &all_file_set,
-            interner,
-        ));
+        let pages = |pages| with_layouts(pages, &frontend_root, &all_file_set);
+        let reached = specs.collect(&test_files, &routes, pages);
+        test_edges.extend(reached.0);
+        navigations = reached.1;
     }
-    edges.sort();
-    edges.dedup();
-    edges
+
+    let opened: Vec<_> = test_edges
+        .into_par_iter()
+        .filter_map(|edge| {
+            let PlaywrightEdge::Route {
+                test_file,
+                route_file,
+                ..
+            } = edge
+            else {
+                return None;
+            };
+            let test_file = RepoPath::resolve_os_path(root, test_file.as_str());
+            let page_file = RepoPath::resolve_os_path(root, route_file.as_str());
+            (all_file_set.contains(&test_file) && all_file_set.contains(&page_file))
+                .then_some((test_file, page_file))
+        })
+        .collect();
+    let edges = route_and_layout_edges(&opened, &frontend_root, &all_file_set, interner);
+    PlaywrightRouteEdges { edges, navigations }
 }

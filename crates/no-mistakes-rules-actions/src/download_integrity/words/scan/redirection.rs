@@ -7,6 +7,9 @@ impl Scan<'_> {
         if !matches!(remaining.first(), Some('<' | '>' | '&')) || self.escaped() {
             return false;
         }
+        if self.process_substitution() {
+            return true;
+        }
         if let Some(opener) = shell_heredoc::operator(remaining, false) {
             self.flush_before_redirect();
             self.wordless_stage = true;

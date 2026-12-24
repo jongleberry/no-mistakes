@@ -44,3 +44,9 @@ jobs:
       - name: shell-one-dash-option
         run: |
           bash -login -c 'tar -xf a.tar'
+      - name: sudo-user
+        run: sudo -u ci tar -xf a.tar
+      - name: sudo-prompt
+        run: sudo --prompt pw tar -xf a.tar
+      - name: env-unset
+        run: env -u CI tar -xf a.tar

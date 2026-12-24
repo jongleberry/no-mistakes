@@ -71,11 +71,13 @@ fn github_actions_workflow_script_paths_json_matches_snapshot() {
 fn github_actions_workflow_script_paths_cli_and_composites_matches_snapshot() {
     assert_saved_fixture(
         "github_actions_workflow_script_paths_cli_and_composites",
-        &[(
-            "cli-and-composites",
-            rules_path(RULE, "fixture", "cli-and-composites"),
-            rules_path(RULE, "configs", "policy.yml"),
-        )],
+        &["cli-and-composites", "workspace-packages"].map(|fixture| {
+            (
+                fixture,
+                rules_path(RULE, "fixture", fixture),
+                rules_path(RULE, "configs", "policy.yml"),
+            )
+        }),
     );
 }
 

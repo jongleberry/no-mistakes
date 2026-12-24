@@ -47,9 +47,8 @@ pub fn sql_markers(source: &str, marker: &str) -> Vec<(usize, usize, Reason)> {
         .collect()
 }
 
-/// The OXC comment spans matching `marker`, keyed as `FileInventory::reason_lines`
-/// is: a 1-based physical line, on no row of inserted text.
-pub fn ts_lines(source: &str, spans: &[(u32, u32)], marker: &str) -> Vec<((usize, usize), Reason)> {
+/// Returns 1-based physical line numbers of OXC comment spans matching `marker`.
+pub fn ts_lines(source: &str, spans: &[(u32, u32)], marker: &str) -> Vec<(usize, Reason)> {
     let mut starts = vec![0];
     starts.extend(source.match_indices('\n').map(|(index, _)| index + 1));
     spans
@@ -63,28 +62,10 @@ pub fn ts_lines(source: &str, spans: &[(u32, u32)], marker: &str) -> Vec<((usize
                 inner.strip_suffix("*/").unwrap_or(inner)
             };
             let line = starts.partition_point(|offset| *offset <= start as usize);
-            Some(
-                marker_positions(body, marker, line, 1)
-                    .map(|(line, _, reason)| ((line, 0), reason)),
-            )
+            Some(marker_positions(body, marker, line, 1).map(|(line, _, reason)| (line, reason)))
         })
         .flatten()
         .collect()
-}
-
-/// The last reason within `window` lines above a site. Lines of inserted text
-/// share a source line, so there the window counts rows of that text.
-pub(super) fn nearest(
-    reasons: &std::collections::BTreeMap<(usize, usize), Reason>,
-    window: usize,
-    line: usize,
-    row: usize,
-) -> Option<&Reason> {
-    reasons
-        .range((line.saturating_sub(window), 0)..=(line, row))
-        .rev()
-        .find(|((at, from), _)| *at < line || *from == 0 || row - from <= window)
-        .map(|(_, reason)| reason)
 }
 
 fn marker_positions<'a>(

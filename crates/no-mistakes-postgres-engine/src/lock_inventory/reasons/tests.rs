@@ -8,7 +8,7 @@ fn sql_markers(source: &str, marker: &str) -> Vec<(usize, usize)> {
 fn ts_lines(source: &str, spans: &[(u32, u32)], marker: &str) -> Vec<usize> {
     super::ts_lines(source, spans, marker)
         .into_iter()
-        .map(|((line, _), _)| line)
+        .map(|(line, _)| line)
         .collect()
 }
 use std::path::PathBuf;

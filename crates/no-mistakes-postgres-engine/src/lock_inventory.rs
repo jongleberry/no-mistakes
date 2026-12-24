@@ -2,6 +2,7 @@ mod catalog;
 mod compare;
 mod embedded;
 mod helpers;
+mod places;
 pub mod reasons;
 mod report;
 mod sql;
@@ -12,6 +13,7 @@ mod types;
 pub use compare::{baseline_site_identity, compare_baseline};
 pub use embedded::{hands_off_to_followed_helper, record_embedded_calls, Positions};
 pub use helpers::LockHelperNames;
+pub use places::places;
 pub use report::build_report;
 pub use sql::record_sql_statement;
 use sql::sql_helper;
@@ -23,8 +25,7 @@ pub struct FileInventory {
     pub gaps: Vec<Gap>,
     // Full call spelling to runtime spelling for pre-8062 allowances.
     runtime_calls: std::collections::BTreeMap<String, String>,
-    /// Keyed by source line, then by the row of a line of inserted text.
-    pub reason_lines: std::collections::BTreeMap<(usize, usize), reasons::Reason>,
+    pub reason_lines: std::collections::BTreeMap<usize, reasons::Reason>,
     pub(crate) parse_failure_lines: std::collections::BTreeSet<usize>,
     pub scan_failure: Option<&'static str>,
     pub native_scan_failed: bool,
@@ -133,8 +134,8 @@ pub(super) fn split_sql_statements(
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Occurrence {
     pub line: usize,
-    /// Place among lines of inserted text that share `line`; sorts them in
-    /// the order of the SQL, ahead of their columns.
+    /// From [`places`]: tells locks in inserted text apart, and sorts them in
+    /// the order of the SQL, ahead of their columns. 0 elsewhere.
     pub inserted_row: usize,
     pub column: usize,
     pub category: String,

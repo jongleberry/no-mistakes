@@ -7,6 +7,7 @@ use std::path::PathBuf;
 
 mod gaps;
 mod positions;
+mod reasons_in_sql;
 pub use positions::Positions;
 
 type VersionSites = BTreeMap<(Option<PathBuf>, Option<usize>, Occurrence), usize>;
@@ -29,7 +30,7 @@ pub fn record_embedded_calls(
     calls: &[EmbeddedSqlCall],
     mut statements: &[SqlStatementFileFacts],
     helpers: &LockHelperNames,
-    reason_marker: Option<&str>,
+    reason: Option<(&str, usize)>,
     source: Option<&str>,
     covered_helper_spans: Option<&FxHashSet<(u32, u32)>>,
 ) {
@@ -58,6 +59,7 @@ pub fn record_embedded_calls(
         }
         let mut sites = BTreeMap::new();
         let mut gaps = gaps::AlternativeGaps::default();
+        let inserted = reasons_in_sql::has_inserted_text(call);
         for (variant_index, statement) in versions.iter().enumerate() {
             if !gaps.record(
                 call,
@@ -66,22 +68,29 @@ pub fn record_embedded_calls(
                 &gap_fingerprint,
                 &mut row.parse_failure_lines,
             ) {
-                let positions = (!statement.lock_inventory.is_empty() || reason_marker.is_some())
+                let positions = (!statement.lock_inventory.is_empty() || reason.is_some())
                     .then(|| Positions::new(call, variant_index));
-                for (site, count) in version_sites(helpers, call, statement, positions.as_ref()) {
+                // Inserted text shares one source line, so there a window of
+                // source lines says nothing: count the lines of the SQL.
+                let in_sql = match (reason, positions.as_ref()) {
+                    (Some((marker, window)), Some(positions)) if inserted => {
+                        Some(reasons_in_sql::SqlReasons::new(positions, marker, window))
+                    }
+                    (Some((marker, _)), Some(positions)) => {
+                        reasons_in_sql::record(row, positions, marker);
+                        None
+                    }
+                    _ => None,
+                };
+                for (site, count) in version_sites(
+                    helpers,
+                    call,
+                    statement,
+                    positions.as_ref(),
+                    in_sql.as_ref(),
+                ) {
                     let previous = sites.entry(site).or_insert(0);
                     *previous = (*previous).max(count);
-                }
-                if let (Some(marker), Some(positions)) = (reason_marker, positions.as_ref()) {
-                    for (line, column, reason) in
-                        super::reasons::sql_markers(positions.sql(), marker)
-                    {
-                        let (source_file, source_line, _, _) = positions.origin(line, column);
-                        if source_file.is_none() {
-                            let inserted = positions.inserted_row(line, column);
-                            row.reason_lines.insert((source_line, inserted), reason);
-                        }
-                    }
                 }
             }
         }
@@ -129,19 +138,33 @@ fn version_sites(
     call: &EmbeddedSqlCall,
     statement: &SqlStatementFileFacts,
     positions: Option<&Positions<'_>>,
+    in_sql: Option<&reasons_in_sql::SqlReasons>,
 ) -> VersionSites {
     let mut sites = BTreeMap::new();
     if let Some(positions) = positions {
-        for lock in &statement.lock_inventory {
-            let (source_file, line, column) = positions.source(lock.line, lock.column);
+        let locks: Vec<_> = statement
+            .lock_inventory
+            .iter()
+            .map(|lock| {
+                let (file, line, column) = positions.source(lock.line, lock.column);
+                let inserted = positions.inserted_row(lock.line, lock.column) != 0;
+                (lock, file, line, column, inserted)
+            })
+            .collect();
+        let alike: Vec<_> = locks
+            .iter()
+            .map(|(lock, file, line, _, inserted)| ((file, *line, &lock.category), *inserted))
+            .collect();
+        let places = super::places(&alike);
+        for ((lock, source_file, line, column, _), place) in locks.into_iter().zip(places) {
             let site = Occurrence {
                 line,
-                inserted_row: positions.inserted_row(lock.line, lock.column),
+                inserted_row: place,
                 column,
                 category: lock.category.clone(),
                 fingerprint: lock.fingerprint.clone(),
                 legacy_fingerprint: lock.legacy_fingerprint.clone(),
-                routine_reason: None,
+                routine_reason: in_sql.and_then(|reasons| reasons.above(lock.line)),
             };
             *sites.entry((source_file, None, site)).or_insert(0) += 1;
         }

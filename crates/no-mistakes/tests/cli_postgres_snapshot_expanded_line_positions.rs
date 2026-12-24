@@ -65,19 +65,43 @@ fn postgres_inserted_two_sites_check_json_snapshot() {
         &[],
     );
     // Both ceilings are exceeded: two locks on one line are two locks.
+    let count = |case: &str, rule: &str, file: &str| {
+        reports[case]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|finding| finding["rule"] == rule && finding["file"] == file)
+            .count()
+    };
     for case in ["max-zero", "max-one"] {
-        let rules = reports[case]["report"]["rules"].as_array().unwrap();
         for file in ["src/statements.mts", "src/ctes.mts"] {
-            let found = rules
-                .iter()
-                .filter(|finding| {
-                    finding["rule"] == "postgres-lock-reason" && finding["file"] == file
-                })
-                .count();
+            let found = count(case, "postgres-lock-reason", file);
             assert_eq!(found, 2, "{case} {file}");
         }
-        assert!(!rules.iter().any(|finding| {
-            finding["rule"] == "postgres-lock-reason" && finding["file"] == "src/marked.mts"
-        }));
+        assert_eq!(count(case, "postgres-lock-reason", "src/marked.mts"), 0);
+    }
+    // Both rules agree, here without the inventory's new-site findings.
+    let unmarked = |rule: &str, file: &str| {
+        reports["max-zero"]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|finding| finding["rule"] == rule && finding["file"] == file)
+            .filter(|finding| {
+                rule != "postgres-lock-inventory" || finding["target"] == "missing-reason-comment"
+            })
+            .count()
+    };
+    for (file, expected) in [
+        ("src/optional.mts", 2),
+        ("src/shifted.mts", 2),
+        ("src/ternary.mts", 2),
+        ("src/sameline.mts", 2),
+        ("src/window-inside.mts", 0),
+        ("src/window-outside.mts", 2),
+    ] {
+        for rule in ["postgres-lock-reason", "postgres-lock-inventory"] {
+            assert_eq!(unmarked(rule, file), expected, "{rule} {file}");
+        }
     }
 }

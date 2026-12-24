@@ -15,9 +15,8 @@ pub const ADVISORY_GAP: &str = "advisory lock call could not be matched to its S
 pub struct FileOutcome {
     pub findings: Vec<RuleFinding>,
     pub unmarked: Vec<(SiteIdentity, RuleFinding)>,
-    /// Findings from a later line of inserted text, with that line's row. It
-    /// shares a source line with the other rows, so equal findings here are
-    /// only the same finding when the row is equal too.
+    /// Findings of locks in inserted text, with each lock's place among those
+    /// that read alike. Equal findings here are one only for an equal place.
     pub placed: Vec<(usize, RuleFinding)>,
     pub unanalyzable: Vec<RuleFinding>,
     pub rule_local_gaps: Vec<RuleFinding>,
@@ -52,7 +51,7 @@ pub struct SiteIdentity {
     source_file: Option<PathBuf>,
     row: usize,
     column: usize,
-    inserted_row: usize,
+    place: usize,
 }
 
 impl SiteIdentity {
@@ -78,16 +77,13 @@ impl SiteIdentity {
             source_file,
             row,
             column,
-            inserted_row: 0,
+            place: 0,
         }
     }
 
-    /// Tells two places in one inserted text apart. A site known by its byte
-    /// offset keeps that identity alone.
-    pub fn inserted(mut self, row: usize) -> Self {
-        if self.row != 0 {
-            self.inserted_row = row;
-        }
+    /// Tells locks in inserted text apart; see `places`.
+    pub fn placed(mut self, place: usize) -> Self {
+        self.place = place;
         self
     }
 
@@ -98,9 +94,9 @@ impl SiteIdentity {
 
 impl FileOutcome {
     pub fn report(&mut self, site: &SiteIdentity, finding: RuleFinding) {
-        match site.inserted_row {
+        match site.place {
             0 => self.findings.push(finding),
-            row => self.placed.push((row, finding)),
+            place => self.placed.push((place, finding)),
         }
     }
 

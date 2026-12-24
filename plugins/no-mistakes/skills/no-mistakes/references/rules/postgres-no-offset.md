@@ -375,12 +375,10 @@ after the hole keeps its own line.
 A constant appended conditionally (`if (on) statement.append(FRAGMENT)`) depends
 on how it is written. A `sql`-tagged fragment is reported on the append line. A
 plain template literal or quoted string is reported where its declaration writes
-the text. Put the
-directive on the line that the finding names.
+the text. Put the directive on the line that the finding names.
 
-A member of a namespace import
-(`constants.TAIL`) is reported in the module that declares it, so put the
-directive there.
+A member of a namespace import (`constants.TAIL`) is reported in the module that
+declares it, so put the directive there.
 
 SQL recovered from an imported helper is reported in the helper's module at the
 helper's line. A directive in the helper's file suppresses it, and so does a

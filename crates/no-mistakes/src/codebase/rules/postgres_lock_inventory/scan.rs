@@ -81,7 +81,7 @@ fn native(
             row.reason_lines.extend(
                 reasons::sql_markers(&source, marker)
                     .into_iter()
-                    .map(|(line, _, reason)| ((line, 0), reason)),
+                    .map(|(line, _, reason)| (line, reason)),
             );
         }
     }
@@ -131,13 +131,13 @@ fn typescript(
         let embedded = facts.embedded_sql(path, &options.embedded)?;
         let statements = facts.postgres_statements(path, Some(&options.embedded))?;
         let source = reread_source(sources, path);
-        let reason_marker = options.reason().map(|(marker, _)| marker);
+        let reason = options.reason();
         record_embedded_calls(
             &mut row,
             &embedded.calls,
             statements,
             &options.helpers,
-            reason_marker,
+            reason,
             source.as_deref(),
             Some(&embedded.inventory_helpers.covered_spans),
         );
@@ -167,7 +167,7 @@ fn typescript(
                 helper_calls,
                 &helper_statements,
                 &options.helpers,
-                reason_marker,
+                reason,
                 source.as_deref(),
                 None,
             );

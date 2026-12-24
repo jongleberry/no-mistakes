@@ -50,7 +50,7 @@ pub(super) fn scan(
         &embedded.calls,
         statements,
         &options.helpers,
-        options.reason().map(|(marker, _)| marker),
+        options.reason(),
         Some(&source),
         None,
     );

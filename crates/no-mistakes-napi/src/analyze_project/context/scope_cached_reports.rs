@@ -50,7 +50,7 @@ impl PreparedScope {
                     target,
                     &options.targets,
                     &include,
-                    &self.facts,
+                    self.domain_facts(),
                 );
             let usages = usages?;
             return Ok(json_raw_report(&usages));
@@ -61,7 +61,7 @@ impl PreparedScope {
                 self.traversal.root(),
                 self.traversal.config(),
                 &options.targets,
-                &self.facts,
+                self.domain_facts(),
             )
         })?;
         if report_type == "reactAnalyze" {
@@ -74,7 +74,7 @@ impl PreparedScope {
         let findings = no_mistakes::react_traits::run_check_with_prepared_facts(
             self.traversal.root(),
             &options.targets,
-            &self.facts,
+            self.domain_facts(),
             &prepared,
         );
         Ok(json_raw_report(&findings?))

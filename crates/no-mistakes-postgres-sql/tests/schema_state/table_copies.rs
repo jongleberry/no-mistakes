@@ -185,3 +185,88 @@ fn malformed_like_modifiers_cannot_prove_copy_contents() {
     let state = SchemaState::from_named_files(&[(&files[0].0, &files[0].1)]);
     assert!(state.relations.is_empty());
 }
+
+fn replay_rule_fixture(path: &str, files: &[&str]) -> SchemaState {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules")
+        .join(path);
+    let loaded = load_sql_files(&dir, files);
+    let named: Vec<_> = loaded
+        .iter()
+        .map(|(name, facts)| (name.as_str(), facts))
+        .collect();
+    SchemaState::from_named_files(&named)
+}
+
+/// A copied table knows its generated columns exactly when its source does.
+#[test]
+fn copies_after_an_unread_statement_keep_what_the_source_knows() {
+    let state = replay_rule_fixture(
+        "postgres-idempotent-insert/fixture/unread-ddl-copies/migrations",
+        &[
+            "0001_tables.sql",
+            "0002_unread.sql",
+            "0003_copies.sql",
+            "0004_after.sql",
+        ],
+    );
+    let relation = |table: &str| state.relation("public", table).unwrap();
+    let gap = |table: &str| relation(table).coverage.generated_columns_gap();
+    for table in [
+        "orders",
+        "orders_archive",
+        "orders_archive_old",
+        "orders_import",
+        "urgent_orders",
+        "events_new",
+        "events_old",
+        "labels_archive",
+        "urgent_labels",
+        "labels_plain",
+        "late_copy",
+    ] {
+        assert_eq!(gap(table), None, "{table}");
+    }
+    for (table, file, line) in [
+        ("prices", "0002_unread.sql", 2),
+        ("prices_archive", "0002_unread.sql", 2),
+        ("prices_archive_old", "0002_unread.sql", 2),
+        ("urgent_prices", "0002_unread.sql", 2),
+        ("order_prices", "0002_unread.sql", 2),
+        ("metrics_new", "0002_unread.sql", 3),
+        ("metrics_old", "0002_unread.sql", 3),
+        ("vendor_archive", "0003_copies.sql", 19),
+        ("late_child", "0004_after.sql", 5),
+    ] {
+        assert_eq!(gap(table), Some((file, line)), "{table}");
+    }
+    let generated = |table: &str| {
+        let columns = &relation(table).columns;
+        columns.iter().any(|column| column.generated.is_some())
+    };
+    assert!(generated("labels_archive") && generated("urgent_labels"));
+    assert!(!generated("labels_plain"));
+}
+
+/// A column default spells the sequence's name, and the replay records its owner.
+#[test]
+fn a_statement_that_only_sets_storage_or_a_counter_leaves_every_fact_proven() {
+    for (change, proven) in [
+        ("columns-kept", true),
+        ("sequence-renamed", false),
+        ("sequence-moved", false),
+        ("sequence-owned", false),
+        ("sequence-unknown-action", false),
+        ("type-moved", false),
+    ] {
+        let state = replay_rule_fixture(
+            "postgres-column-naming/fixture/unread-ddl/migrations",
+            &["0001_tables.sql", &format!("{change}/0002.sql")],
+        );
+        let coverage = &state.relation("public", "invoices").unwrap().coverage;
+        assert_eq!(coverage.columns.is_proven(), proven, "{change}");
+        assert_eq!(coverage.generated_columns_gap(), None, "{change}");
+        assert_eq!(coverage.partitions.is_proven(), proven, "{change}");
+        assert_eq!(coverage.constraints.is_proven(), proven, "{change}");
+    }
+}

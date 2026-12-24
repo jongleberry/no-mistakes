@@ -122,8 +122,10 @@ reports. Import `PostgresColumnCheckConstraintsOptions`,
 `PostgresColumnCheckAllowEntry` for typed options. Configure column globs, integer
 types, and `require: "non-negative"`. Use application-level `severity: advisory`
 for adoption; the default error severity enforces failures.
-No catalog path means no findings. Existing runtime exports and report channels
-are reused.
+The rule judges the migrations that a configured `sqlInclude` scope selects, with
+or without a catalog. Without a migration scope, a saved catalog or a live
+connection, it reports nothing. Existing runtime exports and report channels are
+reused.
 
 The [`postgres-polymorphic-target`](../rules/postgres-polymorphic-target.md)
 rule also runs through async `check()` and prepared `analyzeProject()` check

@@ -180,7 +180,7 @@ pub enum OpaqueTablePresence {
     All,
     TempTable(Option<String>, bool),
     RenameSchema(String, String),
-    /// Only tables in these schemas can go; no other table gets a new generated column.
+    /// Only tables in these schemas, and their descendants, can have other generated columns.
     DroppedSchemas(Vec<String>),
     DroppedTable,
     CreatedSequence,

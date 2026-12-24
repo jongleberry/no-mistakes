@@ -3,6 +3,10 @@
 Bans Next.js API route files beneath the rule's resolved project roots.
 
 ```yaml
+projects:
+  web:
+    type: nextjs
+    root: web
 rules:
   - rule: nextjs-no-api-routes
     projects: [web]

@@ -22,6 +22,7 @@ The path is resolved relative to `--root`.
 ## Options
 
 - `--scan <glob>` (repeatable) — limit which files are scanned for callsites.
+  A file or a glob: root-relative, starting with `./` or `../`, or absolute.
   Defaults to the same TS/JS universe as `react analyze` (root globs, falling
   back to the configured `frontendRoot`).
 - `--include stories,tests,props` — emit only the named sections. Callsites are

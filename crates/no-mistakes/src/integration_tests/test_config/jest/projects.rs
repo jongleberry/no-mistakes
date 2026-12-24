@@ -8,8 +8,8 @@ use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::fx::PathSet;
 use crate::integration_tests::project_config::ConfigProjectInput;
-use crate::integration_tests::runner_config::record_unresolved_jest_config;
-use crate::integration_tests::types::ConfigProject;
+use crate::integration_tests::runner_config::{record_jest_gap, record_unresolved_jest_config};
+use crate::integration_tests::types::{ConfigProject, JestGap};
 use anyhow::Result;
 use std::path::Path;
 
@@ -45,13 +45,14 @@ pub(super) fn resolve_project_entries(
         match entry {
             JestProjectEntry::Inline(child) => {
                 let mut merged = (**child).clone();
-                if let Some(root_dir) = merged.root_dir.as_mut() {
+                if let Some(raw) = merged.root_dir.take() {
                     let bases = [&parent_root_dir, input.config_dir, input.root];
-                    match resolve_inline_root_dir(root_dir, input.config_dir, bases, visible_files)
-                    {
-                        Some(found) => *root_dir = found,
-                        None => record_unresolved_jest_config(input.path, 1),
-                    }
+                    let found =
+                        resolve_inline_root_dir(&raw, input.config_dir, bases, visible_files);
+                    merged.root_dir = Some(found.unwrap_or_else(|| {
+                        record_jest_gap(input.path, JestGap::MissingRootDir(raw.clone()));
+                        expand_root_dir_in_value(&raw, input.config_dir)
+                    }));
                 }
                 inherit_root_options(&mut merged, root_options, input.path, &parent_root_dir);
                 projects.push(materialize_project(context(), merged)?);
@@ -67,6 +68,14 @@ pub(super) fn resolve_project_entries(
                 // With the listing config planned, a folder without a default config is no gap.
                 if matched_configs.is_empty() && !own_only {
                     record_unresolved_jest_config(input.path, 1);
+                }
+                // Jest reads the folder's default config here, unless that is this config.
+                if own_only
+                    && !matched_configs
+                        .iter()
+                        .any(|path| normalize_path(path) == own_path)
+                {
+                    record_jest_gap(input.path, JestGap::UnrunnableFromRoot);
                 }
                 for config_path in matched_configs {
                     // The listing config is one project of its own, with nothing inherited twice.
@@ -148,8 +157,8 @@ pub(super) fn names_only_itself(
         })
 }
 
-/// The folder an inline project's `rootDir` names, or `None` when a relative value
-/// names no folder under any base.
+/// The folder an inline project's `rootDir` names, or `None` when it names no folder
+/// with a visible file.
 ///
 /// Jest reads a plain relative value from the folder it is started in, which a plan cannot
 /// know, so the first of `bases` holding the folder wins. The parent's `rootDir` comes
@@ -162,7 +171,7 @@ fn resolve_inline_root_dir(
     visible_files: Option<&PathSet>,
 ) -> Option<String> {
     let expanded = expand_root_dir_in_value(raw, config_dir);
-    let Some(visible) = visible_files.filter(|_| !Path::new(&expanded).is_absolute()) else {
+    let Some(visible) = visible_files else {
         return Some(expanded);
     };
     bases.iter().find_map(|base| {

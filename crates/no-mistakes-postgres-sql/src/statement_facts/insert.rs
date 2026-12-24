@@ -86,14 +86,28 @@ pub enum SqlSubscriptRead {
 pub enum SqlValueForm {
     Literal,
     Null,
-    Excluded { column: String },
-    SelfRef { column: String },
-    Coalesce { args: Vec<SqlValueForm> },
-    Greatest { args: Vec<SqlValueForm> },
-    Least { args: Vec<SqlValueForm> },
+    Excluded {
+        column: String,
+    },
+    SelfRef {
+        column: String,
+    },
+    Coalesce {
+        args: Vec<SqlValueForm>,
+    },
+    Greatest {
+        args: Vec<SqlValueForm>,
+    },
+    Least {
+        args: Vec<SqlValueForm>,
+    },
     Placeholder,
-    Volatile { name: String },
+    Volatile {
+        name: String,
+    },
     Subquery,
+    /// Only constants and `EXCLUDED` columns, through operations that repeat their result.
+    Computed,
     Other,
 }
 

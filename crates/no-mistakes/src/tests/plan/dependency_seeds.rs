@@ -48,11 +48,14 @@ pub(super) fn trace_and_fallback(
     let workspace_map = &prepared.workspace_map;
     let mut untraceable_dependencies = BTreeSet::new();
     let subpaths = PackageSubpaths::of(graph, &prepared.lockfile_changed_packages);
+    // Only a plan without a framework can have symbol nodes in its graph.
+    let one_search = args.framework.is_some() || !args.include_symbols;
     for change in &prepared.lockfile_changed_packages {
         let pkg_name = &change.package_name;
         let lockfile_rel = &change.lockfile_rel;
         let manifest_scope = &change.manifest_scope;
-        let start_nodes = subpaths.start_nodes(graph, pkg_name, manifest_scope, workspace_map);
+        let start_nodes =
+            subpaths.start_nodes(graph, pkg_name, manifest_scope, workspace_map, one_search);
         let mut seeded_any_test = false;
         for scoped_start in start_nodes {
             trace_lockfile_seed(

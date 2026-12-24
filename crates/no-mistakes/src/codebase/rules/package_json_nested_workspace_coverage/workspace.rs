@@ -8,16 +8,18 @@ pub(super) fn entries(path: &Path, sources: &SourceStore) -> Vec<String> {
         .parse_json_path(path)
         .ok()
         .and_then(|value| {
-            value
-                .get("workspaces")
-                .and_then(|value| value.as_array())
-                .map(|entries| {
-                    entries
-                        .iter()
-                        .filter_map(|entry| entry.as_str())
-                        .map(normalize_entry)
-                        .collect()
-                })
+            let workspaces = value.get("workspaces")?;
+            // Yarn and Bun also accept `{ "packages": [...] }`.
+            let entries = workspaces
+                .as_array()
+                .or_else(|| workspaces.get("packages")?.as_array())?;
+            Some(
+                entries
+                    .iter()
+                    .filter_map(|entry| entry.as_str())
+                    .map(normalize_entry)
+                    .collect(),
+            )
         })
         .unwrap_or_default()
 }

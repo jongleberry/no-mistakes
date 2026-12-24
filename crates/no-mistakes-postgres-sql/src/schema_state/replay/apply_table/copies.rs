@@ -62,8 +62,11 @@ fn copy_like(
     let reason = "LIKE source schema is missing or has unknown coverage";
     let missing =
         |category| source.is_none_or(|source| !source.coverage.category(category).is_proven());
+    let coverage = source.map(|source| &source.coverage);
+    destination
+        .coverage
+        .copy_columns_gap(coverage, reason, &provenance);
     for (unknown, category) in [
-        (missing(Cat::Columns), Cat::Columns),
         (
             like.comments && missing(Cat::ColumnComments),
             Cat::ColumnComments,
@@ -81,8 +84,9 @@ fn copy_like(
     }
     let source = source?;
     let mut identities = Vec::new();
-    if source.coverage.columns.is_proven() {
-        for mut column in source.columns.iter().cloned() {
+    if source.coverage.generated_columns_gap().is_none() {
+        for column in &source.columns {
+            let mut column = column.copied(&source.coverage);
             column.bind_copy(&provenance);
             column.local = true;
             column.local_not_null = !column.nullable;

@@ -254,7 +254,11 @@ exits 2. A plan reports these gaps:
   `--dir`, `yarn --cwd`, `bunx --cwd`, `bun --cwd`) now moves the `process`
   edge to the file in that folder, so a check or test plan sees that file
   instead of one with the same name where the launch started. A folder that
-  cannot be read, or an absolute one, gives no edge and no warning.
+  cannot be read, or an absolute one, gives no edge. `dependencies` and
+  `dependents` report it as `unreadable-launch-folder` where it can change the
+  answer, and `tests plan` and `impacted-checks` warn when a changed file could
+  be the one the launch names. No selected test or exit code changes because of
+  the warning.
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator
   expressions. The shared graph previously treated these reads on ordinary

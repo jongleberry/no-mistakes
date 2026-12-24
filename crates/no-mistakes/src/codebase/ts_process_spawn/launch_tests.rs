@@ -115,7 +115,7 @@ fn a_folder_flag_moves_every_file_of_the_launch() {
         .into_iter()
         .collect();
     assert_eq!(launched("folders.mts"), moved);
-    assert_eq!(moved.len(), 21);
+    assert_eq!(moved.len(), 22);
 }
 
 #[test]

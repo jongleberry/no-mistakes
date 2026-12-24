@@ -252,6 +252,8 @@ export interface TestPlanWarning {
    * `Directory.Build.props`) is reported once under its own `file` with the
    * configured projects it affects, and an unavailable SDK uses file `.` and
    * lists the valid projects evaluated statically.
+   * `unreadable-launch-folder` means a changed file could be the one a process
+   * launch names under a folder that cannot be read. Selection does not change.
    * For `test-plan-group-truncated`, file identifies the capped group (e.g. `vitest.groups[0]`).
    * Includes `cargo-target-unresolved` for ambiguous Rust targets and
    * `json-asset-key-fallback` when a configured JSON asset uses the same

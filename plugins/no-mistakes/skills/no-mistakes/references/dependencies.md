@@ -134,3 +134,11 @@ src/main.mts
 - Route/queue edges are only active when `.no-mistakes.yml` defines the relevant config
 - Patterns ending in `/` in `--filter` collapse results to that folder level
 - `#SYMBOL` syntax selects a callable for `--relationship call`; other relationships ignore it (use `dependents` for named-export impact)
+
+## Unreadable launch folders
+
+`diagnostics` holds `unreadable-launch-folder` for a process launch that names a
+file under a folder that is a variable, a computed value or an absolute path, as
+in `spawn("pnpm", ["-C", dir, "exec", "node", "server.mjs"])`. `file` is the
+launching file and `detail` gives the line and the names. It is also printed on
+stderr. It appears when the launching file is a root or in the result. Write the folder as a literal relative path to get the link.

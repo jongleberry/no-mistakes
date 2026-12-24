@@ -37,6 +37,8 @@ pub(super) struct Launch {
     pub(super) script: Option<String>,
     /// Modules and configs the runtime loads besides the script.
     pub(super) loaded: Vec<String>,
+    /// Files named under a folder that cannot be read.
+    pub(super) unreadable: Vec<String>,
     /// Where a flag moved the launch; applied before the launch is returned.
     folder: Folder,
 }

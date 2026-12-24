@@ -1,6 +1,7 @@
 import { exec, execSync, spawn } from "node:child_process";
 import { join } from "node:path";
 
+declare const flags: string;
 // Every file a launch names is read from the folder its flag moves to.
 spawn("uv", ["run", "--directory", "./s/moved", "python", "uv-directory.py"]);
 spawn("uv", ["--directory=s/moved", "run", "python", "uv-equals.py"]);
@@ -25,3 +26,5 @@ execSync("pnpm -C s/moved exec node exec-pnpm.mjs");
 exec("FOO=1 uv run --directory=s/moved python exec-uv.py");
 execSync("bun --cwd s/moved run exec-bun.ts");
 Bun.spawn(["timeout", "10", "env", "-C", "s/moved", "node", "wrapped.mjs"]);
+// A computed flag is not the script, and the folder stays readable.
+execSync(`pnpm -C s/moved exec node ${flags} computed-flag.mjs`);

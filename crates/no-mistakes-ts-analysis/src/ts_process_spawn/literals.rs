@@ -2,6 +2,7 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Argument, Expression};
 
 use super::launch::is_folder_flag;
+
 /// Extract a string literal or template literal (quasis concatenated) from an argument.
 pub(super) fn string_or_template_arg(args: &[Argument], index: usize) -> Option<String> {
     let arg = args.get(index)?;

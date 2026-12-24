@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 mod bun;
 mod calls;
 mod context;
+mod gap;
 mod launch;
 mod literals;
 mod resolve;
@@ -15,7 +16,15 @@ mod shell_tag;
 mod visitor;
 mod web_server;
 
+pub use gap::LaunchGap;
 pub use resolve::looks_like_file_path;
+
+/// What the launches of one file resolve to.
+#[derive(Debug, Default)]
+pub struct SpawnFacts {
+    pub edges: Vec<SpawnEdge>,
+    pub gaps: Vec<LaunchGap>,
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SpawnEdge {
@@ -71,7 +80,7 @@ pub fn extract_spawn_edges_from_program(
     file_path: &Path,
     root: &Path,
 ) -> Vec<SpawnEdge> {
-    extract_spawn_edges_from_program_inner(program, source, file_path, root, None)
+    extract_spawn_facts_from_program(program, source, file_path, root, None).edges
 }
 
 pub fn extract_spawn_edges_from_program_from_visible(
@@ -81,16 +90,17 @@ pub fn extract_spawn_edges_from_program_from_visible(
     root: &Path,
     visible_files: &dyn crate::ts_resolver::VisiblePathLookup,
 ) -> Vec<SpawnEdge> {
-    extract_spawn_edges_from_program_inner(program, source, file_path, root, Some(visible_files))
+    extract_spawn_facts_from_program(program, source, file_path, root, Some(visible_files)).edges
 }
 
-fn extract_spawn_edges_from_program_inner(
+/// The edges of a parsed file, and the launches whose folder cannot be read.
+pub fn extract_spawn_facts_from_program(
     program: &Program<'_>,
     source: &str,
     file_path: &Path,
     root: &Path,
     visible_files: Option<&dyn crate::ts_resolver::VisiblePathLookup>,
-) -> Vec<SpawnEdge> {
+) -> SpawnFacts {
     // Only Bun launches need bindings.
     let semantic = (source.contains("Bun") || source.contains("bun")).then(|| {
         oxc_semantic::SemanticBuilder::new()
@@ -101,13 +111,19 @@ fn extract_spawn_edges_from_program_inner(
     let mut visitor = visitor::SpawnVisitor {
         ctx: context::SpawnContext {
             file_path,
+            source,
             root,
             visible_files,
             semantic: semantic.as_ref(),
+            at: Default::default(),
+            gaps: Default::default(),
         },
         chained: Vec::new(),
         edges: Vec::new(),
     };
     visitor.visit_program(program);
-    visitor.edges
+    SpawnFacts {
+        edges: visitor.edges,
+        gaps: visitor.ctx.gaps.into_inner(),
+    }
 }

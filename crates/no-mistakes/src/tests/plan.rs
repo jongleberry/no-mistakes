@@ -28,6 +28,7 @@ pub(crate) mod dotnet_warnings;
 mod fallback;
 mod framework;
 mod global_config;
+mod launch_warnings;
 mod run;
 pub(crate) mod swift_warnings;
 mod trace_changed;

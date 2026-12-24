@@ -1,9 +1,11 @@
 use crate::codebase::ts_source::facts::domain::ProjectHttpCall;
+use crate::codebase::ts_process_spawn::LaunchGap;
 use crate::fetch::types::SkippedHttpHelperCall;
 
 #[derive(Default)]
 struct GraphFactDiagnostics {
     go: go_graph_facts::GoGraphFacts,
+    launch_gaps: Vec<LaunchGap>,
     parse_errors: HashMap<PathBuf, String>,
     skipped_http_helpers: Vec<(PathBuf, Vec<SkippedHttpHelperCall>)>,
 }
@@ -27,6 +29,8 @@ fn graph_fact_diagnostics(
         if let Some(error) = &file_facts.parse_error {
             diagnostics.parse_errors.insert(path.clone(), error.clone());
         }
+        let gaps = file_facts.process_spawn_gaps.iter().cloned();
+        diagnostics.launch_gaps.extend(gaps);
         if fact_plan.project_http_calls {
             let skipped: Vec<_> = file_facts
                 .project_http_calls

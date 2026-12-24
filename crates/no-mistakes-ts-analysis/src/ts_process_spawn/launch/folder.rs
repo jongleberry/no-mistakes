@@ -80,7 +80,15 @@ impl Folder {
     pub(super) fn apply(&self, launch: Launch) -> Launch {
         match self {
             Self::Same => launch,
-            Self::Unreadable => Launch::default(),
+            Self::Unreadable => {
+                let mut unreadable = launch.unreadable;
+                let named = launch.script.into_iter().chain(launch.loaded);
+                unreadable.extend(named.filter(|name| looks_like_file_path(name)));
+                Launch {
+                    unreadable,
+                    ..Launch::default()
+                }
+            }
             Self::Into(_) => Launch {
                 script: launch.script.map(|script| self.path(&script)),
                 // A bare loaded name is a package, wherever the launch runs.
@@ -90,6 +98,7 @@ impl Folder {
                     .filter(|module| looks_like_file_path(module))
                     .map(|module| self.path(module))
                     .collect(),
+                unreadable: launch.unreadable,
                 folder: Self::Same,
             },
         }

@@ -204,7 +204,10 @@ A launch anywhere in a file is a `process` edge to the script it starts:
   runner configs, get an edge too. `cwd` is read from the options object.
 - A flag that changes the folder is applied to the files that follow it:
   `uv --directory`, `env -C`/`--chdir`, `pnpm -C`/`--dir`, `yarn --cwd`,
-  `bunx --cwd` and `bun --cwd`, on top of the launch's own `cwd`.
+  `bunx --cwd` and `bun --cwd`, on top of the launch's own `cwd`. A folder
+  that is a variable, a computed value or an absolute path gives no edge, and
+  the launch is reported as `unreadable-launch-folder` when it names a file.
+  Write the folder as a literal relative path.
 - A launcher passed in as a parameter counts, as in `({ exec }) => exec(...)`.
 
 No edge: a script that is not a literal, inline code (`-e`, `-p`, Python `-c`),

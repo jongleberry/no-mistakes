@@ -924,7 +924,8 @@ change is needed unless an entry says so.
   `dependents` can list them.
 - **Go:** a changed file runs the tests of its own package, also when a test
   reaches it only through an unexported name. A package that fell back to its
-  whole module now runs only its own tests.
+  whole module now runs only its own tests. `dependents` of a Go file now lists
+  every `_test.go` file of its package.
 - **Swift:** a change in a local package of an Xcode workspace selects the tests
   of the apps that use it. Targets built by a helper in `Package.swift` are read.
   What cannot be read gives a `swift-manifest-incomplete` or

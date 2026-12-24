@@ -1,0 +1,8 @@
+filesystem:
+  skipDirectories: [Checkout]
+tests:
+  swift:
+    xcode:
+      workspaces:
+        - path: ios/Shop.xcworkspace
+          scheme: Shop

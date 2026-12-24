@@ -9,6 +9,9 @@ test or module that must stay out of the plan.
 - `namespace`: a src layout without any `__init__.py`.
 - `flat`: `shop` and `tests` listed as two packages.
 - `monorepo`: a library used by two services that both own an `app` package.
-- `unlisted`: a service below a `"."` entry, which is reported.
+- `unlisted`: a service below a `"."` entry, which is reported. `entrypoints.yml`
+  has a check that builds the graph without a test plan.
+- `outside`: `tests/` imports modules of two folders that are not listed.
+  `test_libraries.py` imports libraries that have the name of a file here.
 - `partial`: the same, with a listed service that has the same module names.
 - `shared-namespace`: two packages that each hold a part of the `acme` namespace.

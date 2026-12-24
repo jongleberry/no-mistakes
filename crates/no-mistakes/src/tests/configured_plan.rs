@@ -73,33 +73,3 @@ use vitest_setup_groups::{VitestSetupFallback, VitestSetupFallbackInputs, Vitest
 include!("configured_plan/generate.rs");
 include!("configured_plan/generate_tail.rs");
 include!("configured_plan/early_fallback.rs");
-
-fn python_warnings(
-    framework: TestFramework,
-    root: &Path,
-    sources: &no_mistakes::codebase::ts_source::SourceStore,
-) -> Vec<Warning> {
-    if framework != TestFramework::Python {
-        return Vec::new();
-    }
-    let imports = sources
-        .python_import_gaps()
-        .iter()
-        .map(|(path, message)| Warning {
-            r#type: "python-import-unresolved".to_owned(),
-            file: relative_path(root, path),
-            message: message.clone(),
-            line: None,
-        });
-    sources
-        .python_fixture_errors()
-        .into_iter()
-        .map(|(path, error)| Warning {
-            r#type: "python-fixture-unanalyzable".to_owned(),
-            file: relative_path(root, &path),
-            message: format!("Could not analyze pytest fixtures: {error}"),
-            line: None,
-        })
-        .chain(imports)
-        .collect()
-}

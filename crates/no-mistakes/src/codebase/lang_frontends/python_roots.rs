@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 #[path = "python_root_gaps.rs"]
 mod gaps;
-use gaps::{ambiguous, missing_root, unconfigured};
+use gaps::{ambiguous, missing_root, unconfigured, Holders};
 
 struct Package {
     name: String,
@@ -43,6 +43,7 @@ pub(super) fn resolve(
         .flat_map(|rel| rel.iter().chain(rel.file_stem()))
         .filter_map(|part| part.to_str())
         .collect();
+    let holders = Holders::new(root, &regular, facts);
     let mut gaps = BTreeMap::new();
     let mut resolved = Vec::new();
     for file in facts.files.values() {
@@ -77,6 +78,10 @@ pub(super) fn resolve(
                     .iter()
                     .flat_map(|package| package.find(facts, import, false))
                     .collect();
+                for dir in holders.unlisted(import).iter().filter(|_| found.is_empty()) {
+                    gaps.entry(unconfigured(root, import, dir))
+                        .or_insert_with(|| file.path.clone());
+                }
             }
             if found.len() > 1 {
                 gaps.entry(ambiguous(root, import, &found))

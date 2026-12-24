@@ -34,6 +34,7 @@ pub mod why;
 mod plan_finish;
 mod plan_incompleteness;
 mod plan_inventory;
+mod python_warnings;
 mod unresolved_config;
 pub use plan_incompleteness::{PlanIncompleteness, PlanIncompletenessKind};
 pub use plan_inventory::{

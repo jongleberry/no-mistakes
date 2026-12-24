@@ -62,7 +62,7 @@ pub(in crate::codebase::lang_frontends) fn link(
         }
         Kind::Test(_) if is_test_file(path) => false,
         // A plugin or a shared module: its importers decide who uses it.
-        _ => !file.module.definitions.is_empty(),
+        _ => !file.module.definitions.is_empty() || !file.renamed.is_empty(),
     };
     let unknown = files.iter().filter(|(path, file)| is_unknown(path, file));
     // Whatever an unread file asks for comes from a `conftest.py` above it.
@@ -187,7 +187,8 @@ fn defined_elsewhere(files: &Files) -> BTreeSet<&str> {
     for (path, file) in files.iter().filter(|(_, file)| file.kind != Kind::Conftest) {
         names.extend(file.module.autouse.iter().map(String::as_str));
         if !is_test_file(path) {
-            names.extend(file.module.definitions.keys().map(String::as_str));
+            let defined = file.module.definitions.keys().chain(&file.renamed);
+            names.extend(defined.map(String::as_str));
         }
     }
     names

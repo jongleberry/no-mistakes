@@ -151,7 +151,7 @@ impl PreparedTestPlanInputs {
             &deps.workspace_map,
             &deps.json_assets,
         )?;
-        // A plan lists them in `warnings`.
+        // `PreparedTestPlanRequest::python_warnings` returns them.
         deps.sources.report_python_import_gaps();
         Ok(PreparedTestPlanRequest {
             args: self.args,

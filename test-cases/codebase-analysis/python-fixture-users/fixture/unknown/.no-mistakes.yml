@@ -14,6 +14,7 @@ tests:
       - hooks
       - imported
       - importedauto
+      - importedhook
       - importedname
       - lookup
       - marker
@@ -22,4 +23,5 @@ tests:
       - naming
       - params
       - plugins
+      - renamedimport
       - star

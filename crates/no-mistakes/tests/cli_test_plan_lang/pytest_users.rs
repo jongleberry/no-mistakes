@@ -96,6 +96,7 @@ fn a_conftest_with_unknown_users_falls_back_to_its_package() {
         "hooks",
         "imported",
         "importedauto",
+        "importedhook",
         "importedname",
         "lookup",
         "marker",
@@ -104,6 +105,7 @@ fn a_conftest_with_unknown_users_falls_back_to_its_package() {
         "naming",
         "params",
         "plugins",
+        "renamedimport",
         "star",
     ] {
         let tests = ["test_other.py", "test_param.py"].map(|name| format!("{package}/{name}"));
@@ -160,6 +162,7 @@ fn a_file_behind_unknown_users_falls_back_although_a_test_is_traced() {
         ("calls/app.py", "calls"),
         ("plugins/ledger.py", "plugins"),
         ("imported/shared.py", "imported"),
+        ("importedhook/hooks.py", "importedhook"),
     ] {
         let tests = ["test_other.py", "test_param.py"].map(|name| format!("{package}/{name}"));
         assert_falls_back(&root, changed, &[&tests[0], &tests[1]]);
@@ -168,7 +171,7 @@ fn a_file_behind_unknown_users_falls_back_although_a_test_is_traced() {
 
 #[test]
 fn a_use_of_any_fixture_leaves_no_conftest_traced() {
-    for name in ["any-config", "any-factory", "any-lookup", "any-mark"] {
+    for name in ["any-config", "any-factory", "any-lookup", "any-mark", "any-toml"] {
         assert_falls_back(
             &layout(name),
             "conftest.py",
@@ -180,4 +183,16 @@ fn a_use_of_any_fixture_leaves_no_conftest_traced() {
         "tests/conftest.py",
         &["tests/test_other.py", "tests/test_param.py"],
     );
+}
+
+/// `shop/testing.py` computes a fixture name. That says nothing about the root
+/// `conftest.py`, but a change of the file itself can reach any test.
+#[test]
+fn a_computed_name_outside_the_test_paths_concerns_only_its_file() {
+    let root = layout("computed");
+    let ticket = "tests/test_ticket.py";
+    assert_traced(&root, "conftest.py", &[ticket]);
+    assert_traced(&root, "shop/prices.py", &[ticket]);
+    let tests = ["tests/test_empty.py", "tests/test_other.py", ticket];
+    assert_falls_back(&root, "shop/testing.py", &tests);
 }

@@ -52,6 +52,8 @@ fn paths(root: &Path, config: &str, command: &str, file: &str) -> Vec<String> {
 }
 
 const DEFAULT: &str = ".no-mistakes.yml";
+/// A module of the `unlisted` layout that its test imports.
+const UNLISTED: &str = "services/api/app/db.py";
 
 fn layout(name: &str) -> std::path::PathBuf {
     fixture("python-import-roots").join(name)
@@ -104,8 +106,11 @@ fn python_files_that_may_hold_tests_are_still_planned() {
         assert_traced(&root, DEFAULT, &file, &[&file]);
     }
     // `python_functions = ["check_*"]`: no default name proves anything.
-    let custom = fixture("python-test-helpers/custom");
-    assert_traced(&custom, DEFAULT, "shop.py", &["tests/totals.py"]);
+    // `toml` has the same options in a `pytest.toml`.
+    for name in ["custom", "toml"] {
+        let root = fixture(&format!("python-test-helpers/{name}"));
+        assert_traced(&root, DEFAULT, "shop.py", &["tests/totals.py"]);
+    }
 }
 
 #[test]
@@ -271,19 +276,114 @@ fn unproven_python_imports_are_reported_instead_of_guessed() {
         ["services/worker/tests/test_worker_db.py"]
     );
 
-    // Only a command without a `warnings` field prints them.
-    let copy = crate::saved_fixture::materialize_path(&root);
-    let at = copy.path().to_str().unwrap();
-    let printed = |args: &[&str]| {
-        let output = run(&[args, &["--root", at]].concat());
-        String::from_utf8_lossy(&output.stderr).contains("python-import-unresolved")
-    };
-    assert!(printed(&["dependents", changed]));
-    assert!(!printed(&["tests", "plan", "python", "--changed-file", changed]));
-
     // The advice works.
     let test = "services/api/tests/test_db.py";
     assert_traced(&root, "listed.yml", changed, &[test]);
     let listed = plan(&root, "listed.yml", changed, &[]);
     assert_eq!(listed["warnings"], serde_json::json!([]));
+}
+
+/// The report of one command names the import exactly once: in its `warnings`,
+/// or on stderr when it has no such field.
+fn assert_unresolved(root: &Path, args: &[&str], in_warnings: bool) {
+    let output = run(&[args, &["--root", root.to_str().unwrap()]].concat());
+    let count = |text: &str| text.matches("python-import-unresolved").count();
+    let (report, printed) = (stdout(&output), String::from_utf8_lossy(&output.stderr));
+    let expected = if in_warnings { (1, 0) } else { (0, 1) };
+    assert_eq!((count(&report), count(&printed)), expected, "{args:?}: {report}{printed}");
+}
+
+#[test]
+fn a_plan_without_a_framework_reports_unresolved_python_imports() {
+    let args = ["tests", "plan", "--changed-file", UNLISTED, "--format", "json"];
+    assert_unresolved(&layout("unlisted"), &args, true);
+}
+
+#[test]
+fn a_direct_test_owner_plan_reports_unresolved_python_imports() {
+    let args = ["tests", "plan", "python", "--direct-test-owner", "--format", "json"];
+    let args = [&args[..], &["--changed-file", UNLISTED]].concat();
+    assert_unresolved(&layout("unlisted"), &args, true);
+}
+
+#[test]
+fn plans_of_other_frameworks_report_unresolved_python_imports() {
+    for framework in ["go", "php", "vitest"] {
+        let args = ["tests", "plan", framework, "--changed-file", UNLISTED, "--format", "json"];
+        assert_unresolved(&layout("unlisted"), &args, true);
+    }
+}
+
+#[test]
+fn tests_why_prints_unresolved_python_imports() {
+    let test = "services/api/tests/test_db.py";
+    let args = ["tests", "why", test, "--changed", UNLISTED];
+    assert_unresolved(&layout("unlisted"), &args, false);
+    assert_unresolved(&layout("unlisted"), &["dependents", UNLISTED], false);
+}
+
+#[test]
+fn impacted_checks_reports_unresolved_python_imports_once() {
+    let root = layout("unlisted");
+    let args = ["impacted-checks", UNLISTED, "--format", "json"];
+    assert_unresolved(&root, &args, true);
+    // `entrypoints` alone builds the graph, without a plan.
+    let entrypoints = ["--generic-only", "--config", "entrypoints.yml"];
+    assert_unresolved(&root, &[&args[..], &entrypoints].concat(), true);
+}
+
+/// The importers are outside the folders that hold the modules. A library with
+/// the name of a repository file stays out of the report.
+#[test]
+fn an_import_from_outside_an_unlisted_folder_is_reported() {
+    let root = layout("outside");
+    let changed = "backend/app/db.py";
+    let warnings = &plan(&root, DEFAULT, changed, &[])["warnings"];
+    let found: Vec<_> = warnings.as_array().unwrap().iter().map(|warning| {
+        let message = warning["message"].as_str().unwrap();
+        (warning["file"].as_str().unwrap(), message.split(',').next().unwrap())
+    }).collect();
+    assert_eq!(
+        found,
+        [
+            ("tests/test_app.py", "`app` is in `backend`"),
+            ("tests/test_ledger.py", "`ledger` is in `services/billing`"),
+        ]
+    );
+    // The advice works, and leaves nothing to report.
+    for (changed, test) in [
+        ("backend/app/__init__.py", "tests/test_app.py"),
+        (changed, "tests/test_db.py"),
+        ("services/billing/src/ledger/entries.py", "tests/test_ledger.py"),
+    ] {
+        assert_traced(&root, "listed.yml", changed, &[test]);
+        let plan = plan(&root, "listed.yml", changed, &[]);
+        assert_eq!(plan["warnings"], serde_json::json!([]));
+    }
+}
+
+/// `tests/conftest.py` has a hook and calls the Go route over HTTP.
+#[test]
+fn an_unknown_conftest_does_not_widen_a_go_plan() {
+    let root = fixture("python-test-helpers/mixed");
+    let go = super::plan("go", &root, "orders/orders.go");
+    assert_eq!(selected(&go), ["orders/orders_test.go"]);
+    assert_eq!(go["fallback_triggered"], false);
+    let why = ["dependents", "orders/orders.go", "--format", "paths"];
+    let dependents = query(&root, DEFAULT, &why);
+    assert!(dependents.lines().any(|file| file == "tests/conftest.py"));
+}
+
+/// Vitest runs in full for `tests/**`, except for changed Python tests.
+#[test]
+fn ignored_changed_python_tests_include_their_helpers() {
+    let root = fixture("python-test-helpers/mixed");
+    for (changed, vitest) in [
+        ("tests/conftest.py", false),
+        ("tests/test_orders.py", false),
+        ("tests/orders.json", true),
+    ] {
+        let report = query(&root, DEFAULT, &["impacted-checks", changed, "--format", "json"]);
+        assert_eq!(report.contains("web/cart.test.ts"), vitest, "{changed}: {report}");
+    }
 }

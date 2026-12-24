@@ -14,7 +14,12 @@ impl Reader {
     /// Reads one statement. `nested` is one that may not run.
     pub(super) fn provider(&mut self, stmt: &Stmt, nested: bool, scope: &mut Scope) {
         let understood = match stmt {
-            Stmt::Import(_) | Stmt::ImportFrom(_) | Stmt::Pass(_) | Stmt::TypeAlias(_) => true,
+            Stmt::Import(_) | Stmt::Pass(_) | Stmt::TypeAlias(_) => true,
+            // `import pytest_asyncio` binds a module, which is never a hook.
+            Stmt::ImportFrom(import) => !import.names.iter().any(|alias| {
+                let bound = alias.asname.as_ref().unwrap_or(&alias.name);
+                bound.starts_with("pytest_")
+            }),
             Stmt::Expr(statement) => statement.value.is_literal_expr(),
             Stmt::FunctionDef(function) if !nested && !function.name.starts_with("pytest_") => {
                 self.function(function, false, scope);

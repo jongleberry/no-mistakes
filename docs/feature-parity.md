@@ -962,7 +962,9 @@ that use it instead of running a file that collects nothing. PHP helpers under
 
 An absolute import resolves from the import roots of the configured packages, so
 a `src/` layout, a service folder and a shared library reach the files that use
-them. A name that matches several files is reported, not guessed.
+them. A name that matches several files, or one that lies in a folder outside the
+configured packages, is reported, not guessed. Every plan says so, because a test
+left out for that reason looks the same as one that is not affected.
 
 Python PostgreSQL checks recognize configured `psycopg` (`execute`) and
 `psycopg2` cursor (`execute` and `executemany`) executors.

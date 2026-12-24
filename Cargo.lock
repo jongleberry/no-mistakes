@@ -1671,6 +1671,7 @@ dependencies = [
  "roxmltree",
  "ruff_python_ast",
  "ruff_python_parser",
+ "ruff_python_stdlib",
  "ruff_text_size",
  "rustc-hash",
  "semver",
@@ -3011,6 +3012,16 @@ dependencies = [
  "thin-vec",
  "unicode-ident",
  "unicode-normalization",
+]
+
+[[package]]
+name = "ruff_python_stdlib"
+version = "0.0.24"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a10a76171358af9335ed300138d5aa9630212795bc40ce6e6607d5af902e5b4f"
+dependencies = [
+ "bitflags",
+ "unicode-ident",
 ]
 
 [[package]]

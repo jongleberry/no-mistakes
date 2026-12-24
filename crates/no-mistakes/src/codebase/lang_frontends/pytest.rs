@@ -32,6 +32,8 @@ pub(super) struct Fixtures {
     imported: BTreeMap<String, String>,
     /// Fixtures used by tests that this file does not identify.
     loose: BTreeSet<String>,
+    /// Functions whose fixture has another name, or one that is computed.
+    renamed: BTreeSet<String>,
     /// The file can use a fixture of any name.
     any: bool,
     /// A `conftest.py` that reaches tests in a way no fixture name shows.
@@ -83,7 +85,9 @@ pub(super) fn extract(
         _ => Kind::Outside,
     };
     let facts = reader::Reader::read(&module, kind, layout.renames_tests(path));
-    if facts.module.dynamic_name || facts.classes.iter().any(|scope| scope.dynamic_name) {
+    let computed =
+        facts.module.dynamic_name || facts.classes.iter().any(|scope| scope.dynamic_name);
+    if planned && computed {
         sources.record_python_error(path, "unresolved non-literal pytest fixture name".into());
     }
     Some(facts)

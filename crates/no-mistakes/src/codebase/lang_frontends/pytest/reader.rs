@@ -89,6 +89,9 @@ impl Reader {
         let Some(declared) = self.names.declared(function) else {
             return;
         };
+        if declared.name.as_deref() != Some(function.name.as_str()) {
+            self.facts.renamed.insert(function.name.to_string());
+        }
         let Some(name) = declared.name else {
             scope.dynamic_name = true;
             return;

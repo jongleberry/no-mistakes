@@ -67,6 +67,11 @@ pub(crate) fn generate_plan_with_prepared(
                 test.kind = Some(crate::tests::SelectedTestKind::Support);
             }
         }
+        // Last, because the steps above can be the first to build the graph.
+        append_unique_warnings(
+            &mut plan.warnings,
+            &prepared.python_warnings(args.framework),
+        );
         plan.finish(args.include_comment, &prepared.config.tests.swift.packages);
         prepared.apply_native_filters(&mut plan);
         Ok(())

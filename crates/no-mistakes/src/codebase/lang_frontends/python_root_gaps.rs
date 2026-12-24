@@ -2,9 +2,13 @@
 
 use super::{is_module, locate, LangFactMap, Package};
 use crate::codebase::ts_source::relative_slash_path;
-use crate::fx::FxHashSet;
+use crate::fx::{FxHashMap, FxHashSet};
+use ruff_python_stdlib::sys::is_known_standard_library;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+
+/// Any supported version: only a few old modules differ.
+const PYTHON_MINOR: u8 = 13;
 
 /// The folder between the importer and its package that would resolve `import`.
 pub(super) fn missing_root<'a>(
@@ -25,6 +29,69 @@ pub(super) fn missing_root<'a>(
                 .filter_map(|dir| locate(facts, dir, import))
                 .any(|path| !is_module(import, path) && path != importer)
         })
+}
+
+/// Finds the folders that hold a module which no configured root resolves.
+pub(super) struct Holders<'a> {
+    root: &'a Path,
+    regular: &'a FxHashSet<&'a Path>,
+    /// Module files and packages by their last name.
+    modules: FxHashMap<&'a str, Vec<&'a Path>>,
+}
+
+impl<'a> Holders<'a> {
+    pub(super) fn new(
+        root: &'a Path,
+        regular: &'a FxHashSet<&'a Path>,
+        facts: &'a LangFactMap,
+    ) -> Self {
+        let mut modules: FxHashMap<&str, Vec<&Path>> = FxHashMap::default();
+        for path in facts.files.keys() {
+            let module = match path.parent() {
+                Some(package) if path.ends_with("__init__.py") => package,
+                _ => path,
+            };
+            if let Some(name) = module.file_stem().and_then(|name| name.to_str()) {
+                modules.entry(name).or_default().push(module);
+            }
+        }
+        Self {
+            root,
+            regular,
+            modules,
+        }
+    }
+
+    /// The folders to list for `import`. A library is not in one of them: the
+    /// standard library is known by name, `redis.py` is no proof for `redis`,
+    /// and a folder inside a package is imported through that package.
+    pub(super) fn unlisted(&self, import: &str) -> BTreeSet<&'a Path> {
+        let (top, last) = match import.split_once('.') {
+            Some((top, rest)) => (top, rest.rsplit('.').next().unwrap_or(rest)),
+            None => (import, import),
+        };
+        if is_known_standard_library(PYTHON_MINOR, top) {
+            return BTreeSet::new();
+        }
+        let package: PathBuf = import.split('.').collect();
+        let file = package.with_extension("py");
+        let depth = package.iter().count();
+        let named = self.modules.get(last).into_iter().flatten();
+        named
+            .filter(|path| path.ends_with(&package) || depth > 1 && path.ends_with(&file))
+            .filter_map(|path| path.ancestors().nth(depth))
+            .filter(|dir| *dir != self.root && dir.starts_with(self.root))
+            .filter(|dir| {
+                let mut inside = dir.ancestors().take_while(|dir| *dir != self.root);
+                !inside.any(|dir| self.regular.contains(dir))
+            })
+            // A listed folder brings its `src`, and the tests beside it.
+            .map(|dir| match dir.parent() {
+                Some(parent) if dir.ends_with("src") && parent != self.root => parent,
+                _ => dir,
+            })
+            .collect()
+    }
 }
 
 pub(super) fn ambiguous(root: &Path, import: &str, found: &BTreeSet<&PathBuf>) -> String {

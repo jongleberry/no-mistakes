@@ -725,9 +725,10 @@ The plan also falls back when the changed file is, or is imported by, a
 `fallback_reason` names that file). It then runs the tests of both packages.
 To get a narrower plan, change what hides them:
 
-- in the `conftest.py`: a `pytest_*` hook, `pytest_plugins`, a statement or call
-  that runs at import time, a fixture under `if`, or an unknown decorator such as
-  `pytest_asyncio.fixture`. Move them to a `conftest.py` of their own folder.
+- in the `conftest.py`: a `pytest_*` hook that it defines or imports by name,
+  `pytest_plugins`, a statement or call that runs at import time, a fixture under
+  `if`, or an unknown decorator such as `pytest_asyncio.fixture`. Move them to a
+  `conftest.py` of their own folder.
 - a fixture that no test asks for: delete it if it is unused. When a plugin asks
   for it by name, such as `django_db_setup`, `event_loop`, `celery_config` or
   `vcr_config`, keep it and move the other fixtures to the `conftest.py` of a
@@ -737,6 +738,10 @@ To get a narrower plan, change what hides them:
   `getfixturevalue`, `name=` or `autouse=`: write the literal.
 - `usefixtures` kept in a variable or in `pytest.param`, or a base class whose
   tests take fixtures: put the mark or the parameters on the tests.
+
+Limit: a call in a class body of a `conftest.py`, such as `class Settings: db =
+connect()`, does not count as a call at import time, because declarative classes
+make such calls too. Write it at module level when every test depends on it.
 
 ### Python import roots
 
@@ -751,7 +756,12 @@ So `["."]`, `["src", "tests"]` and `["src/shop", "tests"]` all work for a `src/`
 layout. In a monorepo, list each service and library folder, such as
 `["libs/core", "services/api"]`; `"."` alone does not make `services/api` a root.
 
-`python-import-unresolved` in `warnings`, or on stderr for other commands, names
-an import that no edge represents. It either matches several files or lives in a
-folder that is not listed. Follow the message: list the folder it names. A single
-name such as `import redis` never links to a `redis.py` in another entry.
+`python-import-unresolved` names an import that no edge represents. It either
+matches several files or lives in a folder that is not listed, next to the
+importer or elsewhere. Follow the message: list the folder it names. Every
+`tests plan`, with or without a framework, and `impacted-checks` have it in
+`warnings`. `tests why`, `dependents` and other commands print it on stderr.
+
+A single name such as `import redis` never links to a `redis.py` in another
+entry. A name of the standard library, such as `email.utils`, is not reported
+when a folder outside the importer's has the same name.

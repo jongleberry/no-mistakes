@@ -41,8 +41,8 @@ impl SourceStore {
             .collect()
     }
 
-    /// The caller returns [`Self::python_import_gaps`] itself, so they are not
-    /// printed as well.
+    /// Every report of the caller returns or prints [`Self::python_import_gaps`]
+    /// itself, so building the graph does not print them as well.
     #[doc(hidden)]
     pub fn report_python_import_gaps(&self) {
         self.python_diagnostics.in_report.get_or_init(|| ());
@@ -51,14 +51,23 @@ impl SourceStore {
     /// Imports of first-party modules that no edge represents, with the first
     /// importer of each. Queries without a warnings field get them on stderr.
     pub(crate) fn record_python_import_gaps(&self, root: &Path, gaps: Vec<(PathBuf, String)>) {
+        let _ = self.python_diagnostics.import_gaps.set(gaps);
         if self.python_diagnostics.in_report.get().is_none() {
-            let entries: Vec<_> = gaps
-                .iter()
-                .map(|(file, message)| {
-                    let file = super::super::relative_slash_path(root, file);
-                    serde_json::json!({ "file": file, "message": message })
-                })
-                .collect();
+            self.print_python_import_gaps(root);
+        }
+    }
+
+    /// For a caller that turned stderr off and has no field to return them in.
+    #[doc(hidden)]
+    pub fn print_python_import_gaps(&self, root: &Path) {
+        let gaps = self.python_import_gaps().iter();
+        let entries: Vec<_> = gaps
+            .map(|(file, message)| {
+                let file = super::super::relative_slash_path(root, file);
+                serde_json::json!({ "file": file, "message": message })
+            })
+            .collect();
+        if !entries.is_empty() {
             eprintln!(
                 "{}",
                 serde_json::json!({
@@ -66,7 +75,6 @@ impl SourceStore {
                 })
             );
         }
-        let _ = self.python_diagnostics.import_gaps.set(gaps);
     }
 
     #[doc(hidden)]

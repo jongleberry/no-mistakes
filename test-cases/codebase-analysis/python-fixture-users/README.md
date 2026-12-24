@@ -21,4 +21,6 @@ Which tests a changed `conftest.py`, or a file it imports, reaches.
 - `packages`: `services/api/tests/conftest.py` has a hook and imports
   `libs/core`, so a change there runs both packages. `services/web` stays out.
 - `any-*`: a form that can name any fixture, so no `conftest.py` is traced.
+- `computed`: a module outside the test paths computes a fixture name. Only a
+  change of that module is unknown.
 - `renamed`: pytest collects other function names as well.

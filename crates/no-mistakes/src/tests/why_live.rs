@@ -42,6 +42,9 @@ fn run_live_analysis(
         let plan = generate_plan_with_prepared(prepared.args(), &prepared, None)?;
         Ok((plan, prepared))
     })?;
+    // The steps have no field for the plan's warnings.
+    let sources = prepared.source_store();
+    sources.print_python_import_gaps(&prepared.root);
     if args.framework.is_some() && (!plan.warnings.is_empty() || !plan.incomplete.is_empty()) {
         anyhow::bail!(
             "Cargo explanation has planner diagnostics: {}",

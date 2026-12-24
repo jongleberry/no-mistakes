@@ -170,9 +170,9 @@ in that PR.
 
 ### Before handoff
 
-- CI runs `check`. Run it locally, with the
-  [checkout-built CLI](CONTRIBUTING.md#checkout-built-validation), only to close a
-  gap CI reports.
+- Run `resolve-check` for changed TS/JS files, and `playwright check --json` for
+  Next.js route, selector, or Playwright changes. CI runs `check`; run it with the
+  [checkout-built CLI](CONTRIBUTING.md#checkout-built-validation) only for a CI finding.
 - For repeated in-process queries, use the async Node/N-API API—especially
   `analyzeProject()`—to share one request-scoped analysis rather than spawning
   repeated CLI processes.
@@ -182,7 +182,7 @@ in that PR.
 - Before a push, run only the tests you add or change, to prove the fix; the push
   hook runs format and lint checks. Pull request CI runs everything in about 16
   minutes, and the merge queue tests the combined result.
-- CI enforces [the patch gate](.github/coverage-patch.yml). Run
-  [coverage locally](CONTRIBUTING.md#local-patch-coverage) only to close a gap CI reports.
+- CI enforces [the patch gate](.github/coverage-patch.yml); run
+  [coverage locally](CONTRIBUTING.md#local-patch-coverage) only for a gap.
 - **Never** use `cargo llvm-cov --ignore-filename-regex`. If a file cannot meet
   the gate, refactor it (extract logic, thin the entry point); no exceptions.

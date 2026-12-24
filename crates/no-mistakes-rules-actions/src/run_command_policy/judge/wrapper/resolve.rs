@@ -1,76 +1,12 @@
+use super::builtins::BUILTINS;
 use super::under::{findings, is_shell};
 use super::words::Words;
 use super::{unparsed, Script};
 use super::{Hit, Node};
 use crate::download_integrity::words::basename;
-use crate::launchers::launcher;
+use crate::launchers::{launcher, Launcher};
 use crate::run_command_policy::matcher::{self, MatchOutcome};
 use std::cell::Cell;
-
-/// What Bash runs itself. A wrapper cannot start one of these.
-pub(super) const BUILTINS: &[&str] = &[
-    ".",
-    ":",
-    "[",
-    "alias",
-    "bg",
-    "bind",
-    "break",
-    "builtin",
-    "caller",
-    "cd",
-    "command",
-    "compgen",
-    "complete",
-    "compopt",
-    "continue",
-    "declare",
-    "dirs",
-    "disown",
-    "echo",
-    "enable",
-    "eval",
-    "exec",
-    "exit",
-    "export",
-    "false",
-    "fc",
-    "fg",
-    "getopts",
-    "hash",
-    "help",
-    "history",
-    "jobs",
-    "kill",
-    "let",
-    "local",
-    "logout",
-    "mapfile",
-    "popd",
-    "printf",
-    "pushd",
-    "pwd",
-    "read",
-    "readarray",
-    "readonly",
-    "return",
-    "set",
-    "shift",
-    "shopt",
-    "source",
-    "suspend",
-    "test",
-    "times",
-    "trap",
-    "true",
-    "type",
-    "typeset",
-    "ulimit",
-    "umask",
-    "unalias",
-    "unset",
-    "wait",
-];
 
 /// Words that are never a command. The grammar reads one as a command name only
 /// when it misread the script.
@@ -130,8 +66,7 @@ impl Run<'_, '_> {
         if self.words.dynamic[index] && self.under {
             return self.judge(index, hits);
         } else if self.words.dynamic[index] {
-            let reason = "the command name is only known at run time";
-            return self.script.report(word, Some(reason.into()), hits);
+            return self.variable_path(index, hits);
         }
         // `\name` only stops alias expansion.
         let text = word.text.trim_start_matches('\\');
@@ -150,13 +85,7 @@ impl Run<'_, '_> {
         }
         let builtin = in_shell && BUILTINS.contains(&text);
         let name = basename(text);
-        // `command`, `builtin`, `exec` and bare `time` are Bash's own only
-        // when Bash runs them.
-        let launches = match name.as_str() {
-            "command" | "builtin" | "exec" => builtin,
-            _ => true,
-        };
-        if let Some(launcher) = launches.then(|| launcher(&name)).flatten() {
+        if let Some(launcher) = started_by(&name, builtin) {
             self.launched(index, &name, &launcher, in_shell, hits);
         } else if is_shell(&name) {
             self.shell(index, &name, hits);
@@ -181,20 +110,32 @@ impl Run<'_, '_> {
         if self.under {
             return self.judge(index, hits);
         }
+        let words = self.words.named(index);
+        let name = matcher::command_name(&words[index]);
+        // An entry is one word, so it cannot name a file with a space.
+        let mut except = (!name.contains(char::is_whitespace)).then_some(name);
         let mut reason = reason.map(str::to_string);
-        for except in &self.script.context.wrapper.except {
-            let words = &self.words.words;
+        for entry in &self.script.context.wrapper.except {
             let dynamic = self.words.dynamic[index];
-            match matcher::match_command(words, index, dynamic, except) {
+            match matcher::match_command(&words, index, dynamic, entry) {
                 MatchOutcome::Matched(_) => return,
                 MatchOutcome::DynamicSubcommand { token, .. } => {
                     reason = Some(format!(
                         "its subcommand `{token}` is only known at run time, so `except` cannot match it"
                     ));
+                    except = None;
                 }
                 MatchOutcome::NoMatch => {}
             }
         }
-        self.script.report(&self.words.words[index], reason, hits);
+        let word = &self.words.words[index];
+        self.script.report(word, reason, except, hits);
     }
+}
+
+/// How `name` starts another command. `command`, `builtin` and `exec` do that
+/// only when Bash itself runs them.
+pub(super) fn started_by(name: &str, builtin: bool) -> Option<Launcher> {
+    let own = matches!(name, "command" | "builtin" | "exec");
+    (builtin || !own).then(|| launcher(name)).flatten()
 }

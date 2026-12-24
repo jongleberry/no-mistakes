@@ -256,7 +256,7 @@ rules:
 
 An unreadable file yields an unanalyzable diagnostic at line 1. Invalid YAML
 yields one at the parser's reported line, or at line 1 when the parser has no
-location. Set `rule.message` on the application to replace the diagnostic text.
+location. The entry's `message` is shown before the diagnostic text.
 The checker does not evaluate `${{ }}` expressions: a required name whose
 value contains `${{` abstains from the mismatch check and records a diagnostic
 (for example `env: { BASH_ENV: ${{ vars.SHELL_INIT }} }` or

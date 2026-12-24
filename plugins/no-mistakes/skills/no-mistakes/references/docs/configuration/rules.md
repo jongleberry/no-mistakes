@@ -47,9 +47,11 @@ instead of `: `.
   or a `message` on one list item, is used instead of the entry's `message`
   for the findings it covers.
 - `unused-allow-entry` reports do not show it.
-- `assert-no-fetch`, `route-consistency`, `queue-dashboard-reachability`,
+- `message` is a configuration error (exit code 2) on an entry that could never
+  show it. `route-consistency`, `queue-dashboard-reachability`,
   `http-route-static-paths` and `http-call-static-paths` entries report no
-  findings, so `message` on them is a configuration error (exit code 2).
+  findings. `assert-no-fetch` findings come from `reactTraits.assertNoFetch`,
+  not from the entry.
 - When several entries of one rule cover the same file and the rule does not
   record which one reported it, the different messages are all shown, in
   config order. If one of those entries has no message, none is added.

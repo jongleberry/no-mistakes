@@ -9,10 +9,14 @@ and some showed it instead of their own text. Now it comes first and the
 rule's text follows, so a file name or a "could not check" reason is no longer
 lost. Update tools that compare the complete text of a finding.
 
-`assert-no-fetch`, `route-consistency`, `queue-dashboard-reachability`,
-`http-route-static-paths` and `http-call-static-paths` entries report no
-findings. A `message` on one of them now stops the run with exit 2. Remove the
-`message`.
+A `message` that could never be shown now stops the run with exit 2. Remove
+the `message` from these entries:
+
+- `route-consistency`, `queue-dashboard-reachability`,
+  `http-route-static-paths` and `http-call-static-paths` entries report no
+  findings.
+- `assert-no-fetch` findings come from `reactTraits.assertNoFetch`, not from
+  the entry.
 
 Baselines in the current format keep matching. In a baseline in the older
 format, an entry whose `message` used to replace the text can show as new and

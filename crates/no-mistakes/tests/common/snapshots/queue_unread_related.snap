@@ -77,16 +77,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [
         {
-          "file": "src/checkout.ts",
-          "job": "place",
-          "kind": "missing-job-option",
-          "line": 8,
-          "message": "job options missing attempts",
-          "queueFile": "src/orders.ts",
-          "queueName": "orders",
-          "sourceLine": "await place({ id }, { priority: 1 });"
-        },
-        {
           "file": "src/orders.ts",
           "job": "place",
           "kind": "missing-job-option",
@@ -100,7 +90,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "queues-check: src/checkout.ts:7 missing-job-option was not judged because src/invoices.ts could not be read"
+        "queues-check: src/checkout.ts:7 missing-job-option was not judged because src/invoices.ts could not be read",
+        "queues-check: src/checkout.ts:8 missing-job-option was not judged because src/invoices.ts could not be read"
       ]
     }
   },
@@ -134,7 +125,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
-  "with-globs": {
+  "wrapper-name": {
     "exitCode": 1,
     "report": {
       "advisories": [],
@@ -142,8 +133,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "queues",
-          "file": "web/Address.tsx",
-          "message": "failed to parse web/Address.tsx: parsing web/Address.tsx: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Unterminated regular expression\", labels: [LabeledSpan { label: None, span: Span { start: 94, end: 105 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
+          "file": "src/queue-names.ts",
+          "message": "failed to parse src/queue-names.ts: parsing src/queue-names.ts: OxcDiagnostic { inner: OxcDiagnosticInner { message: \"Expected `,` or `]` but found `;`\", labels: [LabeledSpan { label: Some(\"`,` or `]` expected\"), span: Span { start: 60, end: 61 }, primary: true }, LabeledSpan { label: Some(\"Opened here\"), span: Span { start: 55, end: 56 }, primary: false }], help: None, note: None, severity: Error, code: OxcCode { scope: None, number: None }, url: None } }"
         }
       ],
       "integration": [],
@@ -161,9 +152,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       ],
       "react": [],
       "rules": [],
-      "warnings": [
-        "queues-check: src/orders.ts:8 unmatched-producer was not judged because web/Address.tsx could not be read"
-      ]
+      "warnings": []
     }
   }
 }

@@ -1,12 +1,12 @@
-//! Queue source files that `check` could not read. A file that can change the
-//! answer makes the check incomplete. Any other file is a warning. The findings
-//! of the files that were read are kept in both cases.
+//! Queue source files that `check` could not read. With producer or worker globs
+//! each of them makes the check incomplete. When only the policies run, a file
+//! that cannot change their answer is a warning. The findings of the files that
+//! were read are kept in every case.
 use super::extract::FileFacts;
-use super::extract_model::ProducerBinding;
-use super::graph_model::{CheckFinding, ProjectReport};
+use super::graph_model::ProjectReport;
 use super::test_scope::ConfiguredTestScope;
 use super::types::{Diagnostic, DiagnosticKind, Severity};
-use super::{outcomes, relative_string};
+use super::{globs, outcomes, relative_string};
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_resolver::ImportResolverFacade;
 use crate::config::v2::NoMistakesConfig;
@@ -14,9 +14,11 @@ use no_mistakes_ts_facts::unread::Unread;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
+mod disprove;
 mod files;
 mod jsx;
 mod relevance;
+use disprove::Disprovable;
 pub(super) use files::{collect, failures, UnreadFile};
 pub(super) use jsx::read_again;
 use relevance::Relevance;
@@ -30,8 +32,7 @@ pub(super) struct UnreadOutcome {
     blocking: Vec<UnreadFile>,
     /// Files that cannot.
     skipped: Vec<UnreadFile>,
-    /// Enqueues that name a queue no file that was read defines.
-    undefined_queue_sites: BTreeSet<(String, usize)>,
+    disprovable: Disprovable,
 }
 
 impl UnreadOutcome {
@@ -40,14 +41,22 @@ impl UnreadOutcome {
         config: &NoMistakesConfig,
         session: &AnalysisSession,
         unread: Vec<UnreadFile>,
-        facts: &HashMap<PathBuf, FileFacts>,
+        (extracted, facts): (&HashMap<PathBuf, FileFacts>, &HashMap<PathBuf, FileFacts>),
         (resolver, tests): (&R, &ConfiguredTestScope),
     ) -> Self {
         if unread.is_empty() {
             return Self::default();
         }
+        if globs::topology_configured(config) {
+            return Self {
+                root: root.to_path_buf(),
+                blocking: unread,
+                skipped: Vec::new(),
+                disprovable: Disprovable::new(root, facts),
+            };
+        }
         let paths = unread.iter().map(|file| file.path.clone()).collect();
-        let relevance = Relevance::new(root, config, facts, paths, (resolver, tests));
+        let relevance = Relevance::new(root, config, (extracted, facts), paths, (resolver, tests));
         let (mut blocking, mut skipped) = (Vec::new(), Vec::new());
         for mut file in unread {
             let can_change = !file.failure.is_syntax()
@@ -65,16 +74,11 @@ impl UnreadOutcome {
                 skipped.push(file);
             }
         }
-        let undefined_queue_sites = if blocking.is_empty() {
-            BTreeSet::new()
-        } else {
-            undefined_queue_sites(root, facts)
-        };
         Self {
             root: root.to_path_buf(),
             blocking,
             skipped,
-            undefined_queue_sites,
+            disprovable: Disprovable::new(root, facts),
         }
     }
 
@@ -113,7 +117,7 @@ impl UnreadOutcome {
                 .join(", ");
             let (unproven, kept) = std::mem::take(&mut report.check)
                 .into_iter()
-                .partition::<Vec<_>, _>(|finding| self.could_disprove(finding));
+                .partition::<Vec<_>, _>(|finding| self.disprovable.contains(finding));
             report.check = kept;
             report
                 .diagnostics
@@ -145,38 +149,4 @@ impl UnreadOutcome {
         report.diagnostics.sort();
         report.diagnostics.dedup();
     }
-
-    fn could_disprove(&self, finding: &CheckFinding) -> bool {
-        // The unread file can hold the other side of the queue.
-        finding.kind.starts_with("unmatched-")
-            // Or the `defaultJobOptions` of a queue that is only named here.
-            || finding.kind == "missing-job-option"
-                && self
-                    .undefined_queue_sites
-                    .contains(&(finding.file.clone(), finding.line))
-    }
-}
-
-fn undefined_queue_sites(
-    root: &Path,
-    facts: &HashMap<PathBuf, FileFacts>,
-) -> BTreeSet<(String, usize)> {
-    let defined = facts
-        .values()
-        .flat_map(relevance::defined_queue_names)
-        .collect::<BTreeSet<_>>();
-    let mut sites = BTreeSet::new();
-    for (path, file) in facts {
-        for site in &file.job_option_sites {
-            let by_name = !matches!(
-                site.binding,
-                Some(ProducerBinding::Named(_) | ProducerBinding::Local(_))
-            );
-            let name = site.queue_name.as_deref();
-            if by_name && name.is_some_and(|name| !defined.contains(name)) {
-                sites.insert((relative_string(root, path), site.line));
-            }
-        }
-    }
-    sites
 }

@@ -1,14 +1,12 @@
 //! Whether an unread file can change a queue answer: it names a queue, or a file
-//! that was read takes a queue from it.
+//! that was read takes a queue from it. Only the policies are judged this way:
+//! with producer or worker globs every unread file counts.
 use super::super::extract::FileFacts;
-use super::super::globs::topology_globs;
 use super::super::test_scope::ConfiguredTestScope;
-use super::super::{extract_model::LocalQueue, relative_string};
 use crate::codebase::check_facts::{quoted_specifiers, QUEUE_PACKAGES};
 use crate::codebase::ts_resolver::ImportResolverFacade;
 use crate::codebase::ts_source::FrozenPathRemapper;
 use crate::config::v2::NoMistakesConfig;
-use globset::GlobSet;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -21,8 +19,6 @@ pub(super) struct Relevance<'a, R> {
     resolver: &'a R,
     remapper: FrozenPathRemapper,
     tests: &'a ConfiguredTestScope,
-    /// Producer and worker globs. `None` when only the policies run.
-    topology: Option<GlobSet>,
     callees: Vec<String>,
     queue_names: Vec<String>,
     /// Unread files that a file with queue code takes a queue from.
@@ -30,10 +26,15 @@ pub(super) struct Relevance<'a, R> {
 }
 
 impl<'a, R: ImportResolverFacade> Relevance<'a, R> {
+    /// `extracted` holds the facts before resolution, which consumes the names
+    /// that enqueue factories import.
     pub(super) fn new(
         root: &'a Path,
         config: &NoMistakesConfig,
-        facts: &'a HashMap<PathBuf, FileFacts>,
+        (extracted, facts): (
+            &HashMap<PathBuf, FileFacts>,
+            &'a HashMap<PathBuf, FileFacts>,
+        ),
         unread: BTreeSet<PathBuf>,
         (resolver, tests): (&'a R, &'a ConfiguredTestScope),
     ) -> Self {
@@ -45,29 +46,19 @@ impl<'a, R: ImportResolverFacade> Relevance<'a, R> {
             resolver,
             remapper,
             tests,
-            topology: topology_globs(config),
             callees: configured_callees(config),
             queue_names: configured_queue_names(config),
             read_from: BTreeSet::new(),
         };
-        relevance.read_from = relevance.unread_queue_sources(&unread);
+        relevance.read_from = relevance.unread_queue_sources(extracted, &unread);
         relevance
     }
 
     pub(super) fn can_change(&self, path: &Path, source: &str) -> bool {
-        if self.read_from.contains(path)
-            || self
-                .topology
-                .as_ref()
-                .is_some_and(|globs| globs.is_match(relative_string(self.root, path)))
-        {
-            return true;
-        }
         // The policies do not judge test files.
-        if self.topology.is_none() && self.tests.is_match(self.root, path) {
-            return false;
-        }
-        self.names_a_queue(source) || self.imports_a_queue(path, source)
+        self.read_from.contains(path)
+            || !self.tests.is_match(self.root, path)
+                && (self.names_a_queue(source) || self.imports_a_queue(path, source))
     }
 
     fn names_a_queue(&self, source: &str) -> bool {
@@ -93,8 +84,12 @@ impl<'a, R: ImportResolverFacade> Relevance<'a, R> {
             .remap(&self.resolver.resolve(specifier, importer)?)
     }
 
-    fn unread_queue_sources(&self, unread: &BTreeSet<PathBuf>) -> BTreeSet<PathBuf> {
-        self.facts
+    fn unread_queue_sources(
+        &self,
+        extracted: &HashMap<PathBuf, FileFacts>,
+        unread: &BTreeSet<PathBuf>,
+    ) -> BTreeSet<PathBuf> {
+        extracted
             .iter()
             .filter(|(path, _)| !self.tests.is_match(self.root, path))
             .flat_map(|(path, file)| {
@@ -172,18 +167,6 @@ fn configured_queue_names(config: &NoMistakesConfig) -> Vec<String> {
         .filter_map(|factory| factory.queue_name)
         .chain(by_queue.cloned())
         .collect()
-}
-
-/// Queue names that a `Queue` in this file defines.
-pub(super) fn defined_queue_names(file: &FileFacts) -> impl Iterator<Item = &str> {
-    let declared = file.queue_declarations.values();
-    file.queue_bindings
-        .values()
-        .map(String::as_str)
-        .chain(declared.filter_map(|queue| match queue {
-            LocalQueue::Known(name) => Some(name.as_str()),
-            LocalQueue::ImportedName(_) | LocalQueue::ImportedQueue(_) => None,
-        }))
 }
 
 fn contains_word(source: &str, word: &str) -> bool {

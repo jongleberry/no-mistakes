@@ -435,13 +435,14 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   entry of `unboundedJobRetention` or `jobStateAsRecord` that suppresses nothing
   is now reported as an advisory too, and fails the check with
   `reportUnusedAllowEntries: report`. A file that does not parse never hides
-  the findings of other files. It is a warning, or an `incomplete` entry with
-  exit 1 when it can change the answer, such as a file that names `bullmq`. JSX
-  in `.js`, `.mjs` and `.cjs` files is read. The
-  [saved examples](../fixtures/check/queue-unread-files) hold each case. With
-  producer or worker globs, any file that did not parse used to remove every
-  queue finding and exit 1. Those findings are now reported, and `check` can
-  exit 0 when the file has no link to a queue and matches none of the globs.
+  the findings of other files. Without globs it is a warning, or an `incomplete`
+  entry with exit 1 when it can change the answer, such as a file that names
+  `bullmq`. The warning also means that nothing in that file is checked. With
+  producer or worker globs, such a file is still an `incomplete` entry with exit
+  1, and the findings of the other files are now reported beside it. A finding
+  that the file could disprove, such as a producer without a worker, is a
+  warning. JSX in `.js`, `.mjs` and `.cjs` files is read. The
+  [saved examples](../fixtures/check/queue-unread-files) hold each case.
 - Test globs with a leading `./` now match. A rule limited to a runner project
   whose `include` starts with `./` judged no files, and can now report.
   In the

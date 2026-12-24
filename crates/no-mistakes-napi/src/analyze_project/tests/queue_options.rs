@@ -288,8 +288,10 @@ fn queue_policies_keep_findings_beside_unread_files() {
         ("names-library", 1, 1, 0),
         ("imports-queue", 1, 1, 0),
         ("read-from", 1, 1, 0),
-        ("names-queue", 2, 1, 0),
+        ("names-queue", 1, 1, 0),
+        ("wrapper-name", 1, 1, 0),
         ("with-globs", 1, 1, 0),
+        ("with-globs-imports", 1, 3, 0),
     ] {
         let root = fixtures.join(directory);
         let standalone = standalone_check_result(&root);

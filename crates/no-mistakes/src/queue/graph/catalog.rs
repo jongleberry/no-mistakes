@@ -146,9 +146,10 @@ pub(super) fn analyze_with<T>(
         crate::queue::lang::language_queue_sites(root, session, config, filter.as_ref())?;
     let mut test_scope = ConfiguredTestScope::from_session(root, config, shared.files(), session);
     test_scope.audit = crate::codebase::rules::allow_audit::queues::prepare(config);
+    let extracted = &facts;
     let (report, unread) = resolve_queue_relationships_with_resolver(
         root,
-        &facts,
+        extracted,
         &resolver,
         &test_scope,
         |root, mut producers, mut workers, facts| {
@@ -157,7 +158,7 @@ pub(super) fn analyze_with<T>(
                 config,
                 session,
                 unread,
-                facts,
+                (extracted, facts),
                 (&resolver, &test_scope),
             );
             if let Some(audit) = test_scope.audit.as_ref().filter(|_| !unread.is_empty()) {

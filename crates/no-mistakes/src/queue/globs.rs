@@ -5,6 +5,14 @@ use globset::{GlobBuilder, GlobSet};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+/// Producer or worker globs opt into every queue finding.
+pub(super) fn topology_configured(config: &crate::config::v2::NoMistakesConfig) -> bool {
+    config
+        .projects
+        .values()
+        .any(|project| !project.queues.enqueues.is_empty() || !project.queues.workers.is_empty())
+}
+
 /// Judge every queue glob against all visible files of the request, the list
 /// that language queue analysis reads. The TypeScript source list and `--filter`
 /// are narrower and would make a correct glob look empty.
@@ -14,12 +22,8 @@ pub(super) fn record_unmatched_globs(
     session: &crate::codebase::analysis_session::AnalysisSession,
     facts: &mut HashMap<PathBuf, FileFacts>,
 ) {
-    let configured = config
-        .projects
-        .values()
-        .any(|project| !project.queues.enqueues.is_empty() || !project.queues.workers.is_empty());
     // Return before asking for the file list, so discovery does not start.
-    if !configured {
+    if !topology_configured(config) {
         return;
     }
     let dataset = session.dataset(root);
@@ -63,28 +67,6 @@ pub(super) fn record_empty_globs(
             }
         }
     }
-}
-
-/// Every configured producer and worker glob, relative to the repository root.
-pub(super) fn topology_globs(config: &crate::config::v2::NoMistakesConfig) -> Option<GlobSet> {
-    let mut configured = false;
-    let mut set = GlobSet::builder();
-    for project in config.projects.values() {
-        for glob in project
-            .queues
-            .enqueues
-            .iter()
-            .chain(&project.queues.workers)
-        {
-            configured = true;
-            let glob = prefixed_one(&project.root, glob);
-            let glob = GlobBuilder::new(&glob).literal_separator(false).build();
-            glob.into_iter().for_each(|glob| {
-                set.add(glob);
-            });
-        }
-    }
-    configured.then(|| set.build().unwrap_or_default())
 }
 
 fn record_empty_glob(

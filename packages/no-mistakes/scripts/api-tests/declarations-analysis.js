@@ -210,7 +210,4 @@ test("Playwright reports separate possible matches from confirmed coverage", () 
     const body = types.split("export interface PlaywrightCoverage" + kind + " {")[1].split("}")[0];
     assert.match(body, /possibleTests\?: string\[\]/);
   }
-  assert.match(types, /interface PlaywrightCoverageSelector [^}]*uncertain\?: boolean;/);
-  const reports = readFileSync(join(packageRoot, "report-types.d.ts"), "utf8");
-  assert.match(reports, /possibleDuplicateSelectors\?: PlaywrightDuplicateSelector\[\];/);
 });

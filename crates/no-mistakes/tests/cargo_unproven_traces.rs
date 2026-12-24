@@ -99,13 +99,20 @@ fn a_conditional_module_alias_keeps_the_files_behind_it() {
 
 #[test]
 fn a_helper_that_only_unit_tests_compile_stays_narrow() {
-    for (changed, test) in [
-        ("tests/common/mod.rs", "tests/expected.rs"),
-        ("tests/support/limits.rs", "tests/limit.rs"),
+    for (fixture, changed, expected) in [
+        (
+            "test-mounted-helper",
+            "tests/common/mod.rs",
+            &["tests/common/mod.rs", "tests/expected.rs"][..],
+        ),
+        (
+            "test-included-helper",
+            "tests/support/limits.rs",
+            &["tests/limit.rs"],
+        ),
     ] {
-        let (tests, reason) = plan("test-mounted-helper", changed);
-        assert!(tests.iter().any(|t| t == test), "{changed}: {tests:?}");
-        assert!(!tests.iter().any(|t| t == "tests/unrelated.rs"), "{tests:?}");
+        let (tests, reason) = plan(fixture, changed);
+        assert_eq!(tests, expected, "{changed}");
         assert_eq!(reason, None, "{changed}");
     }
 }

@@ -1,3 +1,5 @@
+// The helpers are mounted for unit tests only, so no build without tests
+// compiles them.
 pub fn one() -> u8 {
     1
 }
@@ -8,12 +10,3 @@ mod common;
 
 #[cfg(test)]
 include!("../tests/support/limits.rs");
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn helpers_agree() {
-        assert_eq!(super::common::expected(), super::one());
-        assert!(super::one() <= super::LIMIT);
-    }
-}

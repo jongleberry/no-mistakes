@@ -22,6 +22,33 @@ alias tests/b.rs
   --manifest-path Cargo.toml -p subject --test a
   --manifest-path Cargo.toml -p subject --test b
   reason: `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 2
+aliased-modules Cargo.toml
+  --manifest-path Cargo.toml -p demo --test alias
+  --manifest-path Cargo.toml -p demo --test direct
+  reason: `Cargo.toml` manifest changed
+aliased-modules src/lib.rs
+  --manifest-path Cargo.toml -p demo --test alias
+  --manifest-path Cargo.toml -p demo --test direct
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+aliased-modules src/unix.rs
+  --manifest-path Cargo.toml -p demo --test alias
+  --manifest-path Cargo.toml -p demo --test direct
+  reason: `src/unix.rs` did not trace to any specific Cargo test
+aliased-modules src/unix/raw.rs
+  --manifest-path Cargo.toml -p demo --test alias
+  --manifest-path Cargo.toml -p demo --test direct
+aliased-modules src/windows.rs
+  --manifest-path Cargo.toml -p demo --test alias
+  --manifest-path Cargo.toml -p demo --test direct
+  reason: `src/windows.rs` did not trace to any specific Cargo test
+aliased-modules src/windows/raw.rs
+  --manifest-path Cargo.toml -p demo --test alias
+  --manifest-path Cargo.toml -p demo --test direct
+  reason: `src/windows/raw.rs` did not trace to any specific Cargo test
+aliased-modules tests/alias.rs
+  --manifest-path Cargo.toml -p demo --test alias
+aliased-modules tests/direct.rs
+  --manifest-path Cargo.toml -p demo --test direct
 auto-bin Cargo.toml
   --manifest-path Cargo.toml -p tool --bin main
   --manifest-path Cargo.toml -p tool --test smoke
@@ -192,9 +219,7 @@ config-both reader/Cargo.toml
   --manifest-path Cargo.toml -p subject --test indirect
   reason: `reader/Cargo.toml` affects Cargo workspace dependencies
 config-both reader/src/lib.rs
-  --manifest-path Cargo.toml -p subject --test exact
   --manifest-path Cargo.toml -p subject --test indirect
-  reason: `reader/src/lib.rs` has an unresolved fixture read at line 2; no configured Cargo package owns it, so the configured Cargo suite is selected
 config-both tests/exact.rs
   --manifest-path Cargo.toml -p subject --test exact
 config-both tests/indirect.rs
@@ -208,9 +233,7 @@ config-home reader/Cargo.toml
   --manifest-path Cargo.toml -p subject --test indirect
   reason: `reader/Cargo.toml` affects Cargo workspace dependencies
 config-home reader/src/lib.rs
-  --manifest-path Cargo.toml -p subject --test exact
   --manifest-path Cargo.toml -p subject --test indirect
-  reason: `reader/src/lib.rs` has an unresolved fixture read at line 2; no configured Cargo package owns it, so the configured Cargo suite is selected
 config-home tests/exact.rs
   --manifest-path Cargo.toml -p subject --test exact
 config-home tests/indirect.rs
@@ -226,15 +249,15 @@ config-patch reader/Cargo.toml
 config-patch reader/src/lib.rs
   --manifest-path Cargo.toml -p subject --test exact
   --manifest-path Cargo.toml -p subject --test indirect
-  reason: `reader/src/lib.rs` has an unresolved fixture read at line 2; no configured Cargo package owns it, so the configured Cargo suite is selected
+  reason: `reader/src/lib.rs` has an unresolved fixture read at line 2; crate `reader`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 config-patch tests/exact.rs
   --manifest-path Cargo.toml -p subject --test exact
   --manifest-path Cargo.toml -p subject --test indirect
-  reason: `reader/src/lib.rs` has an unresolved fixture read at line 2; no configured Cargo package owns it, so the configured Cargo suite is selected
+  reason: `reader/src/lib.rs` has an unresolved fixture read at line 2; crate `reader`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 config-patch tests/indirect.rs
   --manifest-path Cargo.toml -p subject --test exact
   --manifest-path Cargo.toml -p subject --test indirect
-  reason: `reader/src/lib.rs` has an unresolved fixture read at line 2; no configured Cargo package owns it, so the configured Cargo suite is selected
+  reason: `reader/src/lib.rs` has an unresolved fixture read at line 2; crate `reader`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 constructors Cargo.toml
   --manifest-path Cargo.toml -p constructors --test computed
   --manifest-path Cargo.toml -p constructors --test literal
@@ -930,15 +953,15 @@ legacy-patch Cargo.toml
 legacy-patch app/Cargo.toml
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
-  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 legacy-patch app/tests/a.rs
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
-  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 legacy-patch app/tests/b.rs
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
-  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 legacy-patch tool/Cargo.toml
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
@@ -946,11 +969,11 @@ legacy-patch tool/Cargo.toml
 legacy-patch tool/src/lib.rs
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
-  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 legacy-patch tool/tests/tool.rs
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
-  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 library-alias Cargo.toml
   --manifest-path Cargo.toml -p subject --test read
   reason: `Cargo.toml` manifest changed
@@ -1001,15 +1024,15 @@ member-config-patch Cargo.toml
 member-config-patch app/Cargo.toml
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
-  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 member-config-patch app/tests/a.rs
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
-  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 member-config-patch app/tests/b.rs
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
-  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 member-config-patch tool/Cargo.toml
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
@@ -1017,11 +1040,11 @@ member-config-patch tool/Cargo.toml
 member-config-patch tool/src/lib.rs
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
-  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 member-config-patch tool/tests/tool.rs
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
-  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 member-fixture Cargo.toml
   --manifest-path engine/Cargo.toml -p engine --bin standard
   --manifest-path engine/Cargo.toml -p engine --lib
@@ -1558,15 +1581,15 @@ patched-reader Cargo.toml
 patched-reader app/Cargo.toml
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
-  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 patched-reader app/tests/a.rs
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
-  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 patched-reader app/tests/b.rs
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
-  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 patched-reader tool/Cargo.toml
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
@@ -1574,11 +1597,38 @@ patched-reader tool/Cargo.toml
 patched-reader tool/src/lib.rs
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
-  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
 patched-reader tool/tests/tool.rs
   --manifest-path app/Cargo.toml -p app --test a
   --manifest-path app/Cargo.toml -p app --test b
-  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
+  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
+paths-override Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+paths-override app/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  reason: `tool/src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 2; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
+paths-override app/tests/a.rs
+  --manifest-path app/Cargo.toml -p app --test a
+  reason: `tool/src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 2; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
+paths-override tool/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  reason: `tool/Cargo.toml` affects Cargo workspace dependencies
+paths-override tool/src/lib.rs
+  --manifest-path app/Cargo.toml -p app --test a
+  reason: `tool/src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 2; crate `tool`, which is not in `tests.rust.packages`, owns it, and a dependency override can hide its dependents, so the configured Cargo suite is selected
+paths-override-none Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+paths-override-none app/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  reason: `app/Cargo.toml` manifest changed
+paths-override-none app/tests/a.rs
+  --manifest-path app/Cargo.toml -p app --test a
+paths-override-none tool/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  reason: `tool/Cargo.toml` affects Cargo workspace dependencies
+paths-override-none tool/src/lib.rs
 production-include Cargo.toml
   --manifest-path Cargo.toml -p subject --lib
   --manifest-path Cargo.toml -p subject --test consumer
@@ -1631,9 +1681,6 @@ reader-scope tool/Cargo.toml
   --manifest-path app/Cargo.toml -p app --test b
   reason: `tool/Cargo.toml` affects Cargo workspace dependencies
 reader-scope tool/src/lib.rs
-  --manifest-path app/Cargo.toml -p app --test a
-  --manifest-path app/Cargo.toml -p app --test b
-  reason: `tool/src/lib.rs` has an unresolved fixture read at line 1; no configured Cargo package owns it, so the configured Cargo suite is selected
 reader-scope tool/tests/tool.rs
 reexport Cargo.toml
   --manifest-path parser/Cargo.toml -p parser --test area
@@ -1755,6 +1802,13 @@ reexport-platform tests/platform.rs
   --manifest-path Cargo.toml -p demo --test platform
 reexport-platform tests/trim.rs
   --manifest-path Cargo.toml -p demo --test trim
+renamed-rival-imports Cargo.toml
+  --manifest-path Cargo.toml -p demo --test report
+  reason: `Cargo.toml` manifest changed
+renamed-rival-imports src/lib.rs
+  --manifest-path Cargo.toml -p demo --test report
+renamed-rival-imports tests/report.rs
+  --manifest-path Cargo.toml -p demo --test report
 rival-imports Cargo.toml
   --manifest-path Cargo.toml -p demo --test report
   reason: `Cargo.toml` manifest changed
@@ -1867,6 +1921,43 @@ std-alias-reader tests/indirect.rs
   --manifest-path Cargo.toml -p subject --test exact
   --manifest-path Cargo.toml -p subject --test indirect
   reason: `tests/indirect.rs` contains a macro invocation Cargo cannot judge statically
+test-included-helper Cargo.toml
+  --manifest-path Cargo.toml -p demo --test limit
+  reason: `Cargo.toml` manifest changed
+test-included-helper src/lib.rs
+  --manifest-path Cargo.toml -p demo --test limit
+test-included-helper tests/limit.rs
+  --manifest-path Cargo.toml -p demo --test limit
+test-included-helper tests/support/limits.rs
+  --manifest-path Cargo.toml -p demo --test limit
+test-mounted-helper Cargo.toml
+  --manifest-path Cargo.toml -p demo --lib
+  --manifest-path Cargo.toml -p demo --test expected
+  --manifest-path Cargo.toml -p demo --test limit
+  --manifest-path Cargo.toml -p demo --test unrelated
+  reason: `Cargo.toml` manifest changed
+test-mounted-helper src/lib.rs
+  --manifest-path Cargo.toml -p demo --lib -- common::
+  --manifest-path Cargo.toml -p demo --test expected
+  --manifest-path Cargo.toml -p demo --test limit
+  --manifest-path Cargo.toml -p demo --test unrelated
+test-mounted-helper tests/common/mod.rs
+  --manifest-path Cargo.toml -p demo --lib -- common::
+  --manifest-path Cargo.toml -p demo --test expected
+test-mounted-helper tests/expected.rs
+  --manifest-path Cargo.toml -p demo --test expected
+test-mounted-helper tests/limit.rs
+  --manifest-path Cargo.toml -p demo --lib -- common::
+  --manifest-path Cargo.toml -p demo --test expected
+  --manifest-path Cargo.toml -p demo --test limit
+  --manifest-path Cargo.toml -p demo --test unrelated
+test-mounted-helper tests/support/limits.rs
+  --manifest-path Cargo.toml -p demo --lib -- common::
+  --manifest-path Cargo.toml -p demo --test expected
+  --manifest-path Cargo.toml -p demo --test limit
+  --manifest-path Cargo.toml -p demo --test unrelated
+test-mounted-helper tests/unrelated.rs
+  --manifest-path Cargo.toml -p demo --test unrelated
 test-only-items Cargo.toml
   --manifest-path Cargo.toml -p demo --lib
   --manifest-path Cargo.toml -p demo --test width
@@ -1941,6 +2032,95 @@ unknown-path-join tests/opaque.rs
   --manifest-path Cargo.toml -p subject --test exact
   --manifest-path Cargo.toml -p subject --test opaque
   reason: `tests/opaque.rs` contains a macro invocation Cargo cannot judge statically at line 3
+unlisted-binary Cargo.toml
+  --manifest-path other/Cargo.toml -p other --test unit
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+unlisted-binary base/Cargo.toml
+  --manifest-path other/Cargo.toml -p other --test unit
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `base/Cargo.toml` affects Cargo workspace dependencies
+unlisted-binary base/src/lib.rs
+  --manifest-path other/Cargo.toml -p other --test unit
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `base/src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 2; crate `base`, which is not in `tests.rust.packages`, owns it, and a test can start the binary of `tool`, which depends on it, so the configured Cargo suite is selected
+unlisted-binary binonly/Cargo.toml
+  --manifest-path other/Cargo.toml -p other --test unit
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `binonly/Cargo.toml` affects Cargo workspace dependencies
+unlisted-binary binonly/src/bin/x.rs
+  --manifest-path other/Cargo.toml -p other --test unit
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `binonly/src/bin/x.rs` contains a macro invocation Cargo cannot judge statically at line 2; crate `binonly`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected
+unlisted-binary declared/Cargo.toml
+  --manifest-path other/Cargo.toml -p other --test unit
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `declared/Cargo.toml` affects Cargo workspace dependencies
+unlisted-binary declared/cli/run.rs
+  --manifest-path other/Cargo.toml -p other --test unit
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `declared/cli/run.rs` contains a macro invocation Cargo cannot judge statically at line 2; crate `declared`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected
+unlisted-binary manual/Cargo.toml
+  --manifest-path other/Cargo.toml -p other --test unit
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `manual/Cargo.toml` affects Cargo workspace dependencies
+unlisted-binary manual/src/bin/x.rs
+unlisted-binary manual/src/lib.rs
+unlisted-binary mixed/Cargo.toml
+  --manifest-path other/Cargo.toml -p other --test unit
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `mixed/Cargo.toml` affects Cargo workspace dependencies
+unlisted-binary mixed/src/lib.rs
+  --manifest-path other/Cargo.toml -p other --test unit
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `mixed/src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 2; crate `mixed`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected
+unlisted-binary mixed/src/main.rs
+unlisted-binary other/Cargo.toml
+  --manifest-path other/Cargo.toml -p other --test unit
+  reason: `other/Cargo.toml` manifest changed
+unlisted-binary other/tests/unit.rs
+  --manifest-path other/Cargo.toml -p other --test unit
+unlisted-binary plain/Cargo.toml
+  --manifest-path other/Cargo.toml -p other --test unit
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `plain/Cargo.toml` affects Cargo workspace dependencies
+unlisted-binary plain/src/lib.rs
+unlisted-binary starts/Cargo.toml
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `starts/Cargo.toml` manifest changed
+unlisted-binary starts/tests/cli.rs
+  --manifest-path starts/Cargo.toml -p starts --test cli
+unlisted-binary tool/Cargo.toml
+  --manifest-path other/Cargo.toml -p other --test unit
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `tool/Cargo.toml` affects Cargo workspace dependencies
+unlisted-binary tool/src/main.rs
+  --manifest-path other/Cargo.toml -p other --test unit
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `tool/src/main.rs` contains a macro invocation Cargo cannot judge statically at line 2; crate `tool`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected
+unlisted-fixture-reader Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path client/Cargo.toml -p client --test a
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+unlisted-fixture-reader app/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  reason: `app/Cargo.toml` manifest changed
+unlisted-fixture-reader app/tests/a.rs
+  --manifest-path app/Cargo.toml -p app --test a
+unlisted-fixture-reader client/Cargo.toml
+  --manifest-path client/Cargo.toml -p client --test a
+  reason: `client/Cargo.toml` manifest changed
+unlisted-fixture-reader client/tests/a.rs
+  --manifest-path client/Cargo.toml -p client --test a
+unlisted-fixture-reader tool/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path client/Cargo.toml -p client --test a
+  reason: `tool/Cargo.toml` affects Cargo workspace dependencies
+unlisted-fixture-reader tool/fixtures/read.rs
+  --manifest-path app/Cargo.toml -p app --test a
+  --manifest-path client/Cargo.toml -p client --test a
+  reason: `tool/fixtures/read.rs` has an unresolved fixture read at line 1; crate `tool`, which is not in `tests.rust.packages`, owns it, and a test of any crate can read a fixture, so the configured Cargo suite is selected
+unlisted-fixture-reader tool/src/lib.rs
 unresolved-include Cargo.toml
   --manifest-path Cargo.toml -p subject --test consumer
   --manifest-path Cargo.toml -p subject --test exact

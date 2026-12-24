@@ -8,6 +8,7 @@ impl TsFactPlan {
 
     fn covers_syntax_facts(self, required: Self) -> bool {
         (!required.module_bindings || self.module_bindings || self.call_arguments)
+            && (!required.module_reads || self.module_reads)
             && (!required.call_arguments || self.call_arguments)
             && (!required.call_eligibility || self.call_eligibility)
             && (!required.builtin_receivers || self.builtin_receivers)
@@ -18,6 +19,7 @@ impl TsFactPlan {
             && (!required.source || self.source)
             && (!required.string_literals || self.string_literals)
             && (!required.static_calls || self.static_calls)
+            && (!required.sql_relations || self.sql_relations)
     }
 
     fn covers_call_facts(self, required: Self) -> bool {

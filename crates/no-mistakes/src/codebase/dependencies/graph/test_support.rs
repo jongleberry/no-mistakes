@@ -64,7 +64,7 @@ pub(crate) fn from_typed_maps(root: PathBuf, forward: EdgeMap, reverse: EdgeMap)
         call_sites_by_file: fx_map(),
         vitest_setup_projects: Vec::new(),
         effective_edges: std::sync::OnceLock::new(),
-        go_interface_gaps: Vec::new(),
+        go: Default::default(),
         native_syntax_gaps: fx_map(),
         parse_errors: HashMap::new(),
         resource_edge_details: fx_map(),
@@ -153,6 +153,7 @@ pub(super) fn collect_swift_edges(
             prepared_facts: None,
             sources: None,
             session: &session,
+            reverse_seeds: None,
         },
         session.interner(),
     )

@@ -366,3 +366,33 @@ fn recognized_utility_statements_clear_parse_failure_without_hiding_malformed_ne
     let offset = UTILITY_STATEMENTS.lines().count();
     assert_eq!(lines, [offset + 1, offset + 2, offset + 3, offset + 4]);
 }
+
+#[test]
+fn lenient_parse_keeps_atomic_routines_after_copy_data_whole() {
+    let statements = parse_postgres_sql_lenient(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../fixtures/postgres-facts/source/lenient-copy-atomic-procedure.sql"
+    )));
+    let kinds: Vec<_> = statements
+        .iter()
+        .map(|statement| match statement {
+            sqlparser::ast::Statement::Copy { .. } => "copy",
+            sqlparser::ast::Statement::CreateProcedure { .. } => "procedure",
+            sqlparser::ast::Statement::CreateFunction(_) => "function",
+            sqlparser::ast::Statement::Query(_) => "query",
+            _ => "other",
+        })
+        .collect();
+    let expected = [
+        "copy",
+        "procedure",
+        "query",
+        "copy",
+        "procedure",
+        "query",
+        "copy",
+        "function",
+        "query",
+    ];
+    assert_eq!(kinds, expected, "{statements:#?}");
+}

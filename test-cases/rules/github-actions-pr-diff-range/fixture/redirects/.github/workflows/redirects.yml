@@ -1,0 +1,30 @@
+name: redirects
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  stdout-to-file:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: git diff "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}" > changes.diff
+  stderr-to-stdout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: git diff 2>&1 "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+  two-arguments:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: files=$(git diff --name-only ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }} 2>/dev/null)
+  clean-three-dot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: git diff "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}" >changes.diff 2>&1
+  clean-one-revision:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: git diff HEAD > changes.diff

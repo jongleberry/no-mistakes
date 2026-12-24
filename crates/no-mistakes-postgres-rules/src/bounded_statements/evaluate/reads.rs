@@ -101,12 +101,18 @@ pub(super) fn relation_offender(
         return super::view_key::has_reportable_shape(catalog, name)
             .then(|| view_offender(&view.name, line, column));
     }
-    let table = catalog.bounded_relation(name)?;
+    let table = match catalog.bounded_relation(name) {
+        Some(table) => table.name.clone(),
+        None if views.assume_tables && crate::relations::unknown_user_table(catalog, name) => {
+            name.to_string()
+        }
+        None => return None,
+    };
     Some(Offender {
         complete_set_input: false,
         staged_key: false,
-        table: table.name.clone(),
-        object: CatalogObjectRef::Table(table.name.clone()),
+        object: CatalogObjectRef::Table(table.clone()),
+        table,
         line,
         column,
         blocking_input: false,

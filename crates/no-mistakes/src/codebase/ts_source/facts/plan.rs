@@ -1,6 +1,8 @@
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct TsFactPlan {
     pub module_bindings: bool,
+    /// What each whole-module load reads, without the rest of `module_bindings`.
+    pub module_reads: bool,
     /// Opt-in finite literal argument summaries for call-policy predicates.
     pub call_arguments: bool,
     /// Opt-in lexical call-execution exclusions for assertion ownership.
@@ -27,6 +29,8 @@ pub struct TsFactPlan {
     pub string_literals: bool,
     /// Calls and their argument objects, for the `staticCallProperties` query.
     pub static_calls: bool,
+    /// Relations of trusted SQL templates, for the `sqlRelations` query.
+    pub sql_relations: bool,
     pub resources: bool,
     pub symbols: bool,
     pub module_initialization: bool,
@@ -54,6 +58,7 @@ pub struct TsFactPlan {
 impl TsFactPlan {
     pub fn include(&mut self, other: Self) {
         self.module_bindings |= other.module_bindings;
+        self.module_reads |= other.module_reads;
         self.call_arguments |= other.call_arguments;
         self.call_eligibility |= other.call_eligibility;
         self.builtin_receivers |= other.builtin_receivers;
@@ -68,6 +73,7 @@ impl TsFactPlan {
         self.call_sites |= other.call_sites;
         self.string_literals |= other.string_literals;
         self.static_calls |= other.static_calls;
+        self.sql_relations |= other.sql_relations;
         self.resources |= other.resources;
         self.symbols |= other.symbols;
         self.module_initialization |= other.module_initialization;

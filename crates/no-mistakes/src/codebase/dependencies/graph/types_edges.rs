@@ -102,6 +102,7 @@ pub enum EdgeKind {
     GoImplements,
     RustUse,
     RustMod,
+    RustReexport,
     RustPackage,
     RubyRequire,
     RubyReference,

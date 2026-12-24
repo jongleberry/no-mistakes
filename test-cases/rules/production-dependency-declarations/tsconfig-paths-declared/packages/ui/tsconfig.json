@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"],
+      "@tokens/*": ["../tokens/src/*"],
+      "@acme/tokens": ["../tokens/src/index.ts"],
+      "@shared/*": ["../../shared/*"]
+    }
+  }
+}

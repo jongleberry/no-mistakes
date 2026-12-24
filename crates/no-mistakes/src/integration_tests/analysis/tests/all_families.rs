@@ -27,6 +27,7 @@ fn all_ts_and_primary_check_families_keep_full_integration_findings() {
         query_annotation_heads: true,
         graph: TsFactPlan {
             module_bindings: true,
+            module_reads: true,
             call_arguments: true,
             call_eligibility: true,
             builtin_receivers: true,
@@ -41,6 +42,7 @@ fn all_ts_and_primary_check_families_keep_full_integration_findings() {
             call_sites: true,
             string_literals: true,
             static_calls: true,
+            sql_relations: true,
             resources: true,
             symbols: true,
             module_initialization: true,

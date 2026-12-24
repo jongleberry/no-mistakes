@@ -1,5 +1,94 @@
 use super::{slash_node_name, DepGraph, NodeId, Path, PathBuf, WorkspaceMap};
+use crate::tests::plan::path_confidence;
+use crate::tests::prepared_plan::LockfileChangedPackage;
 use no_mistakes::codebase::dependencies::graph::EdgeKind;
+use no_mistakes::codebase::ts_resolver::alternate_node_builtin_specifier;
+use no_mistakes::codebase::workspace_resolution::package_name_and_subpath;
+use std::collections::hash_map::Entry;
+use std::collections::HashMap;
+
+/// Subpath imports of the changed packages, such as `zod/v4` for `zod`.
+/// The graph names a module node after the whole specifier.
+pub(in crate::tests) struct PackageSubpaths(HashMap<String, Vec<NodeId>>);
+
+impl PackageSubpaths {
+    pub(in crate::tests) fn of(graph: &DepGraph, changes: &[LockfileChangedPackage]) -> Self {
+        let mut packages: HashMap<String, Vec<NodeId>> = changes
+            .iter()
+            .map(|change| (change.package_name.clone(), Vec::new()))
+            .collect();
+        if packages.is_empty() {
+            return Self(packages);
+        }
+        for (node, specifier) in graph.imported_modules() {
+            if let Some((package, Some(_))) = package_name_and_subpath(specifier) {
+                if let Some(nodes) = packages.get_mut(&package) {
+                    // `assert/strict` is Node's own module, not the npm package.
+                    if alternate_node_builtin_specifier(specifier).is_none() {
+                        nodes.push(node.clone());
+                    }
+                }
+            }
+        }
+        packages.values_mut().for_each(|nodes| nodes.sort());
+        Self(packages)
+    }
+
+    /// Where to start tracing a changed package: its imports, or the entry of a
+    /// workspace package that nothing imports by name. Empty means untraceable.
+    pub(in crate::tests) fn start_nodes(
+        &self,
+        graph: &DepGraph,
+        package_name: &str,
+        manifest_scopes: &[PathBuf],
+        workspace_map: &WorkspaceMap,
+    ) -> Vec<ScopedImporterStart> {
+        let exact = NodeId::module(package_name.to_string());
+        let named = if graph.has_reverse_node(&exact) {
+            Some(exact)
+        } else {
+            let entry = workspace_map.resolve_package(package_name);
+            entry.map(|entry| NodeId::file(entry.clone()))
+        };
+        let subpaths = self.0.get(package_name).into_iter().flatten();
+        let starts = named.iter().chain(subpaths).flat_map(|node| {
+            scoped_importer_start_nodes(graph, node, manifest_scopes, workspace_map)
+        });
+        strongest_per_node(starts)
+    }
+}
+
+/// Each start is traced on its own, so a file that imports many subpaths of one
+/// package starts once, from its import with the highest confidence.
+fn strongest_per_node(
+    starts: impl Iterator<Item = ScopedImporterStart>,
+) -> Vec<ScopedImporterStart> {
+    let confidence = |start: &ScopedImporterStart| {
+        path_confidence(
+            start
+                .prefix
+                .as_ref()
+                .map_or(&[], |(_, kind)| std::slice::from_ref(kind)),
+        )
+    };
+    let mut kept: Vec<ScopedImporterStart> = Vec::new();
+    let mut positions: HashMap<NodeId, usize> = HashMap::new();
+    for start in starts {
+        match positions.entry(start.node.clone()) {
+            Entry::Vacant(entry) => {
+                entry.insert(kept.len());
+                kept.push(start);
+            }
+            Entry::Occupied(entry) => {
+                let current = &mut kept[*entry.get()];
+                if confidence(&start) > confidence(current) {
+                    *current = start;
+                }
+            }
+        }
+    }
+    kept
+}
 
 pub(in crate::tests) struct ScopedImporterStart {
     pub(in crate::tests) node: NodeId,

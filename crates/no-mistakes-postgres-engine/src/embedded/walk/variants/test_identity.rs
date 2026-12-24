@@ -1,7 +1,9 @@
-//! Which tests in one function must agree. A binding that is never written
-//! after it is bound keeps its truth and its `null`/`undefined` comparisons,
-//! so every such test of it shares one decision. A property read or a call
-//! can change between tests and keeps one decision per test site.
+//! Which tests in one function must agree. A plain `const`, or a parameter
+//! that is never written, destructured or not, keeps its truth and its
+//! `null`/`undefined` comparisons, so every such test of it shares one
+//! decision. Other tests, such as of a `let`, a destructured `const`, a
+//! property, or a call, and every test inside `with`, keep one decision per
+//! test site.
 
 use super::super::stable_binds::Writes;
 use super::super::ScopeVisitor;
@@ -37,9 +39,6 @@ impl ScopeVisitor<'_> {
 
     /// The declaration behind `name` when it is a `const` or a stable parameter.
     fn stable_declaration(&self, name: &str) -> Option<(u32, bool)> {
-        if self.with_depth > 0 {
-            return None;
-        }
         let binding = self.binding(name)?;
         let declaration = binding.value_identity?.get() - 1;
         let parameter = self.stable_tests.contains(&declaration);

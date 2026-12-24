@@ -123,24 +123,24 @@ fn narrow(rule: &RuleDef, scope: &Scope) -> Result<bool> {
             bail!("{} include `{pattern}` escapes the project root", rule.rule);
         }
     }
-    prove_patterns(&rule.rule, "include", &rule.include, &scope.raw_includes)?;
-    let options = rule.options.as_mapping();
-    let option_include = string_list(
-        options.and_then(|map| map.get(Value::String("include".to_string()))),
-        &rule.rule,
-        "include",
-    )?;
     prove_patterns(
         &rule.rule,
-        "options.include",
-        &option_include,
-        &scope.option_includes,
+        "include",
+        &rule.include,
+        &scope.raw_includes,
+        &[],
     )?;
-    let sql_include = string_list(
-        options.and_then(|map| map.get(Value::String("sqlInclude".to_string()))),
-        &rule.rule,
-        "sqlInclude",
-    )?;
+    let options = rule.options.as_mapping();
+    let list = |key: &str| {
+        let value = options.and_then(|map| map.get(Value::String(key.to_string())));
+        string_list(value, &rule.rule, key)
+    };
+    let prove = |key: &str, patterns: &[String], allowed: &[String]| {
+        let label = format!("options.{key}");
+        prove_patterns(&rule.rule, &label, patterns, allowed, &scope.roots)
+    };
+    prove("include", &list("include")?, &scope.option_includes)?;
+    let sql_include = list("sqlInclude")?;
     if sql_include.is_empty() {
         return Ok(false);
     }
@@ -150,18 +150,14 @@ fn narrow(rule: &RuleDef, scope: &Scope) -> Result<bool> {
             rule.rule
         );
     }
-    prove_patterns(
-        &rule.rule,
-        "options.sqlInclude",
-        &sql_include,
-        &scope.sql_include,
-    )?;
+    prove("sqlInclude", &sql_include, &scope.sql_include)?;
     Ok(true)
 }
 fn write_scope(rule: &str, options: &mut serde_yaml::Mapping, scope: &Scope, keep_rule_sql: bool) {
     if super::yaml::write_catalog_only(rule, options, &scope.schema_catalog_path) {
         return;
     }
+    super::yaml::literal_project_roots(options, scope);
     if !scope.import_specifier.is_empty() {
         set_string(options, "importSpecifier", &scope.import_specifier);
     }

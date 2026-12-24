@@ -84,7 +84,10 @@ chooses another project. Direct-owner .NET plans carry the same
 incomplete-project warnings as grouped plans.
 
 A Swift package consumer depends on every source in its declared dependency,
-even when several targets share a directory.
+even when several targets share a directory. An Xcode app is a consumer of each
+local package it links, so a change in the package also selects the tests of the
+app. This holds when the project and the package are only side by side in one
+workspace and the project file stores nothing but the product name.
 
 Swift and .NET plans use the classes declared in each selected file to
 limit the runner command. Swift Testing selects suites by type and top-level
@@ -119,6 +122,12 @@ trees, and static fixture paths to select only affected test targets and test
 modules, merging module filters per target command and failing closed to
 unfiltered crate or workspace runs whenever static soundness breaks (macros,
 build scripts, manifests, unparseable files, or unmatched fixtures).
+
+A source file's own inline tests say nothing about the tests of its users, and
+in a package with integration tests neither do its other unit tests. Integration
+tests that run a binary name no source file, so a file the binary uses needs
+them. A re-export decides which item a name means, so changing it selects the
+tests that use that name, though they say nothing about the rest of the file.
 
 An unchanged file that Cargo cannot judge statically still widens a plan, because
 a file read is not limited by Cargo dependencies. The plan names that file, the

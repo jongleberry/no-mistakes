@@ -10,6 +10,8 @@ mod saved_fixture;
 
 #[path = "cli.rs"]
 mod cli;
+#[path = "cli_bracket_project_roots.rs"]
+mod cli_bracket_project_roots;
 #[path = "cli_changes_diff.rs"]
 mod cli_changes_diff;
 #[path = "cli_ci.rs"]
@@ -66,6 +68,8 @@ mod cli_proxy;
 mod cli_queries;
 #[path = "cli_react_usages.rs"]
 mod cli_react_usages;
+#[path = "cli_rule_scope_test_files.rs"]
+mod cli_rule_scope_test_files;
 #[path = "cli_rust_name_resolution.rs"]
 mod cli_rust_name_resolution;
 #[path = "cli_rust_workspace_aliases.rs"]
@@ -84,6 +88,8 @@ mod cli_sql_relations;
 mod cli_static_call_properties;
 #[path = "cli_string_literals.rs"]
 mod cli_string_literals;
+#[path = "cli_symbol_importers.rs"]
+mod cli_symbol_importers;
 #[path = "cli_ts_resolution_followups.rs"]
 mod cli_ts_resolution_followups;
 #[path = "cli_ts_resolution_symbols.rs"]

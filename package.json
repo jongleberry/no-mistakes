@@ -1,6 +1,6 @@
 {
   "name": "no-mistakes-monorepo",
-  "version": "0.116.0",
+  "version": "0.117.0",
   "private": true,
   "description": "Deterministic AST-based codebase intelligence for humans and AI agents",
   "homepage": "https://github.com/jongleberry/no-mistakes#readme",
@@ -36,9 +36,9 @@
   "devDependencies": {
     "@emnapi/core": "^1.11.3",
     "@emnapi/runtime": "^1.11.3",
-    "@storybook/addon-vitest": "11.0.6",
-    "@storybook/react": "11.0.6",
-    "@storybook/react-vite": "11.0.6",
+    "@storybook/addon-vitest": "11.0.7",
+    "@storybook/react": "11.0.7",
+    "@storybook/react-vite": "11.0.7",
     "@vitest/browser-playwright": "5.1.2",
     "@vitest/coverage-v8": "^5.1.2",
     "cspell": "^10.7.0",
@@ -52,7 +52,7 @@
     "playwright": "1.66.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "storybook": "11.0.6",
+    "storybook": "11.0.7",
     "vite": "^8.4.4",
     "vitest": "^5.1.2",
     "yaml": "^2.9.1"

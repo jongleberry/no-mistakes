@@ -13,6 +13,7 @@ use std::sync::atomic::AtomicU64;
 use std::sync::Arc;
 mod cache_types;
 pub(crate) mod literal_sets;
+pub(crate) mod sql_relations;
 pub mod static_calls;
 mod string_literals;
 use cache_types::{
@@ -20,6 +21,7 @@ use cache_types::{
     RouteReachableFilesCache,
 };
 pub(crate) use no_mistakes_ts_analysis::call_sites;
+pub use sql_relations::SqlRelationTargets;
 pub(crate) use string_literals::collect as collect_string_literals;
 pub use string_literals::StringLiteralFact;
 mod collect;
@@ -55,9 +57,9 @@ pub struct TsFileFacts {
     pub builtin_callback_calls: crate::fx::FxHashMap<(u32, u32), Option<&'static [usize]>>,
     pub known_nonbuiltin_receiver_calls: crate::fx::FxHashSet<(u32, u32)>,
     pub module_bindings: Option<Arc<super::module_facts::TypeScriptModuleFacts>>,
-    /// A source read or collector failure. Consumers that need a complete
-    /// answer must surface this instead of treating the empty facts as a
-    /// successful analysis result.
+    pub module_reads: Vec<super::module_facts::ModuleRead>,
+    /// A source read or collector failure. Consumers that need a complete answer
+    /// must surface this instead of treating the empty facts as a successful result.
     pub operational_error: Option<String>,
     /// Parser diagnostic for this source file. Facts may contain the parser's
     /// recovered AST, but consumers that require sound syntax can reject it.
@@ -69,6 +71,7 @@ pub struct TsFileFacts {
     pub source: Option<std::sync::Arc<str>>,
     pub string_literals: Option<Arc<Vec<StringLiteralFact>>>,
     pub static_calls: Option<Arc<Vec<static_calls::StaticCallFact>>>,
+    pub(crate) sql_relations: Option<Arc<Vec<sql_relations::SqlRelationFact>>>,
     pub imports: Vec<ExtractedImport>,
     /// Sorted indices into imports evaluated on instance construction.
     pub instance_field_imports: Vec<usize>,

@@ -178,40 +178,12 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "invalid_exclude": {
-    "exitCode": 1,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "incomplete": [
-        {
-          "consumer": "integration",
-          "message": "error parsing glob '[': unclosed character class; missing ']'"
-        }
-      ],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
-      "warnings": []
-    }
+    "exitCode": 2,
+    "stderr": "error: invalid-exclude.yml:7: tests.vitest.projects.selected.exclude[0]: contains invalid glob `[`: error parsing glob '[': unclosed character class; missing ']'\n"
   },
   "invalid_include": {
-    "exitCode": 1,
-    "report": {
-      "advisories": [],
-      "codebase": [],
-      "incomplete": [
-        {
-          "consumer": "integration",
-          "message": "error parsing glob '[': unclosed character class; missing ']'"
-        }
-      ],
-      "integration": [],
-      "queues": [],
-      "react": [],
-      "rules": [],
-      "warnings": []
-    }
+    "exitCode": 2,
+    "stderr": "error: invalid-include.yml:6: tests.vitest.projects.selected.include[0]: contains invalid glob `[`: error parsing glob '[': unclosed character class; missing ']'\n"
   },
   "mixed_rules": {
     "exitCode": 1,

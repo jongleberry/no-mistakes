@@ -3,6 +3,7 @@ use super::super::{
     split::{compose, split},
     unpublish::unpublish,
 };
+use super::replaced::{self, Replaced};
 use super::{Holes, RecoveredSql};
 use crate::embedded::placeholders::{
     count_placeholders, publish_placeholders, renumber_placeholders,
@@ -14,11 +15,12 @@ use std::ops::Range;
 pub(super) fn fill_all(
     caller: &RecoveredSql,
     holes: &Holes,
+    replaced: &Replaced,
     groups: &FxHashMap<usize, u32>,
     budget: usize,
 ) -> Option<Vec<RecoveredSql>> {
     Some(
-        fill_with_boundaries(caller, holes, None, groups, budget)?
+        fill_with_boundaries(caller, holes, replaced, None, groups, budget)?
             .into_iter()
             .map(|(sql, _)| sql)
             .collect(),
@@ -28,11 +30,12 @@ pub(super) fn fill_all(
 pub(super) fn fill_with_boundaries(
     caller: &RecoveredSql,
     holes: &Holes,
+    replaced: &Replaced,
     boundary: Option<usize>,
     groups: &FxHashMap<usize, u32>,
     budget: usize,
 ) -> Option<Vec<(RecoveredSql, Option<usize>)>> {
-    let markers = sentinel::find_all(&caller.sql);
+    let mut markers = sentinel::find_all(&caller.sql);
     let mut sites: Vec<usize> = markers.iter().map(|(_, site)| *site).collect();
     sites.sort_unstable();
     sites.dedup();
@@ -56,6 +59,8 @@ pub(super) fn fill_with_boundaries(
         }
         combos = next;
     }
+    let invoked: Vec<usize> = markers.iter().map(|(range, _)| range.start).collect();
+    replaced::cover(caller, &mut markers, replaced)?;
     let ranges = markers
         .iter()
         .map(|(range, _)| range.clone())
@@ -67,13 +72,11 @@ pub(super) fn fill_with_boundaries(
             let mut parts = Vec::with_capacity(pieces.len() * 2);
             let mut pieces = pieces.iter().cloned();
             parts.extend(pieces.next());
-            for ((range, site), piece) in markers.iter().zip(pieces) {
+            for (((_, site), at), piece) in markers.iter().zip(&invoked).zip(pieces) {
                 let mut replacement = chosen(holes, &leaders, groups, combo, *site).clone();
-                replacement.invocations.inherit(
-                    &caller.invocations,
-                    range.start,
-                    replacement.sql.len(),
-                );
+                replacement
+                    .invocations
+                    .inherit(&caller.invocations, *at, replacement.sql.len());
                 parts.push(replacement);
                 parts.push(piece);
             }

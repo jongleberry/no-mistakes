@@ -29,6 +29,10 @@ rules:
 Counterexample: exporting `UserCard` without a reachable story importing it or a
 parent that renders it.
 
+A rendered child is followed to the file that defines it, through a relative
+import, a tsconfig `paths` alias, a workspace package, or a barrel file that
+re-exports it. A child from an installed library is ignored.
+
 Fix: add a story, render through a covered parent, allow colocated tests where
 configured, or exclude the component.
 

@@ -1,0 +1,6 @@
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      bannedTablePatterns: [{ pattern: _old$, message: Drop it, reason: unused }]

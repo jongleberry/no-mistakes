@@ -461,3 +461,19 @@ fn forbidden_workspace_closure_cargo_source_precision() {
         &fixtures,
     );
 }
+
+#[test]
+fn forbidden_workspace_closure_manifest_version_ranges_json_matches_snapshot() {
+    let ranges = root("manifest-version-ranges");
+    assert_saved_fixture(
+        "forbidden_workspace_closure_manifest_version_ranges",
+        &[
+            ("satisfied", ranges.clone(), ranges.join("satisfied.yml")),
+            (
+                "unsatisfied",
+                ranges.clone(),
+                ranges.join("unsatisfied.yml"),
+            ),
+        ],
+    );
+}

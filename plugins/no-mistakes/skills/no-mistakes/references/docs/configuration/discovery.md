@@ -41,7 +41,8 @@ Use mappings for named settings and quote a YAML path or option name when it
 looks like a boolean or number. Configured project route, queue wait, tRPC
 router, and validation command globs are checked at load. Rules that target
 a project must use a name declared under `projects`. The CLI reports invalid
-configurations with exit code 2 before analysis. Existing files may retain
+configurations with exit code 2 before analysis. A key written twice in
+one mapping is an error in YAML, JSON, and JSONC. Existing files may retain
 the historical top-level `version: 2` and `ignoreRoutes` keys. Configure
 route exclusions in `tests.playwright.ignoreRoutes`.
 

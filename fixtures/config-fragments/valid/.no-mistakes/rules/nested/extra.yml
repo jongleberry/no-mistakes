@@ -1,3 +1,4 @@
 - rule: rust-max-lines-per-file
   options:
     srcMax: 200
+  scope: repository

@@ -1,0 +1,5 @@
+rules:
+  - rule: workspace-package-cycles
+    scope: repository
+    options:
+      dependencyTypes: [dependencies, devDependency]

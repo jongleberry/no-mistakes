@@ -105,6 +105,15 @@ Each call runs the model against the call site's arguments:
   does not throw, stays `Dynamic` rather than keeping the known arms. At most
   **16** paths survive; past that the call stays `Dynamic` and the union is
   not truncated.
+- **Joined lists.** `list.join(', ')` and `list.map(name => text).join(', ')`
+  give text when every element is a known string. `list` is a closed list of the
+  helper's module, an array literal, or a parameter that received one of those,
+  so ``NAMES.map(name => `${alias}.${name}`).join(', ')`` is read for
+  `columns('w')`. The callback takes only the element and returns an expression
+  of literals, names, templates and conditions; one that calls a function leaves
+  the list unread. A module list may be passed to another function of the same
+  file only when that function does nothing but join it. A helper whose only SQL
+  is a join it cannot read counts as an ordinary function.
 - **Ordinary template identifiers.** A direct, stable same-file helper call
   inside an untagged template can supply finite literal strings when every
   path returns a string and the surrounding caller SQL is complete. The

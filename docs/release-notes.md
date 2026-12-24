@@ -70,6 +70,23 @@ A separate React call also rejects if it reads that file; `targets` that leave
 the file out avoid this. `check` keeps its result either way. CLI commands do
 not change.
 
+### Vitest configs that cannot be fully read are reported
+
+Vitest configs exported through `mergeConfig` or a callback with parameters are
+now read, and a config that is not fully static is reported instead of ignored.
+With no change to the repository's configuration:
+
+- `check` can list the config under `incomplete` and exit 1, when a rule or
+  integration suite needs its projects.
+- With `testPlan.unresolvedConfig: error`, `tests plan vitest` and
+  `impacted-checks` can start to fail, whatever files changed. With the default
+  `warn` they add a `test-config-fallback` warning and set `fallback_triggered`.
+
+Write the config in one of the
+[forms that are read](../plugins/no-mistakes/skills/no-mistakes/references/tests.md#vitest-config-forms).
+The [saved examples](../fixtures/test-plan/vitest-config-packages) show packages
+that are not read next to one that is.
+
 ### PostgreSQL lock inventories use JSON Lines
 
 The catalog keeps the default path `.no-mistakes/postgres-locks.json` so
@@ -107,23 +124,6 @@ reviewed revision, temporarily set `baselineFile` to an unused path such as
 review all sites and allowances against the old catalog, replace the original
 with the new file and restore the setting. Commit the replacement and the
 tool upgrade together.
-
-### Vitest configs that cannot be fully read are reported
-
-Vitest configs exported through `mergeConfig` or a callback with parameters are
-now read, and a config that is not fully static is reported instead of ignored.
-With no change to the repository's configuration:
-
-- `check` can list the config under `incomplete` and exit 1, when a rule or
-  integration suite needs its projects.
-- With `testPlan.unresolvedConfig: error`, `tests plan vitest` and
-  `impacted-checks` can start to fail, whatever files changed. With the default
-  `warn` they add a `test-config-fallback` warning and set `fallback_triggered`.
-
-Write the config in one of the
-[forms that are read](../plugins/no-mistakes/skills/no-mistakes/references/tests.md#vitest-config-forms).
-The [saved examples](../fixtures/test-plan/vitest-config-packages) show packages
-that are not read next to one that is.
 
 ### Batched queue reports return `empty-glob`
 

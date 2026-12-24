@@ -1,8 +1,11 @@
 //! Interface shapes, so the identifier rule can read a member's declared type.
 use super::ImportCollector;
-use crate::extract::ValueType;
+use crate::extract::{ExportedBinding, ValueType};
 use crate::fx::fx_map;
-use oxc_ast::ast::{TSInterfaceDeclaration, TSSignature};
+use oxc_ast::ast::{
+    BindingPattern, ExportDefaultDeclaration, ExportDefaultDeclarationKind, FormalParameter,
+    TSInterfaceDeclaration, TSSignature,
+};
 
 impl ImportCollector {
     /// The members a module-level interface declares itself. One declared twice
@@ -41,5 +44,55 @@ impl ImportCollector {
             .entry(declaration.id.name.to_string())
             .and_modify(|existing| *existing = ValueType::Unknown)
             .or_insert(shape);
+        if self.export_depth > 0 {
+            let name = declaration.id.name.as_str();
+            self.export_interface(name, name);
+        }
+    }
+
+    /// `export default interface Name` is imported as the default type.
+    pub(in crate::extract) fn note_default_interface_export(
+        &mut self,
+        export: &ExportDefaultDeclaration<'_>,
+    ) {
+        if !self.collect_value_flow {
+            return;
+        }
+        if let ExportDefaultDeclarationKind::TSInterfaceDeclaration(declaration) =
+            &export.declaration
+        {
+            // The default export is walked in a scope of its own, where the
+            // shape would not be a module-level one.
+            self.note_interface_shape(declaration);
+            self.export_interface(&declaration.id.name, "default");
+        }
+    }
+
+    /// The annotation a destructured object parameter's bindings are members of.
+    pub(in crate::extract) fn note_pattern_type(
+        &mut self,
+        first: usize,
+        param: &FormalParameter<'_>,
+    ) {
+        if !matches!(param.pattern, BindingPattern::ObjectPattern(_)) {
+            return;
+        }
+        let Some(shape) = self.parameter_type_reference(param) else {
+            return;
+        };
+        for parameter in &self.value_flow.parameters[first..] {
+            let binding = (parameter.scope, parameter.name.clone());
+            let types = &mut self.value_flow.identifiers.pattern_types;
+            types.insert(binding, shape.clone());
+        }
+    }
+
+    fn export_interface(&mut self, local: &str, exported: &str) {
+        let exports = &mut self.value_flow.identifiers.interface_exports;
+        exports.push(ExportedBinding {
+            specifier: None,
+            local: local.to_string(),
+            exported: exported.to_string(),
+        });
     }
 }

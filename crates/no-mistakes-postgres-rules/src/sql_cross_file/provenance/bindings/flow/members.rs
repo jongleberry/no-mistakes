@@ -75,23 +75,35 @@ impl Bindings<'_> {
         }
         // A callback over the elements of a collection gets what the collection
         // holds, so its parameter is as open as that receiver.
-        if let Some(receiver) = self.callback_receiver(file, scope, name) {
-            return self.expr_unbounded(file, receiver, seen);
+        if let Some((receiver, initial)) = self.callback_receiver(file, scope, name) {
+            return self.expr_unbounded(file, receiver, seen)
+                || initial.is_some_and(|initial| self.expr_unbounded(file, initial, seen));
         }
         self.named_unbounded(file, name, scope, at, seen)
     }
 
-    /// The object whose method takes the function that declares the parameter.
-    fn callback_receiver(&self, file: &Path, scope: usize, name: &str) -> Option<&ValueExpression> {
-        let owner = self.scoped_parameters(file, scope, name).first()?.owner;
-        let callback = ValueExpression::Callable(owner);
+    /// The object whose method takes the function that declares the parameter,
+    /// and the initial value when that parameter is a `reduce` accumulator.
+    fn callback_receiver(
+        &self,
+        file: &Path,
+        scope: usize,
+        name: &str,
+    ) -> Option<(&ValueExpression, Option<&ValueExpression>)> {
+        let parameter = self.scoped_parameters(file, scope, name).first().copied()?;
+        let callback = ValueExpression::Callable(parameter.owner);
         let calls = &self.facts.get_ts_facts(file)?.value_flow.calls;
         calls.iter().find_map(|call| {
             let ValueExpression::Member(receiver, method) = &call.callee else {
                 return None;
             };
-            (ELEMENT_METHODS.contains(&method.as_str()) && call.arguments.contains(&callback))
-                .then_some(receiver.as_ref())
+            if !ELEMENT_METHODS.contains(&method.as_str()) || !call.arguments.contains(&callback) {
+                return None;
+            }
+            let accumulator =
+                parameter.index == 0 && matches!(method.as_str(), "reduce" | "reduceRight");
+            let initial = call.arguments.get(1).filter(|_| accumulator);
+            Some((receiver.as_ref(), initial))
         })
     }
 }

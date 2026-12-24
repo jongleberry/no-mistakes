@@ -84,7 +84,14 @@ impl Bindings<'_> {
         parameter
             .type_reference
             .as_ref()
+            .or_else(|| self.pattern_type(file, parameter))
             .is_some_and(|shape| self.closed_shape(file, shape, &path, &mut FxHashSet::default()))
+    }
+
+    fn pattern_type(&self, file: &Path, parameter: &ValueParameter) -> Option<&ValueType> {
+        let binding = (parameter.scope, parameter.name.clone());
+        let flow = self.facts.get_ts_facts(file)?.value_flow;
+        flow.identifiers.pattern_types.get(&binding)
     }
 
     fn member_written(&self, file: &Path, scope: usize, name: &str) -> bool {

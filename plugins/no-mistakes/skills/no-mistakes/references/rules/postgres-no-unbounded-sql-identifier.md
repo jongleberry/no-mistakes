@@ -106,15 +106,25 @@ a union of string literals, `(typeof LIST)[number]`, or an alias of one, at any
 depth, also on an optional member. Inline object types, type aliases and
 module-level interfaces are read, imported ones too. A member is not closed when
 the type does not declare it itself (`extends`), when the interface is declared
-twice or has type parameters, when the member or the parameter is written, and
-when it is widened to `string`. A member interpolated directly
-(`${options.sort}`) is still judged by its parameter.
+twice or has type parameters, when the type is `Readonly<...>`, `Pick<...>`, an
+intersection, a union of object types or a generic alias, when the member or the
+parameter is written, and when it is widened to `string`. A type read through a namespace
+import (`shapes.One`) is not followed. A member of a destructured
+object parameter (`{ filter }: Input`) is read from the pattern's annotation, also
+when it is interpolated directly. A member of a plain parameter interpolated
+directly (`${options.sort}`) is still judged by its parameter.
 
 A member of a callback parameter is judged by the receiver when the callback is an
 argument of an array method (`map`, `forEach`, `filter`, `find`, `reduce` and the
 rest) or of `.then`: `TABLES.map((table) => ...)` is bounded, `tables.map(...)`
-on a parameter `tables` is reported. Every other callback parameter, such as a
-request handler's `req`, is open.
+on a parameter `tables` is reported. The accumulator of `reduce` and
+`reduceRight` is judged by the initial value too. Only a receiver that is itself
+open is followed: a built one (`tables.filter(Boolean).map`,
+`Object.values(input).map`, `[...input].map`) stays silent. Every other callback
+parameter, such as a request handler's `req`, is open.
+
+A value read through an optional chain (`options.filter?.order`) is not followed,
+directly or through a copy, so it stays silent.
 
 Outside an identifier position, a value is a bind value when every part of it is a
 literal or comes from a plain parameter, through member reads, `??`, `||`, both

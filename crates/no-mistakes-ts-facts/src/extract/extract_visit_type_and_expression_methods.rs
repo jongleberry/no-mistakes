@@ -46,6 +46,7 @@ macro_rules! visit_type_and_expression_methods {
 
         fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'a>) {
             self.record_default_value(export);
+            self.note_default_interface_export(export);
             visit_export_default_declaration_with_scope(self, export);
         }
 

@@ -209,3 +209,39 @@ export function widenedElementMember(options: { sort: (typeof COLUMNS)[number] }
   const column = options.sort;
   return query(`SELECT id FROM users ORDER BY ${column}`);
 }
+
+// An open member of an imported interface stays open, and so does one that the
+// interface only inherits.
+import type { Extended, One } from './shapes';
+import type { Barrelled } from './barrel';
+
+export function importedOpenMember(options: One) {
+  const column = options.label;
+  return query(`SELECT id FROM users ORDER BY ${column}`);
+}
+
+export function inheritedMember(options: Extended) {
+  const column = options.sort;
+  return query(`SELECT id FROM users ORDER BY ${column}`);
+}
+
+export function barrelOpenMember(options: Barrelled) {
+  const column = options.label;
+  return query(`SELECT id FROM users ORDER BY ${column}`);
+}
+
+// The accumulator of `reduce` starts from the initial value.
+const STEPS = [{ name: 'users' }];
+
+export function reducedFromInput(input: { name: string }) {
+  return STEPS.reduce((total, step) => {
+    const name = total.name;
+    query(`SELECT count(*) FROM ${name}`);
+    return total;
+  }, input);
+}
+
+export function patternOpenMember({ filter }: { filter: { order: string } }) {
+  const openOrder = filter.order;
+  return query(`SELECT id FROM users ORDER BY ${openOrder}`);
+}

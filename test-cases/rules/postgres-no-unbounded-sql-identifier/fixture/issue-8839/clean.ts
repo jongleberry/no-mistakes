@@ -1,7 +1,10 @@
 import { query, sql as unconfigured } from '@example/db';
 import { sql } from '@example/sql';
 import { config } from './settings';
-import type { Paging } from './shapes';
+import type { One, Paging, Paging as Pages } from './shapes';
+import { Later, type LaterType } from './shapes';
+import type Fallback from './fallback';
+import type { BarrelDirection, Barrelled } from './barrel';
 import { assertIdent } from './validators';
 
 const COLUMNS = ['name', 'created_at'];
@@ -255,14 +258,17 @@ export function interfaceMembers(options: Listing) {
   const column = options.sort;
   const part = options.part;
   const listed = options.column;
-  return query(`SELECT id FROM events_${part} ORDER BY ${column}, ${listed}`);
+  query(`SELECT id FROM events_${part}`);
+  query(`SELECT id FROM users ORDER BY ${column}`);
+  return query(`SELECT id FROM users ORDER BY ${listed}`);
 }
 
 export function nestedTypedMember(options: Listing) {
-  const order = options.filter?.order ?? 'asc';
+  const order = options.filter.order ?? 'asc';
   const filter = options.filter;
   const again = filter.order;
-  return query(`SELECT id FROM users ORDER BY name ${order}, id ${again}`);
+  query(`SELECT id FROM users ORDER BY ${order}`);
+  return query(`SELECT id FROM users ORDER BY ${again}`);
 }
 
 export function renamedTypedMember(options: Listing) {
@@ -272,13 +278,72 @@ export function renamedTypedMember(options: Listing) {
 
 export function patternTypedMember({ filter }: { filter: { order: 'asc' } }) {
   const order = filter.order;
-  return query(`SELECT id FROM users ORDER BY name ${order}`);
+  return query(`SELECT id FROM users ORDER BY ${order}`);
 }
 
 export function importedMembers(options: Paging) {
   const part = options.part;
   const direction = options.direction;
-  return query(`SELECT id FROM events_${part} ORDER BY name ${direction}`);
+  query(`SELECT id FROM events_${part}`);
+  return query(`SELECT id FROM users ORDER BY ${direction}`);
+}
+
+// An imported interface is read like an imported type alias.
+export function typeImported(options: One) {
+  const typedSort = options.sort;
+  return query(`SELECT id FROM users ORDER BY ${typedSort}`);
+}
+
+export function typeImportedNumber(options: One) {
+  const page = options.page;
+  return query(`SELECT id FROM events_${page}`);
+}
+
+export function valueImported(options: Later) {
+  const page = options.page;
+  return query(`SELECT id FROM events_${page}`);
+}
+
+export function laterTypeExported(options: LaterType) {
+  const page = options.page;
+  return query(`SELECT id FROM events_${page}`);
+}
+
+export function renamedImport(options: Pages) {
+  const part = options.part;
+  return query(`SELECT id FROM events_${part}`);
+}
+
+export function defaultInterface(options: Fallback) {
+  const page = options.page;
+  return query(`SELECT id FROM events_${page}`);
+}
+
+export function barrelInterface(options: Barrelled) {
+  const barrelSort = options.sort;
+  return query(`SELECT id FROM users ORDER BY ${barrelSort}`);
+}
+
+export function barrelAliasMember(options: { direction: BarrelDirection }) {
+  const direction = options.direction;
+  return query(`SELECT id FROM users ORDER BY ${direction}`);
+}
+
+export function indexedAccess(options: { direction: Paging['direction'] }) {
+  const direction = options.direction;
+  return query(`SELECT id FROM users ORDER BY ${direction}`);
+}
+
+interface Wrapper {
+  direction: Paging['direction'];
+  page: One['page'];
+}
+
+export function wrappedIndexedAccess(options: Wrapper) {
+  const direction = options.direction;
+  const page = options.page;
+  query(`SELECT id FROM events_${page}`);
+  return query(`SELECT id FROM users ORDER BY ${direction}`);
 }
 
 // A check of a destructured parameter proves it.
@@ -291,4 +356,15 @@ export function copiedCheckedPattern({ sort }: { sort: string }) {
   if (!COLUMNS.includes(sort)) throw new Error('bad column');
   const column = sort;
   return query(`SELECT id FROM users ORDER BY ${column}`);
+}
+
+export function reducedFromLiteral() {
+  return TABLES.reduce(
+    (total, item) => {
+      const name = total.name;
+      query(`SELECT count(*) FROM ${name}`);
+      return total;
+    },
+    { name: 'users' },
+  );
 }

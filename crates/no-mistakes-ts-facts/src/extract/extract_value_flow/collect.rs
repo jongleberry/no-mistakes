@@ -129,6 +129,7 @@ impl ImportCollector {
                 }
             }
             self.note_text_parameter_default(first, param, &default);
+            self.note_pattern_type(first, param);
             if matches!(pattern, BindingPattern::BindingIdentifier(_)) {
                 let reference = self.parameter_type_reference(param).or_else(|| {
                     self.contextual_parameter_type(params, index)

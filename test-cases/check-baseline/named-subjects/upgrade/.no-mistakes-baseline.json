@@ -9,6 +9,12 @@
     },
     {
       "kind": "advisory:package-json-nested-workspace-coverage",
+      "file": "admin/package.json",
+      "fingerprint": "2a0e24c8303faefc98957e33e5564f43",
+      "count": 1
+    },
+    {
+      "kind": "advisory:package-json-nested-workspace-coverage",
       "file": "web/package.json",
       "fingerprint": "a5a877d4f06f48654bb35fd152193b83",
       "count": 1

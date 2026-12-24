@@ -1,1 +1,1 @@
-packages: [web, shared/*]
+packages: [admin, web, shared/*]

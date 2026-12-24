@@ -55,6 +55,7 @@ fn a_whole_file_finding_about_another_subject_is_new() {
 }
 
 /// The reported line reads the same before and after, so only the target tells them apart.
+/// `admin` has no `workspaces` field, so its finding is on line 1.
 #[test]
 fn a_swapped_dependency_or_job_edge_is_new() {
     let (status, report) = check_against_initial("named-subjects", "other-subject");
@@ -70,6 +71,7 @@ fn a_swapped_dependency_or_job_edge_is_new() {
             kinds,
             [
                 "advisory:forbidden-workspace-closure",
+                "advisory:package-json-nested-workspace-coverage",
                 "advisory:package-json-nested-workspace-coverage",
                 "advisory:workflow-topology-policy",
             ],

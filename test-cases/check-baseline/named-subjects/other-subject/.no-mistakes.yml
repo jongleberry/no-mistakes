@@ -22,5 +22,5 @@ rules:
     scope: repository
     severity: advisory
     options:
-      roots: [web]
+      roots: [admin, web]
       dependencyNamePrefixes: ["@shared/"]

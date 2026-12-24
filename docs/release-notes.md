@@ -2,22 +2,13 @@
 
 ## Breaking
 
-### Seven rules report what they cannot judge through `unanalyzable`
+### Six rules report what they cannot judge through `unanalyzable`
 
-Two inputs that passed without a word now fail `check` under the default
+One input that passed without a word now fails `check` under the default
 `unanalyzable: report`:
 
-- [`query-reached-per-item`](rules/query-reached-per-item.md): a per-item call
-  that picks its function by a computed key, such as `loaders[kind](id)`, from a
-  table that cannot be read. Declare the table as a `const` object literal, call
-  the functions by name, or add a suppression.
 - [`csharp-no-async-void-delegate`](rules/csharp-no-async-void-delegate.md): a
   selected file that cannot be read. Restore read access, or add it to `allow`.
-
-A table that can be read is judged member by member, also through
-`const load = loaders[kind]`. A member that reaches a sink is a new finding under
-every `unanalyzable` value, and a table whose members reach none is not
-reported.
 
 Five rules now obey `unanalyzable` where they failed under every value. With
 `advise` or `ignore`, set on the rule or for the repository, these no longer

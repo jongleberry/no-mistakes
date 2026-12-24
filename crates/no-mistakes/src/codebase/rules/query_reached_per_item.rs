@@ -6,14 +6,13 @@ use crate::codebase::dependencies::graph::{DepGraph, NodeId, ResolvedCallSite, T
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use super::call_site_allow as allow;
 mod callback_params;
 mod candidate_policy;
 mod candidates;
 pub(in crate::codebase::rules) mod config;
-mod dynamic_dispatch;
 mod languages;
 pub(in crate::codebase::rules) mod traces;
 pub(crate) use config::graph_plan;
@@ -51,16 +50,43 @@ pub(crate) fn check_with_graph_and_session(
         let scoped_sites = candidates::select(graph, facts, &filter);
         let param_index = callback_params::PerItemParamIndex::build(root, config, graph, facts, session);
         let observer = crate::diagnostics::current();
-        let mut dispatches =
-            dynamic_dispatch::Dispatches::select(graph, facts, &filter, &options, &param_index);
-        let needed = !scoped_sites.is_empty() || !dispatches.is_empty() || param_index.has_any() || graph.parse_errors().next().is_some();
-        let effects = candidates::demanded_effects(&options.effects, needed);
+        let effects = if scoped_sites.is_empty() && !param_index.has_any() && graph.parse_errors().next().is_none() {
+            if let Some(observer) = &observer {
+                observer.increment(SINK_SITES_METRIC, 0);
+            }
+            &[]
+        } else {
+            options.effects.as_slice()
+        };
         let known_imports = callback_params::known_imports(config, effects);
         for kind in effects {
             let effect = &config.effects[kind];
             let configured_sinks = Sinks::new(effect, graph);
-            let (sinks, excluded) =
-                candidates::sink_sites(graph, effect, &configured_sinks, observer.as_deref());
+            let mut sinks: BTreeMap<NodeId, Vec<(&ResolvedCallSite, bool)>> = BTreeMap::new();
+            let mut excluded = Vec::new();
+            let resolved_sites = graph.resolved_call_sites();
+            if let Some(observer) = &observer {
+                observer.increment(SINK_SITES_METRIC, resolved_sites.len() as u64);
+            }
+            for site in resolved_sites {
+                if site
+                    .caller
+                    .as_deref()
+                    .is_some_and(|caller| exempt(effect, caller))
+                {
+                    excluded.push(source_node(site));
+                }
+                if exempt(effect, &site.source_callee) {
+                    excluded.extend(site.target_nodes().cloned());
+                } else if let Some(transaction) = configured_sinks.match_site(site) {
+                    sinks
+                        .entry(source_node(site))
+                        .or_default()
+                        .push((site, transaction));
+                }
+            }
+            excluded.sort();
+            excluded.dedup();
             let policy = candidate_policy::CandidatePolicy {
                 sinks: &configured_sinks,
                 options: &options,
@@ -92,14 +118,10 @@ pub(crate) fn check_with_graph_and_session(
                 session,
             )?;
             candidates.retain(|(_, position)| !position.bounded_batch);
-            let callbacks = callback_params::CallbackSinks { current: &configured_sinks, known_imports: &known_imports };
-            let judged = dispatches.judge(graph, facts, &param_index, callbacks, effect, &excluded);
-            prerequisites::require_roots(graph, judged.roots(), &excluded, session)?;
             let mut roots: Vec<_> = candidates
                 .iter()
                 .flat_map(|(site, _)| site.target_nodes().cloned())
                 .chain(arg_candidates.iter().flat_map(|c| c.effect_roots().cloned()))
-                .chain(judged.roots().cloned())
                 .collect();
             roots.sort();
             roots.dedup();
@@ -160,11 +182,7 @@ pub(crate) fn check_with_graph_and_session(
                 arg_candidates,
                 &mut findings,
             );
-            let ctx = dynamic_dispatch::Effect { root, kind, message, excluded: &excluded, reachable: &reachable };
-            dispatches.emit(&ctx, judged, &mut findings);
         }
-        let policy = config.effective_rule_analysis(application)?.unanalyzable;
-        findings.extend(dispatches.unreadable(root, policy));
         findings.extend(
             allow::finish(root, facts, sources, &filter, &options.allow, &audit)
                 .into_iter()

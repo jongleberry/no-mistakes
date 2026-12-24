@@ -89,7 +89,6 @@ struct ImportCollector {
     collect_per_item_calls: bool,
     collect_query_chunk_proofs: bool,
     per_item_calls: Vec<PerItemCall>,
-    dispatch: DispatchCollector,
     bounded_domains: BoundedDomains,
     keyset_page_calls: FxHashMap<u32, BoundedGuard>,
     bounded_batch_calls: FxHashMap<u32, Vec<(usize, String)>>,

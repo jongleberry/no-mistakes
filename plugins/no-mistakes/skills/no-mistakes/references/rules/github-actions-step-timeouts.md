@@ -135,7 +135,7 @@ Each uses its own timeout policy and source locations.
 Invalid YAML produces an ordinary finding. The rule skips unreadable files,
 non-mapping jobs, non-sequence step lists, and non-mapping step entries.
 
-Following recall over precision, nothing this rule cannot prove is treated as clean.
+Nothing this rule cannot prove is treated as clean.
 
 - When `actionCaps` is configured, a workflow step whose `uses:` contains `${{ }}` (or is non-string) cannot be matched statically to an action family; unless its literal `timeout-minutes` is already within the strictest configured action cap (or covered by an `allow` entry), it emits a diagnostic governed by `options.unanalyzable` (default `advise`).
 - Without `actionCaps`, literal `timeout-minutes` values on parsed steps are judged directly and nothing is routed through `options.unanalyzable`.

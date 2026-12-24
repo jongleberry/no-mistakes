@@ -39,28 +39,6 @@ call, or a write after a top-level await that an earlier sibling has already
 finished, leaves that earlier initializer unchanged. When the awaited
 callback is still unproven, the finding stays.
 
-A per-item call can pick its function by a computed key, as in
-`loaders[kind](id)` or `const load = loaders[kind]; await load(id)`. It may run
-any member of the table, so each member is judged. A table of formatters that
-reach no sink is not reported. A table with one member that queries is reported
-as reaching that sink.
-
-```ts
-const labels = { price: (row) => `$${row.value}`, name: (row) => row.value };
-rows.map((row) => labels[row.kind](row)); // not reported
-
-const loaders = { user: (id) => read(id), team: (id) => read(id) };
-ids.map((id) => loaders[kind](id)); // reported: reaches read
-```
-
-A table passed as a parameter, built with a spread, or changed after it is
-declared does not show what it can run. That call follows the `unanalyzable`
-policy.
-
-Only a computed call written inside the loop or callback is judged. A helper
-that runs `loaders[kind](id)` and is itself called once per item is a known
-limit, and so is a function that fills a table it is handed.
-
 A loop can reach a query through an override on a constructed subclass or
 through a direct call to a base method with `super`. A new finding can
 therefore expose an existing round trip even when the loop itself is unchanged.

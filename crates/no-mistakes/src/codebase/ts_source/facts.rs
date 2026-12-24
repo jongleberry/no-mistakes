@@ -1,4 +1,3 @@
-use crate::codebase::dependencies::extract::CallableId;
 use crate::codebase::dependencies::extract::{
     ExportedBinding, ExtractedImport, FunctionCall, ImportedBinding, UnknownCall,
     UnreachableCallRange,
@@ -80,7 +79,10 @@ pub struct TsFileFacts {
     pub callback_arguments: Vec<u32>,
     /// Sorted offsets of anonymous closures proved uncalled and non-escaping.
     pub uncalled_closures: Vec<u32>,
-    pub immediate_calls: Vec<(Option<CallableId>, CallableId)>,
+    pub immediate_calls: Vec<(
+        Option<crate::codebase::dependencies::extract::CallableId>,
+        crate::codebase::dependencies::extract::CallableId,
+    )>,
     pub eager_require_specifiers: Vec<String>,
     pub imported_bindings: Vec<ImportedBinding>,
     pub exported_bindings: Vec<ExportedBinding>,
@@ -88,7 +90,6 @@ pub struct TsFileFacts {
     pub callable_aliases: Vec<crate::codebase::dependencies::extract::CallableAlias>,
     pub star_reexport_specifiers: Vec<String>,
     pub per_item_calls: Vec<crate::codebase::dependencies::extract::PerItemCall>,
-    pub dispatch: crate::codebase::dependencies::extract::DispatchFacts,
     pub function_calls: Vec<FunctionCall>,
     /// Sorted, disjoint dead ranges per exact callable; syntactic graph output stays unchanged.
     pub unreachable_call_ranges: Vec<UnreachableCallRange>,

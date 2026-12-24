@@ -2,7 +2,6 @@ use super::super::traces::{reachable, SinkMap};
 use super::*;
 use crate::codebase::dependencies::graph::call_path_metrics_tests::take_call_path_count;
 use crate::codebase::dependencies::graph::{CallRoot, CallTraversal, GraphBuildPlan};
-use std::collections::BTreeMap;
 
 thread_local! {
     static LEGACY_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };

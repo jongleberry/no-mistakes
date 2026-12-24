@@ -607,7 +607,8 @@ unresolved call reports `unknown call` even when no target matches. Set
 accepts `options.contracts`, an opt-in list of named producer/consumer JSON
 Schema references. Paths are relative to the invocation root; optional RFC 6901
 pointers select each declaration. It checks supported declaration compatibility
-and, at `max`, reports unsupported schemas as unproven, without inferring
+and, at `max`, treats unsupported schemas as unproven, which follows
+`options.unanalyzable`, without inferring
 runtime adoption. The rule supports `effort: low` for scalar roots, flat objects
 with scalar properties, and root arrays with scalar items. Nested child objects
 or arrays use `options.unanalyzable`; document integrity and reference/configuration

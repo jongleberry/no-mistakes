@@ -83,9 +83,7 @@ Promises accumulated inside a loop are diagnosed at their per-item calls.
 A finding identifies the construct, callee, effect kind, and deterministic
 shortest resolved call path to its sink. Transaction sinks are marked separately
 and recommend merging statements rather than parallelizing one client.
-A call that chooses its function at runtime (`table[kind](id)`, `ids.map(table[kind])`)
-inside a per-item loop or callback is judged by the members of its table; see
-[Unanalyzable inputs](#unanalyzable-inputs).
+Unresolved dynamic targets cannot prove sink reachability and are not reported.
 The shared graph follows visible function-valued methods on `const` object
 literals and closed `const` arrays of literal stage objects, including named
 imports of exported arrays. Rows may contain several literal function properties.
@@ -727,21 +725,7 @@ TypeScript-only. No shipped language is declined.
 
 ### Unanalyzable inputs
 
-TypeScript and JavaScript findings that follow a resolved call path judge parsed call shapes against configured declarations, so `options.unanalyzable` does not change them.
-
-A TypeScript or JavaScript call that picks its function by a computed key inside a per-item loop or callback (`table[key](id)`, `items.map(table[key])`, or `const run = table[key]` followed by `run(id)`) may run any member of the table, so each member is judged:
-
-- A member that reaches a sink is an ordinary finding whose callee is `table[key]`, under every `unanalyzable` value, as if a `switch` case called it.
-- A table with every member judged and none reaching a sink is not reported.
-- A table that cannot be read follows `options.unanalyzable` with target `unanalyzable`: `report` (default) fails, `advise` is an advisory with cause kind `unresolved-dispatch`, and `ignore` drops it. So does a table with a member that cannot be resolved, unless another member reaches a sink.
-
-A readable table is a `const` object literal, declared in the same file or imported by name or as the default, that is not empty, has no spread, computed key, getter or setter, and is not assigned to (including `Object.assign`) anywhere the analysis follows. Parameters, namespace imports, `this.table`, inline literals, and objects built at runtime cannot be read. Declare a readable table, call the functions by name, or add a suppression.
-
-`exempt` applies to the calling function and to what members call. `allow` does not apply, because there is no single callee to match. Nothing is reported when the application lists no effects. A method call on a computed receiver (`rows[index].trim()`), `console[level](...)`, and `Math[name](...)` are not dispatches.
-
-Known limits, where nothing is reported: a computed call inside a helper that is called once per item, or inside a table member; a `let` or destructured (`{ [key]: run }`) alias; a callee chosen by a conditional expression; and a function that fills a table it is handed.
-
-Unproven calls in a language named by `options.languages` follow `options.unanalyzable`: `report` (the default) is a finding, `advise` is an advisory with cause kind `unresolved-dispatch`, and `ignore` drops the call. A language named in `options.languages` whose configured roots match no file with that language's extensions is reported the same way (file `<language> roots`), so a misspelled root cannot turn the policy off silently. Rust `map`, `filter`, and `inspect` closures count as per-item only when the receiver chain shows a collection (`iter()`, `into_iter()`, a range, `chars()`, and similar); `Option::map` stays once. Ruby, PHP and the other Tree-sitter frontends treat `where`/`select` arguments as callbacks only when they are closures or known function values, so `User.where(active: true)` is not a finding.
+Nothing is silently treated as clean (how analysis works). TypeScript and JavaScript findings judge parsed call shapes against configured declarations, so `options.unanalyzable` does not change them. A call whose function is chosen at runtime, such as `table[key](id)`, is not followed and not reported. Unproven calls in a language named by `options.languages` follow `options.unanalyzable`: `report` (the default) is a finding, `advise` is an advisory with cause kind `unresolved-dispatch`, and `ignore` drops the call. A language named in `options.languages` whose configured roots match no file with that language's extensions is reported the same way (file `<language> roots`), so a misspelled root cannot turn the policy off silently. Rust `map`, `filter`, and `inspect` closures count as per-item only when the receiver chain shows a collection (`iter()`, `into_iter()`, a range, `chars()`, and similar); `Option::map` stays once. Ruby, PHP and the other Tree-sitter frontends treat `where`/`select` arguments as callbacks only when they are closures or known function values, so `User.where(active: true)` is not a finding.
 
 A custom rule `message` prefixes proven findings only.
 

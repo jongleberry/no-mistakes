@@ -243,7 +243,7 @@ Suppression directives and `unanalyzable: ignore` control diagnostic visibility,
 not these required-input failures. Fix the failing source or narrow the
 configured selection/catalog scope.
 
-Following recall over precision, inputs this rule can't prove are never treated as clean; they follow `options.unanalyzable`.
+Inputs this rule can't prove are never treated as clean; they follow `options.unanalyzable`.
 
 - Inputs this rule cannot prove (a parse-error file under `include`, and at low effort a child component covered only through a parent's render chain) follow `options.unanalyzable`:
   - `report` (default): fails as a finding. A parse error in selected React source is reported at line 1 as `Selected React source could not be analyzed ({first cause line}), so Storybook coverage is incomplete. Fix the source syntax or read error and rerun the check, or narrow the configured component/story input scope.` At low effort, a component covered only through a parent render is `Storybook coverage of `{export}` is unanalyzable at effort low: transitive rendering and dynamic/mock boundaries are not followed. Import and use the component directly in a configured story, enable allowColocatedTests and add a matching colocated test, or use effort max to infer coverage.`

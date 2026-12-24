@@ -14,7 +14,6 @@ pub struct PerItemCall {
 }
 
 include!("extract_receiver_dispatch.rs");
-include!("extract_dynamic_dispatch.rs");
 
 struct PerItemRange {
     span: oxc_span::Span,
@@ -117,9 +116,6 @@ impl ImportCollector {
                 bounded,
             ),
             _ => {
-                if bounded.is_none() {
-                    self.record_dispatched_callback(callback, &construct);
-                }
                 let name = simple_callee_name(callback)?;
                 // Repository/imported callback transitions belong in the same
                 // canonical call collection; arbitrary values remain unknown.
@@ -186,6 +182,5 @@ fn visit_call_expression_per_item(collector: &mut ImportCollector, call: &CallEx
         }
     }
     collector.record_per_item_invocations(before);
-    collector.record_dynamic_dispatch(&call.callee, call.span.start);
     walk_call_with_execution(collector, call);
 }

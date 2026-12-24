@@ -30,12 +30,6 @@ fn forbidden_calls_unknown_call_follows_the_policy() {
 }
 
 #[test]
-fn query_reached_per_item_computed_call_follows_the_policy() {
-    let rule = "query-reached-per-item";
-    assert_policies(rule, "uncertain_query_reached_per_item", "policy", "policy");
-}
-
-#[test]
 fn workflow_topology_malformed_workflow_follows_the_policy() {
     let rule = "workflow-topology-policy";
     assert_policies(rule, "uncertain_workflow_topology", "policy", "policy");

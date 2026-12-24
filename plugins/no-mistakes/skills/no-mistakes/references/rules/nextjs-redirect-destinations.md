@@ -206,7 +206,7 @@ async redirects() {
 
 ### Unanalyzable inputs
 
-Following recall over precision, inputs this rule can't prove are never treated as clean; they follow `options.unanalyzable`.
+Inputs this rule can't prove are never treated as clean; they follow `options.unanalyzable`.
 
 - Inputs this rule cannot prove (at low effort, identifiers, helpers, `.map()` callbacks, spreads, destructuring, and interpolated templates; at either effort, incomplete extraction, a delegated module that cannot be resolved, and an unreadable or unparsable `next.config.*`) follow `options.unanalyzable`:
   - `report` (default): fails as a finding. At low effort the message says extraction is unanalyzable in `redirects()` or `rewrites()` and names the literal-array rewrite. A destination that is not a string literal says `found destination properties` that are not string literals at effort low.

@@ -166,6 +166,15 @@ never spells these identifiers, so this rule does not see that call. Keep the
 scan names on the shared cache path instead of aliasing them into an edge
 producer.
 
+### `no-line-scanned-suppression`
+
+A rule that decides on its own whether a finding is suppressed has to see the same
+comments as the shared filter and the audit. `unique-exports` once read them line
+by line. An apostrophe in JSX text then hid a comment from the rule but not from
+the audit, so one comment gave two contradicting findings. The rule bans new
+callers of the line scanner outside the shared list and two rules that only ask
+about the first line, which no earlier line can hide.
+
 ### One-pass gateway guards
 
 Four narrow rules protect the shared analysis boundary:

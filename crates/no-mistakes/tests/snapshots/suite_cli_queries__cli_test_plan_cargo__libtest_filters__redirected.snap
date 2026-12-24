@@ -8,6 +8,43 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
   ],
   "selected_tests": [
     {
+      "test_file": "tests/suite/alternate.rs",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "tests/suite/redirected.rs",
+          "path": [
+            "tests/suite/redirected.rs",
+            "tests/suite/alternate.rs"
+          ],
+          "via": [
+            "rust"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "cargo",
+          "config": ".",
+          "project": "subject",
+          "base_command": [
+            "cargo",
+            "test"
+          ],
+          "runner_args": [
+            "--manifest-path",
+            "Cargo.toml",
+            "-p",
+            "subject",
+            "--test",
+            "suite",
+            "--",
+            "redirected::"
+          ]
+        }
+      ]
+    },
+    {
       "test_file": "tests/suite/redirected.rs",
       "confidence": "high",
       "reasons": [
@@ -50,12 +87,14 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
       "selected": [
         "tests/suite/redirected.rs"
       ],
-      "remaining": 5,
+      "remaining": 6,
       "limit": null
     },
     {
       "type": "dependencies",
-      "selected": [],
+      "selected": [
+        "tests/suite/alternate.rs"
+      ],
       "remaining": 5,
       "limit": null
     }
@@ -83,6 +122,7 @@ expression: "serde_json::to_string_pretty(&plan).unwrap()"
         "redirected::"
       ],
       "test_files": [
+        "tests/suite/alternate.rs",
         "tests/suite/redirected.rs"
       ]
     }

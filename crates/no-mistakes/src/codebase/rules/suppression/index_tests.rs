@@ -1,6 +1,7 @@
 use super::*;
 use crate::codebase::ts_source::FileInventory;
 use crate::diagnostics::InvocationObserver;
+use no_mistakes_rule_kernel::suppression::SuppressionDirectiveKind;
 use std::{path::PathBuf, sync::Arc};
 
 fn fixture(path: &str) -> PathBuf {
@@ -42,8 +43,8 @@ fn filtering_and_accounting_share_one_scan_per_benchmark_source() {
     for (mode, count, hidden, line_builds, scanned_lines) in [
         ("dense", 3_000, 200, 1, 3_105),
         ("no-directives", 3_000, 0, 1, 0),
-        ("single", 1, 1, 1, 3_005),
-        ("early-quoted-marker", 1, 0, 1, 6),
+        ("single", 1, 1, 1, 0),
+        ("early-quoted-marker", 1, 0, 1, 0),
         ("file-disable", 3_000, 3_000, 0, 0),
     ] {
         let root = fixture("fixtures/performance/suppression-index").join(mode);
@@ -100,11 +101,8 @@ fn filtering_and_accounting_share_one_scan_per_benchmark_source() {
             "{mode}"
         );
         assert_eq!(count("suppression.line_visits"), scanned_lines, "{mode}");
-        assert_eq!(
-            count("suppression.lexer_line_visits"),
-            scanned_lines,
-            "{mode}"
-        );
+        // JavaScript comments come from the shared parse, not from the line lexer.
+        assert_eq!(count("suppression.lexer_line_visits"), 0, "{mode}");
         assert_eq!(count("source.reads"), 1, "{mode}");
     }
 }

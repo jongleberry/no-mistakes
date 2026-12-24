@@ -1,0 +1,10 @@
+version: 2
+tests:
+  swift:
+    packages:
+      - Computed
+      - Clean
+      - Catalog
+      - Payments
+      - Modules
+      - Modules/Colors

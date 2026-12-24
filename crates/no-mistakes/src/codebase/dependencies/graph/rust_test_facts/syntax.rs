@@ -26,6 +26,7 @@ pub(super) struct Parsed {
     pub(super) uncertain_modules: Vec<Vec<String>>,
     pub(super) test_names: Option<Vec<String>>,
     pub(super) has_test_functions: bool,
+    pub(super) may_hold_tests: bool,
     pub(super) has_product_code: bool,
     pub(super) has_macro_def: bool,
     pub(super) has_macro_export: bool,
@@ -93,13 +94,11 @@ impl<'ast> Visit<'ast> for Parsed {
         self.locals = locals;
     }
     fn visit_impl_item(&mut self, i: &'ast syn::ImplItem) {
-        self.visit_associated_generics(generics::impl_generics(i), |p| {
-            visit::visit_impl_item(p, i);
-        });
+        self.visit_associated_generics(generics::impl_generics(i), |p| p.visit_gated_impl_item(i));
     }
     fn visit_trait_item(&mut self, i: &'ast syn::TraitItem) {
         self.visit_associated_generics(generics::trait_generics(i), |p| {
-            visit::visit_trait_item(p, i);
+            p.visit_gated_trait_item(i);
         });
     }
     fn visit_block(&mut self, block: &'ast syn::Block) {

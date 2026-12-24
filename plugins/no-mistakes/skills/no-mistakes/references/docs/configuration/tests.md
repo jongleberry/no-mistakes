@@ -278,7 +278,8 @@ and trigger conservative project-bounded fallback. Jest does not copy Vitest
   everywhere.
 - An inline `rootDir` that names no folder with a file in the plan, relative or
   `<rootDir>/…`, warns with the value, because that project has no tests. Correct
-  the path. A folder outside `--root` holds no such file, so it warns too.
+  the path. A file path names no folder, and a folder outside `--root` holds no
+  such file, so both warn too.
 - A config listed as a project is one project: its own `projects` are ignored,
   and the plan warns, unless they name only that config. Add the config to
   `tests.jest.configs` to plan its `projects`; that also clears the warning.
@@ -594,7 +595,7 @@ present, falling back to the highest-versioned `Package@swift-*.swift` for
 graph/test discovery, while `swift-no-unguarded-darwin-import` routes packages
 with version-specific manifests through `options.unanalyzable`.
 
-Names and dependencies in a manifest may use top-level string constants
+Names, dependencies and the `path:` of a `.package(...)` may use top-level string constants
 (`let login = "Login"`, then `name: login`, `"\(login)Tests"` or
 `login + "Tests"`). A call to a top-level function that returns `Target` or
 `[Target]` is read as the targets it returns:
@@ -626,6 +627,20 @@ with a `var` or a declaration in each `#if` branch, a `static func` on `Target`
 with a parameter as the name) gives a `swift-manifest-incomplete` warning with
 the file and line, because the tests of that target can be missing from the
 plan. Write those targets and dependencies as literals.
+
+A dependency name or a package path that only starts with a literal
+(`.target(name: "Core" + edition)`, `.package(path: "../Modules/" + name)`) is
+not used: it names something else. It gives the same warning, and so does a
+`package:` of a `.product(...)` or a `name:` of a `.package(path:)` that is not
+one literal or string constant. That product is then looked up by its name in
+all local packages, and that package goes by the name of its folder.
+
+When only the `name:` of a `.product(...)` is computed, its `package:` is kept.
+A file of the target that has `import ItemsUI` is then linked to `ItemsUI` in
+that package, but a product that no file imports is not linked. A computed string
+without a `package:` (`"Items" + suffix`), and a property of a literal
+(`"Core".dependency`), give no package, so an `import` from another package is
+not linked.
 
 `tests.swift.xcode` opts in to Xcode projects (`.xcodeproj/project.pbxproj`,
 parsed as an OpenStep property list), workspaces

@@ -7,33 +7,13 @@ mod cli_rrb_callback_selection;
 #[path = "cli_rrb_language_call_policy.rs"]
 mod cli_rrb_language_call_policy;
 
+#[path = "cli_rrb_production_dependency_declarations.rs"]
+mod cli_rrb_production_dependency_declarations;
+
 type Case = (&'static str, std::path::PathBuf, std::path::PathBuf);
 
 fn rule(label: &'static str, dir: &str, config: &str) -> Case {
     case(label, &format!("test-cases/rules/{dir}"), config)
-}
-
-fn production(label: &'static str, scenario: &str) -> Case {
-    let dir = format!("production-dependency-declarations/{scenario}");
-    rule(label, &dir, "../configs/workspace-packages.yml")
-}
-
-#[test]
-fn production_dependency_declarations_json_matches_snapshot() {
-    assert_saved_fixture(
-        "production_dependency_declarations",
-        &[
-            production("undeclared", "undeclared-import"),
-            production("dev_dependency", "third-party-devdependency"),
-            production("dev_only_workspace", "dev-only-production-import"),
-            production("relative_closure", "relative-import-closure"),
-            production("type_import", "import-type-exempt"),
-            production("suppressed", "suppression-honored"),
-            production("suppression_forms", "suppression-forms"),
-            production("test_only_importer", "test-only-importer"),
-            production("computed_import", "computed-import"),
-        ],
-    );
 }
 
 #[test]

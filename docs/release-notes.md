@@ -15,6 +15,20 @@ Review the entries in `baselineRatchet.stale`. Run the same check with
 The [saved examples](../test-cases/check-baseline/partial-coverage-preservation/legacy-builder)
 cover both cases and a helper that still executes SQL.
 
+### `${configDir}` in `paths` is read for the loaded config
+
+`no-mistakes queues check` and `no-mistakes check` can now exit 1 where they
+previously exited 0. An alias with
+[`${configDir}`](ast-analysis.md#module-graphs) in a shared base config, or in
+a config passed with `--tsconfig`, had no edge. The same applies to
+`import.meta.glob` aliases under `baseUrl`. These imports are followed now, so
+a check can report what was behind them and test plans can select more tests.
+Server routes mounted through such an import get their mount prefix.
+
+Fix the new findings, or review them into the baseline where the check has one.
+The [saved example](../test-cases/server-ast-routes/config-dir-alias/fixture/shared)
+gets a route prefix and an unmatched queue producer.
+
 ### PostgreSQL lock inventories use JSON Lines
 
 The catalog keeps the default path `.no-mistakes/postgres-locks.json` so
@@ -55,10 +69,6 @@ tool upgrade together.
 
 ## Checks that can start reporting
 
-- [Imports through a shared tsconfig](ast-analysis.md#module-graphs) that uses
-  `${configDir}`, and `import.meta.glob` aliases under `baseUrl`, now have the
-  edges that were missing. Repositories with such a config can get new findings
-  and more selected tests.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
   can now report awaited calls through exported member aliases of **any**
   configured external module. This includes packages outside Bun. The check

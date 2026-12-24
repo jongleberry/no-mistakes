@@ -1,0 +1,14 @@
+projects:
+  ui:
+    type: library
+    root: packages/ui
+rules:
+  - rule: production-dependency-declarations
+    scope: repository
+    options:
+      workspaceRoots: [packages]
+  - rule: require-storybook-stories
+    projects: [ui]
+    options:
+      stories: ["src/**/*.stories.tsx"]
+      includeAllReactNamedExports: true

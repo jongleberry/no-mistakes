@@ -159,6 +159,20 @@ tests that run a binary name no source file, so a file the binary uses needs
 them. A re-export decides which item a name means, so changing it selects the
 tests that use that name, though they say nothing about the rest of the file.
 
+Go plans follow the same idea. `go test` compiles a package together with its own
+tests, so finding those says nothing about a test in another folder that starts
+the program with `go run` or as a built binary. When a program uses the changed
+file and the plan found only tests of the file's own package or of a program,
+it keeps them and adds the tests of the whole module, and of the program's
+module when that is another one. A library that no program uses stays narrow.
+
+One test of a third package is enough to keep a Go plan narrow, even when it
+uses only an unexported function there. For example, `cmd/server` imports
+`internal/service`, which imports `internal/store`. A change to `store` then
+selects the test of `service`, and not the end-to-end test that starts the
+program. Widening here too would run the whole module for almost every change in
+a service.
+
 An unchanged file that Cargo cannot judge statically still widens a plan, because
 a file read is not limited by Cargo dependencies. The plan names that file, the
 condition and, where one place is at fault, the line, so the cause of a wide

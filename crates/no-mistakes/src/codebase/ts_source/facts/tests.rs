@@ -45,10 +45,21 @@ fn pass4b_react_graph_facts_skip_ignored_child_for_visible_fallback() {
         &context,
     );
 
-    assert_eq!(
-        facts[&parent].react_components[0].children[0].file,
-        "react/Child.ts"
+    let session = crate::codebase::analysis_session::AnalysisSession::disabled();
+    let imports = crate::codebase::import_lookup::ImportSources::from_visible(
+        &root,
+        &visible_paths,
+        &session,
+        None,
+    )
+    .unwrap();
+    let components = crate::react_traits::analyze::link::link_components(
+        &facts[&parent].react_components,
+        &root,
+        &parent,
+        &imports.lookup(&session),
     );
+    assert_eq!(components[0].children[0].file, "react/Child.ts");
 }
 
 #[test]

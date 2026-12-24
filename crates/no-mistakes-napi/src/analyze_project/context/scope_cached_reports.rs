@@ -37,6 +37,13 @@ impl PreparedScope {
     }
 
     fn react_report(&self, report_type: &str, options: &ProjectOptions) -> Result<Box<RawValue>> {
+        let session = self.traversal.session_arc();
+        let resolution = no_mistakes::codebase::import_lookup::ImportInputs {
+            catalog: self.traversal.tsconfig_catalog(),
+            files: self.traversal.graph_files(),
+            workspace: self.traversal.workspace(),
+            session: &session,
+        };
         if report_type == "reactUsages" {
             let target = options
                 .target
@@ -51,6 +58,7 @@ impl PreparedScope {
                     &options.targets,
                     &include,
                     self.domain_facts(),
+                    &resolution,
                 );
             let usages = usages?;
             return Ok(json_raw_report(&usages));
@@ -62,6 +70,7 @@ impl PreparedScope {
                 self.traversal.config(),
                 &options.targets,
                 self.domain_facts(),
+                &resolution,
             )
         })?;
         if report_type == "reactAnalyze" {
@@ -76,6 +85,7 @@ impl PreparedScope {
             &options.targets,
             self.domain_facts(),
             &prepared,
+            &resolution,
         );
         Ok(json_raw_report(&findings?))
     }

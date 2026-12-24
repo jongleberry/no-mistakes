@@ -1,7 +1,6 @@
 mod access;
 #[path = "map_views.rs"]
 mod views;
-
 use super::{CheckFactStats, PlaywrightSettingsKey, PlaywrightTestFacts};
 use crate::codebase::playwright_facts::text::AppTextTarget;
 use crate::codebase::playwright_facts::{selectors::AppSelector, StaticExportValues};
@@ -69,6 +68,7 @@ pub struct CheckFactMap {
     pub postgres_payload: crate::codebase::postgres_analysis::MapPayload,
     pub(crate) integration_route_links:
         crate::codebase::playwright_facts::integration::PreparedLinks,
+    pub(crate) playwright_resolution: Option<Arc<super::PlaywrightModuleResolution>>,
     pub files: Vec<PathBuf>,
     pub graph_files: Vec<PathBuf>,
     pub graph_files_complete: bool,

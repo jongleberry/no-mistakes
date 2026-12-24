@@ -7,6 +7,8 @@ use crate::fetches::pipeline::route_analysis::{check_route_matches, RouteMatchCo
 use crate::fetches::pipeline::target::{resolve_targets, TargetSpec};
 use crate::fetches::report::types::{FinalReport, RouteReport};
 use anyhow::Result;
+use no_mistakes::codebase::import_lookup::ImportSources;
+use no_mistakes::fetch::PreparedImports;
 use no_mistakes::routes;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -44,6 +46,12 @@ pub(crate) fn run_with_base_root_and_session(
         .map(|path| no_mistakes::codebase::ts_resolver::normalize_path(path))
         .collect::<no_mistakes::fx::PathSet>();
     let stems = ["page", "route"];
+    let imports = ImportSources::from_visible(&root, &visible_paths, session, None)?;
+    let lookup = imports.lookup(session);
+    let prepared = PreparedImports {
+        visible_files: &visible_files,
+        lookup: &lookup,
+    };
 
     let mut cache = Cache {
         files: HashMap::new(),
@@ -81,7 +89,7 @@ pub(crate) fn run_with_base_root_and_session(
                 cache: &mut cache,
                 session,
                 parsed_files: &mut parsed_files,
-                visible_files: &visible_files,
+                prepared,
             },
         );
         let (app_reports, app_matched_targets) = analyzed?;
@@ -101,7 +109,7 @@ struct AnalyzeRoutesContext<'a> {
     cache: &'a mut Cache,
     session: &'a no_mistakes::codebase::analysis_session::AnalysisSession,
     parsed_files: &'a mut no_mistakes::fetch::ParsedFileCache,
-    visible_files: &'a no_mistakes::fx::PathSet,
+    prepared: PreparedImports<'a>,
 }
 
 fn analyze_routes(
@@ -115,7 +123,7 @@ fn analyze_routes(
         cache,
         session,
         parsed_files,
-        visible_files,
+        prepared,
     } = context;
     let mut reports = Vec::new();
     let mut matched_targets: HashSet<String> = HashSet::new();
@@ -123,10 +131,14 @@ fn analyze_routes(
     for route in all_routes {
         let route_is_page = route.file.file_stem().and_then(|s| s.to_str()) == Some("page");
         let wrapper_files = if route_is_page {
-            collect_layout_chain_files_from_visible(&route.file, frontend_root, visible_files)
-                .into_iter()
-                .filter_map(|path| path.canonicalize().ok())
-                .collect::<Vec<_>>()
+            collect_layout_chain_files_from_visible(
+                &route.file,
+                frontend_root,
+                prepared.visible_files,
+            )
+            .into_iter()
+            .filter_map(|path| path.canonicalize().ok())
+            .collect::<Vec<_>>()
         } else {
             Vec::new()
         };
@@ -136,11 +148,10 @@ fn analyze_routes(
             target_specs,
             &wrapper_files,
             RouteMatchContext {
-                cache,
                 session,
                 parsed_files,
                 root,
-                visible_files,
+                prepared,
             },
         )?;
 
@@ -160,7 +171,7 @@ fn analyze_routes(
                 root,
                 cache,
                 parsed_files,
-                visible_files,
+                prepared,
             )?;
 
         reports.push(RouteReport {

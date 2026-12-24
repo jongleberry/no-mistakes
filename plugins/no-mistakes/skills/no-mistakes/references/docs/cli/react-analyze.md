@@ -9,4 +9,12 @@ no-mistakes react analyze 'web/**/*.tsx' --format json
 Use this to learn whether components render children, call fetch, use context,
 or expose other traits tracked by the analyzer.
 
+`children`, `dependencies` and inherited traits follow imported components.
+Imports resolve as they do for `dependencies` and `dependents`: relative paths,
+`.js` names for TypeScript sources, tsconfig `paths` and `baseUrl`, and
+workspace package names, each with the tsconfig of the importing file. A dotted
+name is part of the file name: `./Button.client` is `Button.client.tsx`, never
+`Button.tsx`. An npm package, an alias with no target and `import type` are not
+followed.
+
 Node API: `reactAnalyze(options)`.

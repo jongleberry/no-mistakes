@@ -82,11 +82,14 @@ fn rendered_children<'a>(
         let target = normalize_path(&crate::config::resolve(root, Path::new(&child.file)));
         (target, child.name.as_str())
     });
-    let imported = component.unresolved_children.iter().filter_map(|child| {
-        let target = normalize_path(&resolver.resolve(&child.file, file)?);
+    let rendered = component.rendered.iter().filter_map(move |child| {
+        let target = match &child.specifier {
+            Some(specifier) => normalize_path(&resolver.resolve(specifier, file)?),
+            None => file.to_path_buf(),
+        };
         Some((target, child.name.as_str()))
     });
-    relative.chain(imported)
+    relative.chain(rendered)
 }
 
 pub(super) fn dynamic_or_mock_boundary_files(

@@ -79,7 +79,7 @@ pub(crate) fn resolve_target(
             Some(suffix) if entry.exported_name == "*" => suffix.to_string(),
             _ => entry.exported_name.clone(),
         };
-        return Some((entry.resolved_path.clone(), exported));
+        return Some((entry.module.clone(), exported));
     }
     local_components
         .get(root)

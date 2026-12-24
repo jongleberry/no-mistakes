@@ -8,7 +8,10 @@ use crate::react_traits::analyze::import_table::ImportTable;
 use crate::react_traits::analyze::jsx_resolve::{
     attribute_name, collect_local_components, element_root_and_suffix, resolve_target,
 };
-use oxc_ast::ast::{JSXAttributeItem, JSXOpeningElement, Program};
+use oxc_ast::ast::{
+    JSXAttributeItem, JSXElementName, JSXMemberExpression, JSXMemberExpressionObject,
+    JSXOpeningElement, Program,
+};
 use oxc_ast_visit::{walk, Visit};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -23,11 +26,19 @@ struct CallsiteVisitor<'a> {
 
 impl<'a> Visit<'a> for CallsiteVisitor<'a> {
     fn visit_jsx_opening_element(&mut self, elem: &JSXOpeningElement<'a>) {
-        let (root_name, member_suffix) = element_root_and_suffix(&elem.name);
+        let (root_name, _) = element_root_and_suffix(&elem.name);
         if let Some(root) = root_name {
+            let mut properties = properties(&elem.name).into_iter();
+            let first = properties.next();
+            // `ui.Card.Header` uses the export `Card` of a namespace import
+            // `ui`, so the member of that export is the property after it.
+            let namespace = self
+                .import_table
+                .get(&root)
+                .is_some_and(|entry| entry.exported_name == "*");
             if let Some((resolved_path, exported_name)) = resolve_target(
                 &root,
-                member_suffix.as_deref(),
+                first.as_deref(),
                 self.import_table,
                 self.local_components,
                 self.file_path,
@@ -42,8 +53,9 @@ impl<'a> Visit<'a> for CallsiteVisitor<'a> {
                     }
                 }
                 self.callsites.push(RawCallsite {
-                    resolved_path,
+                    module: resolved_path,
                     exported_name,
+                    member: if namespace { properties.next() } else { first },
                     line,
                     props,
                     has_spread,
@@ -52,6 +64,21 @@ impl<'a> Visit<'a> for CallsiteVisitor<'a> {
         }
         walk::walk_jsx_opening_element(self, elem);
     }
+}
+
+/// The properties after the root: `Card`, `Header` in `<ui.Card.Header>`.
+fn properties(name: &JSXElementName<'_>) -> Vec<String> {
+    fn walk(member: &JSXMemberExpression<'_>, found: &mut Vec<String>) {
+        if let JSXMemberExpressionObject::MemberExpression(object) = &member.object {
+            walk(object, found);
+        }
+        found.push(member.property.name.to_string());
+    }
+    let mut found = Vec::new();
+    if let JSXElementName::MemberExpression(member) = name {
+        walk(member, &mut found);
+    }
+    found
 }
 
 pub(crate) fn collect_jsx_callsites(

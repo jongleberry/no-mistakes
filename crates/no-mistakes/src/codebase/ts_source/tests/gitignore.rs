@@ -84,7 +84,7 @@ fn pass5a_public_wrappers_create_one_request_snapshot() {
         ),
         (
             include_str!("../../../react_traits/pipeline/usages.rs"),
-            "pub fn run_usages(",
+            "pub fn run_usages_with_tsconfig(",
         ),
         (
             include_str!("../../../react_traits/pipeline/check.rs"),

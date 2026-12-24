@@ -1,4 +1,3 @@
-use crate::fetches::pipeline::cache::Cache;
 use crate::fetches::pipeline::target::{route_matches_target, TargetSpec};
 use anyhow::Result;
 use std::collections::HashSet;
@@ -59,11 +58,10 @@ pub(crate) fn check_route_matches(
 }
 
 pub(crate) struct RouteMatchContext<'a> {
-    pub(crate) cache: &'a mut Cache,
     pub(crate) session: &'a no_mistakes::codebase::analysis_session::AnalysisSession,
     pub(crate) parsed_files: &'a mut no_mistakes::fetch::ParsedFileCache,
     pub(crate) root: &'a Path,
-    pub(crate) visible_files: &'a no_mistakes::fx::PathSet,
+    pub(crate) prepared: no_mistakes::fetch::PreparedImports<'a>,
 }
 
 fn reaches_target(
@@ -75,9 +73,8 @@ fn reaches_target(
     let mut facts = no_mistakes::fetch::RouteTargetFacts {
         root: context.root,
         visited: &mut visited_targets,
-        import_cache: &mut context.cache.imports,
         parsed_files: &mut *context.parsed_files,
-        visible_files: context.visible_files,
+        prepared: context.prepared,
     };
     no_mistakes::fetch::route_reaches_target_from_visible_with_facts_and_session(
         context.session,

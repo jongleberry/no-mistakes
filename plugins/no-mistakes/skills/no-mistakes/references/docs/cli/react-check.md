@@ -9,6 +9,13 @@ no-mistakes react check 'web/**/*.tsx' --assert-no-fetch --format json
 Use this when a configured frontend root must keep server/data fetching out of
 React component trees.
 
+A component is checked together with the components it renders. Imports resolve as they do for `dependencies` and `dependents`: relative paths,
+`.js` names for TypeScript sources, tsconfig `paths` and `baseUrl`, and
+workspace package names, each with the tsconfig of the importing file. A dotted
+name is part of the file name: `./Button.client` is `Button.client.tsx`, never
+`Button.tsx`. An npm package, an alias with no target and `import type` are not
+followed.
+
 Key option: `--assert-no-fetch`.
 
 Node API: `reactCheck(options)`.

@@ -1025,10 +1025,14 @@ change is needed unless an entry says so.
   retry loop with any counter name as bounded. Its finding changes to the one for
   a retry without backoff, or goes away when the loop waits. An immediate retry
   is an advisory by default and a finding under `warnings: report`.
-- The same rule no longer reports a batch loop that rebuilds its request in a
-  callback or closure as a full batch retry, nor a counted loop because a
-  callback parameter in it has the counter's name. A disable comment for either
-  finding is now unused: delete it.
+- The same rule no longer makes these reports. A disable comment for one is now
+  unused: delete it.
+  - A full batch retry, for a batch loop that rebuilds its request in a callback
+    or closure, or a Rust one whose copy of the unprocessed items is a `let`
+    with a type.
+  - A page loop without a limit, or a read in a loop, for a counted loop with a
+    callback parameter named like the counter.
+  - A read in a loop, for a Rust page loop whose response is a `let` with a type.
 - [`postgres-lock-reason`](rules/postgres-lock-reason.md) now finds a
   `lock-reason:` comment above a statement that is wrapped over several lines. A
   comment above two sibling arrow functions in one array counts for neither: put

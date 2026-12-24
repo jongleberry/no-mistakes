@@ -179,7 +179,7 @@ fn discover_with_fallback(
         }
     }
     if request.runner == TestRunner::Go {
-        go_commands::name_module_folders(request, &mut targets_by_path);
+        return go_commands::discovered_from_root(request, targets_by_path, used_fallback);
     }
     to_discovered(targets_by_path, used_fallback)
 }

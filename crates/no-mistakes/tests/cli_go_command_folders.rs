@@ -83,3 +83,55 @@ fn impacted_checks_give_go_commands_that_run_from_the_root() {
         .map(|(command, files)| (command.to_owned(), files.to_owned()))
     );
 }
+
+#[test]
+fn a_module_that_go_work_leaves_out_gets_a_plan_warning() {
+    let root = fixture("go-work-gap");
+    let root = root.to_str().unwrap();
+    let warnings = |args: &[&str]| -> serde_json::Value {
+        let output = run(&[args, &["--root", root, "--format", "json"]].concat());
+        assert!(output.status.success(), "{output:?}");
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        report["warnings"].clone()
+    };
+    let plan = ["tests", "plan", "go", "--changed-file"];
+    let expected = serde_json::json!([{
+        "type": "go-module-not-in-go-work",
+        "message": "the root `go.work` does not list the module `unused`, so Go refuses the \
+                    test command of its packages; add a `use` entry for it, or set `GOWORK=off` \
+                    when you run the command",
+        "file": "go.work",
+    }]);
+    let nothing = serde_json::json!([]);
+    // Only for a test that the plan selects.
+    assert_eq!(
+        warnings(&[&plan[..], &["app/cart/cart.go"]].concat()),
+        nothing
+    );
+    assert_eq!(
+        warnings(&[&plan[..], &["unused/price/price.go"]].concat()),
+        expected
+    );
+    assert_eq!(warnings(&["impacted-checks", "app/cart/cart.go"]), nothing);
+    assert_eq!(
+        warnings(&["impacted-checks", "unused/price/price.go"]),
+        expected
+    );
+}
+
+#[test]
+fn test_targets_name_the_folder_of_the_module() {
+    let root = fixture("go-command-folders");
+    let output = run(&[
+        "tests",
+        "targets",
+        "go",
+        "shop/cart/cart_test.go",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "commands",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(stdout(&output).trim(), "go -C shop test ./cart");
+}

@@ -1,6 +1,6 @@
-use super::{DiscoveryRequest, TestExecutionTarget};
+use super::{to_discovered, DiscoveredTests, DiscoveryRequest, TestExecutionTarget};
+use crate::codebase::testing_analysis::discovered_tests::DiscoveryProjectWarning;
 use crate::codebase::ts_source::relative_slash_path;
-use crate::config::v2::go_work_modules;
 use no_mistakes_invocation::RepoPath;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -9,14 +9,13 @@ use std::path::{Path, PathBuf};
 ///
 /// Go looks for `go.mod` from the folder it runs in, so a module in a subfolder
 /// needs `-C`, unless the root's `go.work` lists it. The nearest `go.mod`
-/// decides, because `tests.go.modules` can leave a module out.
-pub(super) fn name_module_folders(
+/// decides, because `tests.go.modules` can leave a module out. Go refuses a
+/// module that an existing `go.work` leaves out, so its tests get a warning.
+pub(super) fn discovered_from_root(
     request: DiscoveryRequest<'_>,
-    targets_by_path: &mut BTreeMap<PathBuf, BTreeSet<TestExecutionTarget>>,
-) {
-    if targets_by_path.is_empty() {
-        return;
-    }
+    mut targets_by_path: BTreeMap<PathBuf, BTreeSet<TestExecutionTarget>>,
+    used_fallback: bool,
+) -> DiscoveredTests {
     let root = request.root;
     let modules: BTreeSet<_> = request
         .visible_paths
@@ -24,21 +23,42 @@ pub(super) fn name_module_folders(
         .filter(|path| path.file_name().is_some_and(|name| name == "go.mod"))
         .filter_map(|path| folder_of(root, path))
         .collect();
-    let in_go_work = go_work_modules(root);
-    for (path, targets) in targets_by_path {
+    let go_work = request.config.tests.go.go_work.as_ref();
+    let mut command_warnings = BTreeMap::new();
+    for (path, targets) in &mut targets_by_path {
         let Some(package) = folder_of(root, path) else {
             continue;
         };
         *targets = std::mem::take(targets)
             .into_iter()
             .map(|mut target| {
-                let module = owner(&package, &modules, target.config.as_deref());
-                if let Some(module) = module.filter(|module| !in_go_work.contains(module)) {
+                let module = owner(&package, &modules, target.config.as_deref())
+                    .filter(|module| !go_work.is_some_and(|listed| listed.contains(module)));
+                if let Some(module) = module {
                     run_in(&mut target, &module, &package);
+                    if go_work.is_some() {
+                        command_warnings.insert(path.clone(), not_listed(&module));
+                    }
                 }
                 target
             })
             .collect();
+    }
+    DiscoveredTests {
+        command_warnings,
+        ..to_discovered(targets_by_path, used_fallback)
+    }
+}
+
+fn not_listed(module: &RepoPath) -> DiscoveryProjectWarning {
+    DiscoveryProjectWarning {
+        r#type: "go-module-not-in-go-work".into(),
+        file: "go.work".into(),
+        message: format!(
+            "the root `go.work` does not list the module `{}`, so Go refuses the test command of \
+             its packages; add a `use` entry for it, or set `GOWORK=off` when you run the command",
+            module.display_or_dot()
+        ),
     }
 }
 

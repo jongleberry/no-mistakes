@@ -2,9 +2,9 @@ use super::*;
 use crate::codebase::test_discovery::targets::target_for;
 use crate::codebase::test_discovery::TestRunner;
 use crate::codebase::ts_resolver::TsConfig;
-use crate::config::v2::schema::NoMistakesConfig;
+use crate::config::v2::load_v2_config;
 
-fn command(name: &str, go_mods: &[&str], module: Option<&str>, test: &str) -> String {
+fn discovered(name: &str, go_mods: &[&str], module: Option<&str>, test: &str) -> DiscoveredTests {
     let root = crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/codebase-analysis")
@@ -13,11 +13,17 @@ fn command(name: &str, go_mods: &[&str], module: Option<&str>, test: &str) -> St
     );
     let visible: Vec<_> = go_mods.iter().map(|file| root.join(file)).collect();
     let target = target_for(TestRunner::Go, module, false, None, test);
-    let mut targets = BTreeMap::from([(root.join(test), BTreeSet::from([target]))]);
-    let (config, tsconfig) = (NoMistakesConfig::default(), TsConfig::default());
+    let targets = BTreeMap::from([(root.join(test), BTreeSet::from([target]))]);
+    let config = load_v2_config(&root, None).unwrap();
+    let tsconfig = TsConfig::default();
     let request = DiscoveryRequest::new(&root, &config, TestRunner::Go, &visible, &tsconfig);
-    name_module_folders(request, &mut targets);
-    let target = targets.into_values().flatten().next().unwrap();
+    discovered_from_root(request, targets, false)
+}
+
+fn command(name: &str, go_mods: &[&str], module: Option<&str>, test: &str) -> String {
+    let discovered = discovered(name, go_mods, module, test);
+    let target = discovered.targets_by_path.into_values().flatten().next();
+    let target = target.unwrap();
     assert_eq!(target.config.as_deref(), module);
     [target.base_command, target.runner_args].concat().join(" ")
 }
@@ -66,5 +72,22 @@ fn a_module_in_the_root_go_work_needs_no_folder() {
     let command = |test| command("go-context", &mods, None, test);
     assert_eq!(command("app/ink/a_test.go"), "go test ./app/ink");
     assert_eq!(command("app/a_test.go"), "go test ./app");
-    assert_eq!(command("unused/a_test.go"), "go -C unused test ./.");
+}
+
+#[test]
+fn a_module_that_the_root_go_work_leaves_out_gets_a_warning() {
+    let mods = ["go.mod", "app/go.mod", "unused/go.mod"];
+    let message = |test| {
+        let warnings = discovered("go-context", &mods, None, test).command_warnings;
+        warnings.into_values().next().map(|warning| warning.message)
+    };
+    assert_eq!(message("app/a_test.go"), None);
+    assert!(message("unused/a_test.go")
+        .unwrap()
+        .contains("the module `unused`"));
+    assert!(message("other/a_test.go")
+        .unwrap()
+        .contains("the module `.`"));
+    let without_go_work = discovered("go-command-folders", &mods, None, "unused/a_test.go");
+    assert!(without_go_work.command_warnings.is_empty());
 }

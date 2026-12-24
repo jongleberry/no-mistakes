@@ -1,40 +1,38 @@
 use crate::config::v2::schema::GoConfig;
-use anyhow::{ensure, Context, Result};
+use anyhow::{bail, ensure, Context, Result};
 use no_mistakes_invocation::RepoPath;
 use std::collections::BTreeSet;
 use std::path::Path;
 
+/// Read the root's `go.work`, which decides where Go finds a module whether or
+/// not `workspace` asks for its modules. Only `workspace` needs a valid file.
 pub(super) fn expand(
     root: &Path,
     go: &mut GoConfig,
     read: impl Fn(&Path) -> Result<String>,
 ) -> Result<()> {
-    if !go.workspace {
-        return Ok(());
-    }
-    let text = read(&RepoPath::resolve_os_path(root, "go.work")).context("reading go.work")?;
-    for raw in use_paths(&text)? {
-        let module = RepoPath::parse(&raw)
-            .map_err(|_| anyhow::anyhow!("go.work use path outside root: {raw}"))?
-            .display_or_dot()
-            .to_owned();
-        if !go.modules.contains(&module) {
-            go.modules.push(module);
+    let paths = read(&RepoPath::resolve_os_path(root, "go.work"))
+        .context("reading go.work")
+        .and_then(|text| use_paths(&text));
+    let paths = match paths {
+        Err(_) if !go.workspace => return Ok(()),
+        paths => paths?,
+    };
+    let mut listed = BTreeSet::new();
+    for raw in paths {
+        let module = match RepoPath::parse(&raw) {
+            Ok(module) => module,
+            Err(_) if !go.workspace => continue,
+            Err(_) => bail!("go.work use path outside root: {raw}"),
+        };
+        let name = module.display_or_dot().to_owned();
+        if go.workspace && !go.modules.contains(&name) {
+            go.modules.push(name);
         }
+        listed.insert(module);
     }
+    go.go_work = Some(listed);
     Ok(())
-}
-
-/// The modules that Go finds from `root` through its `go.work`, whether or not
-/// the config asks for them. Go cannot use an invalid file either.
-pub(crate) fn go_work_modules(root: &Path) -> BTreeSet<RepoPath> {
-    std::fs::read_to_string(RepoPath::resolve_os_path(root, "go.work"))
-        .ok()
-        .and_then(|text| use_paths(&text).ok())
-        .into_iter()
-        .flatten()
-        .filter_map(|raw| RepoPath::parse(&raw).ok())
-        .collect()
 }
 
 fn use_paths(text: &str) -> Result<Vec<String>> {

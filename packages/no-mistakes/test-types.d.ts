@@ -253,6 +253,8 @@ export interface TestPlanWarning {
    * configured projects it affects, and an unavailable SDK uses file `.` and
    * lists the valid projects evaluated statically.
    * For `test-plan-group-truncated`, file identifies the capped group (e.g. `vitest.groups[0]`).
+   * `go-module-not-in-go-work` names a Go module whose test command fails,
+   * because the root `go.work` (its `file`) does not list the module.
    * Includes `cargo-target-unresolved` for ambiguous Rust targets and
    * `json-asset-key-fallback` when a configured JSON asset uses the same
    * whole-file selection as the policy-disabled plan, including ambiguous

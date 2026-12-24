@@ -28,7 +28,6 @@ mod sections;
 mod selection;
 mod workspace;
 pub(crate) use selection::{load_v2_config_from_selected_source_store, select_config_from_visible};
-pub(crate) use workspace::go_work_modules;
 mod provenance;
 pub(crate) use fragments::{
     classify_fragment, parse_sources_quiet, ConfigDocument, ConfigSelection,

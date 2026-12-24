@@ -1,6 +1,6 @@
 use super::{StringOrList, TestProjectPolicy};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
@@ -14,6 +14,9 @@ pub struct GoConfig {
     pub workspace: bool,
     pub build: Option<GoBuild>,
     pub modules: Vec<String>,
+    /// The modules that the root's `go.work` lists, when it has one.
+    #[serde(skip)]
+    pub go_work: Option<BTreeSet<no_mistakes_invocation::RepoPath>>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq, Hash)]

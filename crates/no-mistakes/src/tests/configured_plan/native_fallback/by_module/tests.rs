@@ -2,7 +2,9 @@ use super::*;
 use no_mistakes::codebase::test_discovery::DiscoveredTests;
 use no_mistakes::config::v2::schema::NoMistakesConfig;
 
-fn computed(framework: TestFramework, files: &[&str]) -> Vec<Module> {
+/// Every lookup that a plan over `files` makes, asked twice for each file. The
+/// last file also counts as a program that uses each of the others.
+fn lookups(framework: TestFramework, files: &[&str]) -> Vec<PathBuf> {
     let mut config = NoMistakesConfig::default();
     config.tests.go.modules = vec!["shop".into(), "shop/tools".into()];
     let scope = NativeFallbackScope {
@@ -19,38 +21,42 @@ fn computed(framework: TestFramework, files: &[&str]) -> Vec<Module> {
         .iter()
         .map(|file| Path::new("/repo").join(file))
         .collect();
-    let mut owners = Owners::default();
-    let mut tests = ModuleTests::new(scope, &mut owners);
-    for file in &files {
-        assert!(tests.of([file].into_iter()).is_empty());
+    let programs = BTreeSet::from([files.last().unwrap().clone()]);
+    let mut calls = Vec::new();
+    let mut tests = ModuleTests::new(scope, |file: &Path| {
+        calls.push(file.to_path_buf());
+        Vec::new()
+    });
+    for file in files.iter().chain(&files) {
+        assert!(tests.of(file, &programs).is_empty());
     }
-    assert!(tests.of(files.iter()).is_empty());
-    tests.found.into_keys().collect()
+    assert!(!tests.full_suite);
+    calls
 }
 
 #[test]
-fn files_and_program_folders_of_one_module_are_computed_once() {
+fn a_module_is_looked_up_once_for_all_its_files_and_programs() {
     let files = [
         "shop/cart/cart.go",
         "shop/cart/total.go",
-        "shop/cmd/server",
-        "shop/tools/cmd/seed",
+        "shop/tools/seed.go",
         "other/other.go",
+        "shop/cmd/server",
     ];
+    // Three modules: `shop`, `shop/tools` and none.
     assert_eq!(
-        computed(TestFramework::Go, &files),
-        [
-            Module::Configured(None),
-            Module::Configured(Some("shop".into())),
-            Module::Configured(Some("shop/tools".into())),
-        ]
+        lookups(TestFramework::Go, &files),
+        ["shop/cart/cart.go", "shop/tools/seed.go", "other/other.go"]
+            .map(|file| Path::new("/repo").join(file))
     );
 }
 
 #[test]
-fn dotnet_and_swift_files_are_computed_one_by_one() {
-    let files = ["a/A.csproj", "b/B.csproj"];
-    let expected = files.map(|file| Module::File(Path::new("/repo").join(file)));
-    assert_eq!(computed(TestFramework::Dotnet, &files), expected);
-    assert_eq!(computed(TestFramework::Swift, &files), expected);
+fn dotnet_and_swift_files_are_looked_up_one_by_one() {
+    let files = ["a/A.csproj", "a/B.csproj"];
+    for framework in [TestFramework::Dotnet, TestFramework::Swift] {
+        let mut calls = lookups(framework, &files);
+        calls.sort();
+        assert_eq!(calls, files.map(|file| Path::new("/repo").join(file)));
+    }
 }

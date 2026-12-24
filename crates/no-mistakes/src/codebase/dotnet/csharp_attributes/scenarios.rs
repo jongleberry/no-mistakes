@@ -1,14 +1,13 @@
 use super::resolve::{candidates, simple_name};
 use super::{AttributeUsage, Import};
 use crate::codebase::dotnet::{normalize_path, DotnetFactMap};
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
-pub(super) const BLOCKER: &str = "Scenarios in .feature files have no class to list";
+pub(super) use crate::codebase::dotnet::SCENARIO_BLOCKER as BLOCKER;
 
-// Folders of the projects that hold a .feature file. A nested project owns its
-// own files.
-pub(super) fn feature_folders(all_files: &[PathBuf]) -> HashSet<PathBuf> {
+// The .feature files of each project folder. A nested project owns its own files.
+pub(super) fn feature_folders(all_files: &[PathBuf]) -> BTreeMap<PathBuf, BTreeSet<PathBuf>> {
     let with_extension = |wanted: &'static str| {
         all_files
             .iter()
@@ -18,14 +17,17 @@ pub(super) fn feature_folders(all_files: &[PathBuf]) -> HashSet<PathBuf> {
     let projects: HashSet<PathBuf> = with_extension("csproj")
         .filter_map(|path| path.parent().map(Path::to_path_buf))
         .collect();
-    with_extension("feature")
-        .filter_map(|path| {
-            path.ancestors()
-                .skip(1)
-                .find(|folder| projects.contains(*folder))
-                .map(Path::to_path_buf)
-        })
-        .collect()
+    let mut folders: BTreeMap<PathBuf, BTreeSet<PathBuf>> = BTreeMap::new();
+    for path in with_extension("feature") {
+        let folder = path
+            .ancestors()
+            .skip(1)
+            .find(|folder| projects.contains(*folder));
+        if let Some(folder) = folder.map(Path::to_path_buf) {
+            folders.entry(folder).or_default().insert(path);
+        }
+    }
+    folders
 }
 
 // Partial binding classes can carry the attribute in another file.

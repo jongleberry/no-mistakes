@@ -89,6 +89,15 @@ pub(crate) struct DotnetFileFacts {
     pub exports: super::csharp_exports::CSharpExportFacts,
 }
 
+pub const SCENARIO_BLOCKER: &str = "Scenarios in .feature files have no class to list";
+
+/// The `.feature` files of one test project.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct FeatureProject {
+    pub files: BTreeSet<PathBuf>,
+    pub own_steps: bool,
+}
+
 #[derive(Debug, Clone, Default)]
 pub(crate) struct DotnetFactMap {
     pub projects: BTreeMap<PathBuf, DotnetProjectFacts>,
@@ -99,6 +108,7 @@ pub(crate) struct DotnetFactMap {
     pub symbol_declarations: HashMap<String, BTreeSet<PathBuf>>,
     pub methods: HashMap<String, BTreeSet<PathBuf>>,
     pub files_by_project: HashMap<PathBuf, BTreeSet<PathBuf>>,
+    pub feature_projects: BTreeMap<PathBuf, FeatureProject>,
     pub unread_files: BTreeSet<PathBuf>,
     pub warnings: Vec<String>,
     pub invocations_collected: bool,

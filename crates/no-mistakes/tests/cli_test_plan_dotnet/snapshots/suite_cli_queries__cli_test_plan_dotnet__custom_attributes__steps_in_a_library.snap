@@ -11,6 +11,11 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       null
     ],
     [
+      "tests/Shop.Specs/Price.feature",
+      true,
+      "Scenarios in .feature files have no class to list"
+    ],
+    [
       "tests/Shop.Specs/SmokeTests.cs",
       true,
       "Scenarios in .feature files have no class to list"

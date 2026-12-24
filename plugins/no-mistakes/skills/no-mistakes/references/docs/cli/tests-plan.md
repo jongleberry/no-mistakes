@@ -546,10 +546,15 @@ Reqnroll and SpecFlow scenarios have no class in a `.cs` file to list. When a
 project folder holds a `.feature` file, a `.cs` file with `Given`, `When`,
 `Then` or `StepDefinition` methods in a `[Binding]` class selects the whole
 project, with `full_suite_reason` "Scenarios in .feature files have no class to
-list". When the folder holds a `.feature` file and no file of the project has a
-step definition, for example because the steps live in a referenced library, each
-test file of the project selects the whole project for the same reason. A change
-to the `.feature` file itself is reported in `unaccounted_changed_files`.
+list". The `.feature` files of a test project are test files of it, so a direct
+edit of one selects the whole project. A project with its own `include` has only
+the test files that `include` matches.
+
+When the folder holds a `.feature` file and no file of the project has a step
+definition, for example because the steps live in a referenced library, a change
+to any `.cs` file of the project, or of a project it references directly or
+through others, selects the whole project. An edit to an ordinary test class of
+such a project runs the whole project too.
 
 Without explicit includes, .NET discovery keeps every compile member of
 the configured test project, including linked helpers. A direct edit to a

@@ -43,6 +43,7 @@ pub(crate) use msbuild_paths::resolve_msbuild_path;
 use project::parse_project;
 use project_index::project_index;
 pub(crate) use project_index::{configured_source_files, ProjectOwner};
+pub use types::SCENARIO_BLOCKER;
 pub(crate) use types::{
     DirectoryBuildPath, DotnetConfigProject, DotnetConfiguredProjects, DotnetFactMap,
     DotnetFileFacts, DotnetProjectFacts, DotnetSolutionDiagnostic,

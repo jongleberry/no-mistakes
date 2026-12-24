@@ -108,9 +108,10 @@ the project itself or in one it references, and, in test projects, package
 attributes named like a test such as `[SkippableFact]`. Elsewhere a name alone is
 not enough, and a name declared in an unrelated project does not count, which
 keeps production code from being read as a test and gaining dependencies.
-Reqnroll and SpecFlow generate their test classes from `.feature` files, so a
-project that holds one runs whole when its step definitions are selected or when
-they live in another project.
+Reqnroll and SpecFlow generate their test classes from `.feature` files, so
+those files count as tests of their test project, which runs whole. Where the
+step definitions live in another project, a change to the project or to one it
+references selects it, because a scenario names no class or method to follow.
 
 Swift plans keep helper files in the dependency paths and mark them as
 support. A static factory such as

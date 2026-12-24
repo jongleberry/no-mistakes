@@ -1,6 +1,7 @@
 use super::resolve::{self, candidates, is_test, simple_name};
 use super::{declared, scenarios, Import};
 use crate::codebase::dependencies::graph::dotnet_project_scope;
+use crate::codebase::dotnet::types::FeatureProject;
 use crate::codebase::dotnet::{DotnetFactMap, DotnetFileFacts, DotnetProjectFacts};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::PathBuf;
@@ -149,7 +150,8 @@ pub(in super::super) fn resolve_project_attributes(
             .filter_map(|path| facts.files.get(path))
             .flat_map(|file| file.attributes.possible_bases.iter().cloned())
             .collect();
-        let has_features = owner.is_some_and(|owner| features.contains(&owner.project_dir));
+        let scenario_files = owner.and_then(|owner| features.get(&owner.project_dir));
+        let has_features = scenario_files.is_some();
         let recognized = Recognized {
             declared: declared.remove(project).unwrap_or_default(),
             bindings: if has_features {
@@ -170,6 +172,11 @@ pub(in super::super) fn resolve_project_attributes(
                         .get_or_insert("Inherited tests may run under another class");
                 }
             }
+        }
+        if let Some(files) = scenario_files.filter(|_| test_project) {
+            let files = files.clone();
+            let found = FeatureProject { files, own_steps };
+            facts.feature_projects.insert(project.clone(), found);
         }
         // Steps from a library leave the scenarios with no class to name here.
         let outside_steps = has_features && !own_steps;

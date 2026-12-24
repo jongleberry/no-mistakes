@@ -1,0 +1,5 @@
+{
+  "name": "@acme/ui",
+  "exports": "./src/index.ts",
+  "dependencies": { "@acme/tokens": "workspace:*", "clsx": "^2.1.0", "dinero.js": "^2.0.0" }
+}

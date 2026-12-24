@@ -45,8 +45,8 @@ pub(super) fn extract_do(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<S
 }
 
 /// The type or pattern that a `catch` clause names, and the wider names that take all of it.
-/// `None` takes every error: no pattern, `let error`, `_`, or `NSError`, to which every Swift
-/// error converts.
+/// `None` takes every error: no pattern, `let error`, `_`, `Error`, `any Error`, or `NSError`, to
+/// which every Swift error converts.
 fn caught_types(clause: Node<'_>, ctx: &SwiftCtx<'_>) -> (Option<Vec<String>>, Vec<String>) {
     let Some(pattern) = clause.child_by_field_name("error") else {
         return (None, Vec::new());
@@ -58,8 +58,8 @@ fn caught_types(clause: Node<'_>, ctx: &SwiftCtx<'_>) -> (Option<Vec<String>>, V
         ["wildcard_pattern"] | ["value_binding_pattern", "simple_identifier"] => {
             return (None, Vec::new());
         }
-        [.., "user_type"] => match ctx.text(parts[parts.len() - 1]) {
-            "NSError" => return (None, Vec::new()),
+        [.., "user_type" | "existential_type"] => match ctx.text(parts[parts.len() - 1]) {
+            "NSError" | "Error" | "any Error" => return (None, Vec::new()),
             name => (name.to_owned(), Vec::new()),
         },
         ["user_type", "simple_identifier", ..] => enum_case(pattern, &parts, false, ctx),

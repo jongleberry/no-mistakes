@@ -406,3 +406,33 @@ func wrappedError(pool: PostgresClient) async throws {
         try await Courier.send() // reported: external-call
     }
 }
+
+func everyErrorAsErrorClean(pool: PostgresClient) async throws {
+    do {
+        let conn = try await pool.leaseConnection()
+        do {
+            try await conn.query("select 1")
+        } catch let error as Error {
+            conn.close()
+            throw error
+        }
+        conn.close()
+    } catch is ValidationError {
+        try await Courier.send()
+    }
+}
+
+func everyErrorAsAnyErrorClean(pool: PostgresClient) async throws {
+    do {
+        let conn = try await pool.leaseConnection()
+        do {
+            try await conn.query("select 1")
+        } catch let error as any Error {
+            conn.close()
+            throw error
+        }
+        conn.close()
+    } catch is ValidationError {
+        try await Courier.send()
+    }
+}

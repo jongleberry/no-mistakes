@@ -2,6 +2,7 @@ use super::syntax::Parsed;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
 mod bindings;
+mod children;
 mod files;
 mod indexing;
 
@@ -28,7 +29,7 @@ pub(super) struct Modules<'a> {
     pub(super) files: &'a PathSet,
     roots: &'a PathSet,
     parents: FxHashMap<PathBuf, Vec<Attachment<'a>>>,
-    children: FxHashMap<Module<'a>, FxHashMap<&'a str, Option<&'a Path>>>,
+    children: FxHashMap<Module<'a>, FxHashMap<&'a str, children::ChildFiles<'a>>>,
     children_by_file: FxHashMap<&'a Path, Vec<ChildEntry<'a>>>,
     pub(super) unresolved_includes: PathSet,
     include_links: Vec<(Module<'a>, &'a Path)>,
@@ -149,38 +150,6 @@ impl<'a> Modules<'a> {
 
     pub(super) fn owner(&self, file: &Path) -> Option<&'a Path> {
         self.inventory.get(file).map(|(owner, _)| *owner)
-    }
-
-    pub(super) fn child(&self, module: &Module<'a>, name: &str) -> Option<Option<Module<'a>>> {
-        if let Some(target) = self
-            .children
-            .get(module)
-            .and_then(|children| children.get(name))
-        {
-            return Some(target.map(Module::root));
-        }
-        if let Some(targets) = self.includes_by_module.get(module) {
-            for &included in targets {
-                if let Some(target) = self
-                    .children
-                    .get(&Module::root(included))
-                    .and_then(|children| children.get(name))
-                {
-                    return Some(target.map(Module::root));
-                }
-            }
-        }
-        self.inventory.get(module.file).and_then(|(_, parsed)| {
-            parsed
-                .inline_modules
-                .iter()
-                .any(|(scope, candidate)| *scope == module.inline && candidate == name)
-                .then(|| {
-                    let mut child = module.clone();
-                    child.inline.push(name.to_owned());
-                    Some(child)
-                })
-        })
     }
 }
 

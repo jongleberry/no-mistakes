@@ -130,6 +130,47 @@ fn a_mounted_file_behind_a_conditional_path_is_still_source() {
 }
 
 #[test]
+fn every_file_of_a_conditional_module_keeps_its_users_in_other_packages() {
+    for (module, test, binary) in [
+        ("clock", "app/tests/clock.rs", false),
+        ("files", "tool/tests/run.rs", true),
+    ] {
+        for file in [module.to_string(), format!("{module}_windows")] {
+            let changed = format!("engine/src/{file}.rs");
+            let (tests, reason) = plan("conditional-module-users", &changed);
+            assert!(tests.iter().any(|t| t == test), "{changed}: {tests:?}");
+            let expected = "is used by a binary of another package";
+            let named = reason.as_ref().is_some_and(|r| r.contains(expected));
+            assert_eq!(named, binary, "{changed}: {reason:?}");
+        }
+    }
+    // The default file is what other packages build: they prove its change.
+    let (tests, reason) = plan("conditional-module-users", "engine/src/clock.rs");
+    assert_eq!(tests, ["app/tests/clock.rs"]);
+    assert_eq!(reason, None);
+}
+
+#[test]
+fn a_glob_brings_out_every_file_of_a_conditional_module() {
+    for changed in ["engine/src/width.rs", "engine/src/width_windows.rs"] {
+        let (tests, _) = plan("conditional-module-users", changed);
+        assert!(tests.iter().any(|t| t == "app/tests/width.rs"), "{changed}: {tests:?}");
+    }
+}
+
+#[test]
+fn a_module_file_that_only_tests_take_needs_no_integration_tests() {
+    let (tests, reason) = plan("conditional-module-users", "engine/src/random.rs");
+    assert_eq!(tests, ["app/tests/random.rs"]);
+    assert_eq!(reason, None);
+
+    // The library's own unit tests compile it. No integration test does.
+    let (tests, reason) = plan("conditional-module-users", "engine/src/random_fixed.rs");
+    assert_eq!(tests, ["app/tests/random.rs", "engine/src/random_fixed.rs"]);
+    assert_eq!(reason, None);
+}
+
+#[test]
 fn an_include_in_a_test_only_method_stays_narrow() {
     for (changed, test) in [
         ("tests/support/limits.rs", "tests/limit.rs"),

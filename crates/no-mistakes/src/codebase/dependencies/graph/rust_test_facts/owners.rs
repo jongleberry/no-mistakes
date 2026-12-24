@@ -94,8 +94,8 @@ pub(super) fn owned_files<'a>(
             for declaration in &source.modules {
                 let children =
                     declared_files(file, declaration, inventory, directory_owned, plan_mode);
-                for (child, by_path, _) in children {
-                    pending.push((child, roots.contains(child) || by_path));
+                for child in children {
+                    pending.push((child.file, roots.contains(child.file) || child.by_path));
                 }
             }
             if !plan_mode {

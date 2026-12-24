@@ -1,3 +1,4 @@
+use super::files::DeclaredFile;
 use super::{declared_files, Attachment, Module, Modules, ParsedFile};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::FxHashSet;
@@ -40,11 +41,10 @@ impl<'a> Modules<'a> {
                     inline: declaration.scope.clone(),
                 };
                 let files = self.files;
-                for (child, by_path, test_only) in
-                    declared_files(file, declaration, files, directory_owned, plan_mode)
-                {
-                    self.record_child_link(parent.clone(), &declaration.name, child, test_only);
-                    pending.push((child, self.roots.contains(child) || by_path));
+                for child in declared_files(file, declaration, files, directory_owned, plan_mode) {
+                    self.record_child_link(parent.clone(), &declaration.name, &child);
+                    let owns_directory = self.roots.contains(child.file) || child.by_path;
+                    pending.push((child.file, owns_directory));
                 }
             }
             let effective_dir_owned = directory_owned
@@ -101,30 +101,18 @@ impl<'a> Modules<'a> {
         }
     }
 
-    fn record_child_link(
-        &mut self,
-        parent: Module<'a>,
-        name: &'a str,
-        child: &'a Path,
-        test_only: bool,
-    ) {
+    fn record_child_link(&mut self, parent: Module<'a>, name: &'a str, child: &DeclaredFile<'a>) {
         let nested = self.children.entry(parent.clone()).or_default();
-        nested
-            .entry(name)
-            .and_modify(|existing| {
-                if *existing != Some(child) {
-                    *existing = None;
-                }
-            })
-            .or_insert(Some(child));
-        // Name resolution needs one file, but a build may take any of them.
-        let link = (parent.inline.clone(), name, child, test_only);
+        let files = nested.entry(name).or_default();
+        files.add(child.file, child.conditional);
+        let test_only = child.test_only;
+        let link = (parent.inline.clone(), name, child.file, test_only);
         let links = self.children_by_file.entry(parent.file).or_default();
         if !links.contains(&link) {
             links.push(link);
         }
         self.parents
-            .entry(child.to_path_buf())
+            .entry(child.file.to_path_buf())
             .or_default()
             .push(Attachment {
                 module: parent,

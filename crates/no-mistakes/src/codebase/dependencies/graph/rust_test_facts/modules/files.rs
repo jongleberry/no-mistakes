@@ -4,23 +4,41 @@ use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::PathSet;
 use std::path::{Path, PathBuf};
 
+/// One file a `mod` declaration may stand for.
+pub(in super::super) struct DeclaredFile<'a> {
+    pub(in super::super) file: &'a Path,
+    /// Whether a `path` attribute names it.
+    pub(in super::super) by_path: bool,
+    /// Whether only a `cfg_attr` names it.
+    pub(super) conditional: bool,
+    /// Whether only tests compile it.
+    pub(super) test_only: bool,
+}
+
 /// Every file `declaration` may stand for: the one read without a `cfg_attr`,
-/// and, for a plan, each one a `cfg_attr` can name instead. Each comes with
-/// whether a `path` attribute names it and whether only tests compile it.
+/// and, for a plan, each one a `cfg_attr` can name instead.
 pub(in super::super) fn declared_files<'a>(
     file: &Path,
     declaration: &Module,
     files: &'a PathSet,
     directory_owned: bool,
     plan_mode: bool,
-) -> Vec<(&'a Path, bool, bool)> {
-    let plain = declared_file(file, declaration, files, directory_owned)
-        .map(|child| (child, declaration.path.is_some(), declaration.test_only));
+) -> Vec<DeclaredFile<'a>> {
+    let plain = declared_file(file, declaration, files, directory_owned).map(|file| DeclaredFile {
+        file,
+        by_path: declaration.path.is_some(),
+        conditional: false,
+        test_only: declaration.test_only,
+    });
     let conditional = declaration.conditional.iter().filter(|_| plan_mode);
     let named = conditional.filter_map(|(path, test_only)| {
         let base = module_directory(file, declaration, directory_owned)?;
-        let child = named_file(file, declaration, &base, path, files)?;
-        Some((child, true, declaration.test_only || *test_only))
+        Some(DeclaredFile {
+            file: named_file(file, declaration, &base, path, files)?,
+            by_path: true,
+            conditional: true,
+            test_only: declaration.test_only || *test_only,
+        })
     });
     plain.into_iter().chain(named).collect()
 }

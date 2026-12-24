@@ -250,9 +250,10 @@ exits 2. A plan reports these gaps:
   match remain candidates until the matcher is known.
 - [Cargo test plans](cli/tests-plan.md) now follow every file behind a
   conditional module: same-name `mod` declarations with different `#[path]`
-  files, and `#[cfg_attr(…, path = "…")]`. A plan can select more when a test
-  mounts such a file, and it gives a `fallback_reason`. An `include!` in a
-  `#[cfg(test)]` method no longer widens a plan.
+  files, and `#[cfg_attr(…, path = "…")]`. A change to any of them selects the
+  tests that use the module, also in other packages. A plan can select more when
+  a test mounts such a file, and it gives a `fallback_reason`. An `include!` in
+  a `#[cfg(test)]` method no longer widens a plan.
 - `react check --assert-no-fetch` can now exit 1 where it exited 0. A target
   such as `./components/button.tsx`, an absolute path, or the exact path of a
   dynamic page such as `app/[slug]/page.tsx` used to match no file, so its

@@ -182,6 +182,61 @@ cfg-reader tests/exact.rs
   --manifest-path Cargo.toml -p subject --lib
   --manifest-path Cargo.toml -p subject --test exact
   reason: `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 1
+computed-include-cross-package Cargo.toml
+  --manifest-path Cargo.toml -p owner --test unrelated
+  --manifest-path caller/Cargo.toml -p caller --test possible
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+computed-include-cross-package caller/Cargo.toml
+  --manifest-path caller/Cargo.toml -p caller --test possible
+  reason: `caller/Cargo.toml` manifest changed
+computed-include-cross-package caller/tests/helper/mod.rs
+  --manifest-path caller/Cargo.toml -p caller --test possible
+  reason: `caller/tests/possible.rs` has an unresolved fixture read at line 11
+computed-include-cross-package caller/tests/possible.rs
+  --manifest-path caller/Cargo.toml -p caller --test possible
+  reason: `caller/tests/possible.rs` has an unresolved fixture read at line 11
+computed-include-cross-package tests/unrelated.rs
+  --manifest-path Cargo.toml -p owner --test unrelated
+  --manifest-path caller/Cargo.toml -p caller --test possible
+  reason: `caller/tests/possible.rs` has an unresolved fixture read at line 11
+computed-include-rustmod-owner Cargo.toml
+  --manifest-path Cargo.toml -p owner --lib
+  --manifest-path caller/Cargo.toml -p caller --test possible
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+computed-include-rustmod-owner caller/Cargo.toml
+  --manifest-path caller/Cargo.toml -p caller --test possible
+  reason: `caller/Cargo.toml` manifest changed
+computed-include-rustmod-owner caller/tests/possible.rs
+  --manifest-path caller/Cargo.toml -p caller --test possible
+  reason: `caller/tests/possible.rs` has an unresolved fixture read at line 9
+computed-include-rustmod-owner src/embedded.rs
+  --manifest-path Cargo.toml -p owner --lib
+  --manifest-path caller/Cargo.toml -p caller --test possible
+  reason: `caller/tests/possible.rs` has an unresolved fixture read at line 9; `src/embedded.rs` did not trace to any specific Cargo test
+computed-include-rustmod-owner src/lib.rs
+  --manifest-path Cargo.toml -p owner --lib
+  --manifest-path caller/Cargo.toml -p caller --test possible
+  reason: `caller/tests/possible.rs` has an unresolved fixture read at line 9; `src/lib.rs` did not trace to a Cargo test outside its own inline tests
+computed-include-targetless-reader Cargo.toml
+  --manifest-path Cargo.toml -p owner --test unrelated
+  --manifest-path caller/Cargo.toml -p caller --test possible
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+computed-include-targetless-reader caller/Cargo.toml
+  --manifest-path caller/Cargo.toml -p caller --test possible
+  reason: `caller/Cargo.toml` manifest changed
+computed-include-targetless-reader caller/tests/helper/mod.rs
+  --manifest-path caller/Cargo.toml -p caller --test possible
+  reason: `caller/tests/possible.rs` has an unresolved fixture read at line 11
+computed-include-targetless-reader caller/tests/possible.rs
+  --manifest-path caller/Cargo.toml -p caller --test possible
+  reason: `caller/tests/possible.rs` has an unresolved fixture read at line 11
+computed-include-targetless-reader caller/tests/support/reference.rs
+  --manifest-path caller/Cargo.toml -p caller --test possible
+  reason: `caller/tests/possible.rs` has an unresolved fixture read at line 11
+computed-include-targetless-reader tests/unrelated.rs
+  --manifest-path Cargo.toml -p owner --test unrelated
+  --manifest-path caller/Cargo.toml -p caller --test possible
+  reason: `caller/tests/possible.rs` has an unresolved fixture read at line 11
 conditional-bins Cargo.toml
   --manifest-path Cargo.toml -p forward-bins
   reason: `Cargo.toml` affects Cargo workspace dependencies
@@ -230,6 +285,84 @@ conditional-forward weak/Cargo.toml
   --manifest-path Cargo.toml -p optional-deps
   reason: `weak/Cargo.toml` affects Cargo workspace dependencies
 conditional-forward weak/src/lib.rs
+conditional-module-users Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test random
+  --manifest-path app/Cargo.toml -p app --test width
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path engine/Cargo.toml -p engine --test other
+  --manifest-path tool/Cargo.toml -p tool --test run
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+conditional-module-users app/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test random
+  --manifest-path app/Cargo.toml -p app --test width
+  reason: `app/Cargo.toml` manifest changed
+conditional-module-users app/src/lib.rs
+  --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test random
+  --manifest-path app/Cargo.toml -p app --test width
+  reason: `app/src/lib.rs` did not trace to any specific Cargo test
+conditional-module-users app/tests/clock.rs
+  --manifest-path app/Cargo.toml -p app --test clock
+conditional-module-users app/tests/random.rs
+  --manifest-path app/Cargo.toml -p app --test random
+conditional-module-users app/tests/width.rs
+  --manifest-path app/Cargo.toml -p app --test width
+conditional-module-users engine/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path app/Cargo.toml -p app --test random
+  --manifest-path app/Cargo.toml -p app --test width
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path engine/Cargo.toml -p engine --test other
+  --manifest-path tool/Cargo.toml -p tool --test run
+  reason: `engine/Cargo.toml` manifest changed
+conditional-module-users engine/src/clock.rs
+  --manifest-path app/Cargo.toml -p app --test clock
+conditional-module-users engine/src/clock_windows.rs
+  --manifest-path app/Cargo.toml -p app --test clock
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/clock_windows.rs` did not trace to any specific Cargo test
+conditional-module-users engine/src/files.rs
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path engine/Cargo.toml -p engine --test other
+  --manifest-path tool/Cargo.toml -p tool --test run
+  reason: `engine/src/files.rs` did not trace to any specific Cargo test; `engine/src/files.rs` is used by a binary of another package, so that package's integration tests are selected
+conditional-module-users engine/src/files_windows.rs
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path engine/Cargo.toml -p engine --test other
+  --manifest-path tool/Cargo.toml -p tool --test run
+  reason: `engine/src/files_windows.rs` did not trace to any specific Cargo test; `engine/src/files_windows.rs` is used by a binary of another package, so that package's integration tests are selected
+conditional-module-users engine/src/lib.rs
+  --manifest-path app/Cargo.toml -p app --test random
+  --manifest-path app/Cargo.toml -p app --test width
+  --manifest-path engine/Cargo.toml -p engine --lib -- random::
+conditional-module-users engine/src/random.rs
+  --manifest-path app/Cargo.toml -p app --test random
+conditional-module-users engine/src/random_fixed.rs
+  --manifest-path app/Cargo.toml -p app --test random
+  --manifest-path engine/Cargo.toml -p engine --lib -- random::
+conditional-module-users engine/src/width.rs
+  --manifest-path app/Cargo.toml -p app --test random
+  --manifest-path app/Cargo.toml -p app --test width
+  --manifest-path engine/Cargo.toml -p engine --lib -- random::
+conditional-module-users engine/src/width_windows.rs
+  --manifest-path app/Cargo.toml -p app --test random
+  --manifest-path app/Cargo.toml -p app --test width
+  --manifest-path engine/Cargo.toml -p engine --lib
+  --manifest-path engine/Cargo.toml -p engine --test other
+  reason: `engine/src/width_windows.rs` is reached only by unit tests, in a package with integration tests
+conditional-module-users engine/tests/other.rs
+  --manifest-path engine/Cargo.toml -p engine --test other
+conditional-module-users tool/Cargo.toml
+  --manifest-path tool/Cargo.toml -p tool --test run
+  reason: `tool/Cargo.toml` manifest changed
+conditional-module-users tool/src/main.rs
+  --manifest-path tool/Cargo.toml -p tool --test run
+  reason: `tool/src/main.rs` did not trace to any specific Cargo test
+conditional-module-users tool/tests/run.rs
+  --manifest-path tool/Cargo.toml -p tool --test run
 config-both Cargo.toml
   --manifest-path Cargo.toml -p subject --test exact
   --manifest-path Cargo.toml -p subject --test indirect
@@ -488,6 +621,22 @@ fixture crates/proc_ext/src/lib.rs
   --manifest-path crates/app/Cargo.toml -p app --test suite
   --manifest-path crates/proc_ext/Cargo.toml -p proc_ext --lib
   reason: `crates/proc_ext/src/lib.rs` requires dependent crate rebuild
+fixture-dedup Cargo.toml
+  --manifest-path Cargo.toml -p fixture-dedup --test both
+  --manifest-path Cargo.toml -p fixture-dedup --test computed_only
+  reason: `Cargo.toml` manifest changed
+fixture-dedup src/lib.rs
+  --manifest-path Cargo.toml -p fixture-dedup --test both
+  --manifest-path Cargo.toml -p fixture-dedup --test computed_only
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+fixture-dedup tests/both.rs
+  --manifest-path Cargo.toml -p fixture-dedup --test both
+  --manifest-path Cargo.toml -p fixture-dedup --test computed_only
+  reason: `tests/both.rs` has an unresolved fixture read at line 5
+fixture-dedup tests/computed_only.rs
+  --manifest-path Cargo.toml -p fixture-dedup --test both
+  --manifest-path Cargo.toml -p fixture-dedup --test computed_only
+  reason: `tests/computed_only.rs` has an unresolved fixture read at line 5
 format-arguments Cargo.toml
   --manifest-path Cargo.toml -p subject --test render
   --manifest-path Cargo.toml -p subject --test unrelated
@@ -727,6 +876,106 @@ generated-library Cargo.toml
 generated-library src/lib.rs
   --manifest-path Cargo.toml -p subject --lib
   reason: `src/lib.rs` has an include Cargo cannot resolve at line 1
+glob-include-block Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  --manifest-path macros/Cargo.toml -p subject-macros --lib
+  reason: `Cargo.toml` manifest changed; `macros/src/lib.rs` requires dependent crate rebuild
+glob-include-block macros/Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  --manifest-path macros/Cargo.toml -p subject-macros --lib
+  reason: `macros/Cargo.toml` manifest changed; `tests/indirect.rs` contains a macro invocation Cargo cannot judge statically at line 4
+glob-include-block macros/src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  --manifest-path macros/Cargo.toml -p subject-macros --lib
+  reason: `macros/src/lib.rs` requires dependent crate rebuild; `tests/indirect.rs` contains a macro invocation Cargo cannot judge statically at line 4
+glob-include-block tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  --manifest-path macros/Cargo.toml -p subject-macros --lib
+  reason: `macros/src/lib.rs` requires dependent crate rebuild; `tests/indirect.rs` contains a macro invocation Cargo cannot judge statically at line 4
+glob-include-block tests/indirect.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  --manifest-path macros/Cargo.toml -p subject-macros --lib
+  reason: `macros/src/lib.rs` requires dependent crate rebuild; `tests/indirect.rs` contains a macro invocation Cargo cannot judge statically at line 4
+glob-include-cross-package Cargo.toml
+  --manifest-path caller/Cargo.toml -p caller --test possible
+  --manifest-path owner/Cargo.toml -p owner --test indirect
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+glob-include-cross-package caller/Cargo.toml
+  --manifest-path caller/Cargo.toml -p caller --test possible
+  reason: `caller/Cargo.toml` manifest changed
+glob-include-cross-package caller/tests/possible.rs
+  --manifest-path caller/Cargo.toml -p caller --test possible
+  reason: `caller/tests/possible.rs` contains a macro invocation Cargo cannot judge statically at line 10
+glob-include-cross-package owner/Cargo.toml
+  --manifest-path caller/Cargo.toml -p caller --test possible
+  --manifest-path owner/Cargo.toml -p owner --test indirect
+  reason: `caller/tests/possible.rs` contains a macro invocation Cargo cannot judge statically at line 10; `owner/Cargo.toml` manifest changed
+glob-include-cross-package owner/tests/indirect.rs
+  --manifest-path caller/Cargo.toml -p caller --test possible
+  --manifest-path owner/Cargo.toml -p owner --test indirect
+  reason: `caller/tests/possible.rs` contains a macro invocation Cargo cannot judge statically at line 10
+glob-include-fragment Cargo.toml
+  --manifest-path Cargo.toml -p include-fragment --lib
+  reason: `Cargo.toml` manifest changed
+glob-include-fragment src/fragment.rs
+  --manifest-path Cargo.toml -p include-fragment --lib
+  reason: `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 8
+glob-include-fragment src/lib.rs
+  --manifest-path Cargo.toml -p include-fragment --lib
+  reason: `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 8
+glob-include-item Cargo.toml
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path macros/Cargo.toml -p subject-macros --lib
+  reason: `Cargo.toml` manifest changed; `macros/src/lib.rs` requires dependent crate rebuild
+glob-include-item macros/Cargo.toml
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path macros/Cargo.toml -p subject-macros --lib
+  reason: `macros/Cargo.toml` manifest changed; `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 4
+glob-include-item macros/src/lib.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path macros/Cargo.toml -p subject-macros --lib
+  reason: `macros/src/lib.rs` requires dependent crate rebuild; `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 4
+glob-include-item src/empty.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path macros/Cargo.toml -p subject-macros --lib
+  reason: `macros/src/lib.rs` requires dependent crate rebuild; `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 4
+glob-include-item src/lib.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path macros/Cargo.toml -p subject-macros --lib
+  reason: `macros/src/lib.rs` requires dependent crate rebuild; `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 4
+glob-include-item tests/exact.rs
+  --manifest-path Cargo.toml -p subject --lib
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path macros/Cargo.toml -p subject-macros --lib
+  reason: `macros/src/lib.rs` requires dependent crate rebuild; `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 4
+glob-include-unrelated Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  reason: `Cargo.toml` manifest changed
+glob-include-unrelated macros/Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  --manifest-path macros/Cargo.toml -p subject-macros --lib
+  reason: `macros/Cargo.toml` manifest changed
+glob-include-unrelated macros/src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test indirect
+  --manifest-path macros/Cargo.toml -p subject-macros --lib
+  reason: `macros/src/lib.rs` requires dependent crate rebuild
+glob-include-unrelated tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+glob-include-unrelated tests/indirect.rs
+  --manifest-path Cargo.toml -p subject --test indirect
 glob-standard Cargo.toml
   --manifest-path Cargo.toml -p subject --test consumer
   --manifest-path Cargo.toml -p subject --test exact
@@ -1878,6 +2127,96 @@ shadowed-standard tests/exact.rs
   --manifest-path Cargo.toml -p subject --test consumer
   --manifest-path Cargo.toml -p subject --test exact
   reason: `tests/consumer.rs` contains a macro invocation Cargo cannot judge statically at line 3
+shared-helper Cargo.toml
+  --manifest-path first/Cargo.toml -p first --test t
+  --manifest-path second/Cargo.toml -p second --test t
+  --manifest-path third/Cargo.toml -p third --test t
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+shared-helper first/Cargo.toml
+  --manifest-path first/Cargo.toml -p first --test t
+  --manifest-path second/Cargo.toml -p second --test t
+  reason: `first/Cargo.toml` manifest changed; `shared/util.rs` has an unresolved fixture read at line 2; several Cargo packages compile it
+shared-helper first/tests/t.rs
+  --manifest-path first/Cargo.toml -p first --test t
+  --manifest-path second/Cargo.toml -p second --test t
+  reason: `shared/util.rs` has an unresolved fixture read at line 2; several Cargo packages compile it
+shared-helper second/Cargo.toml
+  --manifest-path first/Cargo.toml -p first --test t
+  --manifest-path second/Cargo.toml -p second --test t
+  reason: `second/Cargo.toml` manifest changed; `shared/util.rs` has an unresolved fixture read at line 2; several Cargo packages compile it
+shared-helper second/tests/t.rs
+  --manifest-path first/Cargo.toml -p first --test t
+  --manifest-path second/Cargo.toml -p second --test t
+  reason: `shared/util.rs` has an unresolved fixture read at line 2; several Cargo packages compile it
+shared-helper shared/util.rs
+  --manifest-path first/Cargo.toml -p first --test t
+  --manifest-path second/Cargo.toml -p second --test t
+  reason: `shared/util.rs` has an unresolved fixture read at line 2; several Cargo packages compile it
+shared-helper third/Cargo.toml
+  --manifest-path first/Cargo.toml -p first --test t
+  --manifest-path second/Cargo.toml -p second --test t
+  --manifest-path third/Cargo.toml -p third --test t
+  reason: `shared/util.rs` has an unresolved fixture read at line 2; several Cargo packages compile it; `third/Cargo.toml` manifest changed
+shared-helper third/src/lib.rs
+  --manifest-path first/Cargo.toml -p first --test t
+  --manifest-path second/Cargo.toml -p second --test t
+  --manifest-path third/Cargo.toml -p third --test t
+  reason: `shared/util.rs` has an unresolved fixture read at line 2; several Cargo packages compile it
+shared-helper third/tests/t.rs
+  --manifest-path first/Cargo.toml -p first --test t
+  --manifest-path second/Cargo.toml -p second --test t
+  --manifest-path third/Cargo.toml -p third --test t
+  reason: `shared/util.rs` has an unresolved fixture read at line 2; several Cargo packages compile it
+shared-kinds Cargo.toml
+  --manifest-path a/Cargo.toml -p a --test t
+  --manifest-path b/Cargo.toml -p b --test t
+  --manifest-path c/Cargo.toml -p c --test t
+  --manifest-path d/Cargo.toml -p d --test t
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+shared-kinds a/Cargo.toml
+  --manifest-path a/Cargo.toml -p a --test t
+  --manifest-path c/Cargo.toml -p c --test t
+  --manifest-path d/Cargo.toml -p d --test t
+  reason: `a/Cargo.toml` manifest changed; `shared/broken.rs` could not be parsed statically at line 3; several Cargo packages compile it
+shared-kinds a/tests/t.rs
+  --manifest-path a/Cargo.toml -p a --test t
+  --manifest-path c/Cargo.toml -p c --test t
+  --manifest-path d/Cargo.toml -p d --test t
+  reason: `shared/broken.rs` could not be parsed statically at line 3; several Cargo packages compile it
+shared-kinds b/Cargo.toml
+  --manifest-path b/Cargo.toml -p b --test t
+  --manifest-path c/Cargo.toml -p c --test t
+  --manifest-path d/Cargo.toml -p d --test t
+  reason: `b/Cargo.toml` manifest changed; `shared/broken.rs` could not be parsed statically at line 3; several Cargo packages compile it
+shared-kinds b/tests/t.rs
+  --manifest-path b/Cargo.toml -p b --test t
+  --manifest-path c/Cargo.toml -p c --test t
+  --manifest-path d/Cargo.toml -p d --test t
+  reason: `shared/broken.rs` could not be parsed statically at line 3; several Cargo packages compile it
+shared-kinds c/Cargo.toml
+  --manifest-path c/Cargo.toml -p c --test t
+  --manifest-path d/Cargo.toml -p d --test t
+  reason: `c/Cargo.toml` manifest changed; `shared/broken.rs` could not be parsed statically at line 3; several Cargo packages compile it
+shared-kinds c/tests/t.rs
+  --manifest-path c/Cargo.toml -p c --test t
+  --manifest-path d/Cargo.toml -p d --test t
+  reason: `shared/broken.rs` could not be parsed statically at line 3; several Cargo packages compile it
+shared-kinds d/Cargo.toml
+  --manifest-path c/Cargo.toml -p c --test t
+  --manifest-path d/Cargo.toml -p d --test t
+  reason: `d/Cargo.toml` manifest changed; `shared/broken.rs` could not be parsed statically at line 3; several Cargo packages compile it
+shared-kinds d/tests/t.rs
+  --manifest-path c/Cargo.toml -p c --test t
+  --manifest-path d/Cargo.toml -p d --test t
+  reason: `shared/broken.rs` could not be parsed statically at line 3; several Cargo packages compile it
+shared-kinds shared/broken.rs
+  --manifest-path c/Cargo.toml -p c --test t
+  --manifest-path d/Cargo.toml -p d --test t
+  reason: `shared/broken.rs` could not be parsed statically at line 3; several Cargo packages compile it
+shared-kinds shared/clean.rs
+  --manifest-path c/Cargo.toml -p c --test t
+  --manifest-path d/Cargo.toml -p d --test t
+  reason: `shared/broken.rs` could not be parsed statically at line 3; several Cargo packages compile it
 static-arguments Cargo.toml
   --manifest-path Cargo.toml -p subject --test exact
   --manifest-path Cargo.toml -p subject --test joins
@@ -2049,6 +2388,458 @@ uncertain-filter tests/suite/redundant.rs
   --manifest-path Cargo.toml -p subject --test suite -- redundant::
 uncertain-filter tests/suite/type.rs
   --manifest-path Cargo.toml -p subject --test suite -- type::
+uncertainty-owned Cargo.toml
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_macro/Cargo.toml -p app_macro --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_parse/Cargo.toml -p app_parse --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_macro/Cargo.toml -p upstream_macro --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_parse/Cargo.toml -p upstream_parse --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+uncertainty-owned app_include/Cargo.toml
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `app_include/Cargo.toml` manifest changed; `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned app_include/src/lib.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `app_include/src/lib.rs` did not trace to any specific Cargo test; `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned app_include/tests/a.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned app_invoke/Cargo.toml
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `app_invoke/Cargo.toml` manifest changed; `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned app_invoke/src/lib.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `app_invoke/src/lib.rs` did not trace to any specific Cargo test; `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned app_invoke/tests/a.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned app_macro/Cargo.toml
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_macro/Cargo.toml -p app_macro --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `app_macro/Cargo.toml` manifest changed; `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned app_macro/src/lib.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_macro/Cargo.toml -p app_macro --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `app_macro/src/lib.rs` did not trace to any specific Cargo test; `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned app_macro/tests/a.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_macro/Cargo.toml -p app_macro --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned app_missing/Cargo.toml
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `app_missing/Cargo.toml` manifest changed; `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned app_missing/src/lib.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `app_missing/src/lib.rs` did not trace to any specific Cargo test; `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned app_missing/tests/a.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned app_parse/Cargo.toml
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_parse/Cargo.toml -p app_parse --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `app_parse/Cargo.toml` manifest changed; `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned app_parse/src/lib.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_parse/Cargo.toml -p app_parse --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `app_parse/src/lib.rs` did not trace to any specific Cargo test; `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned app_parse/tests/a.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_parse/Cargo.toml -p app_parse --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned app_read/Cargo.toml
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `app_read/Cargo.toml` manifest changed; `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned app_read/src/lib.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `app_read/src/lib.rs` did not trace to any specific Cargo test; `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned app_read/tests/a.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned upstream_include/Cargo.toml
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/Cargo.toml` manifest changed; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned upstream_include/src/include.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned upstream_include/src/lib.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/lib.rs` did not trace to any specific Cargo test; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned upstream_include/tests/u.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned upstream_invoke/Cargo.toml
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/Cargo.toml` manifest changed; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned upstream_invoke/src/lib.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/lib.rs` did not trace to any specific Cargo test; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned upstream_invoke/src/test_macro.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned upstream_invoke/tests/u.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned upstream_macro/Cargo.toml
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_macro/Cargo.toml -p app_macro --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_macro/Cargo.toml -p upstream_macro --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_macro/Cargo.toml` manifest changed; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned upstream_macro/src/lib.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_macro/Cargo.toml -p upstream_macro --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_macro/src/lib.rs` did not trace to any specific Cargo test; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned upstream_macro/src/macro_def.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_macro/Cargo.toml -p app_macro --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_macro/Cargo.toml -p upstream_macro --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_macro/src/macro_def.rs` defines a macro at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned upstream_macro/tests/u.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_macro/Cargo.toml -p upstream_macro --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned upstream_missing/Cargo.toml
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/Cargo.toml` manifest changed; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned upstream_missing/src/lib.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/lib.rs` did not trace to any specific Cargo test; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned upstream_missing/src/missing.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned upstream_missing/tests/u.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned upstream_parse/Cargo.toml
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_parse/Cargo.toml -p app_parse --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_parse/Cargo.toml -p upstream_parse --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_parse/Cargo.toml` manifest changed; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned upstream_parse/src/lib.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_parse/Cargo.toml -p upstream_parse --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_parse/src/lib.rs` did not trace to any specific Cargo test; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned upstream_parse/src/parse_failure.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_parse/Cargo.toml -p app_parse --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_parse/Cargo.toml -p upstream_parse --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_parse/src/parse_failure.rs` could not be parsed statically at line 3; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned upstream_parse/tests/u.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_parse/Cargo.toml -p upstream_parse --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned upstream_read/Cargo.toml
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/Cargo.toml` manifest changed
+uncertainty-owned upstream_read/src/fixture_read.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
+uncertainty-owned upstream_read/src/lib.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/lib.rs` did not trace to any specific Cargo test
+uncertainty-owned upstream_read/tests/u.rs
+  --manifest-path app_include/Cargo.toml -p app_include --test a
+  --manifest-path app_invoke/Cargo.toml -p app_invoke --test a
+  --manifest-path app_missing/Cargo.toml -p app_missing --test a
+  --manifest-path app_read/Cargo.toml -p app_read --test a
+  --manifest-path upstream_include/Cargo.toml -p upstream_include --test u
+  --manifest-path upstream_invoke/Cargo.toml -p upstream_invoke --test u
+  --manifest-path upstream_missing/Cargo.toml -p upstream_missing --test u
+  --manifest-path upstream_read/Cargo.toml -p upstream_read --test u
+  reason: `upstream_include/src/include.rs` has an include Cargo cannot resolve at line 3; `upstream_invoke/src/test_macro.rs` contains a macro invocation Cargo cannot judge statically at line 3; `upstream_missing/src/missing.rs` has an include Cargo cannot resolve; `upstream_read/src/fixture_read.rs` has an unresolved fixture read at line 3
 unit-only Cargo.toml
   --manifest-path Cargo.toml -p demo --lib
   --manifest-path Cargo.toml -p demo --test url

@@ -1,23 +1,17 @@
 use super::super::globs::{compile_patterns, CompiledGlob};
 use serde_yaml::Value;
 
-const WORKFLOW_CALL: &str = "workflow_call";
-
 #[derive(Clone, Debug)]
 pub(super) enum WorkflowPathFilters {
     Unrestricted,
     Restricted(Vec<WorkflowPathPredicate>),
     NotFileTriggered,
-    /// A reusable workflow that no workflow with a trigger of its own reaches.
-    NotCalled,
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct WorkflowPathPredicate {
-    /// The key to change, such as `.github/workflows/ci.yml on.push.paths`.
-    pub(super) key: String,
-    ignore: bool,
-    patterns: Vec<CompiledGlob>,
+pub(super) enum WorkflowPathPredicate {
+    Paths(Vec<CompiledGlob>),
+    PathsIgnore(Vec<CompiledGlob>),
 }
 
 impl WorkflowPathFilters {
@@ -27,72 +21,47 @@ impl WorkflowPathFilters {
             WorkflowPathFilters::Restricted(predicates) => {
                 predicates.iter().any(|predicate| predicate.allows(path))
             }
-            WorkflowPathFilters::NotFileTriggered | WorkflowPathFilters::NotCalled => false,
-        }
-    }
-
-    /// The triggers of a reusable workflow and of its callers, any of which
-    /// can start it.
-    pub(super) fn join(self, other: Self) -> Self {
-        use WorkflowPathFilters::{NotCalled, NotFileTriggered, Restricted, Unrestricted};
-        match (self, other) {
-            (Unrestricted, _) | (_, Unrestricted) => Unrestricted,
-            (Restricted(mut left), Restricted(right)) => {
-                left.extend(right);
-                Restricted(left)
-            }
-            (Restricted(paths), _) | (_, Restricted(paths)) => Restricted(paths),
-            (NotFileTriggered, _) | (_, NotFileTriggered) => NotFileTriggered,
-            (NotCalled, NotCalled) => NotCalled,
+            WorkflowPathFilters::NotFileTriggered => false,
         }
     }
 }
 
 impl WorkflowPathPredicate {
     fn allows(&self, path: &str) -> bool {
-        super::selected_by(&self.patterns, path) != self.ignore
+        match self {
+            WorkflowPathPredicate::Paths(patterns) => super::selected_by(patterns, path),
+            WorkflowPathPredicate::PathsIgnore(patterns) => !super::selected_by(patterns, path),
+        }
     }
 }
 
-/// The file triggers that the workflow at `rel` declares itself.
-pub(super) fn workflow_path_filters(rel: &str, value: &Value) -> WorkflowPathFilters {
+pub(super) fn workflow_path_filters(value: &Value) -> WorkflowPathFilters {
     let mut predicates = Vec::new();
-    let events = value.get("on").map(workflow_events).unwrap_or_default();
-    for (name, event) in &events {
-        let Some(paths) = FileEventKind::from_name(name).and_then(|kind| file_event(kind, *event))
-        else {
+    let mut has_file_event = false;
+    let Some(on) = value.get("on") else {
+        return WorkflowPathFilters::NotFileTriggered;
+    };
+    for (name, event) in workflow_events(on) {
+        let Some(kind) = FileEventKind::from_name(name) else {
             continue;
         };
-        let EventPaths::Limited {
-            option,
-            ignore,
-            patterns,
-        } = paths
-        else {
-            return WorkflowPathFilters::Unrestricted;
+        let Some(event) = file_event(kind, event) else {
+            continue;
         };
-        predicates.push(WorkflowPathPredicate {
-            key: format!("{rel} on.{name}.{option}"),
-            ignore,
-            patterns,
-        });
+        has_file_event = true;
+        match event {
+            EventPaths::Unrestricted => return WorkflowPathFilters::Unrestricted,
+            EventPaths::Paths(paths) => predicates.push(WorkflowPathPredicate::Paths(paths)),
+            EventPaths::PathsIgnore(paths) => {
+                predicates.push(WorkflowPathPredicate::PathsIgnore(paths));
+            }
+        }
     }
-    if !predicates.is_empty() {
+    if has_file_event {
         WorkflowPathFilters::Restricted(predicates)
-    } else if !events.is_empty() && events.iter().all(|(name, _)| *name == WORKFLOW_CALL) {
-        WorkflowPathFilters::NotCalled
     } else {
         WorkflowPathFilters::NotFileTriggered
     }
-}
-
-pub(super) fn is_reusable(value: &Value) -> bool {
-    value
-        .get("on")
-        .map(workflow_events)
-        .unwrap_or_default()
-        .iter()
-        .any(|(name, _)| *name == WORKFLOW_CALL)
 }
 
 #[derive(Clone, Copy)]
@@ -113,11 +82,8 @@ impl FileEventKind {
 
 enum EventPaths {
     Unrestricted,
-    Limited {
-        option: &'static str,
-        ignore: bool,
-        patterns: Vec<CompiledGlob>,
-    },
+    Paths(Vec<CompiledGlob>),
+    PathsIgnore(Vec<CompiledGlob>),
 }
 
 fn workflow_events(on: &Value) -> Vec<(&str, Option<&Value>)> {
@@ -142,14 +108,11 @@ fn file_event(kind: FileEventKind, event: Option<&Value>) -> Option<EventPaths> 
     if matches!(kind, FileEventKind::Push) && push_is_tag_only(map) {
         return None;
     }
-    for (option, ignore) in [("paths", false), ("paths-ignore", true)] {
-        if let Some(patterns) = event_path_patterns(map, option) {
-            return Some(EventPaths::Limited {
-                option,
-                ignore,
-                patterns,
-            });
-        }
+    if let Some(paths) = event_path_patterns(map, "paths") {
+        return Some(EventPaths::Paths(paths));
+    }
+    if let Some(paths) = event_path_patterns(map, "paths-ignore") {
+        return Some(EventPaths::PathsIgnore(paths));
     }
     Some(EventPaths::Unrestricted)
 }

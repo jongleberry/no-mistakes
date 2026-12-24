@@ -29,3 +29,11 @@ pub(super) fn path(selector: &str) -> Option<&str> {
     let is_outside = path.starts_with('/') || path.split('/').next() == Some("..");
     (!is_root && !is_outside).then_some(path)
 }
+
+/// Whether a selector with a part that is not known yet names a folder. A name
+/// such as `$PACKAGE` does not.
+pub(super) fn names_folder(selector: &str) -> bool {
+    let selector = selector.strip_prefix("...").unwrap_or(selector);
+    let selector = selector.strip_prefix('^').unwrap_or(selector);
+    selector.starts_with("./") || selector.starts_with('{')
+}

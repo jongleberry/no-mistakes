@@ -26,7 +26,7 @@ jobs:
     steps:
       - run: pnpm --filter web --filter=@acme/web... --filter '[origin/main]' build
       - run: pnpm --filter '!./apps/gone' --filter='!{./apps/gone}' build
-      - run: pnpm --filter "./$APP" --filter=./${{ matrix.app }} build
+      - run: pnpm --filter "$APP" --filter=${{ matrix.app }} build
   passed_on:
     runs-on: ubuntu-latest
     steps:
@@ -49,6 +49,18 @@ jobs:
       - run: pnpm --filter ./web --dir=apps build
       - run: pnpm --filter ./web build
         working-directory: apps
+      - run: cd apps && pnpm --filter ./web build
+      - run: |
+          cd apps
+          pnpm install
+          pnpm --filter ./web build
+      - run: (cd apps && pnpm --filter './*' build)
+      - run: cd "$GITHUB_WORKSPACE/apps" && pnpm --filter ./web build
+      - run: cd apps/web && cd ../.. && pnpm --filter ./apps/web build
+      # The folder is known from the root, and no other one is.
+      - run: cd "$FOLDER" && pnpm --filter ./apps/web build
+      - run: pnpm --filter ./web build
+        working-directory: ${{ github.workspace }}/apps
   other_default_folder:
     runs-on: ubuntu-latest
     defaults:

@@ -52,6 +52,7 @@ pub fn run_filesystem_rules_check_with_facts(
     })
 }
 mod complexity;
+mod config_paths;
 mod csp_allowed_origins;
 mod download_integrity;
 mod dynamodb;

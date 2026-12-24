@@ -68,11 +68,28 @@ fn config_path_references_json_matches_snapshot() {
                 root("fixture", "cases/pnpm-filter-invalid-yaml"),
                 config("pnpm-invalid-yaml.yml"),
             ),
+            // The finding of the other rule stays when this rule fails.
+            (
+                "pnpm_bad_glob_beside_another_rule",
+                root("fixture", "cases/pnpm-filter-bad-glob"),
+                config("pnpm-bad-glob-beside-timeouts.yml"),
+            ),
             // `existing.yml` holds the clean twin of each form in `missing.yml`.
+            // `unread.yml` holds what cannot be judged.
             (
                 "pnpm_selectors",
                 root(".", "pnpm-selectors"),
                 root("pnpm-selectors", ".no-mistakes.yml"),
+            ),
+            (
+                "pnpm_selectors_report",
+                root(".", "pnpm-selectors"),
+                config("pnpm-selectors-report.yml"),
+            ),
+            (
+                "pnpm_selectors_ignore",
+                root(".", "pnpm-selectors"),
+                config("pnpm-selectors-ignore.yml"),
             ),
             (
                 "pnpm_selector_expression",

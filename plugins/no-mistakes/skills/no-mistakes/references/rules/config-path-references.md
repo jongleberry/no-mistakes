@@ -92,16 +92,18 @@ takes from the selector:
 | `./apps/web[origin/main]` | as written. pnpm reads `[ref]` only after a name or after braces, so this names a folder with brackets. Write `{./apps/web}[origin/main]`. |
 | `web`, `@acme/web...`, `[origin/main]`, `!./apps/web`, `.`, `./`, `../other` | none |
 
-These are not checked:
+These are not pnpm selectors of a required folder, so nothing is reported:
 
-- A selector with `$`, a backtick or a `${{ }}` expression.
 - A flag that pnpm passes on: after `--`, after a script name (`pnpm build --filter
   ./x`, `pnpm run build --filter ./x`, `pnpm test --filter ./x`), or after
   `pnpm exec <program>` and `pnpm dlx`.
-- A command that starts in another folder: `-C`, `--dir`, or a `working-directory`
-  of the step, the job defaults or the workflow defaults that is not the
-  repository root.
 - A selector guarded by `-f`, `-d`, or `test`, which is optional.
+
+A command can start in another folder, through `cd`, `pushd`, `-C`, `--dir`, or a
+`working-directory` of the step, the job defaults or the workflow defaults. Its
+selector is accepted when the folder exists below that folder or below the
+repository root, because pnpm 11 and pnpm 12 differ in which one they use.
+Otherwise it is an [unanalyzable input](#unanalyzable-inputs).
 
 The `no-mistakes` preset validates repository paths that the no-mistakes schema
 defines as required. It includes project roots, test runner configs, Playwright
@@ -158,7 +160,19 @@ Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an anal
 
 ### Unanalyzable inputs
 
-Following recall over precision, nothing is silently treated as clean; this rule has no unanalyzable inputs because it checks that configured path references exist in the file inventory, so `options.unanalyzable` has no effect on it.
+The `pnpm-workspace-filters` preset cannot judge two kinds of selector:
+
+- a folder that is only known when the command runs, such as `./$APP` or
+  `./apps/${{ matrix.app }}`. Write the folders out to have them checked. A
+  selector without a written folder, such as `$PACKAGE`, counts as a package name
+  and is not reported;
+- a folder that is missing below the repository root, in a command that starts in
+  another folder. Run the command from the root to have it checked.
+
+`options.unanalyzable` decides what happens: `advise` (default) gives an advisory
+that does not change the exit code, `report` gives a finding, and `ignore` omits
+it. Missing folders that can be judged are findings under every value. The other
+presets and `keys` have no unanalyzable inputs.
 
 ## Suppression
 

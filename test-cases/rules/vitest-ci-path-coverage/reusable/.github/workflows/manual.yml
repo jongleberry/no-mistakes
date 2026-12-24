@@ -1,4 +1,0 @@
-on: [workflow_dispatch, schedule]
-jobs:
-  caller_without_file_event:
-    uses: ./.github/workflows/caller-without-file-event.yml

@@ -71,10 +71,22 @@ const COMMANDS: &[&str] = &[
     "why",
 ];
 
-/// The literal selectors that pnpm itself reads, from the words after `pnpm`.
-/// There are none when an option changes the folder the paths start from.
-pub(super) fn selectors(words: &[Word]) -> Vec<&str> {
-    let mut selectors = Vec::new();
+/// What pnpm itself reads from the words after `pnpm`.
+#[derive(Default)]
+pub(super) struct Arguments<'a> {
+    pub(super) selectors: Vec<Selector<'a>>,
+    /// The folder that `-C` or `--dir` names.
+    pub(super) folder: Option<&'a str>,
+}
+
+pub(super) struct Selector<'a> {
+    pub(super) text: &'a str,
+    /// Whether the shell or GitHub puts in a part of the text.
+    pub(super) dynamic: bool,
+}
+
+pub(super) fn arguments(words: &[Word]) -> Arguments<'_> {
+    let mut found = Arguments::default();
     let mut words = words.iter();
     let mut command = None;
     while let Some(word) = words.next() {
@@ -98,17 +110,20 @@ pub(super) fn selectors(words: &[Word]) -> Vec<&str> {
             Some((name, value)) => (name, Some((value, word.dynamic))),
             None => (text, None),
         };
-        if FOLDER_OPTIONS.contains(&name) {
-            return Vec::new();
-        }
         let is_selector = SELECTOR_OPTIONS.contains(&name);
-        if !is_selector && !VALUE_OPTIONS.contains(&name) {
+        let is_folder = FOLDER_OPTIONS.contains(&name);
+        if !is_selector && !is_folder && !VALUE_OPTIONS.contains(&name) {
             continue;
         }
         let value = inline.or_else(|| words.next().map(|word| (word.text.as_str(), word.dynamic)));
-        if let Some((value, false)) = value.filter(|_| is_selector) {
-            selectors.push(value);
+        let Some((text, dynamic)) = value else {
+            break;
+        };
+        if is_folder {
+            found.folder = Some(text);
+        } else if is_selector {
+            found.selectors.push(Selector { text, dynamic });
         }
     }
-    selectors
+    found
 }

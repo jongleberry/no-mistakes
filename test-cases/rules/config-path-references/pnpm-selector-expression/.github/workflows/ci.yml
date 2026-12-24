@@ -8,3 +8,4 @@ jobs:
     steps:
       - run: pnpm --filter ./${{ matrix.app }} build
       - run: pnpm --filter ./apps/${{ matrix.app }} --filter ./apps/gone build
+      - run: pnpm --filter "{./apps/${{ matrix.app || 'web' }}}..." build

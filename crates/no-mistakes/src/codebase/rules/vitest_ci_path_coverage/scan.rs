@@ -1,11 +1,10 @@
 use super::{projects::coverage_units_with_catalog, Options, RULE_ID};
 use crate::codebase::ci_graph::discover_workflow_files_from_snapshot;
-use crate::codebase::ci_workflows::ParsedWorkflowSet;
 use crate::config::v2::schema::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_testing::vitest_ci_path_coverage::{
-    ci_filters_from_parsed_with_sources, evaluate_units,
+    ci_filters_from_parsed_with_sources, ci_filters_from_paths, evaluate_units,
 };
 use std::path::{Path, PathBuf};
 
@@ -105,17 +104,17 @@ pub(super) fn scan(inputs: ScanInputs<'_>) -> Result<Vec<RuleFinding>> {
     if files.is_empty() && all_files.is_empty() {
         return Ok(Vec::new());
     }
-    let parsed;
-    let workflows = match workflows {
-        Some(workflows) => workflows,
-        None => {
-            let paths = discover_workflow_files_from_snapshot(root, &config.ci, snapshot);
-            parsed = ParsedWorkflowSet::from_paths_and_sources(root, paths, sources);
-            &parsed
+    let (filters, findings) = match workflows {
+        Some(workflows) => {
+            ci_filters_from_parsed_with_sources(root, &opts.workflows, workflows, sources)
         }
+        None => ci_filters_from_paths(
+            root,
+            &opts.workflows,
+            discover_workflow_files_from_snapshot(root, &config.ci, snapshot),
+            sources,
+        ),
     };
-    let (filters, findings) =
-        ci_filters_from_parsed_with_sources(root, &opts.workflows, workflows, sources);
     let units = coverage_units_with_catalog(root, config, opts, catalog)?;
     evaluate_units(root, opts, files, all_files, &filters, findings, &units)
 }

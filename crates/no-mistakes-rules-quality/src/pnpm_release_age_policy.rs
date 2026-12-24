@@ -75,12 +75,11 @@ impl Options {
     /// The configured Dependabot file, or the first of GitHub's two names that
     /// `exists`.
     pub fn dependabot_path(&self, exists: impl Fn(&str) -> bool) -> &str {
-        let [yml, yaml] = [".github/dependabot.yml", ".github/dependabot.yaml"];
-        let default = if !exists(yml) && exists(yaml) {
-            yaml
-        } else {
-            yml
-        };
+        const NAMES: [&str; 2] = [".github/dependabot.yml", ".github/dependabot.yaml"];
+        let default = NAMES
+            .into_iter()
+            .find(|name| exists(name))
+            .unwrap_or(NAMES[0]);
         self.dependabot_path.as_deref().unwrap_or(default)
     }
 

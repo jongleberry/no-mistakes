@@ -90,7 +90,7 @@ fn required_file_findings(
                 line: 1,
                 message: format!("{req_file}: missing required heading \"{heading}\""),
                 import: None,
-                target: None,
+                target: Some(format!("required-heading:{heading}")),
             });
         }
     }
@@ -109,7 +109,7 @@ fn required_file_findings(
                 spec.substring
             ),
             import: None,
-            target: None,
+            target: Some(format!("required-substring:{}", spec.substring)),
         });
     }
     local
@@ -158,7 +158,7 @@ fn ban_findings(
                             "{rel}: contains banned substring \"{banned}\" on line {line}"
                         ),
                         import: None,
-                        target: None,
+                        target: Some(format!("banned-substring:{banned}")),
                     });
                 }
             }

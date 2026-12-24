@@ -1,0 +1,3 @@
+# no-mistakes-disable-file test-no-retries: the café suite needs a second try
+[profile.default]
+retries = 2

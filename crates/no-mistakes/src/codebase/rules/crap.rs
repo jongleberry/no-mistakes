@@ -1,3 +1,4 @@
+use super::allow_audit::DeletedRows;
 use super::complexity::{collect_inputs, is_supported_source, is_ts_source, ComplexityDemand};
 use super::path_filter::RulePathFilter;
 use crate::codebase::analysis_session::AnalysisSession;
@@ -12,7 +13,7 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::suppression::file_disabled;
 use no_mistakes_rules_quality::crap::{
     evaluate_with_diagnostic_filter, parse_crap_baseline_json, CompiledCrapOptions,
-    CrapRuleOptions, EvaluateRequest, LineCoverage,
+    CrapRuleOptions, CrapScope, EvaluateRequest, LineCoverage,
 };
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -90,6 +91,7 @@ fn run_application(
         sources,
     )?;
     let mut baseline_problem = None;
+    let mut saved_rows = Vec::new();
     let baseline = match options.limits.baseline_file.as_deref() {
         Some(file) => {
             match read_baseline_with(root, RULE_ID, file, sources, parse_crap_baseline_json)
@@ -100,6 +102,7 @@ fn run_application(
                         &options.limits.exceptions,
                     )?;
                     options.complexity_ceilings = saved.ceilings;
+                    saved_rows = saved.file.entries;
                     Ok(index)
                 }) {
                 Ok(baseline) => baseline,
@@ -142,6 +145,16 @@ fn run_application(
         |file| file_disabled(root, file, RULE_ID, sources),
     );
     output.findings.extend(baseline_problem);
+    // The other scopes speak only for the files or lines they select.
+    if matches!(options.scope, CrapScope::Project) {
+        if let Some(deleted) = DeletedRows::new(root, config, rule, sources, session) {
+            output.findings.extend(deleted.findings(
+                options.limits.baseline_file.as_deref(),
+                &[("entries", &saved_rows)],
+                &options.limits.exceptions,
+            ));
+        }
+    }
     for missing in selection.unmatched_files(root, &paths) {
         output.unanalyzable(policy, RuleFinding {
             rule: RULE_ID.to_owned(),

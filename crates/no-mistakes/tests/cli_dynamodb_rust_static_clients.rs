@@ -1,5 +1,8 @@
 use std::path::PathBuf;
 
+#[path = "cli_dynamodb_page_counter.rs"]
+mod cli_dynamodb_page_counter;
+
 #[test]
 fn dynamodb_rust_static_clients_check_json_snapshot() {
     let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))

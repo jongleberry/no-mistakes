@@ -4,6 +4,7 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
 
 pub(crate) use no_mistakes_postgres_rules::lock_ordering::directive;
+pub(crate) use no_mistakes_postgres_rules::lock_reason::SourceWaiver;
 use scan::scan_with_sources;
 mod scan;
 
@@ -49,7 +50,7 @@ pub(super) fn ordering_input(
     file: &crate::codebase::postgres::EmbeddedSqlFileFacts,
     rule: &str,
     directive: &str,
-) -> Result<(std::sync::Arc<str>, Vec<bool>), Box<RuleFinding>> {
+) -> Result<(std::sync::Arc<str>, Vec<SourceWaiver>), Box<RuleFinding>> {
     use no_mistakes_rule_kernel::source_access::{
         input_failure, read_language_source, unanalyzable_source,
     };

@@ -11,6 +11,7 @@ use crate::config::v2::NoMistakesConfig;
 use std::path::Path;
 use std::sync::Arc;
 
+mod baseline;
 mod entries;
 mod rule_line;
 pub(crate) use entries::{config_entries, config_file, loaded_config_file};

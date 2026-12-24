@@ -27,9 +27,21 @@ pub struct TestTargetRow {
 pub struct SwiftWarning {
     #[serde(rename = "type")]
     pub r#type: String,
-    /// Relative path to the project, workspace, test plan, or scheme that could not be fully analyzed.
+    /// Relative path to the package manifest, project, workspace, test plan, or scheme that could
+    /// not be fully analyzed.
     pub file: String,
+    /// Line of a package manifest whose targets, dependencies or local packages could not be read.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line: Option<u32>,
     pub message: String,
+}
+
+impl SwiftWarning {
+    /// `file` or `file:line`, for text output.
+    pub fn location(&self) -> String {
+        let line = self.line.map(|line| format!(":{line}"));
+        format!("{}{}", self.file, line.unwrap_or_default())
+    }
 }
 
 /// Structured result for `swift importers` and `swiftImporters()`.
@@ -48,16 +60,25 @@ pub struct SwiftTestTargetsReport {
     pub warnings: Vec<SwiftWarning>,
 }
 
-pub(super) fn collect_warnings(root: &Path, facts: &SwiftFactMap) -> Vec<SwiftWarning> {
-    let mut warnings: Vec<SwiftWarning> = facts
-        .xcode_diagnostics
-        .iter()
-        .map(|diag| SwiftWarning {
-            r#type: "swift-xcode-incomplete".into(),
-            file: crate::codebase::ts_source::relative_slash_path(root, &diag.path),
-            message: format!("Incomplete Xcode project analysis. {}", diag.message),
-        })
-        .collect();
+pub(crate) fn collect_warnings(root: &Path, facts: &SwiftFactMap) -> Vec<SwiftWarning> {
+    let relative = |path| crate::codebase::ts_source::relative_slash_path(root, path);
+    let xcode = facts.xcode_diagnostics.iter().map(|diag| SwiftWarning {
+        r#type: "swift-xcode-incomplete".into(),
+        file: relative(&diag.path),
+        line: None,
+        message: format!("Incomplete Xcode project analysis. {}", diag.message),
+    });
+    let gaps = facts.packages.iter().flat_map(|pkg| &pkg.manifest_gaps);
+    let manifests = gaps.map(|(manifest, gap)| SwiftWarning {
+        r#type: "swift-manifest-incomplete".into(),
+        file: relative(manifest),
+        line: Some(gap.line),
+        message: format!(
+            "Incomplete Swift package manifest analysis. {}",
+            gap.message
+        ),
+    });
+    let mut warnings: Vec<SwiftWarning> = xcode.chain(manifests).collect();
     warnings.sort();
     warnings.dedup();
     warnings

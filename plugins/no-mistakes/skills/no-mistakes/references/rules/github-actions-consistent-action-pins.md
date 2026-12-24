@@ -156,6 +156,7 @@ To suppress all divergent pins reported in one file, add a leading
 `no-mistakes-disable-file` comment:
 
 ```yaml
+# .github/workflows/archive.yml
 # no-mistakes-disable-file github-actions-consistent-action-pins: archived workflow
 ```
 

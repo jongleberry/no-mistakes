@@ -70,20 +70,9 @@ fn inspect_script(script: &str, depth: usize, checks: &mut Vec<Check>) {
                 "case" | "for" | "select" if mentions_insta => {
                     Some(Check::Unknown("invokes a dynamic command"))
                 }
-                shell if is_shell(shell) => match args {
-                    [flag, script, ..]
-                        if flag.text == "-c" && !dynamic(script, command.dynamic) =>
-                    {
-                        inspect_script(&script.text, depth + 1, checks);
-                        None
-                    }
-                    _ if mentions_insta
-                        || args.iter().any(|word| dynamic(word, command.dynamic)) =>
-                    {
-                        Some(Check::Unknown("invokes a shell with an opaque script"))
-                    }
-                    _ => None,
-                },
+                shell if is_shell(shell) => {
+                    inspect_shell(args, command.dynamic, mentions_insta, depth, checks)
+                }
                 _ => None,
             }
         };
@@ -93,6 +82,30 @@ fn inspect_script(script: &str, depth: usize, checks: &mut Vec<Check>) {
     }
     for (_, _, script) in parsed.substitutions {
         inspect_script(&script, depth + 1, checks);
+    }
+}
+
+/// Reads the script of `bash -c '...'`; any other shell call with something
+/// unknown in it is opaque.
+fn inspect_shell(
+    args: &[Word],
+    command_dynamic: bool,
+    mentions_insta: bool,
+    depth: usize,
+    checks: &mut Vec<Check>,
+) -> Option<Check> {
+    let opaque = Check::Unknown("invokes a shell with an opaque script");
+    match args {
+        [flag, script, ..]
+            if flag.text == "-c"
+                && (script.holds_escaped_quotes() || !dynamic(script, command_dynamic)) =>
+        {
+            inspect_script(&script.script(), depth + 1, checks);
+            (dynamic(script, command_dynamic) && !script.script_commands_are_written())
+                .then_some(opaque)
+        }
+        _ => (mentions_insta || args.iter().any(|word| dynamic(word, command_dynamic)))
+            .then_some(opaque),
     }
 }
 

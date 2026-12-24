@@ -257,6 +257,7 @@ suppresses findings anchored to that migration.
 For an intentional exception, add an entry under the rule's `options.allow`:
 
 ```yaml
+# Partial: under the rule's `options`
 allow:
   - object: table:payment_intents
     reason: status mirrors the payment provider's state machine

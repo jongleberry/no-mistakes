@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:agents-md-max-size",
+      "file": "AGENTS.md",
+      "fingerprint": "1b946abd65d6f655cc060354ee6a7f7e",
+      "count": 1
+    },
+    {
+      "kind": "advisory:doc-consistency",
+      "file": "docs/deploy.md",
+      "fingerprint": "7dceecd8efee3927c959b883fec8ca7d",
+      "count": 1
+    },
+    {
+      "kind": "advisory:doc-consistency",
+      "file": "docs/deploy.md",
+      "fingerprint": "9fcefda4a47153cd6581c076111a8c1b",
+      "count": 2
+    },
+    {
+      "kind": "advisory:require-files-in-subdirs",
+      "file": "services/billing",
+      "fingerprint": "e13744b5213723f155205f176aa34ac3",
+      "count": 1
+    },
+    {
+      "kind": "advisory:rust-max-lines-per-file",
+      "file": "src/lib.rs",
+      "fingerprint": "14eebef30dad0c78bf6e1ee134f934b3",
+      "count": 1
+    }
+  ]
+}

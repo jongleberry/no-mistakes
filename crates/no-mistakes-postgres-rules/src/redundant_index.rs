@@ -32,6 +32,8 @@ pub struct Options {
     pub sql_allowed_index_names: BTreeMap<String, Vec<String>>,
     pub detect_repeated_definitions: bool,
     pub migration_runner: MigrationRunner,
+    /// The schema of a relation that a migration names without one.
+    pub default_schema: String,
 }
 
 /// How the migration runner maps files onto connections and transactions.
@@ -94,6 +96,7 @@ impl Options {
             sql_allowed_index_names,
             detect_repeated_definitions,
             migration_runner: MigrationRunner::default(),
+            default_schema: "public".to_string(),
         }
     }
 }

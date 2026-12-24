@@ -39,7 +39,6 @@ pub(super) struct Application<'a> {
     pub(super) options: CompiledComplexityOptions,
     pub(super) filter: RulePathFilter,
     pub(super) target_files: Vec<PathBuf>,
-    pub(super) message: Option<&'a str>,
     pub(super) unanalyzable: Unanalyzable,
 }
 
@@ -76,7 +75,6 @@ pub(super) fn applications<'a>(
             options,
             filter,
             target_files,
-            message: rule.message.as_deref(),
             unanalyzable,
         });
     }

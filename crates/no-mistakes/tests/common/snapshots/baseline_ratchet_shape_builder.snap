@@ -22,7 +22,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "new": [
           {
             "file": "src/query.ts",
-            "fingerprint": "a993d73bb16967c5efbbe57620369ac3",
+            "fingerprint": "78ef72037d6cfcd29bc858004a5d6624",
             "kind": "unanalyzable",
             "line": 6,
             "sourceLine": "execute(dynamicSql);"
@@ -58,7 +58,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "new": [
           {
             "file": "src/query.ts",
-            "fingerprint": "a993d73bb16967c5efbbe57620369ac3",
+            "fingerprint": "78ef72037d6cfcd29bc858004a5d6624",
             "kind": "unanalyzable",
             "line": 6,
             "sourceLine": "execute(dynamicSql);"

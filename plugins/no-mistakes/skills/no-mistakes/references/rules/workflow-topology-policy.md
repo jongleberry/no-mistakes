@@ -155,6 +155,7 @@ are independent.
 For example, ban `edited` only on pull request triggers:
 
 ```yaml
+# Partial: under the rule's `options`
 forbiddenActivityTypes:
   - types: [edited]
     events: [pull_request, pull_request_target]
@@ -175,6 +176,7 @@ for YAML examples and event-filter defaults.
 For example, ban `pull_request_target`:
 
 ```yaml
+# Partial: under the rule's `options`
 forbiddenEvents: [pull_request_target]
 ```
 

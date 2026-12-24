@@ -52,6 +52,7 @@ position. The required `files` glob or list selects scheduling sites. An
 unshadowed global can also be qualified with `window` or `globalThis`.
 
 ```yaml
+# Partial: under the rule's `options`
 roots:
   - callbackOf: { global: setTimeout, argument: 0 }
     files: web/**
@@ -89,6 +90,7 @@ catalog, for example `glob: e2e/**/*.spec.ts` or a list of patterns. Use
 fixture:
 
 ```yaml
+# Partial: under the rule's `options`
 roots:
   - vitest: true
   - playwright: true
@@ -144,6 +146,7 @@ Most selectors use one key. A callback root requires two sibling keys,
 `callbackOf` and `files`. These are the accepted shapes:
 
 ```yaml
+# Partial: under the rule's `options`
 roots:
   - callbackOf: { global: setTimeout, argument: 0 }
     files: web/**
@@ -496,6 +499,7 @@ one of `equals`, `arrayIncludes`, or `arrayExcludes` with a string, finite numbe
 boolean, or null. Conditions are conjunctive.
 
 ```yaml
+# Partial: in the rule's entry
 options:
   unknownArguments: finding
   targets:

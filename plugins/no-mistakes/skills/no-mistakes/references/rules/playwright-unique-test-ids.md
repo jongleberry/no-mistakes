@@ -19,10 +19,33 @@ The "same analyzed surface" is per rule application, not repository-wide: two
 apps in a monorepo using the same `data-pw` value are **not** flagged when
 each `playwright-unique-test-ids` application is bound to its own app (see
 [Multiple frontend apps](../docs/configuration/tests.md#multiple-frontend-apps)),
-since each scan only ever sees its own app's occurrences. To intentionally
-check uniqueness across apps, configure one repository-scoped rule
-application with `tests.playwright.selectorRoots` set to their shared parent
-directory.
+since each scan only ever sees its own app's occurrences.
+
+To check uniqueness across apps, bind one Playwright project to one of the
+apps and widen its `selectorRoots` to the shared parent directory. The binding
+is required: with more than one `type: nextjs` project, a repository-scoped
+rule cannot tell which app the Playwright project exercises.
+
+```yaml
+projects:
+  web:
+    type: nextjs
+    root: apps/web
+  admin:
+    type: nextjs
+    root: apps/admin
+tests:
+  playwright:
+    configs: playwright.config.ts
+    apps:
+      all-apps:
+        project: web
+        selectorRoots: [apps]
+rules:
+  - rule: playwright-unique-test-ids
+    tests:
+      playwright: [all-apps]
+```
 
 ## Why and when
 

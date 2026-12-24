@@ -11,8 +11,14 @@ pub(crate) struct SwiftPackageFacts {
     pub local_package_paths: Vec<String>,
     pub local_package_bindings: BTreeMap<String, String>,
     pub products: BTreeMap<String, Vec<String>>,
-    /// The manifest can offer products that `products` does not hold.
+    /// Names in `products` that can hold more targets than the ones read.
+    pub partial_products: BTreeSet<String>,
+    /// The manifest can offer products that `products` does not hold, or not
+    /// completely.
     pub has_unread_products: bool,
+    /// Manifest lines that can add targets, dependencies or local packages that
+    /// these facts do not hold.
+    pub manifest_gaps: Vec<(PathBuf, super::manifest::ManifestGap)>,
     pub targets: BTreeMap<String, SwiftTargetFacts>,
     pub xcode: Option<super::xcode::SwiftXcodeOrigin>,
 }
@@ -44,6 +50,9 @@ pub(crate) struct SwiftTargetFacts {
     pub dependencies: Vec<String>,
     pub local_dependencies: BTreeSet<String>,
     pub product_packages: BTreeMap<String, String>,
+    /// Packages that the target uses a product of, without a readable product
+    /// name. Its files can import from them, but no product is linked.
+    pub import_packages: BTreeSet<String>,
     pub guessed_root: bool,
     pub roots: Vec<PathBuf>,
     pub sources: Option<Vec<PathBuf>>,

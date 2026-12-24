@@ -139,7 +139,10 @@ pub fn analyze_project_with_prepared_facts_indexed_and_catalog_and_session(
         root,
         tsconfig_catalog,
         config,
-        filters,
+        catalog::Selection {
+            filters,
+            report_empty_globs: true,
+        },
         shared,
         session,
         build_prepared_report,

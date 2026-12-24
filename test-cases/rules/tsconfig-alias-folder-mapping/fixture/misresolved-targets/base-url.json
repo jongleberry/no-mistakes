@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@web/*": ["src/api/*"],
+      "@other/pair": ["src/api/ab", "src/api/a"]
+    }
+  }
+}

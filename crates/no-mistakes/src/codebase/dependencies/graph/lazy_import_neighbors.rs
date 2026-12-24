@@ -110,7 +110,7 @@ fn import_neighbors_from_facts(
 ) -> Vec<(NodeId, EdgeKind)> {
     let reachable = reachable_function_scopes(file_facts);
     let mut neighbors = Vec::new();
-    for extracted in &file_facts.imports {
+    for extracted in module_references(file_facts) {
         for_each_import_operation(extracted, |imp| {
             let Some(kind) = graph_edge_kind_for_extracted_import(imp, file_facts, &reachable)
             else {
@@ -130,14 +130,14 @@ fn import_neighbors_from_facts(
                 .workspace_path()
                 .and_then(|target| visibility.visible_path(target));
             let target = resolver_target.or_else(|| {
-                (matches!(imp.kind, ImportKind::Dynamic)
+                (keeps_workspace_target(kind, imp.kind)
                     || (imp.kind == ImportKind::RequireResolve
                         && classification.resolver_path().is_none()))
                 .then(|| workspace_target.clone())
                 .flatten()
             });
             if let Some(target) = target {
-                if is_indexable(&target) || kind == EdgeKind::RequireResolve {
+                if links_target(kind, &target) {
                     neighbors.push((NodeId::file_in(interner, &target), kind));
                 }
             } else if classification.is_unresolved_external() {
@@ -145,7 +145,7 @@ fn import_neighbors_from_facts(
                     neighbors.push((module, kind));
                 }
             }
-            if imp.kind != ImportKind::RequireResolve {
+            if imp.kind != ImportKind::RequireResolve && kind != EdgeKind::ConditionalRequire {
                 if let Some(target) = workspace_target {
                     let workspace_kind = if imp.kind == ImportKind::Type {
                         EdgeKind::WorkspaceTypeImport

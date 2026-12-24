@@ -42,10 +42,16 @@ rejects too, but the separate queue call skips the file. To keep the `check`
 result in such a project, ask for these reports in their own calls. Server reports
 skip the file in both.
 
-`check` findings do not depend on the batch either: when another report needs
-symbol nodes or calls that no enabled rule asks for, `check` keeps a graph
-without them, and the request builds a second graph. A request-level `tsconfig`
-or `config` applies to the reports that use it and is ignored by the others.
+Symbol nodes and calls that another report needs do not reach the `check` rules:
+when no enabled rule asks for them, `check` keeps a graph without them, and the
+request builds a second graph. Some differences between `check` in a batch and
+alone remain. Next to another report, it can miss findings or advisories in a file
+with a syntax error, and its `warnings` and `incomplete` lists can differ. Next to
+`flow`, it can also list a problem that only the graph of `flow` meets. When an
+empty result must be conclusive, call `check()` on its own.
+
+A request-level `tsconfig` or `config` applies to the reports that use it and is
+ignored by the others.
 
 `effects` also supports binding-aware
 `effects.<kind>.targets` config
@@ -78,6 +84,9 @@ restores the imported annotation; matching still requires the configured module
 and export identity.
 `resolveCheck` import rows include `computed: true` for non-literal
 `import()` / `require()` specifiers, which are classified `unresolved`.
+A `new URL("./file", import.meta.url)` row has `kind: "url"`. Its status is `unknown`
+when the file is missing, unless the URL is written inside a `Worker` or `SharedWorker`
+constructor call and has its extension: then a missing script is `unresolved`.
 `resolveCheck` also resolves recognized workspace package imports through the
 same visible `exports`/`main` resolver as dependency `workspace` edges; missing or
 blocked workspace subpaths are `unresolved`. Third-party and unmatched packages
@@ -91,10 +100,15 @@ one request-scoped in-memory dataset. Sources, parsed metadata, and compact file
 facts are reused; each normalized graph or symbol-index plan is built at most
 once for its file universe. Distinct effective scopes are prepared independently.
 
-When a request omits `tsconfig`, TypeScript/JavaScript imports are resolved with
-the config that owns each importing file among the discovered configs; otherwise
-the root tsconfig. Dependency graph and query APIs plus test planning use this
-behavior across referenced workspace projects that are discovered. Set
+When a request omits `tsconfig`, dependency traversal APIs (`dependencies` and
+`dependents`/`related`) plus `tests plan` resolve TypeScript/JavaScript imports
+with the nearest valid visible config whose `files`, `include`, and `exclude`
+cover each importing file, walking upward through ancestor configs.
+Project-referenced configs can also own files their project covers. Every valid
+git-visible `tsconfig.json` participates. A `jsconfig.json` participates when no
+visible `tsconfig.json` shares its directory, project references add their
+configs. When no config covers a file, the nearest valid ancestor config is
+used. Other symbol/query and rule projections keep their rooted automatic catalogs. Set
 `tsconfig` only to force that one config for the entire request; this preserves
 the previous single-config behavior for debugging and compatibility.
 

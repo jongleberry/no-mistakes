@@ -2,6 +2,7 @@ use crate::codebase::ts_source::SourceStore;
 use crate::config::source_locations::ConfigLocations;
 use no_mistakes_rule_kernel::config_entries::{ConfigEntries, Entry};
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::source_access::reread_source;
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -29,9 +30,7 @@ impl Locations {
                 let file = &finding.file;
                 let document = self.by_file.entry(file.to_owned()).or_insert_with(|| {
                     let path = crate::config::resolve(root, Path::new(file));
-                    sources
-                        .read_path(&path)
-                        .ok()
+                    reread_source(sources, &path)
                         .and_then(|source| ConfigLocations::parse(&source, &path))
                 });
                 finding.line = document

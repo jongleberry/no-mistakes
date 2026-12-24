@@ -375,6 +375,10 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Checks that can start reporting
 
+- [`github-actions-docker-host-ports`](rules/github-actions-docker-host-ports.md)
+  now judges a `-p` written after a redirect, such as
+  `docker run -d 2>&1 -p 8081:80 nginx`. An unquoted `<name>` placeholder is read
+  as a redirect, as Bash reads it, so a port after one is no longer reported.
 - `forbidden-dependencies` can newly report a Go import. A configured folder
   below a parent `go.mod` and a vendored package now have an import path, and a
   blank or other import now reaches a folder without `go.mod` by the end of its

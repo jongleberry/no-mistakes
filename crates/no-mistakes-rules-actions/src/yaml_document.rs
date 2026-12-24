@@ -5,7 +5,9 @@ mod merge;
 mod number;
 mod parse;
 mod parse_node;
+mod ranges;
 mod strict;
+pub use ranges::{comment_and_block_scalar_ranges, SourceRange};
 pub use strict::SingleDocumentError;
 
 pub enum Kind {

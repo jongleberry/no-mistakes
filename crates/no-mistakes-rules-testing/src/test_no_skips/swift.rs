@@ -1,6 +1,7 @@
 use super::{make_finding, AllowKind};
 use crate::test_no_duplicate_bodies::native::swift::{direct_attributes, inherits_xctest};
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rule_kernel::syntax::{has_syntax_error, SWIFT_PARSE_FAILURE};
 use tree_sitter::{Node, Parser};
 
 pub(super) fn scan(display: &str, source: &str) -> Result<Vec<(AllowKind, RuleFinding)>, String> {
@@ -11,8 +12,8 @@ pub(super) fn scan(display: &str, source: &str) -> Result<Vec<(AllowKind, RuleFi
     let tree = parser
         .parse(source, None)
         .ok_or_else(|| "failed to parse Swift file".to_string())?;
-    if tree.root_node().has_error() {
-        return Err("incomplete or invalid Swift syntax tree".to_string());
+    if has_syntax_error(tree.root_node()) {
+        return Err(SWIFT_PARSE_FAILURE.to_string());
     }
     let mut out = Vec::new();
     walk(tree.root_node(), display, source, false, &mut out);

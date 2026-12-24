@@ -134,6 +134,7 @@ fn analyze_project_roots_with_facts(
         shared,
         defer_suppression,
         session.existing_sources_for(root).as_deref(),
+        session,
         &remix_roots,
     );
     let mut source_files = source_files?;

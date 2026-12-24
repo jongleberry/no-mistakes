@@ -37,6 +37,8 @@ mod cli_check_terraform_iam_wildcards;
 mod cli_check_unused_allow_entries;
 #[path = "cli_diagnostics_fallback.rs"]
 mod cli_diagnostics_fallback;
+#[path = "cli_disable_directive_comments_snapshot.rs"]
+mod cli_disable_directive_comments_snapshot;
 #[path = "cli_rule_recall_audit.rs"]
 mod cli_rule_recall_audit;
 #[path = "cli_shell_compatibility.rs"]
@@ -164,6 +166,8 @@ mod cli_check_rules_workflow_topology;
 mod cli_check_skip_directory_paths;
 #[path = "cli_check_storybook_effort.rs"]
 mod cli_check_storybook_effort;
+#[path = "cli_check_swift_unit_value.rs"]
+mod cli_check_swift_unit_value;
 #[path = "cli_check_test_reliability.rs"]
 mod cli_check_test_reliability;
 #[path = "cli_check_unused_disable_directives.rs"]

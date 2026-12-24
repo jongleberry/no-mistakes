@@ -53,7 +53,10 @@ pub(crate) fn analyze_selectors_with_policy_and_facts(
         test_policy,
         unique_selector_policy,
         facts,
-        &snapshot,
+        (
+            &snapshot,
+            &crate::codebase::analysis_session::AnalysisSession::disabled(),
+        ),
     )
 }
 

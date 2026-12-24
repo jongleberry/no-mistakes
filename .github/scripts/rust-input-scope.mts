@@ -68,6 +68,7 @@ const NATIVE_MARKDOWN_PREFIXES = [
   "fixtures/tsconfig/paths-precedence/",
   "fixtures/tsconfig/symlink-workspace/",
   "fixtures/codebase/dependencies/bounded-import-closure/",
+  "fixtures/gitignore/forbidden-dependencies-untracked-resource/",
   "test-cases/codebase-analysis/check-configured-only/fixture/",
   "test-cases/integration-tests/declared-deadlines/fixture/",
   "test-cases/rules/forbidden-dependencies/fixture/dotnet-nuget/",

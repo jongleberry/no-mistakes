@@ -15,6 +15,15 @@ pub(super) struct BindingCheck<'a> {
     pub(super) declared: &'a [&'a str],
 }
 
+impl BindingCheck<'_> {
+    fn advice(&self, name: &str) -> String {
+        format!(
+            "; {} `{name}` explicitly under `{}:`",
+            self.action, self.field
+        )
+    }
+}
+
 pub(super) fn check_declared_map(
     spec: BindingCheck<'_>,
     raw: &RawWorkflows,
@@ -68,27 +77,31 @@ pub(super) fn check_declared_map(
         let name = names[0];
         match provided_groups.get(&lower).map(Vec::as_slice) {
             None | Some([]) => {
-                let message = format!(
-                    "reusable workflow call `{}` does not pass {} `{name}` to `{}`; {} `{name}` explicitly under `{}:`",
-                    spec.call_from, spec.noun, spec.callee_path, spec.action, spec.field
-                );
+                let missing = job_finding(
+                    spec.call_from,
+                    format!(
+                        "reusable workflow call `{}` does not pass {} `{name}` to `{}`",
+                        spec.call_from, spec.noun, spec.callee_path
+                    ),
+                )
+                .with_advice(&spec.advice(name));
                 let finding = if has_field {
-                    job_field_finding(spec.call_from, spec.job_key, spec.field, message)
+                    at_job_field(missing, spec.job_key, spec.field)
                 } else {
-                    job_finding(spec.call_from, message)
+                    missing
                 };
                 findings.push(finding);
             }
             Some([(key, value)]) if value.is_null() => {
-                let mut finding = job_field_finding(
+                let empty = job_finding(
                     spec.call_from,
-                    spec.job_key,
-                    spec.field,
                     format!(
-                        "reusable workflow call `{}` leaves {} `{key}` empty for `{}`; {} `{name}` explicitly under `{}:`",
-                        spec.call_from, spec.noun, spec.callee_path, spec.action, spec.field
+                        "reusable workflow call `{}` leaves {} `{key}` empty for `{}`",
+                        spec.call_from, spec.noun, spec.callee_path
                     ),
-                );
+                )
+                .with_advice(&spec.advice(name));
+                let mut finding = at_job_field(empty, spec.job_key, spec.field);
                 finding.path = ConfigPath::default()
                     .key("jobs")
                     .key(spec.job_key)
@@ -131,13 +144,11 @@ pub(super) fn check_declared_map(
     }
 }
 
-pub(super) fn job_field_finding(
-    call_from: &str,
+pub(super) fn at_job_field(
+    mut finding: LocatedFinding,
     job_key: &str,
     field: &str,
-    message: String,
 ) -> LocatedFinding {
-    let mut finding = job_finding(call_from, message);
     finding.path = ConfigPath::default().key("jobs").key(job_key).key(field);
     finding.fallback_path = Some(ConfigPath::default().key("jobs").key(job_key));
     finding
@@ -149,7 +160,7 @@ pub(super) fn unanalyzable_job_field(
     field: &str,
     message: String,
 ) -> LocatedFinding {
-    let mut finding = job_field_finding(call_from, job_key, field, message);
+    let mut finding = at_job_field(job_finding(call_from, message), job_key, field);
     finding.finding.target = Some("unanalyzable".to_owned());
     finding
 }

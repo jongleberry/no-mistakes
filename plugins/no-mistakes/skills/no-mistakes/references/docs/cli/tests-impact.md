@@ -51,8 +51,9 @@ by impact tracing do not trigger this diagnostic.
 ## Runtime filesystem resources
 
 Impact traversal also follows supported literal filesystem reads, directory
-reads, and static `glob`/`fast-glob`/`tinyglobby` calls. A changed tracked
-resource therefore selects tests through its importing consumer. JSON reasons
+reads, and static `glob`/`fast-glob`/`tinyglobby` calls. A change to a
+file that they read therefore selects tests through its importing consumer. The
+file can be untracked, but not ignored by Git. JSON reasons
 retain `via: ["resource"]` and include optional edge-aligned `via_details`
 with `{ "type": "resource", "consumer_file", "call_sites": [{ "call_kind",
 "line" }] }`. Path output still contains only test paths.

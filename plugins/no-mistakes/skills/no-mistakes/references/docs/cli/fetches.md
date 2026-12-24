@@ -14,6 +14,17 @@ contains expressions. Those calls also appear in `unsupported` with `reason`
 `"dynamic-path"` and `rawPath`. A `method` that is not a string literal is
 reported as `GET`.
 
+A page's fetches include those of the modules it imports and renders or calls. A
+module is followed whole: importing one helper lists every call the module can
+reach through `import` statements. Barrel files (`export ... from`) are not
+followed: a call behind a component imported through one is not listed, so an
+empty result does not show that the page makes no call. Imports resolve as they do for `dependencies` and `dependents`: relative paths,
+`.js` names for TypeScript sources, tsconfig `paths` and `baseUrl`, and
+workspace package names, each with the tsconfig of the importing file. A dotted
+name is part of the file name: `./Button.client` is `Button.client.tsx`, never
+`Button.tsx`. An npm package, an alias with no target and `import type` are not
+followed.
+
 Key options: `--root`, `--config`, `--format` (default `human`), `--json`, and
 optional route or file targets.
 

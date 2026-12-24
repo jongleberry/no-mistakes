@@ -1,6 +1,7 @@
 "use strict";
 
 const { policy, list, text, key, unwrap, globalName } = require("./local-policy");
+const { storedBatchLists } = require("./stored-batch");
 
 function isFunction(node) {
   return (
@@ -92,31 +93,6 @@ function aggregateArgument(context, child, combinators) {
   );
 }
 
-function enclosingFunction(node) {
-  let current = node;
-  while (current && !isFunction(current)) current = current.parent;
-  return current;
-}
-
-// `const tasks = items.map(run)` whose own function passes `tasks` or `[...tasks]` to an aggregate.
-function storedForAggregate(context, child, combinators) {
-  const { parent } = child;
-  if (
-    parent.type !== "VariableDeclarator" ||
-    parent.id.type !== "Identifier" ||
-    parent.parent.kind !== "const"
-  )
-    return false;
-  const [variable] = context.sourceCode.getDeclaredVariables(parent);
-  return variable.references.some(({ identifier }) => {
-    if (enclosingFunction(identifier) !== enclosingFunction(parent)) return false;
-    const value = outerExpression(identifier);
-    const spread = value.parent.type === "SpreadElement" ? value.parent.parent : null;
-    const list = spread?.type === "ArrayExpression" ? outerExpression(spread) : value;
-    return aggregateArgument(context, list, combinators);
-  });
-}
-
 // Only follow expressions that can return this iterator unchanged.
 function iteratorResult(call) {
   let value = outerExpression(call);
@@ -199,7 +175,10 @@ module.exports = policy(
           }
           if (
             aggregateArgument(context, child, combinators) ||
-            (unwrap(child) === node && storedForAggregate(context, child, combinators))
+            (unwrap(child) === node &&
+              storedBatchLists(context, child).some((list) =>
+                aggregateArgument(context, list, combinators),
+              ))
           )
             aggregate = true;
         }

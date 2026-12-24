@@ -163,10 +163,10 @@ impl PreparedScope {
             stored.legacy_symbols.as_ref()
         }
         .with_context(|| format!("missing symbols for {}", file.display()))?;
-        let projection = self
+        let (projection, diagnostics) = self
             .ordinary_calls
             .as_ref()
-            .and_then(|calls| calls.projection_for(&file))
+            .and_then(|calls| calls.projection_for(&file).zip(calls.diagnostics_for(&file)))
             .context("ordinary call-sites projection is missing")?;
         let report = no_mistakes::codebase::queries::call_sites::project_report(
             root,
@@ -180,7 +180,7 @@ impl PreparedScope {
                     .as_deref()
                     .unwrap_or_else(|| self.traversal.prepared_facts()),
                 files: projection.files.indexable(),
-                diagnostics: &projection.diagnostics,
+                diagnostics,
             },
         )?;
         Ok(json_raw_report(&report))

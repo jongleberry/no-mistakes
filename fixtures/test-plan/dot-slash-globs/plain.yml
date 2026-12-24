@@ -1,0 +1,38 @@
+tests:
+  dotnet:
+    projects:
+      unit:
+        project: dotnet/Unit/Unit.csproj
+        include: ["dotnet/Unit/**/*.cs"]
+        exclude: ["dotnet/Unit/Slow*.cs"]
+        test: true
+  vitest:
+    projects:
+      unit:
+        include: ["vitest/**/*.test.ts"]
+        exclude: ["vitest/slow*"]
+  jest:
+    projects:
+      unit:
+        include: ["jest/**/*.test.ts"]
+        exclude: ["jest/slow*"]
+  playwright:
+    projects:
+      unit:
+        include: ["playwright/**/*.spec.ts"]
+        exclude: ["playwright/slow*"]
+  bun:
+    projects:
+      unit:
+        include: ["bun/**/*.test.ts"]
+        exclude: ["bun/slow*"]
+  node:
+    projects:
+      unit:
+        include: ["node/**/*.test.ts"]
+        exclude: ["node/slow*"]
+  swift:
+    projects:
+      unit:
+        include: ["swift/Tests/**/*.swift"]
+        exclude: ["swift/Tests/**/Slow*.swift"]

@@ -95,26 +95,14 @@ fn record_command(
         push_definite(pending, outputs, command);
         return;
     }
-    if let Some((name, value)) = command_assign(command) {
-        pending.push(Pending::Pass(Write {
-            name,
-            value,
-            expand: true,
-        }));
-    }
+    pending.extend(command_assign(command).map(Pending::Pass));
 }
 
 fn push_definite(pending: &mut Vec<Pending>, outputs: &FxHashSet<String>, command: &str) {
     if !writes_output(command, outputs) {
         return;
     }
-    if let Some((name, value)) = command_assign(command) {
-        pending.push(Pending::Event(Event::Write(Write {
-            name,
-            value,
-            expand: true,
-        })));
-    }
+    pending.extend(command_assign(command).map(|write| Pending::Event(Event::Write(write))));
 }
 
 pub(super) fn emit(

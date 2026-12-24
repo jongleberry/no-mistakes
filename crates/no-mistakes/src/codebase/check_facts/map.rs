@@ -1,7 +1,6 @@
 mod access;
 #[path = "map_views.rs"]
 mod views;
-
 use super::{CheckFactStats, PlaywrightSettingsKey, PlaywrightTestFacts};
 use crate::codebase::playwright_facts::text::AppTextTarget;
 use crate::codebase::playwright_facts::{selectors::AppSelector, StaticExportValues};
@@ -68,6 +67,7 @@ pub struct CheckFactMap {
     pub postgres_payload: crate::codebase::postgres_analysis::MapPayload,
     pub(crate) integration_route_links:
         crate::codebase::playwright_facts::integration::PreparedLinks,
+    pub(crate) playwright_resolution: Option<Arc<super::PlaywrightModuleResolution>>,
     pub files: Vec<PathBuf>,
     pub(crate) unique_export_origins: super::Origins,
     pub graph_files: Vec<PathBuf>,
@@ -156,7 +156,7 @@ pub struct CheckFileFacts {
     pub fact_extraction_panicked: bool,
     pub(crate) nested_controls: Option<Box<dyn std::any::Any + Send + Sync>>,
     pub(crate) test_reliability: Vec<crate::codebase::testing_analysis::reliability::Location>,
-    pub(crate) duplicate_body_directives: Option<Arc<str>>,
+    pub(crate) duplicate_body_directives: Option<Arc<[crate::codebase::ts_source::HostDirective]>>,
     pub(crate) test_bodies: Option<Vec<crate::codebase::rules::test_no_duplicate_bodies::TestBody>>,
     pub(crate) fixture_initializers: Option<
         crate::codebase::testing_analysis::reliability::playwright_provenance::FixtureInitializers,

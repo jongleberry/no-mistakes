@@ -69,6 +69,7 @@ pub(super) fn finish_map(input: FinishMapInput) -> CheckFactMap {
         call_site_paths: Arc::clone(&plan.call_site_paths),
         postgres_payload: Default::default(),
         integration_route_links,
+        playwright_resolution: None,
         files,
         unique_export_origins: None,
         graph_files,

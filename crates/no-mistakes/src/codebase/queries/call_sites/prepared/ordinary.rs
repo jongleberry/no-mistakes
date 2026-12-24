@@ -1,4 +1,4 @@
-use super::{build_graph, prepare_diagnostics, ReversePrepared, Target};
+use super::{build_graph, for_target, shared_diagnostics, ReversePrepared, Target};
 use crate::codebase::dependencies::graph::{DepGraph, GraphFiles};
 use crate::codebase::ts_source::facts::{TsFactMap, TsFactPlan};
 use crate::fx::{FxHashMap, FxHashSet};
@@ -16,12 +16,12 @@ pub struct OrdinaryCallSitesPlan {
 pub struct OrdinaryCallSites {
     projections: Vec<OrdinaryCallSitesProjection>,
     projection_by_target: FxHashMap<PathBuf, usize>,
+    diagnostics_by_target: FxHashMap<PathBuf, std::sync::Arc<super::super::QueryDiagnostics>>,
 }
 
 pub struct OrdinaryCallSitesProjection {
     pub files: GraphFiles,
     pub graph: std::sync::Arc<DepGraph>,
-    pub diagnostics: std::sync::Arc<super::super::QueryDiagnostics>,
     /// The request facts with the skipped files this projection admitted.
     pub facts: Option<std::sync::Arc<TsFactMap>>,
 }
@@ -133,17 +133,39 @@ impl OrdinaryCallSitesPlan {
                         facts,
                     )?)
                 };
-                Ok(OrdinaryCallSitesProjection {
-                    diagnostics: prepare_diagnostics(&self.targets[target], &files, facts),
-                    files,
-                    graph,
-                    facts: extended,
-                })
+                let gaps = shared_diagnostics(&self.targets[target], &files, facts);
+                Ok((
+                    OrdinaryCallSitesProjection {
+                        files,
+                        graph,
+                        facts: extended,
+                    },
+                    gaps,
+                ))
             })
-            .collect::<anyhow::Result<_>>()?;
+            .collect::<anyhow::Result<Vec<_>>>()?;
+        let (projections, gaps): (Vec<_>, Vec<_>) = projections.into_iter().unzip();
+        // A computed load may name one target and not another of the same universe.
+        let diagnostics_by_target = self
+            .targets
+            .iter()
+            .map(|target| {
+                let index = self.projection_by_target[&target.abs_file];
+                let projection = &projections[index];
+                let projection_facts = projection.facts.as_deref().unwrap_or(facts);
+                let diagnostics = for_target(
+                    &gaps[index],
+                    target,
+                    &projection.files,
+                    projection_facts,
+                );
+                (target.abs_file.clone(), diagnostics)
+            })
+            .collect();
         Ok(OrdinaryCallSites {
             projections,
             projection_by_target: self.projection_by_target,
+            diagnostics_by_target,
         })
     }
 }
@@ -152,5 +174,12 @@ impl OrdinaryCallSites {
     pub fn projection_for(&self, file: &Path) -> Option<&OrdinaryCallSitesProjection> {
         let index = self.projection_by_target.get(file)?;
         self.projections.get(*index)
+    }
+
+    pub fn diagnostics_for(
+        &self,
+        file: &Path,
+    ) -> Option<&std::sync::Arc<super::super::QueryDiagnostics>> {
+        self.diagnostics_by_target.get(file)
     }
 }

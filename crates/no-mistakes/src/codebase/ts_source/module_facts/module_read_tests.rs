@@ -36,7 +36,6 @@ fn module_reads_name_the_exports_each_load_may_use() {
             ("./partly-unused", Some(vec!["used", "used", "nested"])),
             ("./public", Some(vec!["shown"])),
             ("./returned", None),
-            ("./side-effect", Some(vec![])),
             ("./tags", Some(vec!["Item", "List"])),
             ("./tags-passed", None),
             ("./type", Some(vec!["Widget"])),
@@ -81,14 +80,15 @@ fn import_equals_may_read_every_export_beside_a_narrower_require() {
 }
 
 /// A file that cannot load a whole module skips the semantic pass, so a
-/// spelling the skip does not know would lose an importer.
+/// spelling the skip does not know would lose an importer. Text such as
+/// `require` in a comment only costs the pass and adds no read.
 #[test]
 fn every_spelling_of_a_module_load_has_the_same_reads_without_the_full_facts() {
     use crate::codebase::ts_source::facts::{collect_ts_facts, TsFactPlan};
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/typescript-module-facts/module-load-spellings");
     let files = crate::codebase::ts_source::discover_visible_paths(&root);
-    assert_eq!(files.len(), 9);
+    assert_eq!(files.len(), 12);
     let reads_only = TsFactPlan {
         module_reads: true,
         ..TsFactPlan::default()
@@ -105,11 +105,17 @@ fn every_spelling_of_a_module_load_has_the_same_reads_without_the_full_facts() {
         let (short, whole) = (&reads_only[file], &full[file]);
         assert_eq!(short.module_reads, whole.module_reads, "{}", file.display());
         assert!(short.module_bindings.is_none() && whole.module_bindings.is_some());
-        let named_only = file.ends_with("named-only.ts");
+        let no_reads = [
+            "named-only.ts",
+            "side-effect.ts",
+            "side-effect-comment.ts",
+            "empty-import-comment.ts",
+        ];
+        let no_reads = no_reads.iter().any(|name| file.ends_with(name));
         let loads = |read: &ModuleRead| read.specifier == "./prices";
         assert_eq!(
             !short.module_reads.iter().any(loads),
-            named_only,
+            no_reads,
             "{}",
             file.display()
         );

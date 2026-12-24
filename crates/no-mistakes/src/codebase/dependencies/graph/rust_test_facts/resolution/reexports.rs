@@ -5,10 +5,6 @@ use crate::codebase::dependencies::graph::{Edge, EdgeKind, NodeId, PathInterner}
 use crate::fx::{FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
 
-/// A rival name as a path met it: the module, the name, the rest of the path and
-/// the alias steps left.
-pub(super) type Expansion<'a> = (Module<'a>, String, Vec<String>, usize);
-
 impl<'a> Resolver<'a, '_> {
     /// Adds the edges of every path in `file`, and records in `added` the
     /// files it uses only because a glob or conditional import may supply them.
@@ -38,9 +34,35 @@ impl<'a> Resolver<'a, '_> {
         }
     }
 
-    /// The file `path` in `file` ends in, and every other file it uses. It
-    /// depends on the file the path ends in. A plan also learns the files with an import or re-export
-    /// on the way, which count only when they are what changed.
+    /// Where `segments` ends when its first, `name`, is no module of `module`: an
+    /// import, a type, or what a glob brings in.
+    pub(super) fn resolve_name(
+        &self,
+        module: Module<'a>,
+        name: &str,
+        segments: &[String],
+        aliases_left: usize,
+    ) -> Option<Module<'a>> {
+        let suffix = &segments[1..];
+        if let Some(binding) = self.modules.binding(&module, name) {
+            // Conditional imports leave the name open, and still decide it.
+            self.pass_through(module.file);
+            let Some(binding) = binding else {
+                self.pass_rivals(&module, name, suffix, aliases_left);
+                return None;
+            };
+            return self.resolve_binding(module, binding, suffix, aliases_left);
+        }
+        if !self.holds(&module, name) {
+            self.through_globs(&module, segments, aliases_left);
+        }
+        let resolved = suffix.is_empty() || self.modules.declares_type(&module, name);
+        resolved.then_some(module)
+    }
+
+    /// The file `path` in `file` ends in, and every other file it uses. A plan
+    /// also learns the files with an import or re-export on the way, which count
+    /// only when they are what changed.
     fn uses(
         &self,
         path: &ScopedPath,
@@ -51,7 +73,8 @@ impl<'a> Resolver<'a, '_> {
         self.searched.borrow_mut().clear();
         self.expanded.borrow_mut().clear();
         let target = self.resolve(path, file).map(|target| target.file);
-        let mut targets = self.targets.take();
+        let rivals = self.targets.take().into_iter();
+        let mut targets: Vec<_> = rivals.map(|rival| rival.file).collect();
         let mut through = self.through.take();
         if !self.plan_mode {
             targets.clear();
@@ -76,34 +99,6 @@ impl<'a> Resolver<'a, '_> {
 
     pub(super) fn pass_through(&self, file: &'a Path) {
         self.through.borrow_mut().push(file);
-    }
-
-    /// Conditional imports of one name leave its target open. Each one can be
-    /// the target, so each file they lead to is used.
-    pub(super) fn pass_rivals(
-        &self,
-        module: &Module<'a>,
-        name: &str,
-        suffix: &[String],
-        aliases_left: usize,
-    ) {
-        // Rivals that expand alike are followed once for each path. The rest of
-        // the path is part of the key: the same alias can be met again further in.
-        let key = (
-            module.clone(),
-            name.to_string(),
-            suffix.to_vec(),
-            aliases_left,
-        );
-        if !self.plan_mode || !self.expanded.borrow_mut().insert(key) {
-            return;
-        }
-        for binding in self.modules.bindings_named(module, name) {
-            let target = self.resolve_binding(module.clone(), binding, suffix, aliases_left);
-            if let Some(target) = target {
-                self.targets.borrow_mut().push(target.file);
-            }
-        }
     }
 
     /// Records what the glob imports of `module` bring in under the first of
@@ -134,20 +129,23 @@ impl<'a> Resolver<'a, '_> {
             .filter(|g| g.path.scope == module.inline)
         {
             let path = &glob.path;
+            // The glob's own rivals are where it may look, not what is used.
+            let known = self.targets.borrow().len();
             let source = self.resolve_path(module.clone(), &path.segments, path, left);
-            let Some(source) = source.filter(|source| source != module) else {
-                continue;
-            };
-            let supplied = if self.holds(&source, name) {
-                let target = self.resolve_in(source, segments, left);
-                self.targets.borrow_mut().extend(target.map(|t| t.file));
-                true
-            } else {
-                self.through_globs(&source, segments, left)
-            };
-            if supplied {
-                self.pass_through(module.file);
-                found = true;
+            let mut sources = self.targets.borrow_mut().split_off(known);
+            sources.extend(source);
+            for source in sources.into_iter().filter(|source| source != module) {
+                let supplied = if self.holds(&source, name) {
+                    let target = self.resolve_in(source, segments, left);
+                    self.targets.borrow_mut().extend(target);
+                    true
+                } else {
+                    self.through_globs(&source, segments, left)
+                };
+                if supplied {
+                    self.pass_through(module.file);
+                    found = true;
+                }
             }
         }
         found

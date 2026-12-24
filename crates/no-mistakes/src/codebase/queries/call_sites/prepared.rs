@@ -21,7 +21,12 @@ pub(super) fn prepare(target: &Target) -> anyhow::Result<CallSitesAnalysis> {
         &facts,
     )?;
     Ok(CallSitesAnalysis {
-        diagnostics: prepare_diagnostics(target, &prepared.graph_files, &facts),
+        diagnostics: for_target(
+            &shared_diagnostics(target, &prepared.graph_files, &facts),
+            target,
+            &prepared.graph_files,
+            &facts,
+        ),
         facts,
         graph,
         files: prepared.graph_files,
@@ -38,17 +43,26 @@ fn fact_plan() -> TsFactPlan {
     }
 }
 
-fn prepare_diagnostics(
+/// The gaps that every target of one file universe has in common.
+fn shared_diagnostics(
+    target: &Target,
+    files: &crate::codebase::dependencies::graph::GraphFiles,
+    facts: &crate::codebase::ts_source::facts::TsFactMap,
+) -> super::QueryDiagnostics {
+    target.session.record_work("query_diagnostics.builds", 1);
+    super::QueryDiagnostics::from_prepared(files.indexable(), facts, &target.root)
+}
+
+/// Adds the computed loads that may name this target.
+fn for_target(
+    shared: &super::QueryDiagnostics,
     target: &Target,
     files: &crate::codebase::dependencies::graph::GraphFiles,
     facts: &crate::codebase::ts_source::facts::TsFactMap,
 ) -> std::sync::Arc<super::QueryDiagnostics> {
-    target.session.record_work("query_diagnostics.builds", 1);
-    std::sync::Arc::new(super::QueryDiagnostics::from_prepared(
-        files.indexable(),
-        facts,
-        &target.root,
-    ))
+    let mut diagnostics = shared.clone();
+    diagnostics.record_computed_loads(files.indexable(), facts, &target.abs_file, &target.root);
+    std::sync::Arc::new(diagnostics)
 }
 
 fn build_graph(

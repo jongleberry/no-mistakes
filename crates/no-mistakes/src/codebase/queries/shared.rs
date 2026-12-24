@@ -129,10 +129,7 @@ impl Target {
         let mut graph_files =
             crate::codebase::dependencies::graph::GraphFiles::from_files_with_resource_candidates(
                 all,
-                self.visible_paths
-                    .tracked_paths_for(&self.root)
-                    .as_ref()
-                    .clone(),
+                self.visible_paths.paths_for(&self.root).as_ref().clone(),
             );
         graph_files.set_skipped_candidates(self.skipped_import_candidates(&visible_paths)?);
         let runtime_workspace = self.dataset.workspace();

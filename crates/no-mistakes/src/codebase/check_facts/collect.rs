@@ -149,6 +149,7 @@ fn collect_check_facts_inner(
         call_site_paths: Arc::clone(&plan.call_site_paths),
         postgres_payload: Default::default(),
         integration_route_links: Default::default(),
+        playwright_resolution: None,
         files,
         unique_export_origins: None,
         graph_files,

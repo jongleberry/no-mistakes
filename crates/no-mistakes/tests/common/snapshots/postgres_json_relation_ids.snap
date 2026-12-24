@@ -252,6 +252,91 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "column_lists": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/fail.sql",
+          "line": 11,
+          "message": "db/fail.sql:11: key \"accountId\" written into events.payload has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "ON CONFLICT (id) DO UPDATE SET (kind, payload) = (SELECT $2, jsonb_build_object('accountId', $3));",
+          "target": "column:events.payload"
+        },
+        {
+          "file": "db/fail.sql",
+          "line": 13,
+          "message": "db/fail.sql:13: key \"accountId\" written into an unresolved column of events has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "UPDATE events SET (id, kind, payload) = ROW(s.*, jsonb_build_object('accountId', $1)) FROM staged_events s;",
+          "target": "table:events"
+        },
+        {
+          "file": "db/fail.sql",
+          "line": 2,
+          "message": "db/fail.sql:2: key \"accountId\" written into events.payload has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "UPDATE events SET (kind, payload) = ($1, jsonb_build_object('accountId', $2)) WHERE id = $3;",
+          "target": "column:events.payload"
+        },
+        {
+          "file": "db/fail.sql",
+          "line": 3,
+          "message": "db/fail.sql:3: key \"accountId\" written into events.payload has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "UPDATE events SET (kind, payload) = ROW($1, jsonb_build_object('accountId', $2)) WHERE id = $3;",
+          "target": "column:events.payload"
+        },
+        {
+          "file": "db/fail.sql",
+          "line": 4,
+          "message": "db/fail.sql:4: key \"accountId\" written into events.payload has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "UPDATE events SET (payload) = ROW(jsonb_build_object('accountId', $1)) WHERE id = $2;",
+          "target": "column:events.payload"
+        },
+        {
+          "file": "db/fail.sql",
+          "line": 5,
+          "message": "db/fail.sql:5: key \"accountId\" written into events.payload has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "UPDATE events SET (kind, payload) = (SELECT $1, jsonb_build_object('accountId', $2)) WHERE id = $3;",
+          "target": "column:events.payload"
+        },
+        {
+          "file": "db/fail.sql",
+          "line": 7,
+          "message": "db/fail.sql:7: key \"accountId\" written into events.payload has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "ON CONFLICT (id) DO UPDATE SET (kind, payload) = ($2, jsonb_build_object('accountId', $3));",
+          "target": "column:events.payload"
+        },
+        {
+          "file": "db/fail.sql",
+          "line": 9,
+          "message": "db/fail.sql:9: key \"accountId\" written into events.payload has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "ON CONFLICT (id) DO UPDATE SET (kind, payload) = ROW($2, jsonb_build_object('accountId', $3));",
+          "target": "column:events.payload"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "conflict_fail": {
     "exitCode": 0,
     "report": {
@@ -1176,6 +1261,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "src/recall-opaque-tail.ts",
+          "line": 3,
+          "message": "src/recall-opaque-tail.ts:3: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "export const opaqueTail = (suffix: string) => query(",
+          "target": "unanalyzable"
+        },
+        {
           "file": "suppress/imports/file-helper.mts",
           "line": 1,
           "message": "directive for `postgres-json-relation-ids` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
@@ -1261,6 +1354,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
       "warnings": []
     }
   },

@@ -138,7 +138,7 @@ fn run(
             sources: Arc::clone(&sources),
             origins: check_plan.unique_exports_enabled.then_some(&prepared),
         });
-    disable_directives.complete_duplicate_body_audit(&sources, &session)?;
+    disable_directives.complete_deferred_audit(&sources, &session)?;
     let graph_plan = check_plan.canonical_graph_plan;
     let prepared_graph = check_plan.prepared_graph.as_ref();
     if graph_plan.is_some_and(|p| p.rust_test_facts) && check_plan.filesystem_rules_enabled {

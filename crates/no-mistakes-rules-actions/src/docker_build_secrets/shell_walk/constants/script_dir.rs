@@ -33,6 +33,18 @@ pub(super) fn eval_dir_expr(
         }
         "command_substitution" => commands::eval_cmd_subst(node, script, values, origin),
         "string" => eval_quoted_string(node, script, values, origin),
+        // Unquoted `$here/push.sh`.
+        "concatenation" => {
+            let parts: Vec<_> = node.named_children(&mut node.walk()).collect();
+            let [first, second] = parts.as_slice() else {
+                return None;
+            };
+            if second.kind() != "word" || second.start_byte() != first.end_byte() {
+                return None;
+            }
+            let suffix = script[second.byte_range()].strip_prefix('/')?;
+            apply_suffix(eval_dir_expr(*first, script, values, origin)?, suffix)
+        }
         _ => None,
     }
 }

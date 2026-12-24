@@ -57,7 +57,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "ruby-hash": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "ruby-hash/a_visible.rb",
+          "line": 1,
+          "message": "directive for `duplication` cannot disable the file after its content has started; `no-mistakes-disable-file` must come before the first statement; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "p# no-mistakes-disable-file duplication",
+          "target": "duplication"
+        },
+        {
+          "file": "ruby-hash/b_adjacent_comment.rb",
+          "line": 1,
+          "message": "directive for `duplication` shares its line with code, so it cannot apply to the next line; put it on its own line above the finding, or use `no-mistakes-disable-line`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "p# no-mistakes-disable-next-line duplication",
+          "target": "duplication"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -118,6 +135,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "exitCode": 1,
     "report": {
       "advisories": [
+        {
+          "file": "rust-block/a_visible.rs",
+          "line": 3,
+          "message": "directive for `duplication` shares its line with code, so it cannot apply to the next line; put it on its own line above the finding, or use `no-mistakes-disable-line`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "*/ // no-mistakes-disable-next-line duplication",
+          "target": "duplication"
+        },
+        {
+          "file": "rust-block/a_visible.rs",
+          "line": 4,
+          "message": "directive for `duplication` shares its line with code, so it cannot apply to the next line; put it on its own line above the finding, or use `no-mistakes-disable-line`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "/* context */ // no-mistakes-disable-next-line duplication",
+          "target": "duplication"
+        },
         {
           "file": "rust-block/b_block_one_line.rs",
           "line": 1,

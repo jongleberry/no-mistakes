@@ -32,8 +32,8 @@ pub struct PreparedUniqueExportFinding {
 pub(super) struct SourceFile {
     pub(super) path: PathBuf,
     pub(super) rel: String,
-    /// Sorted line index prepared once; export/origin traversal never rescans source text.
-    pub(super) disabled_lines: Vec<u32>,
+    /// Prepared once; export/origin traversal never rescans source text.
+    pub(super) disabled_lines: std::collections::BTreeSet<u32>,
     pub(super) symbols: std::sync::Arc<FileSymbols>,
     /// Indexes of the CommonJS exports that do not count as API names.
     pub(super) uncounted: HashSet<usize>,

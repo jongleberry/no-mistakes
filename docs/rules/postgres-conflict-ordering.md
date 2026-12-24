@@ -13,8 +13,11 @@ Its unique keys cannot contend across sessions, so the rule skips that insert
 even when the catalog lacks the temporary index. An unqualified `candidates`
 can resolve to a shared table and still needs an ordering proof.
 
-A `deadlock-safe` comment explains one executor call. Nearby calls still
-need their own ordering proof, even on the same line or in a nested function.
+A `deadlock-safe` comment explains one executor call, or in TypeScript the SQL
+of the one statement below it. The person who writes a builder knows why its
+order is safe, so the reason can stay with the SQL. Nearby calls and other
+builders still need their own ordering proof, even on the same line or in a
+nested function.
 
 ## What it catches
 

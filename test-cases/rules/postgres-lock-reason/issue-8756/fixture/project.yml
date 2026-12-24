@@ -1,0 +1,10 @@
+version: 2
+projects:
+  reports:
+    type: server
+    root: reports
+rules:
+  - rule: postgres-lock-reason
+    projects: [reports]
+    options:
+      importSpecifier: "@app/db"

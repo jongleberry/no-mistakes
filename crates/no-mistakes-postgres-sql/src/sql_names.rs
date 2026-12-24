@@ -72,5 +72,9 @@ pub fn plain_column(expression: &str) -> Option<String> {
     (bare || quoted).then(|| normalize_identifier(text))
 }
 
+mod placeholders;
+pub use placeholders::{is_dynamic, may_name};
+pub(crate) use placeholders::{DYNAMIC_IDENTIFIER, DYNAMIC_VALUE};
+
 #[cfg(test)]
 mod tests;

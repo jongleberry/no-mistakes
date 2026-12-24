@@ -222,6 +222,11 @@ Pool identity tracks `const p = new Pool(...)` bindings where `Pool` comes from
 factory functions (including across imports and re-exports) that return
 `new Pool(...)` (distinct pool per call site) or a closed-over module pool.
 
+A parameter typed as a pool, such as `db: Pool`, is a pool too, because a
+function that takes its pool as an argument can exhaust it in the same way as
+one that imports it. Each such parameter is its own pool: the rule does not
+guess that two parameters receive the same one.
+
 ## Counterexample
 
 ```ts

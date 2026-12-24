@@ -219,7 +219,16 @@ exceptions default to no allowances.
   missed lines, or more misses than the cap), the entry is unused and uses
   the shared `unused-allow-entry` diagnostic. Entries for files outside the
   checked diff, and invalid or incomplete LCOV evidence, defer that audit
-  instead of guessing. An inline entry whose file is missing from disk is unused.
+  instead of guessing.
+- An `exceptions` entry or a `baselineFile` row whose file was deleted is reported
+  as `unused-allow-entry` at its own line, also when the diff adds no line. Delete
+  the row, or correct its path if the file was renamed. A file that Git still
+  tracks, for example in a sparse checkout or before you stage its deletion, is not
+  deleted. A row for a file outside the entry's `include` is left alone, so several
+  rule entries can share one baseline file. Other unused `baselineFile` rows are not
+  reported. The baseline file is therefore read on every run, and a missing or
+  malformed one fails the check even when the diff adds no line. Set
+  `reportUnusedAllowEntries: report` to fail the check on these rows.
 - `stripPrefixes` is an optional list of path prefixes stripped from LCOV
   `SF:` records before matching changed files. Entries match in order:
   absolute prefixes strip before matching the repository root, and relative

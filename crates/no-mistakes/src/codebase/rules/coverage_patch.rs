@@ -4,7 +4,6 @@ use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
-use no_mistakes_rule_kernel::baseline::{read_baseline_file, BaselineIndex};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_quality::coverage_patch::{CoveragePatchRuleOptions, PatchCoverage};
@@ -14,6 +13,7 @@ use std::sync::Arc;
 
 pub use no_mistakes_rules_quality::coverage_patch::RULE_ID;
 
+mod allowances;
 mod demands;
 mod measure_files;
 mod reconcile;
@@ -93,26 +93,15 @@ fn run_application(
     let options = rule
         .strict_rule_options::<CoveragePatchRuleOptions>()?
         .validate()?;
-    let audit = super::allow_audit::AllowAudit::new_files(
-        root,
-        config,
-        rule,
-        Some(sources),
-        "exceptions",
-        options.exceptions.len(),
-    );
-    let inline_exceptions = options
-        .exceptions
-        .iter()
-        .enumerate()
-        .map(|(index, entry)| ((entry.file.clone(), entry.symbol.clone()), index))
-        .collect::<BTreeMap<_, _>>();
     let spec = ChangedLinesSpec {
         base: &options.base,
         head: options.head.as_deref(),
         ignore_whitespace_eol: options.ignore_whitespace_eol,
     };
     let changed = super::changed_lines::changed_lines_cached(session, root, spec, &paths, RULE_ID)?;
+    let allowances =
+        allowances::Allowances::read(root, config, rule, &options, sources, session)?;
+    let baseline = allowances.index()?;
     let mut output = AnalysisDiagnostics::default();
     if !changed.values().any(|lines| !lines.added.is_empty()) {
         if options.require_records && !paths.is_empty() {
@@ -120,14 +109,10 @@ fn run_application(
                 lcov_files::resolve_lcov_files(root, &root.canonicalize()?, &options.lcov_files)?;
             measure_files::require_records(&resolved, sources)?;
         }
+        // A change that only deletes files leaves their rows behind.
+        output.findings = allowances.findings(|_| false);
         return Ok(output);
     }
-    let baseline = options
-        .baseline_file
-        .as_deref()
-        .map(|file| read_baseline_file(root, RULE_ID, file, sources))
-        .transpose()?;
-    let baseline = BaselineIndex::build(RULE_ID, baseline.as_ref(), &options.exceptions)?;
     let policy = config.effective_rule_analysis(rule)?.unanalyzable;
     let mut coverage = PatchCoverage::with_strip_prefixes(
         &no_mistakes_invocation::RepoPath::slash_os_display(root),
@@ -161,12 +146,7 @@ fn run_application(
         options.evaluate(&measured, entry.as_deref(), rule.message.as_deref());
     for (counts, used) in measured.iter().zip(&allowance_used) {
         if *used {
-            if let Some(index) = inline_exceptions.get(&(
-                counts.file().to_string(),
-                no_mistakes_rules_quality::coverage_patch::TARGET.to_string(),
-            )) {
-                audit.usage.mark(*index);
-            }
+            allowances.mark_used(counts);
         }
     }
     output.findings.extend(evaluated);
@@ -177,22 +157,14 @@ fn run_application(
         options.aggregate,
         no_mistakes_rules_quality::coverage_patch::Aggregate::Diff
     ) && !unproven_files.is_empty();
-    output.findings.extend(audit.finish(
-        |index| {
-            let entry = &options.exceptions[index];
-            audit.lacks_file(&entry.file)
-                || !coverage_incomplete
-                    && !pool_unproven
-                    && changed
-                        .get(&entry.file)
-                        .is_some_and(|lines| !lines.added.is_empty())
-                    && !unproven_files.contains(&entry.file)
-        },
-        |index| {
-            let entry = &options.exceptions[index];
-            format!("{}#{}", entry.file, entry.symbol)
-        },
-    ));
+    output.findings.extend(allowances.findings(|file| {
+        !coverage_incomplete
+            && !pool_unproven
+            && changed
+                .get(file)
+                .is_some_and(|lines| !lines.added.is_empty())
+            && !unproven_files.contains(file)
+    }));
     Ok(output)
 }
 

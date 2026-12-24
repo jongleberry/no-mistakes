@@ -66,6 +66,8 @@ mod cli_proxy;
 mod cli_queries;
 #[path = "cli_react_usages.rs"]
 mod cli_react_usages;
+#[path = "cli_rule_scope_test_files.rs"]
+mod cli_rule_scope_test_files;
 #[path = "cli_rust_name_resolution.rs"]
 mod cli_rust_name_resolution;
 #[path = "cli_rust_workspace_aliases.rs"]

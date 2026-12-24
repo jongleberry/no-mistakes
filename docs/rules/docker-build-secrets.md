@@ -32,7 +32,7 @@ A secret that reaches `--build-arg` through a variable, such as
 `--build-arg TOKEN=$NPM_TOKEN` under `env: { NPM_TOKEN: ... }`, is the same
 leak and is reported, and so is `--build-arg NPM_TOKEN`, which takes the value
 from the environment. A literal value, text the shell does not expand, or a
-test such as `${{ secrets.NPM_TOKEN != '' }}` is not.
+variable bound to a test such as `${{ secrets.NPM_TOKEN != '' }}` is not.
 
 A workflow that sets `folder=kit` and then runs `cd "$folder" && sh pack.sh`
 can expose a secret in `kit/pack.sh`. The rule follows a single literal

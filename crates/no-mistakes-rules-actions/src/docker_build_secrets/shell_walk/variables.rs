@@ -4,7 +4,8 @@
 mod bare;
 
 use super::super::env_bindings::EnvBindings;
-use super::super::expr_values::{only_tests_values, passes_secret};
+use super::super::expr_values::passes_secret;
+use super::super::flag_value::is_test_value;
 use super::super::options::CompiledOptions;
 use std::collections::BTreeMap;
 use tree_sitter::Node;
@@ -68,7 +69,7 @@ impl ShellVariables<'_, '_> {
         let mut names = Vec::new();
         expansions(value, self.script, &mut names);
         names.iter().any(|name| self.holds(name, assigned))
-            || passes_secret(&self.script[value.byte_range()], self.options)
+            || passes_secret(&outside_substitutions(value, self.script), self.options)
     }
 
     fn holds(&self, name: &str, assigned: &BTreeMap<&str, bool>) -> bool {
@@ -92,7 +93,7 @@ impl ShellVariables<'_, '_> {
         if self.carries_secret(value, assigned)
             || (self.options.matches_secret_name(name)
                 && !is_literal(value, text)
-                && !only_tests_values(text))
+                && !is_test_value(text))
         {
             assigned.insert(name, true);
         } else if runs_before(node, self.command) {
@@ -132,6 +133,25 @@ fn is_literal(value: Node<'_>, text: &str) -> bool {
         && value
             .children(&mut value.walk())
             .all(|child| is_literal(child, ""))
+}
+
+/// The text of `value` with command and process substitutions blanked: a
+/// secret used inside one is an input, not the value.
+fn outside_substitutions(value: Node<'_>, script: &str) -> String {
+    let mut text = String::new();
+    let mut from = value.start_byte();
+    let mut stack = vec![value];
+    while let Some(node) = stack.pop() {
+        if matches!(node.kind(), "command_substitution" | "process_substitution") {
+            text.push_str(&script[from..node.start_byte()]);
+            from = node.end_byte();
+        } else {
+            let children: Vec<_> = node.children(&mut node.walk()).collect();
+            stack.extend(children.into_iter().rev());
+        }
+    }
+    text.push_str(&script[from..value.end_byte()]);
+    text
 }
 
 fn expansions<'a>(node: Node<'_>, script: &'a str, names: &mut Vec<&'a str>) {

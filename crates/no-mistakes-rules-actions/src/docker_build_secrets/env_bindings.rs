@@ -1,7 +1,8 @@
 //! Which variables of a step's `env:` hold a secret. The step overrides the job,
 //! which overrides the workflow.
 
-use super::expr_values::{only_tests_values, passes_secret};
+use super::expr_values::passes_secret;
+use super::flag_value::is_test_value;
 use super::options::CompiledOptions;
 use super::secret_expr::env_references;
 use serde_yaml::{Mapping, Value};
@@ -34,7 +35,7 @@ impl EnvBindings {
                     .any(|other| self.0.get(other) == Some(&true));
             if secret {
                 layered.0.insert(name.to_owned(), true);
-            } else if only_tests_values(text)
+            } else if is_test_value(text)
                 || (!text.contains("${{") && options.matches_secret_name(name))
             {
                 layered.0.insert(name.to_owned(), false);

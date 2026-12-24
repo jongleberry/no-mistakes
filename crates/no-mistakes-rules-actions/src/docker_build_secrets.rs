@@ -7,6 +7,7 @@ pub mod dockerfile;
 mod env_bindings;
 mod expr_values;
 pub mod findings;
+mod flag_value;
 mod invoked_scripts;
 mod mask;
 pub mod options;

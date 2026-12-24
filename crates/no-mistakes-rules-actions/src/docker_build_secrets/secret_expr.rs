@@ -134,7 +134,7 @@ pub(super) fn expr_close(body: &str) -> Option<usize> {
     None
 }
 
-fn skip_quoted(bytes: &[u8], start: usize) -> usize {
+pub(super) fn skip_quoted(bytes: &[u8], start: usize) -> usize {
     let q = bytes[start];
     let mut i = start + 1;
     while i < bytes.len() {

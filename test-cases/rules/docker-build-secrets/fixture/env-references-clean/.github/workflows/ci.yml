@@ -57,3 +57,15 @@ jobs:
       - run: |
           copy=${{ secrets.SENTRY_DSN == '' }}
           docker build --build-arg COPY=$copy .
+      - run: |
+          VERSION=$(curl -H "Authorization: Bearer ${{ secrets.API_TOKEN }}" https://example.com/version)
+          docker build --build-arg VERSION=$VERSION .
+      - run: |
+          feed=<(curl -H "Authorization: Bearer ${{ secrets.API_TOKEN }}" https://example.com/feed)
+          docker build --build-arg FEED=$feed .
+      - env:
+          CHOSEN: ${{ secrets.SENTRY_DSN && 'yes' || 'no' }}
+          HAS_HOST: ${{ contains(secrets.SENTRY_DSN, 'example') }}
+          SECURE: ${{ startsWith(secrets.SENTRY_DSN, 'https') || endsWith(secrets.SENTRY_DSN, '/1') }}
+          NPM_TOKEN: ${{ (secrets.NPM_TOKEN && 'set') || 'unset' }}
+        run: docker build --build-arg A=$CHOSEN --build-arg B=$HAS_HOST --build-arg C=$SECURE --build-arg D=$NPM_TOKEN .

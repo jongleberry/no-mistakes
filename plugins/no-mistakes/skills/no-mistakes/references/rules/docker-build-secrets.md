@@ -39,9 +39,14 @@ assignment on the way to the command clears it. `'$NAME'`, `\$NAME`,
 `NAME`. Writes to `$GITHUB_ENV` in other steps are not followed, so bind the
 value in `env:` for the rule to see it under an unlisted name.
 
-An expression that only compares or negates a secret, such as
-`HAS_KEY: ${{ secrets.KEY != '' }}`, yields `true` or `false`, so the variable
-holds no secret. `--build-arg NAME` without `=` takes the value from the
+A secret that only decides the result of an expression is not in the value of
+the variable: it is compared or negated, on the left of `&&`, or an argument of
+`contains`, `startsWith`, or `endsWith`, as in
+`HAS_KEY: ${{ secrets.KEY && 'yes' || 'no' }}`. A secret that can be the result
+(`A && secrets.KEY`, `secrets.KEY || 'x'`, `format()`, `toJSON()`) still counts.
+A `secretNames` variable is cleared only when the whole value is such a test.
+This applies to a variable, not to a `${{ secrets.* }}` expression written in
+the argument itself, which is always reported. `--build-arg NAME` without `=` takes the value from the
 environment of the command: it is reported when a prefix assignment
 (`NAME=$KEY docker build`), `env:`, or an `export` in the same script puts a
 secret there.

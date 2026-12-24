@@ -1,4 +1,5 @@
-use super::extract_held_client_tests::{covers_query, extract_held_client};
+use super::HeldClassField;
+use crate::extract::extract_held_client_tests::{covers_query, extract_held_client};
 
 /// The rule needs a checkout, and both calls with their field, for `#pool` too.
 #[test]
@@ -20,7 +21,8 @@ fn private_and_public_field_checkouts_and_queries_are_recorded() {
             .collect();
         receivers.sort_unstable();
         assert_eq!(receivers, [field, field]);
-        assert_eq!(facts.class.fields[0].name, field);
-        assert_eq!(facts.class.fields[0].type_name.as_deref(), Some("Pool"));
+        let declared: &HeldClassField = &facts.class.fields[0];
+        assert_eq!(declared.name, field);
+        assert_eq!(declared.type_name.as_deref(), Some("Pool"));
     }
 }

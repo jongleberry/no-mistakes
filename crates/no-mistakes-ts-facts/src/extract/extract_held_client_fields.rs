@@ -3,7 +3,6 @@
 //! Value expressions drop `this`, so the held-client rule keeps a side table keyed by
 //! call span: which receiver or argument of a call is `this.field` or `this.#field`.
 
-use super::extract_held_client_field_walk::Members;
 use super::ImportCollector;
 use crate::extract::{ValueExpression, ValueType};
 use oxc_ast::ast::{
@@ -11,6 +10,14 @@ use oxc_ast::ast::{
     PropertyKey, TSTypeAnnotation,
 };
 use oxc_ast_visit::Visit;
+
+#[path = "extract_held_client_field_walk.rs"]
+mod extract_held_client_field_walk;
+use extract_held_client_field_walk::Members;
+
+#[cfg(test)]
+#[path = "extract_held_client_fields_tests.rs"]
+mod tests;
 
 /// What the rule needs to know about instance fields.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

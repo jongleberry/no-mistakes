@@ -1,8 +1,8 @@
 //! The part of a class where `this` is the instance: methods and the arrows inside them.
 //! A nested `function`, object method or class has its own `this`, so the walk stops there.
 
-use super::extract_held_client_fields::{parameter_name, HeldFieldCall, HeldFieldWrite};
-use super::ImportCollector;
+use super::{parameter_name, HeldFieldCall, HeldFieldWrite};
+use crate::extract::ImportCollector;
 use crate::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, BindingIdentifier,

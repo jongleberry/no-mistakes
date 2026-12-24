@@ -55,9 +55,10 @@ read.
 
 Only a shell that runs a form has it read: a backtick is a substitution in a
 Bourne shell, an escape in PowerShell, and plain text in a `python` or `cmd`
-step. PowerShell steps have `$(...)` and `-c` scripts read, and so does a step
-with no `shell` on a runner that is not known, since both possible shells run
-them. A step whose `shell` comes from an expression has none of the three read,
+step. A Bourne shell started through `env`, as in
+`shell: /usr/bin/env bash {0}`, counts as one. PowerShell steps have `$(...)`
+and `-c` scripts read, and so does a step with no `shell` on a runner that is
+not known, since both possible shells run them. A step whose `shell` comes from an expression has none of the three read,
 because judging text that may never run reports downloads that do not happen.
 `<(...)` and `>(...)` are read in both of those cases.
 

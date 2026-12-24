@@ -477,6 +477,24 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   entry of `unboundedJobRetention` or `jobStateAsRecord` that suppresses nothing
   is now reported as an advisory too, and fails the check with
   `reportUnusedAllowEntries: report`.
+- Test globs with a leading `./` now match. A rule limited to a runner project
+  whose `include` starts with `./` judged no files, and can now report.
+  In the
+  [saved example](../fixtures/test-plan/dot-slash-globs/rule/.no-mistakes.yml),
+  `check` now exits 1 for an unmocked dynamic import. The same applies to
+  [the other test globs](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/tests.md):
+  an `exclude` with `./` now excludes, and test plans and impact queries can
+  select more or fewer files. This includes `include` and `exclude` globs read
+  from runner config files, so a repository with no `./` in its no-mistakes
+  configuration can see different plans and `check` results. For example, the
+  [saved Vitest config](../fixtures/test-plan/dot-slash-globs/runner-config/vitest.config.ts)
+  with `include: ["./src/**/*.check.ts"]` selected no test before, and now
+  selects the changed one. Playwright `selectorInclude` and `selectorExclude`
+  ignore `./` too, and so do the `paths` and `exclude` globs of `changes`
+  categories. A `selectorExclude` with `./` now excludes, so a plan can select
+  fewer tests. A Playwright config's `testIgnore` is read as Playwright reads
+  it, so one that starts with `./` still ignores nothing.
+
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
   can now report awaited calls through exported member aliases of **any**
   configured external module. This includes packages outside Bun. The check
@@ -623,6 +641,27 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   [saved example](../test-cases/codebase-analysis/queue-producer-forms) has a
   producer in a loop, one in a class method and a parameter that hides the
   queue.
+- [Cache key digests](rules/github-actions-cache-key-policy.md) written in
+  single quotes can now be reported. The shell writes `echo 'digest=${digest}'`
+  as it stands, so the key never changes with the lockfile. Use double quotes.
+  See the
+  [saved example](../test-cases/rules/github-actions-cache-key-policy/fixture/written-digest/.github/workflows/single-quoted-plain.yml).
+- [Workflow script paths](rules/github-actions-workflow-script-paths.md) can
+  now give an advisory for a script that pnpm, npm or npx runs in a workspace
+  package, such as `pnpm --filter web exec node dist/cli.js`. With
+  `unanalyzable: report` it fails the check. The opposite also holds: a missing
+  path trigger for such a script used to fail the check, and by default it is
+  now only this advisory. `unanalyzable: report` keeps it failing. The
+  [saved example](../test-cases/rules/github-actions-workflow-script-paths/fixture/workspace-packages/.github/workflows/web.yml)
+  also shows the commands that stay quiet.
+- [Workflow environment variables](rules/github-actions-env-policy.md) with
+  `unused` can now report that a variable cannot be proven unused, when its step
+  runs a script in a workspace package, such as `pnpm -r exec node
+  scripts/build.mjs`. The rule used to read the script of that name at the root
+  of the repository instead. With `unanalyzable: report` it fails the check.
+  Run the script with a literal `working-directory`, or list the variable in
+  `unused.allow`. See the
+  [saved example](../test-cases/rules/github-actions-env-policy/fixture/workspace-packages/.github/workflows/ci.yml).
 - [Queue calls in transactions](rules/queue-no-enqueue-in-transaction.md#when-an-override-can-return-a-queue)
   previously treated as local can now report `unanalyzable` when an override
   may return a queue. This includes exported concrete and abstract bases and
@@ -630,6 +669,21 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `this.items().push("receipt")` in the linked example changed from clean
   to `unanalyzable`. The same receiver analysis exposes
   [new per-item query paths](../plugins/no-mistakes/skills/no-mistakes/references/rules/query-reached-per-item.md#newly-reachable-calls).
+- Three spellings of a command in a GitHub Actions `run` script no longer hide
+  it, so the rules that read these scripts can report it for the first time:
+  - The command after `\;&&` with no space, as in
+    `find . -exec chmod +x {} \;&& tar -xf a.tar`, for example in the
+    [run command policy](rules/github-actions-run-command-policy.md). The same
+    holds after an escaped `|` or `&`.
+  - Commands after an escaped quote, and nested downloads, in a step with
+    `shell: /usr/bin/env bash {0}`. This changes the
+    [run command policy](rules/github-actions-run-command-policy.md) and
+    [download integrity](rules/github-actions-download-integrity.md).
+  - A command on the line of its `case` pattern, as in
+    `case "$1" in a) git diff "$BASE".."$HEAD" ;; esac`. This changes
+    [pull request diff ranges](rules/github-actions-pr-diff-range.md),
+    [polling jobs](rules/github-actions-no-poll-wait-job.md) and
+    [Vitest project selection](rules/github-actions-vitest-project-selection.md).
 - [Named Playwright reports](cli/playwright.md) can now fail when a wrapper
   could rename another config to the selected name. An unresolved imported
   default also leaves the project list unknown. A profile overwritten by an
@@ -775,6 +829,11 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   can make a suppression unnecessary. Four covered lines and one uncovered
   line meet an 80% pooled threshold. Delete the unused directive if the audit
   flags it, even if the per-file check previously needed it.
+- [`github-actions-run-command-policy`](rules/github-actions-run-command-policy.md)
+  now applies a `requireWrapper.except` entry to a script in a variable folder, such
+  as `"$GITHUB_ACTION_PATH/local.sh"`. Delete a disable comment that covered one if
+  the audit flags it. The default advice names `except` only where an entry can
+  excuse the command.
 - [Migration replay](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/check.md#postgresql-schema-supplements) can leave
   a domain cast unresolved after an unqualified call that could invoke an
   overload. Use the `pg_catalog.` qualifier for intended built-ins.

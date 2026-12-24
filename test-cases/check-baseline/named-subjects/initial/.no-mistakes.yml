@@ -1,0 +1,26 @@
+baselineRatchet: .no-mistakes-baseline.json
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: forbidden-workspace-closure
+    scope: repository
+    severity: advisory
+    options:
+      packages: [orders]
+      forbidden: [ledger]
+      cargo:
+        manifest: Cargo.toml
+        allow:
+          orders: {}
+  - rule: workflow-topology-policy
+    scope: repository
+    severity: advisory
+    options:
+      requiredDirectEdges:
+        - [".github/workflows/ci.yml#build", ".github/workflows/ci.yml#deploy"]
+        - [".github/workflows/ci.yml#test", ".github/workflows/ci.yml#deploy"]
+  - rule: package-json-nested-workspace-coverage
+    scope: repository
+    severity: advisory
+    options:
+      roots: [web]
+      dependencyNamePrefixes: ["@shared/"]

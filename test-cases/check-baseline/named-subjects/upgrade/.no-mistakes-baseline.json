@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:forbidden-workspace-closure",
+      "file": "crates/orders/Cargo.toml",
+      "fingerprint": "52c03f7637fd62fd38ae0967b80a0d7c",
+      "count": 1
+    },
+    {
+      "kind": "advisory:package-json-nested-workspace-coverage",
+      "file": "web/package.json",
+      "fingerprint": "a5a877d4f06f48654bb35fd152193b83",
+      "count": 1
+    },
+    {
+      "kind": "advisory:workflow-topology-policy",
+      "file": ".github/workflows/ci.yml",
+      "fingerprint": "7fabceaf5643bc76af77e8b43f16018f",
+      "count": 1
+    }
+  ]
+}

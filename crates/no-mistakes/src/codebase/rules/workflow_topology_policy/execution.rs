@@ -86,9 +86,12 @@ pub fn diagnostics_prepared(
             output.advisories.append(&mut uncertainty.advisories);
         }
         if let Some(message) = &rule.message {
-            for finding in &mut output.findings[first_finding..] {
+            let mut findings = output.findings.split_off(first_finding);
+            for finding in &mut findings {
                 finding.message.clone_from(message);
             }
+            no_mistakes_rule_kernel::finding::join_targets(&mut findings);
+            output.findings.append(&mut findings);
         }
     }
     if check_reusable {

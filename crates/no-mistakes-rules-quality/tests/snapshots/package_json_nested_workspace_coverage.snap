@@ -16,7 +16,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "apps/package.json: workspace entry `../packages/{utils,signing}` uses a wildcard for a configured dependency package; use its explicit relative path",
           "rule": "package-json-nested-workspace-coverage",
-          "sourceLine": "{\"name\":\"app\",\"workspaces\":[\"../packages/{utils,signing}\"]}"
+          "sourceLine": "{\"name\":\"app\",\"workspaces\":[\"../packages/{utils,signing}\"]}",
+          "target": "wildcard workspace entry: ../packages/{utils,signing}"
         }
       ],
       "warnings": []
@@ -60,7 +61,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "apps/package.json: unused nested workspace entries: ../packages/unused",
           "rule": "package-json-nested-workspace-coverage",
-          "sourceLine": "{\"name\":\"app\",\"workspaces\":[\"../packages/utils\",\"../packages/unused\"]}"
+          "sourceLine": "{\"name\":\"app\",\"workspaces\":[\"../packages/utils\",\"../packages/unused\"]}",
+          "target": "unused nested workspace entries: ../packages/unused"
         }
       ],
       "warnings": []
@@ -80,7 +82,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "apps/package.json: workspace entry `../packages/*` uses a wildcard for a configured dependency package; use its explicit relative path",
           "rule": "package-json-nested-workspace-coverage",
-          "sourceLine": "{\"name\":\"app\",\"workspaces\":[\"../packages/*\"]}"
+          "sourceLine": "{\"name\":\"app\",\"workspaces\":[\"../packages/*\"]}",
+          "target": "wildcard workspace entry: ../packages/*"
         }
       ],
       "warnings": []
@@ -100,7 +103,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "lambdas/image/package.json: missing nested workspace entries: ../../packages/signing",
           "rule": "package-json-nested-workspace-coverage",
-          "sourceLine": "{\"name\":\"image\",\"workspaces\":[]}"
+          "sourceLine": "{\"name\":\"image\",\"workspaces\":[]}",
+          "target": "missing nested workspace entries: ../../packages/signing"
         }
       ],
       "warnings": []
@@ -120,7 +124,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "apps/package.json: missing nested workspace entries: ../packages/utils",
           "rule": "package-json-nested-workspace-coverage",
-          "sourceLine": "{\"name\":\"app\",\"workspaces\":[]}"
+          "sourceLine": "{\"name\":\"app\",\"workspaces\":[]}",
+          "target": "missing nested workspace entries: ../packages/utils"
         }
       ],
       "warnings": []
@@ -176,7 +181,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "apps/package.json: dependency `@shared/missing` matches a configured prefix but has no unique visible package.json target",
           "rule": "package-json-nested-workspace-coverage",
-          "sourceLine": "{\"name\":\"app\",\"workspaces\":[]}"
+          "sourceLine": "{\"name\":\"app\",\"workspaces\":[]}",
+          "target": "no unique package.json target: @shared/missing"
         }
       ],
       "warnings": []

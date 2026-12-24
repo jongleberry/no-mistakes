@@ -108,6 +108,13 @@ configuration:
   `test-no-retries` or `playwright-no-serial` whose file was deleted. These fail
   with `reportUnusedAllowEntries: report`, and with `baselineRatchet`, because
   the new advisory is not in its baseline.
+- A `duplication` row in `baselineFile` is also reported when its clone still
+  exists but a disable comment hides it. Remove the row or the comment.
+- An inline `duplication` `exceptions` entry for a deleted file is reported even
+  when a source file outside `include` keeps the scan incomplete.
+
+`complexity`, `crap`, `duplication` and `coverage-patch` read the file of a row
+as a path, not as a glob, so a row for `app/users/[id]/page.tsx` is reported too.
 
 Each finding names the file and the line of the row. Delete that row, or correct
 its path if the file was renamed. The
@@ -122,7 +129,11 @@ archive or a container image, run `check` on a full copy and keep the row. Two
 `baselineRatchet` rows written by an earlier version stay valid. Run
 `no-mistakes check --write-baseline` once, and commit the reviewed file, so that
 a row notices when the SQL in a variable changes, or when a finding about a whole
-file is about something else. An earlier version does not read the new rows, so
+file is about something else. For example, a refreshed row for an unapproved Cargo
+dependency on `mail` no longer covers one on `queue`. This also holds for the job
+edges, secrets and events of `workflow-topology-policy` and the entries of
+`package-json-nested-workspace-coverage`, whose findings now have a `target`. An
+earlier version does not read the new rows, so
 upgrade every machine and CI job first.
 
 ### Batched queue reports return `empty-glob`

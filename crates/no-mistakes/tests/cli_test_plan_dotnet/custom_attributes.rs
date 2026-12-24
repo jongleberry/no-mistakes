@@ -150,6 +150,48 @@ fn declared_attribute_names_do_not_reach_unrelated_projects() {
     }
 }
 
+// Scenarios have no class, so the `.feature` file itself selects a project whose
+// steps come from another one.
+#[test]
+fn feature_files_select_a_project_without_step_definitions() {
+    let root = saved_fixture::materialize("test-plan", "dotnet-feature-only");
+    let whole = json!(["dotnet test tests/Shop.Specs/Shop.Specs.csproj --no-restore"]);
+    let mut plans = Vec::new();
+    for (changed, commands) in [
+        ("src/Shop/Price.cs", whole.clone()),
+        ("tests/Shop.Steps/PriceSteps.cs", whole.clone()),
+        ("tests/Shop.Specs/Price.feature", whole.clone()),
+        ("tests/Shop.Specs/Hooks.cs", whole),
+        ("src/Other/Unrelated.cs", json!([])),
+        ("src/Shop.Docs/Notes.feature", json!([])),
+    ] {
+        let report = plan(root.path(), changed);
+        assert_eq!(report["commands"], commands, "{changed}");
+        plans.push(report);
+    }
+    let dependents = dependents(root.path());
+    assert_eq!(dependents, ["tests/Shop.Specs/Price.feature"]);
+    let report = json!({ "plans": plans, "dependents": dependents });
+    insta::assert_snapshot!(
+        "feature_files_only",
+        serde_json::to_string_pretty(&report).unwrap()
+    );
+}
+
+#[test]
+fn a_direct_feature_edit_runs_its_project() {
+    let root = saved_fixture::materialize("test-plan", "dotnet-custom-test-attributes");
+    let report = plan(root.path(), "tests/Shop.Scenarios/Checkout.feature");
+    assert_eq!(
+        report["commands"],
+        json!(["dotnet test tests/Shop.Scenarios/Shop.Scenarios.csproj --no-restore"])
+    );
+    insta::assert_snapshot!(
+        "direct_feature_edit",
+        serde_json::to_string_pretty(&report).unwrap()
+    );
+}
+
 #[test]
 fn generic_test_attributes_keep_their_classes() {
     let root = saved_fixture::materialize("test-plan", "dotnet-custom-test-attributes");

@@ -159,6 +159,18 @@ exits 2. A plan reports these gaps:
 
 ## Checks that can start reporting
 
+- [`github-actions-download-integrity`](rules/github-actions-download-integrity.md)
+  now judges `curl`, `wget` and `downloadHelpers` inside `$(...)`, backticks,
+  `<(...)`, `>(...)` and `-c` scripts. A common new finding is
+  `VERSION=$(curl …)` on a host that is not trusted.
+- `github-actions-run-command-policy`, `github-actions-workflow-script-paths`,
+  `github-actions-env-policy` and `github-actions-no-insta-snapshot-updates` now
+  judge commands behind an option value of `env`, `sudo` or `xargs`, such as
+  `xargs -n 1`, `sudo -Eu ci` and `env -u CI`.
+- `docker-build-secrets` now follows secrets through shell and `env` variables,
+  `github-actions-vitest-project-selection` reads past the options of `nice`,
+  `env`, `sudo` and `time` to `vitest`, and `shellcheck-runner` selects a script
+  by the interpreter its shebang runs, such as `#!/usr/bin/bash`.
 - Queue policies now run in `no-mistakes check` as soon as their own key under
   `queues` is set: `requiredJobOptions`, `requiredJobOptionsByQueue`,
   `singleFlight`, `unboundedJobRetention` and `jobStateAsRecord`. They used to

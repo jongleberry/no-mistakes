@@ -1,7 +1,8 @@
 use super::{basename, is_assignment, Word};
 use crate::launchers::{launcher, Step};
 
-const LEADING: &[&str] = &[
+/// Words that may stand before a command's name.
+pub const LEADING: &[&str] = &[
     "!", "{", "(", "if", "elif", "then", "else", "do", "while", "until", "time", "exec", "command",
     "nohup",
 ];

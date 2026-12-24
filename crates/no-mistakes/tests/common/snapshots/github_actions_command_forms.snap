@@ -98,6 +98,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-env-policy",
           "sourceLine": "DUMPED: one",
           "target": "DUMPED"
+        },
+        {
+          "file": ".github/workflows/clean.yml",
+          "line": 52,
+          "message": ".github/workflows/clean.yml: job \"if-env-unset\" env `DUMPED` may be read by opaque or unanalyzable code in scope (runs `env` without a program, which reads the entire environment, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "DUMPED: one",
+          "target": "DUMPED"
+        },
+        {
+          "file": ".github/workflows/clean.yml",
+          "line": 58,
+          "message": ".github/workflows/clean.yml: job \"if-env\" env `DUMPED` may be read by opaque or unanalyzable code in scope (runs `env` without a program, which reads the entire environment, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "DUMPED: one",
+          "target": "DUMPED"
+        },
+        {
+          "file": ".github/workflows/clean.yml",
+          "line": 64,
+          "message": ".github/workflows/clean.yml: job \"env-env\" env `DUMPED` may be read by opaque or unanalyzable code in scope (runs `env` without a program, which reads the entire environment, so environment readers cannot be proven absent), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "DUMPED: one",
+          "target": "DUMPED"
         }
       ],
       "codebase": [],

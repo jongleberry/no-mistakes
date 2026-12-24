@@ -160,7 +160,7 @@ fn flush_command(current: &mut Command, commands: &mut Vec<Command>, wordless: b
     }
 }
 
-mod lead;
+pub mod lead;
 
 pub fn command_at(words: &[Word]) -> Option<(String, usize)> {
     lead::command_at(words)

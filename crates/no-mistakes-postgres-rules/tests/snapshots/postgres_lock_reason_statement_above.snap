@@ -5,12 +5,61 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "statement-above": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "src/append-constant-unread.ts",
+          "line": 13,
+          "message": "src/append-constant-unread.ts:13: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "export const inBuilder = (id: string) => query(statement(id))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/append-constant-unread.ts",
+          "line": 19,
+          "message": "src/append-constant-unread.ts:19: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(built)",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "src/append-constant-bare.ts",
+          "line": 4,
+          "message": "src/append-constant-bare.ts:4: PostgreSQL for-share lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const TEXT = ' FOR SHARE'",
+          "target": "for-share"
+        },
+        {
+          "file": "src/append-constant-bare.ts",
+          "line": 8,
+          "message": "src/append-constant-bare.ts:8: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const lock = sql` FOR UPDATE`",
+          "target": "for-update"
+        },
+        {
+          "file": "src/append-constant-unread.ts",
+          "line": 6,
+          "message": "src/append-constant-unread.ts:6: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const LOCK = sql` FOR UPDATE`",
+          "target": "for-update"
+        },
+        {
+          "file": "src/append-constant-unread.ts",
+          "line": 7,
+          "message": "src/append-constant-unread.ts:7: PostgreSQL for-share lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const TEXT = ' FOR SHARE'",
+          "target": "for-share"
+        },
         {
           "file": "src/callback-body.ts",
           "line": 8,
@@ -81,6 +130,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/local-append-bare.ts:8: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
           "rule": "postgres-lock-reason",
           "sourceLine": "return baseLocal(id).append(sql` FOR UPDATE`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/object-arrow.ts",
+          "line": 8,
+          "message": "src/object-arrow.ts:8: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(sql`SELECT id FROM refunds WHERE id = ${id} FOR UPDATE`),",
           "target": "for-update"
         },
         {

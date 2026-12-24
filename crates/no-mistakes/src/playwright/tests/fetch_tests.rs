@@ -84,6 +84,7 @@ fn collect_fetches_with_facts_rejects_missing_prepared_source_facts() {
             &root,
             &snapshot,
             &facts,
+            None,
         )
         .expect_err("a declared source without prepared fetch facts must fail");
 
@@ -117,10 +118,24 @@ fn collect_fetches_with_facts_surfaces_prepared_fetch_errors() {
             &root,
             &snapshot,
             &facts,
+            None,
         )
         .expect_err("prepared fetch fact errors must surface");
     assert!(
         error.to_string().contains("child source unreadable"),
         "{error}"
     );
+}
+
+/// The route index borrows the request's file list, so it lists no files.
+#[test]
+fn collect_fetches_for_routes_does_not_discover_files_again() {
+    let root = fixture_path(&["ast-snippets", "main", "invalid-route-fetch"]);
+    let snapshot = crate::playwright::fsutil::VisiblePathSnapshot::new(&root);
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    crate::diagnostics::with_observer(Some(observer.clone()), || {
+        collect_fetches_for_routes_from_snapshot(&[], &root, &root, &snapshot).unwrap()
+    });
+    let work = observer.snapshot().work;
+    assert_eq!(work.get("discovery.roots").copied().unwrap_or(0), 0);
 }

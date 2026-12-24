@@ -78,6 +78,10 @@ mod extends_tests;
 mod normalize_path_tests;
 
 #[cfg(test)]
+#[path = "ts_resolver/config_dir_tests.rs"]
+mod config_dir_tests;
+
+#[cfg(test)]
 #[path = "ts_resolver/catalog_effective_config_tests.rs"]
 mod catalog_effective_config_tests;
 

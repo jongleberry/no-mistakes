@@ -77,22 +77,24 @@ impl MissingFiles {
     }
 
     pub(crate) fn contains(&self, selector: &str) -> bool {
-        if !is_literal_file(selector) {
-            return false;
-        }
-        let path = crate::codebase::ts_resolver::normalize_path(&self.root.join(selector));
+        is_literal_file(selector) && self.lacks_file(selector)
+    }
+
+    /// `file` is a path and never a glob: `app/[id]/page.tsx` names one file.
+    pub(crate) fn lacks_file(&self, file: &str) -> bool {
+        let path = crate::codebase::ts_resolver::normalize_path(&self.root.join(file));
         self.includes_path(&path)
             && self.inventory.id_for_normalized_path(&path).is_none()
             && path.try_exists().is_ok_and(|exists| !exists)
     }
 
-    /// A file that Git still tracks can be absent only from a sparse checkout.
+    /// `file` is a path, as in `lacks_file`. One that Git still tracks can be absent only from a sparse checkout.
     pub(super) fn is_deleted(
         &self,
         file: &str,
         git_index: impl FnOnce() -> Arc<Vec<PathBuf>>,
     ) -> bool {
-        self.contains(file) && {
+        self.lacks_file(file) && {
             let path = crate::codebase::ts_resolver::normalize_path(&self.root.join(file));
             let compare =
                 |entry: &PathBuf| crate::codebase::ts_source::cmp_os_str_paths(entry, &path);

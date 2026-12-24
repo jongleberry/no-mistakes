@@ -1,0 +1,50 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "rust-blocks": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/lib.rs",
+          "line": 1,
+          "message": "directive for `complexity` in a block comment cannot suppress findings here; use a line comment instead; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "/* no-mistakes-disable-next-line complexity: a block comment does not work here */",
+          "target": "complexity"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 13,
+          "message": "directive for `duplication` shares its line with code, so it cannot apply to the next line; put it on its own line above the finding, or use `no-mistakes-disable-line`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "pub fn one() -> u32 { 1 } /* no-mistakes-disable-next-line duplication: shares its line with code */",
+          "target": "duplication"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 14,
+          "message": "directive names unknown rule `complexty`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "/* no-mistakes-disable-next-line complexty: misspelled */",
+          "target": "complexty"
+        },
+        {
+          "file": "src/lib.rs",
+          "line": 2,
+          "message": "function `pick` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "pub fn pick(open: bool) -> u32 {",
+          "target": "pick"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

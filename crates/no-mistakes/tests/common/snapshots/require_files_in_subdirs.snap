@@ -60,7 +60,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "..: configured root escapes the repository",
           "rule": "require-files-in-subdirs",
-          "sourceLine": "rules:"
+          "sourceLine": "rules:",
+          "target": ".."
         }
       ],
       "warnings": []
@@ -113,7 +114,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "..: configured root escapes the repository",
           "rule": "require-files-in-subdirs",
-          "sourceLine": "# no-mistakes-disable-next-line require-files-in-subdirs"
+          "sourceLine": "# no-mistakes-disable-next-line require-files-in-subdirs",
+          "target": ".."
         }
       ],
       "warnings": []

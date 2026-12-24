@@ -40,7 +40,7 @@ different module or only reference sources in another crate or package.
 | Ruby | `foo_spec.rb` under `spec/`, or `foo_test.rb` or `test_foo.rb` beside the source or under `test/`. |
 | PHP | `FooTest.php` beside the source or under `tests/`. |
 | Java | `FooTest.java` or `FooTests.java` in `src/test/java/`, mirroring `src/main/java/`. |
-| Kotlin | `FooTest.kt` or `FooTests.kt` in JVM or common test source sets for multiple platforms. |
+| Kotlin | `FooTest.kt` or `FooTests.kt` in `src/test/kotlin`, `src/jvmTest/kotlin` or `src/commonTest/kotlin`, mirroring `src/main/kotlin`, `src/jvmMain/kotlin` or `src/commonMain/kotlin`. |
 | Elixir | `foo_test.exs` under `test/`, mirroring `lib/`. |
 | Dart | `foo_test.dart` under `test/`, mirroring `lib/`. |
 | Swift | `FooTests.swift` or `FooTest.swift` in `Tests/<target>Tests/`, matching `Sources/<target>/`. |

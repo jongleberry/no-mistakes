@@ -1,0 +1,40 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "multiplatform": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "shared/src/jvmMain/kotlin/example/Lonely.kt",
+          "line": 1,
+          "message": "shared/src/jvmMain/kotlin/example/Lonely.kt: source has no corresponding test",
+          "rule": "test-correspondence",
+          "sourceLine": "package example"
+        },
+        {
+          "file": "shared/src/jvmTest/kotlin/example/GhostTest.kt",
+          "line": 1,
+          "message": "shared/src/jvmTest/kotlin/example/GhostTest.kt: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "package example"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

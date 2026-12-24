@@ -126,6 +126,34 @@ fn test_correspondence_frontend_profiles_match_snapshot() {
 }
 
 #[test]
+fn test_correspondence_reads_kotlin_multiplatform_source_sets() {
+    let report = assert_saved_fixture_report(
+        "test_correspondence_kotlin_multiplatform",
+        &[case(
+            "multiplatform",
+            "test-cases/rules/test-correspondence/kotlin-multiplatform",
+            ".no-mistakes.yml",
+        )],
+        &[],
+        &[],
+    );
+    // A `jvmTest` file covers a `jvmMain` or a `commonMain` source.
+    let files: Vec<_> = report["multiplatform"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        files,
+        [
+            "shared/src/jvmMain/kotlin/example/Lonely.kt",
+            "shared/src/jvmTest/kotlin/example/GhostTest.kt",
+        ]
+    );
+}
+
+#[test]
 fn test_correspondence_maps_eslint_plugin_layout() {
     let root = "test-cases/rules/test-correspondence/eslint-plugin-layout";
     let report = assert_saved_fixture_report(

@@ -34,6 +34,8 @@ pub(crate) fn collect_file_facts_with_request(
     .unwrap_or_else(|error| {
         let source = (plan.graph.source || should_store_source(plan, path))
             .then(|| {
+                // `panic_facts` reports the file.
+                // ast-grep-ignore: no-discarded-source-read
                 crate::codebase::ts_source::SourceStore::read_prepared_or_open(Some(sources), path)
                     .ok()
             })

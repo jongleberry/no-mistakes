@@ -1,0 +1,9 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: [src/main.ts, "src/routes/**"]
+    options:
+      base: HEAD
+      lcovFiles: [full.lcov]
+      min: 100
+      exceptions: [{file: "src/routes/[id]/gone.ts", symbol: uncovered-lines, max: 1}]

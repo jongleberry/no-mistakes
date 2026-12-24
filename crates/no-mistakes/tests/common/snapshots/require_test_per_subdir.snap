@@ -118,7 +118,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "..: configured root escapes the repository",
           "rule": "require-test-per-subdir",
-          "sourceLine": "rules:"
+          "sourceLine": "rules:",
+          "target": ".."
         }
       ],
       "skills": [
@@ -179,7 +180,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "..: configured root escapes the repository",
           "rule": "require-test-per-subdir",
-          "sourceLine": "# no-mistakes-disable-next-line require-test-per-subdir"
+          "sourceLine": "# no-mistakes-disable-next-line require-test-per-subdir",
+          "target": ".."
         }
       ],
       "skills": [

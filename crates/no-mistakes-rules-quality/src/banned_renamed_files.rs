@@ -55,7 +55,7 @@ fn check_file(
         return Vec::new();
     };
 
-    compiled
+    let mut findings = compiled
         .iter()
         .filter(|banned| {
             banned
@@ -83,9 +83,15 @@ fn check_file(
             line: 1,
             message: banned.def.message.clone(),
             import: None,
-            target: None,
+            // An entry with a `pattern` can leave its name out.
+            target: Some(match banned.def.name.as_str() {
+                "" => banned.def.pattern.clone().unwrap_or_default(),
+                name => name.to_string(),
+            }),
         })
-        .collect()
+        .collect();
+    no_mistakes_rule_kernel::finding::join_targets(&mut findings);
+    findings
 }
 
 fn normalize_scope(scope: &str) -> &str {

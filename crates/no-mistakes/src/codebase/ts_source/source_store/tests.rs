@@ -296,11 +296,11 @@ fn concurrent_supplemental_reads_are_memoized_across_threads() {
 }
 
 #[test]
-fn optional_reads_use_a_one_file_store_when_no_session_is_prepared() {
+fn reads_use_a_one_file_store_when_no_session_is_prepared() {
     let path = fixture("alpha.ts");
-    let source = SourceStore::read_optional(None, &path).unwrap();
+    let source = SourceStore::read_prepared_or_open(None, &path).unwrap();
     assert!(source.contains("alpha"));
-    assert!(SourceStore::read_optional(None, &fixture("missing.ts")).is_none());
+    assert!(SourceStore::read_prepared_or_open(None, &fixture("missing.ts")).is_err());
 }
 
 #[test]

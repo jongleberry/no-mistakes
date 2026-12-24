@@ -104,6 +104,62 @@ valid:
     fn facts(sources: &SourceStore, path: &Path) -> Result<Facts, String> {
         sources.read_path(path).map_or_else(|_| { Err("cannot read".to_owned()) }, |text| Ok(parse(&text)))
     }
+  # A comment after the last statement changes nothing.
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Result<Facts> {
+        let Ok(text) = sources.read_path(path) else {
+            return Err(anyhow!("cannot read")); // The caller names the rule.
+        };
+        Ok(parse(&text))
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Result<Facts> {
+        match sources.read_path(path) {
+            Ok(text) => Ok(parse(&text)),
+            Err(_) => {
+                Err(anyhow!("cannot read"))
+                /* The caller names the rule. */
+            }
+        }
+    }
+  # `if let Err(..)` that returns a failure, or that sees the error.
+  - |
+    fn check(sources: &SourceStore, path: &Path) -> Result<()> {
+        if let Err(_) = sources.read_path(path) {
+            return Err(anyhow!("cannot read"));
+        }
+        Ok(())
+    }
+  - |
+    fn check(sources: &SourceStore, path: &Path, gaps: &mut Gaps) {
+        if let Err(error) = sources.read_path(path) {
+            gaps.unread(path, &error);
+        }
+    }
+  # A missing file is an answer, and every other error is returned.
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Result<Option<Facts>> {
+        match sources.read_path(path) {
+            Ok(text) => Ok(Some(parse(&text))),
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(error.into()),
+        }
+    }
+  # The last arm hands the error on.
+  - |
+    fn text(sources: &SourceStore, path: &Path, strict: bool) -> Result<SourceReadOutcome> {
+        Ok(match sources.read_path(path) {
+            Err(error) if strict => return Err(error.into()),
+            other => other,
+        })
+    }
+  - |
+    fn text(sources: &SourceStore, path: &Path, strict: bool) -> Result<Arc<str>> {
+        Ok(match sources.read_path(path) {
+            Err(error) if strict => return Err(anyhow!("required: {error}")),
+            other => other?
+        })
+    }
   # A free helper whose failure is returned.
   - |
     fn facts(path: &Path) -> Result<Facts> {
@@ -330,6 +386,64 @@ invalid:
             Err(_) if strict => return Err(anyhow!("cannot read")),
             Err(_) => Ok(None),
         }
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path, strict: bool) -> Result<Option<Facts>> {
+        match sources.read_path(path) {
+            Ok(text) => Ok(Some(parse(&text))),
+            Err(error) if strict => return Err(error.into()),
+            Err(_) => Ok(None),
+        }
+    }
+  # The last arm names the outcome and gives something else.
+  - |
+    fn facts(sources: &SourceStore, path: &Path, fallback: Text) -> Text {
+        match sources.read_path(path) {
+            Ok(text) => Text::from(text),
+            other => fallback,
+        }
+    }
+  # `if let Err(..)` that ignores the error.
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Option<Facts> {
+        if let Err(_) = sources.read_path(path) {
+            return None;
+        }
+        cached(path)
+    }
+  - |
+    fn facts(sources: &SourceStore, path: &Path, strict: bool) -> Result<Option<Facts>> {
+        if strict {
+            if let Err(_error) = sources.read_path(path) {
+                return Ok(None);
+            }
+            return Err(anyhow!("no facts"));
+        }
+        Ok(cached(path))
+    }
+  # A comment after the last statement does not hide a second way out.
+  - |
+    fn facts(sources: &SourceStore, path: &Path) -> Option<Facts> {
+        let Ok(text) = sources.read_path(path) else {
+            return None; // Unread.
+        };
+        parse(&text)
+    }
+  # The helpers that read without a prepared store, or in other encodings.
+  - |
+    fn facts(sources: Option<&SourceStore>, path: &Path) -> Option<Facts> {
+        parse(&SourceStore::read_prepared_or_open(sources, path).ok()?)
+    }
+  - |
+    fn facts(sources: Option<&SourceStore>, path: &Path) -> Option<Facts> {
+        let Ok(text) = SourceStore::read_any_encoding(sources, path) else {
+            return None;
+        };
+        parse(&text)
+    }
+  - |
+    fn facts(sources: Option<&SourceStore>, path: &Path) -> Facts {
+        parse(&SourceStore::read_any_encoding(sources, path).unwrap_or_default())
     }
   # Only one path through the closure returns a failure.
   - |

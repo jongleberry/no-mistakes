@@ -2,6 +2,38 @@ use super::*;
 use std::path::Path;
 use std::process::Command;
 
+fn with_resolution<T>(
+    root: &Path,
+    facts: &crate::codebase::check_facts::CheckFactMap,
+    run: impl FnOnce(&ImportInputs<'_>) -> T,
+) -> T {
+    let session = crate::codebase::analysis_session::AnalysisSession::disabled();
+    let imports = ImportSources::from_visible(root, facts.files(), &session, None).unwrap();
+    run(&imports.inputs(&session))
+}
+
+fn plain_check(
+    root: &Path,
+    targets: &[String],
+    facts: &crate::codebase::check_facts::CheckFactMap,
+    prepared: &PreparedReactCheck,
+) -> Result<Vec<Violation>> {
+    with_resolution(root, facts, |resolution| {
+        run_check_with_prepared_facts(root, targets, facts, prepared, resolution)
+    })
+}
+
+fn aggregate_check(
+    root: &Path,
+    targets: &[String],
+    facts: &crate::codebase::check_facts::CheckFactMap,
+    prepared: &PreparedReactCheck,
+) -> Result<PreparedReactFindings> {
+    with_resolution(root, facts, |resolution| {
+        run_check_with_prepared_facts_for_aggregate(root, targets, facts, prepared, resolution)
+    })
+}
+
 fn nonexistent_config() -> std::path::PathBuf {
     std::path::PathBuf::from("nonexistent-config.yaml")
 }
@@ -148,12 +180,11 @@ fn prepared_check_and_aggregate_sidecar_cover_enabled_and_disabled_paths() {
     );
     let config = crate::config::v2::load_v2_config(&root, None).unwrap();
     let enabled = prepare_check_from_loaded_config(&config, true);
-    let violations = run_check_with_prepared_facts(&root, &[], &facts, &enabled).unwrap();
+    let violations = plain_check(&root, &[], &facts, &enabled).unwrap();
     assert!(!violations.is_empty());
 
     let disabled = prepare_file_config(FileConfig::default(), false);
-    let aggregate =
-        run_check_with_prepared_facts_for_aggregate(&root, &[], &facts, &disabled).unwrap();
+    let aggregate = aggregate_check(&root, &[], &facts, &disabled).unwrap();
     assert!(aggregate.findings.is_empty());
     assert!(aggregate.suppression_targets.is_empty());
 }
@@ -170,7 +201,7 @@ fn prepared_check_returns_analysis_error_for_missing_frontend_root() {
         false,
     );
 
-    let error = run_check_with_prepared_facts(&root, &[], &facts, &prepared).unwrap_err();
+    let error = plain_check(&root, &[], &facts, &prepared).unwrap_err();
     assert!(error.to_string().contains("frontend root not found"));
 }
 
@@ -192,8 +223,7 @@ fn aggregate_check_keeps_public_violations_and_private_suppression_locations_sep
         &crate::config::v2::load_v2_config(&root, None).unwrap(),
         false,
     );
-    let report =
-        run_check_with_prepared_facts_for_aggregate(&root, &[], &facts, &prepared).unwrap();
+    let report = aggregate_check(&root, &[], &facts, &prepared).unwrap();
     assert_eq!(report.findings.len(), report.suppression_targets.len());
     assert!(report
         .findings
@@ -223,9 +253,8 @@ fn public_prepared_check_matches_aggregate_findings_for_fetch_fixture() {
         false,
     );
 
-    let public = run_check_with_prepared_facts(&root, &[], &facts, &prepared).unwrap();
-    let aggregate =
-        run_check_with_prepared_facts_for_aggregate(&root, &[], &facts, &prepared).unwrap();
+    let public = plain_check(&root, &[], &facts, &prepared).unwrap();
+    let aggregate = aggregate_check(&root, &[], &facts, &prepared).unwrap();
 
     assert_eq!(
         serde_json::to_value(public).unwrap(),
@@ -259,7 +288,7 @@ fn prepared_check_uses_frozen_visible_files_after_source_is_removed() {
     let prepared = prepare_check_from_loaded_config(&config, false);
     std::fs::remove_file(&fetcher).unwrap();
 
-    let violations = run_check_with_prepared_facts(&root, &[], &facts, &prepared).unwrap();
+    let violations = plain_check(&root, &[], &facts, &prepared).unwrap();
 
     assert_eq!(violations.len(), 1);
     assert_eq!(violations[0].rule, "assert-no-fetch");

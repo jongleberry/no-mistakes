@@ -125,7 +125,8 @@ and Elixir reject bytes that are not UTF-8, as do JSON and YAML, so those files
 stay unread. The store records each unread file with its error, and graph
 queries and test plans report it. These files stay out of the graph's parse
 errors, because rules read those to decide whether TypeScript evidence is
-complete.
+complete. Go is the exception: an unread `.go` file or `go.mod` is a parse error
+too, like a Go file whose method sets cannot be parsed.
 
 The session optionally carries one `InvocationObserver`. When diagnostics are
 disabled the observer is `None`: hot paths branch before reading the clock and

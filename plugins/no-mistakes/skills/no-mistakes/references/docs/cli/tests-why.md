@@ -29,8 +29,9 @@ failed files. Fix them and rerun, or inspect `warnings` on `tests plan`.
 With `--framework cargo`, a source that cannot be read
 ([`unreadable-source`](../../limits-and-fallbacks.md#source-encodings)) follows
 the same rule: a found path names it in `fallback_reason`, and without a path the
-command exits `2`. Without `--framework`, or with a saved plan, read `warnings`
-on `tests plan` instead.
+command exits `2`. This includes a `.rs` file in a configured package that Cargo
+never compiles, such as a sample under `tests/data/`. Without `--framework`, or
+with a saved plan, read `warnings` on `tests plan` instead.
 
 For a resource edge, JSON steps include optional `detail` provenance with the
 consumer file and sorted literal call sites. This is the same data preserved in

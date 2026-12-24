@@ -44,6 +44,15 @@ follows only HTTP, route or queue edges), and `tests plan`,
 file as UTF-8, declare its encoding, or fix its permissions, then run the
 command again.
 
+An unread file is not named in these cases:
+
+- A plan names only files of its own language and queue sources. A Vitest or
+  Playwright plan names none, although a test can reach a page through a backend
+  file. Check with `dependents` on the changed file.
+- `check` rules that follow the graph, such as `forbidden-dependencies`, do not
+  name it. They can miss a finding behind it.
+- A `Cargo.toml` that can be read but not parsed is not an `unreadable-source`.
+
 ## Dynamic import()
 
 String-literal `import("...")` expressions are tracked as `dynamic-import` edges under `--relationship import`. Non-literal expressions are not graph edges.

@@ -133,6 +133,8 @@ struct ImportCollector {
     private_constructor_classes: Vec<CallableId>,
     class_declaration_lines: Vec<(CallableId, u32)>,
     erased_references: Vec<usize>,
+    /// The object of the member expression whose reference was recorded last.
+    reference_object: Option<oxc_span::Span>,
     namespace: NamespaceState,
     /// Depth of TypeScript module blocks (`namespace`, `declare module`,
     /// `declare global`) the visitor is inside. Balanced around every block.

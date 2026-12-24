@@ -1,0 +1,17 @@
+name: clean
+on: pull_request
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: three-dots
+        run: |
+          case "$1" in a) git diff "$BASE"..."$HEAD" ;; esac
+      - name: here-document
+        run: |
+          cat <<'EOF'
+          case "$1" in a) git diff "$BASE".."$HEAD" ;; esac
+          EOF

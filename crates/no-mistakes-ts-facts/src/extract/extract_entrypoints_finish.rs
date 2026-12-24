@@ -17,6 +17,7 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
     // spare growth capacity across every file is a large share of peak memory.
     collector.function_calls.shrink_to_fit();
     collector.symbol_references.shrink_to_fit();
+    collector.receiver_dispatch.objects.shrink_to_fit();
 
     let reassigned_callable_ids = collector
         .reassigned_callable_binding_ids

@@ -13,6 +13,8 @@ pub use no_mistakes_postgres_rules::unanalyzable_schema::RULE_IDS;
 pub(crate) use no_mistakes_postgres_rules::unanalyzable_schema::uses_ddl_projection;
 use no_mistakes_postgres_rules::unanalyzable_schema::append_diagnostics;
 
+mod history;
+
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 struct ScopeOptions {
@@ -91,6 +93,10 @@ fn diagnostics_for_ids(
                 || (!strict_read_errors
                     && matches!(*rule_id, "postgres-idempotent-insert" | "postgres-no-generated-column-writes"));
             append_rule(root, rule_id, (policy, explicit_policy), &paths, facts, &mut output, tolerate)?;
+            let gap_policy = if explicit_policy { policy } else { Unanalyzable::Advise };
+            for gap in history::gaps(root, rule, &paths, facts)? {
+                output.unanalyzable(gap_policy, gap);
+            }
         }
     }
     output.findings.sort();

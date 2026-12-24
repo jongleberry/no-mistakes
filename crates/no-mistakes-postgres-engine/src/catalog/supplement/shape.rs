@@ -188,6 +188,7 @@ fn project(
         )
         .with_unknown_column_types(unknown_types);
     super::leaf_keys::deduplicate_shape(state, &mut catalog);
+    super::leaf_keys::record_covered_primary(state, &mut catalog);
     catalog.locations.shape.unobserved_view_moves =
         supplement.is_none() && state.has_possible_view_moves(schema);
     catalog.uncertain_view_presence = uncertain_view_presence;

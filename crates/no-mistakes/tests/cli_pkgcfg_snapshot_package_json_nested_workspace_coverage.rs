@@ -26,6 +26,12 @@ fn package_json_nested_workspace_coverage_json_matches_snapshot() {
             ),
             ("extra", root("extra"), shared.clone()),
             ("missing", root("missing"), shared.clone()),
+            ("object_form", root("object-form"), shared.clone()),
+            (
+                "object_form_reported",
+                root("object-form-reported"),
+                shared.clone(),
+            ),
             ("glob", root("glob"), shared.clone()),
             ("brace_glob", root("brace-glob"), shared.clone()),
             ("lambda", root("lambda"), shared.clone()),

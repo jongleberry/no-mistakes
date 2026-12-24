@@ -2,6 +2,26 @@ use super::classify::classify_non_registry_specifier;
 use super::*;
 use std::path::PathBuf;
 
+#[test]
+fn only_http_urls_that_a_registry_serves_are_registry_tarballs() {
+    for url in [
+        "https://registry.example.com/pkg/-/pkg-1.0.0.tgz",
+        "HTTP://registry.example.com/@acme/pkg/-/pkg-1.0.0.tgz",
+        "https://npm.pkg.github.com/download/@acme/pkg/1.0.0/abc",
+    ] {
+        assert!(is_registry_tarball_url(url), "{url}");
+    }
+    for reference in [
+        "https://example.com/pkg-1.0.0.tgz",
+        "https://codeload.github.com/acme/pkg/tar.gz/abc",
+        "file:../vendor/pkg.tgz",
+        "vendor/pkg/-/pkg-1.0.0.tgz",
+        "",
+    ] {
+        assert!(!is_registry_tarball_url(reference), "{reference}");
+    }
+}
+
 fn repo_file(rel: &str) -> String {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../..")

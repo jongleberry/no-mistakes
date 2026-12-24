@@ -56,7 +56,12 @@ pub fn analyze_react_traits_file(fixture: &ReactTraitsFixture) -> ReactTraitsSum
         summary.with_context += usize::from(component.uses_context_provider);
         summary.with_suspense += usize::from(component.uses_suspense);
         summary.with_fetch += usize::from(!component.fetches.is_empty());
-        summary.with_children += usize::from(!component.children.is_empty());
+        // One file's analysis leaves imports unresolved, so count this file's own components.
+        let local = component
+            .rendered
+            .iter()
+            .any(|child| child.specifier.is_none());
+        summary.with_children += usize::from(local);
     }
     summary
 }

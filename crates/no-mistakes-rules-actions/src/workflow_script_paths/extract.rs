@@ -53,6 +53,8 @@ pub(super) fn interpreter_script_arg<'a>(
     }
 }
 
+mod preload;
+pub(super) use preload::preloads;
 mod subcommand;
 use subcommand::unwrap_subcommand_runner;
 

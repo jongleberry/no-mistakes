@@ -86,3 +86,9 @@ fn web_server_links_the_script_and_its_preload() {
         vec!["s/web-preload.mjs", "s/web-server.mjs"]
     );
 }
+
+#[test]
+fn bun_arrays_keep_links_behind_wrappers_and_unknown_flag_values() {
+    assert_eq!(launched("wrapped.mts"), linked_names("wrapped.mts"));
+    assert_eq!(launched("wrapped.mts").len(), 24);
+}

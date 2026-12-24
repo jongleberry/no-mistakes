@@ -9,10 +9,12 @@ pub(super) enum Runtime {
     Node,
     Tsx,
     TsNode,
+    /// Node's flags and its own; its `-e` lists extensions.
+    Nodemon,
     Bun,
     Shell,
     Deno,
-    /// vitest, jest and mocha.
+    /// vitest, vite-node, jest and mocha.
     TestRunner,
     Playwright,
     Python,
@@ -36,6 +38,10 @@ const BUN_VAL_FLAGS: &[&str] = &[
 ];
 const DENO_VAL_FLAGS: &[&str] = &["-c", "--config", "--import-map", "--env-file"];
 const TEST_VAL_FLAGS: &[&str] = &["-c", "--config", "-r", "--require"];
+const NODEMON_VAL_FLAGS: &[&str] = &[
+    "-w", "--watch", "-e", "--ext", "-i", "--ignore", "--delay", "-d", "--signal", "-x", "--exec",
+    "--config",
+];
 /// Flags whose value names a module that the runtime loads and runs.
 const MODULE_FLAGS: &[&str] = &[
     "-r",
@@ -55,13 +61,14 @@ pub(super) fn basename(word: &str) -> &str {
 pub(super) fn runtime(word: &str) -> Option<Runtime> {
     Some(match basename(word) {
         // Electron reads its flags as Node does.
-        "node" | "electron" => Runtime::Node,
-        "tsx" => Runtime::Tsx,
-        "ts-node" => Runtime::TsNode,
+        "node" | "electron" | "zx" | "babel-node" => Runtime::Node,
+        "tsx" | "esno" | "jiti" => Runtime::Tsx,
+        "ts-node" | "ts-node-dev" | "ts-node-esm" => Runtime::TsNode,
+        "nodemon" => Runtime::Nodemon,
         "bun" => Runtime::Bun,
         "bash" | "sh" | "zsh" | "dash" | "ash" | "ksh" => Runtime::Shell,
         "deno" => Runtime::Deno,
-        "vitest" | "jest" | "mocha" => Runtime::TestRunner,
+        "vitest" | "vite-node" | "jest" | "mocha" => Runtime::TestRunner,
         "playwright" => Runtime::Playwright,
         "python" | "python3" => Runtime::Python,
         "ruby" => Runtime::Ruby,
@@ -78,9 +85,13 @@ impl Runtime {
             Self::Deno => matches!(word, "run" | "test"),
             Self::TestRunner => name == "vitest" && matches!(word, "run" | "watch" | "related"),
             Self::Playwright => word == "test",
-            Self::Node | Self::TsNode | Self::Shell | Self::Python | Self::Ruby | Self::Perl => {
-                false
-            }
+            Self::Node
+            | Self::TsNode
+            | Self::Nodemon
+            | Self::Shell
+            | Self::Python
+            | Self::Ruby
+            | Self::Perl => false,
         }
     }
 
@@ -104,13 +115,16 @@ impl Runtime {
             Self::Python => matches!(flag, "-c" | "-m"),
             Self::Ruby => flag == "-e",
             Self::Perl => matches!(flag, "-e" | "-E"),
-            Self::Deno | Self::TestRunner | Self::Playwright => false,
+            Self::Nodemon | Self::Deno | Self::TestRunner | Self::Playwright => false,
         }
     }
 
     pub(super) fn takes_value(self, flag: &str) -> bool {
+        if self == Self::Nodemon && NODEMON_VAL_FLAGS.contains(&flag) {
+            return true;
+        }
         match self {
-            Self::Node => NODE_VAL_FLAGS,
+            Self::Node | Self::Nodemon => NODE_VAL_FLAGS,
             Self::Tsx => TSX_VAL_FLAGS,
             Self::TsNode => TS_NODE_VAL_FLAGS,
             Self::Bun => BUN_VAL_FLAGS,
@@ -133,7 +147,7 @@ impl Runtime {
             Self::TestRunner | Self::Playwright | Self::Bun => {
                 CONFIG_FLAGS.contains(&flag) || MODULE_FLAGS.contains(&flag)
             }
-            Self::Node | Self::Tsx | Self::TsNode => MODULE_FLAGS.contains(&flag),
+            Self::Node | Self::Tsx | Self::TsNode | Self::Nodemon => MODULE_FLAGS.contains(&flag),
         }
     }
 }

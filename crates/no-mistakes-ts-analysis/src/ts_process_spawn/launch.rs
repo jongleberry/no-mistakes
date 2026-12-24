@@ -4,7 +4,9 @@ use super::resolve::looks_like_file_path;
 use super::runtime::{basename, runtime, Runtime};
 
 mod head;
+mod loose;
 use head::{head, Head};
+use loose::loose_launch;
 
 /// One word of a command.
 pub(super) enum Element {
@@ -42,15 +44,38 @@ pub(super) fn argv_launch(
         Head::Runtime(runtime, name, start) => {
             runtime_launch(&elements[start..], runtime, name, unreadable, is_file)
         }
-        Head::Script(script) => Launch {
-            script: Some(script.to_string()),
-            loaded: Vec::new(),
-        },
+        Head::Script(script) => wrapped_launch(elements, unreadable, is_file)
+            .filter(|_| !is_file(script))
+            .unwrap_or_else(|| Launch {
+                script: Some(script.to_string()),
+                loaded: Vec::new(),
+            }),
         Head::Unreadable(start) if unreadable == Unreadable::KeepLink => {
             loose_launch(&elements[start..], Some(Runtime::Node), is_file)
         }
-        Head::Unreadable(_) | Head::Nothing => Launch::default(),
+        Head::Nothing => wrapped_launch(elements, unreadable, is_file).unwrap_or_default(),
+        Head::Unreadable(_) => Launch::default(),
     }
+}
+
+/// `cross-env A=1 node x.ts` and `timeout 10 node x.ts`: in a `Bun.spawn`
+/// array an unknown program in front of a known runtime runs what follows it.
+fn wrapped_launch(
+    elements: &[Element],
+    unreadable: Unreadable,
+    is_file: &dyn Fn(&str) -> bool,
+) -> Option<Launch> {
+    if unreadable != Unreadable::KeepLink {
+        return None;
+    }
+    let mut later = elements.iter().enumerate().skip(1);
+    later.find_map(|(index, element)| {
+        let Element::Word(word) = element else {
+            return None;
+        };
+        let rest = &elements[index + 1..];
+        runtime(word).map(|found| runtime_launch(rest, found, basename(word), unreadable, is_file))
+    })
 }
 
 /// The files run by a shell command string. Any program may name the script,
@@ -79,6 +104,13 @@ fn runtime_launch(
         let word = match element {
             Element::Word(word) => word.as_str(),
             Element::Spread if unreadable == Unreadable::KeepLink => continue,
+            // `["--max-old-space-size", String(mb)]`: the flag's value, not the script.
+            Element::Unknown
+                if after_flag && !flags_ended && unreadable == Unreadable::KeepLink =>
+            {
+                after_flag = false;
+                continue;
+            }
             Element::Unknown | Element::Spread => break,
         };
         if !flags_ended {
@@ -134,64 +166,6 @@ fn runtime_launch(
             launch.script = Some(word.to_string());
         }
         break;
-    }
-    launch
-}
-
-fn loose_launch(
-    elements: &[Element],
-    mut current: Option<Runtime>,
-    is_file: &dyn Fn(&str) -> bool,
-) -> Launch {
-    let mut launch = Launch::default();
-    let (mut index, mut after_flag) = (0, false);
-    while let Some(element) = elements.get(index) {
-        index += 1;
-        let word = match element {
-            Element::Word(word) => word.as_str(),
-            Element::Spread => continue,
-            Element::Unknown if after_flag => {
-                after_flag = false;
-                continue;
-            }
-            Element::Unknown => break,
-        };
-        // A shell's flags never name a file that another word would hide.
-        let flags_of = current.filter(|runtime| *runtime != Runtime::Shell);
-        if word.starts_with('-') {
-            after_flag = false;
-            if let Some((flag, value)) = word.split_once('=') {
-                if flags_of.is_some_and(|runtime| runtime.is_inline(flag)) {
-                    break;
-                }
-                if flags_of.is_some_and(|runtime| runtime.loads(flag)) {
-                    launch.loaded.push(value.to_string());
-                }
-            } else if flags_of.is_some_and(|runtime| runtime.is_inline(word)) {
-                break;
-            } else if let Some(runtime) = flags_of.filter(|runtime| runtime.takes_value(word)) {
-                if let Some(Element::Word(value)) = elements.get(index) {
-                    if runtime.loads(word) {
-                        launch.loaded.push(value.clone());
-                    }
-                }
-                index += 1;
-            } else {
-                after_flag = true;
-            }
-            continue;
-        }
-        after_flag = false;
-        // An assignment such as `NODE_ENV=test` sets the environment.
-        if word.contains('=') {
-            continue;
-        }
-        let found = runtime(basename(word));
-        if looks_like_file_path(word) && (found.is_none() || is_file(word)) {
-            launch.script = Some(word.to_string());
-            break;
-        }
-        current = found.or(current);
     }
     launch
 }

@@ -129,7 +129,13 @@ fn element(expression: &Expression<'_>, unreadable: Unreadable) -> Element {
             if member.property.name == "execPath"
                 && matches!(&member.object, Expression::Identifier(object) if object.name == "process") =>
         {
-            Some("node".to_string())
+            // Both `Bun.spawn` forms run under Bun, where this is Bun itself.
+            let program = if unreadable == Unreadable::KeepLink {
+                "bun"
+            } else {
+                "node"
+            };
+            Some(program.to_string())
         }
         expression => string_or_template_literal(expression),
     };

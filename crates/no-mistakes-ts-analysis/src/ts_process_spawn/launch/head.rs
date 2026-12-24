@@ -25,6 +25,8 @@ const RUNNER_VAL_FLAGS: &[&str] = &[
     "--prefix",
     "-w",
     "--workspace",
+    "--with",
+    "--python",
 ];
 
 pub(super) fn head<'a>(elements: &'a [Element], is_file: &dyn Fn(&str) -> bool) -> Head<'a> {
@@ -46,7 +48,10 @@ pub(super) fn head<'a>(elements: &'a [Element], is_file: &dyn Fn(&str) -> bool) 
         if let Some(runtime) = runtime(word) {
             return Head::Runtime(runtime, name, index + 1);
         }
-        if !matches!(name, "npx" | "bunx" | "pnpm" | "yarn" | "npm" | "env") {
+        if !matches!(
+            name,
+            "npx" | "bunx" | "pnpm" | "yarn" | "npm" | "uv" | "env"
+        ) {
             // Behind a runner a bare name is a package's binary or script.
             if behind_runner && !looks_like_file_path(word) {
                 return Head::Nothing;
@@ -66,6 +71,7 @@ fn after_runner(name: &str, elements: &[Element], mut index: usize) -> usize {
         let verb = match name {
             "pnpm" | "yarn" => matches!(word, "exec" | "dlx" | "run"),
             "npm" => matches!(word, "exec" | "dlx"),
+            "uv" => word == "run",
             _ => false,
         };
         index += if RUNNER_VAL_FLAGS.contains(&word) || (name == "yarn" && word == "workspace") {

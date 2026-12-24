@@ -172,10 +172,16 @@ A launch anywhere in a file is a `process` edge to the script it starts:
 - `fork("worker.mjs")`, and `spawn`, `spawnSync`, `execFile`, `execFileSync`,
   `Bun.spawn`, `Bun.spawnSync` with a script path as the command or a runtime
   followed by a literal argument array.
-- Runtimes: `node`, `process.execPath`, `electron`, `tsx`, `ts-node`, `bun`,
+- Runtimes: `node`, `process.execPath`, `electron`, `zx`, `babel-node`,
+  `nodemon`, `tsx`, `esno`, `jiti`, `ts-node`, `ts-node-dev`, `vite-node`, `bun`,
   `bash`, `sh`, `zsh`, `dash`, `ash`, `ksh`, `deno`, `python`, `python3`,
   `ruby`, `perl`, `vitest`, `jest`, `mocha`, `playwright test`, also behind
-  `npx`, `bunx`, `pnpm`, `yarn`, `npm exec` or `env`.
+  `npx`, `bunx`, `pnpm`, `yarn`, `npm exec`, `uv run` or `env`.
+- In a `Bun.spawn` array `process.execPath` is Bun. A program that is none of
+  the above and stands in front of a runtime (`cross-env A=1 node x.ts`,
+  `timeout 10 node x.ts`, `c8`, `dotenv --`, `bundle exec ruby`) runs it, and an
+  unknown value after a flag (`"--timeout", String(ms)`) is that flag's value.
+  `spawn` and `execFile` arrays read neither.
 - Modules named by `--import`, `--require`, `--loader` or `--preload`, and test
   runner configs, get an edge too. `cwd` is read from the options object.
 - A launcher passed in as a parameter counts, as in `({ exec }) => exec(...)`.
@@ -184,7 +190,10 @@ No edge: a script that is not a literal, inline code (`-e`, `-p`, shell `-c`,
 Python `-c`), a Python `-m` module and what follows it, a package script or
 task (`bun run build`, `deno task build`), or another program in an array
 (`git`, `eslint`). An unreadable command or a spread before the script also
-gives none for `spawn` and `execFile`; `Bun.spawn` keeps the edge.
+gives none for `spawn` and `execFile`; `Bun.spawn` keeps the edge. A script
+behind a program that takes it directly and is not listed, or behind a wrapper
+with no runtime after it (`timeout 10 ./x.sh`), has no edge in an array; name
+the runtime to get one.
 
 Only the first file of a run that names several is linked, so
 `node --test a.test.mjs b.test.mjs` and `vitest run a b` link `a` alone.

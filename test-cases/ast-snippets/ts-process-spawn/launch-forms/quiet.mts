@@ -48,3 +48,8 @@ Bun.spawn([bunExe(), script, "s/q-bun-exe-dynamic.mjs"]);
 Bun.spawn(["node", "-e", "s/q-bun-eval.mjs"]);
 Bun.spawn(["node", "run", "s/q-bun-node-run.mjs"]);
 Bun.spawn(["bun", "run", "build"]);
+Bun.spawn([process.execPath, "-e", "s/q-exec-path-eval.mjs"]);
+Bun.spawn(["timeout", "10", "git", "add", "s/q-wrapped-git.mjs"]);
+Bun.spawn(["echo", "s/q-echo.mjs"]);
+// The unknown word after `--inspect` may be the script.
+spawn("node", ["--inspect", script, "s/q-inspect-data.json"]);

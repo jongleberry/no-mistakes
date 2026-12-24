@@ -51,10 +51,18 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   `jobs.<id>.container`, `jobs.<id>.container.image`,
   `jobs.<id>.services.<service>`, `jobs.<id>.services.<service>.image`,
   `jobs.<id>.uses: docker://...`, and
-  `steps[*].uses: docker://...`, including `parallel` steps) and composite
-  action (`.github/actions/**/action.{yml,yaml}`:
-  `runs.steps[*].uses: docker://...`) image references outside
-  `allowedRegistries` or missing `@sha256:` digests when `requireDigest: true`.
+  `steps[*].uses: docker://...`, including `parallel` steps) and action
+  (`.github/actions/**/action.{yml,yaml}`:
+  `runs.steps[*].uses: docker://...` and the `runs.image: docker://...` of a
+  Docker action) image references outside `allowedRegistries` or missing
+  `@sha256:` digests when `requireDigest: true`. A `runs.image` that names a
+  Dockerfile is not an image reference.
+- The BuildKit images of `docker/setup-buildx-action` steps: every `image=` in
+  `driver-opts` and in the `driver-opts` of `append` nodes. With no `image=`,
+  the `docker-container` driver (the default) and the `kubernetes` driver run
+  [`moby/buildkit:buildx-stable-1`](https://github.com/docker/buildx/blob/master/driver/bkimage/bkimage.go)
+  from Docker Hub, so that default is judged too. The `docker`, `remote`, and
+  `cloud` drivers run no BuildKit image.
 - The Dockerfile grammar checks image references in `FROM` and literal
   `COPY --from`, including qualified external references under `ONBUILD`.
   It shares Dockerfile parsing and continued shell-command handling (such as
@@ -142,6 +150,22 @@ COPY --from=builder /app /app
 
 - Switch disallowed image references to a repository matching
   `allowedRegistries`.
+- For a `docker/setup-buildx-action` default BuildKit finding, name an allowed,
+  pinned image (mirror BuildKit to an allowed registry, or add `docker.io/moby/`
+  to `allowedRegistries`):
+
+  ```yaml
+  - uses: docker/setup-buildx-action@<sha>
+    with:
+      driver-opts: image=moby/buildkit:buildx-stable-1@sha256:<64-hex-digest>
+  ```
+
+  Each appended node needs its own `image=` under its `driver-opts`. With
+  `rootless=true` on the `kubernetes` driver, the default is
+  `moby/buildkit:buildx-stable-1-rootless`.
+- An expression in `driver`, `driver-opts`, or `append` that may name the image
+  follows `options.unanalyzable`. Write the value literally, or list the exact
+  expression in `allowedExpressions`.
 - Pin mutable tags with their immutable `@sha256:<64-hex>` digest when
   `requireDigest: true`.
 - Give Dockerfile `ARG` variables static defaults (or pass an explicit image

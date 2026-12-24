@@ -151,7 +151,7 @@ impl OriginVisitor<'_> {
         });
     }
 
-    pub(super) fn visit_array<'a>(&mut self, array: &ArrayExpression<'a>) {
+    pub(super) fn visit_array(&mut self, array: &ArrayExpression<'_>) {
         self.visit_pair_value(array);
         let result = if self.reads_whole(array.span) {
             let arrays = Arc::clone(&self.arrays);
@@ -165,7 +165,7 @@ impl OriginVisitor<'_> {
 
     /// Reads the value of a `[NAME, value]` pair on its own. The visitor reads the
     /// array too, and the name decides later which of the two counts.
-    fn visit_pair_value<'a>(&mut self, array: &ArrayExpression<'a>) {
+    fn visit_pair_value(&mut self, array: &ArrayExpression<'_>) {
         let Some(Sender::Pair { name, .. }) = self.held.0.get(&array.span) else {
             return;
         };

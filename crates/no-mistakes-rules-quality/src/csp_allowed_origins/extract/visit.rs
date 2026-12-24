@@ -187,7 +187,7 @@ impl<'a> Visit<'a> for OriginVisitor<'_> {
                 .as_ref()
                 .map_or(declarator.span, GetSpan::span);
             self.visit_held(init, |this| {
-                this.visit_declarator_with_kind(declarator, is_const)
+                this.visit_declarator_with_kind(declarator, is_const);
             });
         }
     }

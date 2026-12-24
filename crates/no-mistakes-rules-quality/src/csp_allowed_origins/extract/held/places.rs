@@ -104,7 +104,7 @@ impl Places {
 
     /// `{ key: NAME, value }`, with the name in `key`, `name` or `header`.
     fn add_object<'a>(&mut self, object: &ObjectExpression<'a>, names: &Names<'_, 'a>) {
-        let named = |wanted: &[&str]| {
+        let value_of = |wanted: &[&str]| {
             object
                 .properties
                 .iter()
@@ -119,7 +119,9 @@ impl Places {
                     _ => None,
                 })
         };
-        if let (Some(name), Some(value)) = (named(&["key", "name", "header"]), named(&["value"])) {
+        if let (Some(name), Some(value)) =
+            (value_of(&["key", "name", "header"]), value_of(&["value"]))
+        {
             self.add_named(name, value.span(), true, names);
         }
     }

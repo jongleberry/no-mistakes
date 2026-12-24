@@ -12,6 +12,7 @@ pub(super) enum Binding {
     UrlNamespace,
     UrlConstructor,
     FileUrlToPath,
+    WorkerConstructor,
 }
 
 pub(super) fn import_binding(module: &str, imported: &str) -> Option<Binding> {
@@ -36,6 +37,9 @@ pub(super) fn import_binding(module: &str, imported: &str) -> Option<Binding> {
             "fileURLToPath" => Some(Binding::FileUrlToPath),
             _ => None,
         },
+        "worker_threads" | "node:worker_threads" => {
+            (imported == "Worker").then_some(Binding::WorkerConstructor)
+        }
         _ => None,
     }
 }

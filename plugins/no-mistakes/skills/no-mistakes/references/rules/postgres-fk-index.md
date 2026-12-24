@@ -2,8 +2,9 @@
 
 A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
-Finding lines belong to the FK's own statement or inline declaration, including
-when earlier statements reuse its column names.
+A foreign key that never had an index is a finding on its own statement or inline
+declaration, including when earlier statements reuse its column names. When a
+later statement drops the last index, the finding is on that statement instead.
 
 Requires each foreign-key leading column in configured SQL files to have a
 btree or hash index that PostgreSQL can use for parent DELETE/RESTRICT probes.
@@ -35,6 +36,10 @@ The files run in migration order, and the rule judges the schema they leave:
   `DROP TABLE posts CASCADE`, is still judged.
 - A renamed table, column or index keeps its history. Allowlists still use the
   names written where the foreign key is declared.
+- An `allowedColumns` entry is also stale when the key has an index, for example
+  one created after a rename under the new name, or the parent's index that a
+  partition inherits. Remove the entry. An `allowedTables` entry is stale only
+  when no foreign key of that table is left.
 - When a statement may or may not run, such as `DROP INDEX` inside an `IF` in a
   `DO` block, the rule cannot tell whether the index is left. It reports that at
   the statement under `options.unanalyzable`, as an advisory by default. One

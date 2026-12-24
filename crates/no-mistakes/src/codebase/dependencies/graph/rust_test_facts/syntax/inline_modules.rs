@@ -1,6 +1,6 @@
 use super::module_attributes::{conditional_paths, uncertain_cfg_attr};
 use super::unexpanded::nested;
-use super::{cfg_test, module_path, Inline, Module, Parsed};
+use super::{cfg_test, module_path, Inline, Module, Parsed, Spot};
 use std::path::PathBuf;
 use syn::ext::IdentExt;
 use syn::spanned::Spanned;
@@ -33,6 +33,14 @@ impl Parsed {
         self.glob = enclosing_glob;
     }
 
+    pub(super) fn spot(&self) -> Spot {
+        Spot {
+            scope: self.scope.clone(),
+            below: Vec::new(),
+            in_block: self.block.is_some(),
+        }
+    }
+
     /// The files that `modules` does not lead to: of a module in a function,
     /// and in a folder that a `cfg_attr` gives an inline module around it.
     fn other_module_files(&mut self, module: &syn::ItemMod, conditional: &[(PathBuf, bool)]) {
@@ -45,7 +53,7 @@ impl Parsed {
             }
             let path = module_path(module);
             let file = Module::in_directory(&name, directory, path, conditional.to_vec());
-            self.unexpanded.module_file(line, file);
+            self.unexpanded.module_file(line, file, self.spot());
         }
     }
 

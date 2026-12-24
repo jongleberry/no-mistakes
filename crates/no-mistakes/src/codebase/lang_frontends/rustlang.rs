@@ -28,7 +28,7 @@ mod borrowed;
 #[path = "rust_links_fallback.rs"]
 mod fallback_links;
 pub(crate) use borrowed::collect_compiled_files;
-use borrowed::record_borrowed;
+use borrowed::{find_borrowed, record_borrowed};
 #[path = "rust_workspace_edges.rs"]
 mod workspace_edges;
 use fallback_links::{rust_imports, rust_mod_names};
@@ -85,13 +85,9 @@ pub(crate) fn collect_rust_facts(
     facts
         .unread_files
         .extend(workspace.failed_manifests.iter().cloned());
-    apply_workspace_facts(&workspace, &external_by_file, &mut facts);
-    let unlisted = if roots.is_empty() {
-        Vec::new()
-    } else {
-        let files = (all_files, external_by_file.as_slice());
-        record_borrowed(root, &workspace, files, &mut facts, sources)
-    };
+    let (borrowed, unlisted) = find_borrowed(&workspace, all_files, &external_by_file, sources);
+    let lost = apply_workspace_facts(&workspace, &external_by_file, &borrowed, &mut facts);
+    record_borrowed(root, &workspace, (borrowed, lost), &mut facts);
     // Saved for Cargo ownership, which must not parse these files again.
     for (path, external) in external_by_file.into_iter().chain(unlisted) {
         sources.save_rust_projection(&path, external.into_projection());

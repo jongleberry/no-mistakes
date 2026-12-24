@@ -1,6 +1,7 @@
 //! Records which other packages compile a file, so that its names are judged by
 //! what those packages can use too.
-use crate::codebase::dependencies::graph::rust_test_facts::{borrowed_files, Borrowed};
+use crate::codebase::dependencies::graph::declared_lost_names;
+use crate::codebase::dependencies::graph::rust_test_facts::{borrowed_files, Borrowed, LostNames};
 use crate::codebase::dependencies::graph::rust_test_facts::{
     ordinary_workspace, ExternalPaths, OrdinaryWorkspace, UnreadInclude,
 };
@@ -38,8 +39,8 @@ pub(crate) fn collect_compiled_files(
             Either::Left((path, links))
         });
     let mut facts = LangFactMap::default();
-    let files = (all_files, listed.as_slice());
-    let unlisted = record_borrowed(root, &workspace, files, &mut facts, sources);
+    let (borrowed, unlisted) = find_borrowed(&workspace, all_files, &listed, sources);
+    record_borrowed(root, &workspace, (borrowed, Vec::new()), &mut facts);
     for (path, links) in listed.into_iter().chain(unlisted) {
         sources.save_rust_projection(&path, links.into_projection());
     }
@@ -51,23 +52,29 @@ pub(crate) fn collect_compiled_files(
     facts
 }
 
-/// Returns the links of the files outside the listed packages.
-pub(super) fn record_borrowed(
-    root: &Path,
+/// Also returns the links of the files outside the listed packages.
+pub(super) fn find_borrowed(
     workspace: &OrdinaryWorkspace,
-    (all_files, listed): (&[PathBuf], &[(PathBuf, ExternalPaths)]),
-    facts: &mut LangFactMap,
+    all_files: &[PathBuf],
+    listed: &[(PathBuf, ExternalPaths)],
     sources: &SourceStore,
-) -> Vec<(PathBuf, ExternalPaths)> {
+) -> (Borrowed, Vec<(PathBuf, ExternalPaths)>) {
+    if listed.is_empty() {
+        return Default::default();
+    }
     let unlisted = unlisted::unlisted_links(all_files, listed, sources);
     let rust = |path: &&PathBuf| path.extension().is_some_and(|extension| extension == "rs");
     let inventory = all_files.iter().filter(rust).cloned().collect();
     let borrowed = borrowed_files(workspace, listed, &unlisted, inventory);
-    record(root, workspace, borrowed, facts);
-    unlisted
+    (borrowed, unlisted)
 }
 
-fn record(root: &Path, workspace: &OrdinaryWorkspace, borrowed: Borrowed, facts: &mut LangFactMap) {
+pub(super) fn record_borrowed(
+    root: &Path,
+    workspace: &OrdinaryWorkspace,
+    (borrowed, lost): (Borrowed, Vec<LostNames>),
+    facts: &mut LangFactMap,
+) {
     let mut unlisted = BTreeSet::new();
     let borrowers = borrowed.by.values().flatten().flatten();
     let unread = borrowed
@@ -110,5 +117,13 @@ fn record(root: &Path, workspace: &OrdinaryWorkspace, borrowed: Borrowed, facts:
         let linked = package.is_some_and(|dir| workspace.packages.contains_key(dir))
             || reach.is_none_or(|reach| !reach.is_empty());
         include.hides_links = linked && facts.files.keys().any(|file| include.can_take(file));
+    }
+    for (file, dir, names) in lost {
+        let package = (dir.clone(), workspace.name_of(root, &dir));
+        let mut lost = UnreadInclude::lost_names(file, package, names);
+        declared_lost_names(facts, &mut lost);
+        if !lost.names.is_empty() {
+            facts.unread_includes.push(lost);
+        }
     }
 }

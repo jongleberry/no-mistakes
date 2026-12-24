@@ -1,4 +1,5 @@
 //! An include whose file cannot be told.
+use std::collections::BTreeSet;
 use std::io::{Error, ErrorKind};
 use std::path::{Path, PathBuf};
 
@@ -19,6 +20,9 @@ pub(crate) struct UnreadInclude {
     pub(crate) ends_with: Option<String>,
     /// Why `file` itself cannot be read.
     pub(crate) failure: Option<ErrorKind>,
+    /// What `file` imports from the package that compiles it, where the code of
+    /// that package does not show the declaration. Empty for an include.
+    pub(crate) names: BTreeSet<String>,
 }
 
 impl UnreadInclude {
@@ -33,12 +37,43 @@ impl UnreadInclude {
             hides_links: false,
             ends_with: None,
             failure: Some(error.kind()),
+            names: BTreeSet::new(),
+        }
+    }
+
+    /// `package` compiles `file`, and `names` cannot be followed there.
+    pub(crate) fn lost_names(
+        file: PathBuf,
+        (package, package_name): (PathBuf, String),
+        names: BTreeSet<String>,
+    ) -> Self {
+        Self {
+            file,
+            line: None,
+            package: Some(package),
+            package_name: Some(package_name),
+            elsewhere: false,
+            hides_links: true,
+            ends_with: None,
+            failure: None,
+            names,
         }
     }
 
     pub(crate) fn message(&self) -> String {
         if let Some(failure) = self.failure {
             return format!("the file cannot be read ({failure})");
+        }
+        if let Some(package) = self
+            .package_name
+            .as_ref()
+            .filter(|_| !self.names.is_empty())
+        {
+            let names: Vec<_> = self.names.iter().map(|name| format!("`{name}`")).collect();
+            return format!(
+                "package `{package}` compiles this file, and its code does not show where it declares {}",
+                names.join(", ")
+            );
         }
         match (self.line, &self.ends_with) {
             (Some(line), Some(ending)) => format!(
@@ -57,6 +92,9 @@ impl UnreadInclude {
 
     /// Whether `file` can be the one that is meant.
     pub(crate) fn can_take(&self, file: &Path) -> bool {
+        if !self.names.is_empty() {
+            return file == self.file;
+        }
         match &self.ends_with {
             Some(ending) => ends_with(file, ending),
             None => file.extension().is_some_and(|extension| extension == "rs"),

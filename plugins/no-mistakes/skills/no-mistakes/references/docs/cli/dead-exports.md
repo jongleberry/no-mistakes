@@ -71,9 +71,12 @@ not guess references the extractor did not record. There is no `--config`
 flag; the command reads the `.no-mistakes.yml` at `--root`.
 
 A Rust result has `uncertain: true` when no use is known, but a package compiles
-a file that cannot be told, and that file could use the name. The field is left
-out otherwise. An uncertain name does not count in `anyDead`, does not change the
+a file that cannot be told, and that file could use the name. The same goes for
+a file of another package that takes the name from the crate root, when a macro
+writes the re-export there or the compiling package is not listed. The field is
+left out otherwise. An uncertain name does not count in `anyDead`, does not change the
 exit code, and is not in `--format paths`. `incompleteFiles` names the code with
-the reason `unread-include`: check by hand which file it compiles, or write the
-path as a literal. See
+the reason `unread-include`: check by hand which file it compiles or which
+declaration it uses, or write the path as a literal and the re-export outside the
+macro. See
 [Names that repeat](../graph-edges.md#names-that-repeat).

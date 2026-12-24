@@ -1,5 +1,6 @@
 //! Files that are only named: in text that is not Rust, or in the call of a macro
 //! from outside the repository. Whether they are compiled is not known.
+use super::super::By;
 use super::Expansions;
 use crate::codebase::ts_resolver::normalize_path;
 use std::collections::BTreeSet;
@@ -24,10 +25,11 @@ impl Expansions<'_> {
     }
 
     /// A macro from outside the repository can include a file that a call names.
-    pub(super) fn unknown_macros(&mut self) {
+    pub(super) fn unknown_macros(&mut self, by: &By) {
         let mut unread = Vec::new();
         for &(file, call) in self.calls.values().flatten() {
-            if call.within.is_some() || self.defined.contains(call.name.as_str()) {
+            let mut defined = self.defined.get(call.name.as_str()).into_iter().flatten();
+            if call.within.is_some() || defined.any(|(at, one)| self.reaches(one, at, file, by)) {
                 continue;
             }
             for argument in &call.arguments {
@@ -48,6 +50,6 @@ impl Expansions<'_> {
 
     fn takes(&self, file: &Path, target: &Path) -> bool {
         let mut taken = self.taken.get(file).into_iter().flatten();
-        taken.any(|(at, _)| at == target)
+        taken.any(|taken| taken.file == target)
     }
 }

@@ -1,18 +1,15 @@
 //! Walks plain tokens for the modules, `include!`s and calls they hold.
+use super::super::macros::STANDARD;
+use super::super::model::{Module, Spot};
 use super::super::written_path::{attribute_paths, WrittenPath};
-use super::super::{macros::STANDARD, model::Module};
-use super::{Call, Target, Unexpanded, Written};
+use super::{exports, nested, Call, Directory, Target, Unexpanded, Written};
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
-use std::path::PathBuf;
 use syn::ext::IdentExt;
-
-/// A folder for the files of nested modules, and whether it starts beside the
-/// file whatever that file's name is.
-pub(in super::super) type Directory = (PathBuf, bool);
 
 #[derive(Clone)]
 pub(super) struct Place {
-    within: Option<String>,
+    pub(super) within: Option<String>,
+    pub(super) spot: Spot,
     quoted: bool,
     directories: Vec<Directory>,
 }
@@ -22,18 +19,23 @@ impl Unexpanded {
         let tokens: Vec<_> = tokens.into_iter().collect();
         let mut rest = tokens.as_slice();
         let mut paths = Vec::new();
+        let mut exported = false;
         while let Some(first) = rest.first() {
             rest = match rest {
                 [TokenTree::Punct(hash), TokenTree::Group(attribute), rest @ ..]
                     if hash.as_char() == '#' && attribute.delimiter() == Delimiter::Bracket =>
                 {
                     paths.extend(attribute_paths(attribute.stream()));
+                    exported |= exports(attribute.stream());
                     rest
                 }
                 [TokenTree::Ident(rules), TokenTree::Punct(bang), TokenTree::Ident(name), TokenTree::Group(body), rest @ ..]
                     if rules == "macro_rules" && bang.as_char() == '!' =>
                 {
-                    self.definition(name.unraw().to_string(), body.stream());
+                    let nested = place.within.is_some();
+                    let name = name.unraw().to_string();
+                    self.definition(name, body.stream(), exported, nested);
+                    exported = false;
                     rest
                 }
                 [TokenTree::Ident(name), TokenTree::Punct(bang), TokenTree::Group(arguments), rest @ ..]
@@ -56,7 +58,7 @@ impl Unexpanded {
                     // `mod $name;`: only a written path says which file it is.
                     let line = name.span().start().line;
                     for path in paths.drain(..) {
-                        self.file(path, line, place);
+                        self.file(path, line, place, Some(""));
                     }
                     rest
                 }
@@ -67,14 +69,10 @@ impl Unexpanded {
                         .iter()
                         .filter_map(WrittenPath::literal)
                         .collect::<Vec<_>>();
-                    let inner = Place {
-                        directories: nested(
-                            &place.directories,
-                            Some(&name.unraw().to_string()),
-                            &literal,
-                        ),
-                        ..place.clone()
-                    };
+                    let name = name.unraw().to_string();
+                    let mut inner = place.clone();
+                    inner.directories = nested(&place.directories, Some(&name), &literal);
+                    inner.spot.below.push(name);
                     self.scan(body.stream(), &inner);
                     paths.clear();
                     rest
@@ -93,20 +91,23 @@ impl Unexpanded {
         }
     }
 
-    fn file(&mut self, path: WrittenPath, line: usize, place: &Place) {
+    /// `child` names the module that the file is.
+    fn file(&mut self, path: WrittenPath, line: usize, place: &Place, child: Option<&str>) {
         let path = if place.top() {
             path
         } else {
             path.below_unknown()
         };
-        self.push(line, place, Target::File(path));
+        self.push(line, place, child, Target::File(path));
     }
 
-    fn push(&mut self, line: usize, place: &Place, target: Target) {
+    fn push(&mut self, line: usize, place: &Place, child: Option<&str>, target: Target) {
         self.written.push(Written {
             within: place.within.clone(),
             line,
             quoted: place.quoted,
+            child: child.map(str::to_string),
+            spot: place.spot.clone(),
             target,
         });
     }
@@ -114,7 +115,7 @@ impl Unexpanded {
     fn module(&mut self, name: &str, line: usize, paths: &[WrittenPath], place: &Place) {
         for path in paths {
             if place.quoted || place.top() || path.literal().is_none() {
-                self.file(path.clone(), line, place);
+                self.file(path.clone(), line, place, Some(name));
             }
         }
         if place.quoted {
@@ -124,7 +125,7 @@ impl Unexpanded {
             let literal = paths.iter().filter_map(WrittenPath::literal);
             let conditional = literal.map(|path| (path, false)).collect();
             let module = Module::in_directory(name, directory, None, conditional);
-            self.push(line, place, Target::Module(module));
+            self.push(line, place, Some(name), Target::Module(module));
         }
     }
 
@@ -143,7 +144,7 @@ impl Unexpanded {
                     directories: vec![Directory::default()],
                     ..place.clone()
                 };
-                self.file(path, line, &place);
+                self.file(path, line, &place, None);
             }
             return;
         }
@@ -152,9 +153,8 @@ impl Unexpanded {
             "quote" | "quote_spanned" | "parse_quote" | "parse_quote_spanned"
         );
         if !quotes && !STANDARD.split_whitespace().any(|known| known == name) {
-            let within = place.within.clone();
-            self.calls
-                .push(Call::new(name.clone(), within, line, tokens.clone()));
+            let call = Call::new(name.clone(), place, line, tokens.clone());
+            self.calls.push(call);
         }
         let place = Place {
             quoted: place.quoted || quotes,
@@ -165,9 +165,10 @@ impl Unexpanded {
 }
 
 impl Place {
-    pub(super) fn new(within: Option<String>) -> Self {
+    pub(super) fn new(within: Option<String>, spot: Spot) -> Self {
         Self {
             within,
+            spot,
             quoted: false,
             directories: vec![Directory::default()],
         }
@@ -177,21 +178,4 @@ impl Place {
     fn top(&self) -> bool {
         self.directories == [Directory::default()]
     }
-}
-
-/// The folders for the modules inside an inline module, which is below its
-/// name or a path that an attribute gives it.
-pub(in super::super) fn nested(
-    around: &[Directory],
-    name: Option<&str>,
-    paths: &[PathBuf],
-) -> Vec<Directory> {
-    let mut found = Vec::new();
-    for (directory, source_relative) in around {
-        found.extend(name.map(|name| (directory.join(name), *source_relative)));
-        let top = *directory == PathBuf::new();
-        let paths = paths.iter();
-        found.extend(paths.map(|path| (directory.join(path), *source_relative || top)));
-    }
-    found
 }

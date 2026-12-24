@@ -41,7 +41,9 @@ An unreadable or malformed Go file appears in `diagnostics` with kind
 `unanalyzable-go-source`. Results from other files remain available.
 
 For configured Rust packages, the kind `unread-rust-include` names code that
-compiles a file whose path cannot be read, so that an edge can be missing. See
+compiles a file whose path cannot be read, or a file that takes a name from the
+package that compiles it where the name cannot be followed. An edge can then be
+missing. See
 [Names that repeat](graph-edges.md#names-that-repeat).
 
 A shared project analysis can answer several questions about the same source

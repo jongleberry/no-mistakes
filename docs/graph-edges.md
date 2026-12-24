@@ -1124,7 +1124,12 @@ nested package counts as another. These forms are followed to the file:
   modules are then in that folder;
 - a path from `concat!`, `stringify!`, `env!("CARGO_MANIFEST_DIR")`, or an
   argument that a call passes to the macro. One in the body of a macro starts at
-  the file with the call.
+  the file with the call. Without `#[macro_export]`, only a call in a package that
+  compiles the file of the macro counts.
+
+`crate::` and `super::` in such a file mean the package that compiles it. A
+re-export there is followed to the declaration, so `use crate::Item` leads through
+`pub use helper::*` to `helper.rs`.
 
 A path that cannot be read makes no edge, because the edge would be a guess.
 `dependencies` and `dependents` report the code that holds it as
@@ -1133,7 +1138,10 @@ A path that cannot be read makes no edge, because the edge would be a guess.
 `uncertain`, not dead. It only concerns the files that the readable end of the
 path fits. The same goes for an `include!` that `quote!` writes, a file name that
 a macro from outside the repository gets, and a file name in text that is not
-even Rust tokens. A path below `env!("OUT_DIR")` is a generated file, which is
+even Rust tokens, and for a name that the file takes from `crate::` or `super::`
+where the code of the compiling package does not lead to the declaration: a macro
+writes the re-export, or the package is not listed. The report then names the
+file and the names. A path below `env!("OUT_DIR")` is a generated file, which is
 not in the repository.
 
 These ways to compile a file of another package are not seen, and not reported:
@@ -1143,6 +1151,8 @@ These ways to compile a file of another package are not seen, and not reported:
 - a Cargo config outside the root, or one passed with `--config`;
 - a macro from outside the repository that puts the path together itself, and a
   macro that is imported under another name;
+- a name that reaches the file only through `use crate::*`, when a macro writes
+  the re-export or the compiling package is not listed;
 - a symbolic link to the file: the names in the linked path have their edges, and
   the ones in the real path do not.
 

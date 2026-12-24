@@ -1,32 +1,27 @@
 //! Follows what macros and computed paths take to the files they name. A path in
 //! the body of a macro starts at each file with a call.
-use super::super::super::syntax::unexpanded::{Call, Target, Written, WrittenPath};
+use super::super::super::syntax::unexpanded::{Call, Defined, Target, Written, WrittenPath};
 use super::super::super::OrdinaryWorkspace;
 use super::super::ExternalPaths;
-use super::{ends_with, module_files, UnreadInclude};
+use super::{ends_with, module_files, By, Taken, TakenFiles, UnreadInclude};
 use crate::codebase::ts_resolver::normalize_path;
-use crate::fx::{fx_map, FxHashMap, FxHashSet, PathSet};
+use crate::fx::{fx_map, FxHashMap, PathSet};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 mod names;
+mod sites;
+use sites::Site;
 
 pub(super) struct Expansions<'a> {
     workspace: &'a OrdinaryWorkspace,
     inventory: &'a PathSet,
     written: Vec<(&'a Path, &'a Written)>,
+    texts: Vec<(&'a Path, &'a str)>,
     calls: FxHashMap<&'a str, Vec<(&'a Path, &'a Call)>>,
-    defined: FxHashSet<&'a str>,
-    pub(super) taken: FxHashMap<&'a Path, Vec<(PathBuf, bool)>>,
+    defined: FxHashMap<&'a str, Vec<(&'a Path, &'a Defined)>>,
+    pub(super) taken: TakenFiles,
     pub(super) unread: Vec<UnreadInclude>,
-}
-
-/// A file where something is expanded, with what the call passes.
-#[derive(Clone)]
-struct Site<'a> {
-    file: &'a Path,
-    arguments: Vec<&'a str>,
-    /// Whether each argument is the whole of what a macro parameter holds.
-    plain: bool,
 }
 
 impl<'a> Expansions<'a> {
@@ -39,14 +34,15 @@ impl<'a> Expansions<'a> {
             workspace,
             inventory,
             written: Vec::new(),
+            texts: Vec::new(),
             calls: fx_map(),
-            defined: FxHashSet::default(),
+            defined: fx_map(),
             taken: fx_map(),
             unread: Vec::new(),
         };
         for (file, links) in files {
             if let Some(text) = links.text() {
-                found.text(file, text);
+                found.texts.push((file.as_path(), text));
             }
             let Some(tokens) = links.unexpanded() else {
                 continue;
@@ -55,8 +51,10 @@ impl<'a> Expansions<'a> {
             found
                 .written
                 .extend(written.map(|one| (file.as_path(), one)));
-            let defined = tokens.defined.iter();
-            found.defined.extend(defined.map(String::as_str));
+            for one in &tokens.defined {
+                let defined = found.defined.entry(one.name.as_str()).or_default();
+                defined.push((file.as_path(), one));
+            }
             for call in &tokens.calls {
                 let calls = found.calls.entry(call.name.as_str()).or_default();
                 calls.push((file.as_path(), call));
@@ -65,58 +63,56 @@ impl<'a> Expansions<'a> {
         found
     }
 
-    pub(super) fn resolve(&mut self) {
-        for (file, written) in std::mem::take(&mut self.written) {
+    /// `by` says which packages compile a file, as far as that is known.
+    pub(super) fn resolve(&mut self, by: &By) {
+        self.taken.clear();
+        self.unread.clear();
+        for (file, written) in self.written.clone() {
             let sites = match &written.within {
-                None => vec![Site::new(file, None)],
-                Some(name) => self.sites(name, &mut Vec::new()),
+                None => vec![Site::plain(file)],
+                Some(name) => self.sites(name, file, by, &mut Vec::new()),
             };
-            for site in sites {
+            for mut site in sites {
+                if written.within.is_none() {
+                    site.spot.clone_from(&written.spot);
+                } else {
+                    site.spot.below.extend(written.spot.below.iter().cloned());
+                }
                 match &written.target {
                     Target::Module(module) => {
-                        for directory_owned in [false, true] {
-                            let files =
-                                module_files(site.file, module, self.inventory, directory_owned);
-                            self.taken.entry(site.file).or_default().extend(files);
+                        for owned in [false, true] {
+                            let files = module_files(site.file, module, self.inventory, owned);
+                            self.add(&site, written, Some(owned), files);
                         }
                     }
-                    Target::File(_) => self.take(file, written, site),
+                    Target::File(_) => self.take(file, written, &site),
                 }
             }
         }
-        self.unknown_macros();
+        for (file, text) in self.texts.clone() {
+            self.text(file, text);
+        }
+        self.unknown_macros(by);
     }
 
-    /// Where the body of `name` ends up. A call in the body of another macro is
-    /// expanded where that one is called.
-    fn sites(&self, name: &'a str, around: &mut Vec<&'a str>) -> Vec<Site<'a>> {
-        if around.contains(&name) {
-            return Vec::new();
-        }
-        around.push(name);
-        let mut sites = Vec::new();
-        for &(file, call) in self.calls.get(name).into_iter().flatten() {
-            let Some(outer) = &call.within else {
-                sites.push(Site::new(file, Some(call)));
-                continue;
-            };
-            for mut site in self.sites(outer, around) {
-                let inner = Site::new(file, Some(call));
-                if call.forwards {
-                    // `$name` alone hands on the argument as it is.
-                    site.plain &= inner.arguments.len() == 1;
-                    site.arguments.extend(inner.arguments);
-                } else {
-                    (site.arguments, site.plain) = (inner.arguments, inner.plain);
-                }
-                sites.push(site);
-            }
-        }
-        around.pop();
-        sites
+    fn add(
+        &mut self,
+        site: &Site<'a>,
+        written: &Written,
+        start: Option<bool>,
+        files: Vec<(PathBuf, bool)>,
+    ) {
+        let taken = self.taken.entry(site.file.to_path_buf()).or_default();
+        taken.extend(files.into_iter().map(|(file, owned)| Taken {
+            file,
+            owned,
+            start,
+            child: written.child.clone(),
+            spot: site.spot.clone(),
+        }));
     }
 
-    fn take(&mut self, file: &'a Path, written: &Written, site: Site<'a>) {
+    fn take(&mut self, file: &'a Path, written: &Written, site: &Site<'a>) {
         let Target::File(path) = &written.target else {
             return;
         };
@@ -127,7 +123,7 @@ impl<'a> Expansions<'a> {
         };
         let filled = path.fill("").filter(|_| !written.quoted);
         let (Some(base), Some(_)) = (base, filled) else {
-            return self.unreadable(file, written, &site, path);
+            return self.unreadable(file, written, site, path);
         };
         let named = |argument: &str| {
             let at = normalize_path(&base.join(path.fill(argument)?));
@@ -145,10 +141,10 @@ impl<'a> Expansions<'a> {
             _ => false,
         };
         if found.is_empty() && !known {
-            self.unreadable(file, written, &site, path);
+            self.unreadable(file, written, site, path);
         }
-        let found = found.into_iter().map(|file| (file, true));
-        self.taken.entry(site.file).or_default().extend(found);
+        let found = found.into_iter().map(|file| (file, true)).collect();
+        self.add(site, written, None, found);
     }
 
     /// A path that cannot be read, or code that ends up in a package that is not
@@ -171,6 +167,7 @@ impl<'a> Expansions<'a> {
     fn unread(&mut self, file: &Path, site: &Path, line: Option<usize>, ends_with: Option<String>) {
         let package = self.workspace.package_dir(site).map(Path::to_path_buf);
         self.unread.push(UnreadInclude {
+            names: BTreeSet::new(),
             file: file.to_path_buf(),
             line,
             package,
@@ -180,16 +177,5 @@ impl<'a> Expansions<'a> {
             ends_with,
             failure: None,
         });
-    }
-}
-
-impl<'a> Site<'a> {
-    fn new(file: &'a Path, call: Option<&'a Call>) -> Self {
-        let arguments = call.into_iter().flat_map(|call| &call.arguments);
-        Self {
-            file,
-            arguments: arguments.map(String::as_str).collect(),
-            plain: call.is_some_and(|call| call.plain),
-        }
     }
 }

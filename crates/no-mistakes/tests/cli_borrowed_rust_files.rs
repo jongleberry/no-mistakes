@@ -215,3 +215,95 @@ fn a_plan_selects_the_tests_that_an_unread_include_can_concern() {
     assert!(planned(&root, "crates/kit/src/by_torn.rs").contains(&torn));
     assert!(!planned(&root, "crates/kit/src/alone.rs").contains(&torn));
 }
+
+#[test]
+fn a_reexported_name_leads_to_its_declaration() {
+    let root = fixture("borrowed-rust-files-reexported");
+    // Through the crate root to the declaration, and to the root itself.
+    let through =
+        |package: &str| ["helper", "lib"].map(|file| format!("crates/{package}/src/{file}.rs"));
+    for package in ["globbed", "named"] {
+        for form in ["cond", "expanded", "joined"] {
+            let file = format!("crates/kit/src/{package}/{form}.rs");
+            assert_eq!(direct(&root, &file), through(package), "{file}");
+        }
+    }
+    for file in ["globbed/src/unix/stand_in", "kit/src/globbed/in_function"] {
+        let found = direct(&root, &format!("crates/{file}.rs"));
+        assert_eq!(found, through("globbed"), "{file}");
+    }
+    // `super` in an inline module that only a macro body holds.
+    let nested = direct(&root, "crates/kit/src/globbed/nested.rs");
+    assert_eq!(nested, ["crates/globbed/src/lib.rs"]);
+}
+
+#[test]
+fn an_export_that_a_borrowed_file_takes_from_the_crate_root_is_not_dead() {
+    let root = fixture("borrowed-rust-files-reexported");
+    let used = ["CondItem", "ExpandedItem", "JoinedItem"];
+    let dead = |file: &str, names: &[&str]| {
+        let (code, report) = dead_exports(&root, file, names);
+        assert_eq!(report["partial"], false, "{report}");
+        code
+    };
+    let globbed = "crates/globbed/src/helper.rs";
+    assert_eq!(dead(globbed, &used), Some(0));
+    assert_eq!(dead(globbed, &["FunctionItem", "StandInItem"]), Some(0));
+    assert_eq!(dead(globbed, &["UnusedItem"]), Some(1));
+    assert_eq!(dead("crates/named/src/helper.rs", &used), Some(0));
+    // An item of the crate root itself.
+    assert_eq!(dead("crates/globbed/src/lib.rs", &["rooted"]), Some(0));
+}
+
+#[test]
+fn a_reexport_that_cannot_be_followed_is_reported() {
+    let root = fixture("borrowed-rust-files-reexported");
+    let helper = "crates/macroed/src/helper.rs";
+    // `distant` is not listed, and a macro writes the re-export of `macroed`.
+    let lost = [
+        ("macroed", "HiddenItem", "`HiddenItem`, `written_out`"),
+        ("macroed", "written_out", "`HiddenItem`, `written_out`"),
+        ("distant", "DistantItem", "`DistantItem`"),
+    ];
+    for (package, name, names) in lost {
+        let file = format!("crates/kit/src/by_{package}.rs");
+        let message = format!(
+            "package `crates/{package}` compiles this file, and its code does not show where it declares {names}"
+        );
+        let (code, report) = dead_exports(&root, helper, &[name]);
+        assert_eq!(code, Some(0), "{report}");
+        assert_eq!(report["results"][0]["uncertain"], true, "{report}");
+        assert_eq!(
+            report["incompleteFiles"],
+            json!([{ "file": file, "reason": "unread-include", "message": message }])
+        );
+        let output = query(&root, &["dependencies", &file, "--format", "json"]);
+        let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(report["diagnostics"][0]["detail"], message, "{report}");
+        assert_eq!(report["diagnostics"].as_array().unwrap().len(), 1);
+    }
+    let (code, report) = dead_exports(&root, helper, &["UnusedItem"]);
+    assert_eq!(code, Some(1), "{report}");
+    assert_eq!(report["partial"], false, "{report}");
+}
+
+#[test]
+fn a_macro_is_only_called_where_it_is_known() {
+    let root = fixture("borrowed-rust-files-reexported");
+    let compiled = [
+        // Both packages define `shared!`, and neither one exports it.
+        ("for_one", "one/src/helper"),
+        ("for_two", "two/src/helper"),
+        // Both export `offered!`, and `user` depends on `one` only.
+        ("offered_by_one", "user/src/tools"),
+        ("offered_by_two", "two/src/helper"),
+        // A macro defines the macro.
+        ("made", "one/src/helper"),
+        // A file of `kit` that `one` compiles calls it.
+        ("deep", "one/src/helper"),
+    ];
+    for (file, declares) in compiled {
+        let found = direct(&root, &format!("crates/kit/src/{file}.rs"));
+        assert_eq!(found, [format!("crates/{declares}.rs")], "{file}");
+    }
+}

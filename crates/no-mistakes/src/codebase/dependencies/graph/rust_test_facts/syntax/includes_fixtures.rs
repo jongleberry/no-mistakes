@@ -52,8 +52,8 @@ pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
     parsed.macro_defs.extend(name.clone());
     if item.ident.is_some() && item.mac.path.is_ident("macro_rules") {
         parsed.macro_definition(item);
-        let body = item.mac.tokens.clone();
-        parsed.unexpanded.definition(name.unwrap_or_default(), body);
+        let name = name.unwrap_or_default();
+        parsed.unexpanded.macro_rules(name, item);
         if contains_include(item.mac.tokens.clone()) {
             parsed.unresolved_read(item);
         }
@@ -69,7 +69,7 @@ pub(super) fn record_item_macro(parsed: &mut Parsed, item: &ItemMacro) {
             return;
         }
     } else {
-        parsed.unexpanded.macro_call(&item.mac);
+        parsed.unexpanded.macro_call(&item.mac, parsed.spot());
     }
     // Item tokens can declare the only test in an otherwise ordinary module.
     // Recognizing a macro name does not establish what its expansion reads.
@@ -129,7 +129,7 @@ fn record_include(parsed: &mut Parsed, mac: &Macro) {
         });
     } else {
         parsed.opaque_include(mac);
-        parsed.unexpanded.macro_call(mac);
+        parsed.unexpanded.macro_call(mac, parsed.spot());
     }
 }
 

@@ -92,7 +92,9 @@ impl RustTestFacts {
             })
             .collect();
         for include in &self.unread_includes {
-            if let Some(dir) = include.package.as_ref().filter(|_| include.can_take(file)) {
+            // A lost name is in a file that `borrowers` has.
+            let takes = include.names.is_empty() && include.can_take(file);
+            if let Some(dir) = include.package.as_ref().filter(|_| takes) {
                 let at = relative_slash_path(root, &include.file);
                 let reason = format!("may be compiled by `{at}`: {}", include.message());
                 found.push((dir.clone(), reason));

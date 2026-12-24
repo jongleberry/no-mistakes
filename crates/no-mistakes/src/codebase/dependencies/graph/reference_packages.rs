@@ -71,11 +71,44 @@ fn reference_target_allowed(
     let written = || {
         file.resolved_imports.contains(&target.path) || file.named_imports.contains(&target.path)
     };
+    let lost = || {
+        let mut lost = unread.iter().filter(|one| one.file == file.path);
+        lost.any(|one| lost_name_can_be(facts, one, reference, target_packages.as_deref()))
+    };
     match name_match(facts, source_packages.as_deref(), target_packages.as_deref()) {
         NameMatch::Open => imports.allows(file, target, reference, true),
-        NameMatch::Module => written() || imports.allows(file, target, reference, false),
+        NameMatch::Module => {
+            written() || imports.allows(file, target, reference, false) || lost()
+        }
         NameMatch::Never => written(),
     }
+}
+
+/// Whether the package of `lost` can use the packages that compile a declaration
+/// of `name`, one of the names that could not be followed.
+fn lost_name_can_be(
+    facts: &LangFactMap,
+    lost: &rust_test_facts::UnreadInclude,
+    name: &str,
+    target: Option<&[&str]>,
+) -> bool {
+    let package = lost.package_name.as_deref();
+    lost.names.contains(name)
+        && name_match(facts, package.as_slice().into(), target) != NameMatch::Never
+}
+
+/// Keeps the lost names that a listed file declares where that package can use it.
+pub(crate) fn declared_lost_names(facts: &LangFactMap, lost: &mut rust_test_facts::UnreadInclude) {
+    let declared = |name: &String| {
+        let files = facts.declarations.get(name).into_iter().flatten();
+        let mut files = files.filter_map(|path| facts.files.get(path));
+        files.any(|target| {
+            let packages = compiling_packages(EdgeKind::RustUse, facts, target, &[]);
+            target.path != lost.file && lost_name_can_be(facts, lost, name, packages.as_deref())
+        })
+    };
+    let names = lost.names.iter().filter(|name| declared(name));
+    lost.names = names.cloned().collect();
 }
 
 impl ReferenceFacts<'_> {

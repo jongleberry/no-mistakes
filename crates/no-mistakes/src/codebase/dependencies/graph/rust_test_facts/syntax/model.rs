@@ -21,6 +21,17 @@ pub(in super::super) struct ScopedPath {
     pub(in super::super) macro_call: bool,
 }
 
+/// The module that a call or a declaration stands in.
+#[derive(Clone, Default)]
+pub(in super::super) struct Spot {
+    /// The inline modules that the syntax tree holds.
+    pub(in super::super) scope: Vec<String>,
+    /// The inline modules below them that only tokens hold.
+    pub(in super::super) below: Vec<String>,
+    /// In a function, where no path from outside leads to it.
+    pub(in super::super) in_block: bool,
+}
+
 #[derive(Clone)]
 pub(in super::super) struct Module {
     pub(in super::super) scope: Vec<String>,

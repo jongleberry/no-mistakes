@@ -14,7 +14,8 @@ pub(super) fn visit(visitor: &mut Parsed, invocation: &syn::Macro) {
     // reference to the macro itself says nothing about its expansion.
     if !visit_arguments(visitor, invocation) {
         visitor.opaque_macro(invocation);
-        visitor.unexpanded.macro_call(invocation);
+        let spot = visitor.spot();
+        visitor.unexpanded.macro_call(invocation, spot);
     } else if let Some(name) = invocation.path.get_ident() {
         // A glob can shadow only an unqualified call in its lexical scope.
         if visitor.glob == super::imports::Glob::Unknown {

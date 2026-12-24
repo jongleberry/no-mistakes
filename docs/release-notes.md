@@ -369,9 +369,10 @@ name. A shared name no longer links two packages that cannot use each other, so
 an export that only such a link kept alive is now reported.
 
 A package can also compile a file from the folder of another one, with
-`include!`, `#[path]` or a manifest target. Those files keep their links to it.
-Where the path cannot be read, the export is `uncertain: true` in the report and
-does not change the exit code.
+`include!`, `#[path]` or a manifest target. Those files link to that package,
+also to an item that its crate root re-exports. Where the path or the re-export
+cannot be followed, the export is `uncertain: true` in the report and does not
+change the exit code.
 
 When you upgrade: remove the export. A few rare forms are neither read nor
 reported, such as a target that a build generates; keep an export that is used

@@ -16,7 +16,7 @@ pub(super) mod unexpanded;
 mod written_path;
 pub(super) use imports::Binding;
 pub(super) use includes_fixtures::IncludeDecl;
-pub(super) use model::{Block, Inline, Module, ScopedPath};
+pub(super) use model::{Block, Inline, Module, ScopedPath, Spot};
 use module_attributes::{cfg_test, module_path, product_item};
 pub(super) use names::{Decl, DeclKind, GlobUse, Visible};
 
@@ -92,7 +92,7 @@ impl<'ast> Visit<'ast> for Parsed {
                 trait_: Some((path, _)),
                 ..
             }) => self.record_path(path, None),
-            syn::Item::Verbatim(tokens) => self.unexpanded.tokens(tokens.clone()),
+            syn::Item::Verbatim(tokens) => self.unexpanded.tokens(tokens.clone(), self.spot()),
             _ => {}
         }
         self.visit_gated(item);

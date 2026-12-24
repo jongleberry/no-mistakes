@@ -134,8 +134,8 @@ above it, or whose nearest one names no module, is matched by the end of the
 import path, so it can be linked by an import that only shares that end.
 
 A Rust package that compiles a file of another package, through `include!`,
-`#[path]` or a manifest target, keeps its links to that file. When the path
-cannot be read, there is no edge: look for `unread-rust-include` in
+`#[path]` or a manifest target, keeps its links to that file. When the path or
+a re-export that the file uses cannot be followed, there is no edge: look for `unread-rust-include` in
 `diagnostics` and for `uncertain: true` in `dead-exports`, and open the file they
 name. Do not delete an uncertain export before that. If an expected edge is
 missing, check that each Rust crate under `tests.rust.packages` has its

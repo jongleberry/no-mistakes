@@ -1,6 +1,6 @@
 //! Files that one package compiles from another package's folder. Their folder
 //! does not say which dependencies they see.
-use super::super::syntax::{unexpanded::Unexpanded, Module};
+use super::super::syntax::{Module, Spot};
 use super::super::{modules, OrdinaryWorkspace};
 use super::ExternalPaths;
 use crate::fx::{FxHashMap, FxHashSet, PathSet};
@@ -8,7 +8,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 mod expansions;
+mod unparsed;
 mod unread;
+pub(super) use unparsed::Unparsed;
 use unread::ends_with;
 pub(crate) use unread::UnreadInclude;
 
@@ -16,10 +18,28 @@ pub(crate) use unread::UnreadInclude;
 /// `#[path]`, or by `include!`.
 #[derive(Default)]
 pub(crate) struct Borrowed {
-    /// The packages that compile each file. `None` stands for code that is in
-    /// no package.
-    pub(crate) by: BTreeMap<PathBuf, BTreeSet<Option<PathBuf>>>,
+    pub(crate) by: By,
     pub(crate) unread: Vec<UnreadInclude>,
+    pub(super) taken: TakenFiles,
+}
+
+/// The packages that compile each file. `None` stands for code that is in no
+/// package.
+pub(crate) type By = BTreeMap<PathBuf, BTreeSet<Option<PathBuf>>>;
+
+/// The files that macros and computed paths take, by the file they start at.
+pub(super) type TakenFiles = FxHashMap<PathBuf, Vec<Taken>>;
+
+pub(super) struct Taken {
+    pub(super) file: PathBuf,
+    /// Whether its own modules are beside it.
+    pub(super) owned: bool,
+    /// Only when the modules of the file that takes it are beside that one, or
+    /// only when they are not.
+    pub(super) start: Option<bool>,
+    /// The module that it is. An `include!` makes none.
+    pub(super) child: Option<String>,
+    pub(super) spot: Spot,
 }
 
 /// `unlisted` holds the files outside the listed packages that can name another
@@ -32,18 +52,37 @@ pub(crate) fn borrowed_files(
 ) -> Borrowed {
     let all = || files.iter().chain(unlisted);
     let mut expanded = expansions::Expansions::new(workspace, &inventory, all());
-    expanded.resolve();
-    let (taken, mut unread) = (expanded.taken, expanded.unread);
-    let graph = Links {
+    let declarations = all().map(|(path, links)| (path.as_path(), links)).collect();
+    let mut graph = Links {
         inventory: &inventory,
-        declarations: all().map(|(path, links)| (path.as_path(), links)).collect(),
-        taken,
+        declarations,
+        taken: FxHashMap::default(),
     };
+    let mut by = By::new();
+    loop {
+        expanded.resolve(&by);
+        graph.taken = std::mem::take(&mut expanded.taken);
+        let found = compilers(workspace, &graph);
+        // A package that borrows the file of a macro can call the macro too.
+        let done = found == by || !expanded.calls_change_with(&found);
+        by = found;
+        if done {
+            break;
+        }
+    }
+    let mut unread = expanded.unread;
+    unread.sort();
+    unread.dedup();
+    let taken = graph.taken;
+    Borrowed { by, unread, taken }
+}
+
+fn compilers(workspace: &OrdinaryWorkspace, graph: &Links<'_>) -> By {
     let targets = workspace.borrowed_targets.iter();
     let mut pending: Vec<_> = targets
         .map(|(dir, path)| (path.clone(), true, Some(dir.as_path())))
         .collect();
-    for (file, _) in all() {
+    for &file in graph.declarations.keys() {
         let package = workspace.package_dir(file);
         // Whether a crate starts at an unlisted file is not known.
         for directory_owned in [false, true] {
@@ -52,7 +91,7 @@ pub(crate) fn borrowed_files(
             pending.extend(found.into_iter().map(|(child, own)| (child, own, package)));
         }
     }
-    let mut by: BTreeMap<PathBuf, BTreeSet<Option<PathBuf>>> = BTreeMap::new();
+    let mut by = By::new();
     let mut visited = FxHashSet::default();
     while let Some((file, directory_owned, package)) = pending.pop() {
         if workspace.package_dir(&file) == package || !visited.insert((file.clone(), package)) {
@@ -63,16 +102,13 @@ pub(crate) fn borrowed_files(
         let packages = by.entry(file).or_default();
         packages.insert(package.map(Path::to_path_buf));
     }
-    unread.sort();
-    unread.dedup();
-    Borrowed { by, unread }
+    by
 }
 
 struct Links<'a> {
     inventory: &'a PathSet,
     declarations: FxHashMap<&'a Path, &'a ExternalPaths>,
-    /// The files that macros and computed paths take, by the file they start at.
-    taken: FxHashMap<&'a Path, Vec<(PathBuf, bool)>>,
+    taken: TakenFiles,
 }
 
 impl Links<'_> {
@@ -82,7 +118,8 @@ impl Links<'_> {
         };
         let includes = links.includes.iter().map(|target| (target.clone(), true));
         let mut children: Vec<_> = includes.collect();
-        children.extend(self.taken.get(file).into_iter().flatten().cloned());
+        let taken = self.taken.get(file).into_iter().flatten();
+        children.extend(taken.map(|taken| (taken.file.clone(), taken.owned)));
         for module in links.parsed().into_iter().flat_map(|p| &p.modules) {
             children.extend(module_files(file, module, self.inventory, directory_owned));
         }
@@ -103,52 +140,4 @@ fn module_files(
     declared
         .map(|one| (one.file.to_owned(), one.by_path))
         .collect()
-}
-
-/// What a file that does not parse can take.
-pub(in super::super) enum Unparsed {
-    Tokens(Unexpanded),
-    /// Not even tokens. Only the names of other files in the text count.
-    Text(String),
-}
-
-impl ExternalPaths {
-    pub(crate) fn unparsed(source: &str) -> Self {
-        let unparsed = match Unexpanded::of_source(source) {
-            Some(tokens) => Unparsed::Tokens(tokens),
-            None => Unparsed::Text(source.to_string()),
-        };
-        Self {
-            unparsed: Some(unparsed),
-            ..Self::default()
-        }
-    }
-
-    /// Adds the macros whose body takes a file, also through another macro.
-    pub(crate) fn record_including_macros(&self, macros: &mut BTreeSet<String>) {
-        let Some(tokens) = self.unexpanded() else {
-            return;
-        };
-        let written = tokens.written.iter();
-        macros.extend(written.filter_map(|one| one.within.clone()));
-        for call in &tokens.calls {
-            if macros.contains(&call.name) {
-                macros.extend(call.within.clone());
-            }
-        }
-    }
-
-    fn unexpanded(&self) -> Option<&Unexpanded> {
-        match &self.unparsed {
-            Some(Unparsed::Tokens(tokens)) => Some(tokens),
-            _ => self.parsed().map(|parsed| &parsed.unexpanded),
-        }
-    }
-
-    fn text(&self) -> Option<&str> {
-        match &self.unparsed {
-            Some(Unparsed::Text(text)) => Some(text),
-            _ => None,
-        }
-    }
 }

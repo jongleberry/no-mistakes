@@ -1,0 +1,8 @@
+filesystem:
+  skipDirectories: [web/gen]
+rules:
+  - rule: unique-exports
+    scope: repository
+  - rule: complexity
+    scope: repository
+    options: {max: 1}

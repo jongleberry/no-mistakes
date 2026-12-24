@@ -3,7 +3,13 @@
 `filesystem.skipDirectories` removes directories from discovery unless a rule
 target root intentionally preserves them. Entries may be single directory names
 (such as `dist`) or repository-relative directory paths (such as
-`backend/migrations`). `tests plan` excludes matching directories from
+`backend/migrations`). A name entry matches a directory of that name at any
+depth; a path entry is anchored at the repository root and matches exactly that
+directory tree, so `web/gen` skips `web/gen` but neither `web/generated` nor
+`other/web/gen`. Every check reads the same skipped inventory: filesystem
+rules, fact-based rules such as `unique-exports`, and `complexity` all leave
+the directory out, while a file another rule reopens through `include` is still
+analyzed for that rule. `tests plan` excludes matching directories from
 discovery, resource candidates, and graph construction.
 
 ```yaml

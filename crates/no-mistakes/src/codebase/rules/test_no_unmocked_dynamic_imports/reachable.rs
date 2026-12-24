@@ -62,21 +62,11 @@ pub(super) fn get_or_cache_file(
 }
 
 fn is_under_skipped_dir(root: &Path, config: &NoMistakesConfig, file: &Path) -> bool {
-    file.strip_prefix(root).ok().is_some_and(|rel| {
-        if config
-            .filesystem
-            .skip_directories
-            .iter()
-            .map(Path::new)
-            .any(|skip| rel == skip || rel.starts_with(skip))
-        {
-            return true;
-        }
-        rel.components().any(|component| {
-            component
-                .as_os_str()
-                .to_str()
-                .is_some_and(|name| crate::codebase::ts_source::SKIP_DIRS.contains(&name))
-        })
-    })
+    let skip: HashSet<&str> = config
+        .filesystem
+        .skip_directories
+        .iter()
+        .map(String::as_str)
+        .collect();
+    crate::codebase::ts_source::is_under_skipped_dir(root, file, &skip)
 }

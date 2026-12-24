@@ -92,6 +92,8 @@ mod cli_string_literals;
 mod cli_ts_resolution_followups;
 #[path = "cli_ts_resolution_symbols.rs"]
 mod cli_ts_resolution_symbols;
+#[path = "cli_tsconfig_extends.rs"]
+mod cli_tsconfig_extends;
 #[path = "cli_typescript_paths_precedence.rs"]
 mod cli_typescript_paths_precedence;
 #[path = "cli_unique_exports.rs"]

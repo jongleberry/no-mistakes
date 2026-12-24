@@ -101,9 +101,9 @@ fn importer_paths(index: &SymbolIndex, file: &Path, symbol: &str, root: &Path) -
 }
 
 /// Importers recorded for exactly `(file, symbol)`, with no wildcard widening.
-/// Used for names that are not (or no longer) exports, where a namespace import,
-/// `export *` barrel or whole-module load does not reference the specific
-/// deleted name.
+/// Used for names that are not (or no longer) exports: a namespace import, an
+/// `export *` barrel and a load that may read any export do not reference the
+/// deleted name, so they are left out. A load that names the symbol counts.
 pub(crate) fn direct_importer_paths(
     index: &SymbolIndex,
     file: &Path,
@@ -128,8 +128,10 @@ pub(super) fn file_importer_paths(index: &SymbolIndex, file: &Path, root: &Path)
     )
 }
 
-/// Importers of a specific export row. `export *` rows resolve to their
-/// concrete-name consumers; every other row uses the symbol lookup.
+/// Importers of a specific export row. An `export *` row resolves to its
+/// concrete-name consumers and to every module load that reads something,
+/// including one that passes the whole module on; every other row uses the
+/// symbol lookup.
 pub(crate) fn export_importer_paths(
     index: &SymbolIndex,
     file: &Path,

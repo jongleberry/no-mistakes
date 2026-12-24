@@ -38,7 +38,10 @@ name the queried file, the report sets `partial: true` and lists the loading
 file with the reason `computed-import`. A template that starts with `./` or
 `../`, such as `` `./pages/${name}.tsx` ``, may name only files under that fixed
 start. A variable (also a constant one), a concatenation or an alias may name any
-file. Wildcard edges are counted conservatively: an
+file. An `import.meta.glob` call that cannot be read (a non-literal argument or
+option, an extglob group, or a pattern that starts with `**`) is listed with the
+same reason, unless its literal patterns end in another extension or a `**`
+pattern does not match the queried file. Wildcard edges are counted conservatively: an
 `export *` barrel or `import * as ns` that may forward a symbol keeps it
 "referenced" even if that specific symbol is shadowed or unused through the
 barrel — `dead-exports` favors a false "referenced" over a false "dead".

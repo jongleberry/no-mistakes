@@ -1,12 +1,19 @@
-//! `import()` and `require()` paths built at run time, which may load the
-//! queried file without giving it an edge.
+//! `import()`, `require()` and `import.meta.glob` loads that cannot be read,
+//! which may load the queried file without giving it an edge.
 
-use super::{QueryDiagnostics, QueryIncompleteFile};
+use super::{QueryDiagnostics, QueryIncompleteFile, Reason};
 use crate::codebase::dependencies::extract::ImportKind;
 use crate::codebase::queries::shared::rel_str;
 use crate::codebase::ts_resolver::normalize_path;
-use crate::codebase::ts_source::facts::TsFactMap;
+use crate::codebase::ts_source::facts::{TsFactMap, TsFileFacts};
 use std::path::{Path, PathBuf};
+
+mod glob;
+
+const CALL_MESSAGE: &str = "An import() or require() builds its path at run time; reverse results \
+                            may omit its target";
+const GLOB_MESSAGE: &str = "An import.meta.glob() call cannot be read; reverse results may omit \
+                            its target";
 
 impl QueryDiagnostics {
     /// Marks each scanned file whose computed load may name `target`.
@@ -18,28 +25,49 @@ impl QueryDiagnostics {
         root: &Path,
     ) {
         for file in files.iter().filter(|file| file.as_path() != target) {
-            let loads_target = facts.get(file).is_some_and(|facts| {
-                facts.imports.iter().any(|import| {
-                    import.computed
-                        && matches!(import.kind, ImportKind::Dynamic | ImportKind::Require)
-                        && may_load(file, &import.specifier, target)
-                })
-            });
+            let message = facts
+                .get(file)
+                .and_then(|facts| computed_load(file, facts, target));
             let rel = rel_str(file, root);
-            if !loads_target || self.incomplete_files.iter().any(|entry| entry.file == rel) {
+            let listed = self.incomplete_files.iter().any(|entry| entry.file == rel);
+            let Some(message) = message.filter(|_| !listed) else {
                 continue;
-            }
+            };
             self.incomplete_files.push(QueryIncompleteFile {
                 file: rel,
-                reason: "computed-import",
-                message: "An import() or require() builds its path at run time; reverse results \
-                          may omit its target"
-                    .into(),
+                reason: Reason::ComputedImport,
+                message: message.into(),
             });
         }
         self.incomplete_files.sort_by(|a, b| a.file.cmp(&b.file));
         self.partial = !self.incomplete_files.is_empty();
     }
+}
+
+/// What to say about the loads in `file` that may name `target`, if any may.
+fn computed_load(file: &Path, facts: &TsFileFacts, target: &Path) -> Option<&'static str> {
+    let mut found = None;
+    for import in &facts.imports {
+        if !import.computed || !matches!(import.kind, ImportKind::Dynamic | ImportKind::Require) {
+            continue;
+        }
+        let glob = facts
+            .namespaces
+            .computed_globs
+            .iter()
+            .find(|glob| glob.line == import.line && glob.specifier == import.specifier);
+        match glob {
+            None if may_load(file, &import.specifier, target) => return Some(CALL_MESSAGE),
+            Some(glob) if glob.patterns.is_empty() => {
+                if may_load(file, &import.specifier, target) {
+                    found = Some(GLOB_MESSAGE);
+                }
+            }
+            Some(glob) if glob::may_match(glob, target) => found = Some(GLOB_MESSAGE),
+            _ => {}
+        }
+    }
+    found
 }
 
 /// Only a template that starts with a relative path narrows the targets. Any

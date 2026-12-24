@@ -29,6 +29,31 @@ fn a_computed_load_that_may_name_the_file_marks_the_query_partial() {
 }
 
 #[test]
+fn an_unreadable_glob_is_named_as_one() {
+    // `**/*.ts` and an extglob may match; only the first may match `.ts` files.
+    for (file, importer) in [
+        ("src/money.ts", "src/every-module.ts"),
+        ("src/pages/orders.tsx", "src/router.ts"),
+    ] {
+        let report = dead_exports("glob", file);
+        assert_eq!(report["partial"], true, "{file}: {report}");
+        let incomplete = report["incompleteFiles"].as_array().unwrap();
+        assert_eq!(incomplete.len(), 1, "{file}: {report}");
+        assert_eq!(incomplete[0]["file"], importer, "{file}");
+        assert_eq!(incomplete[0]["reason"], "computed-import");
+        let message = incomplete[0]["message"].as_str().unwrap();
+        assert!(message.contains("import.meta.glob"), "{message}");
+    }
+}
+
+#[test]
+fn a_glob_for_another_extension_leaves_the_file_certain() {
+    let report = dead_exports("glob-other-extension", "src/money.ts");
+    assert_eq!(report["partial"], false, "{report}");
+    assert_eq!(report["incompleteFiles"], json!([]));
+}
+
+#[test]
 fn a_template_under_another_folder_leaves_the_file_certain() {
     let report = dead_exports("template", "src/money.ts");
     assert_eq!(report["partial"], false, "{report}");

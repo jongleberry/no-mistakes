@@ -35,4 +35,7 @@ mod export_forms_tests;
 #[path = "ts_symbols/module_reads_tests.rs"]
 mod module_reads_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "ts_symbols/passed_on_tests.rs"]
+mod passed_on_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

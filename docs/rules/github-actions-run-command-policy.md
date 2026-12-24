@@ -49,6 +49,10 @@ script has defined pass, because a wrapper cannot start them. A command whose
 name is only known at run time is reported, because nothing shows it is under
 the wrapper.
 
+An exception names a file, not a path, so it also holds where only the folder is
+a variable: `"$GITHUB_ACTION_PATH/local.sh"` is how a composite action starts its
+own script. When a variable may be part of the file name, no exception can apply.
+
 A command entry may also set `requireEnv`. The rule uses parsed command facts,
 not text search: for every matched invocation, each listed name must be visible
 in the step's env mapping or inherited from the job or workflow env mapping.
@@ -134,6 +138,40 @@ runs:
 A repository that sets both `commands` and `requireWrapper` keeps its argument
 checks after putting commands under the wrapper: each entry also applies to the
 command the wrapper starts, and one command gives one finding.
+
+### More than one wrapped command in a step
+
+A wrapper bounds one command. A step that starts two under `timeout 30` can take
+60 seconds, although each command follows the policy. `maxPerStep` limits how many
+wrapped commands a step can start one after another. It is off unless it is set,
+because many steps start several on purpose. With `maxPerStep: 1`, the second step
+is reported:
+
+```yaml
+# .github/actions/probe/action.yml
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: timeout 30 ./fetch.sh
+    - shell: bash
+      run: timeout 30 ./fetch.sh && timeout 30 ./build.sh
+```
+
+The rule counts the worst case, because that is the time the step has to be
+planned for:
+
+- **Commands in a row add up**, with a newline, `;`, `&&` or `||`. The second side
+  of `||` runs exactly when the first one failed, which includes a timeout, so
+  both can use their whole limit.
+- **A condition adds to its branch**, because it runs first. Of the branches of an
+  `if` or the arms of a `case`, only one runs, so only the largest counts.
+- **The sides of a pipe do not add up.** They run at the same time.
+- **A loop is over every limit.** How often it runs is not known from the file.
+  One wrapper around the whole loop bounds it.
+
+A shell script that `shellFiles` selects is not a step. The step that starts it
+can bound all of it with one wrapper, so its commands are not counted.
 
 ## Related rules
 

@@ -342,6 +342,13 @@ exits 2. A plan reports these gaps:
 
 ## Migration notes
 
+- [`github-actions-run-command-policy`](rules/github-actions-run-command-policy.md)
+  now applies a `requireWrapper.except` entry to a script in a variable folder, such
+  as `"$GITHUB_ACTION_PATH/local.sh"`. Delete a disable comment that covered one if
+  the audit flags it. The default advice names `except` only where an entry can
+  excuse the command. The new `requireWrapper.maxPerStep` limits
+  [wrapped commands in a step](rules/github-actions-run-command-policy.md#more-than-one-wrapped-command-in-a-step)
+  and is off unless it is set.
 - [`unique-exports`](rules/unique-exports.md) no longer reports an import that is
   exported again unchanged, nor a CommonJS name that no checked file reads. Delete a
   `unique-exports` disable comment if the audit flags it. With

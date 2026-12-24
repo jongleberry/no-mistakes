@@ -4,6 +4,71 @@ use super::resolve::Run;
 use super::{scan_at, Context, Hit, MAX_NESTED_DEPTH};
 use crate::run_command_policy::judge::scan_nested;
 
+/// What Bash runs itself. A wrapper cannot start one of these.
+pub(super) const BUILTINS: &[&str] = &[
+    ".",
+    ":",
+    "[",
+    "alias",
+    "bg",
+    "bind",
+    "break",
+    "builtin",
+    "caller",
+    "cd",
+    "command",
+    "compgen",
+    "complete",
+    "compopt",
+    "continue",
+    "declare",
+    "dirs",
+    "disown",
+    "echo",
+    "enable",
+    "eval",
+    "exec",
+    "exit",
+    "export",
+    "false",
+    "fc",
+    "fg",
+    "getopts",
+    "hash",
+    "help",
+    "history",
+    "jobs",
+    "kill",
+    "let",
+    "local",
+    "logout",
+    "mapfile",
+    "popd",
+    "printf",
+    "pushd",
+    "pwd",
+    "read",
+    "readarray",
+    "readonly",
+    "return",
+    "set",
+    "shift",
+    "shopt",
+    "source",
+    "suspend",
+    "test",
+    "times",
+    "trap",
+    "true",
+    "type",
+    "typeset",
+    "ulimit",
+    "umask",
+    "unalias",
+    "unset",
+    "wait",
+];
+
 impl Run<'_, '_> {
     /// Builtins are quiet, except the ones that run text this pass must read.
     pub(super) fn builtin(&self, index: usize, name: &str, hits: &mut Vec<Hit>) {
@@ -67,7 +132,7 @@ impl Run<'_, '_> {
             );
         }
         // The action runs later, so a function defined further down is there.
-        scan_at(
+        let runs = scan_at(
             script,
             Context {
                 under: self.under,
@@ -81,5 +146,6 @@ impl Run<'_, '_> {
             depth,
             hits,
         );
+        self.starts(runs);
     }
 }

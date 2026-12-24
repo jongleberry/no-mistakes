@@ -174,6 +174,7 @@ code 2.
 | `commands[].message` | Omitted | Optional policy explanation appended to findings from this entry. |
 | `requireWrapper.command` | Unset | Command that every external command must run under, such as `timeout`. |
 | `requireWrapper.except` | `[]` | Commands that may run without it, each a token list matched like `commands[].command`. |
+| `requireWrapper.maxPerStep` | Unset (no limit) | Most wrapped commands one `run` step may start one after another. A whole number of at least 1; anything else is an options error. |
 | `include` | `[]` | Optional repo-relative globs narrowing the checked workflow and action files. |
 | `shellFiles` | `[]` | Optional repo-relative globs selecting standalone shell scripts to check with the same command policies. |
 | `unanalyzable` | Repository setting, then `advise` | Controls diagnostics for inputs the rule cannot analyze (`advise`, `report`, or `ignore`). |
@@ -223,11 +224,13 @@ rules:
       requireWrapper:
         command: timeout
         except: [[echo], [du]]
+        maxPerStep: 1 # optional
 ```
 
 It works alone or beside `commands`, on the same files (`include`,
 `shellFiles`). A finding names the command and the wrapper. The rule's
-`message` replaces the default advice.
+`message` replaces the default advice. The advice names `except` only when an
+entry can excuse the command, and gives the file name to list for a path.
 
 The wrapper covers the one command it starts, with everything that command
 runs. `timeout 5 a | b` covers `a` only. Text that the outer shell expands
@@ -253,11 +256,18 @@ first is not covered: `timeout 5 x "$(y)"` reports `y`.
 | `trap 'a' EXIT` | Commands in a literal action are checked. A double-quoted action with a variable is reported |
 | A function call, defined at top level before the call (or, inside a function, before the script's first function call) | Pass. The body is checked |
 | A call before the definition, or of a function defined in a branch, subshell or background job, or removed by `unset` | Reported |
-| `$TOOL x`, `"$@"`, `${{ inputs.cmd }}`, `$DIR/build.sh` | Reported: the name is only known at run time |
+| `$TOOL x`, `"$@"`, `${{ inputs.cmd }}`, `"$DIR/$SCRIPT"`, `"$DIR/name-$X.sh"`, `"$DIR"/{a,b}.sh` | Reported, whatever `except` holds: the file name is only known at run time |
+| `"$DIR/build.sh"`, `"${DIR}"/build.sh`, `$DIR/build.sh`, `${{ github.action_path }}/build.sh` | Reported. `except: [[build.sh]]` passes all of them |
 | `git status` with `except: [[git, status]]` | Pass. `git $VERB` is reported. So is `git -C dir status`; run that one under the wrapper |
 | Text that does not parse as Bash | An `unanalyzable` diagnostic. Commands that did parse are still checked |
 
 The first token of an `except` entry is a basename; a path is an options error.
+It matches the text after the last `/`, bare or in `"…"` or `'…'`, when that text
+is literal.
+The folder may be a variable, a `${{ }}` expression or a substitution, whose own
+commands are still checked. A launcher or shell under such a folder is read like
+any other, but needs an entry itself: `"$DIR/env" timeout 5 x` passes with
+`except: [[env]]`.
 `except` names the command that runs, not a launcher that starts it: excepting
 `sudo`, `xargs` or `bash` still reports what they are given. An entry for any
 other command covers what that command starts, such as `find -exec`.
@@ -265,6 +275,31 @@ other command covers what that command starts, such as `find -exec`.
 The rule reads every `run` step as Bash, whatever its `shell`, except for `\`
 before a quote (above). Suppress or
 narrow past steps written for PowerShell, Python or another language.
+
+### `maxPerStep`
+
+The rule counts the wrapped commands that one run of the step can start one after
+another, in the worst case. A step over the limit gives one finding, on the first
+command over it.
+
+| Script | Count |
+| --- | --- |
+| `timeout 5 a; timeout 5 b`, also with a newline, `&&` or `\|\|` | 2. The second side of `\|\|` runs after the first one timed out |
+| `timeout 5 a & timeout 5 b` | 2. The rule does not look for `wait` |
+| `if timeout 5 a; then timeout 5 b; else timeout 5 c; fi` | 2: the condition and one branch |
+| `case` arms | The largest arm. An arm that ends in `;&` or `;;&` adds the next one |
+| `timeout 5 a \| timeout 5 b`, `timeout 5 a <(timeout 5 b)` | 1. They run at the same time |
+| `timeout 5 a "$(timeout 5 b)"`, also in a here-document | 2. The substitution runs first |
+| `for`, `while`, `until` or `select` around a wrapped command, `xargs timeout 5 a` | Over every limit, also for a literal word list |
+| `f() { timeout 5 a; }; f; f` | 2: a function counts where it is called, and not at all when it is not |
+| `bash -c 'timeout 5 a; timeout 5 b'` | 2 |
+| `trap 'timeout 5 a' EXIT` | Adds 1 |
+| `timeout 60 bash -c '…'`, `timeout 9 timeout 5 a` | 1, whatever the script holds |
+
+`exit`, `return` and `break` do not lower the count: write `else` instead of an
+early `exit`. A function that calls itself is counted once per outside call.
+Commands in `except` do not count. Scripts that `shellFiles` selects are not
+steps, so they have no limit.
 
 ### With `commands`
 
@@ -369,6 +404,14 @@ For `requireWrapper`, start the command with the wrapper, or add it to
 # .github/workflows/ci.yml
 steps:
   - run: timeout 600 make build | timeout 60 tee build.log
+```
+
+For `maxPerStep`, put the commands under one wrapper, or in a step each:
+
+```yaml
+# .github/workflows/ci.yml
+steps:
+  - run: timeout 60 bash -c './fetch.sh && ./build.sh'
 ```
 
 ## Suppression

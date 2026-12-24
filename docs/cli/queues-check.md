@@ -23,7 +23,8 @@ outside this check.
 ## Queue globs that match nothing
 
 A mistyped `enqueues` or `workers` glob turns the queue analysis off for that
-side without any other sign, so `empty-glob` reports it. The finding means that
+side without any other sign, so `queues check` and `check` report it as
+`empty-glob`. The finding means that
 the glob matches no visible file. Files of any language count, and `--filter`
 has no effect on this finding. A glob that matches only built-in skipped
 directories counts as non-empty. So does a glob that matches only files no queue

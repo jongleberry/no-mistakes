@@ -55,6 +55,30 @@ switches its side off. To prune stale baseline entries, run
 `check --write-baseline` and review the change. See
 [File scope](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/queues.md#file-scope).
 
+`check` now reports `empty-glob` too. A queue glob that matches no file now
+switches the analysis of its side off, so `check` would pass without a message.
+
+Who starts to fail: every project whose `enqueues` or `workers` list has a glob
+that matches no visible file, for any language, also when another glob in the
+list matches. `check` exited 0 for such a glob when it had no other finding.
+`queues check` already failed.
+
+`check` can also start to fail where a finding is now out of scope. A baseline
+entry for it becomes stale. A `queues-check` disable comment that no longer hides
+anything is reported as `invalid-disable-directive`, which fails under
+`reportUnusedDisableDirectives: report`, or as new debt under a baseline.
+
+A baseline cannot accept `empty-glob`: `check --write-baseline` records nothing
+for it. A `no-mistakes-disable-next-line queues-check` comment above the glob, or
+a `no-mistakes-disable-file queues-check` comment, hides it from `check` but not
+from `queues check`, and the side stays off.
+
+When you upgrade: correct the glob in the file and line that the finding names
+(`src/**`, not `src`). Remove a glob only when the list keeps another one, and
+write `[]` for a side without files. Do not delete both lists: `check` then
+stops judging queues. See
+[Queue globs that match nothing](cli/queues-check.md#queue-globs-that-match-nothing).
+
 ### Rule entries that never run and invalid options stop the run
 
 Commands that read the configuration now exit 2 where they exited 0 or 1. The

@@ -1,16 +1,14 @@
-use super::{normalize_whitespace, sql_helper, FileInventory, Gap, LockHelperNames, Occurrence};
+use super::{normalize_whitespace, FileInventory, Gap, LockHelperNames};
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind};
 use crate::fx::FxHashSet;
-use crate::statements::{SqlFactSite, SqlStatementFileFacts};
+use crate::statements::SqlStatementFileFacts;
 use std::collections::BTreeMap;
-use std::path::PathBuf;
 
 mod gaps;
 mod positions;
 mod reasons_in_sql;
+mod sites;
 pub use positions::Positions;
-
-type VersionSites = BTreeMap<(Option<PathBuf>, Option<usize>, Occurrence), usize>;
 
 /// Whether `call` only hands its executor to a helper that was followed. True
 /// means only that the call has no SQL of its own to record here; each rule
@@ -68,8 +66,10 @@ pub fn record_embedded_calls(
                 &gap_fingerprint,
                 &mut row.parse_failure_lines,
             ) {
-                let positions = (!statement.lock_inventory.is_empty() || reason.is_some())
-                    .then(|| Positions::new(call, variant_index));
+                let has_sites =
+                    !statement.lock_inventory.is_empty() || !statement.function_calls.is_empty();
+                let positions =
+                    (has_sites || reason.is_some()).then(|| Positions::new(call, variant_index));
                 // Inserted text shares one source line, so there a window of
                 // source lines says nothing: count the lines of the SQL.
                 let in_sql = match (reason, positions.as_ref()) {
@@ -82,22 +82,18 @@ pub fn record_embedded_calls(
                     }
                     _ => None,
                 };
-                for (site, count) in version_sites(
+                let version = sites::version_sites(
                     helpers,
                     call,
                     statement,
                     positions.as_ref(),
                     in_sql.as_ref(),
-                ) {
-                    let previous = sites.entry(site).or_insert(0);
-                    *previous = (*previous).max(count);
-                }
+                );
+                sites::merge(&mut sites, version);
             }
         }
         gaps.append_to(&mut row.gaps);
-        for ((_, _, site), count) in sites {
-            row.sites.extend(std::iter::repeat_n(site, count));
-        }
+        sites::append_to(sites, &mut row.sites);
     }
     debug_assert!(statements.is_empty());
 }
@@ -131,63 +127,4 @@ fn embedded_gap_fingerprint(
         Some(sql) => format!("ts:{}:{}", call.callee, normalize_whitespace(sql)),
         None => format!("ts:{}", call.callee),
     }
-}
-
-fn version_sites(
-    helpers: &LockHelperNames,
-    call: &EmbeddedSqlCall,
-    statement: &SqlStatementFileFacts,
-    positions: Option<&Positions<'_>>,
-    in_sql: Option<&reasons_in_sql::SqlReasons>,
-) -> VersionSites {
-    let mut sites = BTreeMap::new();
-    if let Some(positions) = positions {
-        let locks: Vec<_> = statement
-            .lock_inventory
-            .iter()
-            .map(|lock| {
-                let (file, line, column) = positions.source(lock.line, lock.column);
-                let offset = positions.origin(lock.line, lock.column).2;
-                let inserted = positions.inserted_row(lock.line, lock.column) != 0;
-                (lock, file, line, column, offset, inserted)
-            })
-            .collect();
-        let alike: Vec<_> = locks
-            .iter()
-            .map(|(lock, file, line, _, offset, inserted)| {
-                ((file, *line, &lock.category, *offset), *inserted)
-            })
-            .collect();
-        let places = super::places(&alike);
-        for ((lock, source_file, line, column, ..), place) in locks.into_iter().zip(places) {
-            let site = Occurrence {
-                line,
-                inserted_row: place,
-                column,
-                category: lock.category.clone(),
-                fingerprint: lock.fingerprint.clone(),
-                legacy_fingerprint: lock.legacy_fingerprint.clone(),
-                routine_reason: in_sql.and_then(|reasons| reasons.above(lock.line)),
-            };
-            *sites.entry((source_file, None, site)).or_insert(0) += 1;
-        }
-    }
-    for (index, function) in statement.function_calls.iter().enumerate() {
-        let Some(mut helper) = sql_helper(function, helpers) else {
-            continue;
-        };
-        let imported = statement
-            .variant_locations
-            .as_ref()
-            .and_then(|locations| locations.position(SqlFactSite::Function(index)))
-            .filter(|position| position.source_path.is_some());
-        let source_line = imported.and_then(|position| {
-            helper.line = call.line as usize;
-            helper.column = position.source_offset.unwrap_or(0);
-            (helper.column == 0).then_some(position.source_line)
-        });
-        let source_file = imported.and_then(|position| position.source_path.clone());
-        *sites.entry((source_file, source_line, helper)).or_insert(0) += 1;
-    }
-    sites
 }

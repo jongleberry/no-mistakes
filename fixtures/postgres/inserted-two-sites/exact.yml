@@ -17,3 +17,12 @@ rules:
       importSpecifier: '@db/client'
       executorTypeNames: [TxQuery]
       maxUnmarked: 3
+  - name: optnewline
+    rule: postgres-lock-reason
+    scope: repository
+    severity: error
+    include: ['src/optnewline.mts']
+    options:
+      importSpecifier: '@db/client'
+      executorTypeNames: [TxQuery]
+      maxUnmarked: 1

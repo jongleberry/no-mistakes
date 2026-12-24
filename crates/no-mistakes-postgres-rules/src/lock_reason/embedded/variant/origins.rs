@@ -1,10 +1,9 @@
 use super::{EmbeddedCtx, EmbeddedSqlCall, SqlStatementFileFacts};
 use super::{Positions, ReasonStatus, VariantContext};
 use crate::lock_reason::findings::{is_lock_category, matches_sql_helper, statement_has_lock_work};
+use no_mistakes_postgres_engine::lock_inventory::helper_site;
 use no_mistakes_postgres_engine::lock_reason::LockReasonSyntax;
-use no_mistakes_postgres_engine::statements::SqlFactSite;
 use no_mistakes_postgres_engine::EmbeddedSqlVariant;
-use no_mistakes_postgres_sql::statement_facts::SqlFactPosition;
 
 impl VariantContext<'_> {
     pub(super) fn variant_offset(
@@ -148,29 +147,6 @@ pub(in super::super) fn prepare<'c>(
         }
     }
     prepared
-}
-
-pub(super) fn helper_site(
-    statement: &SqlStatementFileFacts,
-    index: usize,
-) -> (usize, usize, Option<&SqlFactPosition>) {
-    let function = &statement.function_calls[index];
-    let origin = statement
-        .variant_locations
-        .as_ref()
-        .and_then(|locations| locations.position(SqlFactSite::Function(index)));
-    let (line, column) = origin.map_or(
-        (
-            function.line.saturating_sub(statement.origin_line) + 1,
-            function.column,
-        ),
-        |position| (position.sql_line, position.sql_column),
-    );
-    (
-        line,
-        column,
-        origin.filter(|position| position.source_path.is_some()),
-    )
 }
 
 pub(super) fn local_site(

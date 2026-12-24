@@ -1,7 +1,7 @@
 use super::{FileInventory, Gap, LockHelperNames, Occurrence, PARSE_GAP, ROUTINE_GAP};
 use crate::statements::SqlStatementFileFacts;
 mod helper;
-pub use helper::sql_helper;
+pub use helper::{helper_site, sql_helper};
 pub(super) const ADVISORY_GAP: &str = "advisory lock call could not be matched to its SQL source";
 pub fn record_sql_statement(
     row: &mut FileInventory,

@@ -11,6 +11,7 @@ pub struct Positions<'a> {
     positions: &'a [EmbeddedSqlSourcePosition],
     call_line: usize,
     base_line: usize,
+    inserted_call: bool,
 }
 
 impl<'a> Positions<'a> {
@@ -49,6 +50,7 @@ impl<'a> Positions<'a> {
             positions,
             call_line: call.line as usize,
             base_line: base_line as usize,
+            inserted_call: super::reasons_in_sql::has_inserted_text(call),
         }
     }
 
@@ -93,6 +95,13 @@ impl<'a> Positions<'a> {
             offset.map(|offset| offset as usize),
             fragment_column,
         )
+    }
+
+    /// Whether any reading of the call holds inserted text. Every reading
+    /// then numbers its locks with [`places`](crate::lock_inventory::places),
+    /// so that one lock gets one place in all of them.
+    pub fn numbers_places(&self) -> bool {
+        self.inserted_call
     }
 
     pub fn inserted_row(&self, line: usize, column: usize) -> usize {

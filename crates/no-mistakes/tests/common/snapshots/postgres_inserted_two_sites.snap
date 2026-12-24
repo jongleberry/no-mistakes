@@ -14,6 +14,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "inventory": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/helpertwo.mts",
+          "line": 9,
+          "message": "PostgreSQL lock site (helper) is missing the configured reason marker; explain why the lock is needed beside the query",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`${KEYS}`)",
+          "target": "missing-reason-comment"
+        },
+        {
+          "file": "src/helpertwo.mts",
+          "line": 9,
+          "message": "PostgreSQL lock site (helper) is missing the configured reason marker; explain why the lock is needed beside the query",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`${KEYS}`)",
+          "target": "missing-reason-comment"
+        },
+        {
+          "file": "src/optnewline.mts",
+          "line": 10,
+          "message": "PostgreSQL lock site (for-update) is missing the configured reason marker; explain why the lock is needed beside the query",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`${on ? FIRST : ''} ${ONE}`)",
+          "target": "missing-reason-comment"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "max-one": {
     "exitCode": 1,
     "report": {
@@ -95,7 +140,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "max-zero.yml",
           "line": 1,
-          "message": "postgres-lock-reason found 22 unmarked PostgreSQL lock sites exceeding options.maxUnmarked (0). Add reasons to the unmarked locks.",
+          "message": "postgres-lock-reason found 23 unmarked PostgreSQL lock sites exceeding options.maxUnmarked (0). Add reasons to the unmarked locks.",
           "rule": "postgres-lock-reason",
           "sourceLine": "rules:",
           "target": "max-unmarked"
@@ -162,6 +207,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "new PostgreSQL lock site (for-update, d7ba0f33699f366258d60d2bd80c6f06#1). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "return query(`${MARKED}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/optbetween.mts",
+          "line": 11,
+          "message": "new PostgreSQL lock site (for-update, fd8b860a6d1deb9e6ffb94d85c4b29f0#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "${on ? '\\n\\n' : ''}FOR UPDATE`)",
           "target": "for-update"
         },
         {
@@ -346,6 +399,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/optlock.mts:9: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
           "rule": "postgres-lock-reason",
           "sourceLine": "return query(`${first ? 'SELECT id FROM q FOR UPDATE;' : ''} ${BOTH}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/optnewline.mts",
+          "line": 10,
+          "message": "PostgreSQL lock site (for-update) is missing the configured reason marker; explain why the lock is needed beside the query",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`${on ? FIRST : ''} ${ONE}`)",
+          "target": "missing-reason-comment"
+        },
+        {
+          "file": "src/optnewline.mts",
+          "line": 10,
+          "message": "new PostgreSQL lock site (for-update, 2edcd683285099d9bdbc1fa73383b249#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`${on ? FIRST : ''} ${ONE}`)",
+          "target": "for-update"
+        },
+        {
+          "file": "src/optnewline.mts",
+          "line": 10,
+          "message": "src/optnewline.mts:10: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(`${on ? FIRST : ''} ${ONE}`)",
           "target": "for-update"
         },
         {

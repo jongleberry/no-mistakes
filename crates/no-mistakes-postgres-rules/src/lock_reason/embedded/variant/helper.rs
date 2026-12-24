@@ -3,7 +3,7 @@ use crate::lock_reason::{
     findings::{matches_sql_helper, FileOutcome, SiteIdentity},
     Policy,
 };
-use no_mistakes_postgres_engine::lock_inventory::{places, Positions};
+use no_mistakes_postgres_engine::lock_inventory::{helper_site, places, Positions};
 use no_mistakes_postgres_engine::SqlStatementFileFacts;
 use origins::merge_local_ts_reason;
 
@@ -23,7 +23,7 @@ pub(super) fn check_embedded_helpers(
     let alike: Vec<_> = helpers
         .iter()
         .map(|&(index, _)| {
-            let (line, column, imported) = origins::helper_site(statement, index);
+            let (line, column, imported) = helper_site(statement, index);
             let (path, origin_line, offset, _) = positions.origin(line, column);
             let offset = offset.or_else(|| check.variant_offset(positions, line, column));
             let at_call = imported.is_some() || path.is_some() || check.helper_application;
@@ -32,12 +32,11 @@ pub(super) fn check_embedded_helpers(
             } else {
                 origin_line
             };
-            let inserted = positions.inserted_row(line, column) != 0;
-            ((report_line, offset), inserted)
+            ((report_line, offset), positions.numbers_places())
         })
         .collect();
     for ((index, function), place) in helpers.into_iter().zip(places(&alike)) {
-        let (sql_line, sql_column, imported) = origins::helper_site(statement, index);
+        let (sql_line, sql_column, imported) = helper_site(statement, index);
         let (path, origin_line, offset, fragment_column) = positions.origin(sql_line, sql_column);
         let (report_line, identity) = if let Some(origin) = imported {
             let (column, mapped_offset) = if path == origin.source_path {

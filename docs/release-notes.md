@@ -23,9 +23,8 @@ Locks in inserted text are also told apart where an earlier version could count
 them as one or miss one, which can fail a `check` that passed. With
 `maxUnmarked`, `postgres-lock-reason` counts each of two such locks, so correct
 the ceiling or add the reasons. `postgres-lock-inventory` counts the lines of
-the SQL, not of the file, between a reason comment and a lock in such a query,
-so add a reason beside a lock that it now reports. It also reports a lock
-whose only reason comment is in an optional part of the query.
+the SQL, not of the file, between a reason comment and a lock or lock helper
+call in such a query, so add a reason beside one that it now reports.
 
 A baseline written by `no-mistakes postgres lock-inventory --write-baseline`
 still matches.

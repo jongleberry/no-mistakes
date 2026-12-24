@@ -242,7 +242,9 @@ contents produce an `invalid-baseline` finding at the baseline path during
 Set `requireReasonComment` to a comment prefix such as `"lock-reason:"` to
 require a reason at every inventoried lock site. `reasonCommentWindow` sets the
 number of preceding physical lines to search, including comments on the lock
-line. It defaults to `1`. A site already in the baseline still needs a marker.
+line. It defaults to `1`. In a query that holds inserted text, such as an
+interpolated constant, the lines of a marker written in the SQL are counted in
+the SQL, not in the file. A site already in the baseline still needs a marker.
 The `NOWAIT` and `SKIP LOCKED` modifier counts use the marker belonging to their
 row lock. For example, set `requireReasonComment: "deadlock-safe:"` and use the
 same prefix in `postgres-lock-ordering.options.safeDirective` to share a comment.

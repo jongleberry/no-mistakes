@@ -29,8 +29,8 @@ pub(super) fn check_embedded_locks(
     let alike: Vec<_> = locks
         .iter()
         .map(|(lock, origin, report_line)| {
-            let inserted = positions.inserted_row(lock.line, lock.column) != 0;
-            ((*report_line, &lock.category, origin.2), inserted)
+            let key = (*report_line, &lock.category, origin.2);
+            (key, positions.numbers_places())
         })
         .collect();
     for ((lock, origin, report_line), place) in locks.into_iter().zip(places(&alike)) {

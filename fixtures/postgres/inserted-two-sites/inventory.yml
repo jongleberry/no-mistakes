@@ -1,0 +1,15 @@
+rules:
+  - rule: postgres-lock-inventory
+    scope: repository
+    severity: error
+    include:
+      - 'src/helpertwo.mts'
+      - 'src/hreason.mts'
+      - 'src/optbetween.mts'
+      - 'src/optnewline.mts'
+    options:
+      importSpecifier: '@db/client'
+      executorTypeNames: [TxQuery]
+      helpers: [lock_key]
+      baselineFile: inventory-baseline.json
+      requireReasonComment: 'lock-reason:'

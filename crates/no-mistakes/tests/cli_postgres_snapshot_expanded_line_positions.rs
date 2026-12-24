@@ -61,6 +61,7 @@ fn postgres_inserted_two_sites_check_json_snapshot() {
             ("max-zero", root.clone(), root.join("max-zero.yml")),
             ("max-one", root.clone(), root.join("max-one.yml")),
             ("exact", root.clone(), root.join("exact.yml")),
+            ("inventory", root.clone(), root.join("inventory.yml")),
         ],
         &[],
         &[],
@@ -104,9 +105,31 @@ fn postgres_inserted_two_sites_check_json_snapshot() {
         ("src/sameline.mts", 2),
         ("src/window-inside.mts", 0),
         ("src/window-outside.mts", 2),
+        ("src/optbetween.mts", 0),
+        ("src/optnewline.mts", 1),
     ] {
         for rule in ["postgres-lock-reason", "postgres-lock-inventory"] {
             assert_eq!(unmarked(rule, file), expected, "{rule} {file}");
         }
     }
+    // Against a baseline saved by the build before this change, no site is new
+    // or gone. Only the locks with no reason are left to report.
+    let mut left: Vec<_> = reports["inventory"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| {
+            let target = finding["target"].as_str().unwrap();
+            (finding["file"].as_str().unwrap(), target)
+        })
+        .collect();
+    left.sort_unstable();
+    assert_eq!(
+        left,
+        [
+            ("src/helpertwo.mts", "missing-reason-comment"),
+            ("src/helpertwo.mts", "missing-reason-comment"),
+            ("src/optnewline.mts", "missing-reason-comment"),
+        ]
+    );
 }

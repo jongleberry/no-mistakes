@@ -15,8 +15,8 @@ pub use embedded::{hands_off_to_followed_helper, record_embedded_calls, Position
 pub use helpers::LockHelperNames;
 pub use places::places;
 pub use report::build_report;
-pub use sql::record_sql_statement;
 use sql::sql_helper;
+pub use sql::{helper_site, record_sql_statement};
 pub use types::*;
 
 #[derive(Default)]

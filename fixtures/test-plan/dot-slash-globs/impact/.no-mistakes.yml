@@ -1,0 +1,9 @@
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["tests/**/*.test.ts"]
+        exclude: ["tests/**/*.mock.test.ts"]
+  impact:
+    alwaysIncludeTests: ["./tests/**/*.mock.test.ts"]
+    registries: ["./src/registry.ts"]

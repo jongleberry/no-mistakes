@@ -1,0 +1,5 @@
+tests:
+  playwright:
+    configs: playwright.config.ts
+    testInclude: ['./tests/**/*.spec.ts']
+    testExclude: ['./tests/**/slow.spec.ts']

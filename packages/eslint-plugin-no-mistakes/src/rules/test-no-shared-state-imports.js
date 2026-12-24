@@ -190,9 +190,9 @@ function replayPendingCallbacks(state) {
     cleanupTracker.endSetup();
   }
   depth.test = 1;
-  for (const { declaration, suiteKey } of state.pendingNamedCallbacks) {
+  for (const { declaration, suiteKey, concurrent } of state.pendingNamedCallbacks) {
     if (!declaration) continue;
-    cleanupTracker.setReplaySuite(suiteKey);
+    cleanupTracker.setReplaySuite(suiteKey, concurrent);
     walkSharedMutations(declaration.body, mutationHandlers.mutationWalk);
     cleanupTracker.clearReplaySuite();
   }

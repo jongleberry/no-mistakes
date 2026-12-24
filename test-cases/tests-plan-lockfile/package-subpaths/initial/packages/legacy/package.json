@@ -1,0 +1,7 @@
+{
+  "name": "legacy",
+  "private": true,
+  "dependencies": {
+    "zod": "3.22.0"
+  }
+}

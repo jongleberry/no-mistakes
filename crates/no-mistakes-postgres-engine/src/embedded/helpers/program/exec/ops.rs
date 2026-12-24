@@ -1,8 +1,22 @@
 //! Truthiness, equality, property access and test forking.
 
 use super::super::Expr;
-use super::val::{Obj, Path, Val};
+use super::val::{Obj, Path, Text, Val};
 use super::{Machine, MAX_EMBEDDED_SQL_VARIANTS};
+
+/// `left + right`: concatenation of known strings, or an unknown scalar.
+pub(super) fn concat(left: &Val, right: &Val) -> Option<Val> {
+    Some(match (left, right) {
+        (Val::Str(a), Val::Str(b)) => Val::Str(Text {
+            value: format!("{}{}", a.value, b.value),
+            prov: None,
+        }),
+        (Val::Sql(_) | Val::Free | Val::Obj(_), _) | (_, Val::Sql(_) | Val::Free | Val::Obj(_)) => {
+            return None
+        }
+        _ => Val::Unknown,
+    })
+}
 
 /// `Some` when the value's truthiness is known.
 pub(super) fn truthiness(value: &Val) -> Option<bool> {

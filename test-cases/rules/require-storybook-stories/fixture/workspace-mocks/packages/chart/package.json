@@ -1,0 +1,1 @@
+{ "name": "@acme/chart", "exports": "./src/Chart.tsx" }

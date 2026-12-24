@@ -28,14 +28,45 @@ When enabled, `docker-build-secrets` scans:
    declare any variable listed in `options.secretNames`. `RUN
    --mount=type=secret,...` mounts are not reported.
 
+A value can also reach a build argument through a variable:
+`--build-arg TOKEN=$NAME`, `${NAME}`, or `${{ env.NAME }}` (the last one in
+`build-args:` too). `NAME` holds a secret when the step, job, or workflow
+`env:` (in that order of precedence) binds it to a secret expression, or when
+it is listed in `secretNames` and no `env:` binds it to a literal. In the same
+script, an assignment from a secret carries it to the new name, and a literal
+assignment on the way to the command clears it. `'$NAME'`, `\$NAME`,
+`${#NAME}`, `${NAME:+word}`, and the output of `$(...)` pass no value of
+`NAME`. Writes to `$GITHUB_ENV` in other steps are not followed, so bind the
+value in `env:` for the rule to see it under an unlisted name.
+
+A secret that only decides the result of an expression is not in the value of
+the variable: it is compared or negated, on the left of `&&`, or an argument of
+`contains`, `startsWith`, or `endsWith`, as in
+`HAS_KEY: ${{ secrets.KEY && 'yes' || 'no' }}`. A secret that can be the result
+(`A && secrets.KEY`, `secrets.KEY || 'x'`, `format()`, `toJSON()`) still counts.
+A `secretNames` variable is cleared only when the whole value is such a test.
+This applies to a variable, not to a `${{ secrets.* }}` expression written in
+the argument itself, which is always reported. `--build-arg NAME` without `=` takes the value from the
+environment of the command: it is reported when a prefix assignment
+(`NAME=$KEY docker build`), `env:`, or an `export` in the same script puts a
+secret there.
+
 A workflow that sets `folder=kit` and then runs `cd "$folder" && sh pack.sh`
 can expose a secret in `kit/pack.sh`. The rule follows a single literal
 assignment in straight-line shell code, and in an invoked script reached by a
 known path it follows a static script-relative folder derived from
 `BASH_SOURCE` or `$0` with `dirname`, `cd`, and `pwd` (when `cd` cannot fail
-without stopping the command substitution or script). A directory supplied by an unknown
+without stopping the command substitution or script). The same applies to a
+script named directly, such as `bash "$here/push.sh"`, when `here` is assigned
+once at the top level of the script. A directory supplied by an unknown
 variable, an argument, another command's output, a conditional assignment, or a
-`cd` that can fail without stopping remains unresolved.
+`cd` that can fail without stopping remains unresolved: a later `cd` into it
+follows `unanalyzable`, and a script path that names it is not followed.
+
+A script whose path is known, such as `source "$here/lib.sh"`, is followed even
+after a `cd` that cannot be read. Relative paths inside it then follow
+`unanalyzable`. A script that calls itself through such a path is read at most
+twice in one chain of calls.
 
 A quoted test such as `[ "$1" = apple ]` in a continued `RUN` is shell code.
 It leaves later `ARG` and `ENV` declarations visible to the rule.
@@ -134,9 +165,10 @@ Replace leaked build arguments with BuildKit secret mounts:
 Runs at `max` only. Configuring `effort: low` is accepted: `check` emits an analysis warning (requested effort low; effective effort max because this rule has no low implementation) and runs the rule at `max`.
 
 Direct workflow and shell script inspection covers POSIX shells only (non-POSIX
-shells such as `pwsh` are skipped). Only configured `options.secretNames` are
-reported in Dockerfiles and in CLI arguments that do not use `${{ secrets.* }}`;
-unlisted names without a `${{ secrets.* }}` expression are not reported.
+shells such as `pwsh` are skipped). Dockerfiles report only configured
+`options.secretNames`. A CLI argument is reported for such a name, for a
+`${{ secrets.* }}` expression, or for a variable that holds one as described
+above.
 Malformed YAML, syntax errors in shell scripts or Dockerfiles, unsupported
 Dockerfile `escape` directives, unreadable workflow/script/Dockerfile files, and
 unclosed `${{` expressions follow the shared `options.unanalyzable` policy

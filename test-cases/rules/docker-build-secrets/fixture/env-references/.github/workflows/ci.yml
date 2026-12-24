@@ -1,0 +1,72 @@
+on: push
+env:
+  REGISTRY_KEY: ${{ secrets.REGISTRY_KEY }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      ALIAS: ${{ env.REGISTRY_KEY }}
+    steps:
+      - run: docker build --build-arg TOKEN=$NPM_TOKEN .
+      - run: docker build --build-arg "TOKEN=${NPM_TOKEN}" .
+      - run: docker build --build-arg=TOKEN="$REGISTRY_KEY" .
+      - run: docker build --build-arg TOKEN=${{ env.NPM_TOKEN }} .
+      - run: docker build --build-arg TOKEN="${NPM_TOKEN:-none}" .
+      - run: |
+          copy=$ALIAS
+          docker build --build-arg TOKEN=$copy .
+      - run: |
+          if [ -z "$CI" ]; then
+            REGISTRY_KEY=local
+          else
+            docker build --build-arg TOKEN=$REGISTRY_KEY .
+          fi
+      - env:
+          STEP_KEY: ${{ secrets.STEP_KEY }}
+        run: docker buildx build --build-arg TOKEN=$STEP_KEY .
+      - run: |
+          export NPM_TOKEN="$NPM_TOKEN"
+          if [ -z "$CI" ]; then NPM_TOKEN=local; fi
+          docker build --build-arg TOKEN=$NPM_TOKEN .
+      - uses: docker/build-push-action@v6
+        with:
+          build-args: |
+            TOKEN=${{ env.NPM_TOKEN }}
+      - run: bash scripts/direct.sh
+      - run: bash scripts/from-here.sh
+      - run: scripts/quoted.sh
+  inherited:
+    runs-on: ubuntu-latest
+    steps:
+      - run: docker build --build-arg TOKEN=$NPM_TOKEN .
+  forwarded:
+    runs-on: ubuntu-latest
+    env:
+      SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+      DSN_OR_NONE: ${{ secrets.SENTRY_DSN == '' && 'none' || secrets.SENTRY_DSN }}
+    steps:
+      - run: docker build --build-arg DSN=$DSN_OR_NONE .
+      - run: docker build --build-arg SENTRY_DSN .
+      - run: DSN=$SENTRY_DSN docker build --build-arg DSN .
+      - run: |
+          export DSN="$SENTRY_DSN"
+          docker build --build-arg "DSN" .
+  passed-on:
+    runs-on: ubuntu-latest
+    env:
+      BOTH: ${{ secrets.SENTRY_DSN && secrets.SENTRY_DSN }}
+      DEFAULTED: ${{ secrets.SENTRY_DSN || 'none' }}
+      FORMATTED: ${{ format('{0}', secrets.SENTRY_DSN) }}
+      EVERY: ${{ toJSON(secrets) }}
+    steps:
+      - run: docker build --build-arg A=$BOTH .
+      - run: docker build --build-arg A=$DEFAULTED .
+      - run: docker build --build-arg A=$FORMATTED .
+      - run: docker build --build-arg A=$EVERY .
+      - env:
+          NPM_TOKEN: ${{ !env.DRY_RUN && steps.login.outputs.token }}
+        run: docker build --build-arg TOKEN=$NPM_TOKEN .
+      - run: |
+          mixed="$(date +%s)-${{ secrets.SENTRY_DSN }}"
+          docker build --build-arg A=$mixed .

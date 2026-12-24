@@ -1,0 +1,90 @@
+//! The notes of a queue report about what it could not read or judge.
+use crate::extract::FileFacts;
+use crate::extract_debounce::DEBOUNCE_TTL_ABSTENTION;
+use crate::graph_model::{dedup_sorted, InternalProducer, InternalWorker};
+use crate::source::relative_string;
+use crate::types::{Diagnostic, DiagnosticKind, Severity};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+pub fn diagnostics<S: crate::TestScopeMatcher>(
+    root: &Path,
+    facts: &HashMap<PathBuf, FileFacts>,
+    producers: &[InternalProducer],
+    workers: &[InternalWorker],
+    test_scope: &S,
+) -> Vec<Diagnostic> {
+    let mut out = Vec::new();
+    for (path, facts) in facts {
+        let side = crate::QueueSide::Enqueues;
+        let enqueue_side = crate::file_scope::file_in_scope(root, path, side, test_scope);
+        if crate::file_scope::policy_in_scope(root, path, side, test_scope)
+            && !test_scope.is_match(root, path)
+        {
+            out.extend(
+                facts
+                    .check_abstentions
+                    .iter()
+                    .map(|&(line, message)| (line, message, DiagnosticKind::PolicyAbstention))
+                    .chain(
+                        facts
+                            .debounce_ttl_abstentions
+                            .iter()
+                            .filter(|_| enqueue_side)
+                            .map(|&line| {
+                                (line, DEBOUNCE_TTL_ABSTENTION, DiagnosticKind::AnalysisNote)
+                            }),
+                    )
+                    .map(|(line, message, kind)| Diagnostic {
+                        kind,
+                        severity: Severity::Warning,
+                        file: relative_string(root, path),
+                        line,
+                        message: message.to_string(),
+                    }),
+            );
+        }
+        for (line, message) in facts.diagnostics.iter().filter(|_| enqueue_side) {
+            out.push(Diagnostic {
+                kind: DiagnosticKind::AnalysisNote,
+                severity: Severity::Warning,
+                file: relative_string(root, path),
+                line: *line,
+                message: message.clone(),
+            });
+        }
+    }
+    out.extend(
+        producers
+            .iter()
+            .filter(|p| crate::file_scope::producer_in_scope(root, p, test_scope))
+            .filter_map(|p| unresolved_producer(root, p)),
+    );
+    out.extend(
+        workers
+            .iter()
+            .filter(|w| crate::file_scope::worker_in_scope(root, w, test_scope))
+            .filter_map(|w| unresolved_worker(root, w)),
+    );
+    dedup_sorted(out)
+}
+
+fn unresolved_producer(root: &Path, producer: &InternalProducer) -> Option<Diagnostic> {
+    (producer.queue.is_none() || producer.site.job.is_none()).then(|| Diagnostic {
+        kind: DiagnosticKind::AnalysisNote,
+        severity: Severity::Warning,
+        file: relative_string(root, &producer.site.file),
+        line: producer.site.line,
+        message: "dynamic or unresolved queue producer".to_string(),
+    })
+}
+
+fn unresolved_worker(root: &Path, worker: &InternalWorker) -> Option<Diagnostic> {
+    worker.queue.is_none().then(|| Diagnostic {
+        kind: DiagnosticKind::AnalysisNote,
+        severity: Severity::Warning,
+        file: relative_string(root, &worker.site.file),
+        line: worker.site.line,
+        message: "dynamic or unresolved queue worker".to_string(),
+    })
+}

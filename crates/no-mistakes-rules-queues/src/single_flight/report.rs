@@ -54,7 +54,7 @@ pub(crate) fn findings(
                         continue;
                     };
                     if tests.is_match(root, &site.file)
-                        || !crate::file_scope::producer_in_scope(root, producer, tests)
+                        || !crate::file_scope::policy_producer_in_scope(root, producer, tests)
                     {
                         continue;
                     }

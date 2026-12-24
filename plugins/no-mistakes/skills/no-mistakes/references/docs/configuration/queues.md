@@ -112,7 +112,9 @@ A project root matches only that directory:
 `cluster` gives producers and workers a shared
 queue namespace. Two factories with the same callee and different argument
 indexes are a configuration error.
-An empty list switches its side off, see [File scope](#file-scope). A
+An empty list switches its side off, except for the
+[policies that need no globs](#policies-that-need-no-globs), see
+[File scope](#file-scope). A
 non-empty glob that matches no file is reported by `check` and
 [`queues check`](../cli/queues-check.md). Files
 of any language count, `--filter` has no effect on this finding, and a glob that
@@ -133,7 +135,7 @@ JavaScript, the globs of all projects form one set per side:
 | --- | --- |
 | No project sets the key | Every file. Nothing is narrowed. |
 | At least one project sets the key | Files that match a glob of any project. A project without the key adds no files. |
-| Every list that is set is `[]` | None. The side is off. |
+| Every list that is set is `[]` | None. The side is off. Only the [policies that need no globs](#policies-that-need-no-globs) still judge every file. |
 
 - A finding is reported only at a file in scope of its side.
   `unmatched-producer`, `invalid-job-id`, `debounce-ttl`,
@@ -266,7 +268,9 @@ a `config` path to select a file.
 `requiredJobOptions`, `requiredJobOptionsByQueue`, `singleFlight`,
 `unboundedJobRetention`, or `jobStateAsRecord`. An empty list, or `false`,
 leaves a policy off. Without `projects.<name>.queues.enqueues` or `workers`,
-`check` reports only these policies. Producer and worker matching and the
+`check` reports only these policies. A glob in `enqueues` narrows them to its
+files. An empty list (`enqueues: []`) does not switch them off; remove the
+policy's own key for that. Producer and worker matching and the
 remaining queue findings need one of those globs. `queues check` always reports
 every finding.
 

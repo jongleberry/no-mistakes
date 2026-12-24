@@ -51,8 +51,9 @@ are out of scope on that side. For example, with `enqueues` set only on a
 When you upgrade: to keep the old results, widen the globs to cover the files
 (`["**"]` under a project rooted at `.`). Do not remove the keys: `check` then
 reports only the [policies that need no globs](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/queues.md#policies-that-need-no-globs),
-and only `queues check` reports the rest. A list of `[]` switches its side off. To prune stale baseline entries, run
-`check --write-baseline` and review the change. See
+and only `queues check` reports the rest. A list of `[]` switches its side off,
+except for those policies: they run whenever their own key is set. To prune stale
+baseline entries, run `check --write-baseline` and review the change. See
 [File scope](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/queues.md#file-scope).
 
 `check` now reports `empty-glob` too. When no glob of a side matches a file,

@@ -23,6 +23,7 @@ mod file_scope;
 pub mod graph_build;
 mod graph_entities;
 pub mod graph_model;
+mod graph_notes;
 mod graph_resolution;
 pub mod job_options;
 mod job_state;

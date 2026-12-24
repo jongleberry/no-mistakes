@@ -256,13 +256,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
-          "file": "apps/admin/retry.ts",
-          "line": 5,
-          "message": "queue job state from getJob() guards retry/remove/add; read durable work state from the database instead",
-          "rule": "queues-check",
-          "sourceLine": "if ((await job?.getState()) === \"failed\") {"
-        },
-        {
           "file": "src/orders.ts",
           "line": 11,
           "message": "queue job state from getJob() guards retry/remove/add; read durable work state from the database instead",
@@ -273,26 +266,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "codebase": [],
       "integration": [],
       "queues": [
-        {
-          "file": "scripts/backfill.ts",
-          "job": "load",
-          "kind": "unbounded-job-retention",
-          "line": 6,
-          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
-          "queueFile": "scripts/backfill.ts",
-          "queueName": "imports",
-          "sourceLine": "await importsQueue.add(\"load\", { id });"
-        },
-        {
-          "file": "scripts/backfill.ts",
-          "job": "load",
-          "kind": "unmatched-producer",
-          "line": 6,
-          "message": "static queue producer has no matching worker",
-          "queueFile": "scripts/backfill.ts",
-          "queueName": "imports",
-          "sourceLine": "await importsQueue.add(\"load\", { id });"
-        },
         {
           "file": "src/mail.ts",
           "job": "send",
@@ -362,26 +335,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "queueFile": null,
           "queueName": "archive",
           "sourceLine": "await worker.rateLimit(1000);"
-        },
-        {
-          "file": "tests/orders.test.ts",
-          "job": "create",
-          "kind": "unbounded-job-retention",
-          "line": 6,
-          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
-          "queueFile": "tests/orders.test.ts",
-          "queueName": "orders-test",
-          "sourceLine": "await testQueue.add(\"create\", { id });"
-        },
-        {
-          "file": "tests/orders.test.ts",
-          "job": "create",
-          "kind": "unmatched-producer",
-          "line": 6,
-          "message": "static queue producer has no matching worker",
-          "queueFile": "tests/orders.test.ts",
-          "queueName": "orders-test",
-          "sourceLine": "await testQueue.add(\"create\", { id });"
         }
       ],
       "react": [],

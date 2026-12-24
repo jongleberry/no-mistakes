@@ -1,13 +1,11 @@
-use crate::extract::FileFacts;
-use crate::extract_debounce::DEBOUNCE_TTL_ABSTENTION;
+pub use crate::graph_notes::diagnostics;
 use crate::source::relative_string;
 use crate::types::{
     Diagnostic, DiagnosticKind, Edge, JobKey, QueueJobNode, QueueKey, QueueProducer, QueueWorker,
-    Severity,
 };
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use serde::Serialize;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize)]
@@ -110,62 +108,6 @@ pub struct InternalWorker {
     pub reachable_files: HashSet<PathBuf>,
 }
 
-pub fn diagnostics<S: crate::TestScopeMatcher>(
-    root: &Path,
-    facts: &HashMap<PathBuf, FileFacts>,
-    producers: &[InternalProducer],
-    workers: &[InternalWorker],
-    test_scope: &S,
-) -> Vec<Diagnostic> {
-    let mut out = Vec::new();
-    for (path, facts) in facts {
-        let enqueue_side =
-            crate::file_scope::file_in_scope(root, path, crate::QueueSide::Enqueues, test_scope);
-        if enqueue_side && !test_scope.is_match(root, path) {
-            out.extend(
-                facts
-                    .check_abstentions
-                    .iter()
-                    .map(|&(line, message)| (line, message, DiagnosticKind::PolicyAbstention))
-                    .chain(
-                        facts.debounce_ttl_abstentions.iter().map(|&line| {
-                            (line, DEBOUNCE_TTL_ABSTENTION, DiagnosticKind::AnalysisNote)
-                        }),
-                    )
-                    .map(|(line, message, kind)| Diagnostic {
-                        kind,
-                        severity: Severity::Warning,
-                        file: relative_string(root, path),
-                        line,
-                        message: message.to_string(),
-                    }),
-            );
-        }
-        for (line, message) in facts.diagnostics.iter().filter(|_| enqueue_side) {
-            out.push(Diagnostic {
-                kind: DiagnosticKind::AnalysisNote,
-                severity: Severity::Warning,
-                file: relative_string(root, path),
-                line: *line,
-                message: message.clone(),
-            });
-        }
-    }
-    out.extend(
-        producers
-            .iter()
-            .filter(|p| crate::file_scope::producer_in_scope(root, p, test_scope))
-            .filter_map(|p| unresolved_producer(root, p)),
-    );
-    out.extend(
-        workers
-            .iter()
-            .filter(|w| crate::file_scope::worker_in_scope(root, w, test_scope))
-            .filter_map(|w| unresolved_worker(root, w)),
-    );
-    dedup_sorted(out)
-}
-
 pub fn node_name(root: &Path, job: &JobKey) -> String {
     format!("{}#{}", relative_string(root, &job.queue_file), job.job)
 }
@@ -185,24 +127,4 @@ pub fn dedup_sorted<T: Ord>(mut values: Vec<T>) -> Vec<T> {
     values.sort();
     values.dedup();
     values
-}
-
-fn unresolved_producer(root: &Path, producer: &InternalProducer) -> Option<Diagnostic> {
-    (producer.queue.is_none() || producer.site.job.is_none()).then(|| Diagnostic {
-        kind: DiagnosticKind::AnalysisNote,
-        severity: Severity::Warning,
-        file: relative_string(root, &producer.site.file),
-        line: producer.site.line,
-        message: "dynamic or unresolved queue producer".to_string(),
-    })
-}
-
-fn unresolved_worker(root: &Path, worker: &InternalWorker) -> Option<Diagnostic> {
-    worker.queue.is_none().then(|| Diagnostic {
-        kind: DiagnosticKind::AnalysisNote,
-        severity: Severity::Warning,
-        file: relative_string(root, &worker.site.file),
-        line: worker.site.line,
-        message: "dynamic or unresolved queue worker".to_string(),
-    })
 }

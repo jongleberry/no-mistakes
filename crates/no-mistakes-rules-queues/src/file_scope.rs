@@ -22,6 +22,17 @@ pub(crate) fn file_in_scope(
     scope.in_queue_scope(side, &relative_string(root, path))
 }
 
+/// Whether a policy with its own `queues` key judges `path`. An empty list names
+/// no files, so it leaves such a policy as it is without globs.
+pub(crate) fn policy_in_scope(
+    root: &Path,
+    path: &Path,
+    side: QueueSide,
+    scope: &dyn TestScopeMatcher,
+) -> bool {
+    scope.queue_side_off(side) || file_in_scope(root, path, side, scope)
+}
+
 pub(crate) fn producer_in_scope(
     root: &Path,
     producer: &InternalProducer,
@@ -29,6 +40,14 @@ pub(crate) fn producer_in_scope(
 ) -> bool {
     producer.site.line == LANGUAGE_LINE
         || file_in_scope(root, &producer.site.file, QueueSide::Enqueues, scope)
+}
+
+pub(crate) fn policy_producer_in_scope(
+    root: &Path,
+    producer: &InternalProducer,
+    scope: &dyn TestScopeMatcher,
+) -> bool {
+    scope.queue_side_off(QueueSide::Enqueues) || producer_in_scope(root, producer, scope)
 }
 
 pub(crate) fn worker_in_scope(
@@ -127,6 +146,7 @@ pub(crate) fn retain_findings(findings: &mut Vec<CheckFinding>, scope: &dyn Test
             _ => return true,
         };
         finding.line == LANGUAGE_LINE
+            || (finding.is_standalone_policy() && scope.queue_side_off(side))
             || (scope.in_queue_scope(side, &finding.file)
                 && !needs.is_some_and(|other| scope.queue_side_off(other)))
     });
@@ -137,7 +157,10 @@ pub(crate) fn retain_diagnostics(
     side: QueueSide,
     scope: &dyn TestScopeMatcher,
 ) {
-    diagnostics.retain(|diagnostic| scope.in_queue_scope(side, &diagnostic.file));
+    diagnostics.retain(|diagnostic| {
+        (diagnostic.is_standalone_policy() && scope.queue_side_off(side))
+            || scope.in_queue_scope(side, &diagnostic.file)
+    });
 }
 
 #[cfg(test)]

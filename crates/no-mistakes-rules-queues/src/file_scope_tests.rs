@@ -34,6 +34,13 @@ const PRODUCER: [&str; 9] = [
     "job-state-as-record",
     "single-flight-ordering",
 ];
+/// The producer kinds that `check` also reports without any globs.
+const POLICIES: [&str; 4] = [
+    "missing-job-option",
+    "unbounded-job-retention",
+    "job-state-as-record",
+    "single-flight-ordering",
+];
 const WORKER: [&str; 5] = [
     "unmatched-worker",
     "unmatched-worker-unresolved-producers",
@@ -106,8 +113,13 @@ fn a_side_that_is_off_leaves_the_other_side_unreported_as_unmatched() {
         only: QueueSide::Workers,
         off: Some(QueueSide::Enqueues),
     };
+    // A policy with its own key runs without globs, so an empty list leaves it on.
+    assert_eq!(
+        kept(&enqueues_off, "out.ts", 1),
+        [&POLICIES[..], &OTHER[..]].concat()
+    );
     assert_eq!(
         kept(&enqueues_off, "in.ts", 1),
-        [&WORKER[2..], &OTHER[..]].concat()
+        [&POLICIES[..], &WORKER[2..], &OTHER[..]].concat()
     );
 }

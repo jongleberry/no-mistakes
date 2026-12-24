@@ -40,6 +40,7 @@ pub(super) fn finish(mut visitor: ScopeVisitor<'_>) -> CollectedCalls {
         call_spans: visitor.call_spans,
         exported_helpers: visitor.functions.exported_helpers(),
         exported_programs: visitor.functions.take_programs(),
+        silent_functions: visitor.functions.take_silent(),
         exported_constants: visitor.exported_constants,
         exported_const_records: visitor.exported_const_records,
         imported_record_escapes: visitor.imported_record_escapes.into_iter().collect(),

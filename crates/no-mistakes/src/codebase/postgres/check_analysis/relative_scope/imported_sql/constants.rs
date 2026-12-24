@@ -158,6 +158,7 @@ pub(super) fn const_record<R: FnMut(&str, &Path) -> Option<PathBuf>>(
     Some(Filled {
         texts: vec![sql],
         contributes_sql: true,
+        replaces_base: false,
     })
 }
 

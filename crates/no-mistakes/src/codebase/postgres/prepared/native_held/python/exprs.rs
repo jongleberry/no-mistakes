@@ -1,13 +1,28 @@
 //! Python expression and call lowering for held-client analysis.
+use super::super::effect::note_effect;
 use super::super::model::{push_binding_fallback, BindingKind, CallIr, StmtIr};
+use super::effects::expr_effect;
+use super::method_calls::extract_attr_call;
 use super::nested::{extract_nested_expr, is_non_pool_ctor_expr, is_pool_ctor_expr};
+use super::with_stmt::lower_call_args;
 pub(super) use super::with_stmt::{attr_call, ident_name, recv_name, unwrap_await};
-use super::with_stmt::{lower_call_args, resolve_fallback_ext};
 use super::PyCtx;
 use ruff_python_ast::Expr;
 use ruff_text_size::Ranged;
 
 pub(super) fn extract_expr(
+    expr: &Expr,
+    target: Option<String>,
+    kind: BindingKind,
+    ctx: &PyCtx,
+    out: &mut Vec<StmtIr>,
+) {
+    let start = out.len();
+    lower_expr(expr, target, kind, ctx, out);
+    note_effect(expr_effect(expr), start, out);
+}
+
+fn lower_expr(
     expr: &Expr,
     target: Option<String>,
     kind: BindingKind,
@@ -79,6 +94,7 @@ pub(super) fn extract_expr(
         }));
     } else if let Expr::Attribute(a) = &*call.func {
         extract_expr(&a.value, None, BindingKind::Unknown, ctx, out);
+        out.push(StmtIr::MayThrow);
         if ctx.has_driver_import()
             && (a.attr.as_str() == "getconn" || (a.attr.as_str() == "acquire" && awaited))
         {
@@ -94,102 +110,4 @@ pub(super) fn extract_expr(
         kind
     };
     push_binding_fallback(target, final_kind, out);
-}
-
-type PyCallArgs = (Vec<Option<String>>, Vec<(String, Option<String>)>);
-
-fn extract_attr_call(
-    (recv, method): (String, String),
-    (line, awaited): (usize, bool),
-    (target, kind): (Option<String>, BindingKind),
-    (arg_names, kw_args): PyCallArgs,
-    ctx: &PyCtx,
-    out: &mut Vec<StmtIr>,
-) -> bool {
-    let callee = format!("{recv}.{method}");
-    let ext = ctx.external_for_module(&recv);
-    if !ext.is_empty() {
-        out.push(StmtIr::Call(CallIr {
-            line,
-            callee,
-            local_name: None,
-            external_modules: ext,
-            arg_names,
-            kw_args,
-        }));
-        return false;
-    }
-    if method == "getconn" || (method == "acquire" && awaited) {
-        out.push(StmtIr::Acquire {
-            line,
-            callee,
-            pool: recv,
-            binding: target,
-            scoped_to_block: false,
-            requires_pool_release: method == "getconn",
-            requires_await_release: method == "getconn" && awaited,
-        });
-        return true;
-    }
-    if method == "putconn" || (method == "release" && awaited) {
-        let handle = arg_names.first().and_then(Option::as_deref).or_else(|| {
-            kw_args
-                .iter()
-                .find(|(k, _)| matches!(k.as_str(), "conn" | "connection"))
-                .and_then(|(_, v)| v.as_deref())
-        });
-        if let Some(h) = handle {
-            out.push(StmtIr::Release {
-                handle: h.to_owned(),
-                pool: Some(recv),
-                awaited,
-            });
-        }
-        return true;
-    }
-    if method == "close" {
-        if awaited {
-            out.push(StmtIr::Release {
-                handle: recv,
-                pool: None,
-                awaited: true,
-            });
-        }
-        return true;
-    }
-    if matches!(
-        method.as_str(),
-        "fetch" | "fetchrow" | "fetchval" | "execute" | "executemany"
-    ) {
-        let sym_ext = ctx.external_for_symbol(&recv);
-        if !sym_ext.is_empty() {
-            out.push(StmtIr::Call(CallIr {
-                line,
-                callee: callee.clone(),
-                local_name: None,
-                external_modules: sym_ext,
-                arg_names,
-                kw_args,
-            }));
-        }
-        out.push(StmtIr::PoolQuery {
-            line,
-            callee,
-            pool: recv,
-        });
-        return false;
-    }
-    out.push(StmtIr::Call(CallIr {
-        line,
-        callee,
-        local_name: None,
-        external_modules: resolve_fallback_ext(&recv, ctx),
-        arg_names,
-        kw_args,
-    }));
-    if method == "cursor" && kind == BindingKind::Unknown {
-        push_binding_fallback(target, BindingKind::NonPool, out);
-        return true;
-    }
-    false
 }

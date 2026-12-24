@@ -213,7 +213,9 @@ optional `kind: object` (omitted requires a non-empty string or non-empty array)
 `overrides`, `files`, `excludeFiles`, and `rules`.
 
 Unknown fields in `policies` entries and their `valueAssertions` or `when`
-entries are configuration errors.
+entries are configuration errors. So is `kind: equals` without a `value`, or with
+`value: null`; to require a null value, use `requiredValuePaths` on
+`object-shape`.
 
 ## Valid example
 

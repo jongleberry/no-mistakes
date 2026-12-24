@@ -521,8 +521,44 @@ arrays or `String` do not establish XCTest eligibility. A matching type alias
 in any candidate test target keeps the method eligible. A discarded expression
 in a `Void` method does not change its signature. An explicit `@Test` still wins.
 An incomplete Swift or C# parse keeps the file eligible.
-The .NET check recognizes test methods with xUnit, NUnit
-or MSTest attributes such as `[Fact]`, `[Test]`, `[TestMethod]` and `[STATestMethod]`.
+The .NET check treats a method as a test when its attribute is one of these:
+
+- A built-in xUnit, NUnit or MSTest attribute such as `[Fact]`, `[Test]`,
+  `[TestMethod]` or `[STATestMethod]`, or `[Property]` from `FsCheck.Xunit` or
+  `FsCheck.NUnit`.
+- A class that extends one, directly or through other classes, or that lists
+  `ITestBuilder` or `ISimpleTestBuilder`. It must be declared by the project
+  itself or by a project it references, such as a shared test library, and so
+  must each class between it and the built-in attribute. Each of those projects
+  must be configured, in `tests.dotnet.projects` or `tests.dotnet.solutions`:
+  no other project is read, even through a project reference. A generic use such as
+  `[Cases<int>]` matches `CasesAttribute<T>`.
+- In a test project only, a name that ends in `Fact`, `Theory`, `Test`,
+  `TestCase` or `TestMethod` with that capitalization, such as
+  `[SkippableFact]`. A test project is marked `test: true`, sets a test
+  property, references an xUnit, NUnit, MSTest, TUnit, Reqnroll, SpecFlow or
+  `Microsoft.NET.Test.Sdk` package, or holds a test found by the two rules above.
+
+xUnit's `BeforeAfterTestAttribute` is a hook around a test, so neither it nor a
+class that extends it counts.
+
+For any other test attribute, extend a built-in one or give it such a name.
+Otherwise its class is left out of `--filter`.
+
+Reqnroll and SpecFlow scenarios have no class in a `.cs` file to list. When a
+project folder holds a `.feature` file, a `.cs` file with `Given`, `When`,
+`Then` or `StepDefinition` methods in a `[Binding]` class selects the whole
+project, with `full_suite_reason` "Scenarios in .feature files have no class to
+list". The `.feature` files of a test project are test files of it, so a direct
+edit of one selects the whole project. A project with its own `include` has only
+the test files that `include` matches.
+
+When the folder holds a `.feature` file and no file of the project has a step
+definition, for example because the steps live in a referenced library, a change
+to any `.cs` file of the project, or of a project it references directly or
+through others, selects the whole project. An edit to an ordinary test class of
+such a project runs the whole project too.
+
 Without explicit includes, .NET discovery keeps every compile member of
 the configured test project, including linked helpers. A direct edit to a
 shared helper selects each compiling test project even when their directories
@@ -605,8 +641,8 @@ uses only its exact spelling. Escapes on qualifiers such as `[@Suite.Fact]`
 leave both spellings available. A linked file stays eligible if any compiling
 project recognizes a test method.
 These are syntax checks. A helper named `MockTests.swift` can be marked even if it
-mentions `@Test` in a string. Indirect base classes and custom attributes
-may need separate handling. Missing or incomplete parses leave the field
+mentions `@Test` in a string. For Swift, indirect base classes and custom
+attributes may need separate handling. Missing or incomplete parses leave the field
 absent, so absence alone does not guarantee a runnable class.
 
 Dotnet and Swift plans require explicit config to build the native source graph
@@ -1016,6 +1052,8 @@ tests:
 - **Module-level selection:** `tests plan cargo` walks `Cargo.toml` target entrypoints, `mod`/`#[path]` declarations, `use`/`crate::` imports, `include!()` fragments, and static `fixtures/` or `test-cases/` references (`include_str!`, `include_bytes!`, `CARGO_MANIFEST_DIR`, saved-fixture helpers).
 - **Filterset merging:** Selected test modules under the same Cargo target are merged into one command per target with `-E 'test(/^(?:mod_a|mod_b)::/)'` for `nextest` (or `-- mod_a:: mod_b::` for `cargo-test`). Harness container roots (such as `tests/suite.rs` that declare `#[path]` submodules with no direct tests) stay excluded from sibling reverse-edge selection unless edited directly or included by a fallback.
 - **Fail-closed fallbacks (`fallback_triggered: true`):** Changes or parse failures in root `Cargo.toml` or `Cargo.lock` expand to all configured packages unfiltered; member `Cargo.toml`, `build.rs`/`package.build`, `#[macro_export]`, or `proc-macro = true` crates expand to the owning crate plus its transitive workspace dependents unfiltered; local `macro_rules!`, dynamic `include!`, unparseable `.rs` files, unmatched `test-cases/`/`fixtures/` files, and untraced `.rs` files expand to their owning crate unfiltered (or full workspace if unowned).
+- **Unit tests are not proof:** a changed source file's own `#[cfg(test)]` tests never count as tracing it. In a package with a selectable `--test` target, neither do other `--lib` or `--bin` tests of that package. Such a file widens to its package. A file that a binary uses also widens when that package has integration tests and none was traced, because they can run the binary without naming the file. A binary of another package adds that package's integration tests instead. A changed integration test or test-only module is its own proof. `fallback_reason` says which case applied.
+- **Re-exports:** a path through `use` or `pub use` (renamed, grouped, glob, conditional or from another workspace package) links the test to each file holding one of them, so changing the re-exporting file selects it. These added links only add tests. A file reached only through them still widens to its package.
 - **Unchanged uncertain files:** after any change, an unchanged file with an unresolved fixture read, an include Cargo cannot resolve, a macro call it cannot judge, or (for a test module or helper) a parse failure still selects the tests of its package and dependents. `fallback_reason` names the file, the condition and the line; a shadowed macro or a missing include may have no line. To stop the widening, rewrite that place statically: read saved files through a literal `fixtures/` or `test-cases/` path, and replace the opaque macro or include with ordinary code.
 - **Shared files:** a `.rs` file several packages compile, for example through `#[path]`, counts for each of them.
 - **Programmatic N-API parity:** `testsPlan({ framework: "cargo", ... })` returns camelCase equivalents including `executionTargets`, `fallbackTriggered`, and `fallbackReason`. Each Cargo `TestExecutionTarget` has `runner: "cargo"`. Its `baseCommand` identifies Nextest or Cargo test.

@@ -1,0 +1,6 @@
+{
+  "jsPlugins": [{ "name": "no-mistakes", "specifier": "../../../../../packages/eslint-plugin-no-mistakes/src/index.js" }],
+  "rules": {
+    "no-mistakes/playwright-no-hoisted-unique-token": ["error", { "tokenFactories": ["randomSuffix"] }]
+  }
+}

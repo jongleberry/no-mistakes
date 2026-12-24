@@ -4,9 +4,15 @@ use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::{Node, Parser};
 
 mod decls;
+mod defers;
 mod exprs;
+mod failed_checkouts;
+mod nil_checks;
 mod paths;
+mod receivers;
+mod returns;
 mod stmts;
+mod switches;
 mod types;
 use paths::default_go_pkg_name;
 
@@ -16,6 +22,9 @@ pub(super) struct GoCtx<'a> {
     pub(super) pool_pkgs: Vec<String>,
     pub(super) structs: BTreeMap<String, Vec<(String, String)>>,
     pub(super) concrete_structs: BTreeSet<String>,
+    pub(super) results: BTreeMap<String, Vec<BindingKind>>,
+    /// The names that some checkout in the file sets to its error.
+    pub(super) checkout_errors: BTreeSet<String>,
 }
 
 impl<'a> GoCtx<'a> {
@@ -78,9 +87,13 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
         pool_pkgs: Vec::new(),
         structs: BTreeMap::new(),
         concrete_structs: BTreeSet::new(),
+        results: BTreeMap::new(),
+        checkout_errors: BTreeSet::new(),
     };
-    collect_imports(tree.root_node(), &mut ctx);
+    types::collect_imports(tree.root_node(), &mut ctx);
     decls::collect_structs(tree.root_node(), &mut ctx);
+    receivers::collect_results(tree.root_node(), &mut ctx);
+    ctx.checkout_errors = failed_checkouts::collect_errors(tree.root_node(), &ctx);
     let init = decls::collect_package_vars(tree.root_node(), &ctx);
     let mut funcs = Vec::new();
     let mut cursor = tree.root_node().walk();
@@ -93,30 +106,6 @@ pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
     }
     paths::collect_var_func_literals(tree.root_node(), &ctx, &mut funcs);
     Ok(ModuleIr { init, funcs })
-}
-
-fn collect_imports(root: Node<'_>, ctx: &mut GoCtx<'_>) {
-    let mut stack = vec![root];
-    while let Some(node) = stack.pop() {
-        if node.kind() == "import_spec" {
-            if let Some(path_node) = node.child_by_field_name("path") {
-                let raw = ctx.text(path_node).trim_matches('"').trim_matches('`');
-                let alias = node
-                    .child_by_field_name("name")
-                    .map(|n| ctx.text(n).to_owned())
-                    .unwrap_or_else(|| default_go_pkg_name(raw).to_owned());
-                if types::is_pg_pool_import(raw) {
-                    ctx.pool_pkgs.push(alias.clone());
-                }
-                ctx.imports.insert(alias, raw.to_owned());
-            }
-            continue;
-        }
-        let mut cursor = node.walk();
-        for child in node.named_children(&mut cursor) {
-            stack.push(child);
-        }
-    }
 }
 
 fn extract_func(node: Node<'_>, ctx: &GoCtx<'_>) -> Option<FuncIr> {

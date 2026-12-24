@@ -1,0 +1,49 @@
+[
+  {
+    "eslint": [
+      {
+        "column": 9,
+        "endColumn": 32,
+        "endLine": 27,
+        "file": "load.test.ts",
+        "line": 27,
+        "message": "Attach a rejection observer to this const promise before awaiting coordination; the promise can reject before expect(...).rejects observes it.",
+        "messageId": "delayedReject",
+        "ruleId": "no-mistakes/test-no-delayed-rejects",
+        "severity": 2
+      },
+      {
+        "column": 9,
+        "endColumn": 32,
+        "endLine": 33,
+        "file": "load.test.ts",
+        "line": 33,
+        "message": "Attach a rejection observer to this const promise before awaiting coordination; the promise can reject before expect(...).rejects observes it.",
+        "messageId": "delayedReject",
+        "ruleId": "no-mistakes/test-no-delayed-rejects",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "27 report",
+        "33 report"
+      ],
+      "oxlint": [
+        "27 report",
+        "33 report"
+      ]
+    },
+    "file": "load.test.ts",
+    "reported": {
+      "eslint": [
+        "27 report",
+        "33 report"
+      ],
+      "oxlint": [
+        "27 report",
+        "33 report"
+      ]
+    }
+  }
+]

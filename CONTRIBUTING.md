@@ -13,6 +13,8 @@ This repository is a huge token sink. Thus, contributions are welcomed.
      `crate::test_support::fixture_root` (available in both `no-mistakes` and
      `no-mistakes-postgres-sql`); use `materialize_saved_fixture` for an
      isolated copy before mutating files or initializing Git.
+   - A fixture lockfile uses made-up package names, unless the case needs the real
+     one, so dependency scanners raise no alerts for fixture versions.
 
    Catalog rules listed in `SCHEMA_CATALOG_RULE_IDS` also update
    `fixtures/postgres/catalog-generation/all-rules/.no-mistakes.yml` and

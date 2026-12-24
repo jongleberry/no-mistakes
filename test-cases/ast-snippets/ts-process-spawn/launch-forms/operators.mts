@@ -8,3 +8,6 @@ Bun.$`uv run --directory s/decoy pytest
   node s/after-newline.mjs`;
 exec("env -C $DIR make && node s/after-unreadable.mjs");
 exec("deno run --env-file s/q-settings.env s/deno-env-string.ts");
+exec("VERSION=$(node s/sub-version.mjs --short) && node s/after-sub.mjs");
+exec("VERSION=$(node s/sub-before-inline.mjs --all) && node -e 1");
+Bun.$`echo $(node ${"./s/sub-value.mjs"} --flag)`;

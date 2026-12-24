@@ -20,3 +20,7 @@ pub(super) fn add(
         .graph
         .link_unreadable_launches(files.iter().map(PathBuf::as_path));
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "launch_links_tests.rs"]
+mod launch_links_tests;

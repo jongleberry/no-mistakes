@@ -11,19 +11,29 @@ fn report_graph(
     }
 }
 
+/// A report of dependents may leave out the file a launch starts and keep what
+/// it imports, so the launch still matters after the filters.
+fn reached_before_filters(direction: Direction, entries: &[graph::NodeEntry]) -> Vec<NodeId> {
+    match direction {
+        Direction::Deps => Vec::new(),
+        Direction::Dependents => entries.iter().map(|entry| entry.node.clone()).collect(),
+    }
+}
+
 /// The launches with an unreadable folder that can change this answer: for
 /// dependencies, those of a file in it; for dependents, those that could start
-/// a file in it.
+/// a file in it, also one the report's filters leave out.
 fn launch_folder_diagnostics(
     graph: &graph::DepGraph,
     direction: Direction,
-    roots: &[NodeId],
+    nodes: [&[NodeId]; 2],
     entries: &[graph::NodeEntry],
 ) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
     use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
 
-    let answered: Vec<&Path> = roots
-        .iter()
+    let answered: Vec<&Path> = nodes
+        .into_iter()
+        .flatten()
         .chain(entries.iter().map(|entry| &entry.node))
         .filter_map(NodeId::as_file)
         .collect();

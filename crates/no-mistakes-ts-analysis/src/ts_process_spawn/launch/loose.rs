@@ -4,7 +4,27 @@ use super::super::resolve::looks_like_file_path;
 use super::super::runtime::{basename, runtime, Runtime};
 use super::flag::{is_env_file_value, is_force, Flag};
 use super::folder::{folder_flag, Folder};
+use super::head::runner_prefix;
 use super::{Element, Launch};
+
+/// The files run by a shell command string. Any program may name the script,
+/// so only the flags of a package runner or a known runtime are interpreted.
+pub(in super::super) fn shell_launch(
+    elements: Vec<Element>,
+    is_file: &dyn Fn(&str) -> bool,
+) -> Launch {
+    let (substitutions, outer): (Vec<_>, Vec<_>) = elements
+        .into_iter()
+        .partition(|element| matches!(element, Element::Substitution(_)));
+    let (start, folder) = runner_prefix(&outer, is_file);
+    let mut launch = loose_launch(&outer[start..], None, folder, is_file);
+    for element in substitutions {
+        if let Element::Substitution(inner) = element {
+            launch.run_also(shell_launch(inner, is_file));
+        }
+    }
+    launch
+}
 
 /// The first word naming a file that a runtime would run, with only the flags
 /// of a known runtime interpreted. A folder, `outer` or one a flag names, ends
@@ -33,7 +53,7 @@ pub(super) fn loose_launch(
                 after_flag = false;
                 continue;
             }
-            Element::Unknown => break,
+            Element::Unknown | Element::Substitution(_) => break,
         };
         if current.is_some_and(|runtime| is_force(runtime, installing, word)) {
             continue;

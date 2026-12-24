@@ -1,6 +1,6 @@
 //! The words of a command string and the shell operators between them. A
 //! `$(…)` or backtick substitution is part of the word it stands in, and its own
-//! commands are read after the outer ones.
+//! commands follow the outer ones as a command string of their own.
 //!
 //! The Bash grammar is not used: it needs the whole script, while text built
 //! from a template is only partly authored, and a value put into it is one word,
@@ -17,9 +17,13 @@ pub(crate) struct ShellWords {
     /// What closes each substitution, group and quote that is open.
     nest: Vec<char>,
     /// The text of the open substitution, and of the ones that closed.
-    body: String,
-    bodies: Vec<String>,
+    body: Body,
+    bodies: Vec<Body>,
 }
+
+/// A substitution's text in order: `true` for text put into the command, which
+/// stays one word when the substitution is read.
+type Body = Vec<(bool, String)>;
 
 impl ShellWords {
     pub(crate) fn of(command: &str) -> Vec<Element> {
@@ -100,7 +104,7 @@ impl ShellWords {
             match ch {
                 '`' => self.nest.push('`'),
                 // In a quote only `$(` opens a group.
-                '(' if top != Some('"') || self.body.ends_with('$') => self.nest.push(')'),
+                '(' if top != Some('"') || self.body_ends_with('$') => self.nest.push(')'),
                 '"' => self.nest.push('"'),
                 '\'' if top != Some('"') => self.nest.push('\''),
                 _ => {}
@@ -110,25 +114,39 @@ impl ShellWords {
         if self.nest.is_empty() {
             self.bodies.push(std::mem::take(&mut self.body));
         } else {
-            self.body.push(ch);
+            match self.body.last_mut() {
+                Some((false, text)) => text.push(ch),
+                _ => self.body.push((false, ch.to_string())),
+            }
         }
+    }
+
+    fn body_ends_with(&self, ch: char) -> bool {
+        self.body.last().is_some_and(|(_, text)| text.ends_with(ch))
     }
 
     /// A value put into the command, which the shell does not read again.
     pub(crate) fn value(&mut self, text: &str) {
         self.word.push_str(text);
+        if !self.nest.is_empty() {
+            self.body.push((true, text.to_string()));
+        }
     }
 
     pub(crate) fn finish(mut self) -> Vec<Element> {
         self.end_word();
         // One that never closed is a syntax error, which runs nothing.
         for body in std::mem::take(&mut self.bodies) {
-            let inner = Self::of(&body);
-            if !inner.is_empty() {
-                if !self.elements.is_empty() {
-                    self.elements.push(Element::Operator);
+            let mut words = Self::default();
+            for (value, text) in body {
+                match value {
+                    true => words.value(&text),
+                    false => words.authored(&text),
                 }
-                self.elements.extend(inner);
+            }
+            let inner = words.finish();
+            if !inner.is_empty() {
+                self.elements.push(Element::Substitution(inner));
             }
         }
         self.elements

@@ -61,6 +61,16 @@ impl Launch {
         self.loaded.extend(later.loaded);
         self.unreadable.extend(later.unreadable);
     }
+
+    /// Adds a substitution's launch, which runs whatever the outer one names.
+    pub(super) fn run_also(&mut self, inner: Self) {
+        match self.script {
+            Some(_) => self.loaded.extend(inner.script),
+            None => self.script = inner.script,
+        }
+        self.loaded.extend(inner.loaded);
+        self.unreadable.extend(inner.unreadable);
+    }
 }
 
 impl Folder {
@@ -97,8 +107,10 @@ impl Folder {
             Self::Same => launch,
             Self::Unreadable => {
                 let mut unreadable = launch.unreadable;
-                let named = launch.script.into_iter().chain(launch.loaded);
-                unreadable.extend(named.filter(|name| looks_like_file_path(name)));
+                // The script was chosen as one; a bare loaded name is a package.
+                unreadable.extend(launch.script);
+                let loaded = launch.loaded.into_iter();
+                unreadable.extend(loaded.filter(|name| looks_like_file_path(name)));
                 Launch {
                     unreadable,
                     ..Launch::default()

@@ -13,8 +13,9 @@ mod words;
 use flag::{is_force, read_flag, Flag};
 pub(super) use folder::is_folder_flag;
 use folder::Folder;
-use head::{after_runner, head, runner_prefix, Head};
+use head::{after_runner, head, Head};
 use loose::loose_launch;
+pub(super) use loose::shell_launch;
 pub(super) use words::ShellWords;
 
 /// One word of a command.
@@ -25,6 +26,8 @@ pub(super) enum Element {
     Spread,
     /// Where one shell command ends; only command strings have one.
     Operator,
+    /// The words of a `$(…)` or backtick substitution, after all the others.
+    Substitution(Vec<Element>),
 }
 
 /// What an array launch does when its command or a spread hides which word is
@@ -41,7 +44,8 @@ pub(super) enum Unreadable {
 #[derive(Default)]
 pub(super) struct Launch {
     pub(super) script: Option<String>,
-    /// Modules and configs the runtime loads besides the script.
+    /// Modules and configs the runtime loads besides the script, and the
+    /// scripts of substitutions.
     pub(super) loaded: Vec<String>,
     /// Files named under a folder that cannot be read.
     pub(super) unreadable: Vec<String>,
@@ -113,13 +117,6 @@ fn wrapped_launch(
     })
 }
 
-/// The files run by a shell command string. Any program may name the script,
-/// so only the flags of a package runner or a known runtime are interpreted.
-pub(super) fn shell_launch(elements: Vec<Element>, is_file: &dyn Fn(&str) -> bool) -> Launch {
-    let (start, folder) = runner_prefix(&elements, is_file);
-    loose_launch(&elements[start..], None, folder, is_file)
-}
-
 fn runtime_launch(
     elements: &[Element],
     runtime: Runtime,
@@ -144,7 +141,9 @@ fn runtime_launch(
                 after_flag = false;
                 continue;
             }
-            Element::Unknown | Element::Spread | Element::Operator => break,
+            Element::Unknown | Element::Spread | Element::Operator | Element::Substitution(_) => {
+                break
+            }
         };
         if !flags_ended {
             if subcommand_open && runtime.is_subcommand(name, word) {

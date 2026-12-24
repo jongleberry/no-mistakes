@@ -141,3 +141,24 @@ fn an_unreadable_launch_folder_is_reported_where_it_can_matter() {
     let imports = reported("folders-unreadable.mts", Direction::Deps, import);
     assert_eq!(imports, Vec::<String>::new());
 }
+
+#[test]
+fn an_unreadable_launch_is_reported_when_the_launched_file_is_filtered_out() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/unreadable-launch-plan"),
+    );
+    // `direct.test.ts` starts `launched.mjs`, which imports `lib.mjs` and is no test.
+    let mut args = traverse_args(root, vec![PathBuf::from("lib.mjs")]);
+    args.tests = vec!["vitest".to_string()];
+    let output = run_json(args, Direction::Dependents).unwrap();
+    let value: serde_json::Value = serde_json::from_str(&output).unwrap();
+    assert!(!output.contains("\"launched.mjs\""), "{output}");
+    let reported: Vec<_> = value["diagnostics"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|item| item["kind"] == "unreadable-launch-folder")
+        .map(|item| item["file"].as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(reported, ["direct.test.ts"], "{output}");
+}

@@ -166,6 +166,41 @@ fn the_commands_inside_a_substitution_are_still_read() {
 }
 
 #[test]
+fn a_substitution_keeps_its_script_beside_the_outer_one() {
+    let is_file = |_: &str| false;
+    for outer in ["node build.mjs", "node -e '1'", "node -p 1 build.mjs"] {
+        let command = format!("VERSION=$(node version.mjs --short) && {outer}");
+        let launch = shell_launch(ShellWords::of(&command), &is_file);
+        assert!(files(&launch).contains("version.mjs"), "{command:?}");
+    }
+    let launch = shell_launch(
+        ShellWords::of("echo $(node a.mjs) `node b.mjs` && node c.mjs"),
+        &is_file,
+    );
+    assert_eq!(files(&launch), BTreeSet::from(["a.mjs", "b.mjs", "c.mjs"]));
+}
+
+#[test]
+fn a_value_stays_one_word_inside_a_substitution() {
+    let is_file = |_: &str| false;
+    let mut words = ShellWords::default();
+    words.authored("echo $(node ");
+    words.value("./a b;c.mjs");
+    words.authored(" --flag)");
+    let launch = shell_launch(words.finish(), &is_file);
+    assert_eq!(launch.script.as_deref(), Some("./a b;c.mjs"));
+}
+
+#[test]
+fn a_bare_script_under_an_unreadable_folder_is_named() {
+    let elements: Vec<_> = ["env", "-C", "$DIR", "bash", "setup"]
+        .map(|word| Element::Word(word.to_string()))
+        .into();
+    let launch = argv_launch(&elements, Unreadable::Quiet, &|_| false);
+    assert_eq!(launch.unreadable, ["setup"]);
+}
+
+#[test]
 fn quoted_and_escaped_operators_do_not_end_a_command() {
     let is_file = |_: &str| false;
     for argument in ["'a;b'", "\"a && b\"", "a\\;b", "\"a\\\"|b\""] {

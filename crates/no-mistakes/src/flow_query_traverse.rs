@@ -45,19 +45,18 @@ impl Traversal<'_> {
                 if self.allowed.is_some_and(|allowed| !allowed.contains(kind)) {
                     continue;
                 }
+                let (from, to) = match direction {
+                    TraverseDirection::Deps => (&node, neighbor),
+                    TraverseDirection::Dependents => (neighbor, &node),
+                };
+                if self.graph.is_module_read_edge(from, to, *kind) {
+                    continue;
+                }
                 let next_depth = depth + 1;
                 insert_node(self.nodes, neighbor, self.root, next_depth);
-                let (from, to) = match direction {
-                    TraverseDirection::Deps => {
-                        (node_key(&node, self.root), node_key(neighbor, self.root))
-                    }
-                    TraverseDirection::Dependents => {
-                        (node_key(neighbor, self.root), node_key(&node, self.root))
-                    }
-                };
                 self.edges.insert(FlowEdge {
-                    from,
-                    to,
+                    from: node_key(from, self.root),
+                    to: node_key(to, self.root),
                     kind: kind.as_str(),
                 });
                 let key = node_key(neighbor, self.root);

@@ -14,7 +14,7 @@ fn production_check_matches_standalone_and_preserves_combined_symbol_and_import_
         ))
         .unwrap(),
     );
-    assert_eq!(check["rules"].as_array().unwrap().len(), 9);
+    assert_eq!(check["rules"].as_array().unwrap().len(), 10);
     let ordinary = [
         json!({"type": "symbols", "files": ["packages/lib/index.mts"], "include": "both"}),
         json!({"type": "dependencies", "files": ["packages/lib/index.mts"], "relationships": ["import"]}),

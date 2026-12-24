@@ -54,8 +54,9 @@ when there is one. `checkExists` defaults
 to `false`; enable it to require that TypeScript can find each target. A literal
 target must be a file named with its extension, a module found by adding a
 TypeScript or JavaScript source extension (`users` for `users.ts`), a `.js`,
-`.mjs` or `.cjs` name whose TypeScript source or declaration file exists
-(`client.js` for `client.ts`, `.mjs` for `.mts`, `.cjs` for `.cts`), or a
+`.jsx`, `.mjs` or `.cjs` name whose TypeScript source or declaration file exists
+(`client.js` for `client.ts`, `panel.jsx` for `panel.tsx`, `.mjs` for `.mts`,
+`.cjs` for `.cts`), or a
 directory where the target is the extensionless `src/api/<suffix>` itself (for a
 bare alias, also any folder below `src/api`). Wildcard targets need their parent
 directory to exist. A wildcard

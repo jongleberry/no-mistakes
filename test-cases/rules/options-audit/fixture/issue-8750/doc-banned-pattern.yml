@@ -1,0 +1,5 @@
+rules:
+  - rule: doc-consistency
+    scope: repository
+    options:
+      bannedPatterns: [{ files: [README.md], pattern: npm install, message: Use pnpm, exclude: [docs/**] }]

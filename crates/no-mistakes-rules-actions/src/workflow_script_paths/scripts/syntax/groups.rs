@@ -150,38 +150,19 @@ pub(in super::super) fn pipeline_groups(
 pub(in super::super) fn mask_shell_delimiters<'a>(
     script: &'a str,
     subshells: &[(usize, usize)],
-    case_patterns: &[(usize, usize)],
-    case_substitutions: &[(usize, usize)],
 ) -> std::borrow::Cow<'a, str> {
-    if subshells.is_empty() && case_patterns.is_empty() {
+    if subshells.is_empty() {
         return script.into();
     }
     let delimiters: std::collections::BTreeSet<_> = subshells
         .iter()
         .flat_map(|&(start, end)| [start, end - 1])
         .collect();
-    let mut patterns = case_patterns.iter().peekable();
-    let mut substitutions = case_substitutions.iter().peekable();
     script
         .chars()
         .enumerate()
         .map(|(offset, ch)| {
-            while patterns.peek().is_some_and(|(_, end)| *end <= offset) {
-                patterns.next();
-            }
-            if patterns.peek().is_some_and(|(_, end)| *end == offset + 1) {
-                return ';';
-            }
-            while substitutions.peek().is_some_and(|(_, end)| *end <= offset) {
-                substitutions.next();
-            }
-            let substitution = substitutions
-                .peek()
-                .is_some_and(|(start, _)| *start <= offset);
-            let case_pattern = patterns.peek().is_some_and(|(start, _)| *start <= offset);
-            if (case_pattern && !substitution && ch != '\n')
-                || (delimiters.contains(&offset) && matches!(ch, '(' | ')'))
-            {
+            if delimiters.contains(&offset) && matches!(ch, '(' | ')') {
                 ' '
             } else {
                 ch

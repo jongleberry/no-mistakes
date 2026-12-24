@@ -352,7 +352,12 @@ fn json_asset_ordered_require_proves_only_literal_non_matches() {
                 json!(["display.test.ts"]),
                 "{case}: {result:#}"
             );
-            assert_eq!(result["warnings"], json!([]));
+            // The catalog proves the reader unaffected. Its own `readFileSync` of
+            // a `require.resolve` result is still a path the plan cannot follow.
+            let warnings = result["warnings"].as_array().unwrap();
+            assert_eq!(warnings.len(), 1, "{case}: {result:#}");
+            assert_eq!(warnings[0]["type"], "dynamic-resource-path");
+            assert_eq!(warnings[0]["file"], "reader.test.ts");
         } else {
             assert_eq!(
                 selected(&result),

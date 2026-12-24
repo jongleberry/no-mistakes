@@ -56,6 +56,7 @@ pub(super) fn assemble(
         forwarded_sql_slots: collected.forwarded_sql_slots,
         exported_helpers: collected.exported_helpers,
         exported_programs: collected.exported_programs,
+        silent_functions: collected.silent_functions,
         exported_constants: collected.exported_constants,
         exported_const_records: collected.exported_const_records,
         imported_record_escapes: collected.imported_record_escapes,

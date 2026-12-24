@@ -2,6 +2,46 @@
 
 ## Breaking
 
+### Rule entries that never run and invalid options stop the run
+
+Commands that read the configuration now exit 2 where they exited 0 or 1. The
+error names the file, the line and the entry.
+
+- **`has no target, so it never runs`**: an enabled entry has neither
+  `scope: repository` nor a declared project. Add one of them; the rule then
+  runs and can report findings for the first time. To keep it off, set
+  `enabled: false`.
+- **``sets `tests.<runner>`, which this rule never reads``**: delete the
+  selector. It selected nothing. The
+  [rules reference](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#targets)
+  lists the runners that each rule reads.
+- **`invalid options for rule`**: options that turned an assertion off without
+  a message are errors. Examples are an unknown key inside an option, a name
+  that points at nothing, an invalid runner project glob, and a duplicate key
+  in a JSONC file. Correct the option that the error names.
+
+`integration-test-no-mocks` now also runs for an entry that sets only
+`tests.vitest` or `tests.playwright`, so it can report findings for the first
+time. An `assert-no-fetch` entry gives a warning while
+`reactTraits.assertNoFetch` is off; the exit code does not change.
+
+### `${configDir}` in `baseUrl` is read
+
+`no-mistakes queues check` and `no-mistakes check` can now exit 1 where they
+exited 0. A tsconfig with `baseUrl: "${configDir}/src"`, its own or inherited
+through `extends`, used to lose every import that needs that `baseUrl` when it
+was passed with `--tsconfig`. Those imports now resolve, so a job without a
+worker or a forbidden dependency behind one is found.
+
+Without `--tsconfig`, `server routes` reads the root `tsconfig.json` in the same
+way. A router imported through such a `baseUrl` now gets its mount prefix:
+`/api/admin/*` instead of `/admin/*`. Update a saved list or a filter that holds
+the old route.
+
+When you upgrade: fix the reported finding, or suppress it with a reason. The
+[saved example](../crates/no-mistakes/fixtures/ts-resolver/load-tsconfig-expands-config-dir-in-base-url)
+has such a shared config.
+
 ### Stale SQL helper allowances can change the check exit code
 
 With an existing baseline, `no-mistakes check` can now exit 1 where it
@@ -28,6 +68,25 @@ Server routes mounted through such an import get their mount prefix.
 Fix the new findings, or review them into the baseline where the check has one.
 The [saved example](../test-cases/server-ast-routes/config-dir-alias/fixture/shared)
 gets a route prefix and an unmatched queue producer.
+
+### One file that does not parse can reject a batch with `check`
+
+`analyzeProject()` can now reject when `check` shares a batch with a queue or
+React report. Before, `check` could narrow the files that these reports read, so
+they returned empty or partial results without a warning. They now read every
+discovered file. If one of them does not parse, the batch rejects with the name
+of the file, as it already did without `check`, and the `check` result is lost
+with it. `filters` on the queue report do not avoid this.
+
+Fix the file, or ask for the report in its own call:
+
+```js
+const findings = await check({ root });
+const edges = await queueEdges({ root }); // skips the file that does not parse
+```
+
+`reactAnalyze()` and the other separate React calls also reject on such a file,
+but `check` keeps its result. CLI commands do not change.
 
 ### PostgreSQL lock inventories use JSON Lines
 
@@ -67,6 +126,16 @@ review all sites and allowances against the old catalog, replace the original
 with the new file and restore the setting. Commit the replacement and the
 tool upgrade together.
 
+### Batched queue reports return `empty-glob`
+
+The `queueCheck` and `queues` reports of `analyzeProject()` now return the
+[`empty-glob`](cli/queues-check.md#queue-globs-that-match-nothing) finding, as
+the separate calls already did. A caller that fails on findings can fail after
+an upgrade, without a change in the project, when a queue glob matches no file.
+
+When you upgrade: if a batched report shows `empty-glob`, correct the glob in
+the file and line it names, or remove it.
+
 ## Checks that can start reporting
 
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
@@ -84,6 +153,14 @@ tool upgrade together.
   the unconstructed class used to produce no finding. It now adds a `resource`
   edge to `key.json` and one finding. The initializer still adds no edge to
   `value.json`.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) can now report a
+  literal file read inside a module-level callback, such as a test body or a
+  route handler passed to `app.get()`. The shared graph gave these reads no
+  [`resource` edge](graph-edges.md). In the
+  [saved example](../fixtures/test-plan/test-body-resources/src/api.ts), a
+  rule that forbids `data/**` now reports `data/route.json`. The function that
+  nothing calls stays quiet. A computed path in such a callback now produces a
+  `dynamic-resource-path` warning in a test plan that reaches the file.
 - [Forwarded globs](rules/test-no-live-repository-scan.md#new-advisories-for-forwarded-globs)
   now produce unresolved-root advisories when a runtime child or unsafe
   suffix can escape an owned temporary directory. These can fail a baseline

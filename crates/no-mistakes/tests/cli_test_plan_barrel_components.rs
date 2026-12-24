@@ -97,6 +97,9 @@ fn a_component_behind_a_barrel_selects_the_specs_of_its_pages() {
         ("web/components/button.tsx", &["cards", "home"]),
         ("web/components/modal.tsx", &["cards", "settings"]),
         ("web/components/card.tsx", &["cards"]),
+        // The barrel has an `export * as Layout`, which no plan narrows.
+        ("web/panels/layout.tsx", &["columns", "legal"]),
+        ("web/panels/footer.tsx", &["columns", "legal"]),
     ];
     for (changed, specs) in cases {
         let plan = plan("playwright", changed, &["--environment", "pullRequest"]);
@@ -127,6 +130,9 @@ fn a_sibling_that_acts_on_load_keeps_the_specs_of_the_barrel() {
         "web/widgets/registry.ts",
         "web/widgets/banner.css",
         "backend/status.ts",
+        // Built by a top-level call: `forwardRef(...)` and `Object.assign(...)`.
+        "web/widgets/field.tsx",
+        "web/widgets/menu.tsx",
     ] {
         let plan = plan("playwright", changed, &options);
         assert_eq!(selected(&plan), ["gauge"], "{changed}: {plan:#}");

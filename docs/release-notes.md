@@ -47,11 +47,14 @@ page imports, as other imports from a barrel do. Before, a page that rendered
 `Button` from `./ui` was also selected when `./ui/modal.tsx` changed. A plan
 still selects the page when its names cannot be read, as with
 `import * as Ui from "./ui"`, when the barrel has code of its own, or when the
-changed component can act while it loads, as with a top-level call or an
-imported stylesheet.
+changed component can act while it loads, as with a top-level call, a
+stylesheet imported only for its effect, or a changed stylesheet.
 
-Vitest and Playwright plans from a diff also select that page when the patch
-only adds an import to the component. A Playwright plan can also newly warn
+A Playwright plan can also select more tests than in 0.117.0. A page that
+renders one component of a barrel is now selected when a sibling behind that
+barrel has a top-level call or such a stylesheet and changes. Vitest and
+Playwright plans from a diff also select that page when the patch only adds an
+import to the component. A Playwright plan can also newly warn
 `playwright-backend-unreachable` for a backend file that is called only by a
 component that no page renders.
 

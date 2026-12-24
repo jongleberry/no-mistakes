@@ -250,14 +250,22 @@ changes. When a sibling's tests are selected, look for one of these:
 
 - A namespace import, `import()` or `require()` of the barrel.
 - Code of its own in the barrel.
+- An `export * as Name` in the barrel: a page that imports `Name` is selected for
+  every component, and a change behind `Name` selects every page of the barrel.
 - A sibling that can act while it loads, because the page loads it too. Any
-  top-level call counts, such as `register(...)` or `forwardRef(...)`, and so
-  does an imported stylesheet. To narrow the plan, import the component from its
-  own file.
+  top-level call counts, such as `register(...)` or `forwardRef(...)`. So does
+  a stylesheet imported only for its effect (`import "./modal.css"`), or a
+  changed stylesheet. To narrow the plan, import the component from its own
+  file.
 
 A Playwright plan applies the last point only to components that the page
 renders. For another export with top-level effects, such as an API client, list
 the file under `testPlan.playwright.fullSuiteTriggers`.
+
+With `--changed-file` and no diff, a plan sees only the current file. When a
+component behind a barrel gained an import or lost top-level code, the plan does
+not select the pages of its siblings, although that change can affect them. Use
+`--diff` or `--base` for such a change.
 
 For Vitest, a `dependencies` reason through a pure barrel can name the
 selected re-export as `file#export`. Use `tests why` to inspect a narrowed

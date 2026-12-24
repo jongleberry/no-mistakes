@@ -47,3 +47,25 @@ export async function mayExplain(flag: boolean, id: string) {
   log({ plan });
   await query(plan);
 }
+
+export async function writtenInFull(id: string, archive: boolean, next: string) {
+  const client = await getClient();
+  const request = { text: `INSERT INTO jobs (id) VALUES ($1)`, values: [] as string[] };
+  request.values = [id];
+  await client.query(request);
+  await query(archive ? { text: "UPDATE jobs SET state = 'old'" } : { text: "DELETE FROM jobs" });
+  await client.query({
+    text: `INSERT INTO jobs (id, payload)
+      VALUES ($1, jsonb_build_object('account_id', $2))`,
+    values: [id, next],
+  });
+  await query({ text: "UPDATE jobs SET payload = jsonb_build_object('owner_id', $1)", values: [id] });
+  await query(archive ? { text: "DELETE FROM jobs" } : { text: `UPDATE jobs SET payload = '{"team_id": 1}'::jsonb` });
+  const replaced = { text: "INSERT INTO jobs (id) VALUES ($1)", values: [id] };
+  replaced.text = next;
+  await query(replaced);
+  const assigned = { text: "INSERT INTO jobs (id) VALUES ($1)", values: [id] };
+  Object.assign(assigned, { text: next });
+  await query(assigned);
+  await query({ text: `INSERT INTO jobs (id) VALUES ${tail(id)}`, values: [] });
+}

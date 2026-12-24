@@ -47,3 +47,37 @@ export async function mayExplain(flag: boolean, id: string) {
   log({ plan });
   await query(plan);
 }
+
+export async function writtenInFull(id: string, archive: boolean, next: string) {
+  const client = await getClient();
+  const request = { text: `INSERT INTO jobs (id) VALUES ($1)`, values: [] as string[] };
+  request.values = [id];
+  await client.query(request);
+  await query(archive ? { text: "UPDATE jobs SET state = 'old'" } : { text: "DELETE FROM jobs" });
+  const plan = { text: "EXPLAIN ANALYZE UPDATE jobs SET state = 'old'" };
+  await client.query(plan);
+  await query(archive ? { text: "SELECT 1" } : { text: "EXPLAIN ANALYZE DELETE FROM jobs" });
+  await query({ text: "EXPLAIN ANALYZE SELECT id FROM jobs" });
+}
+
+export async function rolledBack() {
+  const client = await getClient();
+  const begin = { text: "BEGIN" };
+  const rollback = { text: "ROLLBACK" };
+  await client.query(begin);
+  try {
+    await client.query({ text: "EXPLAIN ANALYZE DELETE FROM jobs" });
+  } finally {
+    await client.query(rollback);
+  }
+}
+
+export async function replacedText(id: string, next: string) {
+  const replaced = { text: "INSERT INTO jobs (id) VALUES ($1)", values: [id] };
+  replaced.text = next;
+  await query(replaced);
+  const assigned = { text: "INSERT INTO jobs (id) VALUES ($1)", values: [id] };
+  Object.assign(assigned, { text: next });
+  await query(assigned);
+  await query({ text: `INSERT INTO jobs (id) VALUES ${tail(id)}`, values: [] });
+}

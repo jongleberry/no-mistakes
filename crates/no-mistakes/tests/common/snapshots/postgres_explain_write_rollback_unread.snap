@@ -8,14 +8,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "advisories": [
         {
           "file": "src/known-starts.mts",
-          "line": 42,
-          "message": "src/known-starts.mts:42: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
-          "rule": "postgres-explain-write-rollback",
-          "sourceLine": "await query({ text: \"EXPLAIN ANALYZE DELETE FROM jobs\", values: [] });",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/known-starts.mts",
           "line": 43,
           "message": "src/known-starts.mts:43: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
           "rule": "postgres-explain-write-rollback",
@@ -36,6 +28,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/known-starts.mts:48: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "await query(plan);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/known-starts.mts",
+          "line": 78,
+          "message": "src/known-starts.mts:78: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(replaced);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/known-starts.mts",
+          "line": 81,
+          "message": "src/known-starts.mts:81: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(assigned);",
           "target": "unanalyzable"
         },
         {
@@ -108,6 +116,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "src/known-starts.mts",
+          "line": 42,
+          "message": "src/known-starts.mts:42: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query({ text: \"EXPLAIN ANALYZE DELETE FROM jobs\", values: [] });",
+          "target": "DELETE"
+        },
+        {
+          "file": "src/known-starts.mts",
+          "line": 58,
+          "message": "src/known-starts.mts:58: EXPLAIN ANALYZE executes UPDATE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await client.query(plan);",
+          "target": "UPDATE"
+        },
+        {
+          "file": "src/known-starts.mts",
+          "line": 59,
+          "message": "src/known-starts.mts:59: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query(archive ? { text: \"SELECT 1\" } : { text: \"EXPLAIN ANALYZE DELETE FROM jobs\" });",
+          "target": "DELETE"
+        },
         {
           "file": "src/use.mts",
           "line": 12,
@@ -202,6 +234,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/blocks.mts:15: cannot verify postgres-explain-write-rollback (SQL query could not be parsed completely). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "await write(`DO $$ BEGIN EXECUTE 'EXPLAIN ANALYZE DELETE FROM events; END $$`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/blocks.mts",
+          "line": 16,
+          "message": "src/blocks.mts:16: cannot verify postgres-explain-write-rollback (SQL query could not be parsed completely). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await write(`DO $$ BEGIN EXECUTE 'EXPLAIN ANALYSE DELETE FROM events'; END $$`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/blocks.mts",
+          "line": 17,
+          "message": "src/blocks.mts:17: cannot verify postgres-explain-write-rollback (SQL query could not be parsed completely). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await write(`DO $$ BEGIN EXECUTE concat_ws(' ', 'EXPLAIN', 'ANALYZE', 'DELETE FROM events'); END $$`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/blocks.mts",
+          "line": 18,
+          "message": "src/blocks.mts:18: cannot verify postgres-explain-write-rollback (SQL query could not be parsed completely). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await write(`DO $$ DECLARE q text := 'EXPLAIN'; BEGIN q := q || ' ANALYZE DELETE FROM events'; EXECUTE q; END $$`);",
           "target": "unanalyzable"
         },
         {

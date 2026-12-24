@@ -192,8 +192,8 @@ for `default_transaction_read_only` and `transaction_read_only` respecting
 
 Embedded analysis reuses the request's prepared embedded SQL facts with no
 second parse. Supported SQL argument forms include string literals, template
-literals, `const` bindings, and `client.query({ text: ... })` object
-arguments.
+literals, `const` bindings, and `{ text, values }` objects, also a `const`
+object and each arm of a ternary.
 
 #### Unread and unparsed queries
 
@@ -206,8 +206,8 @@ is known already starts another statement:
 | `` query(`EXPLAIN ANALYZE SELECT id FROM events ${tail}`) `` | yes, the rest may add a statement |
 | `` query(`SELECT id FROM events WHERE ${filter}`) ``, `"DELETE FROM events WHERE " + filter` | no |
 
-The start of a `{ text, values }` query is the start of its `text`, and a
-builder's is the start of each version that was read. A written `EXPLAIN` in an
+When a part of the `text` in a `{ text, values }` query is unknown, the start of
+the `text` is the start of the query, and a builder's is the start of each version that was read. A written `EXPLAIN` in an
 appended piece or in one arm of a ternary still counts. No finding is added when
 a write was already read from the call.
 
@@ -216,7 +216,8 @@ A query that was read and cannot be parsed follows the same option only when
 one after a `;`. Comments, strings and names do not count, so the body of a
 function is not read. The body of a `DO` block runs, so it counts when it holds
 an `EXPLAIN` statement or a string that starts one, such as
-`EXECUTE 'EXPLAIN ANALYZE ' || q`. The text of a `RAISE` and prose such as
+`EXECUTE 'EXPLAIN ANALYZE ' || q`. In a block with an `EXECUTE`, the string
+`'EXPLAIN'` alone counts too, as in `concat_ws(' ', 'EXPLAIN', …)`. The text of a `RAISE` and prose such as
 `'explain the seed'` do not count. Take the plan outside the block, in a
 transaction that rolls back, or suppress the finding with a reason. A text that
 cannot even be split into tokens is reported when it contains the word outside a

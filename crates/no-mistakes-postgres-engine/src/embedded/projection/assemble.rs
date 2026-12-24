@@ -39,12 +39,24 @@ pub(super) fn assemble(
         scoped_bindings::matched_names(program, options);
     collected.typed.module = executors.parameters.module.clone();
     let executes = !collected.calls.is_empty() || !collected.pending_calls.is_empty();
+    let object_starts = if executes {
+        super::super::object_starts::collect(program)
+    } else {
+        Default::default()
+    };
+    if options.track_explain_write_rollback {
+        // The transaction flow has to see a `BEGIN` or a `ROLLBACK` in an object too.
+        let pending = (collected.pending_calls.iter_mut())
+            .filter_map(|call| Some((collected.pending_spans.get(&call.seq)?, &mut call.call)));
+        let confirmed = collected.call_spans.iter().zip(&mut collected.calls);
+        for (span, call) in confirmed.chain(pending) {
+            if let Some(read) = object_starts.get(span).and_then(|start| start.read(call)) {
+                *call = read;
+            }
+        }
+    }
     EmbeddedSqlFileFacts {
-        object_starts: if executes {
-            super::super::object_starts::collect(program)
-        } else {
-            Default::default()
-        },
+        object_starts,
         lock_helper_summaries: collected.lock_helper_summaries,
         imported_lock_helpers: collected.imported_lock_helpers,
         inventory_helpers: collected.inventory_helpers,

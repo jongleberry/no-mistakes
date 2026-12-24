@@ -335,15 +335,16 @@ fn postgres_explain_write_rollback_unread_queries_check_json_snapshot() {
         &[],
         &[],
     );
-    let sites = |name: &str| {
-        let advisories = reports[name]["report"]["advisories"].as_array().unwrap();
-        let mut sites: Vec<_> = advisories
+    let listed = |name: &str, list: &str| {
+        let findings = reports[name]["report"][list].as_array().unwrap();
+        let mut sites: Vec<_> = findings
             .iter()
             .map(|f| (f["file"].as_str().unwrap(), f["line"].as_u64().unwrap()))
             .collect();
         sites.sort_unstable();
         sites
     };
+    let sites = |name: &str| listed(name, "advisories");
     // Only an `EXPLAIN` that can start a statement: nothing in `quiet.*`. A `DO`
     // block runs its body, so the first function of `blocks.mts` is reported.
     let mut expected = vec![
@@ -351,17 +352,22 @@ fn postgres_explain_write_rollback_unread_queries_check_json_snapshot() {
         ("plans/psql.sql", 1),
         ("plans/reported.sql", 1),
     ];
-    expected.extend((5..=15).map(|line| ("src/blocks.mts", line)));
+    expected.extend((5..=18).map(|line| ("src/blocks.mts", line)));
     expected.extend((4..=9).map(|line| ("src/reported.mts", line)));
     assert_eq!(sites("words"), expected);
     // In `use.mts`, line 12 is a finding, and lines 18 to 22 start as another
     // statement. In `known-starts.mts`, object queries, `WITH` builders and
     // other statements are quiet unless an `EXPLAIN` may be in them.
-    let mut expected: Vec<_> = [42, 43, 44, 48]
+    let mut expected: Vec<_> = [43, 44, 48, 78, 81]
         .map(|line| ("src/known-starts.mts", line))
         .into();
     expected.extend([6, 7, 8, 9, 10, 11, 13, 14].map(|line| ("src/use.mts", line)));
     assert_eq!(sites("unread"), expected);
+    // An object whose whole text is written is checked, and a `ROLLBACK` in one counts.
+    let written = [42, 58, 59].map(|line| ("src/known-starts.mts", line));
+    let mut findings = listed("unread", "rules");
+    findings.retain(|(file, _)| *file == "src/known-starts.mts");
+    assert_eq!(findings, written);
 }
 
 #[test]

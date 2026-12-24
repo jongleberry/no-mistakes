@@ -383,7 +383,9 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `unanalyzable: report` can now fail on the EXPLAIN rule; the JSON rule stays
   advisory. Set `unanalyzable: ignore` on either rule to turn them off. The
   EXPLAIN rule stays quiet when the known start is another statement, and the
-  JSON rule when it cannot write a column. The saved
+  JSON rule when it cannot write a column. Both rules now also check a
+  `{ text, values }` query whose whole text is written in the file, so an
+  identifier or a plan in one can be a new finding. The saved
   [EXPLAIN](../test-cases/rules/postgres-explain-write-rollback/fixture/unread/src/use.mts)
   and
   [JSON](../test-cases/rules/postgres-json-relation-ids/fixture/unread/src/use.mts)

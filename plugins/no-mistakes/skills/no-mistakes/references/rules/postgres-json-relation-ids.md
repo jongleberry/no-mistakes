@@ -102,7 +102,9 @@ resolved)". It is raised only when the start is unknown or can write a column:
 `INSERT`, `UPDATE`, `MERGE`, or `WITH`, `EXPLAIN` and `PREPARE` around one. So
 `` `SELECT id FROM events WHERE ${filter}` ``,
 `"DELETE FROM events WHERE " + filter` and `` `TRUNCATE ${tables}` `` are quiet.
-The start of a `{ text, values }` query is the start of its `text`. To fix a
+A `{ text, values }` query is read when its whole `text` is written in the file,
+also through a `const` or in each arm of a ternary; a finding in it is on the
+line of the call. When a part of the `text` is unknown, its start decides. To fix a
 finding, make the query text static and bind the values. To turn these
 advisories off, set `options.unanalyzable: ignore`; suppress one with
 `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`. Unread

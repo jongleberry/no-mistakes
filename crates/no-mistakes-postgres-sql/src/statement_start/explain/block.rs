@@ -31,6 +31,9 @@ fn body_runs_explain(tokens: &[TokenWithSpan]) -> bool {
     let mut start = true;
     let mut message = false;
     let tokens: Vec<&Token> = code(tokens).collect();
+    let executes = tokens
+        .iter()
+        .any(|token| matches!(token, Token::Word(word) if word.keyword == Keyword::EXECUTE));
     for (index, token) in tokens.iter().enumerate() {
         match token {
             Token::SemiColon => {
@@ -49,7 +52,9 @@ fn body_runs_explain(tokens: &[TokenWithSpan]) -> bool {
             }
             token => {
                 let rest = &tokens[index + 1..];
-                if !message && string(token).is_some_and(|text| is_explain_text(text, rest)) {
+                if !message
+                    && string(token).is_some_and(|text| is_explain_text(text, executes, rest))
+                {
                     return true;
                 }
                 start = false;
@@ -60,13 +65,16 @@ fn body_runs_explain(tokens: &[TokenWithSpan]) -> bool {
 }
 
 /// Whether a statement in `text` is an `EXPLAIN`, or the start of one that the
-/// body completes, such as `'EXPLAIN ' || query`. `rest` follows the string.
-fn is_explain_text(text: &str, rest: &[&Token]) -> bool {
+/// body completes, such as `'EXPLAIN ' || query`. The word alone is a piece of one
+/// when the body `executes` a string, however the pieces are joined. `rest` follows
+/// the string.
+fn is_explain_text(text: &str, executes: bool, rest: &[&Token]) -> bool {
     let spaced = |text: &str| text.starts_with(char::is_whitespace);
-    let completed = text.ends_with(char::is_whitespace)
+    let completed = executes
+        || text.ends_with(char::is_whitespace)
         || match rest {
             [Token::StringConcat, ..] => true,
-            // `concat('EXPLAIN', ' ANALYZE …')`, not a list of values.
+            // `run('EXPLAIN', ' ANALYZE …')`, not a list of values.
             [Token::Comma, next, ..] => string(next).is_some_and(spaced),
             _ => false,
         };
@@ -105,7 +113,8 @@ fn continues(next: Option<&&Token>) -> bool {
                     | Keyword::DECLARE
                     | Keyword::CREATE
                     | Keyword::REFRESH
-            ) || word.value.starts_with("sql_placeholder_")
+            ) || word.value.eq_ignore_ascii_case("ANALYSE")
+                || word.value.starts_with("sql_placeholder_")
                 || word.value.starts_with(['\u{10FFFE}', '\u{10FFFF}'])
         }
         // Options, a `format` hole, or a value that was not read.

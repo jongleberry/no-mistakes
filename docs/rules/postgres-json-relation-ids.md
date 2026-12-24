@@ -36,7 +36,8 @@ finding names the table. `MERGE` and a sub-`SELECT` used as one value, such as
 
 An executed query that cannot be read is an advisory, so that a clean run does
 not hide a query that was never checked. It is one only when its start is unknown
-or can write a column. A `SELECT`, a `DELETE` or a `TRUNCATE` cannot.
+or can write a column. A `SELECT`, a `DELETE` or a `TRUNCATE` cannot. A
+`{ text, values }` query whose whole text is written is checked like any other.
 
 Nested keys and non-literal dynamic keys are out of scope and skipped. This rule
 does not infer a JSON document format. Only `jsonb_build_object` and literal objects

@@ -13,6 +13,9 @@ export async function reported(filter: string) {
   await write(`DO $$ BEGIN EXECUTE 'EXPLAIN' || ' ANALYZE DELETE FROM events'; END $$`);
   await write(`DO $$ BEGIN EXECUTE 'EXPLAIN ANALYZE DELETE FROM events WHERE ${filter}'; END $$`);
   await write(`DO $$ BEGIN EXECUTE 'EXPLAIN ANALYZE DELETE FROM events; END $$`);
+  await write(`DO $$ BEGIN EXECUTE 'EXPLAIN ANALYSE DELETE FROM events'; END $$`);
+  await write(`DO $$ BEGIN EXECUTE concat_ws(' ', 'EXPLAIN', 'ANALYZE', 'DELETE FROM events'); END $$`);
+  await write(`DO $$ DECLARE q text := 'EXPLAIN'; BEGIN q := q || ' ANALYZE DELETE FROM events'; EXECUTE q; END $$`);
 }
 
 // The word is a message, a value, a name or a comment, or the body only defines a function.
@@ -20,6 +23,7 @@ export async function quiet() {
   await write(`DO $$ BEGIN RAISE NOTICE 'explain the seed'; DELETE FROM events; END $$`);
   await write(`DO $$ BEGIN RAISE NOTICE 'EXPLAIN %', 1; END $$`);
   await write(`DO $$ BEGIN INSERT INTO events (note) VALUES ('explain'), ('explain the seed'); END $$`);
+  await write(`DO $$ BEGIN INSERT INTO events (note, kind) VALUES ('explain', 'analyze'), (lower('explain'), 'x'); END $$`);
   await write(`DO $$ DECLARE explain int := 1; BEGIN explain := 2; END $$`);
   await write(`DO $$ BEGIN /* EXPLAIN ANALYZE DELETE FROM events */ DELETE FROM events; END $$`);
   await write(`CREATE FUNCTION plan_all() RETURNS void AS $$ BEGIN EXECUTE 'EXPLAIN ANALYZE DELETE FROM events'; END $$ LANGUAGE`);

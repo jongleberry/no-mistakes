@@ -13,20 +13,15 @@ use oxc_syntax::scope::{ScopeFlags, ScopeId};
 use std::cell::Cell;
 use std::collections::BTreeMap;
 
+mod read;
+pub use read::KnownStart;
+use read::Written;
+
 /// What a name holds. A value that is not read off a constant is `Unknown`.
 enum Value {
-    Text(String),
-    Object(String),
+    Text(Written),
+    Object(Written),
     Unknown,
-}
-
-/// What is written about the start of one call's query.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct KnownStart {
-    /// The `text` of an object query: the start of the whole query.
-    pub object: Option<String>,
-    /// The written arms of a choice. Other arms may not be written here.
-    pub arms: Vec<String>,
 }
 
 #[derive(Default)]
@@ -54,23 +49,26 @@ impl Starts {
     }
 
     /// A template keeps a marker for each value that is not a constant.
-    fn text(&self, expression: &Expression<'_>) -> Option<String> {
+    fn text(&self, expression: &Expression<'_>) -> Option<Written> {
+        let mut out = Written::default();
         match unwrap_ts_wrappers(expression) {
             Expression::StringLiteral(literal) => {
-                Some(no_mistakes_ts_facts::ast::js_literal(literal).into_owned())
+                out.text = no_mistakes_ts_facts::ast::js_literal(literal).into_owned();
+                Some(out)
             }
             Expression::TemplateLiteral(template) => {
-                let mut out = String::new();
                 for (index, quasi) in template.quasis.iter().enumerate() {
-                    out.push_str(&super::tags::quasi_text(quasi, false));
+                    out.text.push_str(&super::tags::quasi_text(quasi, false));
                     if let Some(value) = template.expressions.get(index) {
-                        out.push_str(&self.piece(value, index + 1));
+                        out.push(self.text(value), index + 1);
                     }
                 }
                 Some(out)
             }
             Expression::BinaryExpression(sum) if sum.operator == BinaryOperator::Addition => {
-                Some(self.piece(&sum.left, 0) + &self.piece(&sum.right, 0))
+                out.push(self.text(&sum.left), 0);
+                out.push(self.text(&sum.right), 0);
+                Some(out)
             }
             Expression::Identifier(name) => match self.lookup(name.name.as_str()) {
                 Some(Value::Text(text)) => Some(text.clone()),
@@ -80,12 +78,7 @@ impl Starts {
         }
     }
 
-    fn piece(&self, expression: &Expression<'_>, index: usize) -> String {
-        self.text(expression)
-            .unwrap_or_else(|| format!("sql_placeholder_{index}"))
-    }
-
-    fn object(&self, expression: &Expression<'_>) -> Option<String> {
+    fn object(&self, expression: &Expression<'_>) -> Option<Written> {
         match unwrap_ts_wrappers(expression) {
             Expression::ObjectExpression(object) => self.text(super::unproven::text_of(object)?),
             Expression::Identifier(name) => match self.lookup(name.name.as_str()) {
@@ -96,13 +89,30 @@ impl Starts {
         }
     }
 
-    fn arms(&self, expression: &Expression<'_>, out: &mut Vec<String>) {
+    /// Whether every arm is written in full.
+    fn arms(&self, expression: &Expression<'_>, out: &mut Vec<String>) -> bool {
         match unwrap_ts_wrappers(expression) {
             Expression::ConditionalExpression(choice) => {
-                self.arms(&choice.consequent, out);
-                self.arms(&choice.alternate, out);
+                self.arms(&choice.consequent, out) & self.arms(&choice.alternate, out)
             }
-            arm => out.extend(self.object(arm).or_else(|| self.text(arm))),
+            arm => {
+                let written = self.object(arm).or_else(|| self.text(arm));
+                let complete = written.as_ref().is_some_and(|written| !written.partial);
+                out.extend(written.map(|written| written.text));
+                complete
+            }
+        }
+    }
+
+    /// The object that `expression` names may hold another `text` from here on.
+    fn forget(&mut self, expression: &Expression<'_>) {
+        let Expression::Identifier(name) = unwrap_ts_wrappers(expression) else {
+            return;
+        };
+        let name = name.name.as_str();
+        let scope = self.scopes.iter_mut().rev().find(|s| s.contains_key(name));
+        if let Some(value) = scope.and_then(|scope| scope.get_mut(name)) {
+            *value = Value::Unknown;
         }
     }
 }
@@ -142,18 +152,12 @@ impl<'a> Visit<'a> for Starts {
     /// A written member may replace the `text` of a constant object.
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
         walk::walk_assignment_expression(self, assignment);
-        let object = match &assignment.left {
-            AssignmentTarget::StaticMemberExpression(member) => &member.object,
-            AssignmentTarget::ComputedMemberExpression(member) => &member.object,
-            _ => return,
-        };
-        let Expression::Identifier(name) = unwrap_ts_wrappers(object) else {
-            return;
-        };
-        let name = name.name.as_str();
-        let scope = self.scopes.iter_mut().rev().find(|s| s.contains_key(name));
-        if let Some(value) = scope.and_then(|scope| scope.get_mut(name)) {
-            *value = Value::Unknown;
+        match &assignment.left {
+            AssignmentTarget::StaticMemberExpression(member) if member.property.name == "text" => {
+                self.forget(&member.object);
+            }
+            AssignmentTarget::ComputedMemberExpression(member) => self.forget(&member.object),
+            _ => {}
         }
     }
 
@@ -162,15 +166,23 @@ impl<'a> Visit<'a> for Starts {
         let Some(argument) = call.arguments.first().and_then(Argument::as_expression) else {
             return;
         };
-        let mut start = KnownStart {
-            object: self.object(argument),
-            arms: Vec::new(),
-        };
+        if call.callee.is_specific_member_access("Object", "assign") {
+            self.forget(argument);
+            return;
+        }
+        let mut start = KnownStart::default();
+        if let Some(object) = self.object(argument) {
+            if !object.partial {
+                start.complete.push(object.text.clone());
+            }
+            start.object = Some(object.text);
+        }
         if matches!(
             unwrap_ts_wrappers(argument),
             Expression::ConditionalExpression(_)
-        ) {
-            self.arms(argument, &mut start.arms);
+        ) && self.arms(argument, &mut start.arms)
+        {
+            start.complete.clone_from(&start.arms);
         }
         if start != KnownStart::default() {
             self.found.insert((call.span.start, call.span.end), start);

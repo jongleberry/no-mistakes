@@ -6,13 +6,13 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BinaryOperator, Expression};
 
 /// Text put together from parts: a template or a sum.
-pub(super) fn concatenation<'b, 'a>(expr: &'b Expression<'a>, out: &mut SqlSummary) {
+pub(super) fn concatenation(expr: &Expression<'_>, out: &mut SqlSummary) {
     let mut parts = Vec::new();
     flatten(expr, &mut parts);
-    let spaced = |text: &Option<&str>| text.is_none_or(|t| t.contains(char::is_whitespace));
+    let spaced = |text: Option<&str>| text.is_none_or(|t| t.contains(char::is_whitespace));
     if parts
         .iter()
-        .any(|part| matches!(part, Part::Text(t) if spaced(t)))
+        .any(|part| matches!(part, Part::Text(t) if spaced(*t)))
     {
         out.possible = true;
         return;
@@ -42,7 +42,7 @@ fn flatten<'b, 'a>(expr: &'b Expression<'a>, parts: &mut Vec<Part<'b, 'a>>) {
         Expression::TemplateLiteral(template) => {
             for (index, quasi) in template.quasis.iter().enumerate() {
                 let cooked = quasi.value.cooked.as_ref();
-                parts.push(Part::Text(cooked.and_then(|text| text.as_str().into())));
+                parts.push(Part::Text(cooked.and_then(|text| text.as_str())));
                 if let Some(value) = template.expressions.get(index) {
                     flatten(value, parts);
                 }

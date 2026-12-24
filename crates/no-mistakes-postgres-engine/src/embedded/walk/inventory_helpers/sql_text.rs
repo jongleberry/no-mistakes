@@ -102,7 +102,7 @@ pub(super) fn summarize(expr: &Expression<'_>, out: &mut SqlSummary) {
                 match property {
                     // A copy carries what a property read of the source gives.
                     ObjectPropertyKind::SpreadProperty(spread) => {
-                        read_of(&spread.argument, "", out)
+                        read_of(&spread.argument, "", out);
                     }
                     ObjectPropertyKind::ObjectProperty(p) => summarize(&p.value, out),
                     ObjectPropertyKind::MethodProperty(method) => {

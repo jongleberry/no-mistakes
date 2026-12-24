@@ -49,6 +49,8 @@ export interface PlaywrightCoverageReport {
   routes: PlaywrightCoverageRoute[];
   selectors: PlaywrightCoverageSelector[];
   duplicateSelectors: PlaywrightDuplicateSelector[];
+  /** Values that repeat another only if their element really gets them. */
+  possibleDuplicateSelectors?: PlaywrightDuplicateSelector[];
   fetchApis: PlaywrightCoverageFetch[];
 }
 

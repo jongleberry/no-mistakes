@@ -1,6 +1,7 @@
 use super::expression::unwrap;
-use super::origin::distinct;
+use super::origin::{at_most, distinct};
 use super::{writes, Access, Resolver, StaticValue};
+use no_mistakes_ts_analysis::playwright_selectors::Certainty;
 use oxc_ast::ast::{BindingPattern, Expression};
 use oxc_ast::AstKind;
 use oxc_syntax::symbol::SymbolId;
@@ -56,15 +57,19 @@ impl<'a> Resolver<'_, 'a> {
     fn local(&mut self, symbol: SymbolId, access: &Access) -> Vec<StaticValue> {
         let writes = self.file.writes(symbol);
         let module = self.is_module_level(symbol);
-        if module && !writes.assigned.is_empty() {
-            return self.unread();
-        }
+        let rebound = !writes.assigned.is_empty();
         if matches!(access, Access::Value) {
-            return self.assigned_values(symbol);
+            let mut values = self.assigned_values(symbol);
+            // Any code may write a module's name before or after this read.
+            if module && rebound {
+                self.gap = true;
+                at_most(&mut values, Certainty::Partial);
+            }
+            return values;
         }
-        // A rebound name may hold anything. A written member only hides a read
-        // of one named member; any member may still be one of the literal's.
-        if !writes.assigned.is_empty() || (matches!(access, Access::Member(_)) && writes.member) {
+        // A written member only hides a read of one named member; any member may
+        // still be one of the literal's.
+        if writes.replaced() || (matches!(access, Access::Member(_)) && writes.member) {
             return self.unread();
         }
         let semantic = self.file.semantic();
@@ -75,7 +80,7 @@ impl<'a> Resolver<'_, 'a> {
                     values.extend(self.returns(function));
                 }
                 _ => match self.initializer(declaration, symbol).map(unwrap) {
-                    // After `MAP.key = x`, `MAP[k]` no longer gives that literal.
+                    // After `MAP.key = x`, `MAP[k]` may no longer give that literal.
                     Some(Expression::ObjectExpression(object))
                         if module && matches!(access, Access::Members) =>
                     {
@@ -85,6 +90,11 @@ impl<'a> Resolver<'_, 'a> {
                     None => self.gap = true,
                 },
             }
+        }
+        // The name may hold something else by now.
+        if rebound {
+            self.gap = true;
+            at_most(&mut values, Certainty::Partial);
         }
         values
     }

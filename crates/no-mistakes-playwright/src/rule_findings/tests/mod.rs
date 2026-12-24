@@ -93,7 +93,9 @@ fn findings_from_report_maps_routes_selectors_and_duplicates() {
             helper_references: vec![],
             line: 1,
             literal_exact: true,
+            uncertain: false,
         }],
+        possible_duplicate_selectors: vec![],
         duplicate_selectors: vec![
             DuplicateSelector {
                 attribute: "data-testid".to_string(),
@@ -174,7 +176,9 @@ fn coverage_findings_omit_selectors_when_selector_coverage_is_disabled() {
             helper_references: vec![],
             line: 1,
             literal_exact: true,
+            uncertain: false,
         }],
+        possible_duplicate_selectors: vec![],
         duplicate_selectors: vec![],
         fetch_apis: vec![],
     };
@@ -211,6 +215,7 @@ fn findings_from_report_filters_disabled_duplicate_rules() {
         },
         routes: vec![],
         selectors: vec![],
+        possible_duplicate_selectors: vec![],
         duplicate_selectors: vec![
             DuplicateSelector {
                 attribute: "data-testid".to_string(),
@@ -267,6 +272,7 @@ fn findings_from_report_skips_unsupported_dynamic_selectors() {
                 helper_references: vec![],
                 line: 1,
                 literal_exact: false,
+                uncertain: false,
             },
             CoverageSelector {
                 possible_tests: Vec::new(),
@@ -281,8 +287,10 @@ fn findings_from_report_skips_unsupported_dynamic_selectors() {
                 helper_references: vec![],
                 line: 1,
                 literal_exact: true,
+                uncertain: false,
             },
         ],
+        possible_duplicate_selectors: vec![],
         duplicate_selectors: vec![],
         fetch_apis: vec![],
     };
@@ -314,6 +322,7 @@ fn findings_from_report_maps_id_duplicates_to_test_ids_when_html_rule_is_disable
         },
         routes: vec![],
         selectors: vec![],
+        possible_duplicate_selectors: vec![],
         duplicate_selectors: vec![DuplicateSelector {
             attribute: HTML_ID_ATTRIBUTE.to_string(),
             value: "save".to_string(),
@@ -437,7 +446,7 @@ fn prefer_test_id_locator_ignores_non_effective_selector_refs() {
     assert!(findings.is_empty());
 }
 
-fn analysis(report: CoverageReport, edges: Vec<Edge>) -> Analysis {
+pub(super) fn analysis(report: CoverageReport, edges: Vec<Edge>) -> Analysis {
     let unanalyzable_html_ids = report
         .selectors
         .iter()
@@ -449,6 +458,7 @@ fn analysis(report: CoverageReport, edges: Vec<Edge>) -> Analysis {
             line: selector.line,
             recovered: true,
             origin: None,
+            certainty: Default::default(),
         })
         .collect();
     Analysis {
@@ -478,6 +488,7 @@ fn empty_report() -> CoverageReport {
         },
         routes: vec![],
         selectors: vec![],
+        possible_duplicate_selectors: vec![],
         duplicate_selectors: vec![],
         fetch_apis: vec![],
     }

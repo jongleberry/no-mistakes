@@ -49,6 +49,9 @@ pub struct CoverageSelector {
     pub line: usize,
     #[serde(skip)]
     pub literal_exact: bool,
+    /// The element may never get this value.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub uncertain: bool,
 }
 
 #[derive(Serialize)]

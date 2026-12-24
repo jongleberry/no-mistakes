@@ -9,8 +9,10 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeMap;
 
 mod low_effort;
+mod uncertain;
 
 pub(super) use low_effort::{unanalyzable, unanalyzable_html_ids};
+pub(super) use uncertain::{possible_duplicates, uncertain_coverage};
 
 pub(super) fn coverage(
     report: &CoverageReport,
@@ -32,7 +34,7 @@ pub(super) fn coverage(
                         route.route
                     )
                 } else {
-                    uncertain_coverage(format!("route `{}`", route.route), &route.possible_tests)
+                    unconfirmed_tests(format!("route `{}`", route.route), &route.possible_tests)
                 },
                 import: None,
                 target: Some(route.route.clone()),
@@ -45,6 +47,7 @@ pub(super) fn coverage(
     for selector in report.selectors.iter().filter(|selector| {
         !selector.covered
             && !selector.unsupported_dynamic
+            && !selector.uncertain
             && !(literal_selectors_only && !selector.literal_exact)
     }) {
         findings.push(RuleFinding {
@@ -61,7 +64,7 @@ pub(super) fn coverage(
     findings
 }
 
-fn uncertain_coverage(target: String, files: &[String]) -> String {
+fn unconfirmed_tests(target: String, files: &[String]) -> String {
     format!(
         "Playwright coverage for {target} is uncertain because test selection could not be confirmed for {}",
         files.join(", ")
@@ -70,7 +73,7 @@ fn uncertain_coverage(target: String, files: &[String]) -> String {
 
 fn uncovered_selector_message(selector: &crate::analysis::types::CoverageSelector) -> String {
     if !selector.possible_tests.is_empty() {
-        return uncertain_coverage(
+        return unconfirmed_tests(
             format!("selector [{}=\"{}\"]", selector.attribute, selector.value),
             &selector.possible_tests,
         );
@@ -88,6 +91,18 @@ fn uncovered_selector_message(selector: &crate::analysis::types::CoverageSelecto
     message
 }
 
+/// The enabled rule that owns a repeated value.
+fn unique_rule(
+    selector: &DuplicateSelector,
+    unique_test_ids: bool,
+    unique_html_ids: bool,
+) -> Option<&'static str> {
+    if selector.attribute == HTML_ID_ATTRIBUTE && unique_html_ids {
+        return Some(PLAYWRIGHT_UNIQUE_HTML_IDS);
+    }
+    unique_test_ids.then_some(PLAYWRIGHT_UNIQUE_TEST_IDS)
+}
+
 pub(super) fn unique(
     duplicates: &[DuplicateSelector],
     unique_test_ids: bool,
@@ -96,13 +111,7 @@ pub(super) fn unique(
     duplicates
         .iter()
         .filter_map(|selector| {
-            let rule = if selector.attribute == HTML_ID_ATTRIBUTE {
-                unique_html_ids
-                    .then_some(PLAYWRIGHT_UNIQUE_HTML_IDS)
-                    .or_else(|| unique_test_ids.then_some(PLAYWRIGHT_UNIQUE_TEST_IDS))
-            } else {
-                unique_test_ids.then_some(PLAYWRIGHT_UNIQUE_TEST_IDS)
-            }?;
+            let rule = unique_rule(selector, unique_test_ids, unique_html_ids)?;
             Some(RuleFinding {
                 causes: Vec::new(),
                 uncovered_lines: Vec::new(),

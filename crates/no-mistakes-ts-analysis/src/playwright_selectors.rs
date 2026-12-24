@@ -1,4 +1,7 @@
+mod shared;
+
 use serde::Serialize;
+use shared::{repeated, Shared};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -14,6 +17,19 @@ pub struct UniqueSelectorPolicy {
     pub literal_test_ids_only: bool,
     /// HTML-ID effort is independent of configured test-ID effort.
     pub literal_html_ids_only: bool,
+}
+
+/// Whether an element gets a string that was read for it.
+#[derive(
+    Clone, Copy, Debug, Default, Eq, Ord, PartialEq, PartialOrd, serde::Deserialize, Serialize,
+)]
+pub enum Certainty {
+    #[default]
+    Sure,
+    /// One of the readable results of a call, which may give another of them.
+    OneOf,
+    /// The call or the name may also give something that could not be read.
+    Partial,
 }
 
 /// Where a string that is one of several results was evaluated.
@@ -32,6 +48,7 @@ pub struct ExactSelector<'a> {
     pub value: &'a str,
     pub line: usize,
     pub recovered: bool,
+    pub certainty: Certainty,
 }
 
 #[derive(Serialize)]
@@ -41,6 +58,13 @@ pub struct DuplicateSelector {
     pub value: String,
     pub file: String,
     pub line: usize,
+}
+
+#[derive(Default)]
+pub struct Duplicates {
+    pub definite: Vec<DuplicateSelector>,
+    /// Uncertain values that another element has, or may have, too.
+    pub possible: Vec<DuplicateSelector>,
 }
 
 #[derive(Eq, PartialEq, Ord, PartialOrd)]
@@ -66,36 +90,11 @@ fn selector_kind(
         .then_some(SelectorKind::TestId)
 }
 
-/// The occurrences of one string that another can collide with. Two evaluations
-/// of one helper or map may give different strings, so they do not.
-fn repeated(selectors: Vec<ExactSelector<'_>>) -> Vec<ExactSelector<'_>> {
-    let source = selectors[0].origin.map(|origin| &origin.source);
-    let one_source = source.is_some()
-        && selectors
-            .iter()
-            .all(|selector| selector.origin.map(|origin| &origin.source) == source);
-    if !one_source {
-        return selectors;
-    }
-    let mut evaluations = BTreeMap::<&str, usize>::new();
-    for origin in selectors.iter().filter_map(|selector| selector.origin) {
-        *evaluations.entry(origin.site.as_str()).or_default() += 1;
-    }
-    selectors
-        .into_iter()
-        .filter(|selector| {
-            selector
-                .origin
-                .is_some_and(|origin| evaluations[origin.site.as_str()] > 1)
-        })
-        .collect()
-}
-
 pub fn duplicate_selectors<'a>(
     selectors: impl IntoIterator<Item = ExactSelector<'a>>,
     policy: UniqueSelectorPolicy,
     report_path: impl Fn(&Path) -> String,
-) -> Vec<DuplicateSelector> {
+) -> Duplicates {
     let mut by_value = BTreeMap::<_, Vec<_>>::new();
     for selector in selectors {
         if let Some(kind) = selector_kind(&selector, policy) {
@@ -106,13 +105,23 @@ pub fn duplicate_selectors<'a>(
         }
     }
 
-    let mut duplicates = Vec::new();
+    let mut duplicates = Duplicates::default();
     for ((_, value), selectors) in by_value {
         if selectors.len() < 2 {
             continue;
         }
-        for selector in repeated(selectors) {
-            duplicates.push(DuplicateSelector {
+        let selectors = repeated(selectors);
+        let shared = Shared::of(&selectors);
+        for selector in &selectors {
+            let found = if shared.is_definite(selector) {
+                &mut duplicates.definite
+            } else if selector.certainty != Certainty::Sure {
+                &mut duplicates.possible
+            } else {
+                // The uncertain value on the other side is the one to rewrite.
+                continue;
+            };
+            found.push(DuplicateSelector {
                 attribute: selector.attribute.to_owned(),
                 value: value.to_owned(),
                 file: report_path(selector.file),
@@ -120,13 +129,15 @@ pub fn duplicate_selectors<'a>(
             });
         }
     }
-    duplicates.sort_by(|a, b| {
-        a.value
-            .cmp(&b.value)
-            .then_with(|| a.file.cmp(&b.file))
-            .then_with(|| a.line.cmp(&b.line))
-            .then_with(|| a.attribute.cmp(&b.attribute))
-    });
+    for found in [&mut duplicates.definite, &mut duplicates.possible] {
+        found.sort_by(|a, b| {
+            a.value
+                .cmp(&b.value)
+                .then_with(|| a.file.cmp(&b.file))
+                .then_with(|| a.line.cmp(&b.line))
+                .then_with(|| a.attribute.cmp(&b.attribute))
+        });
+    }
     duplicates
 }
 

@@ -18,10 +18,18 @@ pub(super) struct Writes<'a> {
     pub(super) keys: FxHashSet<String>,
 }
 
+impl Writes<'_> {
+    /// Whether the first value is gone wherever the name is read.
+    pub(super) fn replaced(&self) -> bool {
+        self.assigned.iter().any(|write| write.always)
+    }
+}
+
 pub(super) struct Assigned<'a> {
     /// The right side of a plain or logical assignment; `++`, `+=`,
     /// destructuring and a loop head give none.
     pub(super) value: Option<&'a Expression<'a>>,
+    /// It runs each time, and nothing reads the name before it.
     pub(super) always: bool,
 }
 
@@ -31,12 +39,19 @@ pub(super) fn of<'a>(semantic: &Semantic<'a>, symbol: SymbolId) -> Writes<'a> {
         member: false,
         keys: FxHashSet::default(),
     };
+    let start = |node: NodeId| semantic.nodes().kind(node).span().start;
+    let first_read = semantic
+        .symbol_references(symbol)
+        .filter(|reference| !reference.is_write())
+        .map(|reference| start(reference.node_id()))
+        .min();
     for reference in semantic.symbol_references(symbol) {
         let node = reference.node_id();
         if reference.is_write() {
             writes.assigned.push(Assigned {
                 value: right_side(semantic, node),
-                always: always_runs(semantic, symbol, node),
+                always: first_read.is_none_or(|read| read > start(node))
+                    && always_runs(semantic, symbol, node),
             });
         }
         if writes_member(semantic, node) {

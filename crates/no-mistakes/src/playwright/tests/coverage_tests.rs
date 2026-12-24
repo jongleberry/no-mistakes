@@ -192,6 +192,7 @@ fn selector_coverage_sorts_and_counts_uncovered() {
         line: 1,
         recovered: false,
         origin: None,
+        certainty: Default::default(),
     }];
     let settings = default_settings(vec!["data-testid".to_string()]);
     let report = build_coverage(
@@ -211,32 +212,16 @@ fn selector_coverage_sorts_and_counts_uncovered() {
 #[test]
 fn selector_coverage_sort_uses_value_and_file_tiebreakers() {
     let root = Path::new("/repo");
-    let app_selectors = vec![
-        selectors::AppSelector {
-            file: PathBuf::from("/repo/web/app/b.tsx"),
+    let app_selectors =
+        [("b", "same"), ("a", "same"), ("c", "zzz")].map(|(file, value)| selectors::AppSelector {
+            file: PathBuf::from(format!("/repo/web/app/{file}.tsx")),
             attribute: "data-testid".to_string(),
-            value: AppSelectorValue::Exact("same".to_string()),
+            value: AppSelectorValue::Exact(value.to_string()),
             line: 1,
             recovered: false,
             origin: None,
-        },
-        selectors::AppSelector {
-            file: PathBuf::from("/repo/web/app/a.tsx"),
-            attribute: "data-testid".to_string(),
-            value: AppSelectorValue::Exact("same".to_string()),
-            line: 1,
-            recovered: false,
-            origin: None,
-        },
-        selectors::AppSelector {
-            file: PathBuf::from("/repo/web/app/c.tsx"),
-            attribute: "data-testid".to_string(),
-            value: AppSelectorValue::Exact("zzz".to_string()),
-            line: 1,
-            recovered: false,
-            origin: None,
-        },
-    ];
+            certainty: Default::default(),
+        });
     let settings = default_settings(vec!["data-testid".to_string()]);
     let report = build_coverage(
         root,
@@ -262,6 +247,7 @@ fn selector_edges_mark_targets_covered() {
         line: 1,
         recovered: false,
         origin: None,
+        certainty: Default::default(),
     }];
     let edges = vec![Edge::Selector {
         test_file: std::sync::Arc::new("tests/e2e/app.spec.ts".to_string()),
@@ -485,6 +471,7 @@ fn coverage_text_covers_fetch_apis() {
         },
         routes: vec![],
         selectors: vec![],
+        possible_duplicate_selectors: vec![],
         duplicate_selectors: vec![],
         fetch_apis: vec![CoverageFetch {
             possible_tests: Vec::new(),

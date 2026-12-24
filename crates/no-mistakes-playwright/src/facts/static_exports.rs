@@ -1,4 +1,4 @@
-use no_mistakes_ts_analysis::playwright_selectors::Origin;
+use no_mistakes_ts_analysis::playwright_selectors::{Certainty, Origin};
 use no_mistakes_ts_facts::fx::FxHashMap;
 use serde::{Deserialize, Serialize};
 
@@ -17,7 +17,9 @@ pub struct StaticValue {
     pub text: String,
     /// Set when it is one of several results of a call or a computed member.
     pub origin: Option<Origin>,
-    /// Deferred imports that must all have a value for this string to stand.
+    pub certainty: Certainty,
+    /// Deferred imports that the same call may return. Without a value for each
+    /// of them, the call may give something that could not be read.
     pub needs: Vec<String>,
 }
 
@@ -26,8 +28,14 @@ impl StaticValue {
         Self {
             text,
             origin: None,
+            certainty: Certainty::Sure,
             needs: Vec::new(),
         }
+    }
+
+    pub fn at_most(mut self, certainty: Certainty) -> Self {
+        self.certainty = self.certainty.max(certainty);
+        self
     }
 }
 

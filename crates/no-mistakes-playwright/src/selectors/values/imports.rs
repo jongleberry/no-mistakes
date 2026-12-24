@@ -1,7 +1,7 @@
 use super::origin::{distinct, is_pending};
 use super::{collect_static_export_values, Access, FileValues, Resolver, StaticValue};
 use crate::facts::static_exports::StaticExportValues;
-use no_mistakes_ts_analysis::playwright_selectors::Origin;
+use no_mistakes_ts_analysis::playwright_selectors::{Certainty, Origin};
 use no_mistakes_ts_analysis::source_access::SourceAccess;
 use no_mistakes_ts_facts::fx::PathSet;
 use oxc_ast::ast::Expression;
@@ -120,7 +120,7 @@ fn imported<'e>(
 /// Where an imported string was evaluated: the importer's place, and the
 /// importer's helper when that is what has several results.
 fn placed(found: &StaticValue, marker: &StaticValue) -> StaticValue {
-    let mut value = found.clone();
+    let mut value = found.clone().at_most(marker.certainty);
     if let Some(at) = &marker.origin {
         let source = match &value.origin {
             _ if !at.source.is_empty() => Some(at.source.clone()),
@@ -143,13 +143,17 @@ pub fn resolve_deferred_import(
     let payload = value.strip_prefix(DEFERRED_PREFIX)?;
     let deferred: Deferred = serde_json::from_str(payload).ok()?;
     let mut values = Vec::new();
-    for value in deferred.values {
+    for mut value in deferred.values {
         let missing = |need: &String| imported(need, exports).is_none_or(<[StaticValue]>::is_empty);
         if value.needs.iter().any(missing) {
-            continue;
+            value = value.at_most(Certainty::Partial);
         }
         if is_pending(&value) {
             let found = imported(&value.text, exports).unwrap_or_default();
+            // Several strings behind the only result of a helper with parameters.
+            if found.len() > 1 && !value.needs.is_empty() {
+                value = value.at_most(Certainty::OneOf);
+            }
             values.extend(found.iter().map(|found| placed(found, &value)));
         } else {
             values.push(value);

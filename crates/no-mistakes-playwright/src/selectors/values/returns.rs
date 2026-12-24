@@ -1,5 +1,7 @@
-use super::origin::{distinct, require_imports};
+use super::expression::unwrap;
+use super::origin::{at_most, distinct, require_imports};
 use super::{Access, Resolver, StaticValue};
+use no_mistakes_ts_analysis::playwright_selectors::Certainty;
 use oxc_ast::ast::{
     ArrowFunctionBody, ArrowFunctionExpression, Class, Expression, FormalParameters, Function,
     ReturnStatement, Statement,
@@ -14,7 +16,7 @@ impl<'a> Resolver<'_, 'a> {
             Expression::ArrowFunctionExpression(arrow) if !arrow.r#async => {
                 if let Some(body) = arrow.body.as_expression() {
                     return self.called(&arrow.params, |resolver| {
-                        resolver.expression(body, &Access::Value)
+                        (resolver.expression(body, &Access::Value), is_plain(body))
                     });
                 }
                 match &arrow.body {
@@ -40,50 +42,70 @@ impl<'a> Resolver<'_, 'a> {
         }
     }
 
-    /// What a function returns for one call may depend on its parameters, so
-    /// one unreadable result leaves every call unknown. Without parameters the
-    /// readable results stay.
+    /// What a function returns for one call may depend on its parameters, so a
+    /// call is sure to give a string only when that is all the body can return.
+    /// Without parameters the results are like the branches of a ternary.
     fn called(
         &mut self,
         params: &FormalParameters<'a>,
-        body: impl FnOnce(&mut Self) -> Vec<StaticValue>,
+        body: impl FnOnce(&mut Self) -> (Vec<StaticValue>, bool),
     ) -> Vec<StaticValue> {
         let outer = std::mem::take(&mut self.gap);
-        let mut values = body(self);
-        let parameterized = !params.items.is_empty() || params.rest.is_some();
-        let unknown = parameterized && self.gap;
-        self.gap |= outer;
-        if unknown {
-            return Vec::new();
-        }
-        if parameterized {
+        let (mut values, plain) = body(self);
+        if !params.items.is_empty() || params.rest.is_some() {
+            let certainty = match self.gap {
+                true => Certainty::Partial,
+                false if plain && values.len() == 1 => Certainty::Sure,
+                false => Certainty::OneOf,
+            };
+            at_most(&mut values, certainty);
             require_imports(&mut values);
         }
+        self.gap |= outer;
         values
     }
 
+    /// The strings, and whether each call that returns gives the only one.
     /// Reaching the end returns `undefined`, which is no string.
-    fn returned(&mut self, statements: &[Statement<'a>]) -> Vec<StaticValue> {
+    fn returned(&mut self, statements: &[Statement<'a>]) -> (Vec<StaticValue>, bool) {
         let mut returns = Returns {
             resolver: self,
             values: Vec::new(),
+            count: 0,
         };
         for statement in statements {
             returns.visit_statement(statement);
         }
         // Several returns of a call graph repeat the same strings.
         distinct(&mut returns.values);
-        returns.values
+        let last = match statements.last() {
+            Some(Statement::ReturnStatement(last)) => last.argument.as_ref(),
+            _ => None,
+        };
+        let plain = returns.count == 1 && last.is_some_and(is_plain);
+        (returns.values, plain)
     }
+}
+
+/// Whether nothing in the expression chooses between a string and no string.
+fn is_plain(expression: &Expression<'_>) -> bool {
+    matches!(
+        unwrap(expression),
+        Expression::StringLiteral(_)
+            | Expression::StaticMemberExpression(_)
+            | Expression::CallExpression(_)
+    )
 }
 
 struct Returns<'v, 'r, 'a> {
     resolver: &'v mut Resolver<'r, 'a>,
     values: Vec<StaticValue>,
+    count: usize,
 }
 
 impl<'a> Visit<'a> for Returns<'_, '_, 'a> {
     fn visit_return_statement(&mut self, statement: &ReturnStatement<'a>) {
+        self.count += 1;
         if let Some(argument) = &statement.argument {
             let values = self.resolver.expression(argument, &Access::Value);
             self.values.extend(values);

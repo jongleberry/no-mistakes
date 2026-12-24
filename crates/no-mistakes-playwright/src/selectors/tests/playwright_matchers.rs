@@ -66,6 +66,7 @@ fn template_matchers_cover_structured_dynamic_values() {
         line: 1,
         recovered: false,
         origin: None,
+        certainty: Default::default(),
     };
     let source = fixture_source(&["ast-snippets", "selectors", "template-matchers.ts"]);
     let selectors = extract_playwright_selectors(
@@ -86,6 +87,7 @@ fn mismatched_attributes_and_values_do_not_cover() {
         line: 1,
         recovered: false,
         origin: None,
+        certainty: Default::default(),
     };
     let source = fixture_source(&["ast-snippets", "selectors", "mismatched.ts"]);
     let selectors = extract_playwright_selectors(&source, &attrs(), &["data-testid".to_string()]);
@@ -102,6 +104,7 @@ fn unsupported_dynamic_values_never_match() {
         line: 1,
         recovered: false,
         origin: None,
+        certainty: Default::default(),
     };
     let selectors = extract_playwright_selectors(
         &source,
@@ -127,6 +130,7 @@ fn regex_flags_are_applied_to_selector_matcher() {
         line: 1,
         recovered: false,
         origin: None,
+        certainty: Default::default(),
     };
     assert!(app.matches_playwright(&selectors[0]));
 }
@@ -140,6 +144,7 @@ fn unsupported_regex_selector_does_not_panic_or_match() {
         line: 1,
         recovered: false,
         origin: None,
+        certainty: Default::default(),
     };
     let selectors = extract_playwright_selectors(
         "await page.getByTestId(/(?<=prefix)save/);",

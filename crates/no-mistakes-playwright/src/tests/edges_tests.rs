@@ -132,6 +132,7 @@ fn selector_index_skips_unsupported_dynamic_selectors() {
         line: 1,
         recovered: false,
         origin: None,
+        certainty: Default::default(),
     };
     let app_selectors = [unsupported];
     let targets = app_selector_targets(root, &app_selectors);

@@ -55,6 +55,32 @@ is `note` in `{ module: "@example/db", name: "sql", note: "x" }`. Keep only
 time. An `assert-no-fetch` entry gives a warning while
 `reactTraits.assertNoFetch` is off; the exit code does not change.
 
+### Playwright selector rules read more values and report uncertain ones
+
+[Playwright coverage](rules/playwright-coverage.md),
+[unique test ids](rules/playwright-unique-test-ids.md) and
+[unique HTML ids](rules/playwright-unique-html-ids.md) can now fail where they
+passed. They also read a constant at the top of a file, a member of an object
+map, a direct call of a helper and a name exported with `export { NAME }`.
+Give the element a locator or its own id, as for any other value.
+
+An element may never get one of several results of a call with parameters, or
+the first value of a name at the top of a module that something writes. Such a
+value is now reported as unanalyzable, also at `effort: max`:
+
+```text
+selector [data-testid="row-empty"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant
+```
+
+Use a literal, or set `options.unanalyzable` to `advise` or `ignore`. Some of
+these values were ordinary findings before. A constant that a prop or parameter
+of the same name shadows is no longer read. A baseline keyed on a target such as
+`{makeId()}` needs updating.
+
+`playwright check --assert-unique-test-ids` and `--assert-unique-html-ids` list
+an uncertain repeat in `possibleDuplicateSelectors`. They exit 0 for it, where
+some of them exited 1.
+
 ### `${configDir}` in `baseUrl` is read
 
 `no-mistakes queues check` and `no-mistakes check` can now exit 1 where they
@@ -369,17 +395,6 @@ exits 2. A plan reports these gaps:
   relative `root` such as `.`. The
   [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
   holds two such pages.
-- [Playwright coverage](rules/playwright-coverage.md),
-  [unique test ids](rules/playwright-unique-test-ids.md) and
-  [unique HTML ids](rules/playwright-unique-html-ids.md) now also read a
-  constant at the top of a file, a member of an object map, a direct call of a
-  helper and a name exported with `export { NAME }`. They no longer read a name
-  at the top of a module that something writes, a call of a helper with
-  parameters that can return something unreadable, or a constant that a prop or
-  parameter of the same name shadows. A baseline keyed on a target such as
-  `{makeId()}` needs updating. The
-  [saved example](../test-cases/check-runner/playwright-unique-test-ids/fixture/static-values)
-  shows values that are reported and values that stay quiet.
 - [Foreign key indexes](rules/postgres-fk-index.md) are now judged by the schema
   that all migrations leave. A repository can newly fail without a change to its
   configuration:

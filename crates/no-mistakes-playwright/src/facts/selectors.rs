@@ -1,6 +1,7 @@
 mod matcher;
 mod template;
 
+use no_mistakes_ts_analysis::playwright_selectors::Certainty;
 use regex::Regex;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -36,6 +37,8 @@ pub struct AppSelector {
     pub recovered: bool,
     /// Set when the value is one of several results of a helper or a map.
     pub origin: Option<no_mistakes_ts_analysis::playwright_selectors::Origin>,
+    /// Test plans use every value. A rule reports only a sure one as a finding.
+    pub certainty: Certainty,
 }
 
 impl PartialEq for AppSelector {

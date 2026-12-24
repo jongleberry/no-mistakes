@@ -51,6 +51,8 @@ export interface PlaywrightCoverageSelector {
   /** Candidates whose Playwright selection is uncertain. Excluded from confirmed tests. */
   possibleTests?: string[];
   unsupportedDynamic: boolean;
+  /** Set when a call or a later write decides whether the element gets this value. */
+  uncertain?: boolean;
   tests: string[];
   testsDetail: PlaywrightTestReference[];
   selectors: string[];

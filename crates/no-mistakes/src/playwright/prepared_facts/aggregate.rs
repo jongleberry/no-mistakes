@@ -2,7 +2,7 @@ use crate::codebase::check_facts::{CheckFileFacts, PlaywrightSettingsKey};
 use crate::codebase::playwright_facts::text::AppTextTarget;
 use crate::codebase::playwright_hooks::{AppSelectorOccurrencesCache, AppTextTargetsCache};
 use crate::codebase::ts_source::FileIdMap;
-use crate::playwright::selectors::{AppSelector, AppSelectorValue};
+use crate::playwright::selectors::{AppSelector, AppSelectorValue, StaticValue};
 use dashmap::DashMap;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -36,13 +36,17 @@ pub(crate) fn playwright_aggregate_facts(
                     selectors.push(selector.clone());
                     continue;
                 };
-                let resolved = |value, recovered, origin| AppSelector {
+                let resolved = |value, found: Option<StaticValue>| AppSelector {
                     file: selector.file.clone(),
                     attribute: selector.attribute.clone(),
                     value,
                     line: selector.line,
-                    recovered,
-                    origin,
+                    recovered: found.is_some(),
+                    certainty: found
+                        .as_ref()
+                        .map(|found| found.certainty)
+                        .unwrap_or_default(),
+                    origin: found.and_then(|found| found.origin),
                 };
                 match crate::playwright::selectors::resolve_deferred_import(
                     selector_value,
@@ -50,10 +54,11 @@ pub(crate) fn playwright_aggregate_facts(
                 ) {
                     Some(found) if found.values.is_empty() => {
                         let value = AppSelectorValue::Unsupported(found.raw);
-                        selectors.push(resolved(value, false, None));
+                        selectors.push(resolved(value, None));
                     }
                     Some(found) => selectors.extend(found.values.into_iter().map(|value| {
-                        resolved(AppSelectorValue::Exact(value.text), true, value.origin)
+                        let text = value.text.clone();
+                        resolved(AppSelectorValue::Exact(text), Some(value))
                     })),
                     None => selectors.push(selector.clone()),
                 }

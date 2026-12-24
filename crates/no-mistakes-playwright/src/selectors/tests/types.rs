@@ -20,6 +20,7 @@ fn app_selector_equality_and_order_ignore_line_and_recovered() {
         line: 4,
         recovered: false,
         origin: None,
+        certainty: Default::default(),
     };
     let recovered = AppSelector {
         file: PathBuf::from("web/app/page.tsx"),
@@ -28,6 +29,7 @@ fn app_selector_equality_and_order_ignore_line_and_recovered() {
         line: 9,
         recovered: true,
         origin: None,
+        certainty: Default::default(),
     };
     let later_file = AppSelector {
         file: PathBuf::from("web/app/other.tsx"),
@@ -36,6 +38,7 @@ fn app_selector_equality_and_order_ignore_line_and_recovered() {
         line: 1,
         recovered: false,
         origin: None,
+        certainty: Default::default(),
     };
     assert_eq!(literal, recovered);
     assert!(later_file < literal);

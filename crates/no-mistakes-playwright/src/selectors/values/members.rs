@@ -1,7 +1,8 @@
 use super::expression::unwrap;
 use super::object::{certain_members, is_written};
-use super::origin::distinct;
+use super::origin::{at_most, distinct};
 use super::{Access, Resolver, StaticValue};
+use no_mistakes_ts_analysis::playwright_selectors::Certainty;
 use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::{Expression, ObjectExpression};
 use oxc_syntax::symbol::SymbolId;
@@ -17,7 +18,7 @@ impl<'a> Resolver<'_, 'a> {
         let mut all = Vec::new();
         let writes = self.file.writes(symbol);
         let key = (symbol, Access::Members);
-        if !writes.assigned.is_empty() || self.visiting.contains(&key) {
+        if writes.replaced() || self.visiting.contains(&key) {
             return (members, all);
         }
         self.visiting.push(key);
@@ -49,6 +50,12 @@ impl<'a> Resolver<'_, 'a> {
         if writes.member {
             members.clear();
         }
+        if !writes.assigned.is_empty() {
+            at_most(&mut all, Certainty::Partial);
+            for values in members.values_mut() {
+                at_most(values, Certainty::Partial);
+            }
+        }
         distinct(&mut all);
         (members, all)
     }
@@ -63,8 +70,12 @@ impl<'a> Resolver<'_, 'a> {
         let mut all = Vec::new();
         let members = certain_members(object, |property| {
             let values = self.fresh().expression(&property.value, &Access::Value);
-            if !property.key.is_computed() && !is_written(&property.key, written) {
-                all.extend_from_slice(&values);
+            if !property.key.is_computed() {
+                let mut any = values.clone();
+                if is_written(&property.key, written) {
+                    at_most(&mut any, Certainty::Partial);
+                }
+                all.append(&mut any);
             }
             values
         });

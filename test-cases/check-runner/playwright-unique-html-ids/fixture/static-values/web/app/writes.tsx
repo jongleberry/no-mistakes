@@ -34,7 +34,7 @@ export function Fallback({ other }: { other: () => string }) {
   return <button id={fallback} />;
 }
 
-// A computed key may read any member but one that was written.
+// A computed key may read any member. The string of a written one is uncertain.
 export function Computed({ kind }: { kind: "save" | "other" }) {
   return (
     <form>

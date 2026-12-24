@@ -1,4 +1,4 @@
-use super::{duplicate_selectors, ExactSelector, UniqueSelectorPolicy};
+use super::{duplicate_selectors, Certainty, ExactSelector, Origin, UniqueSelectorPolicy};
 use std::path::Path;
 
 fn selector<'a>(file: &'a str, attribute: &'a str, line: usize) -> ExactSelector<'a> {
@@ -9,6 +9,7 @@ fn selector<'a>(file: &'a str, attribute: &'a str, line: usize) -> ExactSelector
         line,
         recovered: false,
         origin: None,
+        certainty: Default::default(),
     }
 }
 
@@ -33,6 +34,7 @@ fn two_evaluations_of_one_source_do_not_collide() {
             ..Default::default()
         };
         duplicate_selectors(selectors, policy, report_path)
+            .definite
             .iter()
             .map(|hit| hit.line)
             .collect::<Vec<_>>()
@@ -72,7 +74,7 @@ fn duplicates_preserve_occurrences_and_sort_by_value_file_line_and_attribute() {
         test_ids: true,
         ..Default::default()
     };
-    let duplicates = duplicate_selectors(selectors, policy, report_path);
+    let duplicates = duplicate_selectors(selectors, policy, report_path).definite;
     let rows: Vec<_> = duplicates
         .iter()
         .map(|hit| {
@@ -112,7 +114,9 @@ fn html_and_test_ids_share_a_group_in_aggregate_mode() {
             ..Default::default()
         };
         assert_eq!(
-            duplicate_selectors(selectors, policy, report_path).len(),
+            duplicate_selectors(selectors, policy, report_path)
+                .definite
+                .len(),
             count
         );
     }
@@ -128,7 +132,9 @@ fn test_id_policy_only_includes_html_ids_when_configured() {
             ..Default::default()
         };
         assert_eq!(
-            duplicate_selectors(selectors, policy, report_path).len(),
+            duplicate_selectors(selectors, policy, report_path)
+                .definite
+                .len(),
             count
         );
     }
@@ -165,7 +171,7 @@ fn html_and_test_id_literal_policies_are_independent() {
             literal_test_ids_only,
             ..Default::default()
         };
-        let duplicates = duplicate_selectors(selectors, policy, report_path);
+        let duplicates = duplicate_selectors(selectors, policy, report_path).definite;
         let attributes: Vec<_> = duplicates
             .iter()
             .map(|hit| hit.attribute.as_str())
@@ -184,5 +190,63 @@ fn html_only_policy_excludes_test_ids() {
         html_ids: true,
         ..Default::default()
     };
-    assert!(duplicate_selectors(selectors, policy, report_path).is_empty());
+    assert!(duplicate_selectors(selectors, policy, report_path)
+        .definite
+        .is_empty());
+}
+
+#[test]
+fn only_a_proven_repeat_is_definite() {
+    let origin = |site: &str| Origin {
+        source: "helper".to_owned(),
+        site: site.to_owned(),
+    };
+    let (first, second) = (origin("first"), origin("second"));
+    let call = |line, origin, certainty| ExactSelector {
+        recovered: true,
+        origin: Some(origin),
+        certainty,
+        ..selector("a.tsx", "data-testid", line)
+    };
+    let literal = || selector("b.tsx", "data-testid", 9);
+    let (one_of, partial) = (Certainty::OneOf, Certainty::Partial);
+    let cases: [(Vec<ExactSelector<'_>>, &[usize], &[usize]); 6] = [
+        // One result on two elements is the same string, whichever it is.
+        (
+            vec![call(1, &first, one_of), call(2, &first, one_of)],
+            &[1, 2],
+            &[],
+        ),
+        (
+            vec![call(1, &first, partial), call(2, &first, partial)],
+            &[],
+            &[1, 2],
+        ),
+        // Two calls of one helper say nothing about each other.
+        (
+            vec![call(1, &first, one_of), call(2, &second, one_of)],
+            &[],
+            &[],
+        ),
+        // The literal is not reported: the call is what cannot be judged.
+        (vec![call(1, &first, one_of), literal()], &[], &[1]),
+        (vec![call(1, &first, partial), literal()], &[], &[1]),
+        (
+            vec![call(1, &first, one_of), literal(), literal()],
+            &[9, 9],
+            &[1],
+        ),
+    ];
+    for (selectors, definite, possible) in cases {
+        let policy = UniqueSelectorPolicy {
+            test_ids: true,
+            ..Default::default()
+        };
+        let found = duplicate_selectors(selectors, policy, report_path);
+        let lines = |found: Vec<super::DuplicateSelector>| -> Vec<usize> {
+            found.iter().map(|one| one.line).collect()
+        };
+        assert_eq!(lines(found.definite), definite);
+        assert_eq!(lines(found.possible), possible);
+    }
 }

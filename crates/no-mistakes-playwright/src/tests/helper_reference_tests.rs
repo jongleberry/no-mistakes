@@ -17,6 +17,7 @@ fn helper_reference_hints_are_scoped_to_test_id_attributes() {
             line: 1,
             recovered: false,
             origin: None,
+            certainty: Default::default(),
         },
         selectors::AppSelector {
             file: PathBuf::from("/repo/web/app/page.tsx"),
@@ -25,6 +26,7 @@ fn helper_reference_hints_are_scoped_to_test_id_attributes() {
             line: 1,
             recovered: false,
             origin: None,
+            certainty: Default::default(),
         },
     ];
     let helper_references = vec![SelectorHelperReferenceWithValue {

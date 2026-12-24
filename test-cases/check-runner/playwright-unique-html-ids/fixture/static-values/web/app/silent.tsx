@@ -41,8 +41,8 @@ export function Objects() {
   );
 }
 
-// A helper with parameters that can return something unreadable gives nothing:
-// what it returns for one call is not what another call gets.
+// A helper with parameters that can return something unreadable gives uncertain
+// values: what it returns for one call is not what another call gets.
 const cardId = (name?: string) => (name ? `card-${name}` : "card-fallback");
 function panelId(name?: string) {
   if (!name) return "panel-fallback";
@@ -63,7 +63,7 @@ export function Fallbacks() {
   );
 }
 
-// A module name that is written after its declaration holds anything.
+// A module name that is written after its declaration may hold anything.
 let current = "module-reassigned";
 export function setCurrent(next: string) {
   current = next;
@@ -84,7 +84,7 @@ export function Module() {
 // Two evaluations of one helper or map may give different strings.
 const flagId = (on: boolean) => (on ? "flag-on" : "flag-off");
 const PANES = { left: "pane-left", right: "pane-right" };
-// The imported branch has no value, so no call is known to return the other.
+// The imported branch has no value, so the other string is uncertain.
 const noteId = (name?: string) => (name ? cardSlug(name) : "note-fallback");
 
 export function Evaluations({ left, right }: { left: "left"; right: "right" }) {

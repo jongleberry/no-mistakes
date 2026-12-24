@@ -383,34 +383,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "web/app/badges.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"seal-off\"] is not covered by a Playwright locator",
+          "line": 11,
+          "message": "selector [data-testid=\"seal-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
-          "sourceLine": "// Each helper is called here and in forms.tsx with the same literals.",
+          "sourceLine": "<button data-testid={sealId(true)} />",
           "target": "data-testid=seal-off"
         },
         {
           "file": "web/app/badges.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"seal-on\"] is not covered by a Playwright locator",
+          "line": 11,
+          "message": "selector [data-testid=\"seal-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
-          "sourceLine": "// Each helper is called here and in forms.tsx with the same literals.",
+          "sourceLine": "<button data-testid={sealId(true)} />",
           "target": "data-testid=seal-on"
         },
         {
           "file": "web/app/badges.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"stamp-off\"] is not covered by a Playwright locator",
+          "line": 12,
+          "message": "selector [data-testid=\"stamp-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
-          "sourceLine": "// Each helper is called here and in forms.tsx with the same literals.",
+          "sourceLine": "<button data-testid={sealedStamp()} />",
           "target": "data-testid=stamp-off"
         },
         {
           "file": "web/app/badges.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"stamp-on\"] is not covered by a Playwright locator",
+          "line": 12,
+          "message": "selector [data-testid=\"stamp-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
-          "sourceLine": "// Each helper is called here and in forms.tsx with the same literals.",
+          "sourceLine": "<button data-testid={sealedStamp()} />",
           "target": "data-testid=stamp-on"
         },
         {
@@ -420,14 +420,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-coverage",
           "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
           "target": "data-testid=arrow-init"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"badge-on\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
-          "target": "data-testid=badge-on"
         },
         {
           "file": "web/app/forms.tsx",
@@ -520,54 +512,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 1,
-          "message": "selector [data-testid=\"imported-rank-rest\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
-          "target": "data-testid=imported-rank-rest"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"imported-rank-top\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
-          "target": "data-testid=imported-rank-top"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"kind-a\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
-          "target": "data-testid=kind-a"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"kind-b\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
-          "target": "data-testid=kind-b"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"mark-off\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
-          "target": "data-testid=mark-off"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"mark-on\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
-          "target": "data-testid=mark-on"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 1,
           "message": "selector [data-testid=\"member-init\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
           "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
@@ -588,22 +532,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "playwright-coverage",
           "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
           "target": "data-testid=module-member"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"mood-down\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
-          "target": "data-testid=mood-down"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"mood-up\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
-          "target": "data-testid=mood-up"
         },
         {
           "file": "web/app/forms.tsx",
@@ -632,114 +560,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/forms.tsx",
           "line": 1,
-          "message": "selector [data-testid=\"rank-rest\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
-          "target": "data-testid=rank-rest"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"rank-top\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
-          "target": "data-testid=rank-top"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"row-closed\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
-          "target": "data-testid=row-closed"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"row-open\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
-          "target": "data-testid=row-open"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"seal-off\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
-          "target": "data-testid=seal-off"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"seal-on\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
-          "target": "data-testid=seal-on"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"shared-tone-off\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
-          "target": "data-testid=shared-tone-off"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"shared-tone-on\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
-          "target": "data-testid=shared-tone-on"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 1,
           "message": "selector [data-testid=\"shared\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
           "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
           "target": "data-testid=shared"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"size-large\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
-          "target": "data-testid=size-large"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"size-small\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
-          "target": "data-testid=size-small"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"stamp-off\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
-          "target": "data-testid=stamp-off"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"stamp-on\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
-          "target": "data-testid=stamp-on"
-        },
-        {
-          "file": "web/app/forms.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"tab-fallback\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
-          "target": "data-testid=tab-fallback"
         },
         {
           "file": "web/app/forms.tsx",
@@ -759,115 +583,195 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"tone-off\"] is not covered by a Playwright locator",
+          "line": 116,
+          "message": "selector [data-testid=\"row-closed\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "sourceLine": "<button data-testid={row} />",
+          "target": "data-testid=row-closed"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 116,
+          "message": "selector [data-testid=\"row-open\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={row} />",
+          "target": "data-testid=row-open"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 117,
+          "message": "selector [data-testid=\"kind-a\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={kindId(kind)} />",
+          "target": "data-testid=kind-a"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 117,
+          "message": "selector [data-testid=\"kind-b\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={kindId(kind)} />",
+          "target": "data-testid=kind-b"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 118,
+          "message": "selector [data-testid=\"tab-fallback\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={tabId(\"title\")} />",
+          "target": "data-testid=tab-fallback"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 131,
+          "message": "selector [data-testid=\"mark-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={onceMark()} />",
+          "target": "data-testid=mark-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 131,
+          "message": "selector [data-testid=\"mark-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={onceMark()} />",
+          "target": "data-testid=mark-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 133,
+          "message": "selector [data-testid=\"shared-tone-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={importedTone(true)} />",
+          "target": "data-testid=shared-tone-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 133,
+          "message": "selector [data-testid=\"shared-tone-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={importedTone(true)} />",
+          "target": "data-testid=shared-tone-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 134,
+          "message": "selector [data-testid=\"seal-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={aliasSeal(true)} />",
+          "target": "data-testid=seal-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 134,
+          "message": "selector [data-testid=\"seal-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={aliasSeal(true)} />",
+          "target": "data-testid=seal-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 135,
+          "message": "selector [data-testid=\"stamp-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={sealedStamp()} />",
+          "target": "data-testid=stamp-off"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 135,
+          "message": "selector [data-testid=\"stamp-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={sealedStamp()} />",
+          "target": "data-testid=stamp-on"
+        },
+        {
+          "file": "web/app/forms.tsx",
+          "line": 68,
+          "message": "selector [data-testid=\"tone-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={toneId(on)} />",
           "target": "data-testid=tone-off"
         },
         {
           "file": "web/app/forms.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"tone-on\"] is not covered by a Playwright locator",
+          "line": 68,
+          "message": "selector [data-testid=\"tone-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
-          "sourceLine": "import { OUTSIDE } from \"../../shared/outside\";",
+          "sourceLine": "<button data-testid={toneId(on)} />",
           "target": "data-testid=tone-on"
         },
         {
-          "file": "web/app/silent.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"door-closed\"] is not covered by a Playwright locator",
+          "file": "web/app/forms.tsx",
+          "line": 69,
+          "message": "selector [data-testid=\"badge-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
-          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
-          "target": "data-testid=door-closed"
+          "sourceLine": "<button data-testid={badgeId(on)} />",
+          "target": "data-testid=badge-on"
         },
         {
-          "file": "web/app/silent.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"door-open\"] is not covered by a Playwright locator",
+          "file": "web/app/forms.tsx",
+          "line": 71,
+          "message": "selector [data-testid=\"size-large\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
-          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
-          "target": "data-testid=door-open"
+          "sourceLine": "<button data-testid={size} />",
+          "target": "data-testid=size-large"
         },
         {
-          "file": "web/app/silent.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"edge-bottom\"] is not covered by a Playwright locator",
+          "file": "web/app/forms.tsx",
+          "line": 71,
+          "message": "selector [data-testid=\"size-small\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
-          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
-          "target": "data-testid=edge-bottom"
+          "sourceLine": "<button data-testid={size} />",
+          "target": "data-testid=size-small"
         },
         {
-          "file": "web/app/silent.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"edge-top\"] is not covered by a Playwright locator",
+          "file": "web/app/forms.tsx",
+          "line": 85,
+          "message": "selector [data-testid=\"rank-rest\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
-          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
-          "target": "data-testid=edge-top"
+          "sourceLine": "<button data-testid={rank} />",
+          "target": "data-testid=rank-rest"
         },
         {
-          "file": "web/app/silent.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"far-door-closed\"] is not covered by a Playwright locator",
+          "file": "web/app/forms.tsx",
+          "line": 85,
+          "message": "selector [data-testid=\"rank-top\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
-          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
-          "target": "data-testid=far-door-closed"
+          "sourceLine": "<button data-testid={rank} />",
+          "target": "data-testid=rank-top"
         },
         {
-          "file": "web/app/silent.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"far-door-open\"] is not covered by a Playwright locator",
+          "file": "web/app/forms.tsx",
+          "line": 87,
+          "message": "selector [data-testid=\"mood-down\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
-          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
-          "target": "data-testid=far-door-open"
+          "sourceLine": "<button data-testid={moodId(true)} />",
+          "target": "data-testid=mood-down"
         },
         {
-          "file": "web/app/silent.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"far-slot-a\"] is not covered by a Playwright locator",
+          "file": "web/app/forms.tsx",
+          "line": 87,
+          "message": "selector [data-testid=\"mood-up\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
-          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
-          "target": "data-testid=far-slot-a"
+          "sourceLine": "<button data-testid={moodId(true)} />",
+          "target": "data-testid=mood-up"
         },
         {
-          "file": "web/app/silent.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"far-slot-b\"] is not covered by a Playwright locator",
+          "file": "web/app/forms.tsx",
+          "line": 89,
+          "message": "selector [data-testid=\"imported-rank-rest\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
-          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
-          "target": "data-testid=far-slot-b"
+          "sourceLine": "<button data-testid={imported} />",
+          "target": "data-testid=imported-rank-rest"
         },
         {
-          "file": "web/app/silent.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"flag-off\"] is not covered by a Playwright locator",
+          "file": "web/app/forms.tsx",
+          "line": 89,
+          "message": "selector [data-testid=\"imported-rank-top\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
-          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
-          "target": "data-testid=flag-off"
-        },
-        {
-          "file": "web/app/silent.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"flag-on\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
-          "target": "data-testid=flag-on"
-        },
-        {
-          "file": "web/app/silent.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"imported-flag-off\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
-          "target": "data-testid=imported-flag-off"
-        },
-        {
-          "file": "web/app/silent.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"imported-flag-on\"] is not covered by a Playwright locator",
-          "rule": "playwright-coverage",
-          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
-          "target": "data-testid=imported-flag-on"
+          "sourceLine": "<button data-testid={imported} />",
+          "target": "data-testid=imported-rank-top"
         },
         {
           "file": "web/app/silent.tsx",
@@ -903,19 +807,179 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/silent.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"slot-a\"] is not covered by a Playwright locator",
+          "line": 102,
+          "message": "selector [data-testid=\"note-fallback\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
-          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
+          "sourceLine": "<button data-testid={noteId(\"body\")} />",
+          "target": "data-testid=note-fallback"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 117,
+          "message": "selector [data-testid=\"edge-bottom\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={first} />",
+          "target": "data-testid=edge-bottom"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 117,
+          "message": "selector [data-testid=\"edge-top\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={first} />",
+          "target": "data-testid=edge-top"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 134,
+          "message": "selector [data-testid=\"door-closed\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={openDoor()} />",
+          "target": "data-testid=door-closed"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 134,
+          "message": "selector [data-testid=\"door-open\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={openDoor()} />",
+          "target": "data-testid=door-open"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 136,
+          "message": "selector [data-testid=\"slot-a\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={headSlot(\"a\")} />",
           "target": "data-testid=slot-a"
         },
         {
           "file": "web/app/silent.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"slot-b\"] is not covered by a Playwright locator",
+          "line": 136,
+          "message": "selector [data-testid=\"slot-b\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
-          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
+          "sourceLine": "<button data-testid={headSlot(\"a\")} />",
           "target": "data-testid=slot-b"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 139,
+          "message": "selector [data-testid=\"far-door-closed\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={importedClosedDoor()} />",
+          "target": "data-testid=far-door-closed"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 139,
+          "message": "selector [data-testid=\"far-door-open\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={importedClosedDoor()} />",
+          "target": "data-testid=far-door-open"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 141,
+          "message": "selector [data-testid=\"far-slot-a\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={importedFootSlot(\"a\")} />",
+          "target": "data-testid=far-slot-a"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 141,
+          "message": "selector [data-testid=\"far-slot-b\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={importedFootSlot(\"a\")} />",
+          "target": "data-testid=far-slot-b"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 57,
+          "message": "selector [data-testid=\"card-fallback\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={cardId(\"title\")} />",
+          "target": "data-testid=card-fallback"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 59,
+          "message": "selector [data-testid=\"panel-fallback\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={panel} />",
+          "target": "data-testid=panel-fallback"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 60,
+          "message": "selector [data-testid=\"row-fallback\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={rowId(\"title\")} />",
+          "target": "data-testid=row-fallback"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 61,
+          "message": "selector [data-testid=\"imported-card-fallback\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={importedCard(\"title\")} />",
+          "target": "data-testid=imported-card-fallback"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 77,
+          "message": "selector [data-testid=\"module-reassigned\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={current} />",
+          "target": "data-testid=module-reassigned"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 78,
+          "message": "selector [data-testid=\"module-conditional\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={flagged} />",
+          "target": "data-testid=module-conditional"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 79,
+          "message": "selector [data-testid=\"imported-reassigned\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={importedCurrent} />",
+          "target": "data-testid=imported-reassigned"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 93,
+          "message": "selector [data-testid=\"flag-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={flagId(true)} />",
+          "target": "data-testid=flag-off"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 93,
+          "message": "selector [data-testid=\"flag-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={flagId(true)} />",
+          "target": "data-testid=flag-on"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 98,
+          "message": "selector [data-testid=\"imported-flag-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={importedFlag(false)} />",
+          "target": "data-testid=imported-flag-off"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 98,
+          "message": "selector [data-testid=\"imported-flag-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={importedFlag(false)} />",
+          "target": "data-testid=imported-flag-on"
         },
         {
           "file": "web/app/writes.tsx",
@@ -967,18 +1031,34 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "web/app/writes.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"shared-tone-off\"] is not covered by a Playwright locator",
+          "line": 41,
+          "message": "selector [data-testid=\"any-member\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
-          "sourceLine": "import { importedTone, TABLE } from \"./ids\";",
+          "sourceLine": "<button data-testid={ANY[kind]} />",
+          "target": "data-testid=any-member"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 42,
+          "message": "selector [data-testid=\"exported-any\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={TABLE[kind]} />",
+          "target": "data-testid=exported-any"
+        },
+        {
+          "file": "web/app/writes.tsx",
+          "line": 43,
+          "message": "selector [data-testid=\"shared-tone-off\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid={importedTone(true)} />",
           "target": "data-testid=shared-tone-off"
         },
         {
           "file": "web/app/writes.tsx",
-          "line": 1,
-          "message": "selector [data-testid=\"shared-tone-on\"] is not covered by a Playwright locator",
+          "line": 43,
+          "message": "selector [data-testid=\"shared-tone-on\"] is not covered by a Playwright locator, but this is unanalyzable: a call or a later write decides whether the element gets this value; use a literal or a constant",
           "rule": "playwright-coverage",
-          "sourceLine": "import { importedTone, TABLE } from \"./ids\";",
+          "sourceLine": "<button data-testid={importedTone(true)} />",
           "target": "data-testid=shared-tone-on"
         }
       ],

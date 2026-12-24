@@ -25,6 +25,7 @@ fn selector_report() -> CoverageReport {
             helper_references: vec![],
             line,
             literal_exact,
+            uncertain: false,
         },
     )
     .collect();
@@ -44,6 +45,7 @@ fn selector_report() -> CoverageReport {
         },
         routes: vec![],
         selectors,
+        possible_duplicate_selectors: vec![],
         duplicate_selectors: vec![],
         fetch_apis: vec![],
     }

@@ -1,3 +1,5 @@
+mod duplicates;
+
 use crate::analysis::types::{CoverageReport, Edge, EdgeReport, RelatedReport};
 use crate::facts::paths::relative_string;
 use std::collections::BTreeSet;
@@ -20,6 +22,8 @@ pub fn print_coverage_text(report: &CoverageReport) {
         "Duplicate selectors: {}",
         report.summary.duplicate_selectors
     );
+
+    duplicates::print_possible(&report.possible_duplicate_selectors);
 
     if report.summary.uncovered_routes == 0
         && report.summary.uncovered_selectors == 0
@@ -51,6 +55,9 @@ pub fn print_coverage_text(report: &CoverageReport) {
                 "  [{}=\"{}\"]  {}",
                 selector.attribute, selector.value, selector.file
             );
+            if selector.uncertain {
+                println!("    Value uncertain: the element may never get it");
+            }
             print_candidates(&selector.possible_tests);
             if let Some(reference) = selector.helper_references.first() {
                 println!(
@@ -64,12 +71,7 @@ pub fn print_coverage_text(report: &CoverageReport) {
     if report.summary.duplicate_selectors > 0 {
         println!();
         println!("Duplicate selectors:");
-        for selector in &report.duplicate_selectors {
-            println!(
-                "  [{}=\"{}\"]  {}",
-                selector.attribute, selector.value, selector.file
-            );
-        }
+        duplicates::print(&report.duplicate_selectors);
     }
 }
 

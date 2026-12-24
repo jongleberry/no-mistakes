@@ -5,6 +5,7 @@ use crate::selectors::{
     extract_app_selectors_with_regexes_from_visible,
 };
 use crate::test_support::{fixture_path, CountingSourceAccess};
+use no_mistakes_ts_analysis::playwright_selectors::{Certainty, Origin};
 use no_mistakes_ts_analysis::source_access::SourceAccess;
 use no_mistakes_ts_facts::fx::PathSet;
 use std::collections::{BTreeMap, HashMap};
@@ -35,9 +36,15 @@ fn only_static_values_of_one_file_are_resolved() {
         .filter_map(|rest| rest.split_once('=').map(|(name, _)| format!("data-{name}")))
         .collect();
     let selectors = extract_app_selectors(&path, &source, &names, &BTreeMap::new()).unwrap();
-    let resolved: Vec<(&str, String)> = selectors
+    let (uncertain, sure): (Vec<_>, Vec<_>) = selectors
         .iter()
         .filter(|selector| selector.recovered)
+        .partition(|selector| selector.certainty != Certainty::Sure);
+    // A module name that something writes, and a call that may give no string.
+    let uncertain: Vec<_> = uncertain.iter().map(|one| one.display_value()).collect();
+    assert_eq!(uncertain, ["module-maybe", "recursion-end"]);
+    let resolved: Vec<(&str, String)> = sure
+        .into_iter()
         .map(|selector| (selector.attribute.as_str(), selector.display_value()))
         .collect();
     let expected = [
@@ -49,7 +56,6 @@ fn only_static_values_of_one_file_are_resolved() {
         ("data-optional-computed", "shorthand"),
         ("data-optional-call", "function-expression"),
         ("data-read-only", "only-read"),
-        ("data-recursive", "recursion-end"),
         ("data-outer", "outer-return"),
         ("data-null", "after-null"),
         ("data-nullish", "after-nullish"),
@@ -81,20 +87,33 @@ fn only_static_values_of_one_file_are_resolved() {
 }
 
 #[test]
-fn a_helper_with_parameters_gives_nothing_unless_every_result_is_readable() {
+fn a_helper_with_parameters_keeps_what_can_be_read_and_says_how_sure_it_is() {
     let path = snippet(&["helper-returns.tsx"]);
     let source = std::fs::read_to_string(&path).unwrap();
     let names = ["data-read".to_string(), "data-unread".to_string()];
     let selectors = extract_app_selectors(&path, &source, &names, &BTreeMap::new()).unwrap();
-    let mut read: Vec<String> = selectors
-        .iter()
-        .filter(|selector| selector.recovered)
-        .map(|selector| {
-            assert_eq!(selector.attribute, "data-read");
-            selector.display_value()
-        })
-        .collect();
-    read.sort();
+    let values = |attribute: &str, certainty| {
+        let mut values: Vec<String> = selectors
+            .iter()
+            .filter(|one| one.attribute == attribute && one.certainty == certainty)
+            .map(|one| one.display_value())
+            .collect();
+        values.sort();
+        values
+    };
+    // Without parameters, each result is as sure as the branch of a ternary.
+    assert_eq!(values("data-read", Certainty::Sure), ["no-params"]);
+    assert!(values("data-read", Certainty::Partial).is_empty());
+    let partial = [
+        "via-helper",
+        "via-local",
+        "via-local",
+        "via-member",
+        "via-missing",
+        "via-rest",
+    ];
+    assert_eq!(values("data-unread", Certainty::Partial), partial);
+    let read = values("data-read", Certainty::OneOf);
     let expected = [
         "broken",
         "caught",
@@ -104,7 +123,6 @@ fn a_helper_with_parameters_gives_nothing_unless_every_result_is_readable() {
         "if-else-b",
         "looped",
         "no-default",
-        "no-params",
         "null-or",
         "switch-a",
         "switch-b",
@@ -140,8 +158,11 @@ fn exports_say_what_each_way_of_reading_them_gives() {
         );
     }
     assert!(member("mutated", "key").is_empty());
-    // A computed read may give any member but the written one.
-    assert_eq!(exports.values("mutated", &Access::Members), ["kept"]);
+    // A computed read may give any member. The written one may be gone.
+    let any = exports.values("mutated", &Access::Members);
+    assert_eq!(any, ["mutated", "kept"]);
+    assert_eq!(any[0].certainty, Certainty::Partial);
+    assert_eq!(any[1].certainty, Certainty::Sure);
     assert!(member("overridden", "key").is_empty());
     assert_eq!(exports.values("helper", &Access::Call), ["helper-return"]);
     assert!(exports.values("deferred", &Access::Call).is_empty());
@@ -209,7 +230,11 @@ fn default_exports_keep_their_forms() {
     );
 }
 
-/// Line, string and origin of every selector of `page`, which must be the same
+fn how(origin: &Option<Origin>, certainty: Certainty) -> String {
+    format!("{origin:?} {certainty:?}")
+}
+
+/// Line, string, and origin with certainty, of every selector of `page`, which must be the same
 /// whether the imports are read at once or later.
 fn read_both(page: &str, imported: &str) -> Vec<(usize, String, String)> {
     let page = snippet(&["dynamic-cross-file", page]);
@@ -236,7 +261,7 @@ fn read_both(page: &str, imported: &str) -> Vec<(usize, String, String)> {
     let mut later = Vec::new();
     for selector in &deferred {
         let line = selector.line;
-        let plain = |text| (line, text, format!("{:?}", selector.origin));
+        let plain = |text| (line, text, format!("{:?} Sure", selector.origin));
         let crate::selectors::AppSelectorValue::Exact(value) = &selector.value else {
             later.push(plain(selector.display_value()));
             continue;
@@ -249,7 +274,7 @@ fn read_both(page: &str, imported: &str) -> Vec<(usize, String, String)> {
                 found
                     .values
                     .into_iter()
-                    .map(|value| (line, value.text, format!("{:?}", value.origin))),
+                    .map(|value| (line, value.text, how(&value.origin, value.certainty))),
             ),
             None => later.push(plain(value.clone())),
         }
@@ -258,7 +283,7 @@ fn read_both(page: &str, imported: &str) -> Vec<(usize, String, String)> {
     let mut now: Vec<_> = direct
         .iter()
         .map(|selector| {
-            let origin = format!("{:?}", selector.origin);
+            let origin = how(&selector.origin, selector.certainty);
             (selector.line, selector.display_value(), origin)
         })
         .collect();
@@ -282,6 +307,21 @@ fn deferred_imports_resolve_to_what_reading_the_file_gives() {
             (8, "imported-obj-a".to_string()),
             (9, "imported-fn-val".to_string()),
             (10, "{missing}".to_string()),
+        ]
+    );
+    // A string beside an import that has no value is not sure to be the result.
+    let partial = read_both("partial.tsx", "selectors.ts");
+    let read: Vec<_> = partial
+        .iter()
+        .map(|(line, text, how)| (*line, text.as_str(), how.rsplit(' ').next().unwrap()))
+        .collect();
+    assert_eq!(
+        read,
+        [
+            (10, "or-missing", "Partial"),
+            (11, "imported-const", "OneOf"),
+            (11, "or-const", "OneOf"),
+            (12, "imported-fn-val", "Sure"),
         ]
     );
     let bad = "\0no-mistakes-playwright-import:not-json";

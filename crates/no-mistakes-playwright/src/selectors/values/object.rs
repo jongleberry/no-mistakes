@@ -1,4 +1,6 @@
+use super::origin::at_most;
 use super::{Access, Resolver, StaticValue};
+use no_mistakes_ts_analysis::playwright_selectors::Certainty;
 use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectProperty, ObjectPropertyKind, PropertyKey};
 
@@ -22,7 +24,7 @@ impl<'a> Resolver<'_, 'a> {
         }
     }
 
-    /// The strings of every member but those `written` to later.
+    /// The strings of every member. One `written` to later may be gone.
     pub(super) fn any_member(
         &mut self,
         object: &ObjectExpression<'a>,
@@ -32,11 +34,12 @@ impl<'a> Resolver<'_, 'a> {
         for property in &object.properties {
             match property {
                 ObjectPropertyKind::ObjectProperty(property) if !property.key.is_computed() => {
+                    let mut found = self.expression(&property.value, &Access::Value);
                     if is_written(&property.key, written) {
                         self.gap = true;
-                    } else {
-                        values.extend(self.expression(&property.value, &Access::Value));
+                        at_most(&mut found, Certainty::Partial);
                     }
+                    values.extend(found);
                 }
                 _ => self.gap = true,
             }

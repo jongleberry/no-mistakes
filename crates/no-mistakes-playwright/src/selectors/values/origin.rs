@@ -4,7 +4,7 @@
 use super::expression::unwrap;
 use super::imports::PENDING_PREFIX;
 use super::{Resolver, StaticValue};
-use no_mistakes_ts_analysis::playwright_selectors::Origin;
+use no_mistakes_ts_analysis::playwright_selectors::{Certainty, Origin};
 use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_ast::ast::{Argument, CallExpression, Expression, IdentifierReference};
 use oxc_ast::AstKind;
@@ -29,20 +29,30 @@ pub(super) fn distinct(values: &mut Vec<StaticValue>) {
         if value.needs.is_empty() {
             first.needs.clear();
         }
+        first.certainty = first.certainty.min(value.certainty);
     }
     *values = kept;
+}
+
+pub(super) fn at_most(values: &mut [StaticValue], certainty: Certainty) {
+    for value in values {
+        value.certainty = value.certainty.max(certainty);
+    }
 }
 
 pub(super) fn is_pending(value: &StaticValue) -> bool {
     value.text.starts_with(PENDING_PREFIX)
 }
 
-/// Marks the results of one evaluation. One possible string stays plain; a
+/// Marks the results of one evaluation. The only possible string stays plain; a
 /// deferred import waits for its file to say how many there are. `site` is
 /// given the site a value already has, which for what an import gives names
 /// the function that declares it.
 pub(super) fn evaluated(values: &mut [StaticValue], source: &str, site: impl Fn(&str) -> String) {
-    let several = values.len() > 1;
+    let several = values.len() > 1
+        || values
+            .iter()
+            .any(|value| value.certainty != Certainty::Sure);
     for value in values {
         let pending = is_pending(value);
         match &mut value.origin {
@@ -58,8 +68,8 @@ pub(super) fn evaluated(values: &mut [StaticValue], source: &str, site: impl Fn(
     }
 }
 
-/// What a helper with parameters returns through an import stands only when the
-/// import has a value, as when the file is read at once.
+/// What a helper with parameters returns is known in full only when each import
+/// it may return has a value, as when the file is read at once.
 pub(super) fn require_imports(values: &mut [StaticValue]) {
     let mut needed: Vec<String> = values
         .iter()

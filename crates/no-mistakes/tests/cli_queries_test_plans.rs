@@ -38,6 +38,8 @@ mod cli_test_plan_scope_playwright;
 mod cli_test_plan_playwright_devices;
 #[path = "cli_test_plan_playwright_computed_accessors.rs"]
 mod cli_test_plan_playwright_computed_accessors;
+#[path = "cli_test_plan_playwright_uncertain_ids.rs"]
+mod cli_test_plan_playwright_uncertain_ids;
 #[path = "cli_test_plan_scope_workflow_devdeps.rs"]
 mod cli_test_plan_scope_workflow_devdeps;
 #[path = "cli_test_plan_selector_grouping.rs"]

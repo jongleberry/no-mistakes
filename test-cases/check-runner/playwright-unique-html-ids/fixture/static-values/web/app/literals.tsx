@@ -57,7 +57,7 @@ export function Unresolved() {
   );
 }
 
-// More values that silent.tsx and writes.tsx must not produce.
+// Values that are uncertain in silent.tsx and writes.tsx.
 export function WrittenOver() {
   return (
     <form>

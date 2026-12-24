@@ -2,6 +2,7 @@ use super::scoped_defaults::{scoped_static_default_for_identifier, ScopedStaticI
 use super::types::{AppSelectorValue, TemplatePattern};
 use super::values::{self, FileValues, ImportSource};
 use crate::ast;
+use no_mistakes_ts_analysis::playwright_selectors::{Certainty, Origin};
 use oxc_span::GetSpan;
 
 pub(super) struct SelectorContext<'s, 'a> {
@@ -15,7 +16,8 @@ pub(super) struct SelectorContext<'s, 'a> {
 pub(super) struct ResolvedAppValue {
     pub(super) value: AppSelectorValue,
     pub(super) recovered: bool,
-    pub(super) origin: Option<no_mistakes_ts_analysis::playwright_selectors::Origin>,
+    pub(super) origin: Option<Origin>,
+    pub(super) certainty: Certainty,
 }
 
 fn literal(value: AppSelectorValue) -> Vec<ResolvedAppValue> {
@@ -23,6 +25,7 @@ fn literal(value: AppSelectorValue) -> Vec<ResolvedAppValue> {
         value,
         recovered: false,
         origin: None,
+        certainty: Certainty::Sure,
     }]
 }
 
@@ -87,6 +90,7 @@ fn expression_values<'a>(
             value: AppSelectorValue::Exact(value.text),
             recovered: true,
             origin: value.origin,
+            certainty: value.certainty,
         })
         .collect()
 }

@@ -43,7 +43,7 @@ fn namespace_source<'a>(
     let symbols = file?.symbols.as_ref()?;
     let mut exports = symbols.exports.iter();
     exports.find_map(|export| match &export.kind {
-        _ if export_symbol_name(export) != symbol => None,
+        _ if !is_exported_as(export, symbol) => None,
         ExportKind::ReExport { source, imported } => {
             (imported == "*").then(|| (source.as_str(), export.import_kind()))
         }
@@ -66,7 +66,7 @@ fn passes_on(
     symbols.is_some_and(|symbols| {
         let mut exports = symbols.exports.iter();
         exports.all(|export| {
-            export_symbol_name(export) != symbol
+            !is_exported_as(export, symbol)
                 || matches!(export.kind, ExportKind::ReExport { .. })
                 || {
                     let local = export_local_name(export);
@@ -76,50 +76,112 @@ fn passes_on(
     })
 }
 
-/// Connects a file or symbol that takes an exported namespace by name to every
-/// export of the module. A symbol that is connected to one of them already
-/// reads the namespace by member, so its answer is exact.
+fn is_exported_as(export: &crate::codebase::ts_symbols::Export, symbol: &str) -> bool {
+    match export.kind {
+        ExportKind::Default => symbol == "default",
+        _ => export.name == symbol,
+    }
+}
+
+/// The exports of each module, and the ones that are a namespace of a module.
+struct ModuleExports<'a> {
+    names: FxHashMap<&'a Path, Vec<(&'a NodeId, &'a str)>>,
+    namespaces: FxHashMap<&'a NodeId, &'a Path>,
+}
+
+impl<'a> ModuleExports<'a> {
+    /// What a read of `members` of the module reaches, also in the namespaces
+    /// it exports. `None` reads the module whole.
+    fn read(&self, module: &'a Path, members: Option<Vec<&str>>) -> Vec<&'a NodeId> {
+        let mut found = Vec::new();
+        let mut whole: FxHashSet<&Path> = fx_set();
+        let mut pending = vec![(module, members)];
+        while let Some((module, members)) = pending.pop() {
+            if members.is_none() && !whole.insert(module) {
+                continue;
+            }
+            for (symbol, name) in self.names.get(module).into_iter().flatten() {
+                let rest = members.as_ref().map(|members| {
+                    let rests = members.iter().filter_map(|member| after_name(member, name));
+                    rests.collect::<Vec<_>>()
+                });
+                if rest.as_ref().is_some_and(Vec::is_empty) {
+                    continue;
+                }
+                found.push(*symbol);
+                if let Some(inner) = self.namespaces.get(symbol) {
+                    // One use of the inner namespace on its own reads it whole.
+                    let rest = rest.and_then(|rest| rest.into_iter().collect());
+                    pending.push((inner, rest));
+                }
+            }
+        }
+        found
+    }
+}
+
+/// The part of `member` behind the export `name`: `Some(None)` for the export
+/// itself, and `None` for another export.
+fn after_name<'m>(member: &'m str, name: &str) -> Option<Option<&'m str>> {
+    match member.strip_prefix(name)? {
+        "" => Some(None),
+        rest => rest.strip_prefix('.').map(Some),
+    }
+}
+
+/// Connects a file or symbol that takes an exported namespace by name to the
+/// members it reads, or to every export when it uses the namespace whole.
 fn namespace_read_edges(
     edges: &[Edge],
-    namespaces: &FxHashMap<&NodeId, &Path>,
-    exports: &FxHashMap<&Path, Vec<(&NodeId, &str)>>,
+    exports: &ModuleExports<'_>,
+    members: &NamespaceMembers,
 ) -> Vec<Edge> {
     let readers: Vec<_> = edges
         .iter()
         .filter_map(|(from, to, kind)| {
-            let module = *namespaces.get(to)?;
-            let (NodeId::Symbol { file: owner, .. }, reader) = (to, from) else {
-                return None;
-            };
-            let own = matches!(reader, NodeId::File(file) if file == owner);
-            (!own && !namespaces.contains_key(reader)).then_some((reader, module, *kind))
+            let module = *exports.namespaces.get(to)?;
+            let own = from.as_file().is_some() && from.as_file() == symbol_file(to);
+            (!own && !exports.namespaces.contains_key(from)).then_some((from, to, module, *kind))
         })
         .collect();
     let nodes: FxHashSet<&NodeId> = readers.iter().map(|(reader, ..)| *reader).collect();
-    let mut by_member: FxHashSet<(&NodeId, &Path)> = fx_set();
-    // A file may import an export directly as well. That edge is certain and must
-    // not be marked as a possible read.
-    let mut certain: FxHashSet<(&NodeId, &NodeId, EdgeKind)> = fx_set();
-    for (from, to, kind) in edges.iter().filter(|(from, ..)| nodes.contains(from)) {
-        match (from, to) {
-            (NodeId::Symbol { .. }, NodeId::Symbol { file, .. }) => {
-                by_member.insert((from, file.as_ref()));
+    // A reader may import an export directly as well, or be connected to a member
+    // already. Such an edge is certain and must not be marked as a possible read.
+    let certain: FxHashSet<(&NodeId, &NodeId, EdgeKind)> = edges
+        .iter()
+        .filter(|(from, ..)| nodes.contains(from))
+        .map(|(from, to, kind)| (from, to, *kind))
+        .collect();
+    let mut found = Vec::new();
+    let mut follow = |reader: &NodeId, module, members: Option<&BTreeSet<String>>, kind| {
+        let members = members.map(|members| members.iter().map(String::as_str).collect());
+        let read = exports.read(module, members);
+        let possible = read.iter().filter(|to| !certain.contains(&(reader, *to, kind)));
+        found.extend(possible.map(|to| (reader.clone(), (*to).clone(), kind)));
+        read
+    };
+    let mut reached: FxHashSet<(&NodeId, &NodeId)> = fx_set();
+    let mut unknown = Vec::new();
+    for (reader, namespace, module, kind) in readers {
+        match members.get(&(reader.clone(), namespace.clone())) {
+            Some(members) => {
+                let read = follow(reader, module, members.as_ref(), kind);
+                reached.extend(read.into_iter().map(|symbol| (reader, symbol)));
             }
-            _ => {
-                certain.insert((from, to, *kind));
-            }
+            None => unknown.push((reader, namespace, module, kind)),
         }
     }
-    let mut found = Vec::new();
-    for (reader, module, kind) in readers {
-        if by_member.contains(&(reader, module)) {
-            continue;
-        }
-        for (symbol, _) in exports.get(module).into_iter().flatten() {
-            if !certain.contains(&(reader, *symbol, kind)) {
-                found.push((reader.clone(), (*symbol).clone(), kind));
-            }
-        }
+    // `outer.inner.price` has an edge to `inner` as well, which is no other use.
+    unknown.retain(|(reader, namespace, ..)| !reached.contains(&(*reader, *namespace)));
+    for (reader, _, module, kind) in unknown {
+        follow(reader, module, None, kind);
     }
     found
+}
+
+fn symbol_file(node: &NodeId) -> Option<&Path> {
+    match node {
+        NodeId::Symbol { file, .. } => Some(file.as_ref()),
+        _ => None,
+    }
 }

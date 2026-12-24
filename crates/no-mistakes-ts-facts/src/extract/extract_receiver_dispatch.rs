@@ -2,6 +2,9 @@
 pub struct ReceiverDispatch {
     pub callbacks: FxHashMap<CallableId, IterationReceiver>,
     pub super_access: FxHashMap<usize, (bool, bool)>,
+    /// Sorted indices of `symbol_references` that only name the object of a
+    /// longer reference: `ns` in `ns.member`, but not in `const { member } = ns`.
+    pub objects: Vec<usize>,
     pub getters: FxHashMap<CallableId, FxHashSet<String>>,
     pub setters: FxHashMap<CallableId, FxHashSet<String>>,
     pub heritage_bases: Vec<ClassHeritageBase>,
@@ -38,10 +41,19 @@ impl ImportCollector {
         }
     }
 
-    fn push_member_reference(&mut self, name: String, span: oxc_span::Span, read: bool) {
+    fn push_member_reference(
+        &mut self,
+        name: String,
+        span: oxc_span::Span,
+        object: &Expression<'_>,
+        read: bool,
+    ) {
         let is_super = name.starts_with("super.");
         let index = self.symbol_references.len();
         self.push_value_symbol_reference(name);
+        self.note_object_reference(index, span);
+        // The walk visits the object next.
+        self.reference_object = Some(crate::syntax_helpers::unwrap_ts_wrappers(object).span());
         if is_super && index < self.symbol_references.len() {
             let write = self
                 .assignment_member
@@ -49,6 +61,14 @@ impl ImportCollector {
             self.receiver_dispatch
                 .super_access
                 .insert(index, (read, write));
+        }
+    }
+
+    /// Marks the reference at `index`, when `span` is the object of the
+    /// reference that was recorded before it.
+    fn note_object_reference(&mut self, index: usize, span: oxc_span::Span) {
+        if self.reference_object == Some(span) && index < self.symbol_references.len() {
+            self.receiver_dispatch.objects.push(index);
         }
     }
 

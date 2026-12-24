@@ -1,3 +1,3 @@
-import { price } from '../price';
+import { tax } from '../price';
 import { pricing } from '../barrel/namespace';
-console.log(price(1), pricing.price(2));
+console.log(pricing.price(1), tax(2));

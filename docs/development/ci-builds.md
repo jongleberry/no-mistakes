@@ -492,12 +492,12 @@ expands transitive reverse dependencies from the Cargo manifests, and gates
 both `napi-tests` and the per-crate steps inside `crate-tests` (`Rust crate tests`,
 which restores the shared `linux-runtime-v1` dependency cache and runs the
 selected non-NAPI suites—`ts-facts`, `rule-kernel`, `invocation`, `coverage`,
-`lockfile`, `complexity`, `actions-rules`, `postgres`, `queues-rules`,
+`lockfile`, `complexity`, `csharp`, `actions-rules`, `postgres`, `queues-rules`,
 `playwright`, `impacted-checks`, `workflow-topology`, `tsconfig-gate`,
 `testing-rules`, and `dynamodb`—bottom-up in the workspace dependency graph) on their crates being selected.
 
 `crate-tests` is a two-leg matrix, because its sequential steps ran almost as
-long as the whole merge-queue run. `analysis` runs the TS facts and PostgreSQL
+long as the whole merge-queue run. `analysis` runs the TS facts, C#, and PostgreSQL
 steps and `rules` runs the rest. Each step keeps its own `cargo test -p`
 command: Cargo resolves third-party features for the packages in one command,
 so combining commands would change what each crate is tested with and could hide

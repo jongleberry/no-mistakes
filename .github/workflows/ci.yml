@@ -84,6 +84,7 @@ jobs:
       rust-invocation: ${{ steps.rust-paths.outputs.rust-invocation != 'false' }}
       rust-complexity: ${{ steps.rust-paths.outputs.rust-complexity != 'false' }}
       rust-coverage: ${{ steps.rust-paths.outputs.rust-coverage != 'false' }}
+      rust-csharp: ${{ steps.rust-paths.outputs.rust-csharp != 'false' }}
       rust-postgres: ${{ steps.rust-paths.outputs.rust-postgres != 'false' }}
       rust-rule-kernel: ${{ steps.rust-paths.outputs.rust-rule-kernel != 'false' }}
       rust-queues-rules: ${{ steps.rust-paths.outputs.rust-queues-rules != 'false' }}
@@ -2117,6 +2118,7 @@ jobs:
            needs.changes.outputs.rust-invocation == 'true' ||
            needs.changes.outputs.rust-complexity == 'true' ||
            needs.changes.outputs.rust-coverage == 'true' ||
+           needs.changes.outputs.rust-csharp == 'true' ||
            needs.changes.outputs.rust-rule-kernel == 'true' ||
            needs.changes.outputs.rust-postgres == 'true' ||
            needs.changes.outputs.rust-queues-rules == 'true' ||
@@ -2183,6 +2185,11 @@ jobs:
         if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-lockfile == 'true' }}
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-lockfile
+      - name: Test the C# crate
+        id: csharp
+        if: ${{ !cancelled() && matrix.group == 'analysis' && needs.changes.outputs.rust-csharp == 'true' }}
+        timeout-minutes: 7
+        run: cargo test --locked -p no-mistakes-csharp
       - name: Test the metrics and quality crates
         id: complexity
         if: ${{ !cancelled() && matrix.group == 'rules' && needs.changes.outputs.rust-complexity == 'true' }}
@@ -3398,6 +3405,7 @@ jobs:
           INVOCATION_REQUIRED: ${{ needs.changes.outputs.rust-invocation }}
           COMPLEXITY_REQUIRED: ${{ needs.changes.outputs.rust-complexity }}
           COVERAGE_REQUIRED: ${{ needs.changes.outputs.rust-coverage }}
+          CSHARP_REQUIRED: ${{ needs.changes.outputs.rust-csharp }}
           POSTGRES_REQUIRED: ${{ needs.changes.outputs.rust-postgres }}
           RULE_KERNEL_REQUIRED: ${{ needs.changes.outputs.rust-rule-kernel }}
           QUEUES_RULES_REQUIRED: ${{ needs.changes.outputs.rust-queues-rules }}

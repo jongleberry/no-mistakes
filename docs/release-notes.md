@@ -326,6 +326,12 @@ exits 2. A plan reports these gaps:
 - [Playwright reports](cli/playwright.md) now warn when an opaque spread
   or an accessor can change `testMatch` or `testIgnore`. Files that might
   match remain candidates until the matcher is known.
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) can
+  now report an external call that a transaction callback returns, or one that
+  is awaited through `.then`. `return fetch(url)`, `() => fetch(url)`,
+  `return Promise.all(urls.map(notify))` and `await fetch(url).then(parse)`
+  used to be silent. The client stays checked out until that promise settles.
+  Move the call outside the transaction, or release the client first.
 - `react check --assert-no-fetch` can now exit 1 where it exited 0. A target
   such as `./components/button.tsx`, an absolute path, or the exact path of a
   dynamic page such as `app/[slug]/page.tsx` used to match no file, so its

@@ -1,6 +1,8 @@
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct TsFactPlan {
     pub module_bindings: bool,
+    /// What each whole-module load reads, without the rest of `module_bindings`.
+    pub module_reads: bool,
     /// Opt-in finite literal argument summaries for call-policy predicates.
     pub call_arguments: bool,
     /// Opt-in lexical call-execution exclusions for assertion ownership.
@@ -59,6 +61,7 @@ pub struct TsFactPlan {
 impl TsFactPlan {
     pub fn include(&mut self, other: Self) {
         self.module_bindings |= other.module_bindings;
+        self.module_reads |= other.module_reads;
         self.call_arguments |= other.call_arguments;
         self.call_eligibility |= other.call_eligibility;
         self.builtin_receivers |= other.builtin_receivers;

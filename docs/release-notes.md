@@ -2,6 +2,29 @@
 
 ## Breaking
 
+### Rule entries that never run and invalid options stop the run
+
+Commands that read the configuration now exit 2 where they exited 0 or 1. The
+error names the file, the line and the entry.
+
+- **`has no target, so it never runs`**: an enabled entry has neither
+  `scope: repository` nor a declared project. Add one of them; the rule then
+  runs and can report findings for the first time. To keep it off, set
+  `enabled: false`.
+- **``sets `tests.<runner>`, which this rule never reads``**: delete the
+  selector. It selected nothing. The
+  [rules reference](../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md#targets)
+  lists the runners that each rule reads.
+- **`invalid options for rule`**: options that turned an assertion off without
+  a message are errors. Examples are an unknown key inside an option, a name
+  that points at nothing, an invalid runner project glob, and a duplicate key
+  in a JSONC file. Correct the option that the error names.
+
+`integration-test-no-mocks` now also runs for an entry that sets only
+`tests.vitest` or `tests.playwright`, so it can report findings for the first
+time. An `assert-no-fetch` entry gives a warning while
+`reactTraits.assertNoFetch` is off; the exit code does not change.
+
 ### Stale SQL helper allowances can change the check exit code
 
 With an existing baseline, `no-mistakes check` can now exit 1 where it
@@ -14,6 +37,25 @@ Review the entries in `baselineRatchet.stale`. Run the same check with
 `--write-baseline` to prune them and commit the reviewed baseline.
 The [saved examples](../test-cases/check-baseline/partial-coverage-preservation/legacy-builder)
 cover both cases and a helper that still executes SQL.
+
+### One file that does not parse can reject a batch with `check`
+
+`analyzeProject()` can now reject when `check` shares a batch with a queue or
+React report. Before, `check` could narrow the files that these reports read, so
+they returned empty or partial results without a warning. They now read every
+discovered file. If one of them does not parse, the batch rejects with the name
+of the file, as it already did without `check`, and the `check` result is lost
+with it. `filters` on the queue report do not avoid this.
+
+Fix the file, or ask for the report in its own call:
+
+```js
+const findings = await check({ root });
+const edges = await queueEdges({ root }); // skips the file that does not parse
+```
+
+`reactAnalyze()` and the other separate React calls also reject on such a file,
+but `check` keeps its result. CLI commands do not change.
 
 ### PostgreSQL lock inventories use JSON Lines
 

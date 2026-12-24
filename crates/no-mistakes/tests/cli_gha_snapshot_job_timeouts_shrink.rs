@@ -102,7 +102,7 @@ fn github_actions_job_timeouts_allow_shrink_matches_snapshot() {
                 config(&missing_file),
             ),
             (
-                "untargeted_predecessor",
+                "earlier_application",
                 shifted.path().to_path_buf(),
                 config(&shifted),
             ),
@@ -131,13 +131,17 @@ fn github_actions_job_timeouts_allow_shrink_matches_snapshot() {
 #[test]
 fn github_actions_job_timeouts_allow_shrink_locations() {
     let cases = [
-        ("earlier_untargeted", "base-earlier.yml", "head-earlier.yml"),
+        (
+            "earlier_application",
+            "base-earlier.yml",
+            "head-earlier.yml",
+        ),
         ("swap", "base-named.yml", "swap-named.yml"),
         ("swap_raise", "base-named.yml", "raise-named.yml"),
         (
-            "untargeted",
+            "base_without_a_target",
             "base-untargeted.yml",
-            "head-untargeted-raised.yml",
+            "head-target-added.yml",
         ),
         ("comment", "base-raised.yml", "head-comment-key.yml"),
         (

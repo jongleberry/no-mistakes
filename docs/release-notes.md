@@ -492,13 +492,15 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   can now report a Go request whose result is assigned, such as
   `resp, err := http.Get(url)`, while a connection is held. Only the same call
   without an assignment was reported. In a goroutine that starts while the
-  connection is held, such a request is `unanalyzable`. This needs `net/http` in
-  `externalModules`; without it nothing changes. Release the connection before
+  connection is held, such a request is `unanalyzable`. These need `net/http` in
+  `externalModules`. With or without it, `go start()()` now reports what `start`
+  does, because `start` runs before the goroutine. Release the connection before
   the request. A Go request after a call that receives the connection is now
-  quiet when a function of the package releases it on every path, and
+  quiet when a function of the package releases it once with no condition, or
+  with `defer`, and
   `unanalyzable` when that cannot be read, also for a bare request that was
-  reported before. A function that makes its request before the release is
-  still reported. The
+  reported before. A helper in the same file that makes its request before the release is
+  still reported; one in another file is not. The
   [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/go-assigned-requests/notify.go)
   marks each reported line.
 - [Workflow script paths](rules/github-actions-workflow-script-paths.md) can
@@ -874,6 +876,7 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `check` that passed then exits 1. Delete the comment. The
   [saved example](../test-cases/rules/production-dependency-declarations/filtered-suppression)
   has one.
+
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in
   Python, C# and Swift: a handler no longer reports a connection that was
   checked out before its `try` or `do` when every error of the body left it

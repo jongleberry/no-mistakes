@@ -1,6 +1,7 @@
 //! Whether a helper makes its requests while it still holds the connection that it received.
 use super::super::model::Requests;
 use super::handoff_order::{can_precede, is_deferred, runs_before};
+use super::handoff_timing::is_uncalled;
 use super::handoffs::Known;
 use super::package_io::requests_here;
 use super::paths::named_children;
@@ -27,12 +28,7 @@ pub(super) fn requests<'a>(
     let mut stack = vec![body];
     while let Some(node) = stack.pop() {
         // A function literal that is not called here makes no request of this helper.
-        let uncalled = node.kind() == "func_literal"
-            && node.parent().is_none_or(|parent| {
-                parent.kind() != "call_expression"
-                    || parent.child_by_field_name("function") != Some(node)
-            });
-        if uncalled {
+        if is_uncalled(node) {
             continue;
         }
         stack.extend(named_children(node));
@@ -61,10 +57,14 @@ fn request_at<'a>(
         return Some(Requests::Held);
     }
     let callee = call.child_by_field_name("function")?;
-    if callee.kind() != "identifier" || declares(call, ctx.text(callee), ctx) {
+    if callee.kind() != "identifier" {
         return None;
     }
     let helper = known.get(ctx.text(callee)).filter(|helper| helper.asks)?;
+    // Only now, because it walks the whole function.
+    if declares(call, ctx.text(callee), ctx) {
+        return None;
+    }
     let args = call.child_by_field_name("arguments").map(named_children);
     let index = args.and_then(|args| args.iter().position(|arg| ctx.text(*arg) == name));
     let Some(index) = index else {
@@ -79,7 +79,8 @@ fn seen_at(call: Node<'_>, inside: Requests, body: Node<'_>, give_ups: &[GiveUp<
     if inside == Requests::Released {
         return inside;
     }
-    // A deferred request runs at the return, after every release in the body.
+    // Anything under a `defer` may follow any release of the body, and no release is proven to
+    // come before it.
     let deferred = is_deferred(call, body);
     let mut earlier = give_ups
         .iter()

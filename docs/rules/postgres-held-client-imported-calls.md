@@ -565,7 +565,7 @@ another file:
 
 | The function                                                          | A request after the call |
 | --------------------------------------------------------------------- | ------------------------ |
-| Releases, commits or rolls back on every path, also with `defer`      | quiet                    |
+| Releases, commits or rolls back once, with no condition, or `defer`s  | quiet                    |
 | Only uses the connection, as `insert(ctx, tx)` does                   | reported                 |
 | Does so under a condition or after an early `return`, or stores it    | `unanalyzable`           |
 | Cannot be read: another package, a method, or a parameter or variable | `unanalyzable`           |
@@ -573,12 +573,13 @@ another file:
 A variable or parameter hides a function of the package with the same name.
 
 A request that such a function makes itself is judged by what comes before it in
-the function. It is reported while the function still holds the connection, such
+the function, when the function is in the same file as the call. It is reported while the function still holds the connection, such
 as before `tx.Commit(ctx)` or before an early `return`. After a release it is
 quiet, and after a release under a condition, or a use that cannot be read, it is
 `unanalyzable`. Queries, second checkouts and calls of other external modules are
 not affected, also in a function that makes a request as well.
 
 Some requests are still missed: one through a client, such as
-`http.DefaultClient.Do(req)`, one inside a method that the holder calls, and an assigned call of `os`,
+`http.DefaultClient.Do(req)`, one inside a method that
+the holder calls, one that a helper in another file makes itself, and an assigned call of `os`,
 `io`, `fmt` or `log` when that package is an external module.

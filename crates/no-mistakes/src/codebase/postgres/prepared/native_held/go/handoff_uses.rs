@@ -46,13 +46,15 @@ fn passed_on<'a>(node: Node<'a>, args: Node<'a>, ctx: &GoCtx<'a>, known: &Known<
         return Use::Unread;
     };
     let callee = call.child_by_field_name("function");
+    let callee = callee.filter(|callee| callee.kind() == "identifier");
     // A variable of this name hides the function of the package.
-    let callee = callee
-        .filter(|callee| callee.kind() == "identifier")
-        .filter(|callee| !declares(call, ctx.text(*callee), ctx));
+    let helper = callee.and_then(|callee| {
+        let name = ctx.text(callee);
+        let helper = known.get(name)?;
+        (!declares(call, name, ctx)).then_some(helper)
+    });
     let index = named_children(args).iter().position(|arg| *arg == node);
-    let inner = callee
-        .and_then(|callee| known.get(ctx.text(callee)))
+    let inner = helper
         .zip(index)
         .and_then(|(helper, index)| helper.params.get(index))
         .map(|param| param.effect);

@@ -4,7 +4,9 @@ use super::paths::named_children;
 use std::iter::successors;
 use tree_sitter::Node;
 
-/// Whether `node` runs only when the function of `body` returns.
+/// Whether `node` is under a `defer` in `body`. Such a node is treated as running at the return,
+/// and never as proven to run before anything, although the arguments of the deferred call run
+/// at once and an earlier `defer` runs later.
 pub(super) fn is_deferred(node: Node<'_>, body: Node<'_>) -> bool {
     successors(Some(node), Node::parent)
         .take_while(|parent| *parent != body)
@@ -36,12 +38,14 @@ pub(super) fn runs_before(first: Node<'_>, then: Node<'_>) -> bool {
     };
     let mut child = first;
     while let Some(parent) = child.parent().filter(|parent| *parent != shared) {
-        if !runs(parent, child) {
+        if !runs(parent, child, first.start_byte()) {
             return false;
         }
         child = parent;
     }
-    first.start_byte() < then.start_byte()
+    // In the shared part itself, an arm of an `if` is not certain to have run.
+    (shared.kind() != "if_statement" || runs(shared, child, first.start_byte()))
+        && first.start_byte() < then.start_byte()
 }
 
 fn shared_ancestor<'a>(a: Node<'a>, b: Node<'a>) -> Option<Node<'a>> {
@@ -49,9 +53,13 @@ fn shared_ancestor<'a>(a: Node<'a>, b: Node<'a>) -> Option<Node<'a>> {
         .find(|node| node.start_byte() <= a.start_byte() && a.end_byte() <= node.end_byte())
 }
 
-/// Whether the function returns after `node`, before it gets out to `top`.
+/// Whether the function returns after `node`, before it gets out to `top`. A `return` in a
+/// function literal below `top` only leaves the literal.
 fn returns_after(node: Node<'_>, top: Node<'_>) -> bool {
-    let mut child = node;
+    let literals = successors(Some(node), Node::parent)
+        .take_while(|parent| *parent != top)
+        .filter(|parent| parent.kind() == "func_literal");
+    let mut child = literals.last().unwrap_or(node);
     while child != top {
         if child.kind() == "return_statement" {
             return true;

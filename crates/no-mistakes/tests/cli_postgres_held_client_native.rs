@@ -23,13 +23,16 @@ fn postgres_held_client_go_assigned_requests_json_matches_snapshot() {
         let unproven = line.contains("// unproven") && finding["target"] == "unanalyzable";
         assert!(line.contains("// reported") || unproven, "{finding}");
     }
-    assert_eq!(rules("listed").len(), 32);
+    assert_eq!(rules("listed").len(), 39);
     for label in ["unlisted", "allowed"] {
-        let [finding] = &rules(label)[..] else {
+        // The savepoint of a parameter is an acquisition from a pool that nothing names.
+        let [helper, savepoint] = &rules(label)[..] else {
             panic!("{label}: {:?}", rules(label));
         };
-        assert_eq!(finding["file"], "mixed_helper.go", "{label}");
-        assert_eq!(finding["target"], "unanalyzable", "{label}");
+        assert_eq!(helper["file"], "mixed_helper.go", "{label}");
+        assert_eq!(helper["target"], "unanalyzable", "{label}");
+        assert_eq!(savepoint["import"], "tx.Begin", "{label}");
+        assert_eq!(savepoint["target"], "unanalyzable", "{label}");
     }
 }
 

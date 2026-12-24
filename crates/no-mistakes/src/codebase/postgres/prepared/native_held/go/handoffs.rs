@@ -1,7 +1,7 @@
 //! What each function of a Go package does with the connections that it receives.
 use super::super::model::{Effect, Handoffs, Param, Requests};
 use super::handoff_requests::{requests, GiveUp};
-use super::handoff_timing::timing;
+use super::handoff_timing::{is_uncalled, timing};
 use super::handoff_uses::{use_of, Use};
 use super::package_io::requests_here;
 use super::paths::named_children;
@@ -118,6 +118,9 @@ fn pass<'a>(functions: &[Function<'a, '_>], known: &Known<'a>) -> Known<'a> {
 fn asks<'a>(body: Node<'a>, ctx: &GoCtx<'a>, known: &Known<'a>) -> bool {
     let mut stack = vec![body];
     while let Some(node) = stack.pop() {
+        if is_uncalled(node) {
+            continue;
+        }
         if node.kind() == "call_expression" {
             let callee = node.child_by_field_name("function");
             let callee = callee.filter(|callee| callee.kind() == "identifier");
@@ -141,6 +144,10 @@ fn read_param<'a>(body: Node<'a>, name: &str, ctx: &GoCtx<'a>, known: &Known<'a>
     let mut stack = vec![body];
     while let Some(node) = stack.pop() {
         if node.kind() == "identifier" && ctx.text(node) == name {
+            // After `tx, _ := tx.Begin(ctx)` the name no longer stands for what was passed in.
+            if is_assigned(node) {
+                return UNREAD;
+            }
             let (found, give_up) = match use_of(node, ctx, known) {
                 Use::Keeps => (Effect::Keeps, None),
                 Use::Releases(call) => (timing(call, body), Some((call, true))),
@@ -156,6 +163,25 @@ fn read_param<'a>(body: Node<'a>, name: &str, ctx: &GoCtx<'a>, known: &Known<'a>
     Param {
         effect,
         requests: requests(body, name, &give_ups, ctx, known),
+    }
+}
+
+/// Whether `node` is given a new value or declared again where it stands.
+fn is_assigned(node: Node<'_>) -> bool {
+    let Some(parent) = node.parent() else {
+        return false;
+    };
+    let is_left = |list: Node<'_>, statement: Node<'_>| {
+        statement.child_by_field_name("left") == Some(list)
+    };
+    match parent.kind() {
+        "expression_list" => parent.parent().is_some_and(|statement| is_left(parent, statement)),
+        "var_spec" => {
+            let mut cursor = parent.walk();
+            let mut names = parent.children_by_field_name("name", &mut cursor);
+            names.any(|name| name == node)
+        }
+        _ => false,
     }
 }
 

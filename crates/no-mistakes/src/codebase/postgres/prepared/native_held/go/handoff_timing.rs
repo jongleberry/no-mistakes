@@ -17,18 +17,7 @@ pub(super) fn timing(call: Node<'_>, body: Node<'_>) -> Effect {
                 deferred = true;
                 true
             }
-            // Only the literal of `defer func() { ... }()` is certain to run.
-            "func_literal" => {
-                let called = parent.parent().filter(|outer| {
-                    outer.kind() == "call_expression"
-                        && outer.child_by_field_name("function") == Some(parent)
-                });
-                called
-                    .and_then(|outer| outer.parent())
-                    .is_some_and(|outer| outer.kind() == "defer_statement")
-                    && !returns_before(child, start)
-            }
-            _ => runs(parent, child),
+            _ => runs(parent, child, start),
         };
         if !runs {
             return Effect::Unknown;
@@ -44,9 +33,11 @@ pub(super) fn timing(call: Node<'_>, body: Node<'_>) -> Effect {
     }
 }
 
-/// Whether `child` runs each time `parent` does.
-pub(super) fn runs(parent: Node<'_>, child: Node<'_>) -> bool {
+/// Whether `child` runs, as far as the byte `at`, each time `parent` does.
+pub(super) fn runs(parent: Node<'_>, child: Node<'_>, at: usize) -> bool {
     match parent.kind() {
+        // Only a function literal that is called where it stands is certain to run.
+        "func_literal" => !is_uncalled(parent) && !returns_before(child, at),
         "if_statement" => {
             parent.child_by_field_name("initializer") == Some(child)
                 || parent.child_by_field_name("condition") == Some(child)
@@ -69,6 +60,15 @@ pub(super) fn runs(parent: Node<'_>, child: Node<'_>) -> bool {
                 | "parenthesized_expression"
         ),
     }
+}
+
+/// Whether `node` is a function literal that is not called where it stands.
+pub(super) fn is_uncalled(node: Node<'_>) -> bool {
+    node.kind() == "func_literal"
+        && node.parent().is_none_or(|parent| {
+            parent.kind() != "call_expression"
+                || parent.child_by_field_name("function") != Some(node)
+        })
 }
 
 /// Whether the function of `body` can return before the byte `end`.

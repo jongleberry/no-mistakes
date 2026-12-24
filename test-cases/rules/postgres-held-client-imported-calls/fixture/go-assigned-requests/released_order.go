@@ -7,6 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"example.invalid/mailer"
 )
 
 const placed = "https://example.com/placed"
@@ -115,7 +117,7 @@ func Announces(ctx context.Context, pool *pgxpool.Pool) {
 
 // The arguments of a goroutine are made before it starts.
 
-func probe() int {
+func shippedStatus() int {
 	resp, err := http.Get(placed)
 	if err != nil {
 		return 0
@@ -127,7 +129,7 @@ func record(status int) {}
 
 func Probed(ctx context.Context, pool *pgxpool.Pool) {
 	tx, _ := pool.Begin(ctx)
-	go record(probe()) // reported
+	go record(shippedStatus()) // reported
 	_ = commit(ctx, tx)
 }
 
@@ -142,4 +144,105 @@ func Both(ctx context.Context, pool *pgxpool.Pool, u *unit) {
 	tx, _ := pool.Begin(ctx)
 	keep(u, tx)
 	both() // unproven
+}
+
+// A request after a helper that may have given the connection back.
+
+func AfterAskThenStop(ctx context.Context, pool *pgxpool.Pool, stop bool) {
+	tx, _ := pool.Begin(ctx)
+	askThenStop(ctx, tx, stop) // reported
+	http.Get(placed)           // unproven
+}
+
+func commitThenMaybeTell(ctx context.Context, tx pgx.Tx, done, tell bool) {
+	if done {
+		_ = tx.Commit(ctx)
+		if tell {
+			http.Get(placed)
+		}
+	}
+}
+
+func AfterCommitThenMaybeTell(ctx context.Context, pool *pgxpool.Pool, done, tell bool) {
+	tx, _ := pool.Begin(ctx)
+	commitThenMaybeTell(ctx, tx, done, tell)
+	http.Get(placed)                         // unproven
+}
+
+// A `return` inside a closure that is called at once does not leave the helper.
+
+func commitInside(ctx context.Context, tx pgx.Tx) {
+	err := func() error { return tx.Commit(ctx) }()
+	if err != nil {
+		return
+	}
+	http.Get(placed)
+}
+
+func CommitsInside(ctx context.Context, pool *pgxpool.Pool) {
+	tx, _ := pool.Begin(ctx)
+	commitInside(ctx, tx)
+}
+
+// A helper that only returns a closure with a request makes none.
+
+func hook() func() {
+	return func() { http.Get(placed) }
+}
+
+func hookThenCommit(ctx context.Context, tx pgx.Tx) {
+	_ = hook()
+	_ = tx.Commit(ctx)
+}
+
+func Hooked(ctx context.Context, pool *pgxpool.Pool) {
+	tx, _ := pool.Begin(ctx)
+	hookThenCommit(ctx, tx)
+	http.Get(placed)
+}
+
+// The name stands for a savepoint after it is assigned again.
+
+func savepoint(ctx context.Context, tx pgx.Tx) {
+	tx, err := tx.Begin(ctx) // unproven
+	if err != nil {
+		return
+	}
+	defer tx.Rollback(ctx)
+}
+
+func Saved(ctx context.Context, pool *pgxpool.Pool) {
+	tx, _ := pool.Begin(ctx)
+	savepoint(ctx, tx)
+	http.Get(placed) // unproven
+}
+
+// A commit in the other arm has not run when the request does.
+
+func commitOrTell(ctx context.Context, tx pgx.Tx, rows []bool) {
+	for _, done := range rows {
+		if done {
+			_ = tx.Commit(ctx)
+		} else {
+			http.Get(placed)
+		}
+	}
+}
+
+func OtherArm(ctx context.Context, pool *pgxpool.Pool, rows []bool) {
+	tx, _ := pool.Begin(ctx)
+	commitOrTell(ctx, tx, rows) // unproven
+}
+
+// `starter` runs before the goroutine starts.
+
+func starter() func() {
+	_ = mailer.Send()
+	return func() {}
+}
+
+func Started(ctx context.Context, pool *pgxpool.Pool) {
+	tx, _ := pool.Begin(ctx)
+	go starter()() // reported
+	_ = commit(ctx, tx)
 }

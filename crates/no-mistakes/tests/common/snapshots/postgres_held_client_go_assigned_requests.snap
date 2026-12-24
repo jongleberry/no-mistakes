@@ -19,6 +19,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "return digest(pool, \"https://example.com/digest\") // reported",
           "target": "unanalyzable"
+        },
+        {
+          "file": "released_order.go",
+          "import": "tx.Begin",
+          "line": 207,
+          "message": "Could not prove which pgxpool pool `tx.Begin` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "tx, err := tx.Begin(ctx) // unproven",
+          "target": "unanalyzable"
         }
       ],
       "skills": [
@@ -242,7 +251,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "released_order.go",
           "import": "announce",
-          "line": 112,
+          "line": 114,
           "message": "Release the pgxpool connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "announce() // reported",
@@ -251,7 +260,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "released_order.go",
           "import": "askThenCommit",
-          "line": 55,
+          "line": 57,
           "message": "Release the pgxpool connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "_ = askThenCommit(ctx, tx) // reported",
@@ -260,7 +269,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "released_order.go",
           "import": "askThenStop",
-          "line": 65,
+          "line": 153,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "askThenStop(ctx, tx, stop) // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "released_order.go",
+          "import": "askThenStop",
+          "line": 67,
           "message": "Release the pgxpool connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "askThenStop(ctx, tx, stop) // reported",
@@ -269,7 +287,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "released_order.go",
           "import": "both",
-          "line": 144,
+          "line": 146,
           "message": "Could not prove whether the pgxpool connection is still held at `both`, because an earlier call received it",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "both() // unproven",
@@ -277,8 +295,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "released_order.go",
+          "import": "commitOrTell",
+          "line": 234,
+          "message": "Could not prove whether the pgxpool connection is still held at `commitOrTell`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "commitOrTell(ctx, tx, rows) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "released_order.go",
           "import": "http.Get",
-          "line": 77,
+          "line": 154,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "http.Get(placed)           // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "released_order.go",
+          "import": "http.Get",
+          "line": 169,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "http.Get(placed)                         // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "released_order.go",
+          "import": "http.Get",
+          "line": 217,
           "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "http.Get(placed) // unproven",
@@ -287,7 +332,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "released_order.go",
           "import": "http.Get",
-          "line": 84,
+          "line": 79,
           "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "http.Get(placed) // unproven",
@@ -296,7 +341,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "released_order.go",
           "import": "http.Get",
-          "line": 94,
+          "line": 86,
           "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "http.Get(placed) // unproven",
@@ -304,17 +349,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "released_order.go",
-          "import": "probe",
-          "line": 130,
+          "import": "http.Get",
+          "line": 96,
+          "message": "Could not prove whether the pgxpool connection is still held at `http.Get`, because an earlier call received it",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "http.Get(placed) // unproven",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "released_order.go",
+          "import": "shippedStatus",
+          "line": 132,
           "message": "Release the pgxpool connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
-          "sourceLine": "go record(probe()) // reported",
+          "sourceLine": "go record(shippedStatus()) // reported",
+          "target": "external-call"
+        },
+        {
+          "file": "released_order.go",
+          "import": "starter",
+          "line": 246,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "go starter()() // reported",
           "target": "external-call"
         },
         {
           "file": "released_order.go",
           "import": "tellThenCommit",
-          "line": 50,
+          "line": 52,
           "message": "Release the pgxpool connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "tellThenCommit(ctx, tx) // reported",
@@ -323,11 +386,20 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "released_order.go",
           "import": "tellThenStop",
-          "line": 60,
+          "line": 62,
           "message": "Release the pgxpool connection before external I/O",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "tellThenStop(ctx, tx, stop) // reported",
           "target": "external-call"
+        },
+        {
+          "file": "released_order.go",
+          "import": "tx.Begin",
+          "line": 207,
+          "message": "Could not prove which pgxpool pool `tx.Begin` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "tx, err := tx.Begin(ctx) // unproven",
+          "target": "unanalyzable"
         }
       ],
       "skills": [
@@ -357,6 +429,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Could not resolve imported helper `digest` while holding a pgxpool connection",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "return digest(pool, \"https://example.com/digest\") // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "released_order.go",
+          "import": "tx.Begin",
+          "line": 207,
+          "message": "Could not prove which pgxpool pool `tx.Begin` acquires from, so its checkout is not tracked",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "tx, err := tx.Begin(ctx) // unproven",
           "target": "unanalyzable"
         }
       ],

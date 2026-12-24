@@ -22,11 +22,11 @@ pub(super) fn eval_handoff(lang: NativeLang, call: &CallIr, st: &mut State, site
             Some(Effect::ReleasesDuring | Effect::ReleasesAtReturn) => {
                 st.deferred.given_back.insert(id);
             }
-            // The call cannot be read.
-            None => {
+            // The call cannot be read, or the helper may have given it back.
+            None | Some(Effect::Unknown) => {
                 st.deferred.handed.insert(id);
             }
-            Some(Effect::Keeps | Effect::Unknown) => {}
+            Some(Effect::Keeps) => {}
         }
     }
 }

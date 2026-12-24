@@ -12,11 +12,16 @@ fn imported_builders_reject_dynamic_consumers_of_otherwise_proven_copies() {
             EdgeKind::ConditionalDynamicImport,
             "barrel.ts",
         ),
+        (
+            "conditional-require",
+            EdgeKind::ConditionalRequire,
+            "barrel.ts",
+        ),
     ] {
         for include_consumer in [false, true] {
             let root = normalize_path(&fixtures.join(scenario));
             let mut files = vec![root.join("producer.ts"), root.join("query.ts")];
-            if scenario == "conditional" {
+            if target == "barrel.ts" {
                 files.push(root.join("barrel.ts"));
             }
             if include_consumer {

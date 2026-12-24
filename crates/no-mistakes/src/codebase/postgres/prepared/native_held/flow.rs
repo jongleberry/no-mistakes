@@ -7,6 +7,7 @@ mod calls;
 mod control;
 mod deferrals;
 mod exits;
+mod handler_entry;
 mod outcome;
 mod pool_target;
 mod raised;

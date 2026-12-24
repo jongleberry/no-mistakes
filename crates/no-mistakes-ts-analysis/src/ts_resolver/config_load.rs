@@ -3,6 +3,8 @@ fn load_tsconfig_inner(
     visited: &mut std::collections::HashSet<PathBuf>,
     sources: Option<&dyn crate::source_access::SourceAccess>,
     locate_paths: bool,
+    // The folder of the entry config; `None` when `path` is that config.
+    config_dir: Option<&Path>,
 ) -> Result<TsConfigFound> {
     let canonical = path
         .canonicalize()
@@ -16,6 +18,7 @@ fn load_tsconfig_inner(
         .parent()
         .context(format!("resolving parent directory for {}", path.display()))?
         .to_path_buf();
+    let config_dir = config_dir.unwrap_or(&dir);
 
     let content = match sources {
         Some(sources) => sources
@@ -47,7 +50,7 @@ fn load_tsconfig_inner(
         .get("compilerOptions")
         .and_then(|co| co.get("baseUrl"))
         .and_then(|p| p.as_str())
-        .map(|base_url| normalize_path(&dir.join(base_url)));
+        .map(|base_url| resolve_config_path(base_url, &dir, config_dir));
 
     // Check for an extends chain.
     // `extends` may be a string (pre-TS 5.0) or an array of strings (TS 5.0+).
@@ -104,8 +107,14 @@ fn load_tsconfig_inner(
             } else {
                 base_path
             };
-            let base = load_tsconfig_inner(&base_path, visited, sources, locate_paths)
-                .context(format!("loading extended tsconfig {}", base_path.display()))?;
+            let base = load_tsconfig_inner(
+                &base_path,
+                visited,
+                sources,
+                locate_paths,
+                Some(config_dir),
+            )
+            .context(format!("loading extended tsconfig {}", base_path.display()))?;
             if let Some(base_url) = &base.inner.base_url {
                 inherited_base_url = Some(base_url.clone());
             }

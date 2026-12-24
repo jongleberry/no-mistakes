@@ -83,6 +83,14 @@ impl Selector {
         }
     }
 
+    /// The path as written, or nothing for a project.
+    pub fn path(&self) -> &str {
+        match self {
+            Self::Path(pattern) => pattern.glob().glob(),
+            Self::Project(_) => "",
+        }
+    }
+
     pub fn label(&self) -> String {
         match self {
             Self::Path(pattern) => format!("path: {}", pattern.glob().glob()),

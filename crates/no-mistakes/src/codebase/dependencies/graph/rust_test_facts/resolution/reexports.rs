@@ -34,9 +34,9 @@ impl<'a> Resolver<'a, '_> {
         }
     }
 
-    /// The file `path` in `file` ends in, and every other file it uses. It
-    /// depends on the file the path ends in. A plan also learns the files with an import or re-export
-    /// on the way, which count only when they are what changed.
+    /// The file `path` in `file` ends in, and every other file it uses. A plan
+    /// also learns the files with an import or re-export on the way, which count
+    /// only when they are what changed.
     fn uses(
         &self,
         path: &ScopedPath,
@@ -45,8 +45,10 @@ impl<'a> Resolver<'a, '_> {
         self.through.borrow_mut().clear();
         self.targets.borrow_mut().clear();
         self.searched.borrow_mut().clear();
+        self.expanded.borrow_mut().clear();
         let target = self.resolve(path, file).map(|target| target.file);
-        let mut targets = self.targets.take();
+        let rivals = self.targets.take().into_iter();
+        let mut targets: Vec<_> = rivals.map(|rival| rival.file).collect();
         let mut through = self.through.take();
         if !self.plan_mode {
             targets.clear();
@@ -73,23 +75,6 @@ impl<'a> Resolver<'a, '_> {
         self.through.borrow_mut().push(file);
     }
 
-    /// Conditional imports of one name leave its target open. Each one can be
-    /// the target, so each file they lead to is used.
-    pub(super) fn pass_rivals(
-        &self,
-        module: &Module<'a>,
-        name: &str,
-        suffix: &[String],
-        aliases_left: usize,
-    ) {
-        for binding in self.modules.bindings_named(module, name) {
-            let target = self.resolve_binding(module.clone(), binding, suffix, aliases_left);
-            if let Some(target) = target {
-                self.targets.borrow_mut().push(target.file);
-            }
-        }
-    }
-
     /// Records what the glob imports of `module` bring in under the first of
     /// `segments`, and reports whether any does. The path still ends where it
     /// did without them.
@@ -99,7 +84,7 @@ impl<'a> Resolver<'a, '_> {
         segments: &[String],
         aliases_left: usize,
     ) -> bool {
-        let Some(left) = aliases_left.checked_sub(1) else {
+        let Some(left) = aliases_left.checked_sub(1).filter(|_| self.plan_mode) else {
             return false;
         };
         let (Some(name), Some((_, parsed))) =
@@ -118,20 +103,23 @@ impl<'a> Resolver<'a, '_> {
             .filter(|g| g.path.scope == module.inline)
         {
             let path = &glob.path;
+            // The glob's own rivals are where it may look, not what is used.
+            let known = self.targets.borrow().len();
             let source = self.resolve_path(module.clone(), &path.segments, path, left);
-            let Some(source) = source.filter(|source| source != module) else {
-                continue;
-            };
-            let supplied = if self.holds(&source, name) {
-                let target = self.resolve_in(source, segments, left);
-                self.targets.borrow_mut().extend(target.map(|t| t.file));
-                true
-            } else {
-                self.through_globs(&source, segments, left)
-            };
-            if supplied {
-                self.pass_through(module.file);
-                found = true;
+            let mut sources = self.targets.borrow_mut().split_off(known);
+            sources.extend(source);
+            for source in sources.into_iter().filter(|source| source != module) {
+                let supplied = if self.holds(&source, name) {
+                    let target = self.resolve_in(source, segments, left);
+                    self.targets.borrow_mut().extend(target);
+                    true
+                } else {
+                    self.through_globs(&source, segments, left)
+                };
+                if supplied {
+                    self.pass_through(module.file);
+                    found = true;
+                }
             }
         }
         found

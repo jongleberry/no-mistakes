@@ -2,6 +2,7 @@
 use super::super::model::{Handler, StmtIr};
 use super::control::{eval_block, fall_through, Engine, FlowOut, FlowState, Throws};
 use super::exits::merge_opt_state;
+use super::handler_entry::{enter, go_past, with_entry};
 use std::collections::BTreeSet;
 
 pub(super) fn eval_try<E: Engine>(
@@ -12,6 +13,7 @@ pub(super) fn eval_try<E: Engine>(
 ) -> FlowOut<E::S> {
     let StmtIr::Try {
         body,
+        runs_defers,
         handlers,
         end_can_throw,
         else_body,
@@ -29,10 +31,11 @@ pub(super) fn eval_try<E: Engine>(
     if !cancelled {
         eval_cancellation(engine, body, handlers, st);
     }
-    let outer_undecided = engine.mode().undecided.clone();
+    let outer_undecided = std::mem::take(&mut engine.mode().undecided);
     let mut body_st = st.clone();
     let mut raised = None;
-    let body_out = eval_block(engine, body, &mut body_st, false, Some(&mut raised));
+    let body_out = eval_block(engine, body, &mut body_st, *runs_defers, Some(&mut raised));
+    let undecided = std::mem::replace(&mut engine.mode().undecided, outer_undecided);
     let completed = body_out.fell_through.then_some(&body_st);
     let ends = completed.into_iter().chain(&body_out.returns);
     let ends = ends.filter(|_| *end_can_throw);
@@ -45,10 +48,8 @@ pub(super) fn eval_try<E: Engine>(
     let mut seen = body_out.seen;
     seen.extend(st.held_mut().keys());
     let mut uncaught = raised.filter(|_| !caught);
-    if caught {
-        engine.mode().undecided = outer_undecided;
-    } else if let Some(state) = &mut uncaught {
-        go_past(state, handlers);
+    if !caught {
+        go_past(uncaught.as_mut(), undecided, handlers, engine.mode());
     }
     let mut returns = body_out.returns;
     let mut fallthrough = None;
@@ -119,51 +120,10 @@ fn eval_cleanup<E: Engine>(
         if outer_settled.contains(&id) {
             mode.assumed.insert(id);
         } else {
-            mode.undecided.insert(id);
+            mode.undecided.insert(id, BTreeSet::new());
         }
     }
     out
-}
-
-/// Adds the state before the `try` to what its errors carry. It is no error of its own, so it holds
-/// only what an error or an enclosing handler holds, and takes the types that errors went past.
-fn with_entry<S: FlowState>(st: &S, errors: Option<S>, settled: &BTreeSet<usize>) -> S {
-    let mut entry = st.clone();
-    let Some(mut errors) = errors else {
-        return entry;
-    };
-    let held = errors.held_mut();
-    let carried = |id: &usize| held.contains_key(id) || settled.contains(id);
-    entry.held_mut().retain(|id, _| carried(id));
-    entry.deferred_mut().passed = errors.deferred_mut().passed.clone();
-    S::join_states(entry, errors)
-}
-
-/// Notes the types that would have stopped the error in `state` at one of these handlers.
-fn go_past<S: FlowState>(state: &mut S, handlers: &[Handler]) {
-    let whole = handlers.iter().filter(|handler| !handler.filtered);
-    let types: BTreeSet<_> = whole.flat_map(|h| h.types.iter().flatten()).collect();
-    let held: Vec<_> = state.held_mut().keys().copied().collect();
-    for id in held {
-        let passed = state.deferred_mut().passed.entry(id).or_default();
-        passed.extend(types.iter().copied().cloned());
-    }
-}
-
-/// Drops the checkouts that no error of the handler's types carries. An inner handler for the same
-/// types took such an error. Other types may be related, so there a checkout counts only when a
-/// statement of the `try` body itself left it held.
-fn enter<S: FlowState>(state: &mut S, handler: &Handler, seen: &BTreeSet<usize>) {
-    let passed = std::mem::take(&mut state.deferred_mut().passed);
-    let Some(types) = &handler.types else {
-        return;
-    };
-    state.held_mut().retain(|id, _| match passed.get(id) {
-        Some(taken) if !taken.is_empty() => {
-            seen.contains(id) && !types.iter().all(|name| taken.contains(name))
-        }
-        _ => true,
-    });
 }
 
 /// Runs the handlers that a Python cancellation, interrupt or exit reaches with what is held

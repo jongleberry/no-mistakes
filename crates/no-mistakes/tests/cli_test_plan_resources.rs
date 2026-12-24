@@ -327,3 +327,40 @@ fn dynamic_reads_in_a_selected_test_body_are_reported() {
     let plan = plan_change(fixture.path(), "vitest", "src/shared-body.test.ts");
     assert_eq!(plan["warnings"], json!([]));
 }
+
+/// A read in a test body is a use of the catalog that key analysis cannot
+/// trace, so every test that uses the catalog runs. The twin catalog is read by
+/// no body and is still narrowed to the tests of the changed key.
+#[test]
+fn a_catalog_read_in_a_test_body_is_not_narrowed_by_key() {
+    let fixture = gitignore_fixture::materialize_saved("../test-plan/json-asset-body-reads");
+    let plan_diff = |name: &str| {
+        let diff = fixture.path().join(name);
+        let diff = diff.to_str().unwrap();
+        run(fixture.path(), &["tests", "plan", "vitest", "--diff", diff])
+    };
+
+    let read = plan_diff("edit-read.diff");
+    assert_eq!(
+        selected(&read),
+        [
+            "src/entries.test.ts",
+            "src/read-forest.test.ts",
+            "src/read-harbor.test.ts",
+        ],
+        "{read:#}"
+    );
+    assert_eq!(
+        read["warnings"],
+        json!([{
+            "type": "json-asset-key-fallback",
+            "message": "Using whole-file test selection for labels/read.json: \
+                        untraceable catalog access in src/entries.test.ts.",
+            "file": "labels/read.json",
+        }])
+    );
+
+    let unread = plan_diff("edit-unread.diff");
+    assert_eq!(selected(&unread), ["src/unread-harbor.test.ts"], "{unread:#}");
+    assert_eq!(unread["warnings"], json!([]));
+}

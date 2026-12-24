@@ -150,7 +150,6 @@ fn vitest_import_calls_distinguish_vitest_bindings_and_computed_args() {
         target_identity: crate::codebase::dependencies::extract::CallTargetIdentity::Unknown,
         callee_binding_scope: scope,
         static_arg: arg.map(str::to_owned),
-        static_cwd: None,
     };
     let facts = TsFileFacts {
         imported_bindings: vec![

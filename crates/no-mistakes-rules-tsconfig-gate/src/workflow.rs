@@ -119,6 +119,7 @@ pub fn workflow_load_findings(workflows: &ParsedWorkflowSet) -> Vec<RuleFinding>
             };
             project_finding(
                 &document.path,
+                "unreadable-workflow",
                 format!("{}: {detail}: {}", document.path, error.message),
             )
         })

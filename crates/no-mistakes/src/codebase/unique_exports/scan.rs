@@ -1,10 +1,16 @@
 use super::{SourceFile, RULE_ID};
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::ts_resolver::normalize_path;
-use crate::codebase::ts_source::{has_disable_file_comment, relative_slash_path, TS_JS_EXTENSIONS};
+use crate::codebase::ts_source::{
+    has_disable_file_comment, relative_slash_path, SourceDisableComments, SourceStore,
+    TS_JS_EXTENSIONS,
+};
+use crate::codebase::ts_symbols::FileSymbols;
 use anyhow::Result;
 use rayon::prelude::*;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 pub(super) mod test_support;
@@ -26,7 +32,8 @@ pub(super) fn collect_source_files_from_facts_with_sources(
     files: &[PathBuf],
     shared: &crate::codebase::check_facts::CheckFactMap,
     defer_suppression: bool,
-    sources: Option<&crate::codebase::ts_source::SourceStore>,
+    sources: Option<&SourceStore>,
+    session: &AnalysisSession,
     remix_roots: &[PathBuf],
 ) -> Result<Vec<SourceFile>> {
     let nextjs_projects = NextJsProjectLookup::with_sources(root, files, shared.files(), sources);
@@ -55,19 +62,38 @@ pub(super) fn collect_source_files_from_facts_with_sources(
             Ok(SourceFile {
                 path: normalize_path(path),
                 rel: relative_slash_path(root, path),
-                disabled_lines: crate::codebase::ts_source::disabled_statement_lines(
-                    &source, RULE_ID,
-                ),
+                disabled_lines: disabled_lines(path, &source, &symbols, sources, session),
                 disabled,
                 defer_suppression,
                 is_nextjs_project: nextjs_projects.contains_file(path),
                 is_remix_route_module: super::remix::is_route_module(path, remix_roots),
-                symbols,
+                symbols: super::forms::with_forwarded_imports(symbols),
+                uncounted: HashSet::new(),
             })
         })
         .collect();
     // Merge in input order so the first source error remains deterministic.
     source_files.into_iter().collect()
+}
+
+/// The export lines that a comment suppresses, from the list that `check` filters and
+/// audits with. A suppressed export must not make another file's export a duplicate.
+pub(super) fn disabled_lines(
+    path: &Path,
+    source: &Arc<str>,
+    symbols: &FileSymbols,
+    sources: Option<&SourceStore>,
+    session: &AnalysisSession,
+) -> BTreeSet<u32> {
+    if !source.contains("no-mistakes-disable-") {
+        return BTreeSet::new();
+    }
+    let lines = symbols.exports.iter().map(|export| export.line);
+    match sources.and_then(|sources| sources.suppressions_for_path(path)) {
+        Some(comments) => comments.disabled_lines(RULE_ID, lines, session),
+        None => SourceDisableComments::for_text(Arc::clone(source), path.to_path_buf())
+            .disabled_lines(RULE_ID, lines, session),
+    }
 }
 
 pub(super) struct NextJsProjectLookup {

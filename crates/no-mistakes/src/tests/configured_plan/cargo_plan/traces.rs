@@ -11,9 +11,10 @@ mod proof;
 pub(super) struct Traced {
     pub(super) files: HashSet<String>,
     /// Changed files that a binary of their package uses, while none of that
-    /// package's integration tests was traced.
+    /// package's integration tests was traced, not counting one that mounts the file.
     pub(super) binary: HashSet<String>,
-    /// Changed files that had a unit test of their package turned down.
+    /// Changed files that had a unit test of their package, or an integration
+    /// test that mounts the file, turned down.
     pub(super) unit_only: PathSet,
     /// Changed files that a binary of another package uses, with the packages.
     pub(super) other_binaries: BTreeMap<PathBuf, BTreeSet<PathBuf>>,
@@ -83,7 +84,7 @@ pub(super) fn collect_traced_changed_files<'a>(
     traced.extend(
         tests
             .iter()
-            .filter(|p| !facts.source_with_tests(p))
+            .filter(|p| !facts.source_with_tests(p) && !facts.proves_nothing(p))
             .map(|p| relative_path(root, p)),
     );
     for (test_path, test) in selected_map.iter() {
@@ -121,7 +122,7 @@ pub(super) fn collect_traced_changed_files<'a>(
             .filter(|(_, test)| test.reasons.iter().any(|r| r.changed_file == rel))
             .map(|(path, _)| path.clone())
             .collect();
-        for package in proof::untested_binaries(facts, graph, file, &reached) {
+        for package in proof::untested_binaries(facts, proof.users(file), file, &reached) {
             if facts.owner(file) != Some(package.as_path()) {
                 other_binaries
                     .entry(file.clone())

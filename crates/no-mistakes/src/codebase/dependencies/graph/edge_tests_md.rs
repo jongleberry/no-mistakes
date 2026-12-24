@@ -58,8 +58,11 @@ fn collect_md_edges(
     md_files
         .into_par_iter()
         .flat_map_iter(|path| {
-            let Some(source) =
-                crate::codebase::ts_source::SourceStore::read_optional(sources, &path)
+            // A page that is gone, locked or broken UTF-16 loses its links here with no
+            // diagnostic. Naming it needs a new public diagnostic kind: see #8770.
+            // ast-grep-ignore: no-discarded-source-read
+            let Ok(source) =
+                crate::codebase::ts_source::SourceStore::read_any_encoding(sources, &path)
             else {
                 return vec![];
             };

@@ -1,0 +1,5 @@
+tests:
+  playwright:
+    configs: config/browser.ts
+    testInclude:
+      - browser/**/*.spec.ts

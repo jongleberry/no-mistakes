@@ -4,5 +4,14 @@ projects:
     root: .
     queues:
       cluster: shop
-      enqueues: [java/Latin1Producer.java, java/Utf8Producer.java, php/latin1_producer.php]
-      workers: [java/Latin1Consumer.java, java/Utf8Consumer.java]
+      enqueues:
+        - csharp/Utf16Producer.cs
+        - csharp/Utf8Producer.cs
+        - java/Latin1Producer.java
+        - java/Utf8Producer.java
+        - php/latin1_producer.php
+      workers:
+        - csharp/Utf16Consumer.cs
+        - csharp/Utf8Consumer.cs
+        - java/Latin1Consumer.java
+        - java/Utf8Consumer.java

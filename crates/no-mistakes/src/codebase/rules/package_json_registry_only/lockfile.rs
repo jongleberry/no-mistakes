@@ -1,8 +1,8 @@
 use super::{relative_slash_path, ClassifiedFinding, Options, Path, RuleFinding, RULE_ID};
 use crate::codebase::lockfile::policy::{
     check_bun_registry_resolutions, check_npm_registry_resolutions,
-    check_yarn_registry_resolutions, resolve_js_lockfile_format, FormatResolutionError,
-    JsLockfileFormat, NonRegistryResolution,
+    check_yarn_registry_resolutions, is_registry_tarball_url, resolve_js_lockfile_format,
+    FormatResolutionError, JsLockfileFormat, NonRegistryResolution,
 };
 use globset::{Glob, GlobSetBuilder};
 
@@ -86,10 +86,14 @@ fn check_pnpm(file: String, content: &str) -> Vec<ClassifiedFinding> {
     for packages in crate::codebase::lockfile::pnpm::package_maps(&docs) {
         pairs.extend(packages.iter());
     }
-    no_mistakes_rules_quality::package_json_registry_only::check_resolutions(file, pairs)
-        .into_iter()
-        .map(ClassifiedFinding::Definite)
-        .collect()
+    no_mistakes_rules_quality::package_json_registry_only::check_resolutions(
+        file,
+        pairs,
+        is_registry_tarball_url,
+    )
+    .into_iter()
+    .map(ClassifiedFinding::Definite)
+    .collect()
 }
 
 fn check_npm(

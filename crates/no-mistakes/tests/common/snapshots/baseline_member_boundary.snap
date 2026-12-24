@@ -12,7 +12,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "baselined": [
           {
             "file": "src/queries/use.ts",
-            "fingerprint": "5de173f6a32454e18a284d466dbb01a9",
+            "fingerprint": "9e552ba2923365eff2983182fc19ef37",
             "kind": "unproven-query",
             "line": 3,
             "sourceLine": "client.query(statement);"
@@ -30,7 +30,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "new": [
           {
             "file": "src/queries/use.ts",
-            "fingerprint": "9f7aa8802af4b881649e3f4c3a5ea3b9",
+            "fingerprint": "daf0f464b7e8924eef1c164e1df31b16",
             "kind": "unproven-query",
             "line": 4,
             "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",
@@ -59,7 +59,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "baselined": [
           {
             "file": "src/queries/use.ts",
-            "fingerprint": "5de173f6a32454e18a284d466dbb01a9",
+            "fingerprint": "9e552ba2923365eff2983182fc19ef37",
             "kind": "unproven-query",
             "line": 3,
             "sourceLine": "client.query(statement);"
@@ -77,7 +77,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         "new": [
           {
             "file": "src/queries/use.ts",
-            "fingerprint": "9f7aa8802af4b881649e3f4c3a5ea3b9",
+            "fingerprint": "daf0f464b7e8924eef1c164e1df31b16",
             "kind": "unproven-query",
             "line": 4,
             "message": "Could not establish the final SQL of this member query. Existing unmatched allowances for this file were retained.",

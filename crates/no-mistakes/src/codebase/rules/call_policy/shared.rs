@@ -40,7 +40,7 @@ pub(crate) fn root_options(
     }
     let options: RootOptions = serde_yaml::from_value(mapping.into())
         .map_err(|error| invalid(rule, option("roots"), format!("invalid roots: {error}")))?;
-    validate_root_options(&options.roots, options.exclude_roots.as_ref())?;
+    validate_root_options(rule, &options.roots, options.exclude_roots.as_ref())?;
     Ok(options)
 }
 

@@ -1,0 +1,11 @@
+rules:
+  - rule: route-consistency
+    scope: repository
+    options:
+      frontendRoot: app
+      scanPatterns: ["src/**/*.tsx"]
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots: ["src/inline.tsx", "src/shadowed.tsx"]
+      forbiddenFiles: ["server/**"]

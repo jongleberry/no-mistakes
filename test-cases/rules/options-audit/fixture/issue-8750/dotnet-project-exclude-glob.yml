@@ -1,0 +1,7 @@
+tests:
+  dotnet:
+    projects:
+      unit:
+        project: src/Unit.csproj
+        include: ["src/**/*.cs"]
+        exclude: ["src/{a,b"]

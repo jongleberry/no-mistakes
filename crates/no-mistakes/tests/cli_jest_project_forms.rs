@@ -115,6 +115,8 @@ fn jest_project_entries_select_the_tests_jest_would_run() {
         ("nested-projects-under-root", None, "examples/a/sum.js"),
         ("nested-projects-under-root-setup", None, "setup.js"),
         ("missing-root-dir-token", None, "packages/a/sum.js"),
+        ("root-dir-file", None, "packages/b/sum.js"),
+        ("root-dir-folder", None, "packages/b/sum.js"),
     ]
     .map(|(case, config, changed)| plan(case, config, changed))
     .to_vec();
@@ -160,8 +162,14 @@ fn a_missing_root_dir_and_an_unrunnable_config_have_their_own_warnings() {
             "missing-root-dir-token",
             "packages/a/sum.js",
             "Jest project `rootDir` `<rootDir>/pakages/b` names no folder with a file in this \
-             plan, so that project has no tests. Correct the path; write it as `<rootDir>/...` \
-             to read it from this config's folder.",
+             plan, so that project has no tests. Correct the path.",
+            "A Jest project `rootDir` names no folder",
+        ),
+        (
+            "root-dir-file",
+            "packages/a/sum.js",
+            "Jest project `rootDir` `<rootDir>/packages/b/sum.js` names no folder with a file in \
+             this plan, so that project has no tests. Correct the path.",
             "A Jest project `rootDir` names no folder",
         ),
         (

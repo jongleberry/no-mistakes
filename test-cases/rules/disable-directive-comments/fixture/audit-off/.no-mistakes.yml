@@ -1,0 +1,5 @@
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: complexity
+    scope: repository
+    options: { max: 1 }

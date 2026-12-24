@@ -78,9 +78,9 @@ fn a_plan_selects_the_tests_of_each_package_that_compiles_the_file() {
     let root = fixture("borrowed-rust-files");
     let compiled = [
         ("shared", "host"),
-        ("always", "dock"),
         ("from_block", "dock"),
         ("moved", "dock"),
+        ("both", "dock"),
         ("by_torn", "torn"),
     ];
     for (file, package) in compiled {
@@ -90,6 +90,10 @@ fn a_plan_selects_the_tests_of_each_package_that_compiles_the_file() {
         assert!(found.contains(&own), "{file}: {found:?}");
         assert!(found.contains(&borrower), "{file}: {found:?}");
     }
+    // The plan knows from the attribute that only `dock` compiles this one.
+    let found = planned(&root, "crates/kit/src/always.rs");
+    assert!(found.contains(&"crates/dock/tests/flow.rs".to_string()));
+    assert!(!found.contains(&"crates/kit/tests/own.rs".to_string()));
     let found = planned(&root, "crates/kit/src/alone.rs");
     let unrelated = |path: &String| path.contains("/dock/") || path.contains("/torn/");
     assert!(!found.iter().any(unrelated), "{found:?}");

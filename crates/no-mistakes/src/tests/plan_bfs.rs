@@ -152,11 +152,9 @@ pub(crate) fn bfs_path_find_from(
                             owner_widened_files.insert(neighbor.clone());
                         }
                     }
-                    if !visited.contains(neighbor) {
-                        visited.insert(neighbor.clone());
-                        parents.insert(neighbor.clone(), (current.clone(), *kind));
-                        queue.push_back(neighbor.clone());
-                    }
+                    visited.insert(neighbor.clone());
+                    parents.insert(neighbor.clone(), (current.clone(), *kind));
+                    queue.push_back(neighbor.clone());
                 }
             }
         }

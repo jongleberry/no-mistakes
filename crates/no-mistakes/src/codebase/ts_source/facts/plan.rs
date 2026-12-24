@@ -156,3 +156,7 @@ impl TsFactPlan {
 }
 
 include!("plan_covers.rs");
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "plan_tests.rs"]
+mod tests;

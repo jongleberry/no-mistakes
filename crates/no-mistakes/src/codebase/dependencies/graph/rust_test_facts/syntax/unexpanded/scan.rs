@@ -121,7 +121,8 @@ impl Unexpanded {
             return;
         }
         for directory in &place.directories {
-            let conditional: Vec<_> = paths.iter().filter_map(WrittenPath::literal).collect();
+            let literal = paths.iter().filter_map(WrittenPath::literal);
+            let conditional = literal.map(|path| (path, false)).collect();
             let module = Module::in_directory(name, directory, None, conditional);
             self.push(line, place, Target::Module(module));
         }

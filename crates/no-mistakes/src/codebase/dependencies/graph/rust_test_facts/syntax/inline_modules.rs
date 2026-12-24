@@ -19,7 +19,7 @@ impl Parsed {
         if module.content.is_some() {
             let path = module_path(module);
             let name = module.ident.unraw().to_string();
-            let mut paths = conditional.clone();
+            let mut paths: Vec<_> = conditional.into_iter().map(|(path, _)| path).collect();
             let name = path.is_none().then_some(name.as_str());
             paths.extend(path);
             let inner = nested(&self.directories, name, &paths);
@@ -35,7 +35,7 @@ impl Parsed {
 
     /// The files that `modules` does not lead to: of a module in a function,
     /// and in a folder that a `cfg_attr` gives an inline module around it.
-    fn other_module_files(&mut self, module: &syn::ItemMod, conditional: &[PathBuf]) {
+    fn other_module_files(&mut self, module: &syn::ItemMod, conditional: &[(PathBuf, bool)]) {
         let attached = (self.directory.clone(), self.source_relative);
         let line = module.ident.span().start().line;
         let name = module.ident.unraw().to_string();
@@ -49,7 +49,7 @@ impl Parsed {
         }
     }
 
-    fn visit_module(&mut self, module: &syn::ItemMod, conditional_paths: Vec<PathBuf>) {
+    fn visit_module(&mut self, module: &syn::ItemMod, conditional_paths: Vec<(PathBuf, bool)>) {
         let name = module.ident.unraw().to_string();
         // Graph lookup strips raw prefixes. A conditional path can also
         // replace the file, so neither proves the compiled test names.

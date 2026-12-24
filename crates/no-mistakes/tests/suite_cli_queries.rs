@@ -68,6 +68,8 @@ mod cli_path_spellings;
 mod cli_proxy;
 #[path = "cli_queries.rs"]
 mod cli_queries;
+#[path = "cli_react_alias_imports.rs"]
+mod cli_react_alias_imports;
 #[path = "cli_react_usages.rs"]
 mod cli_react_usages;
 #[path = "cli_rule_scope_test_files.rs"]

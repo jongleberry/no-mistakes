@@ -1,4 +1,5 @@
-use super::written_path::{emitted_paths, WrittenPath};
+use super::written_path::comma;
+use proc_macro2::TokenStream;
 use std::path::PathBuf;
 use syn::parse::{Parse, Parser};
 use syn::punctuated::Punctuated;
@@ -60,6 +61,40 @@ pub(super) fn module_path(module: &syn::ItemMod) -> Option<PathBuf> {
         .find_map(|attribute| path_value(&attribute.meta))
 }
 
+/// The literal paths `cfg_attr` can give a module, and whether only a test
+/// build takes each.
+pub(super) fn conditional_paths(attributes: &[syn::Attribute]) -> Vec<(PathBuf, bool)> {
+    let mut paths = Vec::new();
+    for attribute in attributes {
+        if attribute.path().is_ident("cfg_attr") {
+            add_conditional_paths(&attribute.meta, false, &mut paths);
+        }
+    }
+    paths
+}
+
+fn add_conditional_paths(meta: &Meta, test_only: bool, paths: &mut Vec<(PathBuf, bool)>) {
+    let Meta::List(list) = meta else {
+        return;
+    };
+    // The first argument is the condition. `true` is one, and no attribute.
+    let mut arguments = list.tokens.clone().into_iter();
+    let condition: TokenStream = arguments.by_ref().take_while(|t| !comma(t)).collect();
+    let condition = syn::parse2::<Meta>(condition);
+    let test_only = condition.is_ok_and(|meta| requires_test(&meta)) || test_only;
+    let attributes = Punctuated::<Meta, Token![,]>::parse_terminated;
+    let Ok(emitted) = attributes.parse2(arguments.collect()) else {
+        return;
+    };
+    for emitted in &emitted {
+        if emitted.path().is_ident("cfg_attr") {
+            add_conditional_paths(emitted, test_only, paths);
+        } else if let Some(path) = path_value(emitted) {
+            paths.push((path, test_only));
+        }
+    }
+}
+
 fn path_value(meta: &Meta) -> Option<PathBuf> {
     let Meta::NameValue(meta) = meta else {
         return None;
@@ -73,18 +108,6 @@ fn path_value(meta: &Meta) -> Option<PathBuf> {
     meta.path
         .is_ident("path")
         .then(|| PathBuf::from(literal.value()))
-}
-
-/// Every literal `path` that a `cfg_attr` can emit, under any condition.
-pub(super) fn conditional_paths(attributes: &[syn::Attribute]) -> Vec<PathBuf> {
-    let mut found = Vec::new();
-    for attribute in attributes {
-        if let (Meta::List(list), true) = (&attribute.meta, attribute.path().is_ident("cfg_attr")) {
-            let paths = emitted_paths(list.tokens.clone());
-            found.extend(paths.iter().filter_map(WrittenPath::literal));
-        }
-    }
-    found
 }
 
 /// Whether a build without tests keeps `item` as something other code can use.
@@ -115,6 +138,10 @@ fn test_gated(item: &syn::Item) -> bool {
         Item::ForeignMod(i) => &i.attrs,
         _ => &[],
     };
+    tests_only(attributes)
+}
+
+fn tests_only(attributes: &[syn::Attribute]) -> bool {
     attributes.iter().any(|attribute| {
         cfg_test(attribute)
             || attribute
@@ -128,9 +155,41 @@ fn test_gated(item: &syn::Item) -> bool {
 impl super::Parsed {
     /// Visits `item`, and marks what is inside it when only tests compile it.
     pub(super) fn visit_gated(&mut self, item: &syn::Item) {
-        let gated = usize::from(test_gated(item));
-        self.gated_depth += gated;
-        syn::visit::visit_item(self, item);
-        self.gated_depth -= gated;
+        self.gated(test_gated(item), |p| syn::visit::visit_item(p, item));
+    }
+
+    pub(super) fn visit_gated_impl_item(&mut self, item: &syn::ImplItem) {
+        use syn::ImplItem;
+        let attributes: &[syn::Attribute] = match item {
+            ImplItem::Const(i) => &i.attrs,
+            ImplItem::Fn(i) => &i.attrs,
+            ImplItem::Type(i) => &i.attrs,
+            ImplItem::Macro(i) => &i.attrs,
+            _ => &[],
+        };
+        self.gated(tests_only(attributes), |p| {
+            syn::visit::visit_impl_item(p, item);
+        });
+    }
+
+    pub(super) fn visit_gated_trait_item(&mut self, item: &syn::TraitItem) {
+        use syn::TraitItem;
+        let attributes: &[syn::Attribute] = match item {
+            TraitItem::Const(i) => &i.attrs,
+            TraitItem::Fn(i) => &i.attrs,
+            TraitItem::Type(i) => &i.attrs,
+            TraitItem::Macro(i) => &i.attrs,
+            _ => &[],
+        };
+        self.gated(tests_only(attributes), |p| {
+            syn::visit::visit_trait_item(p, item);
+        });
+    }
+
+    fn gated(&mut self, tests_only: bool, visit: impl FnOnce(&mut Self)) {
+        let depth = usize::from(tests_only);
+        self.gated_depth += depth;
+        visit(self);
+        self.gated_depth -= depth;
     }
 }

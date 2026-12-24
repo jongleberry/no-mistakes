@@ -13,3 +13,6 @@ pub fn dock() {
     mod from_block;
     from_block::from_block();
 }
+
+#[path = "../../kit/src/both.rs"]
+mod both;

@@ -55,6 +55,7 @@ pub struct RustTestFacts {
     pub harness_containers: PathSet,
     pub test_module_targets: FxHashMap<PathBuf, Vec<RustTestModuleTarget>>,
     compiled: test_modules::compiled::Compiled,
+    stand_ins: PathSet,
     include_parents: FxHashMap<PathBuf, Vec<PathBuf>>,
     name_links: FxHashMap<PathBuf, PathSet>,
     /// The folders of the other packages that compile a file.

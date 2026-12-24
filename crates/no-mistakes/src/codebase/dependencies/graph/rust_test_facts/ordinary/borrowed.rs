@@ -98,16 +98,10 @@ fn module_files(
     inventory: &PathSet,
     directory_owned: bool,
 ) -> Vec<(PathBuf, bool)> {
-    let conditional = module.conditional_paths.iter().map(|path| Module {
-        path: Some(path.clone()),
-        ..module.clone()
-    });
-    std::iter::once(module.clone())
-        .chain(conditional)
-        .filter_map(|declaration| {
-            let child = modules::declared_file(file, &declaration, inventory, directory_owned)?;
-            Some((child.to_owned(), declaration.path.is_some()))
-        })
+    let declared = modules::declared_files(file, module, inventory, directory_owned, true);
+    let declared = declared.into_iter();
+    declared
+        .map(|one| (one.file.to_owned(), one.by_path))
         .collect()
 }
 

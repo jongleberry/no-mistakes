@@ -28,8 +28,8 @@ pub(in super::super) struct Module {
     pub(in super::super) directory: PathBuf,
     pub(in super::super) source_relative: bool,
     pub(in super::super) path: Option<PathBuf>,
-    /// The paths that `cfg_attr` can give the module instead.
-    pub(in super::super) conditional_paths: Vec<PathBuf>,
+    /// Paths a `cfg_attr` may give instead, and whether only tests take each.
+    pub(in super::super) conditional_paths: Vec<(PathBuf, bool)>,
     pub(in super::super) test_only: bool,
 }
 
@@ -39,7 +39,7 @@ impl Module {
         name: &str,
         (directory, source_relative): &Directory,
         path: Option<PathBuf>,
-        conditional_paths: Vec<PathBuf>,
+        conditional_paths: Vec<(PathBuf, bool)>,
     ) -> Self {
         // Only whether an inline module is around it counts here.
         let nested = usize::from(*directory != PathBuf::new());

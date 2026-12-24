@@ -160,11 +160,11 @@ pub(super) fn attribute_paths(attribute: TokenStream) -> Vec<WrittenPath> {
 }
 
 /// The paths in the arguments of a `cfg_attr`. The first one is the condition.
-pub(super) fn emitted_paths(arguments: TokenStream) -> Vec<WrittenPath> {
+fn emitted_paths(arguments: TokenStream) -> Vec<WrittenPath> {
     let emitted = arguments.into_iter().skip_while(|token| !comma(token));
     attribute_paths(emitted.skip(1).collect())
 }
 
-fn comma(token: &TokenTree) -> bool {
+pub(super) fn comma(token: &TokenTree) -> bool {
     matches!(token, TokenTree::Punct(mark) if mark.as_char() == ',')
 }

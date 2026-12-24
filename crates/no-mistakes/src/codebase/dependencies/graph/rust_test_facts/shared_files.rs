@@ -74,8 +74,14 @@ impl RustTestFacts {
 
     /// The packages besides its owner that compile `file`, or that cannot be
     /// proven not to. Each comes with the reason, as the rest of a sentence that
-    /// starts with the file name.
-    pub fn other_compilers(&self, root: &Path, file: &Path) -> Vec<(PathBuf, String)> {
+    /// starts with the file name. `covered` says whether the plan already has the
+    /// tests of a package whose targets are known to reach `file`.
+    pub fn other_compilers(
+        &self,
+        root: &Path,
+        file: &Path,
+        covered: impl Fn(&Path) -> bool,
+    ) -> Vec<(PathBuf, String)> {
         let owners = self.target_owners.files.get(file);
         let borrowers = self.borrowers.get(file).into_iter().flatten();
         let mut found: Vec<_> = borrowers
@@ -92,11 +98,10 @@ impl RustTestFacts {
                 found.push((dir.clone(), reason));
             }
         }
-        let owned = |dir: &PathBuf| match owners {
-            Some(owners) => owners.contains(dir),
-            None => self.owner(file) == Some(dir),
-        };
-        found.retain(|(dir, _)| !owned(dir));
+        // A plan counts one owner. Of several, it is the one whose folder `file` is in.
+        let owner = self.owner(file);
+        let reached = |dir: &PathBuf| owners.is_some_and(|owners| owners.contains(dir));
+        found.retain(|(dir, _)| owner != Some(dir) && !(reached(dir) && covered(dir)));
         found
     }
 }

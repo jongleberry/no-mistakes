@@ -299,7 +299,8 @@ exits 2. A plan reports these gaps:
   `switch`, a loop or a similar place. An awaited `fetch("/api/x")` now also
   gives a `route` edge, and backend route registrations are read in the same
   places. [`server contracts`](cli/server-contracts.md) can list more client references
-  and mismatches. `app.get("env")` no longer counts as a route.
+  and mismatches. `app.get("env")` no longer counts as a route. Test plans can
+  select more tests through the new `route` edges.
 - [Test plans](test-plan.md) can now select more tests after a key change in a
   JSON catalog listed in `testPlan.jsonAssets` that a test body also reads. The
   read is a use of the catalog that key analysis cannot trace, so every test

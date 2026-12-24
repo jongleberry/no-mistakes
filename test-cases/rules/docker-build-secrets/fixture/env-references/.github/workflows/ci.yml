@@ -70,3 +70,20 @@ jobs:
       - run: |
           mixed="$(date +%s)-${{ secrets.SENTRY_DSN }}"
           docker build --build-arg A=$mixed .
+  spellings:
+    runs-on: ubuntu-latest
+    env:
+      SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+    steps:
+      - run: |
+          copy=${{ env.SENTRY_DSN }}
+          docker build --build-arg A=$copy .
+      - env:
+          ALIAS_OF_UNBOUND: ${{ env.NPM_TOKEN }}
+        run: docker build --build-arg A=$ALIAS_OF_UNBOUND .
+      - run: |
+          grown=$SENTRY_DSN
+          grown+=-suffix
+          docker build --build-arg A=$grown .
+      - run: |
+          id=$(inner=$SENTRY_DSN; docker build -q --build-arg A=$inner .)

@@ -50,6 +50,12 @@ text that only mentions a download and quoted here-document bodies are not
 commands. A script passed to another program, such as `docker run`, is not
 read.
 
+Only a shell that runs a form has it read: a backtick is a substitution in a
+Bourne shell, an escape in PowerShell, and plain text in a `python` or `cmd`
+step. PowerShell steps have `$(...)` and `-c` scripts read. A step whose shell
+is not known has none of the three read, because judging text that may never run
+reports downloads that do not happen.
+
 `wget` also downloads what its input file lists, so the literal URLs that a lone
 `echo` or `printf` prints into `-i <(...)` or `--input-file=<(...)` are judged.
 A list built by more than one command, or fed on standard input such as

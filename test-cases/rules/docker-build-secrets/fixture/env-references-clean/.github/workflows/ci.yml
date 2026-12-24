@@ -69,3 +69,21 @@ jobs:
           SECURE: ${{ startsWith(secrets.SENTRY_DSN, 'https') || endsWith(secrets.SENTRY_DSN, '/1') }}
           NPM_TOKEN: ${{ (secrets.NPM_TOKEN && 'set') || 'unset' }}
         run: docker build --build-arg A=$CHOSEN --build-arg B=$HAS_HOST --build-arg C=$SECURE --build-arg D=$NPM_TOKEN .
+  spellings:
+    runs-on: ubuntu-latest
+    env:
+      NPM_TOKEN: placeholder
+      VERSION: ${{ github.sha }}
+    steps:
+      - run: |
+          copy=${{ env.VERSION }}
+          docker build --build-arg A=$copy .
+      - env:
+          ALIAS_OF_LITERAL: ${{ env.NPM_TOKEN }}
+        run: docker build --build-arg A=$ALIAS_OF_LITERAL .
+      - run: |
+          grown=1.0
+          grown+=-suffix
+          docker build --build-arg A=$grown .
+      - run: |
+          id=$(REGISTRY_KEY=public; docker build -q --build-arg A=$REGISTRY_KEY .)

@@ -58,7 +58,7 @@ impl ShellVariables<'_, '_> {
         let mut assigned = BTreeMap::new();
         for node in self.assignments {
             if node.end_byte() > self.command.start_byte() {
-                break;
+                continue;
             }
             self.assign(*node, &mut assigned);
         }
@@ -68,8 +68,11 @@ impl ShellVariables<'_, '_> {
     fn carries_secret(&self, value: Node<'_>, assigned: &BTreeMap<&str, bool>) -> bool {
         let mut names = Vec::new();
         expansions(value, self.script, &mut names);
-        names.iter().any(|name| self.holds(name, assigned))
-            || passes_secret(&outside_substitutions(value, self.script), self.options)
+        names.iter().any(|name| self.holds(name, assigned)) || {
+            let text = outside_substitutions(value, self.script);
+            passes_secret(&text, self.options)
+                || self.env.secret_reference(&text, self.options).is_some()
+        }
     }
 
     fn holds(&self, name: &str, assigned: &BTreeMap<&str, bool>) -> bool {
@@ -103,8 +106,11 @@ impl ShellVariables<'_, '_> {
 }
 
 /// An assignment replaces the value only when the command cannot run without
-/// it: it sits in the command's block or in one around it.
+/// it: it sits in the command's block or in one around it. `+=` keeps it.
 fn runs_before(assignment: Node<'_>, command: Node<'_>) -> bool {
+    if assignment.child(1).is_some_and(|op| op.kind() == "+=") {
+        return false;
+    }
     let mut block = assignment.parent();
     if block
         .is_some_and(|node| matches!(node.kind(), "declaration_command" | "variable_assignments"))

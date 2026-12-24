@@ -356,7 +356,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 15,
           "message": ".github/workflows/widgets.yml:15: job `unit` step 9 narrows Vitest project `widgets` with positional test file `src/time.test.ts`. Whole-project selection is required for this project. Run the configured project without a positional file argument.",
           "rule": "github-actions-vitest-project-selection",
-          "sourceLine": "- run: time -o timing.txt vitest run --project widgets src/time.test.ts",
+          "sourceLine": "- run: /usr/bin/time -o timing.txt vitest run --project widgets src/time.test.ts",
           "target": "src/time.test.ts"
         },
         {

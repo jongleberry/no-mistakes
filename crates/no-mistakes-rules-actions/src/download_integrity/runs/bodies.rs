@@ -103,8 +103,9 @@ fn dialect(shell: Option<&str>, assume_bourne: bool, windows: bool) -> Dialect {
     match shell {
         Some(shell) if shell.contains("${{") => Dialect::Unknown,
         Some(shell) if is_bourne_shell(shell) => Dialect::Bourne,
+        Some(shell) if matches!(program(shell), "pwsh" | "powershell") => Dialect::PowerShell,
         Some(_) => Dialect::Other,
-        None if windows => Dialect::Other,
+        None if windows => Dialect::PowerShell,
         None if assume_bourne => Dialect::Bourne,
         None => Dialect::Unknown,
     }
@@ -127,12 +128,15 @@ fn default_shell(defaults: Option<&Value>) -> Option<&str> {
     defaults?.get("run")?.get("shell")?.as_str()
 }
 
+/// The file name of the program a `shell` template runs, empty when it has none.
+fn program(template: &str) -> &str {
+    let program = template.split_whitespace().next().unwrap_or_default();
+    program.rsplit('/').next().unwrap_or(program)
+}
+
 fn is_bourne_shell(template: &str) -> bool {
-    let Some(program) = template.split_whitespace().next() else {
-        return false;
-    };
     matches!(
-        program.rsplit('/').next().unwrap_or(program),
+        program(template),
         "bash" | "sh" | "dash" | "ash" | "zsh" | "ksh"
     )
 }

@@ -70,12 +70,18 @@ substitution. A list from another command such as `cat`, one piped through a
 second command, and one fed on standard input (`wget -i - < <(...)`,
 `xargs curl -O < <(...)`) are not read.
 
-A step written for another shell (a `shell` such as `pwsh`, or a Windows runner
-with no `shell`) uses the backtick as an escape, so it is not read with Bourne
-escapes or `<(...)`. On a runner that is not known, such as
-`${{ matrix.os }}` with no `shell`, or with a `shell` from an expression, a
-backtick opens nothing, because the step may run in PowerShell; write `$(...)`
-there.
+What is read inside a command depends on the step's shell:
+
+- a Bourne shell (`bash`, `sh`, `zsh`, or a runner known to be Linux or macOS
+  with no `shell`): everything above;
+- PowerShell (`pwsh`, `powershell`, or a Windows runner with no `shell`):
+  `$(...)` and `-c` scripts. A backtick is an escape there;
+- `python`, `cmd`, and any other shell: nothing;
+- a runner that is not known, such as `${{ matrix.os }}` with no `shell`, or a
+  `shell` from an expression: no backticks, `$(...)`, or `-c` scripts. Name a
+  `shell`, such as `shell: bash`, to have them read.
+
+A download written as the step's own command is reported for every shell.
 
 Four levels of nesting are read. A deeper script that names `curl`, `wget`, or a
 configured helper is reported as [unanalyzable](#unanalyzable-inputs) at either

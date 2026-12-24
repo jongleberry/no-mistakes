@@ -32,7 +32,7 @@ impl EnvBindings {
             let secret = passes_secret(text, options)
                 || references
                     .iter()
-                    .any(|other| self.0.get(other) == Some(&true));
+                    .any(|other| self.holds_secret(other, options));
             if secret {
                 layered.0.insert(name.to_owned(), true);
             } else if is_test_value(text)
@@ -47,7 +47,7 @@ impl EnvBindings {
     }
 
     /// A variable listed in `secretNames` holds a secret unless `env:` binds
-    /// it to a literal.
+    /// it to a literal or to a test.
     pub(super) fn holds_secret(&self, name: &str, options: &CompiledOptions) -> bool {
         self.0
             .get(name)

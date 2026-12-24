@@ -54,6 +54,9 @@ impl Walk<'_> {
     /// and no unexported variable. A script the outer shell expands first is not
     /// known, and only its substitutions are read.
     pub(super) fn shell_script(&mut self, command: &Command, scope: Scope<'_, '_>) {
+        if !self.dialect.reads_substitutions() {
+            return;
+        }
         let Some((name, at)) = words::command_at(&command.words) else {
             return;
         };

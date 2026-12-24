@@ -1,5 +1,6 @@
-//! The one reader of a shell's options. The rules that read a `-c` script call
-//! it, so they agree on where the script is and whether it runs.
+//! A reader of a shell's options. `run-command-policy` and download integrity
+//! call it, so they agree on where a `-c` script is and whether it runs.
+//! `docker-build-secrets` reads `-c` with its own `shell_invoke/posix_args.rs`.
 
 use crate::download_integrity::words::Word;
 

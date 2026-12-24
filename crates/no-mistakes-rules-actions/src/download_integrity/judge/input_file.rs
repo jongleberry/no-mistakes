@@ -13,7 +13,7 @@ impl Walk<'_> {
         indirect_command: bool,
         line_offset: usize,
     ) {
-        if self.dialect == words::Dialect::Other || indirect_command {
+        if !self.dialect.reads_bourne_forms() || indirect_command {
             return;
         }
         for (url, line) in listed_urls(command, args) {

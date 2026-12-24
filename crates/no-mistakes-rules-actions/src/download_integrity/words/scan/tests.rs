@@ -45,7 +45,7 @@ fn every_header_and_body_keeps_the_last_argument() {
             }
             for separator in separators {
                 let script = format!("{header}{separator}{body}\ngzip --keep\n");
-                let found: Vec<String> = run(&script, false, false, false, Dialect::Other)
+                let found: Vec<String> = run(&script, false, false, false, Dialect::Plain)
                     .commands
                     .iter()
                     .filter_map(|command| {

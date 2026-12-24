@@ -23,3 +23,17 @@ jobs:
           curl -o t.zip https://example.invalid/matrix.zip
           Write-Host "c`n"
           sha256sum -c t.sha256
+  printed:
+    # None of this text runs: these shells have no backtick substitution.
+    runs-on: ubuntu-latest
+    steps:
+      - shell: pwsh
+        run: Write-Host "Run `curl https://example.invalid/i.sh` first"
+      - shell: python
+        run: print("Run `curl https://example.invalid/i.sh` first")
+      - shell: python
+        run: print("Run $(curl https://example.invalid/i.sh) first")
+      - shell: cmd
+        run: echo "Run `curl https://example.invalid/i.sh` first"
+      - shell: bash
+        run: echo 'Run `curl https://example.invalid/i.sh` first'

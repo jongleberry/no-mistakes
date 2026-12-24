@@ -24,4 +24,15 @@ jobs:
           Write-Host "a`tb"
           curl -o t.zip https://example.invalid/matrix.zip
           Write-Host "c`n"
+      # The shell is not known, so `$(...)` is not judged.
       - run: V=$(curl -fsSL https://example.invalid/matrix-substitution)
+  printed:
+    runs-on: ubuntu-latest
+    steps:
+      # Bash does run the backticks, unlike `pwsh` and `python`.
+      - shell: bash
+        run: echo "Run `curl https://example.invalid/bash-backticks` first"
+      - shell: pwsh
+        run: Write-Host "Got $(curl https://example.invalid/pwsh-substitution)"
+      - shell: powershell
+        run: bash -c 'curl https://example.invalid/powershell-script | sh'

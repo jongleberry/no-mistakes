@@ -18,8 +18,8 @@ struct Scan<'a> {
     quoted_variadics: bool,
     /// See `scan/nested.rs`.
     nested: bool,
-    /// Read backticks as without `nested`, and record none of their bodies.
-    plain_backticks: bool,
+    /// Which nested bodies are recorded.
+    dialect: Dialect,
     index: usize,
     line: usize,
     word: String,
@@ -66,8 +66,8 @@ pub(super) fn run(
         chars: &chars,
         strict,
         quoted_variadics,
-        nested: dialect != Dialect::Other,
-        plain_backticks: dialect == Dialect::Unknown,
+        nested: dialect.reads_bourne_forms(),
+        dialect,
         index: 0,
         line: 1,
         word: String::new(),

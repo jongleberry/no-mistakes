@@ -37,6 +37,7 @@ struct Walk<'a> {
     /// Where the hits a verification would clear start, in strict mode.
     pending_start: usize,
     /// A nested command verifies the script it is in and everything around it.
+    /// One in `<(...)` or `>(...)` clears only that body's downloads.
     exempt: bool,
     /// A nested comment skips the whole step.
     step_skipped: bool,

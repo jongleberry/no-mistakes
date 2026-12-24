@@ -60,18 +60,40 @@ pub fn parse(script: &str) -> Parse {
 }
 
 pub fn parse_ordered(script: &str, strict: bool, collect_skips: bool) -> Parse {
-    scan::run(script, strict, collect_skips, false, Dialect::Other)
+    scan::run(script, strict, collect_skips, false, Dialect::Plain)
 }
 
 /// How a step's shell reads its script, for a rule that follows nested commands.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Dialect {
+    /// Not a step of that rule: [`parse`] and [`parse_ordered`] record `$(...)`
+    /// and backtick bodies for their callers, whatever the shell.
+    Plain,
     Bourne,
     /// No `shell` on a runner that is not known, or a `shell` from an
-    /// expression. It may be PowerShell, so a backtick opens nothing.
+    /// expression. Backticks, `$(...)` and `-c` scripts are not judged.
     Unknown,
-    /// Another shell, such as PowerShell. Nothing nested is read.
+    /// `$(...)` and `-c` scripts are judged. A backtick is an escape, and none
+    /// of the Bourne forms is read.
+    PowerShell,
+    /// Any other shell, such as `python` or `cmd`. Nothing nested is judged.
     Other,
+}
+
+impl Dialect {
+    /// Escapes, `<(...)`, and the list a `wget` reads from one.
+    pub(super) fn reads_bourne_forms(self) -> bool {
+        matches!(self, Self::Bourne | Self::Unknown)
+    }
+
+    pub(super) fn reads_backticks(self) -> bool {
+        matches!(self, Self::Plain | Self::Bourne)
+    }
+
+    /// `$(...)` bodies and `-c` scripts.
+    pub(super) fn reads_substitutions(self) -> bool {
+        matches!(self, Self::Plain | Self::Bourne | Self::PowerShell)
+    }
 }
 
 /// `parse_ordered` for a rule that also reads nested commands.
@@ -85,7 +107,7 @@ pub(super) fn parse_step(
 }
 
 pub fn parse_with_quoted_variadics(script: &str) -> Parse {
-    scan::run(script, false, false, true, Dialect::Other)
+    scan::run(script, false, false, true, Dialect::Plain)
 }
 
 pub fn expansion_char_end(chars: &[char], start: usize) -> usize {

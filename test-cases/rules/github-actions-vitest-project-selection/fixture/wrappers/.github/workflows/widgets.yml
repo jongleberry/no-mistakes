@@ -12,4 +12,4 @@ jobs:
       - run: env -iC apps/web FOO=1 vitest run --project widgets src/chdir.test.ts
       - run: sudo -u ci vitest run --project widgets src/user.test.ts
       - run: sudo -Eu ci --group staff vitest run --project widgets src/cluster.test.ts
-      - run: time -o timing.txt vitest run --project widgets src/time.test.ts
+      - run: /usr/bin/time -o timing.txt vitest run --project widgets src/time.test.ts

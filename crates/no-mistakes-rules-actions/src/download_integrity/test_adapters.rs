@@ -29,7 +29,7 @@ pub(super) fn download_hits(script: &str, helpers: &[String]) -> Vec<Hit> {
 pub(super) fn download_hits_foreign(script: &str) -> Vec<Hit> {
     scan_script(
         script,
-        words::Dialect::Other,
+        words::Dialect::PowerShell,
         &[],
         false,
         false,

@@ -1,0 +1,7 @@
+# The plan reads the project and the files that it reaches.
+projects:
+  app:
+    root: app
+tests:
+  vitest:
+    configs: vitest.config.ts

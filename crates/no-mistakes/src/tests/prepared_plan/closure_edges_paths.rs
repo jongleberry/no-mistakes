@@ -16,8 +16,9 @@ pub(super) fn existing_relative_asset(importer: &Path, specifier: &str) -> Optio
 }
 
 /// The scripts, such as workers, that `new URL("./file", import.meta.url)` names.
-/// The scope needs them for their own imports. Any other file has none, and its
-/// `resource` edge does not depend on the scope.
+/// The scope needs them for their own imports. A script and the source that emits it
+/// can both exist, and either can import more. Any other file has no imports, and
+/// its `resource` edge does not depend on the scope.
 pub(super) fn module_url_scripts<'a>(
     importer: &'a Path,
     facts: &'a TsFileFacts,
@@ -27,9 +28,7 @@ pub(super) fn module_url_scripts<'a>(
         .resource_calls
         .iter()
         .filter_map(|call| call.module_url_path(importer));
-    urls.filter(|path| is_indexable(path)).filter_map(|path| {
-        let paths = emitted_module_paths(&path);
-        let found = paths.iter().find_map(|path| lookup.visible_path(path));
-        found.map(Path::to_path_buf)
-    })
+    urls.filter(|path| is_indexable(path))
+        .flat_map(|path| emitted_module_paths(&path))
+        .filter_map(|path| lookup.visible_path(&path).map(Path::to_path_buf))
 }

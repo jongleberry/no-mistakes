@@ -140,6 +140,7 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                     framework, root, config, all_tests, discovered: discovered_tests,
                     visible_paths: root_visible_paths,
                     allow_full_suite_fallback: global_config_fallback,
+                    graph: Some(graph),
                 },
                 changed_files, deleted_files, selected_map: &selected_map,
                 extra_traced_changed_files: &native_traceable_changed_files,

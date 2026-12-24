@@ -13,7 +13,8 @@ pub(super) struct Proof<'a> {
     /// Per changed file: what every link reaches, and what named links reach.
     reach: FxHashMap<PathBuf, (PathSet, PathSet)>,
     integration: FxHashMap<PathBuf, bool>,
-    /// Changed files that had a unit test turned down.
+    /// Changed files that had a unit test, or a test that mounts the file,
+    /// turned down.
     pub(super) unit_only: PathSet,
 }
 

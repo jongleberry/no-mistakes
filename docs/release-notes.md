@@ -151,6 +151,11 @@ the file and line it names, or remove it.
 - [Playwright reports](cli/playwright.md) now warn when an opaque spread
   or an accessor can change `testMatch` or `testIgnore`. Files that might
   match remain candidates until the matcher is known.
+- [Cargo test plans](cli/tests-plan.md) now follow every file behind a
+  conditional module: same-name `mod` declarations with different `#[path]`
+  files, and `#[cfg_attr(…, path = "…")]`. A plan can select more when a test
+  mounts such a file, and it gives a `fallback_reason`. An `include!` in a
+  `#[cfg(test)]` method no longer widens a plan.
 
 ## Migration notes
 

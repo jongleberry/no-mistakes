@@ -150,6 +150,26 @@ cargo-external-targets shared/tests/feature.rs
 cargo-external-targets shared/tests/smoke.rs
   --manifest-path a/Cargo.toml -p declaring-a --test a-shared
 cargo-external-targets shared/tests/unrelated.rs
+cfg-attr-path-modules Cargo.toml
+  --manifest-path Cargo.toml -p demo --test cli
+  --manifest-path Cargo.toml -p demo --test unit
+  reason: `Cargo.toml` manifest changed
+cfg-attr-path-modules src/main.rs
+  --manifest-path Cargo.toml -p demo --test cli
+  --manifest-path Cargo.toml -p demo --test unit
+  reason: `src/main.rs` did not trace to any specific Cargo test
+cfg-attr-path-modules src/sys/unix.rs
+  --manifest-path Cargo.toml -p demo --test cli
+  --manifest-path Cargo.toml -p demo --test unit
+  reason: `src/sys/unix.rs` is reached only by unit tests, in a package with integration tests
+cfg-attr-path-modules src/sys/windows.rs
+  --manifest-path Cargo.toml -p demo --test cli
+  --manifest-path Cargo.toml -p demo --test unit
+  reason: `src/sys/windows.rs` did not trace to any specific Cargo test
+cfg-attr-path-modules tests/cli.rs
+  --manifest-path Cargo.toml -p demo --test cli
+cfg-attr-path-modules tests/unit.rs
+  --manifest-path Cargo.toml -p demo --test unit
 cfg-reader Cargo.toml
   --manifest-path Cargo.toml -p subject --lib
   --manifest-path Cargo.toml -p subject --test exact
@@ -1930,6 +1950,30 @@ test-included-helper tests/limit.rs
   --manifest-path Cargo.toml -p demo --test limit
 test-included-helper tests/support/limits.rs
   --manifest-path Cargo.toml -p demo --test limit
+test-method-includes Cargo.toml
+  --manifest-path Cargo.toml -p demo --test bound
+  --manifest-path Cargo.toml -p demo --test limit
+  --manifest-path Cargo.toml -p demo --test other
+  reason: `Cargo.toml` manifest changed
+test-method-includes src/bounded.rs
+  --manifest-path Cargo.toml -p demo --test bound
+test-method-includes src/gauge.rs
+  --manifest-path Cargo.toml -p demo --test limit
+test-method-includes src/lib.rs
+  --manifest-path Cargo.toml -p demo --test bound
+  --manifest-path Cargo.toml -p demo --test limit
+  --manifest-path Cargo.toml -p demo --test other
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+test-method-includes tests/bound.rs
+  --manifest-path Cargo.toml -p demo --test bound
+test-method-includes tests/limit.rs
+  --manifest-path Cargo.toml -p demo --test limit
+test-method-includes tests/other.rs
+  --manifest-path Cargo.toml -p demo --test other
+test-method-includes tests/support/bounds.rs
+  --manifest-path Cargo.toml -p demo --test bound
+test-method-includes tests/support/limits.rs
+  --manifest-path Cargo.toml -p demo --test limit
 test-mounted-helper Cargo.toml
   --manifest-path Cargo.toml -p demo --lib
   --manifest-path Cargo.toml -p demo --test expected
@@ -1968,6 +2012,26 @@ test-only-items src/lib.rs
   --manifest-path Cargo.toml -p demo --test width
 test-only-items tests/width.rs
   --manifest-path Cargo.toml -p demo --test width
+twin-path-modules Cargo.toml
+  --manifest-path Cargo.toml -p demo --test cli
+  --manifest-path Cargo.toml -p demo --test unit
+  reason: `Cargo.toml` manifest changed
+twin-path-modules src/main.rs
+  --manifest-path Cargo.toml -p demo --test cli
+  --manifest-path Cargo.toml -p demo --test unit
+  reason: `src/main.rs` did not trace to any specific Cargo test
+twin-path-modules src/unix.rs
+  --manifest-path Cargo.toml -p demo --test cli
+  --manifest-path Cargo.toml -p demo --test unit
+  reason: `src/unix.rs` is reached only by unit tests, in a package with integration tests
+twin-path-modules src/windows.rs
+  --manifest-path Cargo.toml -p demo --test cli
+  --manifest-path Cargo.toml -p demo --test unit
+  reason: `src/windows.rs` did not trace to any specific Cargo test
+twin-path-modules tests/cli.rs
+  --manifest-path Cargo.toml -p demo --test cli
+twin-path-modules tests/unit.rs
+  --manifest-path Cargo.toml -p demo --test unit
 uncertain-filter Cargo.toml
   --manifest-path Cargo.toml -p subject --test suite
   reason: `Cargo.toml` affects Cargo workspace dependencies

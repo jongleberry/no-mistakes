@@ -27,6 +27,8 @@ pub(in super::super) struct Module {
     pub(in super::super) directory: PathBuf,
     pub(in super::super) source_relative: bool,
     pub(in super::super) path: Option<PathBuf>,
+    /// Paths a `cfg_attr` may give instead, and whether only tests take each.
+    pub(in super::super) conditional: Vec<(PathBuf, bool)>,
     pub(in super::super) test_only: bool,
 }
 

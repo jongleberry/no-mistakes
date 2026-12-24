@@ -1,4 +1,4 @@
-use super::module_attributes::uncertain_cfg_attr;
+use super::module_attributes::{conditional_paths, uncertain_cfg_attr};
 use super::{cfg_test, module_path, Inline, Module, Parsed};
 use std::path::PathBuf;
 use syn::ext::IdentExt;
@@ -44,6 +44,7 @@ impl Parsed {
                 directory: self.directory.clone(),
                 source_relative: self.source_relative,
                 path,
+                conditional: conditional_paths(&module.attrs),
                 test_only: self.test_module_depth > 0 || module.attrs.iter().any(cfg_test),
             });
         } else {

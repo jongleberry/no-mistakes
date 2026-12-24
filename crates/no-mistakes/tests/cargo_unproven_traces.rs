@@ -118,6 +118,30 @@ fn a_helper_that_only_unit_tests_compile_stays_narrow() {
 }
 
 #[test]
+fn a_mounted_file_behind_a_conditional_path_is_still_source() {
+    for (fixture, changed) in [
+        ("twin-path-modules", "src/unix.rs"),
+        ("cfg-attr-path-modules", "src/sys/unix.rs"),
+    ] {
+        let (tests, reason) = plan(fixture, changed);
+        assert_eq!(tests, ["tests/cli.rs", "tests/unit.rs"], "{fixture}");
+        assert!(reason.is_some(), "{fixture}");
+    }
+}
+
+#[test]
+fn an_include_in_a_test_only_method_stays_narrow() {
+    for (changed, test) in [
+        ("tests/support/limits.rs", "tests/limit.rs"),
+        ("tests/support/bounds.rs", "tests/bound.rs"),
+    ] {
+        let (tests, reason) = plan("test-method-includes", changed);
+        assert_eq!(tests, [test], "{changed}");
+        assert_eq!(reason, None, "{changed}");
+    }
+}
+
+#[test]
 fn test_only_items_leave_a_file_its_own_proof() {
     let (tests, reason) = plan("test-only-items", "src/helpers.rs");
     assert_eq!(tests, ["src/helpers.rs"]);

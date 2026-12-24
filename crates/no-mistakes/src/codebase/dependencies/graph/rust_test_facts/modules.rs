@@ -2,12 +2,15 @@ use super::syntax::Parsed;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
 mod bindings;
+mod files;
 mod indexing;
 
 pub(super) type ParsedFile<'a> = (&'a PathBuf, &'a Path, Option<Parsed>);
 /// Scope, included file, and whether only a test build includes it.
 type IncludeEntry<'a> = (Vec<String>, &'a Path, bool);
-type ChildEntry<'a> = (Vec<String>, &'a str, &'a Path);
+/// Scope, module name, a file it may stand for, and whether only a test build
+/// takes that file. One name has several when `cfg` picks between them.
+type ChildEntry<'a> = (Vec<String>, &'a str, &'a Path, bool);
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(super) struct Module<'a> {
@@ -77,14 +80,6 @@ impl<'a> Modules<'a> {
                 true
             });
         }
-        for (module, map) in &index.children {
-            let links = index.children_by_file.entry(module.file).or_default();
-            for (&name, target) in map {
-                if let Some(child) = target {
-                    links.push((module.inline.clone(), name, *child));
-                }
-            }
-        }
         index
     }
 
@@ -117,7 +112,7 @@ impl<'a> Modules<'a> {
             .unwrap_or_default()
     }
 
-    pub(super) fn child_file_links(&self, file: &Path) -> &[(Vec<String>, &'a str, &'a Path)] {
+    pub(super) fn child_file_links(&self, file: &Path) -> &[ChildEntry<'a>] {
         self.children_by_file
             .get(file)
             .map(Vec::as_slice)
@@ -189,5 +184,5 @@ impl<'a> Modules<'a> {
     }
 }
 
-pub(super) use indexing::declared_file;
+pub(super) use files::{declared_file, declared_files};
 include!("test_roots.rs");

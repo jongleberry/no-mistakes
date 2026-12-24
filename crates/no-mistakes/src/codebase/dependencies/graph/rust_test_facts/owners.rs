@@ -1,5 +1,5 @@
 use super::{
-    modules::{declared_file, ParsedFile},
+    modules::{declared_files, ParsedFile},
     syntax, Package,
 };
 use crate::codebase::ts_source::SourceStore;
@@ -92,8 +92,10 @@ pub(super) fn owned_files<'a>(
                 calls.push(file);
             }
             for declaration in &source.modules {
-                if let Some(child) = declared_file(file, declaration, inventory, directory_owned) {
-                    pending.push((child, roots.contains(child) || declaration.path.is_some()));
+                let children =
+                    declared_files(file, declaration, inventory, directory_owned, plan_mode);
+                for (child, by_path, _) in children {
+                    pending.push((child, roots.contains(child) || by_path));
                 }
             }
             if !plan_mode {

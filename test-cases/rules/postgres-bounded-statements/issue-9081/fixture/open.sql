@@ -61,3 +61,8 @@ SELECT id FROM hosts WHERE (note, note) = ($1, $2);
 SELECT note FROM host_view WHERE LOWER(name) = $1;
 -- The rows of raw_names have no limit; the update finds hosts by its key.
 WITH q AS (SELECT j.k FROM raw_names AS r CROSS JOIN LATERAL my_rows(r.note) AS j(k)) UPDATE hosts AS h SET note = 'x' FROM q WHERE LOWER(h.name) = q.k;
+-- The derived table shows a column without a key as name, or a null that COALESCE replaces.
+SELECT q.name FROM (SELECT note AS name FROM hosts) AS q WHERE LOWER(q.name) = $1;
+SELECT q.name FROM (SELECT NULL::text AS name FROM hosts) AS q WHERE COALESCE(q.name, $1) = $2;
+-- The list after an expression on a derived table reads each row.
+SELECT q.id FROM (SELECT name, id FROM hosts) AS q WHERE q.id = $1 AND LOWER(q.name) IN (SELECT name FROM raw_names);

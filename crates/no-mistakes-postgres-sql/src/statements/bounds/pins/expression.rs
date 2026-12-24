@@ -44,9 +44,6 @@ fn pin(
         return;
     }
     for &item in restricted {
-        if !resolver.is_table(item) {
-            continue;
-        }
         let Some(expression) = resolver.canonical_for_item(target, item) else {
             continue;
         };

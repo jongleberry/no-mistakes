@@ -53,3 +53,8 @@ SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT h.nam
 SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT h.name FROM hosts AS h WHERE h.id = (SELECT r.id FROM raw_names AS r WHERE r.id = m.id));
 SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT q.name FROM (SELECT h.name, h.id FROM hosts AS h) AS q WHERE q.id = m.id);
 SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT q.name FROM (SELECT * FROM hosts) AS q WHERE q.id = m.id);
+-- The expression tests a column that a derived table shows.
+SELECT q.id FROM (SELECT name AS label, id FROM hosts) AS q WHERE LOWER(q.label) = ANY($1);
+SELECT id FROM members AS m WHERE m.id = $1 AND LOWER(m.handle) IN (SELECT q.name FROM (SELECT * FROM hosts) AS q WHERE LOWER(q.name) = m.city);
+-- A row comparison with an expression key.
+SELECT id FROM teams WHERE (org_id, UPPER(name)) IN (($1, $2), ($3, $4));

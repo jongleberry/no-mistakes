@@ -1074,7 +1074,7 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   report an inner query with a key that the outer row fixes, such as
   `h.id IN (m.id, m.parent)` or `h.name = LOWER(m.city)`, a row comparison with a
   key, such as `(id, note) = ($1, $2)`, or a key that a derived table shows as
-  `h.id` or through `SELECT *`.
+  `h.id` or through `SELECT *`, also as `LOWER(q.name)`.
   [`postgres-materialized-view-shape`](rules/postgres-materialized-view-shape.md)
   accepts a lookup joined through such a `LOWER(name)`. With an existing
   baseline, a suppressed finding of this kind becomes stale and `check` exits 1; run

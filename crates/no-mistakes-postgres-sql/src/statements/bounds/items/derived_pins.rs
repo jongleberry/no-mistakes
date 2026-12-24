@@ -20,8 +20,11 @@ pub(super) fn push(items: &mut [SqlBoundItem]) {
                 let mut planned: BTreeMap<Vec<usize>, Vec<(String, SqlBoundPin)>> = BTreeMap::new();
                 let mut rejections = Vec::new();
                 for pin in &pins {
-                    let Some(ordinal) = ordinal(query, &aliases, &pin.column) else {
-                        outputs::wildcard(query, &aliases, pin, &mut planned);
+                    let Some(column) = expression::column(pin) else {
+                        continue;
+                    };
+                    let Some(ordinal) = ordinal(query, &aliases, &column) else {
+                        outputs::wildcard(query, &aliases, &column, pin, &mut planned);
                         continue;
                     };
                     let mut path = Vec::new();
@@ -79,7 +82,8 @@ fn plan(
     planned: &mut BTreeMap<Vec<usize>, Vec<(String, SqlBoundPin)>>,
     rejections: &mut Vec<(Vec<usize>, Option<usize>)>,
 ) {
-    if null_arm::note(query, output, pin, path, rejections) {
+    // An expression over a constant NULL can still match, as `COALESCE(id, $1)` does.
+    if pin.expression.is_none() && null_arm::note(query, output, pin, path, rejections) {
         return;
     }
     if let Some((index, column)) = query
@@ -162,7 +166,7 @@ fn apply(
         }
         for (column, pin) in pins {
             let mut copy = pin.clone();
-            copy.column = column.clone();
+            expression::project(&mut copy, column);
             copy.unqualified_candidate = false;
             if !item.pins.contains(&copy) {
                 item.pins.push(copy);
@@ -183,6 +187,7 @@ fn item_at<'a>(query: &'a mut SqlBoundQuery, path: &[usize]) -> Option<&'a mut S
     }
 }
 
+mod expression;
 mod null_arm;
 mod outputs;
 

@@ -14,6 +14,7 @@ pub(super) fn name(output: &SqlBoundOutput) -> Option<&str> {
 pub(super) fn wildcard(
     query: &SqlBoundQuery,
     aliases: &[String],
+    column: &str,
     pin: &SqlBoundPin,
     planned: &mut BTreeMap<Vec<usize>, Vec<(String, SqlBoundPin)>>,
 ) {
@@ -28,6 +29,6 @@ pub(super) fn wildcard(
         planned
             .entry(vec![0])
             .or_default()
-            .push((pin.column.clone(), pin.clone()));
+            .push((column.to_owned(), pin.clone()));
     }
 }

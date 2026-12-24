@@ -21,19 +21,28 @@ pub(super) fn check_file(
         ),
         super::super::lexical_mask::swift_code_mask,
         |source, code, rel| {
-            let calls = opts.print.find_iter(code).map(|mat| {
+            let calls = opts.print.find_iter(code).filter_map(|mat| {
                 let print_start = mat.start()
                     + mat
                         .as_str()
                         .find("print")
                         .expect("print regex match contains print");
-                source[..print_start]
-                    .bytes()
-                    .filter(|&b| b == b'\n')
-                    .count()
-                    + 1
+                if is_declared_name(&code[..print_start]) {
+                    return None;
+                }
+                let newlines = source[..print_start].bytes().filter(|&b| b == b'\n');
+                Some(newlines.count() + 1)
             });
             no_mistakes_rules_quality::swift_no_raw_print::evaluate(rel, calls, &opts.message)
         },
     )
+}
+
+/// Whether the code before a name ends with the `func` keyword, so the name is
+/// being declared and not called.
+fn is_declared_name(before: &str) -> bool {
+    before
+        .trim_end()
+        .strip_suffix("func")
+        .is_some_and(|rest| !rest.ends_with(|c: char| c.is_alphanumeric() || c == '_'))
 }

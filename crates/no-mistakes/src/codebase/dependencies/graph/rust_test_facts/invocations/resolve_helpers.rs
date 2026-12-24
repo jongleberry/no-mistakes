@@ -147,8 +147,8 @@ pub(super) fn build_mod_links(
 }
 
 /// Shared head-of-path decision for a `use` binding, used by both the item
-/// resolver (`resolve_path_inner`) and the module resolver
-/// (`resolve_module_path`) so precedence rules live in one place.
+/// resolver (`resolve_path_inner`) and the type/module resolver
+/// (`resolve_type_path`) so precedence rules live in one place.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum UseHeadDecision {
     /// Expand the head through the binding's segments.

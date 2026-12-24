@@ -1,4 +1,7 @@
-use super::{CallSite, CallableKey, CompiledOptions, FileId, ProjectProjection, SummaryIndex};
+use super::{
+    CallSite, CallableKey, CompiledOptions, FileId, ProjectProjection, SummaryIndex, Window,
+};
+use crate::held_client::local_sites::CallbackRun;
 use crate::held_client::model::PoolId;
 use crate::held_client::pools::PoolResolver;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -80,5 +83,51 @@ impl<'a> SummaryIndex<'a> {
     ) -> CallableSummary {
         let mut active = FxHashSet::default();
         self.summarize_inner(key, waited, &mut active).0
+    }
+
+    pub(in crate::held_client) fn callback_summary(
+        &mut self,
+        run: CallbackRun<'_>,
+    ) -> CallableSummary {
+        self.callback_effects(run, false, &mut FxHashSet::default())
+            .0
+    }
+
+    /// What a callback does while it can still run, and whether the walk met a cycle.
+    pub(super) fn callback_effects(
+        &mut self,
+        run: CallbackRun<'_>,
+        synchronous: bool,
+        active: &mut FxHashSet<CallableKey>,
+    ) -> (CallableSummary, bool) {
+        let target = run.target;
+        let cutoff = self
+            .project
+            .file(target.file)
+            .first_suspension
+            .get(&target.callable_id)
+            .map(|&(direct, guaranteed)| if synchronous { guaranteed } else { direct });
+        if run.joined || !(synchronous || cutoff.is_some()) {
+            return self.summarize_inner(target, run.joined, active);
+        }
+        if !active.insert(target) {
+            return (CallableSummary::default(), true);
+        }
+        let prefix = self
+            .calls_by_callable
+            .get(&target)
+            .into_iter()
+            .flatten()
+            .filter(|call| cutoff.is_none_or(|end| call.offset < end))
+            .copied()
+            .collect();
+        let nested = if synchronous {
+            Window::Prefix
+        } else {
+            Window::BeforeRelease(None)
+        };
+        let result = self.summarize_sites(target, prefix, false, nested, active);
+        active.remove(&target);
+        result
     }
 }

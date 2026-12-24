@@ -78,6 +78,9 @@ pub struct SqlVariantLocations {
     pub variant_index: usize,
     pub positions: FxHashMap<SqlFactSite, SqlFactPosition>,
     pub locking: Vec<super::super::LockingSelectMetadata>,
+    /// A write also holds a locking query that `locking` leaves out, because its row order
+    /// cannot be judged.
+    pub unresolved_lock: bool,
     pub conflicts: Vec<super::super::SqlConflictInsertFact>,
     pub conflict_error: Option<String>,
     /// Conflicts from chunks that parsed completely. Set only when the whole text failed to parse.

@@ -152,7 +152,7 @@ fn rust_dependencies_that_are_not_listed_are_read_for_the_closure() {
     let root = fixture("unrelated-names-rust-unlisted");
     assert_eq!(
         direct(&root, "dependencies", "crates/orders/src/run.rs"),
-        ["crates/mailer/src/smtp.rs", "crates/orders/src/config.rs"]
+        ["crates/orders/src/config.rs"]
     );
     // `shared` is not listed, and depends on `pricing`, which is.
     assert_eq!(

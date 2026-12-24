@@ -122,10 +122,12 @@ pub(crate) fn ordinary_workspace(
     let res = WorkspaceResolution::build(&raw);
     // A Cargo config override can redirect any dependency of any package.
     let redirected = super::cargo_config::overrides(root, raw.keys(), sources);
-    let reach = reach::Reach {
-        raw: &raw,
-        resolution: &res,
-        failed_manifests: &failed_manifests,
+    let mut reachable = if redirected {
+        fx_map()
+    } else {
+        let dirs: Vec<_> = crates.keys().collect();
+        let (raw, failed) = (raw.clone(), failed_manifests.clone());
+        reach::closures(root, &dirs, all_files, sources, raw, failed)
     };
     let mut packages = fx_map();
     for (dir, pkg) in &crates {
@@ -163,7 +165,7 @@ pub(crate) fn ordinary_workspace(
                 dep_aliases,
                 build_dep_aliases,
                 dep_packages,
-                reachable: reach.from(dir).filter(|_| !redirected),
+                reachable: reachable.remove(dir),
             },
         );
     }

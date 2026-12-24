@@ -996,14 +996,16 @@ A `rust-use` edge follows a written path into any declared dependency. A name
 with no path to follow, such as a method whose `impl` is in another file, links
 two files only inside one package or into its Cargo dependency closure: every
 dependency section, at every depth. Two connected crates can therefore still be
-linked by a name that only repeats.
+linked by a name that only repeats. A dependency need not be listed under
+`tests.rust.packages`: its manifest is read for the closure, and nothing else of
+it is analyzed.
 
 Names match across all packages, as if nothing were known, where the closure
 cannot be proven:
 
 - no `Cargo.toml` covers the file, or the file does not parse;
-- a dependency's manifest is not read, or an inherited dependency has no
-  workspace entry;
+- a `path` dependency's manifest is outside the root, ignored or missing, or does
+  not parse, or an inherited dependency has no workspace entry;
 - the workspace root has `[patch]` or `[replace]`, or a Cargo config overrides a
   source;
 - another package compiles the file through `#[path]` or `include!`.

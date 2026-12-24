@@ -1,10 +1,13 @@
 //! Which crates a package can use code from. A name edge leaves a package only
 //! for one of these, so a set that is too small would lose true edges. Anything
-//! the loaded manifests cannot prove makes the answer unknown.
+//! the manifests cannot prove makes the answer unknown.
 use super::super::manifests::workspace_deps::parse::{dep_entries_in, find_workspace_root};
 use super::super::manifests::workspace_deps::parse::{parse_ws_dep, resolve_dep_dirs};
 use super::super::manifests::workspace_deps_resolve::WorkspaceResolution;
+use crate::codebase::ts_resolver::normalize_path;
+use crate::codebase::ts_source::SourceStore;
 use crate::fx::{FxHashMap, PathSet};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 /// Cargo still reads the underscore spellings in editions before 2024.
@@ -16,37 +19,113 @@ const SECTIONS: [&str; 5] = [
     "build_dependencies",
 ];
 
-pub(super) struct Reach<'a> {
-    pub(super) raw: &'a FxHashMap<PathBuf, toml::Value>,
-    pub(super) resolution: &'a WorkspaceResolution,
-    pub(super) failed_manifests: &'a PathSet,
+/// The dependency closure of each of `dirs`, where it can be proven. A
+/// dependency need not be a listed package, so the walk reads each manifest it
+/// meets. What it reads here only widens closures.
+pub(super) fn closures(
+    root: &Path,
+    dirs: &[&PathBuf],
+    all_files: &[PathBuf],
+    sources: &SourceStore,
+    mut raw: FxHashMap<PathBuf, toml::Value>,
+    mut failed: PathSet,
+) -> FxHashMap<PathBuf, PathSet> {
+    let inventory: PathSet = all_files
+        .iter()
+        .filter(|path| path.ends_with("Cargo.toml"))
+        .cloned()
+        .collect();
+    let mut attempted = PathSet::default();
+    loop {
+        let resolution = WorkspaceResolution::build(&raw);
+        let reach = Reach {
+            raw: &raw,
+            resolution: &resolution,
+            failed_manifests: &failed,
+        };
+        let mut unread = BTreeSet::new();
+        let found = dirs
+            .iter()
+            .filter_map(|dir| Some(((*dir).clone(), reach.from(dir, &mut unread)?)))
+            .collect();
+        // A crate's workspace root sits above it, so read those manifests too.
+        let mut queue: Vec<PathBuf> = unread
+            .iter()
+            .flat_map(|dir| dir.ancestors().take_while(|above| above.starts_with(root)))
+            .map(|above| above.join("Cargo.toml"))
+            .collect();
+        let mut learned = false;
+        while let Some(path) = queue.pop() {
+            let Some(dir) = path.parent() else {
+                continue;
+            };
+            if raw.contains_key(dir)
+                || !inventory.contains(&path)
+                || !attempted.insert(path.clone())
+            {
+                continue;
+            }
+            learned = true;
+            let source = sources.read_path(&path).ok();
+            let Some(manifest) = source.and_then(|text| toml::from_str::<toml::Value>(&text).ok())
+            else {
+                failed.insert(path);
+                continue;
+            };
+            let package = manifest.get("package");
+            if let Some(rel) = package.and_then(|table| table.get("workspace")?.as_str()) {
+                queue.push(normalize_path(&dir.join(rel)).join("Cargo.toml"));
+            }
+            raw.insert(dir.to_path_buf(), manifest);
+        }
+        if !learned {
+            return found;
+        }
+    }
+}
+
+struct Reach<'a> {
+    raw: &'a FxHashMap<PathBuf, toml::Value>,
+    resolution: &'a WorkspaceResolution,
+    failed_manifests: &'a PathSet,
 }
 
 impl Reach<'_> {
     /// Every package directory in the dependency closure of `dir`, or `None`
-    /// when a manifest on the way was not loaded or an override can redirect it.
-    pub(super) fn from(&self, dir: &Path) -> Option<PathSet> {
+    /// when a manifest on the way is not known or an override can redirect it.
+    /// `unread` collects the directories whose manifest is still needed.
+    fn from(&self, dir: &Path, unread: &mut BTreeSet<PathBuf>) -> Option<PathSet> {
         // Only the workspace root's `[patch]` and `[replace]` apply to a build.
         let root = self.workspace_root(dir, self.raw.get(dir)?);
         let overrides = self.raw.get(&root)?;
-        let unread_above = self.failed_manifests.iter().any(|manifest| {
-            manifest
-                .parent()
-                .is_some_and(|above| dir.starts_with(above))
-        });
-        if unread_above || overrides.get("patch").is_some() || overrides.get("replace").is_some() {
+        if overrides.get("patch").is_some() || overrides.get("replace").is_some() {
             return None;
         }
+        let mut proven = true;
         let mut reached = PathSet::default();
         let mut queue = vec![dir.to_path_buf()];
         while let Some(current) = queue.pop() {
-            for next in self.direct(&current)? {
+            if !self.raw.contains_key(&current) {
+                unread.insert(current);
+                proven = false;
+                continue;
+            }
+            // A broken manifest above can hide the workspace a crate inherits from.
+            let broken_above = self
+                .failed_manifests
+                .iter()
+                .any(|path| path.parent().is_some_and(|at| current.starts_with(at)));
+            let Some(targets) = self.direct(&current).filter(|_| !broken_above) else {
+                proven = false;
+                continue;
+            };
+            for next in targets {
                 if next != dir && reached.insert(next.clone()) {
                     queue.push(next);
                 }
             }
         }
-        Some(reached)
+        proven.then_some(reached)
     }
 
     fn workspace_root(&self, dir: &Path, manifest: &toml::Value) -> PathBuf {

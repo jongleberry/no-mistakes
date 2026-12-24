@@ -103,7 +103,8 @@ needs the package in its Cargo dependency closure, unless that closure cannot
 be proven, and Go needs an import. Two
 connected Rust crates can still be linked by a name that only repeats, such as
 a method. If an expected edge is missing, check that each Rust crate under
-`tests.rust.packages` has its `Cargo.toml` and lists the dependency. See
+`tests.rust.packages` has its `Cargo.toml` and lists the dependency; the
+dependency itself need not be listed there. See
 [Names that repeat](docs/graph-edges.md#names-that-repeat).
 
 Markdown files, CI YAML workflows, Terraform/OpenTofu, and process spawn

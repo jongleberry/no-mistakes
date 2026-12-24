@@ -192,9 +192,14 @@ source: crates/no-mistakes/tests/cli_jest_project_forms.rs
         ]
       }
     ],
-    "warnings": [],
+    "warnings": [
+      [
+        "test-config-fallback",
+        "two/jest.config.js"
+      ]
+    ],
     "unaccounted_changed_files": null,
-    "fallback_triggered": false
+    "fallback_triggered": true
   },
   {
     "case": "own-projects .no-mistakes.yml packages/a/sum.js",
@@ -206,9 +211,14 @@ source: crates/no-mistakes/tests/cli_jest_project_forms.rs
         ]
       }
     ],
-    "warnings": [],
+    "warnings": [
+      [
+        "test-config-fallback",
+        "packages/a/jest.config.js"
+      ]
+    ],
     "unaccounted_changed_files": null,
-    "fallback_triggered": false
+    "fallback_triggered": true
   },
   {
     "case": "parent-root-dir .no-mistakes.yml packages/a/sum.js",
@@ -356,5 +366,112 @@ source: crates/no-mistakes/tests/cli_jest_project_forms.rs
     ],
     "unaccounted_changed_files": null,
     "fallback_triggered": true
+  },
+  {
+    "case": "lone-own-folder .no-mistakes.yml src/login.js",
+    "selected": [
+      {
+        "test_file": "e2e/login.e2e.js",
+        "runs": [
+          "--config jest.e2e.config.js e2e/login.e2e.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "lone-own-folder-beside-default .no-mistakes.yml src/login.js",
+    "selected": [
+      {
+        "test_file": "e2e/login.e2e.js",
+        "runs": [
+          "--config jest.e2e.config.js e2e/login.e2e.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "lone-own-folder-subfolder .no-mistakes.yml src/login.js",
+    "selected": [
+      {
+        "test_file": "e2e/login.e2e.js",
+        "runs": [
+          "--config config/jest.config.js e2e/login.e2e.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "lone-dot .no-mistakes.yml src/login.js",
+    "selected": [],
+    "warnings": [],
+    "unaccounted_changed_files": [
+      "src/login.js"
+    ],
+    "fallback_triggered": false
+  },
+  {
+    "case": "own-folder-and-packages .no-mistakes.yml src/login.js",
+    "selected": [
+      {
+        "test_file": "src/login.test.js",
+        "runs": [
+          "--config package.json src/login.test.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "nested-projects-lost .no-mistakes.yml packages/a/lib/sum.js",
+    "selected": [],
+    "warnings": [
+      [
+        "test-config-fallback",
+        "packages/a/jest.config.js"
+      ]
+    ],
+    "unaccounted_changed_files": [
+      "packages/a/lib/sum.js"
+    ],
+    "fallback_triggered": true
+  },
+  {
+    "case": "nested-projects-listed .no-mistakes.yml packages/a/lib/sum.js",
+    "selected": [
+      {
+        "test_file": "packages/a/unit/sum.js",
+        "runs": [
+          "--config packages/a/jest.config.js --selectProjects unit --runTestsByPath packages/a/unit/sum.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
+  },
+  {
+    "case": "nested-projects-self .no-mistakes.yml packages/a/lib/sum.js",
+    "selected": [
+      {
+        "test_file": "packages/a/unit/sum.js",
+        "runs": [
+          "--config jest.config.js packages/a/unit/sum.js"
+        ]
+      }
+    ],
+    "warnings": [],
+    "unaccounted_changed_files": null,
+    "fallback_triggered": false
   }
 ]

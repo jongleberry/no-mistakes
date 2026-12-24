@@ -2,8 +2,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-/// What a plan says about each way of writing a `projects` entry.
-fn plan(case: &str, config: Option<&str>, changed: &str) -> serde_json::Value {
+fn run_plan(case: &str, config: Option<&str>, changed: &str) -> serde_json::Value {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/jest-project-forms")
         .join(case);
@@ -21,7 +20,12 @@ fn plan(case: &str, config: Option<&str>, changed: &str) -> serde_json::Value {
         "stderr: {}",
         String::from_utf8_lossy(&output.stderr)
     );
-    let plan: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+/// What a plan says about each way of writing a `projects` entry.
+fn plan(case: &str, config: Option<&str>, changed: &str) -> serde_json::Value {
+    let plan = run_plan(case, config, changed);
     let selected = plan["selected_tests"]
         .as_array()
         .unwrap()
@@ -89,6 +93,14 @@ fn jest_project_entries_select_the_tests_jest_would_run() {
         ("dot-root-dir", None, "packages/a/sum.js"),
         ("mixed", None, "src/sum.js"),
         ("malformed", None, "packages/ok/sum.js"),
+        ("lone-own-folder", None, "src/login.js"),
+        ("lone-own-folder-beside-default", None, "src/login.js"),
+        ("lone-own-folder-subfolder", None, "src/login.js"),
+        ("lone-dot", None, "src/login.js"),
+        ("own-folder-and-packages", None, "src/login.js"),
+        ("nested-projects-lost", None, "packages/a/lib/sum.js"),
+        ("nested-projects-listed", None, "packages/a/lib/sum.js"),
+        ("nested-projects-self", None, "packages/a/lib/sum.js"),
     ]
     .map(|(case, config, changed)| plan(case, config, changed));
     insta::with_settings!({prepend_module_to_snapshot => false, omit_expression => true}, {
@@ -97,4 +109,23 @@ fn jest_project_entries_select_the_tests_jest_would_run() {
             serde_json::to_string_pretty(&report).unwrap()
         );
     });
+}
+
+#[test]
+fn ignored_projects_of_a_listed_config_are_named_in_the_warning() {
+    let plan = run_plan("nested-projects-lost", None, "packages/a/lib/sum.js");
+    assert_eq!(
+        plan["warnings"],
+        serde_json::json!([{
+            "type": "test-config-fallback",
+            "file": "packages/a/jest.config.js",
+            "line": 1,
+            "message": "Jest ignores the `projects` of this config because another config \
+                        lists it as a project. Add it to `tests.jest.configs` to plan them.",
+        }])
+    );
+    assert_eq!(
+        plan["fallback_reason"],
+        "Jest projects of a listed config are not planned"
+    );
 }

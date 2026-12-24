@@ -17,6 +17,17 @@ pub fn run_analyze(
     targets: &[String],
     depth: Option<usize>,
 ) -> Result<Vec<ComponentFacts>> {
+    run_analyze_with_tsconfig(root, config_path, None, targets, depth)
+}
+
+/// [`run_analyze`], resolving every import with `tsconfig` when one is given.
+pub fn run_analyze_with_tsconfig(
+    root: &Path,
+    config_path: Option<&Path>,
+    tsconfig: Option<&Path>,
+    targets: &[String],
+    depth: Option<usize>,
+) -> Result<Vec<ComponentFacts>> {
     let root = crate::codebase::ts_source::normalize_discovery_path(root);
     let observer = crate::diagnostics::current();
     let snapshot = Arc::new(VisiblePathSnapshot::new_observed(&root, observer));
@@ -33,7 +44,7 @@ pub fn run_analyze(
         targets,
         depth,
         &visible_paths,
-        (&session, Some(&sources)),
+        (&session, Some(&sources), tsconfig),
     )
 }
 
@@ -88,7 +99,7 @@ pub(crate) fn run_analyze_inner_from_visible(
     targets: &[String],
     _depth: Option<usize>,
     visible_paths: &[PathBuf],
-    (session, sources): (&AnalysisSession, Option<&SourceStore>),
+    (session, sources, tsconfig): (&AnalysisSession, Option<&SourceStore>, Option<&Path>),
 ) -> Result<Vec<ComponentFacts>> {
     let root = crate::codebase::ts_source::normalize_discovery_path(root);
     let visible_files = visible_paths
@@ -96,7 +107,7 @@ pub(crate) fn run_analyze_inner_from_visible(
         .map(|path| crate::codebase::ts_resolver::normalize_path(path))
         .collect::<crate::fx::PathSet>();
     let files = discover_react_files_from_visible(&root, file_config, targets, visible_paths)?;
-    let imports = ImportSources::from_visible(&root, visible_paths, session, None)?;
+    let imports = ImportSources::from_visible(&root, visible_paths, session, tsconfig)?;
     let lookup = imports.lookup(session);
 
     let mut file_cache: HashMap<PathBuf, Vec<ComponentFacts>> = HashMap::new();
@@ -134,7 +145,7 @@ pub(crate) fn run_analyze_inner_from_visible(
                 lookup: &lookup,
             },
             &mut HashSet::new(),
-        );
+        )?;
         if agg != AggregatedFacts::default() {
             facts.inherited_from_children = Some(agg);
         }

@@ -26,6 +26,17 @@ pub fn run_check(
     targets: &[String],
     assert_no_fetch: bool,
 ) -> Result<Vec<Violation>> {
+    run_check_with_tsconfig(root, config_path, None, targets, assert_no_fetch)
+}
+
+/// [`run_check`], resolving every import with `tsconfig` when one is given.
+pub fn run_check_with_tsconfig(
+    root: &Path,
+    config_path: Option<&Path>,
+    tsconfig: Option<&Path>,
+    targets: &[String],
+    assert_no_fetch: bool,
+) -> Result<Vec<Violation>> {
     let observer = crate::diagnostics::current();
     let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new_observed(root, observer);
     let snapshot = std::sync::Arc::new(snapshot);
@@ -35,6 +46,10 @@ pub fn run_check(
     let stems = [".no-mistakes"];
     let root_config: RootConfig =
         crate::config::load_config_from_visible(root, config_path, &stems, &visible_paths)?;
+    // A missing or invalid tsconfig fails even while the check is off.
+    if let Some(path) = tsconfig {
+        session.tsconfig(root, Some(path))?;
+    }
     let prepared = prepare(root_config, assert_no_fetch);
     if !prepared.enabled() {
         return Ok(Vec::new());
@@ -45,7 +60,7 @@ pub fn run_check(
         targets,
         None,
         &visible_paths,
-        (&session, Some(sources.as_ref())),
+        (&session, Some(sources.as_ref()), tsconfig),
     );
     let facts_list = facts_list?;
     Ok(assert_no_fetch_violations(&facts_list))

@@ -4,7 +4,8 @@
 use super::helpers::STARRED;
 use crate::codebase::import_lookup::ImportLookup;
 use crate::codebase::ts_symbols::{Export, ExportKind, FileSymbols};
-use std::collections::HashSet;
+use crate::fx::{fx_set, FxHashSet};
+use rustc_hash::FxBuildHasher;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -14,7 +15,8 @@ pub(super) type SymbolSource<'a> = dyn Fn(&Path) -> Option<Arc<FileSymbols>> + S
 
 /// Finished walks, so a barrel is walked once per module, export name,
 /// namespace member and match kind.
-pub(super) type Answers = dashmap::DashMap<(PathBuf, String, Option<String>, bool), Option<bool>>;
+pub(super) type Answers =
+    dashmap::DashMap<(PathBuf, String, Option<String>, bool), Option<bool>, FxBuildHasher>;
 
 pub(super) struct Linker<'a> {
     pub(super) lookup: ImportLookup<'a>,
@@ -25,7 +27,7 @@ pub(super) struct Linker<'a> {
     pub(super) answers: Answers,
 }
 
-type Seen = HashSet<(PathBuf, String)>;
+type Seen = FxHashSet<(PathBuf, String)>;
 
 impl Linker<'_> {
     /// Whether `from` rendering `name` out of `specifier` renders the target.
@@ -61,7 +63,7 @@ impl Linker<'_> {
         if let Some(answer) = self.answers.get(&key) {
             return *answer;
         }
-        let mut seen = Seen::new();
+        let mut seen = fx_set();
         let answer = self.leads(specifier, name, member, from, namespace_counts, &mut seen);
         self.answers.insert(key, answer);
         answer
@@ -117,7 +119,7 @@ impl Linker<'_> {
             return None;
         }
         let through_star = star_sources(&symbols).find_map(|source| {
-            if !self.provides(source, name, &file, &mut Seen::new()) {
+            if !self.provides(source, name, &file, &mut fx_set()) {
                 return None;
             }
             self.leads(source, name, member, &file, namespace_counts, seen)

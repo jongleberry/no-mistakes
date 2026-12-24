@@ -2,27 +2,38 @@
 
 ## Breaking
 
-### React reports and `fetches` can fail on a file that does not parse
+### React, fetch and Playwright reports can fail on a file that does not parse
 
-`fetches`, `react analyze`, `react check` and the React results of `check` now
-follow imports through tsconfig `paths`, `baseUrl` and workspace package names.
-A file reached that way which does not parse now fails the command, where it was
-ignored before. `fetches`, for example, can now exit 2 where it exited 0.
-`react analyze` and `react check` also fail on a file that does not parse two or
-more components below an explicit target. The same applies to `reactAnalyze()`,
-`reactCheck()` and `fetches()`. Fix the file named in the error.
+`fetches`, `react analyze`, `react check`, the Playwright route index and the
+React results of `check` now follow imports through tsconfig `paths`, `baseUrl`
+and workspace package names. A file reached that way which does not parse now
+fails the command, where it was ignored before. Fix the file named in the error.
 
-### `reactUsages({ tsconfig })` rejects a missing or invalid file
+- **Exit 2 where it was 0:** `fetches`, `playwright check`, `playwright edges`,
+  `playwright tests` and `playwright related`. The same applies to `fetches()`,
+  `playwrightCheck()`, `playwrightEdges()`, `playwrightTests()`,
+  `playwrightRelated()` and their `analyzeProject()` reports.
+- **Exit 1 where it was 0:** `check` with the `playwright-coverage`,
+  `playwright-unique-test-ids`, `playwright-unique-html-ids` or
+  `playwright-prefer-test-id-locators` rule. It reports Playwright as
+  incomplete.
+- `react analyze`, `react check`, `reactAnalyze()` and `reactCheck()` also fail
+  on a file that does not parse two or more components below an explicit target.
 
-The standalone Node API call ignored the option before. Pass an existing,
-valid tsconfig, or remove the option.
+### Node React calls use `tsconfig` and reject a missing or invalid file
+
+`reactAnalyze()`, `reactCheck()` and `reactUsages()` ignored the `tsconfig`
+option before. Each now resolves imports with it, which can change results. Pass
+an existing, valid tsconfig, or remove the option.
 
 ### Imports through aliases and packages can change results
 
 `react usages` lists callsites, stories and tests it missed before.
 `react check --assert-no-fetch` and the `assert-no-fetch` rule follow aliased
 and packaged components, so they can report new violations. `fetches` lists
-more calls. `./Button.client` is no longer read as `Button.tsx`. New
+more calls. `./Button.client` is no longer read as `Button.tsx`, so
+`require-storybook-stories` can newly report a `Button.tsx` that only that
+import had covered. New
 `react-render` edges can widen `dependents` and test plans. Barrel files are
 still not followed by `fetches`, `react analyze` and `react check`.
 

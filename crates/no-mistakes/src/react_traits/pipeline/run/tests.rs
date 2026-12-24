@@ -80,7 +80,7 @@ fn run_analyze_accepts_parent_relative_frontend_root_and_child_refs() {
         &["Page.tsx".to_string()],
         None,
         &parent_visible_paths,
-        (&AnalysisSession::disabled(), None),
+        (&AnalysisSession::disabled(), None, None),
     )
     .unwrap();
     assert!(web_components

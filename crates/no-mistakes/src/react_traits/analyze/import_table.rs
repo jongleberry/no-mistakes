@@ -8,7 +8,7 @@ use std::path::PathBuf;
 
 #[derive(Debug, Clone)]
 pub(crate) struct ImportEntry {
-    /// The import specifier. For a local component, the file's own path.
+    /// The import specifier, as written.
     pub(crate) module: PathBuf,
     pub(crate) exported_name: String,
 }

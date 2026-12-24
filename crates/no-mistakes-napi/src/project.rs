@@ -71,11 +71,12 @@ include!("project_flow_contracts.rs");
 include!("project_query.rs");
 
 pub(crate) fn react_analyze_json_impl(options: serde_json::Value) -> napi::Result<String> {
-    let (options, root, _) = project_setup(options)?;
+    let (options, root, tsconfig) = project_setup(options)?;
     let config = options.config.as_deref().map(PathBuf::from);
-    let report = no_mistakes::react_traits::run_analyze(
+    let report = no_mistakes::react_traits::run_analyze_with_tsconfig(
         &root,
         config.as_deref(),
+        tsconfig.as_deref(),
         &options.targets,
         options.depth,
     )
@@ -104,11 +105,12 @@ pub(crate) fn react_usages_json_impl(options: serde_json::Value) -> napi::Result
 }
 
 pub(crate) fn react_check_json_impl(options: serde_json::Value) -> napi::Result<String> {
-    let (options, root, _) = project_setup(options)?;
+    let (options, root, tsconfig) = project_setup(options)?;
     let config = options.config.as_deref().map(PathBuf::from);
-    let report = no_mistakes::react_traits::run_check(
+    let report = no_mistakes::react_traits::run_check_with_tsconfig(
         &root,
         config.as_deref(),
+        tsconfig.as_deref(),
         &options.targets,
         options.assert_no_fetch,
     )

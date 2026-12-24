@@ -2,6 +2,7 @@ use crate::codebase::import_lookup::ImportLookup;
 use crate::react_traits::analyze::file::analyze_file;
 use crate::react_traits::analyze::link::link_components;
 use crate::react_traits::report::types::{AggregatedFacts, ComponentFacts};
+use anyhow::Result;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -12,13 +13,15 @@ pub(super) struct ChildInputs<'a> {
     pub(super) lookup: &'a ImportLookup<'a>,
 }
 
+/// Fails when a component rendered below `facts` is in a file that does not
+/// parse.
 pub(super) fn aggregate_children_inner(
     facts: &ComponentFacts,
     file_cache: &mut HashMap<PathBuf, Vec<ComponentFacts>>,
     root: &Path,
     inputs: &ChildInputs<'_>,
     visited: &mut HashSet<String>,
-) -> AggregatedFacts {
+) -> Result<AggregatedFacts> {
     let mut agg = AggregatedFacts::default();
     for child_ref in &facts.children {
         let key = format!("{}#{}", child_ref.file, child_ref.name);
@@ -34,14 +37,10 @@ pub(super) fn aggregate_children_inner(
         }
         // Analyze on-demand and cache so repeated child refs avoid redundant parsing (Cgv-B).
         if !file_cache.contains_key(&child_path) {
-            match analyze_file(&child_path, root, inputs.sources) {
-                Ok(a) => {
-                    let components =
-                        link_components(&a.components, root, &child_path, inputs.lookup);
-                    file_cache.insert(child_path.clone(), components);
-                }
-                Err(_) => continue,
-            }
+            let analysis = analyze_file(&child_path, root, inputs.sources)?;
+            let components =
+                link_components(&analysis.components, root, &child_path, inputs.lookup);
+            file_cache.insert(child_path.clone(), components);
         }
         // Clone only the matching component (not the whole Vec) so the borrow of
         // file_cache is dropped before the recursive mutable borrow in aggregate_children.
@@ -58,7 +57,7 @@ pub(super) fn aggregate_children_inner(
             agg.uses_suspense |= child_facts.uses_suspense;
             agg.has_fetch |= !child_facts.fetches.is_empty();
             let child_agg =
-                aggregate_children_inner(&child_facts, file_cache, root, inputs, visited);
+                aggregate_children_inner(&child_facts, file_cache, root, inputs, visited)?;
             agg.has_state |= child_agg.has_state;
             agg.has_fetch |= child_agg.has_fetch;
             agg.uses_suspense |= child_agg.uses_suspense;
@@ -68,5 +67,5 @@ pub(super) fn aggregate_children_inner(
             agg.passes_props |= child_agg.passes_props;
         }
     }
-    agg
+    Ok(agg)
 }

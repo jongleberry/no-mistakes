@@ -1,6 +1,7 @@
 //! Collect every JSX callsite in a file together with the props passed and the
-//! `(file, exported_name)` it renders. Used by the reverse `react usages` query
-//! to find where a component is rendered. Unlike `jsx_children`, this is not
+//! `(module, exported_name)` it renders, where `module` is an unresolved import
+//! specifier or, for a local component, the file's path. Used by the reverse
+//! `react usages` query to find where a component is rendered. Unlike `jsx_children`, this is not
 //! restricted to a single component span — it scans the whole file.
 
 use crate::codebase::ts_source::facts::react_analysis::usages::RawCallsite;

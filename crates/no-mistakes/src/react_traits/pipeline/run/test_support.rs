@@ -11,7 +11,7 @@ pub(super) fn run_analyze_inner(
     let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);
     let visible_paths = snapshot.paths_for(&root);
     let session = AnalysisSession::disabled();
-    let request = (&*session, None);
+    let request = (&*session, None, None);
     run_analyze_inner_from_visible(&root, file_config, targets, depth, &visible_paths, request)
 }
 
@@ -53,5 +53,5 @@ pub(super) fn aggregate_children_from_visible(
         sources: None,
         lookup: &lookup,
     };
-    aggregate_children_inner(facts, file_cache, root, &inputs, visited)
+    aggregate_children_inner(facts, file_cache, root, &inputs, visited).unwrap()
 }

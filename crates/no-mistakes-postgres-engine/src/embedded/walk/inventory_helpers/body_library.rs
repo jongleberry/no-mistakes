@@ -91,6 +91,19 @@ fn record_sql_passed<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<
     if !open.possible && open.names.is_empty() {
         return;
     }
+    if let Some(origins) = open
+        .possible
+        .then(|| super::library_sql::helper_origins(walker, call))
+        .flatten()
+    {
+        for origin in origins {
+            walker.helper.effects.push(InventoryEffect::DirectSql {
+                origin,
+                call_span: (call.span.start, call.span.end),
+            });
+        }
+        return;
+    }
     let imports: Vec<_> = if open.possible {
         Vec::new()
     } else {

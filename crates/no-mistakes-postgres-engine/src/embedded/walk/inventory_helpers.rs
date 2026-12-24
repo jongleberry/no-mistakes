@@ -27,12 +27,15 @@ mod body_stmts;
 mod body_unread;
 mod collect;
 mod invocation;
+mod library_sql;
 mod model;
+mod model_slot;
 mod sql_class;
 mod sql_concat;
 mod sql_scan;
 mod sql_summary;
 mod sql_text;
+mod value_uses;
 
 pub(in crate::embedded::walk) use collect::collect;
 pub use model::{EffectResolution, ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
@@ -59,6 +62,8 @@ pub struct InventoryHelpers {
     pub imports: FxHashMap<u32, HelperCallee>,
     pub library: FxHashSet<String>,
     pub sql_names: SqlNames,
+    /// Spans of the arguments that only hand over a value.
+    pub value_uses: FxHashSet<(u32, u32)>,
     /// Line of each followed call, by span.
     pub call_lines: FxHashMap<(u32, u32), u32>,
     pub queries: std::collections::BTreeMap<(u32, u32), EmbeddedSqlCall>,

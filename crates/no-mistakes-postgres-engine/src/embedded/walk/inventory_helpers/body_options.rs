@@ -58,18 +58,52 @@ pub(super) fn walk_options_object<'a>(
     }
 }
 
+/// Passes on an object built by an earlier `const`, as if written at the call.
+pub(super) fn forward_held(
+    walker: &mut BodyWalker<'_, '_>,
+    name: &str,
+    arg_index: usize,
+    call: &CallExpression<'_>,
+    callee: &Option<HelperCallee>,
+) -> bool {
+    let Some(super::body::ScopeBinding::Options(fields)) = walker.lookup_binding(name).cloned()
+    else {
+        return false;
+    };
+    for (key, binding) in fields {
+        let (target_slot, passthrough_options) = match key {
+            Some(key) => (ExecutorSlot::OptionProperty(arg_index, key), false),
+            None => (ExecutorSlot::Positional(arg_index), true),
+        };
+        walker.helper.effects.push(InventoryEffect::ForwardCall {
+            origin: binding.origin,
+            call_span: (call.span.start, call.span.end),
+            callee: callee.clone(),
+            target_slot,
+            passthrough_options,
+        });
+    }
+    true
+}
+
+/// The executors an object literal holds; the key of a spread one is `None`.
 pub(super) fn properties(
     walker: &BodyWalker<'_, '_>,
     object: &ObjectExpression<'_>,
-) -> Option<Vec<(String, super::body::TrackedBinding)>> {
+) -> Option<Vec<(Option<String>, super::body::TrackedBinding)>> {
     let mut fields = Vec::new();
     for prop in &object.properties {
-        let ObjectPropertyKind::ObjectProperty(prop) = prop else {
-            return None;
+        let prop = match prop {
+            ObjectPropertyKind::ObjectProperty(prop) => prop,
+            ObjectPropertyKind::SpreadProperty(spread) => {
+                fields.push((None, resolve_tracked_expr(walker, &spread.argument)?));
+                continue;
+            }
+            ObjectPropertyKind::MethodProperty(_) => return None,
         };
         let key = prop.key.static_name().filter(|_| !prop.key.is_computed())?;
         if let Some(binding) = resolve_tracked_expr(walker, &prop.value) {
-            fields.push((key.as_str()?.to_owned(), binding));
+            fields.push((Some(key.as_str()?.to_owned()), binding));
         } else if !matches!(
             unwrap_ts_wrappers(&prop.value),
             Expression::Identifier(_)

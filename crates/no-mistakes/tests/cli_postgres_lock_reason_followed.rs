@@ -73,6 +73,15 @@ fn postgres_lock_reason_followed_helpers_check_json_snapshot() {
                 [22, 26, 30, 34, 38, 42, 46, 50, 54, 58, 62, 70, 74]
             );
             assert_eq!(lines("src/helper-arguments.mts"), [] as [u64; 0]);
+
+            // A bare lock is reported where it is written (10); a call keeps its
+            // advisory only where no check reads the lock (77 to 89).
+            assert_eq!(lines("src/built-leaves.mts"), [10]);
+            assert_eq!(lines("src/built-once.mts"), [77, 81, 85, 89]);
+            // Nothing proves what receives the value, or keeps it as a value.
+            assert_eq!(lines("src/value-only.mts"), [83, 87, 91, 95, 99, 103]);
+            // 13 and 53 are bare locks; the rest is SQL not read in full.
+            assert_eq!(lines("src/library-sql.mts"), [13, 40, 44, 53, 62]);
         },
     );
 }

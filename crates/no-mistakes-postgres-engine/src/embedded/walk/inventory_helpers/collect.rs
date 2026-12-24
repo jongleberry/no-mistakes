@@ -23,9 +23,11 @@ pub(in crate::embedded::walk) fn collect<'a>(
     let reassigned =
         super::super::resolve::functions::reassigned::ReassignedNames::collect(program);
     let scan = super::body_scan::scan(program);
+    out.value_uses = super::value_uses::value_uses(program);
+    let value_uses = out.value_uses.clone();
     let ctx = ModuleContext {
         executor_bindings,
-
+        value_uses: &value_uses,
         imported_namespaces,
         library: &library,
         unused_results: &scan.unused_results,

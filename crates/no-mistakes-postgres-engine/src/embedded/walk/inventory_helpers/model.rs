@@ -1,3 +1,5 @@
+use super::model_slot::{origin_matches_slot, passes_on};
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ExecutorSlot {
     Positional(usize),
@@ -170,22 +172,11 @@ impl InventoryEffect {
                 callee: Some(callee),
                 target_slot,
                 ..
-            } if origin_matches_slot(origin, slot) => EffectResolution::ForwardCall {
+            } if passes_on(origin, slot, target_slot) => EffectResolution::ForwardCall {
                 callee,
                 target_slot: target_slot.clone(),
             },
             _ => EffectResolution::Unresolved,
         }
-    }
-}
-
-fn origin_matches_slot(origin: &ExecutorOrigin, slot: &ExecutorSlot) -> bool {
-    match (origin, slot) {
-        (ExecutorOrigin::Param(_), ExecutorSlot::Positional(_)) => true,
-        (ExecutorOrigin::ParamProp(_, prop), ExecutorSlot::Positional(_)) => prop == "query",
-        (ExecutorOrigin::ParamProp(_, prop), ExecutorSlot::OptionProperty(_, slot_prop)) => {
-            prop == slot_prop
-        }
-        _ => false,
     }
 }

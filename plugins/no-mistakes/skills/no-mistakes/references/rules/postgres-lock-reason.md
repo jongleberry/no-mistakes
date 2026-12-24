@@ -248,6 +248,23 @@ as in `postgres-lock-inventory`: they are not read. Passing them a transaction,
 names and values (`savepoint(query, 'sp1')`) raises no advisory. Each call is
 judged, also a later one in the same transaction.
 
+SQL written as the first argument of a library function, with nothing beside it
+but the transaction (`query`, `{ query }` or `{ client: query.client }`) and
+numbers, booleans or `null`, is judged like executor SQL. Put the `lock-reason:`
+comment above the call. The function must be imported by name.
+
+An object built once is followed like the inline form:
+`const next = { ...options, query }`, `options ?? {}`, `options || {}` and
+`{ query, client: query.client }`.
+
+These uses of a transaction raise nothing: any argument of `assert` or `ok`
+imported from `node:assert`, `assert` or `http-assert`; the first argument of
+`get`, `has`, `set` or `delete` on a `Map`, `Set`, `WeakMap` or `WeakSet` built
+by a `const` in the same file; and the arguments of the constructor in
+`throw new X(query)`. The import or collection name must be bound only once in
+the file, so rename a parameter or local that reuses it. A transaction stored as
+a map value or added to a set keeps its advisory.
+
 A helper in a file outside `include` is silent at the call, even when its SQL
 cannot be read or takes a lock. `postgres-lock-inventory` differs: it counts such
 SQL at the nearest call inside its scope. Add the file to `include` to judge it.
@@ -284,6 +301,12 @@ parameter a type listed in `executorTypeNames`, run static SQL on the
 transaction itself, or keep the lock out of a returned transaction.
 
 What is still not seen:
+
+- SQL given to a library function after its first argument, or through a
+  namespace such as `db.cursorRows(...)`. A helper keeps its advisory; at the
+  call that opens the transaction nothing is read.
+- A lock run through `const run = options.query` with no caller that passes a
+  transaction. Give the parameter a destructured `{ query }` to have it read.
 
 - A local helper that runs SQL it receives as a parameter keeps its advisory
   inside the helper only, not at the caller that wrote the SQL.

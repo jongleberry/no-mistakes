@@ -97,6 +97,11 @@ pub(super) fn resolve_tracked_expr(
                 LogicalOperator::Coalesce | LogicalOperator::Or
             ) =>
         {
+            // `options ?? {}` holds nothing that `options` does not.
+            if matches!(unwrap_ts_wrappers(&choice.right), Expression::ObjectExpression(empty) if empty.properties.is_empty())
+            {
+                return resolve_tracked_expr(walker, &choice.left);
+            }
             let Expression::Identifier(fallback) = unwrap_ts_wrappers(&choice.right) else {
                 return None;
             };

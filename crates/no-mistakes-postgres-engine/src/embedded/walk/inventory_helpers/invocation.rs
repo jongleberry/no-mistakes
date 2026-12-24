@@ -27,6 +27,14 @@ impl ScopeVisitor<'_> {
                 saw_spread = true;
                 continue;
             };
+            let span = expression.span();
+            if self
+                .inventory_helpers
+                .value_uses
+                .contains(&(span.start, span.end))
+            {
+                continue;
+            }
             if let Some(fact) = self.transaction_argument_fact(call, expression, callee_name, index)
             {
                 let slot =

@@ -404,6 +404,19 @@ exits 2. A plan reports these gaps:
   [object](../test-cases/rules/postgres-lock-reason/fixture/statement-above/src/object-arrow.ts)
   and the
   [casts](../test-cases/rules/postgres-lock-reason/fixture/followed-helpers/src/arguments-reported.mts).
+- [`postgres-lock-reason`](rules/postgres-lock-reason.md) and
+  [`postgres-lock-inventory`](rules/postgres-lock-inventory.md) now read SQL
+  written as the first argument of a function from `importSpecifier`, when the
+  rest is the transaction. A lock there without a reason is reported, also at
+  the call that opens the transaction, where it was silent, and a saved
+  baseline gains a new lock site. Add the reason, or review the site and accept
+  it with `--write-baseline --allow-growth`. See the
+  [saved example](../test-cases/rules/postgres-lock-reason/fixture/followed-helpers/src/library-sql.mts).
+
+  Both rules also report less: they follow an object built once that holds the
+  transaction, and `assert` from a package, a `Map` or `Set` key and a thrown
+  error no longer count as uses that can lock. Remove a disable comment that is
+  now unused, and prune stale baseline allowances with `--write-baseline`.
 
 ## Comments that are now read
 

@@ -17,6 +17,7 @@ pub(super) struct ModuleContext<'a> {
     pub library: &'a crate::fx::FxHashSet<String>,
     pub unused_results: &'a crate::fx::FxHashSet<(u32, u32)>,
     pub sql_names: &'a super::SqlNames,
+    pub value_uses: &'a crate::fx::FxHashSet<(u32, u32)>,
 }
 
 #[derive(Clone)]
@@ -30,7 +31,8 @@ pub(super) enum ScopeBinding {
     Tracked(TrackedBinding),
     LocalFn(u32),
     Imported(super::HelperCallee),
-    Options(Vec<(String, TrackedBinding)>),
+    /// An object holding executors, by key; `None` is a spread one.
+    Options(Vec<(Option<String>, TrackedBinding)>),
     Statement(Option<(ExecutorOrigin, (u32, u32))>),
     Unknown,
 }

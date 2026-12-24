@@ -1,0 +1,90 @@
+// An object built once that holds the transaction is followed like the inline
+// form. Each form is here three times: with a helper that is quiet, with one
+// whose lock has no reason, and with one whose lock no check reads.
+import { beginTransaction, type TransactionQuery } from '@app/db'
+import { bareLeaf, unreadLeaf, writeLeaf } from './built-leaves.mts'
+
+type Options = { query?: TransactionQuery }
+
+async function copied(options: Options, query: TransactionQuery) {
+  const next = { ...options, query }
+  await writeLeaf(next)
+}
+async function copiedBare(options: Options, query: TransactionQuery) {
+  const next = { ...options, query }
+  await bareLeaf(next)
+}
+async function copiedUnread(options: Options, query: TransactionQuery) {
+  const next = { ...options, query }
+  await unreadLeaf(next) // reported
+}
+
+async function orEmpty(options: Options) {
+  const next = options ?? {}
+  await writeLeaf(next)
+  await writeLeaf(options || {})
+}
+async function orEmptyBare(options: Options) {
+  const next = options ?? {}
+  await bareLeaf(next)
+}
+async function orEmptyUnread(options: Options) {
+  await unreadLeaf(options ?? {}) // reported
+}
+
+async function withClient(query: TransactionQuery) {
+  await writeLeaf({ query, client: query.client })
+}
+async function withClientBare(query: TransactionQuery) {
+  await bareLeaf({ query, client: query.client })
+}
+async function withClientUnread(query: TransactionQuery) {
+  await unreadLeaf({ query, client: query.client }) // reported
+}
+
+async function changed(options: Options, query: TransactionQuery) {
+  const next = { ...options, query }
+  next.query = query // reported
+  await writeLeaf(next)
+}
+
+export async function quiet() {
+  await using query = await beginTransaction()
+  await copied({}, query)
+}
+export async function quietOrEmpty() {
+  await using query = await beginTransaction()
+  await orEmpty({ query })
+}
+export async function quietWithClient() {
+  await using query = await beginTransaction()
+  await withClient(query)
+}
+export async function bare() {
+  await using query = await beginTransaction()
+  await copiedBare({}, query)
+}
+export async function bareOrEmpty() {
+  await using query = await beginTransaction()
+  await orEmptyBare({ query })
+}
+export async function bareWithClient() {
+  await using query = await beginTransaction()
+  await withClientBare(query)
+}
+export async function unread() {
+  await using query = await beginTransaction()
+  await copiedUnread({}, query) // reported
+}
+export async function unreadOrEmpty() {
+  await using query = await beginTransaction()
+  await orEmptyUnread({ query }) // reported
+}
+export async function unreadWithClient() {
+  await using query = await beginTransaction()
+  await withClientUnread(query) // reported
+}
+export async function changedCopy() {
+  await using query = await beginTransaction()
+  await changed({}, query) // reported
+}

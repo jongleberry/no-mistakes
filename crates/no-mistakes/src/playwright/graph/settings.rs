@@ -1,6 +1,5 @@
 use crate::codebase::dependencies::graph::GraphBuildPlan;
 use crate::codebase::dependencies::graph::PlaywrightPreparationFailure;
-use rayon::prelude::*;
 use std::path::Path;
 
 pub(crate) fn prepare_playwright_settings(
@@ -86,23 +85,12 @@ pub(crate) fn may_open_pages(
     settings: &[crate::codebase::playwright_facts::Settings],
     visible: &crate::codebase::ts_source::VisiblePathSnapshot,
 ) -> bool {
+    use crate::playwright::analysis::pipeline_routes::may_have_routes;
     settings.is_empty()
         || settings.iter().any(|settings| {
-            may_have_pages(root, settings, visible)
+            may_have_routes(root, settings, visible)
                 && may_have_specs(root, settings, visible).unwrap_or(true)
         })
-}
-
-fn may_have_pages(
-    root: &Path,
-    settings: &crate::codebase::playwright_facts::Settings,
-    visible: &crate::codebase::ts_source::VisiblePathSnapshot,
-) -> bool {
-    let app = no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
-    let has_page = |paths: &[std::path::PathBuf]| {
-        !no_mistakes_playwright::routes::collect_routes(&app, paths, |_| true).is_empty()
-    };
-    visible.paths_for(&app).par_chunks(64).any(has_page)
 }
 
 fn may_have_specs(

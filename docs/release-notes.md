@@ -75,6 +75,14 @@ tool upgrade together.
   the unconstructed class used to produce no finding. It now adds a `resource`
   edge to `key.json` and one finding. The initializer still adds no edge to
   `value.json`.
+- [Forbidden dependencies](rules/forbidden-dependencies.md) can now report a
+  literal file read inside a module-level callback, such as a test body or a
+  route handler passed to `app.get()`. The shared graph gave these reads no
+  [`resource` edge](graph-edges.md). In the
+  [saved example](../fixtures/test-plan/test-body-resources/src/api.ts), a
+  rule that forbids `data/**` now reports `data/route.json`. The function that
+  nothing calls stays quiet. A computed path in such a callback now produces a
+  `dynamic-resource-path` warning in a test plan that reaches the file.
 - [Forwarded globs](rules/test-no-live-repository-scan.md#new-advisories-for-forwarded-globs)
   now produce unresolved-root advisories when a runtime child or unsafe
   suffix can escape an owned temporary directory. These can fail a baseline

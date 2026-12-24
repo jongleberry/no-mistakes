@@ -130,6 +130,7 @@ impl Machine<'_> {
             .map(|(param, heap)| (*param, path.heap[*heap].text.clone()))
             .collect();
         let ret = match &path.returned {
+            Some(value) if returns_lent(value, &path) => return None,
             Some(Val::Sql(id)) => match path.heap[*id].param {
                 Some(param) => Ret::Param(param),
                 None => Ret::Sql(path.heap[*id].text.clone()),
@@ -151,6 +152,19 @@ impl Machine<'_> {
             _ => Ret::Void,
         };
         Some(Outcome { ret, suffixes })
+    }
+}
+
+/// Whether the result is a builder that someone else may still append to, itself
+/// or as the text of an object.
+fn returns_lent(value: &Val, path: &Path) -> bool {
+    match value {
+        Val::Sql(id) => path.heap[*id].lent,
+        Val::Obj(object) => {
+            let mut props = object.props.iter();
+            props.any(|(key, value)| key == "text" && returns_lent(value, path))
+        }
+        _ => false,
     }
 }
 

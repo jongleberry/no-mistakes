@@ -5,7 +5,7 @@ pub struct PreparedTestProjects {
     pub(crate) plain_vitest_json: bool,
     pub unresolved_playwright_projects:
         Vec<crate::codebase::playwright_hooks::UnresolvedPlaywrightProject>,
-    pub jest_gaps: BTreeMap<PathBuf, u32>,
+    pub jest_gaps: BTreeMap<(PathBuf, crate::integration_tests::types::JestGap), u32>,
     pub unresolved_vitest_projects: Vec<(PathBuf, u32)>,
     root: PathBuf,
     reserved_playwright: Option<Vec<ConfigProject>>,

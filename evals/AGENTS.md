@@ -97,4 +97,5 @@ Rules for adding, changing, running, and recording evals. Scores are in
   from one run.
 - Report each rate with its count (`2/3`), loading apart from passing for
   on-demand skills, and the arm that serves as the control.
-- Run `python3 -m unittest discover -s evals` before pushing.
+- CI runs `python3 -m unittest discover -s evals`; before a push, run only the
+  tests you add or change.

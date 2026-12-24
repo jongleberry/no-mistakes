@@ -1,1 +1,1 @@
-import "should-not-use-tsconfig";
+import "alias-target-dependency";

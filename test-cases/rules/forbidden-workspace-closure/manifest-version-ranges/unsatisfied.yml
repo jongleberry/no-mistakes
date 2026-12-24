@@ -1,0 +1,13 @@
+rules:
+  - rule: forbidden-workspace-closure
+    scope: repository
+    options:
+      packages:
+        - "@acme/next-major"
+        - "@acme/v-next"
+        - "@acme/old-minor"
+        - "@acme/below"
+        - "@acme/tag"
+        - "@acme/git"
+        - "@acme/release-only"
+      forbidden: ["@acme/secret"]

@@ -19,7 +19,8 @@ pub(super) fn names(program: &Program) -> Vec<String> {
 }
 
 impl Machine<'_> {
-    /// The starting path, and the heap slot of each parameter given a builder.
+    /// The starting path, and the heap slot of each builder a parameter was
+    /// given, itself or in an object.
     pub(super) fn bind_arguments(
         &mut self,
         program: &Program,
@@ -40,7 +41,9 @@ impl Machine<'_> {
                     self.default_value(param.default.as_ref(), &mut path)?
                 }
                 Some(arg) => {
+                    let first = path.heap.len();
                     let value = arg_value(arg, &mut path);
+                    builders.extend((first..path.heap.len()).map(|slot| (index, slot)));
                     self.skip_default(param.default.as_ref(), &value)?;
                     value
                 }
@@ -56,15 +59,17 @@ impl Machine<'_> {
     /// `None` for a value whose properties are not modelled, including the
     /// `null` or `undefined` that JavaScript refuses to destructure.
     fn destructure(&mut self, fields: &[Field], value: &Val, path: &mut Path) -> Option<()> {
-        if !matches!(value, Val::Obj(_) | Val::Unknown) {
-            return None;
+        match value {
+            Val::Obj(_) | Val::Unknown | Val::Hidden(_) => {}
+            Val::Str(_) | Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => return None,
+            Val::Free | Val::Arr(_) | Val::Sql(_) => return None,
         }
         for field in fields {
             let value = member(value, &field.key)?;
             self.skip_default(field.default.as_ref(), &value)?;
             let value = match value {
                 Val::Undef => self.default_value(field.default.as_ref(), path)?,
-                Val::Unknown if field.builder => Val::Free,
+                value if field.builder && value.is_unknown() => Val::Free,
                 value => value,
             };
             path.bind(&field.name, value);
@@ -75,7 +80,7 @@ impl Machine<'_> {
     /// A value that is not known may be `undefined`, and then its default runs.
     /// `None` when a strict run cannot leave out what that default does.
     fn skip_default(&self, default: Option<&Expr>, value: &Val) -> Option<()> {
-        let runs = self.strict && *value == Val::Unknown;
+        let runs = self.strict && value.is_unknown();
         (!runs || default.is_none_or(silent::expr)).then_some(())
     }
 
@@ -88,6 +93,22 @@ impl Machine<'_> {
         *path = next;
         Some(value)
     }
+}
+
+/// An argument that may be given to a statement call which is not run. A builder
+/// in one, as in an object with unknown properties, is then lost unless the
+/// helper is silent.
+pub(super) fn primitive(arg: &SiteArg) -> bool {
+    matches!(
+        arg,
+        SiteArg::Literal(_)
+            | SiteArg::Bool(_)
+            | SiteArg::Null
+            | SiteArg::Undefined
+            | SiteArg::Scalar
+            | SiteArg::Hidden
+            | SiteArg::OpenObject(_)
+    )
 }
 
 fn arg_value(arg: &SiteArg, path: &mut Path) -> Val {
@@ -112,6 +133,7 @@ fn arg_value(arg: &SiteArg, path: &mut Path) -> Val {
         SiteArg::OpenObject(props) => object(props, true),
         SiteArg::Array(items) => Val::Arr(items.iter().map(|item| arg_value(item, path)).collect()),
         SiteArg::Fragment(fragment) => path.lend((*fragment.0).clone()),
+        SiteArg::Hidden => Val::Hidden(vec![path.hidden_slot()]),
         SiteArg::Scalar | SiteArg::Builder => Val::Unknown,
     }
 }

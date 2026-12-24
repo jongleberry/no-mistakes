@@ -56,7 +56,9 @@ type-only imports and `require()`.
 
 A literal relative URL with a direct `import.meta.url` base is a `resource` edge to the
 file it names, for example a worker script or an image. `--relationship resource`
-selects it, and an unfiltered traversal includes it. Write the URL in this form:
+selects it, and an unfiltered traversal includes it. A `.js` URL also has an edge to the
+TypeScript source that emits the file, whether or not the `.js` file exists. Write the
+URL in this form:
 `new globalThis.URL(...)`, a base stored in a variable, a computed path, and a worker
 path without its extension give no edge.
 

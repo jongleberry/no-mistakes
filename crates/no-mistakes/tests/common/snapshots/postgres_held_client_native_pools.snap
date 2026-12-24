@@ -4364,6 +4364,60 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "external-call"
         },
         {
+          "file": "ErrorNames.swift",
+          "import": "Courier.send",
+          "line": 132,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "ErrorNames.swift",
+          "import": "Courier.send",
+          "line": 168,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "ErrorNames.swift",
+          "import": "Courier.send",
+          "line": 193,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "ErrorNames.swift",
+          "import": "Courier.send",
+          "line": 231,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "ErrorNames.swift",
+          "import": "Courier.send",
+          "line": 71,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
+          "file": "ErrorNames.swift",
+          "import": "Courier.send",
+          "line": 86,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
+        },
+        {
           "file": "ErrorsPartway.swift",
           "import": "Courier.send",
           "line": 11,
@@ -4632,6 +4686,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "try await sharedCache.withConnection { _ in",
           "target": "unanalyzable"
+        },
+        {
+          "file": "FileErrorName.swift",
+          "import": "Courier.send",
+          "line": 19,
+          "message": "Release the PostgresNIO connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "try await Courier.send() // reported: external-call",
+          "target": "external-call"
         },
         {
           "file": "Orders.swift",

@@ -1,10 +1,11 @@
 use super::lexical::{Binding, FragmentBindings, Key};
 use super::{yields_fragment, SqlTagNames};
-use crate::fx::{FxHashMap, FxHashSet};
+use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, BindingPattern, Expression,
-    FormalParameter, Function, Program, ReturnStatement, TSType, TSTypeName, VariableDeclarator,
+    FormalParameter, Function, Program, ReturnStatement, TSType, TSTypeName, VariableDeclaration,
+    VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
@@ -24,12 +25,13 @@ pub(in crate::embedded::tags) fn collect_fragment_bindings(
         sql_statement_types,
         bindings: FragmentBindings {
             offsets: no_mistakes_ts_facts::ast::value_binding_spans(program),
-            keys: FxHashSet::default(),
+            ..Default::default()
         },
         dependents: FxHashMap::default(),
         helper_names: crate::fx::FxHashMap::default(),
         return_targets: Vec::new(),
     };
+    collector.bindings.collect_imported(program);
     collector.visit_program(program);
     // Build alias edges once, then propagate to closure. A pass cutoff
     // silently reads longer fragment alias chains as bind values.
@@ -55,14 +57,13 @@ struct Collector<'t> {
 
 impl Collector<'_> {
     fn record(&mut self, key: Key, init: &Expression<'_>) {
+        if let Expression::ObjectExpression(object) = unwrap_ts_wrappers(init) {
+            return self.record_properties(&key, object, false);
+        }
         let mut dependencies = Vec::new();
         // Shadowing is intentionally unknown in this file-wide projection.
-        let direct = yields_fragment(init, &mut |_| false, self.tags, &mut |reference, called| {
-            dependencies.push((
-                called,
-                self.bindings
-                    .binding(reference.name.as_str(), reference.span.start),
-            ));
+        let direct = yields_fragment(init, &mut |_| false, self.tags, &mut |read| {
+            dependencies.push(self.bindings.key(read));
             false
         });
         if direct {
@@ -122,6 +123,11 @@ impl<'a> Visit<'a> for Collector<'_> {
             self.binding(self.bindings.declaration(ident.span.start), initializer);
         }
         walk::walk_formal_parameter(self, parameter);
+    }
+
+    fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
+        self.bindings.collect_plain(declaration);
+        walk::walk_variable_declaration(self, declaration);
     }
 
     fn visit_variable_declarator(&mut self, declarator: &VariableDeclarator<'a>) {

@@ -425,12 +425,17 @@ external call in it is reported if it runs before the release. A `defer`, `using
 `with` or `finally` that releases on the way out keeps the handler clean. So does an
 inner handler that releases, if it takes every error (`except Exception`,
 `catch (Exception)`, `catch let error`, or `catch let error as` with `Error`,
-`any Error` or `NSError`); one for a single error type lets the others past with the
-connection held. An outer handler for the same type stays clean, because no such error
-gets past the inner one. This holds for a checkout inside the outer `try` or `do` body
-and for one before it. It does not hold when the body also has a statement outside the
-inner `try` that can fail, or is undecided as described below, while the connection is
-held. In Swift, an outer `catch OrderError.failed` counts as the same type after an inner
+`Swift.Error`, either of them after `any`, or `NSError`); one for a single error type
+lets the others past with the connection held. In Swift, `Error` is a single type where
+the same file declares a type or typealias with that name in scope, such as a nested
+`enum Error: Swift.Error`, unless that is an alias of `Swift.Error` or `NSError`. The
+rule does not see an `Error` that another file declares, or a generic parameter with
+that name, so it takes `Error` as every error there and can miss a held connection.
+An outer handler for the same type stays clean, because no such error gets past the
+inner one. This holds for a checkout inside the outer `try` or `do` body and for one
+before it. It does not hold when the body also has a statement outside the inner `try`
+that can fail, or is undecided as described below, while the connection is held.
+In Swift, an outer `catch OrderError.failed` counts as the same type after an inner
 `catch let error as OrderError`, but not the other way round. A payload that tests a
 value, such as `failed(404)`, lets the rest of its case past.
 

@@ -77,7 +77,7 @@ pub(crate) fn check_prepared(
             allowlist
                 .selectors
                 .iter()
-                .map(|selector| (selector.label(), selector.path().to_owned())),
+                .map(|selector| (selector.label(), vec![selector.path().to_owned()])),
         );
         let ctx = RuleContext {
             audit: &audit,

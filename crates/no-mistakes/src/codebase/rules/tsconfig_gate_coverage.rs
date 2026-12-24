@@ -130,7 +130,14 @@ pub(crate) fn check_with_prepared(
                         .as_ref()
                         .is_some_and(|path| candidates.contains(path))
             });
-            diagnostics::annotate(root, config, rule, prepared.sources, &mut findings);
+            diagnostics::annotate(
+                root,
+                config,
+                rule,
+                prepared.sources,
+                &config_file,
+                &mut findings,
+            );
             findings.extend(super::allow_audit::missing_file_findings(
                 root,
                 config,

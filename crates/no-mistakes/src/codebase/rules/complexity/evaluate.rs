@@ -48,7 +48,7 @@ pub fn diagnostics_prepared(
         sources,
         session,
         defer_suppression,
-        |app| check_application(&normalized_root, config, app, facts, sources),
+        |app| check_application(&normalized_root, config, app, facts, sources, session),
     )
 }
 
@@ -58,6 +58,7 @@ fn check_application(
     app: Application<'_>,
     facts: Option<&CheckFactMap>,
     sources: &SourceStore,
+    session: Option<&AnalysisSession>,
 ) -> Result<AnalysisDiagnostics> {
     let baseline_doc = match app.options.baseline_file.as_deref() {
         Some(file) => match read_baseline_with(root, RULE_ID, file, sources, parse_doc) {
@@ -108,7 +109,7 @@ fn check_application(
         custom_message: app.rule.message.as_deref(),
         in_scope: &in_scope,
     });
-    let deleted = deleted_rows(root, config, &app, sources, baseline_doc.as_ref());
+    let deleted = deleted_rows(root, config, &app, sources, session, baseline_doc.as_ref());
     output.findings.extend(deleted);
     Ok(sorted(output))
 }

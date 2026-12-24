@@ -148,8 +148,12 @@ The rule runs through CLI `check`, async Node `check()`, and
 
 ## Stale exceptions
 
-An inline `exceptions` entry is used when its file, clone fingerprint, and line
-ceiling suppress a duplicate. A stale entry is reported as `unused-allow-entry`
-after a complete scan of the configured clone scope. A partial or failed scan
-can miss the other half of a clone pair and leaves the exception unaudited. Set
+An `exceptions` or `baselineFile` entry is used when its file, clone fingerprint,
+and line ceiling suppress a duplicate. A stale entry is reported as
+`unused-allow-entry` after a complete scan of the configured clone scope. A
+partial or failed scan can miss the other half of a clone pair and leaves the
+entry unaudited, unless one of its two files was deleted. A file that Git still
+tracks, for example in a sparse checkout, is not deleted. A `baselineFile` entry
+that names a file outside the rule's scope is left alone, so several rule
+applications can share one file. Remove a reported entry from the file it is in. Set
 `reportUnusedAllowEntries: report` to fail the check on stale entries.

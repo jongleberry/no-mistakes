@@ -75,7 +75,8 @@ Configuration, options, fix steps, suppression syntax, and effort behavior live 
 
 ## Stale exceptions
 
-An inline `exceptions` entry is used when its file, clone fingerprint, and line
-ceiling suppress a duplicate. A stale entry is reported as `unused-allow-entry`
-after a complete scan of the configured clone scope. A partial or failed scan
-can miss the other half of a clone pair and leaves the exception unaudited.
+An `exceptions` or `baselineFile` entry is used when its file, clone fingerprint,
+and line ceiling suppress a duplicate. A stale entry is reported as
+`unused-allow-entry`, because it would hide the same clone if it came back. A
+partial or failed scan can miss the other half of a clone pair and leaves the
+entry unaudited, unless one of its two files was deleted.

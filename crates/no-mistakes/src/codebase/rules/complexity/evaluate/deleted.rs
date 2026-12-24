@@ -1,4 +1,5 @@
 use super::{Application, NoMistakesConfig, Path, RuleFinding, SourceStore};
+use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::rules::allow_audit::DeletedRows;
 use no_mistakes_rules_quality::complexity::ComplexityBaseline;
 
@@ -7,9 +8,10 @@ pub(super) fn deleted_rows(
     config: &NoMistakesConfig,
     app: &Application<'_>,
     sources: &SourceStore,
+    session: Option<&AnalysisSession>,
     baseline: Option<&ComplexityBaseline>,
 ) -> Vec<RuleFinding> {
-    let Some(deleted) = DeletedRows::new(root, config, app.rule, sources) else {
+    let Some(deleted) = DeletedRows::new(root, config, app.rule, sources, session) else {
         return Vec::new();
     };
     let lists = baseline.map(|doc| {

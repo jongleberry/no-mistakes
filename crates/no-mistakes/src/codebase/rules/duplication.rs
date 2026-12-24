@@ -71,7 +71,7 @@ fn evaluate_application(
     let audit_rows = |option, rows: &[BaselineEntry]| {
         let entries = rows
             .iter()
-            .map(|row| (format!("{}#{}", row.file, row.symbol), row.file.clone()));
+            .map(|row| (format!("{}#{}", row.file, row.symbol), clone_files(row)));
         ExceptionAudit::new_files(root, config, rule, sources, option, entries)
     };
     let inline = audit_rows("exceptions", &options.exceptions);
@@ -149,6 +149,12 @@ fn evaluate_application(
     output.suppressed.sort();
     output.suppressed.dedup();
     Ok(output)
+}
+
+/// A row's symbol is `<other file>#<token hashes>`.
+fn clone_files(row: &BaselineEntry) -> Vec<String> {
+    let other = row.symbol.rsplit_once('#').map(|(file, _)| file.to_owned());
+    std::iter::once(row.file.clone()).chain(other).collect()
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

@@ -127,6 +127,9 @@ The configuration loader rejects unknown option names before scanning any files.
   threshold or is removed from that file, the rule flags the stale baseline entry
   so the ratchet tightens. Files omitted from a partial run (or unanalyzable files)
   are skipped for stale-entry checks so partial runs never report false positives.
+  A run over the whole repository also reports an entry whose file was deleted, on
+  that entry's line in the baseline file. Entries outside the rule's scope are left alone,
+  and a file that Git still tracks, for example in a sparse checkout, is not deleted.
 - `exceptions` (`Array<{ file: string, symbol: string, max: number, reason?: string }>`,
   optional, default: `[]`): Inline per-function baseline ceilings using the same
   schema and stale-entry ratchet as `baselineFile`. Duplicate `(file, symbol)`

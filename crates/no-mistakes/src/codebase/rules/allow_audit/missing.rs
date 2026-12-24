@@ -86,6 +86,26 @@ impl MissingFiles {
             && path.try_exists().is_ok_and(|exists| !exists)
     }
 
+    /// A file that Git still tracks can be absent only from a sparse checkout.
+    pub(super) fn is_deleted(
+        &self,
+        file: &str,
+        git_index: impl FnOnce() -> Arc<Vec<PathBuf>>,
+    ) -> bool {
+        self.contains(file) && {
+            let path = crate::codebase::ts_resolver::normalize_path(&self.root.join(file));
+            let compare =
+                |entry: &PathBuf| crate::codebase::ts_source::cmp_os_str_paths(entry, &path);
+            git_index().binary_search_by(compare).is_err()
+        }
+    }
+
+    pub(super) fn includes_file(&self, file: &str) -> bool {
+        self.includes_path(&crate::codebase::ts_resolver::normalize_path(
+            &self.root.join(file),
+        ))
+    }
+
     pub(crate) fn includes_path(&self, path: &Path) -> bool {
         path.starts_with(&self.root)
             && self.filter.is_match(path)

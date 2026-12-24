@@ -1,6 +1,6 @@
 //! Findings about a whole file, which report line 1 because they have no line of their own.
 
-/// `target` names what each finding is about. Versions up to 0.116.0 left it out of some findings.
+/// `target` names what each finding is about. Versions up to 0.117.0 left it out of some findings.
 const NEWLY_NAMED: &[&str] = &[
     "agents-md-max-size",
     "doc-consistency",

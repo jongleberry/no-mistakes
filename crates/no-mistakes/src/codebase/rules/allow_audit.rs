@@ -129,6 +129,12 @@ impl AllowAudit {
             .is_some_and(|scope| scope.includes_path(path))
     }
 
+    pub(crate) fn is_missing(&self, file: &str) -> bool {
+        self.missing
+            .as_ref()
+            .is_some_and(|scope| scope.contains(file))
+    }
+
     pub(crate) fn finish_files(
         &self,
         eligible: impl Fn(usize) -> bool,
@@ -136,13 +142,7 @@ impl AllowAudit {
         selector: impl Fn(usize) -> String,
     ) -> Vec<RuleFinding> {
         self.finish(
-            |index| {
-                eligible(index)
-                    || self
-                        .missing
-                        .as_ref()
-                        .is_some_and(|scope| scope.contains(&file(index)))
-            },
+            |index| eligible(index) || self.is_missing(&file(index)),
             selector,
         )
     }

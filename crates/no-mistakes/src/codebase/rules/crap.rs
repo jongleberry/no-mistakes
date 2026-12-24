@@ -144,7 +144,7 @@ fn run_application(
     output.findings.extend(baseline_problem);
     // The other scopes speak only for the files or lines they select.
     if matches!(options.scope, CrapScope::Project) {
-        if let Some(deleted) = DeletedRows::new(root, config, rule, sources) {
+        if let Some(deleted) = DeletedRows::new(root, config, rule, sources, session) {
             output.findings.extend(deleted.findings(
                 options.limits.baseline_file.as_deref(),
                 &[("entries", &saved_rows)],

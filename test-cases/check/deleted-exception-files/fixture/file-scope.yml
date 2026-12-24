@@ -9,7 +9,7 @@ rules:
     include: ["src/**", "packages/**"]
     exclude: ["src/legacy/**"]
     options:
-      scope: { mode: file, paths: [src/price.ts] }
+      scope: { kind: file, paths: [src/price.ts] }
       max: 3
       lcovFiles: [coverage/lcov.info]
       baselineFile: crap.json

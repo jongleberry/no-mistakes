@@ -67,8 +67,7 @@ pub(super) fn inspect_gh_command(
         }
         let mut reported_endpoint = false;
         if endpoint.is_none() {
-            reported_endpoint =
-                report_endpoint_risk(env, script, command_node, node, line, diagnostics);
+            reported_endpoint = report_endpoint_risk(env, script, node, line, diagnostics);
             endpoint = Some(node);
         }
         if multi_arg && !after_dash && !reported_endpoint && uncertain.is_none() {
@@ -88,7 +87,6 @@ pub(super) fn inspect_gh_command(
 fn report_endpoint_risk(
     env: &ScanEnv<'_>,
     script: &str,
-    command_node: Node<'_>,
     node: Node<'_>,
     line: usize,
     diagnostics: &mut AnalysisDiagnostics,
@@ -104,7 +102,7 @@ fn report_endpoint_risk(
             diagnostics.unanalyzable(env.policy, unanalyzable_finding(env.rel, line, reason));
             true
         }
-        Risk::Clean if !is_quoted_node(node) && has_adjacent_ampersand(command_node, node) => {
+        Risk::Clean if !is_quoted_node(node) && has_adjacent_ampersand(node) => {
             diagnostics
                 .findings
                 .push(quoting_finding(env.rel, line, env.place, '&', env.messages));
@@ -118,15 +116,14 @@ fn is_quoted_node(node: Node<'_>) -> bool {
     matches!(node.kind(), "raw_string" | "ansi_c_string" | "string")
 }
 
-fn has_adjacent_ampersand(command_node: Node<'_>, endpoint_node: Node<'_>) -> bool {
-    let mut current = Some(command_node);
-    while let Some(node) = current {
-        if let Some(sibling) = node.next_sibling() {
-            if sibling.kind() == "&" && sibling.start_byte() == endpoint_node.end_byte() {
-                return true;
-            }
-        }
-        current = node.parent().filter(|p| p.kind() == "redirected_statement");
-    }
-    false
+/// Whether `&` follows the endpoint with no space, at any level of the tree
+/// that ends with it (the command, a redirect, a list).
+fn has_adjacent_ampersand(endpoint: Node<'_>) -> bool {
+    let end = endpoint.end_byte();
+    std::iter::successors(Some(endpoint), Node::parent)
+        .take_while(|node| node.end_byte() == end)
+        .any(|node| {
+            node.next_sibling()
+                .is_some_and(|next| next.kind() == "&" && next.start_byte() == end)
+        })
 }

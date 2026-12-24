@@ -7,6 +7,7 @@ use sqlparser::ast::{
 };
 use sqlparser::tokenizer::TokenWithSpan;
 mod target_part;
+mod volatile_calls;
 use target_part::target_part;
 pub(in crate::statements) use target_part::TargetNames;
 
@@ -78,8 +79,8 @@ fn listed(target: &AssignmentTarget) -> &[ObjectName] {
     }
 }
 
-/// One fact for each assignment. A `(a, b[…]) = (x, y)` list with a subscript or a
-/// field is judged column by column; without one it stays one fact for the whole list.
+/// One fact for each assigned column, so every column of a `(a, b) = (x, y)` list
+/// is judged with the value that lines up with it.
 fn from_assignment_at(
     assignment: &Assignment,
     tokens: &[TokenWithSpan],
@@ -88,17 +89,11 @@ fn from_assignment_at(
 ) -> Vec<SqlAssignmentFact> {
     let names = listed(&assignment.target);
     let listed = matches!(assignment.target, AssignmentTarget::Tuple(_));
-    let parts: Vec<_> = names
-        .iter()
-        .map(|name| target_part(name.0.first(), tokens, positions, target))
-        .collect();
-    let split = listed && parts.iter().any(Option::is_some);
     names
         .iter()
-        .zip(parts)
-        .take(if split { names.len() } else { 1 })
         .enumerate()
-        .map(|(index, (name, part))| {
+        .map(|(index, name)| {
+            let part = target_part(name.0.first(), tokens, positions, target);
             // PostgreSQL qualifies no SET target, so a dotted name selects a field.
             let column = name
                 .0
@@ -106,18 +101,25 @@ fn from_assignment_at(
                 .and_then(ObjectNamePart::as_ident)
                 .map(ident_key)
                 .unwrap_or_default();
-            let item = split
+            let item = listed
                 .then(|| row_item(&assignment.value, index, names.len()))
                 .flatten();
-            let mut form = from_expr_at(item.unwrap_or(&assignment.value), positions);
+            let value = item.unwrap_or(&assignment.value);
+            let mut form = from_expr_at(value, positions);
             // Otherwise only a sub-SELECT can fill a column list.
-            if split && item.is_none() && form != SqlValueForm::Subquery {
+            if names.len() > 1 && item.is_none() && form != SqlValueForm::Subquery {
                 form = SqlValueForm::Other;
             }
             if part.is_some() {
                 form = without_self(form, &column);
             }
-            SqlAssignmentFact { column, form, part }
+            let volatile = volatile_calls::first_in_value(value, positions, &column);
+            SqlAssignmentFact {
+                column,
+                form,
+                part,
+                volatile,
+            }
         })
         .collect()
 }

@@ -59,7 +59,7 @@ impl<'a, 't> LiteralHelpers<'a, 't> {
         };
         let statements = declaration
             .child_by_field_name("body")
-            .filter(|_| !declaration.has_error())
+            .filter(|_| !no_mistakes_rule_kernel::syntax::has_syntax_error(declaration))
             .and_then(|body| children(body).next());
         statements.is_some_and(|block| block.kind() == "statements" && body.reads_block(block))
     }

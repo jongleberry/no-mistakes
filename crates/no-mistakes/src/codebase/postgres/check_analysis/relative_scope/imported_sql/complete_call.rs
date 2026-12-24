@@ -11,8 +11,10 @@ use std::path::{Path, PathBuf};
 /// Completes the call without assuming anything about a value that is not known.
 ///
 /// When that fails, such values are read as scalars, but then no helper may
-/// destructure a parameter or be given a fragment. A call that needs both stays
-/// unresolved: one part of it would hide what the other could not read.
+/// destructure a parameter or be given a fragment to read. An object with unknown
+/// properties may still carry one, and the run fails when the callee reads it. A
+/// call that needs both stays unresolved: one part of it would hide what the
+/// other could not read.
 pub(super) fn complete_call(
     shared: &mut Shared<'_, impl FnMut(&str, &Path) -> Option<PathBuf>>,
     path: &Path,

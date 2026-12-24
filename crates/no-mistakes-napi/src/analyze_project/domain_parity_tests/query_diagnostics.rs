@@ -32,6 +32,26 @@ fn partial_call_sites_keep_malformed_sibling_diagnostics_in_their_own_projection
 }
 
 #[test]
+fn batched_call_sites_report_computed_loads_per_target() {
+    let source = repo_fixture(&["fixtures", "importers", "computed-import", "template"]);
+    let fixture = no_mistakes::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    // The template in `src/router.ts` can load the page and not `src/money.ts`.
+    let targets = [("src/money.ts", "toCents", false), ("src/pages/orders.tsx", "default", true)];
+    for order in [[0, 1], [1, 0]] {
+        let targets = order.map(|index| targets[index]);
+        let reports = targets.map(|(file, export, _)| {
+            json!({"type": "callSites", "file": file, "exportName": export})
+        });
+        let (results, _) = observed_call_batch(&root, json!(reports));
+        for ((file, export, partial), result) in targets.into_iter().zip(results) {
+            assert_eq!(result, ordinary_call_sites(&root, file, export), "{order:?} {file}");
+            assert_eq!(result["partial"], partial, "{order:?} {file}");
+        }
+    }
+}
+
+#[test]
 fn partial_call_sites_keep_runner_helper_diagnostics_when_mixed_with_runner_reports() {
     let source = repo_fixture(&["fixtures", "queries", "partial-call-sites-ordinary-scope"]);
     let fixture = no_mistakes::test_support::materialize_saved_fixture(&source);

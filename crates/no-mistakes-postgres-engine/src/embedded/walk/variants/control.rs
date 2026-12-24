@@ -40,12 +40,23 @@ impl ScopeVisitor<'_> {
         id: u64,
         arms: (u32, u32),
     ) {
+        self.join_scopes(left, right, id, arms, self.scopes.len());
+    }
+    /// Joins the bindings of the outermost `count` scopes.
+    fn join_scopes(
+        &mut self,
+        left: &Snapshot,
+        right: &Snapshot,
+        id: u64,
+        arms: (u32, u32),
+        count: usize,
+    ) {
         let off = self
             .append_decision_offs
             .borrow()
             .get(&id)
             .map(|(source, arm)| (id, *source, *arm));
-        for (index, scope) in self.scopes.iter_mut().enumerate() {
+        for (index, scope) in self.scopes.iter_mut().enumerate().take(count) {
             for (name, state) in scope {
                 let a = left
                     .get(index)

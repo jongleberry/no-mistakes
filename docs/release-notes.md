@@ -751,6 +751,12 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `EXCLUDED.due + 7`. Three values that used to pass are now findings: a negated
   column of the stored row, a negated conflict column, and any negated `EXCLUDED`
   column under `ON CONFLICT ON CONSTRAINT`.
+- The ESLint rule
+  [`postgres-no-unbounded-query-fanout`](eslint-rules/postgres-no-unbounded-query-fanout.md)
+  reports two more forms of a mapped batch: one that is spread into the array of
+  `Promise.all`, as in `Promise.all([first, ...ids.map((id) => query(sql, [id]))])`,
+  and one that is stored in a `const` before `Promise.all(tasks)`. Pass the queries
+  through a limiter, or await them in order.
 - [`postgres-lock-reason`](rules/postgres-lock-reason.md) can now report two
   kinds of lock that it missed. A reason above a statement no longer covers an
   arrow inside a larger value, such as an object property: move the reason
@@ -836,6 +842,14 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `reportUnusedDisableDirectives: report` it makes `check` exit 1. The
   [saved example](../test-cases/rules/require-storybook-stories/fixture/story-import-forms)
   shows each form.
+- The ESLint rule
+  [`postgres-no-unbounded-query-fanout`](eslint-rules/postgres-no-unbounded-query-fanout.md#limiters)
+  no longer reports a query inside a function that is handed to a call that can be
+  a limiter, such as `limit(() => query(sql))`. It cannot tell a limiter of another
+  file from a wrapper without one, so findings inside an imported `retry(fn)` or
+  `withTx(fn)` go away too, and so do those inside most methods, such as
+  `this.timed(fn)`. Add transaction wrappers to `transactionCallbackNames` to keep
+  their findings.
 - [`unique-exports`](rules/unique-exports.md) no longer reports an import that is
   exported again unchanged, nor a CommonJS name that no checked file reads. Delete a
   `unique-exports` disable comment if the audit flags it. With

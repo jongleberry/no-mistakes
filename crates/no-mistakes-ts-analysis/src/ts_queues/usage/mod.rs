@@ -2,6 +2,7 @@ use crate::text::byte_offset_to_line;
 mod bulk;
 mod model;
 mod processors;
+mod root_binding;
 use bulk::bulk_job_names;
 pub use model::{EnqueueCall, QueueUsage, WorkerDeclaration};
 use oxc_allocator::Allocator;

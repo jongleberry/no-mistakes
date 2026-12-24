@@ -2,19 +2,22 @@
 //! a handler can be followed to the bindings it ends up using.
 
 use crate::fx::{FxHashMap, FxHashSet};
+use crate::ts_queues::usage::root_binding::root_binding;
 use oxc_ast::ast::{
     Argument, CallExpression, Class, Expression, Function, IdentifierReference, NewExpression,
     Program, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{Scoping, SymbolId};
-use oxc_span::Span;
+use oxc_span::{GetSpan, Span};
 use oxc_syntax::scope::ScopeFlags;
 
 pub(super) struct HandlerIndex {
     /// Value references, sorted by where they start.
     references: Vec<(u32, SymbolId)>,
     declarations: FxHashMap<SymbolId, Vec<Span>>,
+    /// The arguments of the methods called on a binding.
+    given: FxHashMap<SymbolId, Vec<Span>>,
     variables: FxHashSet<SymbolId>,
     /// Bindings that can hold something their declaration does not show:
     /// written to, passed to a call, or declared without a value.
@@ -28,6 +31,7 @@ impl HandlerIndex {
             index: Self {
                 references: Vec::new(),
                 declarations: FxHashMap::default(),
+                given: FxHashMap::default(),
                 variables: FxHashSet::default(),
                 changeable: FxHashSet::default(),
             },
@@ -65,7 +69,11 @@ impl HandlerIndex {
                 if self.variables.contains(&symbol) && self.changeable.contains(&symbol) {
                     return None;
                 }
-                pending.extend(self.declarations.get(&symbol).into_iter().flatten());
+                // An import or a parameter has no declaration here to add to.
+                if let Some(declared) = self.declarations.get(&symbol) {
+                    let given = self.given.get(&symbol).into_iter().flatten();
+                    pending.extend(declared.iter().chain(given));
+                }
             }
         }
         Some(reached)
@@ -87,6 +95,16 @@ impl Collector<'_> {
         if let Some(symbol) = symbol {
             let spans = self.index.declarations.entry(symbol).or_default();
             spans.push(span);
+        }
+    }
+
+    /// What a method is given can stay in the binding it is called on.
+    fn give(&mut self, call: &CallExpression) {
+        let ends = call.arguments.first().zip(call.arguments.last());
+        let root = root_binding(&call.callee).and_then(|root| self.symbol(root));
+        if let (Some((first, last)), Some(symbol)) = (ends, root) {
+            let span = Span::new(first.span().start, last.span().end);
+            self.index.given.entry(symbol).or_default().push(span);
         }
     }
 
@@ -142,7 +160,7 @@ impl<'a> Visit<'a> for Collector<'_> {
             };
             self.index.variables.insert(symbol);
             match &declarator.init {
-                Some(init) => self.declare(Some(symbol), oxc_span::GetSpan::span(init)),
+                Some(init) => self.declare(Some(symbol), init.span()),
                 None => {
                     self.index.changeable.insert(symbol);
                 }
@@ -153,6 +171,7 @@ impl<'a> Visit<'a> for Collector<'_> {
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         self.pass(&call.arguments);
+        self.give(call);
         walk::walk_call_expression(self, call);
     }
 

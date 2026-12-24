@@ -274,6 +274,11 @@ fn a_worker_is_linked_to_the_processors_its_handler_uses() {
         ("reassigned", both),
         ("declared-empty", both),
         ("spread-argument", both),
+        // What a method is given stays in the binding.
+        ("map-set", both),
+        ("list-push", both),
+        ("nested-set", both),
+        ("method-without-a-module", email),
     ];
     let expected: Vec<_> = expected.map(|(q, m)| (q, m.to_string())).to_vec();
     assert_eq!(linked, expected);

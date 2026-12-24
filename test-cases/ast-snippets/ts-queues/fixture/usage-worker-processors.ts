@@ -69,3 +69,19 @@ new Worker("declared-empty", (job) => email[job.name]() ?? later);
 const spread = [email];
 register(...spread);
 new Worker("spread-argument", (job) => spread[0][job.name]());
+
+const map = new Map([["sendWelcome", email.sendWelcome]]);
+map.set("sendCode", sms.sendCode);
+new Worker("map-set", (job) => map.get(job.name)(job));
+
+const list = [email.sendWelcome];
+list?.push(sms.sendCode);
+new Worker("list-push", (job) => list[job.id](job));
+
+const deep = { jobs: new Map([["sendWelcome", email.sendWelcome]]) };
+(deep as Deep).jobs!.set("other", email.other).set("sendCode", sms.sendCode);
+new Worker("nested-set", (job) => deep.jobs.get(job.name)(job));
+
+const trimmed = new Map([["sendWelcome", email.sendWelcome]]);
+trimmed.delete("x");
+new Worker("method-without-a-module", (job) => trimmed.get(job.name)(job));

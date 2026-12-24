@@ -1,4 +1,4 @@
-use super::range::version_satisfies;
+use crate::codebase::rules::workspace_version_range::version_satisfies;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::workspaces::{WorkspaceMap, WorkspacePackage};
 use std::collections::BTreeSet;

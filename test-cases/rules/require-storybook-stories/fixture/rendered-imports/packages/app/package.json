@@ -1,0 +1,1 @@
+{ "name": "@acme/app", "dependencies": { "@acme/ui": "workspace:*", "@vendor/dialog": "^1.0.0" } }

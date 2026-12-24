@@ -1,0 +1,79 @@
+[
+  {
+    "eslint": [
+      {
+        "column": 1,
+        "endColumn": 3,
+        "endLine": 25,
+        "file": "pointer-and-form.spec.ts",
+        "line": 21,
+        "message": "This test navigates with page.goto but does not perform a user action. Add a click, fill, or other user action, or tag the test to opt out.",
+        "messageId": "missingAction",
+        "ruleId": "no-mistakes/playwright-require-interaction",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 3,
+        "endLine": 31,
+        "file": "pointer-and-form.spec.ts",
+        "line": 27,
+        "message": "This test navigates with page.goto but does not perform a user action. Add a click, fill, or other user action, or tag the test to opt out.",
+        "messageId": "missingAction",
+        "ruleId": "no-mistakes/playwright-require-interaction",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 3,
+        "endLine": 37,
+        "file": "pointer-and-form.spec.ts",
+        "line": 33,
+        "message": "This test navigates with page.goto but does not perform a user action. Add a click, fill, or other user action, or tag the test to opt out.",
+        "messageId": "missingAction",
+        "ruleId": "no-mistakes/playwright-require-interaction",
+        "severity": 2
+      },
+      {
+        "column": 1,
+        "endColumn": 3,
+        "endLine": 42,
+        "file": "pointer-and-form.spec.ts",
+        "line": 39,
+        "message": "This test navigates with page.goto but does not perform a user action. Add a click, fill, or other user action, or tag the test to opt out.",
+        "messageId": "missingAction",
+        "ruleId": "no-mistakes/playwright-require-interaction",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "21 report",
+        "27 report",
+        "33 report",
+        "39 report"
+      ],
+      "oxlint": [
+        "21 report",
+        "27 report",
+        "33 report",
+        "39 report"
+      ]
+    },
+    "file": "pointer-and-form.spec.ts",
+    "reported": {
+      "eslint": [
+        "21 report",
+        "27 report",
+        "33 report",
+        "39 report"
+      ],
+      "oxlint": [
+        "21 report",
+        "27 report",
+        "33 report",
+        "39 report"
+      ]
+    }
+  }
+]

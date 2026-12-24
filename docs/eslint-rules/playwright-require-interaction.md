@@ -29,6 +29,9 @@ test("filters orders", async ({ page }) => {
 });
 ```
 
+A `hover({ trial: true })`, which only checks that the pointer could hover, is no user
+action either.
+
 ## Allowed
 
 ```ts

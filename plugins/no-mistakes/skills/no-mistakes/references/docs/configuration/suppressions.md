@@ -400,7 +400,7 @@ use the same finding-based accounting:
 | `dependabot-cooldown-policy` | `exemptEcosystems` | Every in-scope Dependabot config was checked successfully. |
 | `duplication` | `exceptions`, `baselineFile` | The clone scope was fully checked, including both sides of potential clone pairs, or one of the two files was deleted. The scope of `baselineFile` is the application's `include`. For `exceptions`, files outside `include` count as unchecked. |
 | `no-cross-package-relative-imports` | `allow` | Candidate importers for the package pair were checked successfully. |
-| `postgres-held-client-imported-calls` | `allowModules` | The TypeScript call analysis covers the whole configured scope and its available supporting graph facts. |
+| `postgres-held-client-imported-calls` | `allowModules` | The scope has a TypeScript or JavaScript file, and every file in it was read, also those in other languages. |
 | `postgres-materialized-view-shape` | `allowBaseTables`, `allow` | The catalog and view-analysis evidence are complete. |
 | `test-fixture-size-cap` | `exemptions` | All matching fixture files were analyzed successfully. |
 

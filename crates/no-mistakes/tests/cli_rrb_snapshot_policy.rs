@@ -272,6 +272,30 @@ fn unique_exports_import_barrels_json_matches_snapshot() {
 }
 
 #[test]
+fn unique_exports_nextjs_root_modules_json_matches_snapshot() {
+    let scenario = "nextjs-root-modules";
+    assert_saved_fixture(
+        "unique_exports_nextjs_root_modules",
+        &[
+            unique_tree("clean", scenario, "clean"),
+            unique_tree("hoisted", scenario, "hoisted"),
+            unique_tree("reported", scenario, "reported"),
+        ],
+    );
+}
+
+#[test]
+fn unique_exports_same_file_json_matches_snapshot() {
+    assert_saved_fixture(
+        "unique_exports_same_file",
+        &[
+            unique_tree("default", "same-file", "default"),
+            unique_tree("strict", "same-file", "strict"),
+        ],
+    );
+}
+
+#[test]
 fn unique_exports_commonjs_json_matches_snapshot() {
     let handlers = "test-cases/codebase-analysis/unique-exports-commonjs/fixture/handlers";
     assert_saved_fixture(

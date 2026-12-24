@@ -931,6 +931,26 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   `withTx(fn)` go away too, and so do those inside most methods, such as
   `this.timed(fn)`. Add transaction wrappers to `transactionCallbackNames` to keep
   their findings.
+- [`unique-exports`](rules/unique-exports.md) no longer reports `middleware`, `proxy`,
+  `instrumentation` and `instrumentation-client` of two Next.js apps for the names that
+  Next.js reads from them, such as `middleware` and `config`. A second definition in
+  another file, such as `lib/config.ts`, is no longer reported against such a file. A
+  type and a value, or merged interfaces, that share a name in one file are no
+  duplicates, and another file with that name gets one finding instead of two. The
+  saved examples show
+  [Next.js apps](../test-cases/codebase-analysis/unique-exports-nextjs-root-modules/fixture)
+  and [one file](../test-cases/codebase-analysis/unique-exports-same-file/fixture).
+- [`playwright-test-flow`](rules/playwright-test-flow.md) and
+  [`playwright-require-interaction`](eslint-rules/playwright-require-interaction.md)
+  count an awaited `hover()`, `clear()` and `setChecked()` as a user action, unless it
+  has `trial: true`. A test that only hovers is no longer reported.
+- Remove a disable comment for one of these three rules if the audit flags it. With
+  `reportUnusedDisableDirectives: report`, such a comment makes a `check` that passed
+  exit 1.
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) no longer
+  call an `allowModules` entry stale when it silences a call in a Go, C#, Swift,
+  Python or Rust file, or when such a file could not be read. See the
+  [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/native-allow-usage).
 - [`unique-exports`](rules/unique-exports.md) no longer reports an import that is
   exported again unchanged, nor a CommonJS name that no checked file reads. Delete a
   `unique-exports` disable comment if the audit flags it. With

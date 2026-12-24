@@ -1,4 +1,7 @@
-use oxc_ast::ast::Statement;
+use super::{select, ScopeVisitor, Snapshot};
+use crate::embedded::walk::transaction_flow::exits;
+use oxc_ast::ast::{BreakStatement, ContinueStatement, Statement};
+use oxc_ast_visit::Visit;
 
 /// Only a branch whose sole statement throws is unreachable at the join.
 /// The walk still visits its expression; try/catch invalidates the joined facts.
@@ -10,4 +13,45 @@ pub(super) fn throws(statement: &Statement<'_>) -> bool {
         }
         _ => false,
     }
+}
+
+/// A branch that always leaves the function. A `break` or `continue` inside
+/// it reaches other code of the function with what the branch did.
+pub(super) fn leaves(statement: &Statement<'_>) -> bool {
+    let mut jumps = Jumps(false);
+    exits(statement) && {
+        jumps.visit_statement(statement);
+        !jumps.0
+    }
+}
+
+struct Jumps(bool);
+
+impl<'a> Visit<'a> for Jumps {
+    fn visit_break_statement(&mut self, _: &BreakStatement<'a>) {
+        self.0 = true;
+    }
+
+    fn visit_continue_statement(&mut self, _: &ContinueStatement<'a>) {
+        self.0 = true;
+    }
+}
+
+/// Continues with the branch that did not leave. Bindings of an enclosing
+/// function outlive this one, so for those both branches count.
+pub(super) fn resume(
+    visitor: &mut ScopeVisitor<'_>,
+    (left, right): (&Snapshot, &Snapshot),
+    left_stays: bool,
+    id: u64,
+    arms: (u32, u32),
+) {
+    let (stays, left_out) = if left_stays {
+        (left, right)
+    } else {
+        (right, left)
+    };
+    select(visitor, stays, left_out);
+    let owner = visitor.function_scopes.last().copied().unwrap_or(0);
+    visitor.join_scopes(left, right, id, arms, owner);
 }

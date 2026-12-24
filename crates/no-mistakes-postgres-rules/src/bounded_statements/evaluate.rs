@@ -37,7 +37,8 @@ pub use view_key::{has_reportable_shape, visible_key};
 pub struct Offender {
     pub complete_set_input: bool,
     pub(super) staged_key: bool,
-    /// The catalog's name for the table.
+    /// The catalog's name for the table, or the queried name under
+    /// `assume_tables` when the catalog does not know it.
     pub table: String,
     pub object: CatalogObjectRef,
     pub line: usize,

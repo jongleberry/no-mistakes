@@ -1,0 +1,13 @@
+name: a
+description: a
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: ./ci/local-only.sh
+    - shell: bash
+      run: '"$GITHUB_ACTION_PATH/local-only.sh"'
+    - shell: bash
+      run: timeout -k 2s 30 ./a.sh && curl -fsS https://example.com
+    - shell: bash
+      run: timeout -k 2s 30 ./a.sh && timeout -k 2s 30 ./b.sh

@@ -1,6 +1,6 @@
 import type { SQLStatement } from "sql-template-strings";
 import { query, sql } from "@example/db";
-import { appended, filtered, gated, listed, named, open, positional, scoped, spread } from "./fragments.mts";
+import { appended, filtered, gated, listed, named, open, positional, scoped, spread, spreadAgain, spreadInside, spreadList, spreadOver } from "./fragments.mts";
 import * as forward from "./forwarding.mts";
 import { forwardAppended, forwardFiltered, forwardGated, forwardListed, forwardNamed, forwardPositional, forwardScoped, forwardSpread } from "./forwarding.mts";
 
@@ -33,6 +33,10 @@ export async function unknown(ownerId: string, given: SQLStatement, options: Opt
   await query(forwardPositional({ filter: given })); // GAP
   await query(spread(options)); // GAP
   await query(forwardSpread(options)); // GAP
+  await query(spreadAgain(options)); // GAP
+  await query(spreadOver(options, options)); // GAP
+  await query(spreadInside(options)); // GAP
+  await query(spreadList(options)); // GAP
   await query(listed([sql`active`, sql`owned FOR UPDATE`])); // GAP
   await query(forwardListed({ filters: [sql`active`, sql`owned FOR UPDATE`] })); // GAP
   await query(gated({ status })); // GAP

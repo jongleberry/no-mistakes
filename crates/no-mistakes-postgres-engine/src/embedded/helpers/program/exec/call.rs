@@ -10,7 +10,7 @@ use crate::embedded::helpers::{FragmentArg, LiteralArg, SiteArg};
 /// What a callee is told about an argument value. `None` for a [`Val::Free`]:
 /// a name the helper does not bind, or a destructured builder field whose value
 /// is not known.
-fn site_arg(value: &Val, path: &Path, strict: bool) -> Option<SiteArg> {
+fn site_arg(value: &Val, path: &Path) -> Option<SiteArg> {
     Some(match value {
         Val::Str(text) => SiteArg::Literal(LiteralArg::bare(text.value.clone())),
         Val::Bool(value) => SiteArg::Bool(*value),
@@ -23,27 +23,26 @@ fn site_arg(value: &Val, path: &Path, strict: bool) -> Option<SiteArg> {
         Val::Arr(items) => SiteArg::Array(
             items
                 .iter()
-                .map(|item| nested_arg(item, path, strict))
+                .map(|item| nested_arg(item, path))
                 .collect::<Option<_>>()?,
         ),
-        Val::Obj(Obj { props, open: true }) if strict => open_object(props, path),
-        Val::Obj(Obj { open: true, .. }) => SiteArg::Scalar,
+        Val::Obj(Obj { props, open: true }) => open_object(props, path),
         Val::Obj(Obj { props, .. }) => SiteArg::Object(
             props
                 .iter()
-                .map(|(key, value)| Some((key.clone(), nested_arg(value, path, strict)?)))
+                .map(|(key, value)| Some((key.clone(), nested_arg(value, path)?)))
                 .collect::<Option<_>>()?,
         ),
     })
 }
 
 /// An object with properties that are not known. The callee is told the others
-/// only when one is a fragment it may read, which needs a strict run.
+/// only when one is a fragment it may read.
 fn open_object(props: &[(String, Val)], path: &Path) -> SiteArg {
     let known = props
         .iter()
         .map(|(key, value)| {
-            let value = nested_arg(value, path, true).unwrap_or(SiteArg::Scalar);
+            let value = nested_arg(value, path).unwrap_or(SiteArg::Scalar);
             (key.clone(), value)
         })
         .collect();
@@ -57,10 +56,10 @@ fn open_object(props: &[(String, Val)], path: &Path) -> SiteArg {
 
 /// A value inside an object or array. The callee may only read a builder in
 /// there: the caller would not see what it appends.
-fn nested_arg(value: &Val, path: &Path, strict: bool) -> Option<SiteArg> {
+fn nested_arg(value: &Val, path: &Path) -> Option<SiteArg> {
     match value {
         Val::Sql(id) => fragment(*id, path),
-        other => site_arg(other, path, strict),
+        other => site_arg(other, path),
     }
 }
 
@@ -75,10 +74,7 @@ fn fragment(id: usize, path: &Path) -> Option<SiteArg> {
 
 /// The same arguments with every builder lent instead of handed over.
 fn lent(values: &[Val], path: &Path) -> Option<Vec<SiteArg>> {
-    values
-        .iter()
-        .map(|value| nested_arg(value, path, true))
-        .collect()
+    values.iter().map(|value| nested_arg(value, path)).collect()
 }
 
 impl Machine<'_> {
@@ -105,13 +101,12 @@ impl Machine<'_> {
             }
             let site = values
                 .iter()
-                .map(|value| site_arg(value, &path, self.strict))
+                .map(|value| site_arg(value, &path))
                 .collect::<Option<Vec<_>>>()?;
             let mut callee = self.callees.call(name, &site, self.strict);
             // A helper that reads a builder's text cannot run on one it was
             // handed to append to.
-            if self.strict && !matches!(callee, Callee::Done(_)) && site.contains(&SiteArg::Builder)
-            {
+            if !matches!(callee, Callee::Done(_)) && site.contains(&SiteArg::Builder) {
                 if let Some(site) = lent(&values, &path) {
                     if let Callee::Done(outcomes) = self.callees.call(name, &site, self.strict) {
                         callee = Callee::Done(outcomes);

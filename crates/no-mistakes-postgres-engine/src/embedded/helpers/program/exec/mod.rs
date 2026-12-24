@@ -97,6 +97,8 @@ pub(super) struct Machine<'a> {
 /// does every helper it calls. Destructured parameters and fragment arguments
 /// need one: a run that is not strict fails on them, so that a call which holds
 /// them never rests on a value some other helper only assumed to be a scalar.
+/// An object with unknown properties is let in, and fails the run once it reads
+/// a fragment in there.
 pub fn run<'a>(
     program: &'a Program,
     args: &[SiteArg],
@@ -104,7 +106,8 @@ pub fn run<'a>(
     callees: &'a mut dyn Callees,
     strict: bool,
 ) -> Option<Vec<Outcome>> {
-    if !strict && (program.destructures() || args.iter().any(SiteArg::holds_fragment)) {
+    let given = |arg: &SiteArg| arg.holds_fragment() && !matches!(arg, SiteArg::OpenObject(_));
+    if !strict && (program.destructures() || args.iter().any(given)) {
         return None;
     }
     let mut machine = Machine {

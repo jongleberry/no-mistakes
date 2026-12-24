@@ -17,7 +17,9 @@ impl Machine<'_> {
     ) -> Option<Forks> {
         let mut out = Vec::new();
         for (path, value) in self.eval(object, path)? {
-            out.push((path, member(&value, property)?));
+            let value = member(&value, property)?;
+            self.may_read(&value, &path)?;
+            out.push((path, value));
         }
         Some(out)
     }
@@ -80,7 +82,6 @@ impl Machine<'_> {
         for (path, value) in self.eval(left, path)? {
             match value {
                 Val::Null | Val::Undef => out.extend(self.eval(right, path)?),
-                // A bound scalar stays a bind.
                 Val::Unknown => {
                     out.extend(nullish_unknown(self.eval(right, path.clone())?, path));
                 }
@@ -153,13 +154,17 @@ impl Machine<'_> {
                     (Entry::Prop(key, _), value) => object.props.push((key.clone(), value)),
                     (Entry::Spread(_), Val::Obj(inner)) => {
                         if inner.open {
+                            self.may_replace(&object, &path)?;
                             unknown_props(&mut object);
                         }
                         object.props.extend(inner.props);
                         object.open |= inner.open;
                     }
                     (Entry::Spread(_), Val::Null | Val::Undef) => {}
-                    (Entry::Spread(_), Val::Unknown) => unknown_props(&mut object),
+                    (Entry::Spread(_), Val::Unknown) => {
+                        self.may_replace(&object, &path)?;
+                        unknown_props(&mut object);
+                    }
                     (Entry::Spread(_), _) => return None,
                 }
             }

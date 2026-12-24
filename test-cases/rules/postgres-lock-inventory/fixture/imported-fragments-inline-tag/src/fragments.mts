@@ -44,6 +44,31 @@ function whole(args: Options) {
 export function spread(options: Options) {
   return whole({ ...options, filter: sql`active FOR UPDATE` });
 }
+// The object is spread once more before the fragment is read.
+function again(args: Options) {
+  return whole({ ...args });
+}
+export function spreadAgain(options: Options) {
+  return again({ ...options, filter: sql`active FOR UPDATE` });
+}
+function replaced(args: Options, others: Options) {
+  return whole({ ...args, ...others });
+}
+export function spreadOver(options: Options, others: Options) {
+  return replaced({ ...options, filter: sql`active FOR UPDATE` }, others);
+}
+function wholeInside(args: { inside: Options }) {
+  return whole(args.inside);
+}
+export function spreadInside(options: Options) {
+  return wholeInside({ ...options, inside: { ownerId: "1", filter: sql`active FOR UPDATE` } });
+}
+function each(args: { filters: SQLStatement[] }) {
+  return listed(args.filters);
+}
+export function spreadList(options: Options) {
+  return each({ ...options, filters: [sql`active FOR UPDATE`] });
+}
 
 // The result is a boolean, which must not read as `undefined`.
 export function isActive(status: string) {

@@ -1,0 +1,43 @@
+name: bad
+on: pull_request
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: usual-spelling
+        run: |
+          case "$1" in
+            a)
+              git diff "$BASE".."$HEAD"
+              ;;
+          esac
+      - name: one-line
+        run: |
+          case "$1" in a) git diff "$BASE".."$HEAD" ;; esac
+      - name: alternatives
+        run: |
+          case "$1" in b|c) git diff "$BASE".."$HEAD" ;; esac
+      - name: parentheses
+        run: |
+          case "$1" in (d) git diff "$BASE".."$HEAD" ;; esac
+      - name: quoted
+        run: |
+          case "$1" in "a b") git diff "$BASE".."$HEAD" ;; esac
+      - name: second-branch
+        run: |
+          case "$1" in a) echo a ;; *) git diff "$BASE".."$HEAD" ;; esac
+      - name: expression-subject
+        run: |
+          case "${{ github.ref_name }}" in main) git diff "$BASE".."$HEAD" ;; esac
+      - name: substitution-in-pattern
+        run: |
+          case "$1" in a) echo a ;; "$(git diff "$BASE".."$HEAD")") echo found ;; esac
+      - name: after-a-here-document
+        run: |
+          cat <<'EOF'
+          é ü
+          EOF
+          case "$1" in é) git diff "$BASE".."$HEAD" ;; esac

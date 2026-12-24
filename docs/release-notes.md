@@ -85,7 +85,11 @@ workspace package, in the folder of a configured test runner, or through
 - **Links can appear or disappear.** An alias of a nested config is now a link
   to a file. A link that resolved through the root config is gone when a nearer
   config has no such alias, or points it to another file. `tests plan` can then
-  select other tests.
+  select other tests. This includes a nested config whose `extends` names a
+  package that is not installed: it keeps its own files, so they no longer use
+  the root aliases. Before an install, `dependents` and `tests plan` can then
+  miss these links, with a `tsconfig-invalid-extends` warning and exit 0.
+  Install the dependencies before you run them.
 - **New diagnostics can appear.** A report can name a nested config that cannot
   be read or extended, or a folder whose configs leave a file undecided
   (`diagnostics`, or `warnings` in `tests plan`). A batched report of
@@ -940,6 +944,11 @@ change is needed unless an entry says so.
   string constants is now read, so a plan can also gain tests. See the
   [saved example](../test-cases/codebase-analysis/swift-manifest-computed-names/fixture/Computed/Package.swift).
 - **Routes:** plans can select more tests through the new `route` edges.
+- **Playwright:** plans follow `goto` calls through page objects, fixtures and
+  helpers, and have a new warning, `playwright-navigation-unresolved`, for a
+  call whose URL static code does not define. Pass that call a
+  [URL that static code defines](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md#backend-changes-in-playwright-plans),
+  or run the specs that the warning names.
 
 
 ## Comments that are now read

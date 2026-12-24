@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "no-var": "error",
+    "max-lines": ["error", { "max": 300 }],
+    "no-redeclare": ["error", { "builtinGlobals": false }]
+  },
+  "overrides": [
+    { "files": ["src/later.js"], "rules": { "no-redeclare": "error" } },
+    { "files": ["src/warned.js"], "rules": { "no-var": "warn", "max-lines": ["warn", { "max": 500 }] } }
+  ]
+}

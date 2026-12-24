@@ -137,10 +137,7 @@ fn legacy_symbol_facts_retain_a_meaningful_fatal_parse_error() {
         .as_deref()
         .expect("fatal legacy parse error is recorded");
 
-    assert!(
-        error.contains("failed to parse TypeScript source"),
-        "{error}"
-    );
+    assert!(error.contains("syntax error: "), "{error}");
     assert_eq!(facts.ts.parse_error.as_deref(), Some(error));
     assert!(facts.ts.fatal_parse_error);
     assert!(facts.symbols.is_none());

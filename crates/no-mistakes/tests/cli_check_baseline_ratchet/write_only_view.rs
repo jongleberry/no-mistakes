@@ -8,8 +8,8 @@ fn write_only_baseline_escapes_rendered_text_and_preserves_matching() {
     let root = super::saved_fixture::materialize_path(&root);
     let args = ["--config", "baseline.yml", "--lock-timeout", "0"];
     for (format, escaped) in [
-        ("human", r"retained\u{23}#[literal]\u{3a}:name"),
-        ("md", r"retained\\u{23}\#\[literal\]\\u{3a}\:name"),
+        ("human", r"retained\u{23}#[literal]::name"),
+        ("md", r"retained\\u{23}\#\[literal\]\:\:name"),
     ] {
         let output = invoke(root.path(), format, &args);
         assert_eq!(output.status.code(), Some(1), "{output:?}");

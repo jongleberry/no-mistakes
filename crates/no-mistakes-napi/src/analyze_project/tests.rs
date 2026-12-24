@@ -179,7 +179,7 @@ fn analyze_project_react_analysis_reports_a_parse_error_despite_check_only_direc
     ))
     .unwrap_err();
 
-    assert!(error.to_string().contains("failed to parse"), "{error:#}");
+    assert!(error.to_string().contains("syntax error: "), "{error:#}");
 }
 
 #[test]

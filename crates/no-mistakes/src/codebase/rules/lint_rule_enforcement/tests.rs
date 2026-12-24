@@ -172,7 +172,7 @@ fn unsupported_flat_configs_leave_enforcement_unknown() {
         ("flat-lone-key.mjs", "UTF-8 literal key"),
         ("flat-nested.mjs", "nested too deeply"),
         ("flat-number.mjs", ""),
-        ("flat-syntax.mjs", "failed to parse"),
+        ("flat-syntax.mjs", "syntax error: "),
     ];
     assert_rejects(&root, &sources, Linter::Eslint, &cases);
 }

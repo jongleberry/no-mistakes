@@ -50,7 +50,7 @@ fn expand_fails_closed_for_a_malformed_file_root() {
     .unwrap_err();
     let message = error.to_string();
     assert!(message.contains("src/broken.mts"), "{message}");
-    assert!(message.contains("failed to parse"), "{message}");
+    assert!(message.contains("syntax error: "), "{message}");
     assert!(!message.contains("no callable source"), "{message}");
 }
 
@@ -72,14 +72,14 @@ fn malformed_file_root_fails_closed_with_a_parse_diagnostic() {
     let error = findings("malformed-file-root").unwrap_err();
     let message = error.to_string();
     assert!(message.contains("src/broken.mts"), "{message}");
-    assert!(message.contains("failed to parse"), "{message}");
+    assert!(message.contains("syntax error: "), "{message}");
     assert!(!message.contains("no callable source"), "{message}");
 }
 
 #[test]
 fn malformed_function_root_fails_closed_before_empty_expansion() {
     let error = findings("malformed-function-root").unwrap_err();
-    assert!(error.to_string().contains("failed to parse"), "{error:#}");
+    assert!(error.to_string().contains("syntax error: "), "{error:#}");
 }
 
 #[test]
@@ -87,5 +87,5 @@ fn malformed_vitest_root_file_fails_closed() {
     let error = findings("vitest-named-unit").unwrap_err();
     let message = error.to_string();
     assert!(message.contains("src/unit/broken.test.mts"), "{message}");
-    assert!(message.contains("failed to parse"), "{message}");
+    assert!(message.contains("syntax error: "), "{message}");
 }

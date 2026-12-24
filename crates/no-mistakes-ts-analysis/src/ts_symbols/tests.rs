@@ -67,7 +67,7 @@ fn side_effect_import_has_no_symbols() {
 #[test]
 fn panicked_parse_returns_error() {
     let err = extract_symbols("export const = ;", false).unwrap_err();
-    assert!(format!("{err:#}").contains("failed to parse TypeScript source"));
+    assert!(format!("{err:#}").contains(":1:14: syntax error: "));
 }
 
 // ── Exports — functions and classes ──────────────────────────────────────

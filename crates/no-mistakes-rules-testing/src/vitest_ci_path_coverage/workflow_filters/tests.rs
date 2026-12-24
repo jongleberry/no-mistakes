@@ -1,6 +1,7 @@
-use super::extract::from_workflow as extract_filters_from_workflow_with_sources;
+use super::callers::Callers;
 use super::*;
 use crate::test_support::{test_case_path, FsSources};
+use std::path::PathBuf;
 
 mod parsed;
 
@@ -10,26 +11,23 @@ pub(super) fn extract_filters_from_workflow(
     source: &str,
     selectors: &[WorkflowSelector],
 ) -> (Vec<CiFilter>, Vec<RuleFinding>) {
-    extract_filters_from_workflow_with_sources(root, rel, source, selectors, &FsSources::default())
+    let value = serde_yaml::from_str(source).unwrap();
+    let parsed = ParsedWorkflowSet {
+        documents: Vec::new(),
+    };
+    let callers = Callers::new(&parsed);
+    extract::from_value(
+        root,
+        rel,
+        &value,
+        selectors,
+        &callers,
+        &FsSources::default(),
+    )
 }
 
 pub(super) fn fixture_root(name: &str) -> PathBuf {
     test_case_path("rules/vitest-ci-path-coverage").join(name)
-}
-
-#[test]
-fn extract_filters_reports_invalid_workflow_yaml() {
-    let root = fixture_root("bad-workflow");
-    let source = std::fs::read_to_string(root.join(".github/workflows/ci.yml")).unwrap();
-
-    let (filters, findings) =
-        extract_filters_from_workflow(&root, ".github/workflows/ci.yml", &source, &[]);
-
-    assert!(filters.is_empty());
-    assert_eq!(findings.len(), 1);
-    assert!(findings[0]
-        .message
-        .contains("could not parse workflow YAML"));
 }
 
 #[test]
@@ -191,34 +189,6 @@ jobs:
     assert!(filters.is_empty());
     assert_eq!(findings.len(), 1);
     assert!(findings[0].message.contains("could not be read"));
-}
-
-#[test]
-fn ci_filters_from_paths_covers_workflow_selection_and_read_errors() {
-    let root = fixture_root("fixture");
-    let (filters, findings) = ci_filters_from_paths(
-        &root,
-        &[WorkflowSelector {
-            path: ".github/workflows/other.yml".to_string(),
-            job: String::new(),
-            step_id: String::new(),
-        }],
-        vec![root.join(".github/workflows/ci.yml")],
-        &FsSources::default(),
-    );
-    assert!(filters.is_empty());
-    assert!(findings.is_empty());
-
-    let root = fixture_root("bad-workflow");
-    let (filters, findings) = ci_filters_from_paths(
-        &root,
-        &[],
-        vec![root.join(".github/bad-workflows/missing.yml")],
-        &FsSources::default(),
-    );
-    assert!(filters.is_empty());
-    assert_eq!(findings.len(), 1);
-    assert!(findings[0].message.contains("could not read workflow file"));
 }
 
 #[test]

@@ -67,7 +67,7 @@ paths:
 | `sgconfig`               | `sgconfig.yml` or `sgconfig.yaml`                                                              | `ruleDirs`                                                                            |
 | `syncpack`               | `.syncpackrc.json`                                                          | `source` globs                                                                        |
 | `coverage-rules`         | `.coverage-rules.yml` or `.coverage-rules.yaml`                                                       | `rules[].paths`                                                                       |
-| `pnpm-workspace-filters` | any `.yml` or `.yaml` under `.github/workflows/` (including nested paths) and `.github/actions/**/action.{yml,yaml}` | `pnpm --filter ./path...` selectors in shell commands                                 |
+| `pnpm-workspace-filters` | any `.yml` or `.yaml` under `.github/workflows/` (including nested paths) and `.github/actions/**/action.{yml,yaml}` | folders in `pnpm --filter` selectors in shell commands                                 |
 | `no-mistakes`            | root `.no-mistakes.{yaml,yml,json,jsonc}` and `.no-mistakes/` fragments     | schema-known project, test config, TestPlan trigger, and rule-option paths             |
 
 Counterexample: `config/app.yml` contains `paths.requiredFiles:
@@ -79,10 +79,29 @@ Fix: create the referenced file, update the config value, or remove the stale
 reference. JSON configs cannot use `no-mistakes-disable-file`; use rule-level
 `exclude` instead.
 
-The `pnpm-workspace-filters` preset recognizes quoted and braced path selectors,
-ellipsis selectors, wildcard filters, and selectors split across YAML block-scalar
-commands. A selector guarded by `-f`, `-d`, or `test` is treated as optional and
-is ignored when its path is not present.
+The `pnpm-workspace-filters` preset reads the selectors of `--filter`,
+`--filter-prod` and `-F`, followed by a space or `=`, quoted or not, also when a
+YAML block-scalar command spans several lines. It checks the folder that pnpm
+takes from the selector:
+
+| Selector | Folder checked |
+| --- | --- |
+| `./apps/web`, `./apps/*` | as written, with wildcards |
+| `./apps/web...`, `./apps/web^...`, `..../apps/web`, `...^./apps/web` | without the markers |
+| `{./apps/web}`, `{apps/web}`, `@acme/*{./apps/web}`, `{./apps/web}[origin/main]` | the part in braces |
+| `./apps/web[origin/main]` | as written. pnpm reads `[ref]` only after a name or after braces, so this names a folder with brackets. Write `{./apps/web}[origin/main]`. |
+| `web`, `@acme/web...`, `[origin/main]`, `!./apps/web`, `.`, `./`, `../other` | none |
+
+These are not checked:
+
+- A selector with `$`, a backtick or a `${{ }}` expression.
+- A flag that pnpm passes on: after `--`, after a script name (`pnpm build --filter
+  ./x`, `pnpm run build --filter ./x`, `pnpm test --filter ./x`), or after
+  `pnpm exec <program>` and `pnpm dlx`.
+- A command that starts in another folder: `-C`, `--dir`, or a `working-directory`
+  of the step, the job defaults or the workflow defaults that is not the
+  repository root.
+- A selector guarded by `-f`, `-d`, or `test`, which is optional.
 
 The `no-mistakes` preset validates repository paths that the no-mistakes schema
 defines as required. It includes project roots, test runner configs, Playwright

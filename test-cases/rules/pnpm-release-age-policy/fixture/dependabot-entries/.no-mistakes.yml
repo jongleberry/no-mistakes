@@ -1,0 +1,39 @@
+# One rule entry for each Dependabot file in this folder.
+version: 2
+rules:
+  - rule: pnpm-release-age-policy
+    scope: repository
+    options:
+      dependabotPath: dependabot/directories-missing.yml
+      permanentPackages: &permanent
+        - { name: acme-lib, reason: first-party }
+  - rule: pnpm-release-age-policy
+    scope: repository
+    options: { dependabotPath: dependabot/directories-covered.yml, permanentPackages: *permanent }
+  - rule: pnpm-release-age-policy
+    scope: repository
+    options: { dependabotPath: dependabot/glob-missing.yml, permanentPackages: *permanent }
+  - rule: pnpm-release-age-policy
+    scope: repository
+    options: { dependabotPath: dependabot/glob-covered.yml, permanentPackages: *permanent }
+  - rule: pnpm-release-age-policy
+    scope: repository
+    options: { dependabotPath: dependabot/star-missing.yml, permanentPackages: *permanent }
+  - rule: pnpm-release-age-policy
+    scope: repository
+    options: { dependabotPath: dependabot/other-folders.yml, permanentPackages: *permanent }
+  - rule: pnpm-release-age-policy
+    scope: repository
+    options: { dependabotPath: dependabot/second-entry-missing.yml, permanentPackages: *permanent }
+  - rule: pnpm-release-age-policy
+    scope: repository
+    options: { dependabotPath: dependabot/second-entry-covered.yml, permanentPackages: *permanent }
+  - rule: pnpm-release-age-policy
+    scope: repository
+    options: { dependabotPath: dependabot/merge-key-missing.yml, permanentPackages: *permanent }
+  - rule: pnpm-release-age-policy
+    scope: repository
+    options: { dependabotPath: dependabot/merge-key-covered.yml, permanentPackages: *permanent }
+  - rule: pnpm-release-age-policy
+    scope: repository
+    options: { dependabotPath: dependabot/merge-key-invalid.yml, permanentPackages: *permanent }

@@ -1,0 +1,4 @@
+on: workflow_call
+jobs:
+  called_twice:
+    uses: ./.github/workflows/called-twice.yml

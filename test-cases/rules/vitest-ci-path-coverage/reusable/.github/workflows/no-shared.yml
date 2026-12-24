@@ -1,0 +1,8 @@
+on:
+  push:
+    paths-ignore: ["shared/**"]
+jobs:
+  caller_paths_ignore:
+    uses: ./.github/workflows/caller-paths-ignore.yml
+  caller_paths:
+    uses: ./.github/workflows/caller-paths.yml

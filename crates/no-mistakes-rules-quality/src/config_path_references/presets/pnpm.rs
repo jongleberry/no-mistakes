@@ -1,7 +1,22 @@
 use super::super::BaseDir;
 use super::types::{Extracted, PathMatch};
+use no_mistakes_rules_actions::shell_words;
 use regex::Regex;
 use serde_yaml::Value;
+use std::sync::LazyLock;
+
+mod command;
+mod selector;
+
+/// What may stand between the start of a command and `pnpm`.
+static INVOCATION: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"^(?:(?:[A-Za-z_][A-Za-z0-9_]*=[^\s]+)\s+)*(?:(?:then\s+|command(?:\s+--)?\s+)|env(?:\s+(?:-[A-Za-z]+|--[A-Za-z-]+(?:=[^\s]+)?|[A-Za-z_][A-Za-z0-9_]*=[^\s]+))*\s+)?pnpm$",
+    )
+    .expect("pnpm invocation pattern is valid")
+});
+static EXPRESSION: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?s)\$\{\{.*?\}\}").expect("GitHub expression pattern is valid"));
 
 pub fn workspace_filters(document: &Value) -> Vec<Extracted> {
     run_scripts(document)
@@ -16,38 +31,35 @@ pub fn workspace_filters(document: &Value) -> Vec<Extracted> {
 }
 
 fn workspace_filters_in_script(source: &str) -> Vec<Extracted> {
-    let filter = Regex::new(r#"--filter\s+(?:\\\s*)?(?:"([^"]+)"|'([^']+)'|([^\s'"]+))"#)
-        .expect("pnpm filter pattern is valid");
+    // One word without spaces, which the shell lexer marks as dynamic.
+    let source = &*EXPRESSION.replace_all(source, "$$");
     let mut extracted = Vec::new();
-    for capture in filter.captures_iter(source) {
-        let filter_offset = capture.get(0).unwrap().start();
-        if !is_pnpm_invocation(source, filter_offset) {
+    for (pnpm_start, name) in source.match_indices("pnpm") {
+        if !is_pnpm_invocation(source, pnpm_start + name.len()) {
             continue;
         }
-        let raw = capture
-            .get(1)
-            .or_else(|| capture.get(2))
-            .or_else(|| capture.get(3))
-            .map(|match_| match_.as_str())
-            .unwrap_or_default();
-        let Some(path) = normalize_filter(raw) else {
-            continue;
-        };
-        if is_guarded(source, filter_offset, &path) || path.starts_with('!') {
-            continue;
+        let commands = shell_words::commands(&source[pnpm_start..]).commands;
+        let arguments = commands.first().map_or(&[][..], |words| &words[1..]);
+        for selector in command::selectors(arguments) {
+            let Some(path) = selector::path(selector) else {
+                continue;
+            };
+            if is_guarded(source, pnpm_start, path) {
+                continue;
+            }
+            extracted.push(Extracted {
+                field: String::new(),
+                matching: PathMatch::from(path.contains(['*', '?', '{'])),
+                base_dir: BaseDir::Root,
+                value: path.to_string(),
+            });
         }
-        extracted.push(Extracted {
-            field: String::new(),
-            matching: PathMatch::from(path.contains(['*', '?', '{'])),
-            base_dir: BaseDir::Root,
-            value: path,
-        });
     }
     extracted
 }
 
-fn is_pnpm_invocation(source: &str, filter_offset: usize) -> bool {
-    let prefix = &source[..filter_offset];
+fn is_pnpm_invocation(source: &str, pnpm_end: usize) -> bool {
+    let prefix = &source[..pnpm_end];
     let command_start = prefix
         .char_indices()
         .rev()
@@ -59,52 +71,57 @@ fn is_pnpm_invocation(source: &str, filter_offset: usize) -> bool {
             _ => None,
         })
         .unwrap_or(0);
-    let command = source[command_start..filter_offset].trim();
-    let invocation = Regex::new(
-        r"^(?:(?:[A-Za-z_][A-Za-z0-9_]*=[^\s]+)\s+)*(?:(?:then\s+|command(?:\s+--)?\s+)|env(?:\s+(?:-[A-Za-z]+|--[A-Za-z-]+(?:=[^\s]+)?|[A-Za-z_][A-Za-z0-9_]*=[^\s]+))*\s+)?pnpm(?:\s|$)",
-    )
-    .expect("pnpm invocation pattern is valid");
-    invocation.is_match(command)
+    source[pnpm_end..].starts_with(char::is_whitespace)
+        && INVOCATION.is_match(source[command_start..pnpm_end].trim_start())
 }
 
+/// The scripts that run in the repository root, where the paths start.
 fn run_scripts(document: &Value) -> Vec<&str> {
     let mut scripts = Vec::new();
     if let Some(jobs) = document.get("jobs").and_then(Value::as_mapping) {
+        let workflow_folder = default_folder(document);
         for job in jobs.values() {
-            scripts.extend(step_run_scripts(job));
+            scripts.extend(root_scripts(job, default_folder(job).or(workflow_folder)));
         }
     }
     if let Some(runs) = document.get("runs") {
-        scripts.extend(step_run_scripts(runs));
+        scripts.extend(root_scripts(runs, None));
     }
     scripts
 }
 
-fn step_run_scripts(value: &Value) -> Vec<&str> {
+fn root_scripts<'a>(value: &'a Value, default_folder: Option<&str>) -> Vec<&'a str> {
     value
         .get("steps")
         .and_then(Value::as_sequence)
         .into_iter()
         .flatten()
+        .filter(|step| {
+            working_directory(step)
+                .or(default_folder)
+                .is_none_or(is_repository_root)
+        })
         .filter_map(|step| step.get("run").and_then(Value::as_str))
         .collect()
 }
 
-fn normalize_filter(raw: &str) -> Option<String> {
-    let mut path = raw.trim().trim_end_matches(';');
-    if let Some(braced) = path.strip_prefix('{') {
-        path = braced.strip_suffix("}...").unwrap_or(braced);
-        path = path.strip_suffix('}').unwrap_or(path);
-    } else {
-        path = path.strip_suffix("...").unwrap_or(path);
-    }
-    if !path.starts_with("./") || path == "./" {
-        return None;
-    }
-    Some(path.to_string())
+fn default_folder(value: &Value) -> Option<&str> {
+    working_directory(value.get("defaults")?.get("run")?)
 }
 
-fn is_guarded(source: &str, filter_offset: usize, path: &str) -> bool {
+fn working_directory(value: &Value) -> Option<&str> {
+    value.get("working-directory")?.as_str()
+}
+
+fn is_repository_root(folder: &str) -> bool {
+    let folder = folder.replace(char::is_whitespace, "");
+    matches!(
+        folder.trim_end_matches('/'),
+        "" | "." | "${{github.workspace}}"
+    )
+}
+
+fn is_guarded(source: &str, pnpm_start: usize, path: &str) -> bool {
     if path.contains('*') || path.contains('?') || path.contains('{') {
         return false;
     }
@@ -118,9 +135,6 @@ fn is_guarded(source: &str, filter_offset: usize, path: &str) -> bool {
         format!(r#"test\s+-f\s+[\"']?{file}[\"']?"#),
         format!(r#"test\s+-d\s+[\"']?{directory}[\"']?"#),
     ];
-    let pnpm_start = source[..filter_offset]
-        .rfind("pnpm")
-        .unwrap_or(filter_offset);
     patterns.iter().any(|pattern| {
         let guard = Regex::new(pattern).expect("pnpm filter guard pattern is valid");
         let guarded = guard.find_iter(&source[..pnpm_start]).any(|matched| {

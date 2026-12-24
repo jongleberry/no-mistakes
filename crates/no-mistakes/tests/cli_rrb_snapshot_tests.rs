@@ -428,6 +428,16 @@ fn vitest_ci_path_coverage_json_matches_snapshot() {
                 "vitest-ci-path-coverage/file-suppression",
                 ".no-mistakes.yml",
             ),
+            c(
+                "reusable",
+                "vitest-ci-path-coverage/reusable",
+                ".no-mistakes.yml",
+            ),
+            c(
+                "reusable_selected",
+                "vitest-ci-path-coverage/reusable",
+                "selected-workflow.yml",
+            ),
         ],
     );
 }

@@ -68,6 +68,17 @@ fn config_path_references_json_matches_snapshot() {
                 root("fixture", "cases/pnpm-filter-invalid-yaml"),
                 config("pnpm-invalid-yaml.yml"),
             ),
+            // `existing.yml` holds the clean twin of each form in `missing.yml`.
+            (
+                "pnpm_selectors",
+                root(".", "pnpm-selectors"),
+                root("pnpm-selectors", ".no-mistakes.yml"),
+            ),
+            (
+                "pnpm_selector_expression",
+                root(".", "pnpm-selector-expression"),
+                root("pnpm-selector-expression", ".no-mistakes.yml"),
+            ),
         ],
     );
 }

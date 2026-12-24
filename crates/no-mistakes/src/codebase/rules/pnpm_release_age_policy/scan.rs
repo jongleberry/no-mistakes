@@ -1,4 +1,5 @@
-use super::inputs::{active_names, cooldown, lockfile_keys};
+use super::dependabot::npm_cooldowns;
+use super::inputs::{active_names, lockfile_keys};
 use super::policy::{check_with_complete_names, ExcludeEntry, FileKind, Issue, Snapshot};
 use super::{rel, ClassifiedFinding, Options, RULE_ID};
 use crate::codebase::ts_source::SourceStore;
@@ -96,28 +97,33 @@ pub(super) fn finish_scan(
         complete_names,
         mut findings,
     } = inputs;
-    let cooldown = match by_rel.get(opts.dependabot_path()) {
-        Some(path) => match cooldown(sources, path) {
-            Ok(value) => value,
-            Err(error) => {
-                findings.push(super::super::manifest_analysis::unavailable(
-                    root, path, RULE_ID, error,
-                ));
-                None
-            }
-        },
-        None => None,
+    let dependabot_path = opts.dependabot_path(|path| by_rel.contains_key(path));
+    let cooldowns = match by_rel.get(dependabot_path) {
+        Some(path) => npm_cooldowns(sources, path).unwrap_or_else(|error| {
+            findings.push(super::super::manifest_analysis::unavailable(
+                root, path, RULE_ID, error,
+            ));
+            Vec::new()
+        }),
+        None => Vec::new(),
     };
     let snapshot = Snapshot {
         exclude,
-        cooldown,
+        cooldowns,
         manifest_names,
         lockfile_keys,
     };
     findings.extend(
         check_with_complete_names(opts, &snapshot, complete_names)
             .into_iter()
-            .map(|issue| ClassifiedFinding::Definite(issue_finding(root, opts, by_rel, issue))),
+            .map(|issue| {
+                let path = match issue.file {
+                    FileKind::Workspace => opts.source_path(),
+                    FileKind::Dependabot => dependabot_path,
+                    FileKind::Lockfile => opts.lockfile_path(),
+                };
+                ClassifiedFinding::Definite(issue_finding(root, path, by_rel, issue))
+            }),
     );
     findings
 }
@@ -137,19 +143,13 @@ fn exclude_entries(yaml: &Yaml) -> Vec<ExcludeEntry> {
 
 fn issue_finding(
     root: &Path,
-    opts: &Options,
+    path: &str,
     by_rel: &HashMap<String, &PathBuf>,
     issue: Issue,
 ) -> RuleFinding {
-    let rel_path = match issue.file {
-        FileKind::Workspace => opts.source_path().to_string(),
-        FileKind::Dependabot => opts.dependabot_path().to_string(),
-        FileKind::Lockfile => opts.lockfile_path().to_string(),
-    };
     let file = by_rel
-        .get(&rel_path)
-        .map(|path| rel(root, path))
-        .unwrap_or(rel_path);
+        .get(path)
+        .map_or_else(|| path.to_string(), |path| rel(root, path));
     finding(
         file.clone(),
         format!("{file}: {}", issue.message),

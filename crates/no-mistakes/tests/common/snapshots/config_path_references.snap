@@ -175,6 +175,208 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "pnpm_selector_expression": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": ".github/workflows/ci.yml: config path `./apps/gone` from `pnpm filter 0` does not exist",
+          "rule": "config-path-references",
+          "sourceLine": "on: pull_request",
+          "target": "./apps/gone"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pnpm_selectors": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/apps.yml",
+          "line": 1,
+          "message": ".github/workflows/apps.yml: config path `./apps/gone-from-root` from `pnpm filter 0` does not exist",
+          "rule": "config-path-references",
+          "sourceLine": "on: pull_request",
+          "target": "./apps/gone-from-root"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 1,
+          "message": ".github/workflows/missing.yml: config path `./apps/[gone]` from `pnpm filter 14` does not exist",
+          "rule": "config-path-references",
+          "sourceLine": "on: pull_request",
+          "target": "./apps/[gone]"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 1,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-after-option` from `pnpm filter 15` does not exist",
+          "rule": "config-path-references",
+          "sourceLine": "on: pull_request",
+          "target": "./apps/gone-after-option"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 1,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-both` from `pnpm filter 10` does not exist",
+          "rule": "config-path-references",
+          "sourceLine": "on: pull_request",
+          "target": "./apps/gone-both"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 1,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-changed` from `pnpm filter 11` does not exist",
+          "rule": "config-path-references",
+          "sourceLine": "on: pull_request",
+          "target": "./apps/gone-changed"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 1,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-dependencies` from `pnpm filter 8` does not exist",
+          "rule": "config-path-references",
+          "sourceLine": "on: pull_request",
+          "target": "./apps/gone-dependencies"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 1,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-dependents` from `pnpm filter 9` does not exist",
+          "rule": "config-path-references",
+          "sourceLine": "on: pull_request",
+          "target": "./apps/gone-dependents"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 1,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-equals` from `pnpm filter 1` does not exist",
+          "rule": "config-path-references",
+          "sourceLine": "on: pull_request",
+          "target": "./apps/gone-equals"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 1,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-exec` from `pnpm filter 18` does not exist",
+          "rule": "config-path-references",
+          "sourceLine": "on: pull_request",
+          "target": "./apps/gone-exec"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 1,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-install` from `pnpm filter 16` does not exist",
+          "rule": "config-path-references",
+          "sourceLine": "on: pull_request",
+          "target": "./apps/gone-install"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 1,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-named` from `pnpm filter 12` does not exist",
+          "rule": "config-path-references",
+          "sourceLine": "on: pull_request",
+          "target": "./apps/gone-named"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 1,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-prod` from `pnpm filter 6` does not exist",
+          "rule": "config-path-references",
+          "sourceLine": "on: pull_request",
+          "target": "./apps/gone-prod"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 1,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-quoted-word` from `pnpm filter 3` does not exist",
+          "rule": "config-path-references",
+          "sourceLine": "on: pull_request",
+          "target": "./apps/gone-quoted-word"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 1,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-quoted` from `pnpm filter 2` does not exist",
+          "rule": "config-path-references",
+          "sourceLine": "on: pull_request",
+          "target": "./apps/gone-quoted"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 1,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-recursive` from `pnpm filter 19` does not exist",
+          "rule": "config-path-references",
+          "sourceLine": "on: pull_request",
+          "target": "./apps/gone-recursive"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 1,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-run` from `pnpm filter 17` does not exist",
+          "rule": "config-path-references",
+          "sourceLine": "on: pull_request",
+          "target": "./apps/gone-run"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 1,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-short-equals` from `pnpm filter 5` does not exist",
+          "rule": "config-path-references",
+          "sourceLine": "on: pull_request",
+          "target": "./apps/gone-short-equals"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 1,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-short` from `pnpm filter 4` does not exist",
+          "rule": "config-path-references",
+          "sourceLine": "on: pull_request",
+          "target": "./apps/gone-short"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 1,
+          "message": ".github/workflows/missing.yml: config path `./apps/gone-space` from `pnpm filter 0` does not exist",
+          "rule": "config-path-references",
+          "sourceLine": "on: pull_request",
+          "target": "./apps/gone-space"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 1,
+          "message": ".github/workflows/missing.yml: config path `./apps/web[origin/main]` from `pnpm filter 13` does not exist",
+          "rule": "config-path-references",
+          "sourceLine": "on: pull_request",
+          "target": "./apps/web[origin/main]"
+        },
+        {
+          "file": ".github/workflows/missing.yml",
+          "line": 1,
+          "message": ".github/workflows/missing.yml: config path `apps/gone-braces` from `pnpm filter 7` does not exist",
+          "rule": "config-path-references",
+          "sourceLine": "on: pull_request",
+          "target": "apps/gone-braces"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "presets_fail": {
     "exitCode": 1,
     "report": {

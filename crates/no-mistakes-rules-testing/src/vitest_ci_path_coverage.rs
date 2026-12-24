@@ -5,15 +5,12 @@ pub mod workflow_filters;
 
 use anyhow::Result;
 use coverage_paths::coverage_paths;
-use findings::missed_path;
-use globs::selected_by_paths_filter;
+use findings::{missed_path, not_called};
 use no_mistakes_rule_kernel::finding::{sort_by_file_and_message, RuleFinding};
 use serde::Deserialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-pub use workflow_filters::{
-    ci_filters_from_parsed_with_sources, ci_filters_from_paths, CiFilter, WorkflowSelector,
-};
+pub use workflow_filters::{ci_filters_from_parsed_with_sources, CiFilter, WorkflowSelector};
 
 pub const RULE_ID: &str = "vitest-ci-path-coverage";
 
@@ -76,6 +73,7 @@ pub fn evaluate_units(
         .first()
         .map(|filter| filter.workflow.as_str())
         .unwrap_or(".github/workflows");
+    let mut reported_not_called = BTreeSet::new();
     for unit in units {
         let paths = coverage_paths(
             root,
@@ -94,11 +92,23 @@ pub fn evaluate_units(
             continue;
         }
         for path in paths {
-            if !matched.iter().any(|filter| {
-                filter.workflow_allows(&path.rel)
-                    && selected_by_paths_filter(&filter.compiled, filter.quantifier, &path.rel)
-            }) {
-                findings.push(missed_path(&matched, unit, path));
+            let listing: Vec<_> = matched
+                .iter()
+                .copied()
+                .filter(|filter| filter.selects(&path.rel))
+                .collect();
+            if listing
+                .iter()
+                .any(|filter| filter.workflow_allows(&path.rel))
+            {
+                continue;
+            }
+            let Some(filter) = listing.iter().find(|filter| filter.is_not_called()) else {
+                findings.push(missed_path(&matched, &listing, unit, path));
+                continue;
+            };
+            if reported_not_called.insert((&unit.project, &filter.workflow, &filter.name)) {
+                findings.push(not_called(&unit.project, filter));
             }
         }
     }

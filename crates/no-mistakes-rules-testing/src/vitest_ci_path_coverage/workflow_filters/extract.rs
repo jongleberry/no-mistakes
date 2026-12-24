@@ -1,43 +1,22 @@
 use super::{
+    callers::Callers,
     step::{collect_step_filters_with_sources, StepContext},
-    workflow_finding, workflow_path_filters, CiFilter, RuleFinding, WorkflowSelector,
+    CiFilter, RuleFinding, WorkflowSelector,
 };
 use no_mistakes_rule_kernel::source_access::RuleSources;
 use serde_yaml::Value;
-
-pub(super) fn from_workflow<S: RuleSources>(
-    root: &std::path::Path,
-    rel: &str,
-    source: &str,
-    selectors: &[WorkflowSelector],
-    sources: &S,
-) -> (Vec<CiFilter>, Vec<RuleFinding>) {
-    let value: Value = match serde_yaml::from_str(source) {
-        Ok(value) => value,
-        Err(error) => {
-            return (
-                Vec::new(),
-                vec![workflow_finding(
-                    rel,
-                    format!("{rel}: could not parse workflow YAML: {error}"),
-                    None,
-                )],
-            )
-        }
-    };
-    from_value(root, rel, &value, selectors, sources)
-}
 
 pub(super) fn from_value<S: RuleSources>(
     root: &std::path::Path,
     rel: &str,
     value: &Value,
     selectors: &[WorkflowSelector],
+    callers: &Callers<'_>,
     sources: &S,
 ) -> (Vec<CiFilter>, Vec<RuleFinding>) {
     let mut filters = Vec::new();
     let mut findings = Vec::new();
-    let workflow_paths = workflow_path_filters(value);
+    let workflow_paths = callers.workflow_paths(rel, value);
     let Some(jobs) = value.get("jobs").and_then(Value::as_mapping) else {
         return (filters, findings);
     };

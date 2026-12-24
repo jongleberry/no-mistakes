@@ -1,0 +1,5 @@
+version: 2
+updates:
+  - <<: weekly
+    package-ecosystem: npm
+    directory: /

@@ -71,6 +71,16 @@ triggering CI.
 
 Fix: broaden the workflow path filter, narrow the configured Vitest input
 globs, or map the project to the correct filter names with `projectFilters`.
+When the message ends with "the filter lists it, but the workflow does not run
+when it changes", change the `paths` or `paths-ignore` keys it names instead.
+
+A filter in a reusable workflow (`on: workflow_call`) is judged with the
+triggers of the local workflows that call it, directly or through other reusable
+workflows, together with its own triggers. One caller that runs for the path is
+enough. A job's `if:` is not read. Callers count even when `options.workflows`
+does not select them. When no workflow with its own trigger calls it, the rule
+reports one finding for each project and filter, because the coverage cannot be
+checked: call the workflow, or remove the filter.
 
 Options:
 
@@ -80,7 +90,7 @@ Options:
 - `includeVitestProjectGlobs` defaults to `true`.
 - `includeFullSuiteTriggers` defaults to `true`.
 - `explicitProjectsOnly` uses only `tests.vitest.projects` declarations.
-- `workflows` optionally narrows parsing to selected workflow `path`, `job`,
+- `workflows` optionally narrows the filters to selected workflow `path`, `job`,
   and `stepId`.
 
 Suppression caveat: findings report line 1 of the workflow file, so the

@@ -12,6 +12,11 @@ Each configured Vitest project input must be covered by the mapped workflow
 filter, including ordered negations and re-inclusions. Target-scoped full-suite
 triggers are checked against their named runner projects.
 
+The workflow itself must also run for the change. Many repositories keep the
+filter in a reusable workflow, which never starts by itself, so the triggers of
+the workflows that call it decide. A filter in a reusable workflow that nothing
+calls is reported once, because it may never run.
+
 ## Valid example
 
 ```yaml

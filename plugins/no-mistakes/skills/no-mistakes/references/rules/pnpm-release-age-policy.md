@@ -56,6 +56,13 @@ exceptions must identify a package version, reason, and removal date. A local
 root workspace file and the included file both claim the setting, the check
 reports the conflict and skips the policy comparison for that list.
 
+Each Dependabot npm entry that covers the repository root is compared. An entry
+covers it when `directory` is `/`, or when `directories` lists `/` or a pattern
+that matches the root: `*`, `/*`, `**`, `**/*`. `/docs` and `/packages/*` do not.
+An entry without `cooldown.exclude` covers no package. When several entries cover
+the root, the finding ends with the entry, such as `(updates[1])`. YAML merge
+keys (`<<`) are applied first.
+
 ### Package-name patterns
 
 A `permanentPackages` entry takes either an exact `name` or a `pattern`,
@@ -79,8 +86,9 @@ selectors in pnpm. A temporary selector authorizes only that package version.
 
 `permanentPackages`, `temporaryGroups`, `temporarySelectors`, and
 `scopedPrefixes` default to empty. `workspaceYaml`, `dependabotPath`, and
-`lockfilePath` default to the repository's pnpm workspace, Dependabot config,
-and lockfile paths when discoverable. Setting `bunfigPath` (for example
+`lockfilePath` default to `pnpm-workspace.yaml`, `.github/dependabot.yml` and
+`pnpm-lock.yaml`. Without `dependabotPath`, `.github/dependabot.yaml` is read when
+`.github/dependabot.yml` does not exist. Setting `bunfigPath` (for example
 `bunfig.toml`) switches the release-age source to Bun's `[install]` TOML table:
 `[install].minimumReleaseAge` must be a positive integer (seconds) or a Bun 1.5
 duration string (`"3d"`, `"72h"`, `"30m"`, `"60s"`, `"1w"`),

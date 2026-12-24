@@ -72,10 +72,16 @@ impl Options {
         }
     }
 
-    pub fn dependabot_path(&self) -> &str {
-        self.dependabot_path
-            .as_deref()
-            .unwrap_or(".github/dependabot.yml")
+    /// The configured Dependabot file, or the first of GitHub's two names that
+    /// `exists`.
+    pub fn dependabot_path(&self, exists: impl Fn(&str) -> bool) -> &str {
+        let [yml, yaml] = [".github/dependabot.yml", ".github/dependabot.yaml"];
+        let default = if !exists(yml) && exists(yaml) {
+            yaml
+        } else {
+            yml
+        };
+        self.dependabot_path.as_deref().unwrap_or(default)
     }
 
     pub fn lockfile_path(&self) -> &str {

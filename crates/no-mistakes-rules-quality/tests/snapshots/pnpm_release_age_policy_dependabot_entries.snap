@@ -1,0 +1,115 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "dependabot-both-names": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "dependabot-entries": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "dependabot/directories-missing.yml",
+          "line": 1,
+          "message": "dependabot/directories-missing.yml: \"acme-lib\" is not covered by npm cooldown.exclude",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "version: 2",
+          "target": "acme-lib"
+        },
+        {
+          "file": "dependabot/glob-missing.yml",
+          "line": 1,
+          "message": "dependabot/glob-missing.yml: \"acme-lib\" is not covered by npm cooldown.exclude",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "version: 2",
+          "target": "acme-lib"
+        },
+        {
+          "file": "dependabot/merge-key-invalid.yml",
+          "line": 1,
+          "message": "dependabot/merge-key-invalid.yml: cannot verify dependency policy because this manifest could not be read or parsed: could not apply YAML merge keys: expected a mapping or list of mappings for merging, but found scalar. Repair the manifest or restore read access.",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "version: 2",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "dependabot/merge-key-missing.yml",
+          "line": 1,
+          "message": "dependabot/merge-key-missing.yml: \"acme-lib\" is not covered by npm cooldown.exclude",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "version: 2",
+          "target": "acme-lib"
+        },
+        {
+          "file": "dependabot/second-entry-missing.yml",
+          "line": 1,
+          "message": "dependabot/second-entry-missing.yml: \"acme-lib\" is not covered by npm cooldown.exclude (updates[1])",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "version: 2",
+          "target": "acme-lib"
+        },
+        {
+          "file": "dependabot/star-missing.yml",
+          "line": 1,
+          "message": "dependabot/star-missing.yml: \"acme-lib\" is not covered by npm cooldown.exclude",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "version: 2",
+          "target": "acme-lib"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dependabot-yaml": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/dependabot.yaml",
+          "line": 1,
+          "message": ".github/dependabot.yaml: \"acme-lib\" is not covered by npm cooldown.exclude",
+          "rule": "pnpm-release-age-policy",
+          "sourceLine": "version: 2",
+          "target": "acme-lib"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "pnpm-release-age-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

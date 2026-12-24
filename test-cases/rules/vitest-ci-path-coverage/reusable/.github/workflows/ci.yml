@@ -1,0 +1,14 @@
+on: pull_request
+jobs:
+  called:
+    uses: ./.github/workflows/called.yml
+  through:
+    uses: ./.github/workflows/through.yml
+  self_reference:
+    uses: $/.github/workflows/called-by-self-reference.yml
+  own_trigger:
+    uses: ./.github/workflows/own-trigger-and-caller.yml
+  filter_misses:
+    uses: ./.github/workflows/filter-misses.yml
+  elsewhere:
+    uses: acme/workflows/.github/workflows/not-called.yml@v1

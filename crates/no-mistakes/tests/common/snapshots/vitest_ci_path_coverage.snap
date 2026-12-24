@@ -71,5 +71,118 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": []
     }
+  },
+  "reusable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/caller-paths-ignore.yml",
+          "line": 1,
+          "message": "shared/__no_mistakes_witness__/nested/__no_mistakes_witness__.test.ts: Vitest project `caller-paths-ignore` test include glob witness path is not covered by CI path filters: .github/workflows/caller-paths-ignore.yml:caller-paths-ignore; the filter lists it, but the workflow does not run when it changes: change .github/workflows/no-shared.yml on.push.paths-ignore",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "on: workflow_call",
+          "target": "shared/__no_mistakes_witness__/nested/__no_mistakes_witness__.test.ts"
+        },
+        {
+          "file": ".github/workflows/caller-paths-ignore.yml",
+          "line": 1,
+          "message": "shared/a.test.ts: Vitest project `caller-paths-ignore` test include path is not covered by CI path filters: .github/workflows/caller-paths-ignore.yml:caller-paths-ignore; the filter lists it, but the workflow does not run when it changes: change .github/workflows/no-shared.yml on.push.paths-ignore",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "on: workflow_call",
+          "target": "shared/a.test.ts"
+        },
+        {
+          "file": ".github/workflows/caller-paths.yml",
+          "line": 1,
+          "message": "shared/__no_mistakes_witness__/nested/__no_mistakes_witness__.test.ts: Vitest project `caller-paths` test include glob witness path is not covered by CI path filters: .github/workflows/caller-paths.yml:caller-paths; the filter lists it, but the workflow does not run when it changes: change .github/workflows/docs.yml on.pull_request.paths, .github/workflows/no-shared.yml on.push.paths-ignore",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "on: workflow_call",
+          "target": "shared/__no_mistakes_witness__/nested/__no_mistakes_witness__.test.ts"
+        },
+        {
+          "file": ".github/workflows/caller-paths.yml",
+          "line": 1,
+          "message": "shared/a.test.ts: Vitest project `caller-paths` test include path is not covered by CI path filters: .github/workflows/caller-paths.yml:caller-paths; the filter lists it, but the workflow does not run when it changes: change .github/workflows/docs.yml on.pull_request.paths, .github/workflows/no-shared.yml on.push.paths-ignore",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "on: workflow_call",
+          "target": "shared/a.test.ts"
+        },
+        {
+          "file": ".github/workflows/caller-without-file-event.yml",
+          "line": 1,
+          "message": "shared/__no_mistakes_witness__/nested/__no_mistakes_witness__.test.ts: Vitest project `caller-without-file-event` test include glob witness path is not covered by CI path filters: .github/workflows/caller-without-file-event.yml:caller-without-file-event; the filter lists it, but the workflow does not run when it changes: start it from `pull_request` or `push`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "on: workflow_call",
+          "target": "shared/__no_mistakes_witness__/nested/__no_mistakes_witness__.test.ts"
+        },
+        {
+          "file": ".github/workflows/caller-without-file-event.yml",
+          "line": 1,
+          "message": "shared/a.test.ts: Vitest project `caller-without-file-event` test include path is not covered by CI path filters: .github/workflows/caller-without-file-event.yml:caller-without-file-event; the filter lists it, but the workflow does not run when it changes: start it from `pull_request` or `push`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "on: workflow_call",
+          "target": "shared/a.test.ts"
+        },
+        {
+          "file": ".github/workflows/calls-itself.yml",
+          "line": 1,
+          "message": "Vitest project `calls-itself` uses CI path filter `calls-itself`, which is in a reusable workflow that no workflow with its own trigger calls, so its coverage cannot be checked; call .github/workflows/calls-itself.yml from a workflow that runs on `pull_request` or `push`, or remove the filter",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "on: workflow_call",
+          "target": "calls-itself"
+        },
+        {
+          "file": ".github/workflows/filter-misses.yml",
+          "line": 1,
+          "message": "shared/__no_mistakes_witness__/nested/__no_mistakes_witness__.test.ts: Vitest project `filter-misses` test include glob witness path is not covered by CI path filters: .github/workflows/filter-misses.yml:filter-misses",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "on: workflow_call",
+          "target": "shared/__no_mistakes_witness__/nested/__no_mistakes_witness__.test.ts"
+        },
+        {
+          "file": ".github/workflows/filter-misses.yml",
+          "line": 1,
+          "message": "shared/a.test.ts: Vitest project `filter-misses` test include path is not covered by CI path filters: .github/workflows/filter-misses.yml:filter-misses",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "on: workflow_call",
+          "target": "shared/a.test.ts"
+        },
+        {
+          "file": ".github/workflows/not-called.yml",
+          "line": 1,
+          "message": "Vitest project `not-called` uses CI path filter `not-called`, which is in a reusable workflow that no workflow with its own trigger calls, so its coverage cannot be checked; call .github/workflows/not-called.yml from a workflow that runs on `pull_request` or `push`, or remove the filter",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "on: workflow_call",
+          "target": "not-called"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-ci-path-coverage"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "reusable_selected": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
   }
 }

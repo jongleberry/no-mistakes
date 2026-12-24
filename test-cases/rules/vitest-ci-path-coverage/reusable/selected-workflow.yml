@@ -1,0 +1,15 @@
+# The caller is not in `workflows`, and still decides when the filter runs.
+version: 2
+projects:
+  shared: { root: shared }
+tests:
+  vitest:
+    projects:
+      called: { include: ["shared/**/*.test.ts"] }
+rules:
+  - rule: vitest-ci-path-coverage
+    scope: repository
+    options:
+      explicitProjectsOnly: true
+      workflows:
+        - path: .github/workflows/called.yml

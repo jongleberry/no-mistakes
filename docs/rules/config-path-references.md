@@ -26,6 +26,10 @@ untracked files do not satisfy a reference. Outside Git, the rule uses the
 ignore-aware visible inventory. Preset configs under those skip directories are
 not scanned.
 
+`pnpm --filter ./apps/web` is one such path. pnpm prints "No projects matched the
+filters" and exits 0 when the folder was renamed, so the CI step passes without
+building or testing anything.
+
 ## Valid example
 
 `paths.requiredFiles: ["existing.json"]` passes when `existing.json` exists

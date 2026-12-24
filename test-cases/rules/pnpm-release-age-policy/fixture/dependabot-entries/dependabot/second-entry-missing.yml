@@ -1,0 +1,11 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7, exclude: [acme-lib] }
+  - package-ecosystem: npm
+    directory: /
+    target-branch: next
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }

@@ -165,7 +165,7 @@ jobs:
     assert_eq!(filters.len(), 1);
     assert!(filters[0].workflow_allows("src/index.ts"));
     let parsed: serde_yaml::Value = serde_yaml::from_str(source).unwrap();
-    assert!(workflow_path_filters(&parsed).allows("src/index.ts"));
+    assert!(workflow_path_filters("ci.yml", &parsed).allows("src/index.ts"));
 }
 
 #[test]
@@ -194,7 +194,7 @@ jobs:
     assert_eq!(filters.len(), 1);
     assert!(filters[0].workflow_allows("src/index.ts"));
     let parsed: serde_yaml::Value = serde_yaml::from_str(source).unwrap();
-    assert!(workflow_path_filters(&parsed).allows("src/index.ts"));
+    assert!(workflow_path_filters("ci.yml", &parsed).allows("src/index.ts"));
 }
 
 #[test]
@@ -221,7 +221,7 @@ jobs:
     assert_eq!(filters.len(), 1);
     assert!(filters[0].workflow_allows("src/index.ts"));
     let parsed: serde_yaml::Value = serde_yaml::from_str(source).unwrap();
-    assert!(workflow_path_filters(&parsed).allows("src/index.ts"));
+    assert!(workflow_path_filters("ci.yml", &parsed).allows("src/index.ts"));
 }
 
 #[test]
@@ -249,7 +249,7 @@ jobs:
     assert_eq!(filters.len(), 1);
     assert!(filters[0].workflow_allows("src/index.ts"));
     let parsed: serde_yaml::Value = serde_yaml::from_str(source).unwrap();
-    assert!(workflow_path_filters(&parsed).allows("src/index.ts"));
+    assert!(workflow_path_filters("ci.yml", &parsed).allows("src/index.ts"));
 }
 
 #[test]
@@ -280,5 +280,5 @@ jobs:
     assert_eq!(filters.len(), 1);
     assert!(filters[0].workflow_allows("src/index.ts"));
     let parsed: serde_yaml::Value = serde_yaml::from_str(source).unwrap();
-    assert!(workflow_path_filters(&parsed).allows("src/index.ts"));
+    assert!(workflow_path_filters("ci.yml", &parsed).allows("src/index.ts"));
 }

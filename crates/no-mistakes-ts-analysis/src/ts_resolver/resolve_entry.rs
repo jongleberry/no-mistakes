@@ -177,7 +177,7 @@ pub fn emitted_fallback_candidates(extension: &str) -> &'static [&'static str] {
         "mjs" => &[".d.mts"],
         "cjs" => &[".d.cts"],
         "js" => &[".jsx", ".d.ts"],
-        "jsx" => &[".tsx", ".ts"],
+        "jsx" => &[".tsx", ".ts", ".d.ts"],
         _ => &[],
     }
 }

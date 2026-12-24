@@ -43,9 +43,21 @@ pub struct Evidence {
     pub database_indexes_complete: bool,
 }
 
-#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Scope {
     pub migrations: Vec<String>,
+    /// Project folders that `migrations` has to escape, as the config spells them.
+    pub escaped_roots: Vec<String>,
     pub shape: bool,
     pub path: String,
+}
+
+impl Scope {
+    /// `migrations` for a message.
+    pub(super) fn authored_migrations(&self) -> Vec<String> {
+        self.migrations
+            .iter()
+            .map(|glob| no_mistakes_rule_kernel::paths::authored_glob(&self.escaped_roots, glob))
+            .collect()
+    }
 }

@@ -24,7 +24,8 @@ function isWriteTarget(node) {
 const KEYED_MEMBER_TYPES = new Set(["MethodDefinition", "PropertyDefinition"]);
 
 // Skip Identifier positions that are names, not value references: the non-computed `.property`
-// of a member access, a non-computed, non-shorthand object-literal `.key`, a non-computed class
+// of a member access, a non-computed object-literal `.key` (the value of a shorthand property is
+// its own node, which holds the reference), a non-computed class
 // method/field `.key` (a class declared inside the hook can legally name a member after the
 // tracked variable without reading it), and a plain-assignment write target.
 function isReferenceIdentifier(node) {
@@ -33,8 +34,8 @@ function isReferenceIdentifier(node) {
   if (parent.type === "MemberExpression" && !parent.computed && parent.property === node) {
     return false;
   }
-  if (parent.type === "Property" && !parent.computed && !parent.shorthand && parent.key === node) {
-    return false;
+  if (parent.type === "Property" && !parent.computed && parent.key === node) {
+    return parent.value === node;
   }
   if (KEYED_MEMBER_TYPES.has(parent.type) && !parent.computed && parent.key === node) {
     return false;

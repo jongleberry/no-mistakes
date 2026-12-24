@@ -1,0 +1,1 @@
+{ "name": "@acme/older-beta", "version": "1.0.0-beta.1", "dependencies": { "@acme/beta-user": "^1.0.0" } }

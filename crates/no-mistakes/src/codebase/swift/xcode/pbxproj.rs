@@ -1,6 +1,11 @@
-use super::pbxproj_groups::{dict_entry, resolve_groups, str_array_field, str_field};
+use super::pbxproj_groups::{
+    dict_entry, resolve_groups, str_array_field, str_field, GroupResolution,
+};
 use super::pbxproj_targets::{build_target, TargetBuildContext};
 use super::types::{ParsedPbxProject, SwiftXcodeDiagnostic};
+use super::workspace_packages::package_identity;
+use crate::codebase::relative_path::relative_path_between;
+use crate::codebase::swift::is_swift_manifest_file;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
 use apple_plist::{Dictionary, Value};
@@ -75,7 +80,7 @@ pub(super) fn parse_pbxproj_source(
         .map(|id| resolve_groups(objects, id, &project_root, &pbxproj_path, diagnostics))
         .unwrap_or_default();
     let (local_package_paths, local_package_bindings, local_pkg_by_id) =
-        collect_local_packages(objects, root_obj, &project_root);
+        collect_local_packages(objects, root_obj, &project_root, &groups, all_files);
     let visible_set: BTreeSet<&PathBuf> = all_files.iter().collect();
     let ctx = TargetBuildContext {
         objects,
@@ -123,6 +128,8 @@ fn collect_local_packages(
     objects: &Dictionary,
     root_obj: &Dictionary,
     project_root: &Path,
+    groups: &GroupResolution,
+    all_files: &[PathBuf],
 ) -> (
     Vec<String>,
     BTreeMap<String, String>,
@@ -141,19 +148,46 @@ fn collect_local_packages(
         let Some(rel) = str_field(pkg_ref, "relativePath").filter(|r| !r.is_empty()) else {
             continue;
         };
-        let identity = normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
-            project_root,
-            rel,
-        ))
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or(rel)
-        .to_ascii_lowercase();
+        let identity = package_identity(&normalize_path(
+            &no_mistakes_invocation::RepoPath::resolve_os_path(project_root, rel),
+        ));
         paths.push(rel.to_string());
         bindings.insert(rel.to_string(), identity.clone());
         by_id.insert(ref_id.to_string(), identity);
     }
+    // Projects made before Xcode 15 reference a local package as a plain folder.
+    let package_dirs: BTreeSet<&Path> = all_files
+        .iter()
+        .filter(|path| is_swift_manifest_file(path))
+        .filter_map(|path| path.parent())
+        .collect();
+    for dir in groups.file_paths.values() {
+        if package_dirs.contains(dir.as_path()) {
+            let rel = relative_path_between(project_root, dir);
+            paths.push(rel.clone());
+            bindings.insert(rel, package_identity(dir));
+        }
+    }
     paths.sort();
     paths.dedup();
     (paths, bindings, by_id)
+}
+
+/// Identity of the package that a product dependency names in its `package` field.
+pub(super) fn package_reference_identity(
+    objects: &Dictionary,
+    local_pkg_by_id: &BTreeMap<String, String>,
+    ref_id: &str,
+) -> Option<String> {
+    if let Some(identity) = local_pkg_by_id.get(ref_id) {
+        return Some(identity.clone());
+    }
+    let url = dict_entry(objects, ref_id)
+        .filter(|pkg_ref| str_field(pkg_ref, "isa") == Some("XCRemoteSwiftPackageReference"))
+        .and_then(|pkg_ref| str_field(pkg_ref, "repositoryURL"))?;
+    // SwiftPM uses the last URL component. A local package with the same
+    // identity replaces the remote one.
+    let name = url.trim_end_matches('/').rsplit(['/', ':']).next()?;
+    let name = name.strip_suffix(".git").unwrap_or(name);
+    Some(name.to_ascii_lowercase())
 }

@@ -95,6 +95,9 @@ spread does not change the invoked function. Nested forwarding such as
 `check.call.call(other, ...values)` stays quiet when the receiver is not resolved. An extracted intrinsic such as
 `const invoke = expect.call` is not itself an expectation binding.
 
+A function has not started its promise yet, so `const run = async () => load()` followed by
+`await expect(run).rejects` is not reported.
+
 A computed identifier key is not static. `expect.poll` receives a callback,
 including through an alias or forwarding call, and is not `expect(promise)`.
 `expect.call(promise)` passes no expectation argument; `.apply` with an unknown

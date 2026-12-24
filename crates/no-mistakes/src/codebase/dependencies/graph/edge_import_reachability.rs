@@ -32,4 +32,6 @@ enum ImportRoots {
     Dependency,
     Evaluation,
     Exported,
+    /// `Exported`, plus anonymous closures at module level.
+    Resource,
 }

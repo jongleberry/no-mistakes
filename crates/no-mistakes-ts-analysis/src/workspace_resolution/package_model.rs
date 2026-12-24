@@ -57,6 +57,31 @@ impl WorkspacePackage {
         Some(normalize_path(&self.dir.join(target)))
     }
 
+    /// Resolve the root export, or the package entry while its target is not
+    /// built. A value import already uses the entry in that case.
+    fn resolve_root_for_load(
+        &self,
+        load: WorkspaceLoadKind,
+        conditions: &[String],
+        mut resolve_path: impl FnMut(&Path) -> Option<PathBuf>,
+    ) -> Option<PathBuf> {
+        let base = self.root_base_for_load(load, conditions)?;
+        resolve_path(&base).or_else(|| resolve_path(self.unbuilt_target_entry(load)?))
+    }
+
+    /// Declarations are generated, so a missing one says nothing about the
+    /// package. A runtime target that is missing beside a JavaScript `import`
+    /// target is broken, and the load must stay unresolved.
+    fn unbuilt_target_entry(&self, load: WorkspaceLoadKind) -> Option<&PathBuf> {
+        let entry = self.entry.as_ref()?;
+        let import_target = exports_to_entry_path(self.exports.as_ref()?)?;
+        let built = entry
+            .extension()
+            .is_some_and(|ext| ["js", "mjs", "cjs", "jsx"].iter().any(|js| ext == *js))
+            && *entry == normalize_path(&self.dir.join(import_target));
+        (load == WorkspaceLoadKind::Type || !built).then_some(entry)
+    }
+
     fn root_candidate_base_for_load(
         &self,
         load: WorkspaceLoadKind,

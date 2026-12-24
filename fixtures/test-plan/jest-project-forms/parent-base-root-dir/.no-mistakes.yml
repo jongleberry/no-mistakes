@@ -1,0 +1,3 @@
+tests:
+  jest:
+    configs: [packages/x/config/jest.config.js]

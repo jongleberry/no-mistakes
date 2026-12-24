@@ -5,19 +5,23 @@ rules:
       effort: low
       executorNames: []
       trustedSqlTags: [{ module: sql-template-strings, name: default }]
+    scope: repository
   - rule: postgres-require-query-annotation
     name: empty-low
     options:
       effort: low
       executorNames: []
       trustedSqlTags: []
+    scope: repository
   - rule: postgres-require-query-annotation
     options:
       effort: max
       executorNames: []
       trustedSqlTags: [{ module: sql-template-strings, name: default }]
+    scope: repository
   - rule: postgres-require-query-annotation
     options: { effort: low, executorNames: [] }
+    scope: repository
   - rule: postgres-require-query-annotation
     enabled: false
     options:
@@ -28,3 +32,4 @@ rules:
     options:
       executorNames: []
       trustedSqlTags: [{ module: sql-template-strings, name: default }]
+    scope: repository

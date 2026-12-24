@@ -114,7 +114,10 @@ pub(super) fn executed_call(
         sql.into_iter()
             .map(|sql| {
                 let (sql_text, sql_source_positions, kind) = match sql {
-                    Some(sql) => (Some(sql.text), sql.positions, EmbeddedSqlKind::Inline),
+                    Some(sql) => {
+                        let sql = super::parameters::positional(sql);
+                        (Some(sql.text), sql.positions, EmbeddedSqlKind::Inline)
+                    }
                     None => (None, Vec::new(), EmbeddedSqlKind::Dynamic),
                 };
                 EmbeddedSqlCall {

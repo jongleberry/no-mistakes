@@ -1,8 +1,36 @@
+use crate::codebase::dependencies::graph::authored_project_glob;
 use crate::queue::extract::FileFacts;
 use crate::queue::extract_model::LocalCheck;
 use globset::{GlobBuilder, GlobSet};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+
+/// Judge every queue glob against all visible files of the request, the list
+/// that language queue analysis reads. The TypeScript source list and `--filter`
+/// are narrower and would make a correct glob look empty.
+pub(super) fn record_unmatched_globs(
+    root: &Path,
+    config: &crate::config::v2::NoMistakesConfig,
+    session: &crate::codebase::analysis_session::AnalysisSession,
+    facts: &mut HashMap<PathBuf, FileFacts>,
+) {
+    let configured = config
+        .projects
+        .values()
+        .any(|project| !project.queues.enqueues.is_empty() || !project.queues.workers.is_empty());
+    // Return before asking for the file list, so discovery does not start.
+    if !configured {
+        return;
+    }
+    let dataset = session.dataset(root);
+    record_empty_globs(
+        root,
+        config,
+        &dataset.sources_for(root),
+        &dataset.paths_for(root),
+        facts,
+    );
+}
 
 pub(super) fn record_empty_globs(
     root: &Path,
@@ -29,7 +57,8 @@ pub(super) fn record_empty_globs(
                         .key("queues")
                         .key(field)
                         .index(index);
-                    record_empty_glob(root, config, sources, &key, &glob, facts);
+                    let shown = authored_project_glob(project.root.as_deref(), configured);
+                    record_empty_glob(root, config, sources, &key, &shown, facts);
                 }
             }
         }
@@ -68,17 +97,8 @@ fn record_empty_glob(
 }
 
 fn prefixed_one(root: &Option<String>, glob: &str) -> String {
-    let prefix = root
-        .as_deref()
-        .map(str::trim)
-        .map(|root| root.trim_start_matches("./").trim_end_matches('/'))
-        .filter(|root| !root.is_empty() && *root != ".");
-    let glob = glob.trim_start_matches("./");
-    match prefix {
-        Some(root) if glob == root || glob.starts_with(&format!("{root}/")) => glob.to_string(),
-        Some(root) => format!("{root}/{glob}"),
-        None => glob.to_string(),
-    }
+    crate::codebase::dependencies::graph::prefix_project_globs(root.as_deref(), &[glob.to_string()])
+        .remove(0)
 }
 
 fn glob_matches(glob: &str, files: &[PathBuf]) -> bool {

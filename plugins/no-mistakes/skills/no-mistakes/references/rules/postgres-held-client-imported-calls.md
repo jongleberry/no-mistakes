@@ -118,6 +118,10 @@ guarantee that a later query waits for release.
 An awaited `Promise.race` or `Promise.any` can settle before every mapper
 finishes. The rule checks eager work up to the first suspension. It follows
 joined mappers through completion for `Promise.all` and `Promise.allSettled`.
+This holds in a helper and in the function that holds the client:
+`await Promise.all(ids.map((id) => pool.query(sql, [id])))` is reported at the
+`Promise.all` call. A mapper that starts before the checkout or after the
+release is not part of the hold.
 
 A `const` binding can save a call's promise and join it later.
 `const pending = schedule(); await pending` while the client is still checked
@@ -508,3 +512,18 @@ Ambiguous handles, wrong-pool releases, and one-arm releases do not clear a
 hold. Unparseable files, C# files with top-level statements, unresolved imported
 helpers passed a held pool, and uncertain pool origins follow the configured
 `unanalyzable` policy.
+
+Release with `defer`, `using`, `with` or `finally` instead of on the last line
+of a `try` or `do` block: an error before that line, also from `yield conn` or
+`await task`, leaves the connection held in the handler. This includes code
+between the checkout and an inner `try`, such as `cur = conn.cursor()`: move it
+inside. A release in `except` or `catch` counts for every error only when the
+handler takes every error, not one type; in Python, release in `finally` or
+`except BaseException` when an outer handler takes `CancelledError`. In Go, a
+deferred rollback under `if err != nil` does not run after `return nil`, or when
+an inner `err :=` hides the one it reads; `defer tx.Rollback(ctx)` without a
+condition always runs. Put `defer courier.Send(ctx)` before the checkout, so
+that it runs after the deferred release. "Could not prove which pool" marks a
+checkout the rule cannot follow; give the receiver a declared pool type in the
+same file. When Go reports `getPool().Exec(ctx, sql)`, run the query on the held
+connection, or release it first. A factory from another package is not followed.

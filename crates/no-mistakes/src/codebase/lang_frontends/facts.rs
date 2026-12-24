@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 pub(crate) struct LangFileFacts {
     pub path: PathBuf,
     pub go_types: Option<Box<super::go_interfaces::Types>>,
+    pub go_names: Option<Box<SubjectSymbols>>,
     pub package: Option<String>,
     pub module: Option<String>,
     pub imports: Vec<String>,
@@ -125,11 +126,10 @@ where
     let mut unread_files = BTreeSet::new();
     let mut parsed_files = Vec::new();
     for (path, file) in parsed {
-        match file {
-            Some(file) => parsed_files.push(file),
-            None => {
-                unread_files.insert(path);
-            }
+        if let Some(file) = file {
+            parsed_files.push(file);
+        } else {
+            unread_files.insert(path);
         }
     }
     let mut facts = index_parsed_files(parsed_files);

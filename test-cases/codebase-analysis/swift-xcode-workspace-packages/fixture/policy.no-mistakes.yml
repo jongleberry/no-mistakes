@@ -1,0 +1,11 @@
+tests:
+  swift:
+    packages: [ios/Packages/Catalog]
+    projects:
+      CatalogTests:
+        include: ["ios/Packages/Catalog/Tests/**"]
+        exclude: ["**/ProductTests.swift"]
+    xcode:
+      workspaces:
+        - path: ios/Shop.xcworkspace
+          scheme: Shop

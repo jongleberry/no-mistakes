@@ -6,8 +6,9 @@ function createCleanupTracker(options = {}) {
   const serialStack = [];
   const serialSuites = new Set();
   const pendingBeforeAll = new Map();
+  const concurrentStack = [];
   let fileSerial = false;
-  let activeSuiteKey, pendingBeforeAllKey, replaySuiteKey;
+  let activeSuiteKey, pendingBeforeAllKey, replaySuiteKey, replayConcurrent;
   let nextSuiteId = 0;
   const ao = options.allowBeforeAllAssignments;
   const sKinds = new Set(ao ? ["per-test", "before-once"] : ["per-test"]);
@@ -69,6 +70,16 @@ function createCleanupTracker(options = {}) {
       serialStack.push(serial);
       if (serial) serialSuites.add(currentSuiteKey());
     },
+    // `concurrent` is null when the call does not say, so the suite around it decides.
+    enterTest(concurrent) {
+      concurrentStack.push(concurrent ?? concurrentStack.at(-1) ?? false);
+    },
+    exitTest() {
+      concurrentStack.pop();
+    },
+    isConcurrent() {
+      return replaySuiteKey === undefined ? concurrentStack.at(-1) : replayConcurrent;
+    },
     exitSuite() {
       suiteStack.pop();
       serialStack.pop();
@@ -93,8 +104,9 @@ function createCleanupTracker(options = {}) {
       if (!path || pendingBeforeAllKey === undefined) return;
       addPath(pendingBeforeAll, pendingBeforeAllKey, path);
     },
-    setReplaySuite(suiteKey) {
+    setReplaySuite(suiteKey, concurrent) {
       replaySuiteKey = suiteKey;
+      replayConcurrent = concurrent;
     },
   };
 }

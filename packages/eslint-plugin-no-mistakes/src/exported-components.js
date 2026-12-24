@@ -1,6 +1,10 @@
 "use strict";
 
-const { functionFromExpression, nonEmptyStrings } = require("./component-functions");
+const {
+  functionFromExpression,
+  nonEmptyStrings,
+  wrappedComponentName,
+} = require("./component-functions");
 const { collectTopLevelDefinition } = require("./exported-component-definitions");
 const { unwrapExpression } = require("./rules/async-ast");
 
@@ -88,29 +92,19 @@ function collectExportedComponents(program, opts) {
     }
   }
 
-  for (const alias of aliases) {
-    const target = definitions.get(alias.target);
-    if (!target) continue;
-    const definition = { name: alias.name, fn: target.fn };
-    definitions.set(alias.name, definition);
-    if (alias.exported && opts.exportTypes.has("named")) components.push(definition);
+  const wrapped = new Map();
+  const definitionsOf = (name) =>
+    [definitions.get(name), ...(wrapped.get(name) ?? [])].filter(Boolean);
+  for (const { exported, name, target } of aliases) {
+    const found = definitionsOf(target).map(({ fn }) => ({ name, fn }));
+    wrapped.set(name, found);
+    if (exported && opts.exportTypes.has("named")) components.push(...found);
   }
 
-  pushExportedDefinitions(namedExports, definitions, components, opts.exportTypes.has("named"));
-  pushExportedDefinitions(defaultExports, definitions, components, opts.exportTypes.has("default"));
+  if (opts.exportTypes.has("named")) components.push(...[...namedExports].flatMap(definitionsOf));
+  if (opts.exportTypes.has("default"))
+    components.push(...[...defaultExports].flatMap(definitionsOf));
   return uniqueComponents(components);
-}
-
-function pushExportedDefinitions(names, definitions, components, enabled) {
-  if (!enabled) {
-    return;
-  }
-  for (const name of names) {
-    const definition = definitions.get(name);
-    if (definition) {
-      components.push(definition);
-    }
-  }
 }
 
 function collectNamedExport(
@@ -159,10 +153,9 @@ function collectDefaultExport(statement, definitions, defaultExports, components
     return;
   }
   const declaration = unwrapExpression(statement.declaration);
-  if (declaration.type === "Identifier") {
-    defaultExports.add(declaration.name);
-    return;
-  }
+  const name = wrappedComponentName(declaration, opts);
+  // A name that is no component of this file adds nothing.
+  if (name) defaultExports.add(name);
   if (declaration.type === "FunctionDeclaration") {
     const name = declaration.id?.name || "default";
     if (declaration.id || opts.checkAnonymousDefault) {

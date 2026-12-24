@@ -5,3 +5,4 @@
       - name: shared
         producer: { file: producer.json }
         consumer: { file: consumer.json }
+  scope: repository

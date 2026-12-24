@@ -30,6 +30,37 @@ YAML merge keys (`<<: *base`) are not supported on rule entries: `<<` is
 rejected as an unknown key, and the error adds a hint to write the shared keys
 out on each entry instead.
 
+### Targets
+
+A rule entry runs only when it has a target: `scope: repository`, or
+`projects`. A few rules also accept `tests.vitest` or `tests.playwright`, and
+Playwright rules can take their target from `tests.playwright.apps`. `include`
+and `exclude` narrow a target; they do not create one. An enabled entry without
+a target would never run, so it is a configuration error (exit code 2) that
+names the entry and what to add:
+
+```text
+.no-mistakes.yml:2: rules[0] (rule `unique-exports`) has no target, so it never
+runs; add `scope: repository` or `projects`
+```
+
+A `tests` selector that the rule never reads is also a configuration error,
+even when the entry has another target:
+
+| Selector | Rules that read it |
+| --- | --- |
+| `tests.vitest` | `integration-test-no-mocks`, `test-no-unmocked-dynamic-imports`, `test-no-retries`, `playwright-no-serial` |
+| `tests.playwright` | `integration-test-no-mocks`, `test-no-unmocked-dynamic-imports`, `forbidden-dependencies`, `required-entrypoint-reachability`, `playwright-coverage`, `playwright-unique-test-ids`, `playwright-unique-html-ids`, `playwright-prefer-test-id-locators`, `playwright-test-flow` |
+| `tests.dotnet`, `tests.swift` | none |
+
+`test-no-retries`, `playwright-no-serial`, `forbidden-dependencies` and
+`required-entrypoint-reachability` read the selector but take no target from
+it, so they still need `scope: repository` or `projects`.
+
+Set `enabled: false` to keep an entry that should not run. An
+`assert-no-fetch` entry needs no target, because `reactTraits` turns that check
+on. While `reactTraits.assertNoFetch` is off, the entry gives a warning.
+
 ### Severity
 
 `severity: error | advisory` defaults to `error`, which fails `check` when the
@@ -139,6 +170,7 @@ single-export pattern, the rule reports nothing.
 ```yaml
 rules:
   - rule: no-single-enqueue-in-loop
+    scope: repository
     options:
       singleExportPattern: "^enqueue[A-Z]"
       bulkExportPattern: "^enqueueBulk"
@@ -1237,6 +1269,18 @@ frontend follows `using Npgsql;` (and namespace/type aliases or qualified
 including `CreateCommand`, `BeginTransaction` / `BeginTransactionAsync`,
 `OpenConnection` / `OpenConnectionAsync`, constructor arguments, object
 initializers, and `CommandText` / `Connection` / `Transaction` assignments.
+
+Npgsql's named parameters are read as bound values: this check counts `@name`
+and `:name` as positional `$n` parameters, numbered after any `$n` already in
+the text. It gives names that differ only in case the same number. So
+`WHERE id = @id` matches a key like `WHERE id = $1`, and findings keep their
+source lines. Strings, comments, quoted names, operators such as
+`@>`, `<@`, `@@` and `@?`, `::` casts, `:=`, and array slices such as `a[lo:hi]`
+stay as written. So does a marker that follows a column or a value
+(`geom @box`, `json_object('k':v)`), and a name followed by `(` or `.`
+(`@abs(x)`, `@t.amount`). The marker must touch the name. This check reads
+`x<@max` as the `<@` operator, so write `x < @max`. Elsewhere `@delta` counts as
+a parameter, so write the absolute value operator with a space (`@ delta`).
 
 Literal analysis requires a proven Npgsql connection or data source. A transaction
 may be omitted, explicitly null, or a proven `NpgsqlTransaction`. Configured

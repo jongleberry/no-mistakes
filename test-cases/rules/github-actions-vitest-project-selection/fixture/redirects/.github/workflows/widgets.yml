@@ -1,0 +1,14 @@
+name: Widgets
+on: [workflow_dispatch]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: pnpm exec vitest run 2>&1 --project widgets
+      - run: pnpm exec vitest run --project widgets > test.log
+      - run: pnpm exec vitest run --project widgets 2>/dev/null
+      - run: pnpm exec vitest run --project widgets >>test.log 2>&1
+      - run: pnpm exec vitest run >test.log --project widgets
+      - run: pnpm exec vitest run >test.log --project widgets only.test.ts
+      - run: pnpm exec vitest run --project widgets "quoted>name.test.ts"
+      - run: vitest run --project widgets only.test.ts >> "$GITHUB_STEP_SUMMARY"

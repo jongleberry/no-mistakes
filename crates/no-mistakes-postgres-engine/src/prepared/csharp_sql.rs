@@ -10,6 +10,7 @@ mod exprs;
 mod fallback;
 mod invocations;
 mod literals;
+mod parameters;
 mod scope;
 mod sections;
 mod syntax_names;

@@ -565,6 +565,27 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   [saved example](../test-cases/codebase-analysis/queue-producer-forms) has a
   producer in a loop, one in a class method and a parameter that hides the
   queue.
+- [Cache key digests](rules/github-actions-cache-key-policy.md) written in
+  single quotes can now be reported. The shell writes `echo 'digest=${digest}'`
+  as it stands, so the key never changes with the lockfile. Use double quotes.
+  See the
+  [saved example](../test-cases/rules/github-actions-cache-key-policy/fixture/written-digest/.github/workflows/single-quoted-plain.yml).
+- [Workflow script paths](rules/github-actions-workflow-script-paths.md) can
+  now give an advisory for a script that pnpm, npm or npx runs in a workspace
+  package, such as `pnpm --filter web exec node dist/cli.js`. With
+  `unanalyzable: report` it fails the check. The opposite also holds: a missing
+  path trigger for such a script used to fail the check, and by default it is
+  now only this advisory. `unanalyzable: report` keeps it failing. The
+  [saved example](../test-cases/rules/github-actions-workflow-script-paths/fixture/workspace-packages/.github/workflows/web.yml)
+  also shows the commands that stay quiet.
+- [Workflow environment variables](rules/github-actions-env-policy.md) with
+  `unused` can now report that a variable cannot be proven unused, when its step
+  runs a script in a workspace package, such as `pnpm -r exec node
+  scripts/build.mjs`. The rule used to read the script of that name at the root
+  of the repository instead. With `unanalyzable: report` it fails the check.
+  Run the script with a literal `working-directory`, or list the variable in
+  `unused.allow`. See the
+  [saved example](../test-cases/rules/github-actions-env-policy/fixture/workspace-packages/.github/workflows/ci.yml).
 - [Queue calls in transactions](rules/queue-no-enqueue-in-transaction.md#when-an-override-can-return-a-queue)
   previously treated as local can now report `unanalyzable` when an override
   may return a queue. This includes exported concrete and abstract bases and

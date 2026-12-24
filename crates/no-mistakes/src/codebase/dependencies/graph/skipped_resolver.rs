@@ -10,8 +10,6 @@ struct SkippedResolver<'a> {
     resolver: crate::codebase::ts_resolver::ProjectImportResolver<'a>,
     ordinary_visible: &'a dyn crate::codebase::ts_resolver::VisiblePathLookup,
     reachable: &'a GraphFiles,
-    tsconfig: &'a TsConfig,
-    catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
 }
 
 impl<'a> GraphImportResolver<'a> {
@@ -47,8 +45,6 @@ impl<'a> GraphImportResolver<'a> {
             ),
             ordinary_visible,
             reachable: &tiers.reachable,
-            tsconfig,
-            catalog,
         });
         Self { ordinary, skipped }
     }
@@ -59,7 +55,6 @@ impl ImportResolution for GraphImportResolver<'_> {
         self.ordinary.resolve(specifier, importing_file).or_else(|| {
             self.skipped
                 .as_ref()
-                .filter(|skipped| skipped.may_name_candidate(specifier, importing_file, None))
                 .and_then(|skipped| skipped.resolver.resolve(specifier, importing_file))
         })
     }
@@ -88,9 +83,7 @@ impl ImportResolution for GraphImportResolver<'_> {
             skipped.ordinary_visible,
             kind,
         );
-        if first.preferred_path().is_some()
-            || !skipped.may_name_candidate(specifier, importing_file, Some(workspace))
-        {
+        if first.preferred_path().is_some() {
             return first;
         }
         let second = skipped.resolver.classify_import(
@@ -123,9 +116,6 @@ impl ImportResolution for GraphImportResolver<'_> {
         self.ordinary
             .workspace_target(workspace, specifier, importer, skipped.ordinary_visible, load)
             .or_else(|| {
-                if !skipped.may_name_candidate(specifier, importer, Some(workspace)) {
-                    return None;
-                }
                 skipped.resolver.workspace_target(
                     workspace,
                     specifier,

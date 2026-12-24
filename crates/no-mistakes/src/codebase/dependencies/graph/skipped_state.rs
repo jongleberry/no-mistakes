@@ -21,9 +21,7 @@ pub(crate) struct SkippedTiers {
 }
 
 impl GraphFiles {
-    pub(crate) fn set_skipped_candidates(&mut self, mut candidates: Vec<PathBuf>) {
-        // `may_name_candidate` searches them by path prefix.
-        crate::codebase::ts_source::sort_os_str_paths(&mut candidates);
+    pub(crate) fn set_skipped_candidates(&mut self, candidates: Vec<PathBuf>) {
         self.skipped = SkippedFiles {
             candidates: std::sync::Arc::new(candidates),
             ..SkippedFiles::default()

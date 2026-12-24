@@ -339,6 +339,30 @@ exits 2. A plan reports these gaps:
   relative `root` such as `.`. The
   [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
   holds two such pages.
+- [Foreign key indexes](rules/postgres-fk-index.md) are now judged by the schema
+  that all migrations leave. A repository can newly fail without a change to its
+  configuration:
+  - A later `DROP INDEX`, `DROP CONSTRAINT` or `DROP COLUMN` that removes the last
+    index of a foreign key is a finding at that statement. A drop that may not
+    run gives an `unanalyzable` advisory.
+  - An `allowedColumns` or `allowedTables` entry is stale when a later migration
+    drops the foreign key, its column or its table. An `allowedColumns` entry is
+    also stale when the rule now finds an index for the key, for example one
+    created after a rename, or the parent's index that a partition inherits.
+    Remove the entry. The
+    [saved example](../test-cases/rules/postgres-fk-index/fixture/allowed-found-index/migrations/002_rename.sql)
+    shows a rename.
+- [Constraint validation](rules/postgres-constraint-validate.md) follows the same
+  order. A constraint that is dropped and added again as `NOT VALID` needs its own
+  `VALIDATE CONSTRAINT`. A validate that only a rollback runs, such as one after
+  `-- migrate:down`, no longer counts for an add that a deployment runs. The
+  [saved example](../test-cases/rules/postgres-constraint-validate/fixture/rollback-validate/migrations/002_checks.sql)
+  used to pass. Validate the constraint in a forward migration.
+- [Idempotent inserts](rules/postgres-idempotent-insert.md) accept values computed
+  from constants and `EXCLUDED` columns, such as `trim(EXCLUDED.name)` and
+  `EXCLUDED.due + 7`. Three values that used to pass are now findings: a negated
+  column of the stored row, a negated conflict column, and any negated `EXCLUDED`
+  column under `ON CONFLICT ON CONSTRAINT`.
 
 ## Migration notes
 

@@ -1,0 +1,16 @@
+use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+
+#[test]
+fn postgres_lock_opened_transaction_gaps_check_json_snapshot() {
+    // `clean.ts` holds the reads and controls that must stay quiet.
+    let root = rules_path(
+        "postgres-lock-inventory",
+        "fixture",
+        "opened-transaction-gaps",
+    );
+    let config = root.join(".no-mistakes.yml");
+    assert_saved_fixture(
+        "postgres_lock_opened_gaps",
+        &[("lock_inventory", root, config)],
+    );
+}

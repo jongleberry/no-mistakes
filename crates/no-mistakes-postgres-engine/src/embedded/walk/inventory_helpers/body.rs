@@ -15,6 +15,8 @@ pub(super) struct ModuleContext<'a> {
 
     pub imported_namespaces: &'a crate::fx::FxHashSet<String>,
     pub library: &'a crate::fx::FxHashSet<String>,
+    /// Declaration starts of the transactions to track, empty for helper summaries.
+    pub opened: &'a crate::fx::FxHashSet<u32>,
 }
 
 #[derive(Clone)]

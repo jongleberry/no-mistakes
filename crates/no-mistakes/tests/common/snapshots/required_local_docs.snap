@@ -52,7 +52,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "..: configured root escapes the repository",
           "rule": "required-local-docs",
-          "sourceLine": "rules:"
+          "sourceLine": "rules:",
+          "target": ".."
         }
       ],
       "warnings": []
@@ -105,7 +106,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": "..: configured root escapes the repository",
           "rule": "required-local-docs",
-          "sourceLine": "# no-mistakes-disable-next-line required-local-docs"
+          "sourceLine": "# no-mistakes-disable-next-line required-local-docs",
+          "target": ".."
         }
       ],
       "warnings": []

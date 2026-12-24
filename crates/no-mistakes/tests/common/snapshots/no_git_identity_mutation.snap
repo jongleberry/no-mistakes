@@ -985,6 +985,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "consumers.sh",
+          "line": 48,
+          "message": "consumers.sh:48: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config user.name bot"
+        },
+        {
+          "file": "consumers.sh",
           "line": 7,
           "message": "consumers.sh:7: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
           "rule": "no-git-identity-mutation",

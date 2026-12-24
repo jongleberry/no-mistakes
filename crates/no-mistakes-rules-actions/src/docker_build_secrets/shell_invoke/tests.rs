@@ -89,6 +89,7 @@ jobs:
         script_origin: None,
         policy: Unanalyzable::Report,
         options: &opts,
+        env: &Default::default(),
     };
     let mut invoked = Vec::new();
     check_script_with_dir(

@@ -63,10 +63,17 @@ pub(crate) fn callsite_symbol_matches(exported: &str, symbol: Option<&str>) -> b
     symbol.is_none_or(|s| exported == s)
 }
 
+/// Every export of a module but `default`, which is what `export *` passes on.
+pub(crate) const STARRED: &str = "* but default";
+
 pub(crate) fn importer_symbol_matches(exported: &str, symbol: Option<&str>) -> bool {
     // A namespace import (`import * as Ns`) brings in every export, so it counts
     // as an importer for any requested symbol.
-    exported == "*" || symbol.is_none_or(|s| exported == s)
+    match exported {
+        "*" => true,
+        STARRED => symbol != Some("default"),
+        _ => symbol.is_none_or(|s| exported == s),
+    }
 }
 
 pub(crate) fn filter_importers(files: &BTreeSet<String>, pred: fn(&str) -> bool) -> Vec<String> {

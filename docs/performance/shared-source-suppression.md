@@ -27,7 +27,9 @@ improvement in the unchanged standalone loaders.
 The suppression index shares the existing directive grammar and lexer. A file
 header is indexed once; line directives are lazy and indexed once per quote
 mode, advancing only through the latest requested line and retaining lexer
-state for later queries. Out-of-order queries reuse already indexed lines. A file directive avoids building the line index. A marker-free source
+state for later queries. Same-line directives come from the comments of the
+file's language instead, read once per run; JavaScript and TypeScript reuse the
+shared parse, and a file without a directive is not parsed for this. Out-of-order queries reuse already indexed lines. A file directive avoids building the line index. A marker-free source
 avoids the lexical line walk. Markdown prose and MDX preserve their different
 quote modes. File, next-line, and same-line precedence and directive provenance
 remain unchanged. Filtering and domain accounting borrow the same index.
@@ -38,9 +40,9 @@ Saved-fixture conformance tests compare indexed matching with the canonical
 parser, including absent/zero lines, malformed rule identifiers, strings,
 block comments, a BOM, and Markdown apostrophes. Concurrent filtering/accounting
 assert one source read, one header construction and at most one line-index
-construction; the dense source has exactly 3,105 lexical line visits rather
+construction; the dense source has exactly 3,105 line visits, none lexical, rather
 than a per-finding walk. An early finding with a quoted marker at the end of
-a 3,006-line source visits only its first six lines. The file-disable control has zero line-index builds.
+a 3,006-line source visits no lines. The file-disable control has zero line-index builds.
 
 The structured YAML view deliberately retains the existing merge-key and
 partial-document parser rather than substituting the generic YAML view.

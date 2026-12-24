@@ -12,6 +12,10 @@ file reads, it keeps the file, because a missing consumer costs more than an
 extra one. `symbols --mode signature-impact` and symbol test plans use the same
 reads, so the three agree on who is affected.
 
+A Markdown page that is locked, gone or broken cannot show its links, and any of
+them could lead to the queried file. The report names such a page, so that a
+short list is not taken for a complete one.
+
 Workspace imports use the importing project's TypeScript `customConditions`.
 An export with a Bun branch can therefore have different dependents from
 its default branch. Package key order determines the first matching branch.

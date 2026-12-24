@@ -5,7 +5,8 @@ export type TsConfigDiagnosticKind =
   | "invalid-reference"
   | "unresolved-playwright-projects"
   | "unanalyzable-go-source"
-  | "dotnet-msbuild-fallback";
+  | "dotnet-msbuild-fallback"
+  | "unreadable-markdown";
 
 export interface TsConfigDiagnostic {
   kind: TsConfigDiagnosticKind;

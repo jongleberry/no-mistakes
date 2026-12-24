@@ -59,4 +59,9 @@ export interface ReactUsagesReport {
   tests?: string[];
   /** Exported prop type/interface names declared in the target file. */
   propTypes?: string[];
+  /**
+   * Why the prop types are unknown: the target file could not be read or parsed.
+   * `propTypes` is then empty, which does not mean that the file exports none.
+   */
+  propTypesError?: string;
 }

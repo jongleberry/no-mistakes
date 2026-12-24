@@ -68,6 +68,7 @@ fn run_usages_from_visible(
     let prop_types = include
         .prop_types
         .then(|| prop_type_names_with_sources(&candidate, sources));
+    let (prop_types, prop_types_error) = helpers::prop_type_fields(prop_types);
 
     Ok(UsagesReport {
         target: UsagesTarget {
@@ -78,6 +79,7 @@ fn run_usages_from_visible(
         stories,
         tests,
         prop_types,
+        prop_types_error,
     })
 }
 

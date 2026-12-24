@@ -12,11 +12,19 @@ test("graph declarations expose tRPC relationships and virtual nodes", () => {
   assert.match(flowDeclarations, /procedure\?: string;/);
 });
 
-test("graph declarations expose Playwright, Go and .NET diagnostics", () => {
+test("React usages declarations expose why the prop types are unknown", () => {
+  const declarations = readFileSync(join(packageRoot, "react-report-types.d.ts"), "utf8");
+  assert.match(
+    declarations,
+    /export interface ReactUsagesReport \{[\s\S]*propTypes\?: string\[\];[^}]*propTypesError\?: string;/,
+  );
+});
+
+test("graph declarations expose Playwright, Go, .NET and Markdown diagnostics", () => {
   const declarations = readFileSync(join(packageRoot, "traversal-diagnostics.d.ts"), "utf8");
   assert.match(
     declarations,
-    /export type TsConfigDiagnosticKind =[^;]*"unresolved-playwright-projects"[^;]*"unanalyzable-go-source"[^;]*"dotnet-msbuild-fallback"/,
+    /export type TsConfigDiagnosticKind =[^;]*"unresolved-playwright-projects"[^;]*"unanalyzable-go-source"[^;]*"dotnet-msbuild-fallback"[^;]*"unreadable-markdown"/,
   );
   assert.match(
     declarations,

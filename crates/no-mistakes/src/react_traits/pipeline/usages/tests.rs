@@ -324,9 +324,19 @@ fn collect_usage_file_facts_keeps_import_specifiers_unresolved() {
 }
 
 #[test]
-fn missing_target_file_yields_empty_prop_types() {
+fn a_missing_target_file_has_unknown_prop_types() {
     let missing = fixture().join("app/components/not-on-disk.tsx");
-    assert!(super::helpers::prop_type_names_with_sources(&missing, None).is_empty());
+    let error = super::helpers::prop_type_names_with_sources(&missing, None).unwrap_err();
+    assert!(error.starts_with("cannot read the file: "), "{error}");
+}
+
+#[test]
+fn a_target_outside_the_prepared_facts_has_unknown_prop_types() {
+    let target = fixture().join("app/components/not-on-disk.tsx");
+    assert_eq!(
+        super::helpers::prop_type_names_from_facts(&target, None),
+        Err("the file is not part of this analysis".to_string())
+    );
 }
 
 #[test]

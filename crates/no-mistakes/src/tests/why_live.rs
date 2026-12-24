@@ -42,7 +42,12 @@ fn run_live_analysis(
         let plan = generate_plan_with_prepared(prepared.args(), &prepared, None)?;
         Ok((plan, prepared))
     })?;
-    if args.framework.is_some() && (!plan.warnings.is_empty() || !plan.incomplete.is_empty()) {
+    // An unread page only adds tests, and the path that it adds starts at the page.
+    let has_diagnostics = plan
+        .warnings
+        .iter()
+        .any(|warning| warning.r#type != super::unread_markdown::WARNING_TYPE);
+    if args.framework.is_some() && (has_diagnostics || !plan.incomplete.is_empty()) {
         anyhow::bail!(
             "Cargo explanation has planner diagnostics: {}",
             serde_json::to_string(&(&plan.warnings, &plan.incomplete))?

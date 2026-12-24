@@ -182,7 +182,8 @@ fn check_rule_application(
             &checked,
             missing.as_ref(),
             !app_dotnet_diags.is_empty()
-                || shared::may_read_unknown_resource(graph, &reached_files),
+                || shared::may_read_unknown_resource(graph, &reached_files)
+                || helpers::reaches_unread_markdown(allowed.as_ref(), scope.sources, &reached_files),
         ),
     ));
     Ok((findings, app_dotnet_diags))

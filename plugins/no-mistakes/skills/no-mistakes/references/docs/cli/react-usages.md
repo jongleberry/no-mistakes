@@ -83,6 +83,10 @@ a missing or invalid file rejects the call. The CLI has no flag for it.
   may be incomplete.
 - `stories` / `tests` list files that import the target, classified by filename
   (`*.stories.*`, `*.test.*` / `*.spec.*`).
+- `propTypesError` is present only when the target file could not be read or
+  parsed. `propTypes` is then `[]` and the prop types are unknown: fix the target
+  before you rely on the list. The exit code stays 0, and callsites, stories and
+  tests are complete.
 - Each section is omitted when not requested via `--include`.
 
 Node API: `reactUsages({ target, ... })`.

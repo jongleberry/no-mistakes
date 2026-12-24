@@ -69,19 +69,16 @@ pub fn run_usages_with_loaded_config_and_facts(
     };
     let (callsites, importers) = super::report::matches(&root, &facts, &linker)?;
     let prop_types = include.prop_types.then(|| {
-        let normalized_candidate = crate::codebase::ts_resolver::normalize_path(&candidate);
-        shared
-            .ts
-            .get(&prepared_target_path(&root, &target_abs))
-            .or_else(|| {
-                same_path(&normalized_candidate, &target_abs)
-                    .then(|| shared.ts.get(&normalized_candidate))
-                    .flatten()
-            })
-            .and_then(|facts| facts.symbols.as_ref())
-            .map(|symbols| helpers::prop_type_names_from_symbols(symbols.as_ref()))
-            .unwrap_or_default()
+        let mut path = prepared_target_path(&root, &target_abs);
+        if shared.ts.get(&path).is_none() {
+            let normalized_candidate = crate::codebase::ts_resolver::normalize_path(&candidate);
+            if same_path(&normalized_candidate, &target_abs) {
+                path = normalized_candidate;
+            }
+        }
+        helpers::prop_type_names_from_facts(&path, shared.ts.get(&path).map(|facts| &**facts))
     });
+    let (prop_types, prop_types_error) = helpers::prop_type_fields(prop_types);
     Ok(UsagesReport {
         target: UsagesTarget {
             file: relative_string(&root, &candidate),
@@ -93,5 +90,6 @@ pub fn run_usages_with_loaded_config_and_facts(
             .then(|| filter_importers(&importers, is_story)),
         tests: include.tests.then(|| filter_importers(&importers, is_test)),
         prop_types,
+        prop_types_error,
     })
 }

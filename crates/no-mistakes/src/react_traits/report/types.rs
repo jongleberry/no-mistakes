@@ -41,6 +41,9 @@ pub struct UsagesReport {
     pub tests: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub prop_types: Option<Vec<String>>,
+    /// Why `prop_types` is unknown rather than empty.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prop_types_error: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

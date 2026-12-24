@@ -182,3 +182,29 @@ fn react_usages_follows_a_namespace_reached_through_a_namespace_import() {
     let callsites = importers("namespaces", "src/Button.tsx#Button").0;
     assert_eq!(callsites, ["src/AllPage.tsx"]);
 }
+
+#[test]
+fn react_usages_says_that_the_prop_types_of_a_broken_target_are_unknown() {
+    let root = react_fixture("broken-target");
+    let usages = |sections: &str| {
+        let output = run(&[
+            "react",
+            "--root",
+            root.to_str().unwrap(),
+            "--json",
+            "usages",
+            "lib/Broken.tsx",
+            "--scan",
+            "src/**/*.tsx",
+            "--include",
+            sections,
+        ]);
+        assert!(output.status.success());
+        serde_json::from_str::<serde_json::Value>(&stdout(&output)).unwrap()
+    };
+    let report = usages("props");
+    assert_eq!(report["callsites"][0]["file"], "src/Page.tsx");
+    assert_eq!(report["propTypes"], serde_json::json!([]));
+    assert_eq!(report["propTypesError"], "cannot parse the file");
+    assert!(usages("stories").get("propTypesError").is_none());
+}

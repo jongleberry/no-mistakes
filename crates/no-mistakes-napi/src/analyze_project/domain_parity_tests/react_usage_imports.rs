@@ -83,3 +83,32 @@ fn assert_both_fail(fixture_name: &str, broken: &str) {
         assert!(error.contains(broken), "{error}");
     }
 }
+
+#[test]
+fn prepared_react_usages_of_a_broken_target_match_standalone() {
+    let options = json!({
+        "root": category_fixture("react-traits-usages", "broken-target"),
+        "targets": ["src/**/*.tsx"],
+        "target": "lib/Broken.tsx",
+    });
+    let standalone = parse_json(
+        crate::react_usages_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
+    );
+    let output = analyze_project_json_impl(crate::options::test_json_arg(
+        json!({
+            "root": options["root"],
+            "reports": [{
+                "type": "reactUsages",
+                "targets": options["targets"],
+                "target": options["target"],
+            }]
+        })
+        .to_string(),
+    ))
+    .unwrap();
+
+    assert_eq!(report_results(&output), [standalone.clone()]);
+    assert_eq!(standalone["callsites"][0]["file"], "src/Page.tsx");
+    assert_eq!(standalone["propTypes"], json!([]));
+    assert_eq!(standalone["propTypesError"], "cannot parse the file");
+}

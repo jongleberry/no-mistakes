@@ -103,6 +103,29 @@ test(
 );
 
 test(
+  "async graph and React reports name the file they could not read",
+  { skip: !compiled, timeout: 20_000 },
+  async () => {
+    const api = require("../index.js");
+    const pages = await api.dependents({
+      root: join(repository, "test-cases/codebase-analysis/markdown-unread/fixture"),
+      files: ["docs/setup.md"],
+    });
+    assert.deepEqual(
+      pages.diagnostics.map(({ kind, file }) => [kind, file.replaceAll("\\", "/")]),
+      [["unreadable-markdown", "docs/broken.md"]],
+    );
+    const usages = await api.reactUsages({
+      root: join(repository, "test-cases/react-traits-usages/broken-target/fixture"),
+      target: "lib/Broken.tsx",
+      targets: ["src/**/*.tsx"],
+    });
+    assert.deepEqual(usages.propTypes, []);
+    assert.equal(usages.propTypesError, "cannot parse the file");
+  },
+);
+
+test(
   "async Go dependents preserve method-set evidence and parse diagnostics",
   { skip: !compiled, timeout: 20_000 },
   async () => {

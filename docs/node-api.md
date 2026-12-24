@@ -40,6 +40,15 @@ For configured Go modules, `dependencies()` and `dependents()` report
 An unreadable or malformed Go file appears in `diagnostics` with kind
 `unanalyzable-go-source`. Results from other files remain available.
 
+A Markdown page that cannot be read has unknown links. `dependencies()` and
+`dependents()` name it in `diagnostics` with kind `unreadable-markdown`, so a
+missing page link is not taken for a page without links. `testsPlan()`,
+`testsImpact()` and `impactedChecks()` select the tests that depend on such a
+page and say so in `warnings`.
+
+`reactUsages()` sets `propTypesError` when it cannot read or parse the target.
+An empty `propTypes` without it means that the file exports no prop types.
+
 A shared project analysis can answer several questions about the same source
 snapshot. For example, an editor can show the consumers of a changed file
 alongside the tests affected by that change. Each result retains the scope

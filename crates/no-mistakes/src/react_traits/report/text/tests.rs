@@ -1,7 +1,8 @@
+use super::usages::{callsite_props, render_usages, render_usages_md, target_label};
 use super::{
-    callsite_props, print_results, print_results_md, print_usages, print_usages_md,
-    print_violations, print_violations_md, render_results, render_results_md, render_usages,
-    render_usages_md, render_violations, render_violations_md, target_label,
+    print_results, print_results_md, print_usages, print_usages_md, print_violations,
+    print_violations_md, render_results, render_results_md, render_violations,
+    render_violations_md,
 };
 use crate::react_traits::report::types::{
     AggregatedFacts, Callsite, ComponentFacts, ComponentRef, Environment, FetchCall, UsagesReport,
@@ -196,6 +197,7 @@ fn usages_report() -> UsagesReport {
         stories: Some(vec!["app/Widget.stories.tsx".into()]),
         tests: Some(vec!["app/Widget.test.tsx".into()]),
         prop_types: Some(vec!["WidgetProps".into()]),
+        prop_types_error: None,
     }
 }
 
@@ -267,6 +269,7 @@ app/Widget.tsx#Widget
         stories: None,
         tests: None,
         prop_types: None,
+        prop_types_error: None,
     };
     assert_eq!(target_label(&file_only), "app/Widget.tsx");
     assert_eq!(callsite_props(&file_only.callsites[0]), "");
@@ -300,4 +303,37 @@ app/Widget.tsx
     );
     print_usages(&file_only);
     print_usages_md(&file_only);
+}
+
+#[test]
+fn usages_text_says_why_the_prop_types_are_unknown() {
+    let report = UsagesReport {
+        target: UsagesTarget {
+            file: "app/Widget.tsx".into(),
+            symbol: None,
+        },
+        callsites: Vec::new(),
+        stories: None,
+        tests: None,
+        prop_types: Some(Vec::new()),
+        prop_types_error: Some("cannot parse the file".into()),
+    };
+    assert_eq!(
+        render_usages(&report),
+        "\
+app/Widget.tsx
+  callsites:
+  propTypes:
+    unknown: cannot parse the file
+"
+    );
+    assert_eq!(
+        render_usages_md(&report),
+        "\
+# React usages: `app/Widget.tsx`
+## Callsites
+## Prop types
+Unknown: cannot parse the file
+"
+    );
 }

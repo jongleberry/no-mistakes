@@ -1,6 +1,7 @@
 //! Pure helpers for the `react usages` pipeline: include parsing, target
 //! splitting, symbol matching, story/test classification, and prop type lookup.
 
+use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::ts_symbols::{extract_symbols_at_path, ExportKind};
 use anyhow::Result;
 use std::collections::BTreeSet;
@@ -80,26 +81,53 @@ pub(crate) fn filter_importers(files: &BTreeSet<String>, pred: fn(&str) -> bool)
     files.iter().filter(|f| pred(f)).cloned().collect()
 }
 
+/// The prop type names of the target, or why they are unknown.
+pub(crate) type PropTypes = Result<Vec<String>, String>;
+
 /// Exported `interface` / `type` names declared in the target file.
 pub(crate) fn prop_type_names_with_sources(
     path: &Path,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
-) -> Vec<String> {
-    // The report cannot say that the target is unread or does not parse, so both give
-    // an empty list. Saying it needs a new public field: see #8770.
-    // ast-grep-ignore: no-discarded-source-read
-    let Ok(source) = crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, path)
-    else {
-        return Vec::new();
-    };
+) -> PropTypes {
+    let source = crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, path)
+        .map_err(unread)?;
     let is_tsx = matches!(
         path.extension().and_then(|e| e.to_str()),
         Some("tsx") | Some("jsx")
     );
-    let Ok(symbols) = extract_symbols_at_path(path, &source, is_tsx) else {
-        return Vec::new();
+    let symbols =
+        extract_symbols_at_path(path, &source, is_tsx).map_err(|_| UNPARSED.to_string())?;
+    Ok(prop_type_names_from_symbols(&symbols))
+}
+
+/// The same answer from the facts that a batched request prepared.
+pub(crate) fn prop_type_names_from_facts(path: &Path, facts: Option<&CheckFileFacts>) -> PropTypes {
+    let Some(facts) = facts else {
+        return Err("the file is not part of this analysis".to_string());
     };
-    prop_type_names_from_symbols(&symbols)
+    if let Some(symbols) = &facts.symbols {
+        return Ok(prop_type_names_from_symbols(symbols));
+    }
+    let Some(error) = &facts.ts.operational_error else {
+        return Err(UNPARSED.to_string());
+    };
+    let read = format!("failed to read {}: ", path.display());
+    Err(unread(error.strip_prefix(&read).unwrap_or(error)))
+}
+
+const UNPARSED: &str = "cannot parse the file";
+
+fn unread(error: impl std::fmt::Display) -> String {
+    format!("cannot read the file: {error}")
+}
+
+/// The `propTypes` and `propTypesError` of the report.
+pub(crate) fn prop_type_fields(names: Option<PropTypes>) -> (Option<Vec<String>>, Option<String>) {
+    match names {
+        None => (None, None),
+        Some(Ok(names)) => (Some(names), None),
+        Some(Err(error)) => (Some(Vec::new()), Some(error)),
+    }
 }
 
 pub(crate) fn prop_type_names_from_symbols(

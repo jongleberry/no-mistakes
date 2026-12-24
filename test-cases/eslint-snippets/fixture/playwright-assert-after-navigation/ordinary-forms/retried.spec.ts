@@ -122,3 +122,17 @@ test("navigates again after the retried block", async ({ page }) => {
   }).toPass();
   await page.goto("/orders/1"); // report
 });
+
+test("branches in the retried block", async ({ page, isMobile }) => {
+  await page.goto("/orders");
+  await expect(async () => {
+    if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
+  }).toPass();
+});
+
+test("returns from the retried block", async ({ page }) => {
+  await page.goto("/orders");
+  await expect(async () => {
+    return page.getByRole("button", { name: "Refresh" }).click();
+  }).toPass();
+});

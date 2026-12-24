@@ -116,7 +116,7 @@ pub(super) fn apply_vitest_project_warnings(
     configs: &[(std::path::PathBuf, u32)],
     plan: &mut TestPlan,
 ) {
-    let message = "Cannot determine all Vitest projects. Test selection may be incomplete. Use a static array of project configs or plain data without mutating initializers.";
+    let message = no_mistakes::codebase::rules::UNRESOLVED_VITEST_PROJECTS;
     let entries = configs
         .iter()
         .map(|(path, line)| (path.as_path(), *line, message.to_string()));

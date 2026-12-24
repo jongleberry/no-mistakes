@@ -39,12 +39,13 @@ pub(crate) fn check_with_files_and_catalog(
 
 fn to_vitest_project(project: ConfigProject) -> VitestProject {
     VitestProject {
+        include: project.proven_include(),
         name: project
             .policy_name
             .unwrap_or_else(|| "default".to_string()),
         explicit: project.config.is_none(),
         scope: project.scope,
-        include: project.include,
+        unproven_include: project.unproven_include,
         exclude: project.exclude,
     }
 }

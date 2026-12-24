@@ -1,6 +1,7 @@
 use crate::codebase::test_discovery::{self, NamedProjects, RunnerProjects, TestRunner};
 use crate::codebase::ts_source::{relative_slash_path, VisiblePathSnapshot};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -82,6 +83,23 @@ pub(in crate::codebase::rules) fn unknown_projects(
         }
     }
     unknown
+}
+
+/// The unread Vitest configs that can hide tests of a named project. A project with
+/// its own `include` in `tests.vitest.projects` does not depend on a config.
+pub(in crate::codebase::rules) fn unread_vitest_configs(
+    config: &NoMistakesConfig,
+) -> Option<&BTreeMap<PathBuf, u32>> {
+    let declared = |name: &String| {
+        let policy = config.tests.vitest.projects.get(name);
+        policy.is_some_and(|policy| !policy.include.is_empty())
+    };
+    let depends = config
+        .rule_applications(super::RULE_ID)
+        .into_iter()
+        .any(|rule| !rule.tests.vitest.iter().all(declared));
+    let projects = config.runner_projects.vitest.as_ref()?;
+    depends.then(|| projects.unresolved())
 }
 
 fn prepared(config: &NoMistakesConfig, runner: TestRunner) -> Option<&Arc<NamedProjects>> {

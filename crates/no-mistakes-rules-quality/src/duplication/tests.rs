@@ -64,3 +64,19 @@ fn a_baseline_entry_only_exempts_its_original_occurrence() {
         serde_json::to_string_pretty(&findings[0].0).unwrap()
     );
 }
+
+#[test]
+fn a_target_names_its_other_file_with_or_without_an_occurrence() {
+    for (target, file) in [
+        ("src/a.ts#0f:1e", Some("src/a.ts")),
+        ("src/a.ts#0f:1e#2", Some("src/a.ts")),
+        ("src/#a.ts#0f:1e#2", Some("src/#a.ts")),
+        ("src/a.ts", None),
+        ("src/a.ts#2", None),
+        ("src/a.ts#0f", None),
+        ("src/a.ts#0f:", None),
+        ("src/a.ts#0f:xy", None),
+    ] {
+        assert_eq!(partner_file(target), file, "{target}");
+    }
+}

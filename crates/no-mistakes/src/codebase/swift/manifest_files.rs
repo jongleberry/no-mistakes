@@ -149,7 +149,7 @@ pub(super) fn resolve_package_manifest(
             .manifest_candidates(package_root)
             .into_iter()
             .find(|c| {
-                crate::codebase::ts_source::SourceStore::read_optional(sources, c).is_some()
+                crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, c).is_ok()
             });
     }
     Some(package_root.join("Package.swift"))

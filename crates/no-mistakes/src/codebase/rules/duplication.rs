@@ -1,4 +1,5 @@
 use super::complexity::{is_ts_source, ComplexityDemand};
+use super::allow_audit::ExceptionAudit;
 use super::path_filter::RulePathFilter;
 use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::check_facts::CheckFactMap;
@@ -7,11 +8,11 @@ use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use no_mistakes_metrics::duplication::DuplicationSource;
-use no_mistakes_rule_kernel::baseline::{read_baseline_file, BaselineIndex};
+use no_mistakes_rule_kernel::baseline::{read_baseline_file, BaselineEntry, BaselineIndex, BaselineSource, IndexedBaselineEntry};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::sort_findings;
 use no_mistakes_rule_kernel::source_access::unanalyzable_source;
-use no_mistakes_rules_quality::duplication::{evaluate_audited, CompiledDuplicationOptions};
+use no_mistakes_rules_quality::duplication::{evaluate_audited, partner_file, CompiledDuplicationOptions};
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -66,11 +67,28 @@ fn evaluate_application(
         .map(|file| read_baseline_file(root, RULE_ID, file, sources))
         .transpose()?;
     let baseline = BaselineIndex::build(RULE_ID, baseline_doc.as_ref(), &options.exceptions)?;
-    let selectors: Vec<_> = options.exceptions.iter()
-        .map(|entry| format!("{}#{}", entry.file, entry.symbol)).collect();
-    let audit = super::allow_audit::ExceptionAudit::new(
-        root, config, rule, sources, "exceptions", &selectors,
-    );
+    let saved = baseline_doc.map_or_else(Vec::new, |doc| doc.entries);
+    let audit_rows = |option, rows: &[BaselineEntry]| {
+        let entries = rows
+            .iter()
+            .map(|row| (format!("{}#{}", row.file, row.symbol), clone_files(row)));
+        ExceptionAudit::new_files(root, config, rule, sources, option, entries)
+    };
+    let inline = audit_rows("exceptions", &options.exceptions);
+    let mut committed = audit_rows("baselineFile", &saved);
+    if let Some(file) = options.baseline_file.as_deref() {
+        committed = committed.in_baseline(root, file, sources);
+    }
+    let used = |used: &IndexedBaselineEntry| {
+        let (audit, rows) = match used.source {
+            BaselineSource::File => (&committed, &saved),
+            BaselineSource::Inline => (&inline, &options.exceptions),
+        };
+        audit
+            .audit
+            .usage
+            .suppress(rows.iter().map(|row| row == &used.entry));
+    };
     let policy = config.effective_rule_analysis(rule)?.unanalyzable;
     let selected = files
         .iter()
@@ -90,7 +108,8 @@ fn evaluate_application(
     for (path, item) in selected.iter().zip(prepared) {
         match item {
             PreparedFile::Ready(language, input) => {
-                audit.checked(path);
+                inline.checked(path);
+                committed.checked(path);
                 by_language.entry(language).or_default().push(input);
             }
             PreparedFile::Unanalyzable(path, reason) => {
@@ -111,7 +130,7 @@ fn evaluate_application(
             })
             .collect::<Vec<_>>();
         let evaluated = evaluate_audited(
-            &views, &options, &baseline, message, Some((&options.exceptions, &audit.audit.usage)),
+            &views, &options, &baseline, message, Some(&used),
         );
         output
             .findings
@@ -120,13 +139,26 @@ fn evaluate_application(
             .suppressed
             .extend(suppression::collect(inputs, evaluated.before_suppression));
     }
-    output.findings.extend(audit.finish_application(
-        root, config, rule, sources, session, |path| DuplicationLanguage::from_path(path).is_some(),
-    )?);
+    // Clones are never looked for outside `include`, so a committed row is judged within it.
+    // Inline exceptions keep the wider scope of the other exception lists.
+    for (audit, within_include) in [(&inline, false), (&committed, true)] {
+        output.findings.extend(audit.finish_application(
+            root, config, rule, sources, session,
+            |path| {
+                DuplicationLanguage::from_path(path).is_some()
+                    && (!within_include || filter.is_match(path))
+            },
+        )?);
+    }
     sort_findings(&mut output.findings);
     output.suppressed.sort();
     output.suppressed.dedup();
     Ok(output)
+}
+
+fn clone_files(row: &BaselineEntry) -> Vec<String> {
+    let other = partner_file(&row.symbol).map(str::to_owned);
+    std::iter::once(row.file.clone()).chain(other).collect()
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

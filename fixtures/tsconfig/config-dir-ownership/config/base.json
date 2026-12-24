@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "baseUrl": "${configDir}",
+    "outDir": "${configDir}/../../shared/built",
+    "paths": { "@x/*": ["src/*"] }
+  },
+  "files": ["${configDir}/../../listed/entry.ts"],
+  "include": ["${configDir}/src", "${configDir}/../../shared"],
+  "exclude": ["${configDir}/../../shared/generated"]
+}

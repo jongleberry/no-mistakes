@@ -1,0 +1,1 @@
+{ "name": "@fixture/pages", "private": true, "exports": { ".": "./src/index.ts" } }

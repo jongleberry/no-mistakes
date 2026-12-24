@@ -199,6 +199,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "sql/003_reported.sql",
+          "line": 101,
+          "message": "sql/003_reported.sql:101: seen_at = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
           "line": 11,
           "message": "sql/003_reported.sql:11: name = a non-convergent expression",
           "rule": "postgres-idempotent-insert",
@@ -606,6 +614,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "sql/003_reported.sql",
+          "line": 101,
+          "message": "sql/003_reported.sql:101: seen_at = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
+        {
+          "file": "sql/003_reported.sql",
           "line": 11,
           "message": "sql/003_reported.sql:11: name = a non-convergent expression",
           "rule": "postgres-idempotent-insert",
@@ -918,6 +934,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "sql/003_reported.sql",
+          "line": 101,
+          "message": "sql/003_reported.sql:101: seen_at = a non-convergent expression",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO users (id, name, email, state, cents) VALUES ($1, $2, $3, $4, $5)",
+          "target": "insert"
+        },
         {
           "file": "sql/003_reported.sql",
           "line": 11,

@@ -26,7 +26,6 @@ impl ImportCollector {
             target_identity: CallTargetIdentity::RepositoryFunction,
             callee_binding_scope: None,
             static_arg: None,
-            static_cwd: None,
         });
         self.function_stack.push(scope);
         self.function_id_stack.push((id, false));

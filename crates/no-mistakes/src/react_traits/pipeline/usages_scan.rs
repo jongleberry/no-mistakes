@@ -76,8 +76,8 @@ fn analyze_one(
     visible_files: &crate::fx::PathSet,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> Result<FileHit> {
-    let source = crate::codebase::ts_source::SourceStore::read_optional(sources, file)
-        .ok_or_else(|| anyhow::anyhow!("failed to read {}", file.display()))?;
+    let source = crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, file)
+        .map_err(|error| anyhow::anyhow!("failed to read {}: {error}", file.display()))?;
     ast::with_program(file, &source, |program, _src| {
         let import_table = build_import_table_from_visible(file, program, visible_files);
         let importer = import_table

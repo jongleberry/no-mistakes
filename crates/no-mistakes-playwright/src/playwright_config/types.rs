@@ -25,8 +25,8 @@ pub struct TestProject {
     /// the configured `tests.playwright.selectors.testIds`.
     pub test_id_attribute: Option<String>,
     /// The `baseURL`/`testIdAttribute` readings that decided this project's
-    /// effective setting but could not be read statically, in resolution
-    /// order. Empty when the setting is readable or genuinely absent.
+    /// effective setting but could not be read statically, sorted by config
+    /// file, line and key. Empty when the setting is readable or genuinely absent.
     pub unreadable_browser_settings: Vec<UnreadableBrowserSetting>,
 }
 

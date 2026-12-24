@@ -725,6 +725,8 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   has a config that warns and one that does not. A plan also names the specs that
   open a page through a
   [page object, fixture or helper](../test-cases/codebase-analysis/playwright-unread-page-objects/fixture).
+  A diff that removes a link to a route now also selects a spec that still opens
+  that route by its absolute URL when `baseURL` cannot be read.
 - [`postgres-lock-reason`](rules/postgres-lock-reason.md) can now report two
   kinds of lock that it missed. A reason above a statement no longer covers an
   arrow inside a larger value, such as an object property: move the reason

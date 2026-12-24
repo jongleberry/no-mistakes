@@ -12,7 +12,7 @@ pub use browser_settings::read_browser_settings;
 pub use conditional::{omitted_spread_starts, spread_omits_key};
 pub use devices::DeviceNames;
 pub use unreadable::collect_unreadable;
-pub use written_urls::written_urls;
+pub use written_urls::{supplied_urls, written_urls};
 
 pub const DEFAULT_TEST_MATCH: &[&str] = &[
     "**/*.spec.ts",
@@ -117,7 +117,7 @@ pub(super) fn parse_options<'a>(
         _ => None,
     };
     let (base_url, test_id_attribute) =
-        browser_settings::read_browser_settings_in(object, source, bindings, devices, path);
+        read_browser_settings(object, source, bindings, devices, path);
     Ok(ParsedOptions {
         uncertain_config_line: None,
         uncertain_config_name: None,

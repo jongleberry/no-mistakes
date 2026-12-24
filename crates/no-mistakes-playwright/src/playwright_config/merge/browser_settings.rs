@@ -1,6 +1,9 @@
 use super::super::ast_nav::{lookup_skipping, Property};
 use super::super::types::UnreadableBrowserSetting;
-use super::{omitted_spread_starts, spread_omits_key, written_urls, BrowserSetting, DeviceNames};
+use super::{
+    omitted_spread_starts, spread_omits_key, supplied_urls, written_urls, BrowserSetting,
+    DeviceNames,
+};
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{Expression, ObjectExpression};
 use oxc_span::GetSpan;
@@ -24,15 +27,6 @@ fn unreadable(
 }
 
 pub fn read_browser_settings<'a>(
-    object: &'a ObjectExpression<'a>,
-    source: &str,
-    bindings: &BTreeMap<String, &'a Expression<'a>>,
-    devices: &DeviceNames,
-) -> (BrowserSetting, BrowserSetting) {
-    read_browser_settings_in(object, source, bindings, devices, Path::new(""))
-}
-
-pub fn read_browser_settings_in<'a>(
     object: &'a ObjectExpression<'a>,
     source: &str,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
@@ -100,10 +94,11 @@ fn read_use_settings<'a>(
                     let read = |key: &'static str| {
                         let written = BTreeSet::new();
                         let mut seen = BTreeSet::new();
-                        if spread_omits_key(expr, key, bindings, &written, devices, &mut seen) {
+                        if spread_omits_key(expr, key, bindings, &written, devices, true, &mut seen)
+                        {
                             BrowserSetting::Missing
                         } else {
-                            let urls = written_urls(expr, bindings);
+                            let urls = supplied_urls(expr, key, bindings);
                             unreadable(key, path, source, expr.span().start, urls)
                         }
                     };
@@ -128,7 +123,7 @@ fn read_lookup<'a>(
     match lookup_skipping(object, bindings, key, &missing, &mut None) {
         Property::Absent => BrowserSetting::Missing,
         Property::Unknown(span) | Property::Accessor(span) => {
-            let urls = used.map_or_else(Vec::new, |used| written_urls(used, bindings));
+            let urls = used.map_or_else(Vec::new, |used| supplied_urls(used, key, bindings));
             unreadable(key, path, source, span.start, urls)
         }
         Property::Value(property, _) => {

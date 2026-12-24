@@ -35,6 +35,9 @@ fn only_hosts_that_no_public_site_can_have_are_local() {
         "http://192.168.1.20",
         "http://0.0.0.0:3000",
         "http://[::1]:3000",
+        "http://[::]:3000",
+        "http://[fd12:3456::1]",
+        "http://[fe80::1]:3000",
     ] {
         assert!(is_local_origin(origin), "{origin}");
     }
@@ -42,6 +45,8 @@ fn only_hosts_that_no_public_site_can_have_are_local() {
         "https://docs.example.com",
         "https://localhost.example.com",
         "http://8.8.8.8",
+        "http://[2606:4700::1111]:3000",
+        "http://[${host}]:3000",
         "https://${host}",
     ] {
         assert!(!is_local_origin(origin), "{origin}");

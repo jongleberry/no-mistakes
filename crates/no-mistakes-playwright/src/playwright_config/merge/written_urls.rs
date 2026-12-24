@@ -1,5 +1,9 @@
-use crate::ast::js_literal;
-use oxc_ast::ast::{Expression, IdentifierReference, StringLiteral, TemplateLiteral};
+use crate::ast::{js_literal, property_key_name};
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::{
+    Expression, IdentifierReference, LogicalOperator, ObjectPropertyKind, StringLiteral,
+    TemplateLiteral,
+};
 use oxc_ast_visit::{walk, Visit};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -11,18 +15,55 @@ pub fn written_urls<'a>(
     bindings: &BTreeMap<String, &'a Expression<'a>>,
 ) -> Vec<String> {
     let mut found = WrittenUrls::default();
-    let mut seen = BTreeSet::new();
-    let mut pending = vec![expression];
+    found.visit_expression(expression);
+    found.with_names(bindings)
+}
+
+/// The absolute URLs in the parts of a `use` value that can supply `key`. A URL
+/// in another setting, such as a `Referer` header, is not an origin of the app.
+pub fn supplied_urls<'a>(
+    used: &'a Expression<'a>,
+    key: &str,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+) -> Vec<String> {
+    let mut found = WrittenUrls::default();
+    let mut aliases = BTreeSet::new();
+    let mut pending = vec![used];
     while let Some(expression) = pending.pop() {
-        found.visit_expression(expression);
-        for name in std::mem::take(&mut found.names) {
-            let bound = bindings.get(&name);
-            if seen.insert(name) {
-                pending.extend(bound);
+        match unwrap_ts_wrappers(expression) {
+            Expression::ObjectExpression(object) => {
+                for property in &object.properties {
+                    let name = match property {
+                        ObjectPropertyKind::SpreadProperty(spread) => {
+                            pending.push(&spread.argument);
+                            continue;
+                        }
+                        ObjectPropertyKind::ObjectProperty(p) => property_key_name(&p.key),
+                        ObjectPropertyKind::MethodProperty(p) => property_key_name(&p.key),
+                    };
+                    if name.is_none_or(|name| name == key) {
+                        found.visit_object_property_kind(property);
+                    }
+                }
             }
+            Expression::ConditionalExpression(choice) => {
+                pending.extend([&choice.consequent, &choice.alternate]);
+            }
+            Expression::LogicalExpression(logical) => {
+                if logical.operator != LogicalOperator::And {
+                    pending.push(&logical.left);
+                }
+                pending.push(&logical.right);
+            }
+            Expression::Identifier(id) => {
+                if aliases.insert(id.name.as_str()) {
+                    pending.extend(bindings.get(id.name.as_str()));
+                }
+            }
+            other => found.visit_expression(other),
         }
     }
-    found.urls.into_iter().collect()
+    found.with_names(bindings)
 }
 
 #[derive(Default)]
@@ -32,6 +73,20 @@ struct WrittenUrls {
 }
 
 impl WrittenUrls {
+    /// Adds the URLs behind every local name that was seen.
+    fn with_names<'a>(mut self, bindings: &BTreeMap<String, &'a Expression<'a>>) -> Vec<String> {
+        let mut seen = BTreeSet::new();
+        while let Some(name) = self.names.pop() {
+            let bound = bindings.get(&name);
+            if seen.insert(name) {
+                bound
+                    .into_iter()
+                    .for_each(|bound| self.visit_expression(bound));
+            }
+        }
+        self.urls.into_iter().collect()
+    }
+
     fn add(&mut self, text: &str) {
         if text.starts_with("http://") || text.starts_with("https://") {
             self.urls.insert(text.to_owned());

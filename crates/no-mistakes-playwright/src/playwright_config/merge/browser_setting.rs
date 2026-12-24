@@ -15,10 +15,6 @@ pub enum BrowserSetting {
 }
 
 impl BrowserSetting {
-    pub fn unknown() -> Self {
-        Self::Override(None)
-    }
-
     pub fn is_unknown(&self) -> bool {
         matches!(self, Self::Override(None) | Self::Unknown(_))
     }

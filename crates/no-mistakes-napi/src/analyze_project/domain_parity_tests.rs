@@ -71,6 +71,7 @@ include!("domain_parity_tests/check_isolation.rs");
 include!("domain_parity_tests/sql_verdicts.rs");
 include!("domain_parity_tests/repository_inventory.rs");
 include!("domain_parity_tests/playwright_react_server.rs");
+include!("domain_parity_tests/playwright_app.rs");
 include!("domain_parity_tests/react_component_imports.rs");
 include!("domain_parity_tests/react_usage_imports.rs");
 include!("domain_parity_tests/symbols.rs");

@@ -30,7 +30,7 @@ pub(super) fn merge_property(
     }
     match name {
         Some("use") => {
-            browser::merge_use(options, value, property_start, ctx);
+            browser::merge_use(options, value, ctx);
             return Ok(());
         }
         Some("baseURL") | Some("testIdAttribute") => {

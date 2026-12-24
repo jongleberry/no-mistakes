@@ -40,8 +40,13 @@ pub fn split_origin(raw: &str) -> Option<(&str, &str)> {
 pub fn is_local_origin(origin: &str) -> bool {
     let host = origin.split_once("://").map_or(origin, |(_, host)| host);
     let host = host.rsplit_once('@').map_or(host, |(_, host)| host);
-    if host.starts_with('[') {
-        return true;
+    if let Some((address, _)) = host.strip_prefix('[').and_then(|host| host.split_once(']')) {
+        return address.parse::<std::net::Ipv6Addr>().is_ok_and(|address| {
+            address.is_loopback()
+                || address.is_unspecified()
+                || address.is_unique_local()
+                || address.is_unicast_link_local()
+        });
     }
     let host = host.split(':').next().unwrap_or(host);
     if host.contains("${") {

@@ -291,12 +291,14 @@ fn opaque_factory_returns_preserve_conservative_concurrency_and_deadlines() {
 }
 
 #[test]
-fn conditional_spread_omits_key_rejects_reassigned_bindings() {
-    let root = fixture_dir("siblings");
-    let (projects, _) = parse_with_unresolved(&root, "conditional-spread-reassigned.config.mts");
-    assert_eq!(projects.len(), 1);
-    assert_ne!(projects[0].policy_name.as_deref(), Some("local"));
-    assert_ne!(projects[0].include, vec!["backend/good.test.mts"]);
+fn conditional_spread_omits_key_rejects_reassigned_bindings_and_computed_values() {
+    for value in ["reassigned", "computed-value"] {
+        let file = format!("conditional-spread-{value}.config.mts");
+        let (projects, _) = parse_with_unresolved(&fixture_dir("siblings"), &file);
+        assert_eq!(projects.len(), 1);
+        assert_ne!(projects[0].policy_name.as_deref(), Some("local"));
+        assert_ne!(projects[0].include, vec!["backend/good.test.mts"]);
+    }
 }
 
 #[test]

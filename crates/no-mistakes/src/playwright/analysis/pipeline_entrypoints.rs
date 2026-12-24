@@ -41,6 +41,7 @@ pub fn analyze_with_policy_and_facts_from_snapshot(
     settings: &config::Settings,
     test_policy: playwright_tests::TestPolicy,
     unique_selector_policy: UniqueSelectorPolicy,
+    one_app_of_several: bool,
     facts: &dyn crate::codebase::dependencies::graph::TsFactLookup,
     (snapshot, session): (&VisiblePathSnapshot, &AnalysisSession),
 ) -> Result<Analysis> {
@@ -53,7 +54,7 @@ pub fn analyze_with_policy_and_facts_from_snapshot(
             session: Some(session),
             require_routes: true,
             skip_test_file_errors: false,
-            one_app_of_several: false,
+            one_app_of_several,
             facts: Some(facts),
             route_import_candidate: None,
             graph_file_universe: facts.graph_files(),

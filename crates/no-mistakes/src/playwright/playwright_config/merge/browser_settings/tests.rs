@@ -109,11 +109,46 @@ export default {
             project.name
         );
     }
-    assert!(BrowserSetting::unknown().is_unknown());
-    assert_eq!(
-        BrowserSetting::Missing.resolve(Some(BrowserSetting::unknown()), Some("x".into())),
-        None
-    );
+    let unread = BrowserSetting::Override(None);
+    assert!(unread.is_unknown());
+    let resolved = BrowserSetting::Missing.resolve(Some(unread), Some("x".into()));
+    assert_eq!(resolved, None);
+}
+
+#[test]
+fn both_readers_report_the_line_that_makes_a_setting_unreadable() {
+    let root = recovery_fixture_root();
+    let path = root.join("unread-positions.config.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let standalone = parse_from_path(&source, &path, &root).unwrap();
+    let tsconfig = TsConfig::default();
+    let store = VisiblePathSnapshot::new(&root).source_store_for(&root);
+    let graph = GraphProjects::new(&tsconfig, store);
+    let file = "unread-positions.config.ts".into();
+    let resolved = load_selected(&root, &[file], None, Some(&graph.sources), Some(&graph));
+
+    for projects in [&standalone.projects, &resolved.unwrap().projects] {
+        let lines: Vec<_> = projects
+            .iter()
+            .map(|project| {
+                let unread = project.unreadable_browser_settings.iter();
+                let lines: Vec<_> = unread.map(|reading| (reading.key, reading.line)).collect();
+                (project.name.as_deref().unwrap(), lines)
+            })
+            .collect();
+        let both = |url, id| vec![("baseURL", url), ("testIdAttribute", id)];
+        assert_eq!(
+            lines,
+            [
+                ("value", both(12, 13)),
+                ("spread", both(21, 21)),
+                ("only-spread", both(28, 28)),
+                ("spread-in-local-object", both(3, 3)),
+                ("method", both(42, 45)),
+                ("computed-key", both(55, 55)),
+            ]
+        );
+    }
 }
 
 #[test]
@@ -329,6 +364,13 @@ fn both_readers_keep_the_urls_that_an_unread_base_url_spells_out() {
                 ),
                 ("helper", &[shop.to_string()]),
                 ("direct", &[shop.to_string()]),
+                ("other-setting", &[shop.to_string()]),
+                ("hidden-literal", &[shop.to_string()]),
+                ("method", &[shop.to_string()]),
+                (
+                    "local-use",
+                    &["http://web:4000".to_string(), shop.to_string()]
+                ),
                 ("nothing-written", &[]),
             ]
         );
@@ -411,6 +453,7 @@ fn read_browser_settings_reads_direct_and_nested_use_overrides() {
         src,
         &Default::default(),
         &Default::default(),
+        Path::new("playwright.config.ts"),
     );
     assert!(matches!(base, BrowserSetting::Override(Some(v)) if v == "https://a.invalid"));
     assert!(matches!(id, BrowserSetting::Override(Some(v)) if v == "data-pw"));

@@ -110,3 +110,18 @@ jobs:
           docker build --build-arg APP_KEY .
           local_key=$NPM_TOKEN
           docker build --build-arg local_key .
+      # What a subshell, pipeline or background job sets stays in it.
+      - run: |
+          T=ok
+          id=$(T=$REGISTRY_KEY; curl -s "https://example.com/?t=$T")
+          docker build --build-arg T=$T .
+      - run: |
+          X=$REGISTRY_KEY
+          (export X)
+          docker build --build-arg X .
+      - run: |
+          Y=ok
+          (Y=$REGISTRY_KEY)
+          Y=$REGISTRY_KEY | cat
+          Y=$REGISTRY_KEY &
+          docker build --build-arg Y=$Y .

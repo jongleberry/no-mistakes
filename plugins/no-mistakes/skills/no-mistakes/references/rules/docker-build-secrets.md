@@ -36,8 +36,10 @@ it is listed in `secretNames` and no `env:` binds it to a literal. In the same
 script, an assignment from a secret carries it to the new name, and a literal
 assignment on the way to the command clears it. `'$NAME'`, `\$NAME`,
 `${#NAME}`, `${NAME:+word}`, and the output of `$(...)` pass no value of
-`NAME`. Writes to `$GITHUB_ENV` in other steps are not followed, so bind the
-value in `env:` for the rule to see it under an unlisted name.
+`NAME`. What a `(...)`, a `$(...)`, a pipeline segment or a background job
+assigns or exports stays in it. Writes to `$GITHUB_ENV` in other steps are not
+followed, so bind the value in `env:` for the rule to see it under an unlisted
+name.
 
 A secret that only decides the result of an expression is not in the value of
 the variable: it is compared or negated, on the left of `&&`, or an argument of
@@ -152,7 +154,8 @@ jobs:
 Replace leaked build arguments with BuildKit secret mounts:
 
 - In CLI commands, bind `NAME: ${{ secrets.NAME }}` in the step's `env:` and
-  replace `--build-arg NAME=...` with `--secret id=NAME,env=NAME`.
+  replace `--build-arg NAME=...` with `--secret id=NAME,env=NAME`. `env=` reads
+  only the environment, so `export` a variable that only the shell sets.
 - On `docker/build-push-action`, move the entry from `with.build-args` to
   `with.secrets` (and bind `env:` too when the step itself needs the secret).
 - In Dockerfiles, remove `ARG NAME` / `ENV NAME` and read `/run/secrets/NAME`

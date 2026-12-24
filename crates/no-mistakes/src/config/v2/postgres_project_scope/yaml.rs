@@ -101,6 +101,24 @@ pub(super) fn set_tags(map: &mut Mapping, tags: &[ProjectPostgresTrustedSqlTag])
     );
 }
 
+/// Rewrite the repository-relative globs of a rule that repeat a project root.
+pub(super) fn literal_project_roots(map: &mut Mapping, scope: &super::Scope) {
+    for (key, allowed) in [
+        ("include", scope.option_includes.as_slice()),
+        ("exclude", &[]),
+        ("sqlInclude", scope.sql_include.as_slice()),
+    ] {
+        let Some(Value::Sequence(items)) = map.get_mut(Value::String(key.to_string())) else {
+            continue;
+        };
+        for item in items {
+            if let Value::String(pattern) = item {
+                *pattern = super::narrow::literal_project_root(&scope.roots, pattern, allowed);
+            }
+        }
+    }
+}
+
 pub(super) fn contains_key(map: &Mapping, key: &str) -> bool {
     map.contains_key(Value::String(key.to_string()))
 }

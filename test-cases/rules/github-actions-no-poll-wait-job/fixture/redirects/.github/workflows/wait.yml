@@ -1,0 +1,35 @@
+name: wait
+on: push
+jobs:
+  leading-redirect-poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: until 2>/dev/null gh run view 123; do sleep 30; done
+  leading-redirect-sleep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          while true; do
+            gh run list >runs.txt
+            >>wait.log sleep 10
+          done
+  herestring-substitution:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          until [[ $state == completed ]]; do
+            read -r state <<<"$(gh run view 123 --json status -q .status)"
+            sleep 30
+          done
+  clean-comparisons:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          while [[ $count > 0 ]] && (( count > 0 )); do
+            sleep 5 >gh
+            run view
+          done

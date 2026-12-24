@@ -1,4 +1,5 @@
 use crate::config::v2::schema::{Project, TestPlanProjectDependency};
+use no_mistakes_rule_kernel::paths::{glob_below_directory, glob_in_directory};
 
 /// Project-relative path globs selected by a configured full-suite trigger.
 ///
@@ -48,7 +49,7 @@ pub(crate) fn project_root_patterns(project_root: &str) -> Vec<String> {
     if root.is_empty() || root == "." {
         vec!["**".to_string()]
     } else {
-        vec![format!("{root}/**")]
+        vec![glob_in_directory(&root, "**")]
     }
 }
 
@@ -59,10 +60,10 @@ pub(crate) fn project_relative_pattern(project_root: &str, pattern: &str) -> Str
         .map_or((false, pattern.trim()), |pattern| (true, pattern));
     let root = normalize_project_glob_part(project_root);
     let pattern = normalize_project_glob_part(pattern);
-    let joined = if root.is_empty() || root == "." || pattern.starts_with(&format!("{root}/")) {
+    let joined = if root.is_empty() || root == "." {
         pattern
     } else {
-        format!("{root}/{pattern}")
+        glob_below_directory(&root, &pattern)
     };
     if negated {
         format!("!{joined}")

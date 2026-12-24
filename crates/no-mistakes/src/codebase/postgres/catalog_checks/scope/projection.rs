@@ -83,6 +83,7 @@ pub(in crate::codebase::postgres::catalog_checks) fn projection_scope(
     Ok(Some(Selection {
         scope: Scope {
             migrations,
+            escaped_roots: super::escaped_roots(config, rule),
             path,
             shape,
         },

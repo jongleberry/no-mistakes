@@ -45,9 +45,10 @@ remain binds.
 
 Some repeated tests in one function share a single decision, so SQL that needs
 one of them to both pass and fail is not recovered. This covers truth tests and
-`null` or `undefined` comparisons of a parameter the function never writes, or of
-a plain `const`. Each other test is decided on its own: a destructured binding,
-a `let`, a property, a call, a written parameter, and every test inside `with`.
+`null` or `undefined` comparisons of a parameter the function never writes,
+destructured or not, or of a plain `const`. Each other test is decided on its
+own: a destructured `const`, a `let`, a property, a call, a written parameter,
+and every test inside `with`.
 Recovery can then list more alternatives than can run, which keeps a lock or a
 finding rather than dropping one.
 

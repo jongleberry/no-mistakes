@@ -12,6 +12,16 @@ not on the lock strength. Shared locks (`FOR SHARE` and `FOR KEY SHARE`) are
 accepted by the parser but are not checked, since shared lockers do not wait on
 each other and cannot form this ABBA cycle.
 
+A locking query inside an `UPDATE`, `DELETE` or `INSERT` is checked like a
+standalone one, wherever the write holds it: `WHERE … IN`, `FROM`, `USING`,
+`SET`, the source of an `INSERT`, or a write in a `WITH`. Put `ORDER BY` or
+`SKIP LOCKED` in the subquery that takes the lock. `EXISTS (… FOR UPDATE)` in a
+write stops at the first row, so its order is not judged: under `advise` it
+gives `unresolved-locking-select`, even when another lock in the statement is
+ordered. `MERGE` gives the same advisory. So does a lock in a write without
+`IN` or `= ANY`, such as `WHERE stale FOR UPDATE`, unless it has an `ORDER BY`
+or `SKIP LOCKED`, or the catalog proves that it takes one row.
+
 With `schemaCatalogPath`, an ordinary multi-row lock must also begin its
 `ORDER BY` with the ordered expression keys of one valid, ready, non-partial
 btree unique index for every locked base table. Leading columns of that key

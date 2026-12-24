@@ -16,6 +16,10 @@ pub trait TsFactLookup: Sync {
     ) -> Option<&Result<Vec<crate::codebase::playwright_facts::integration::RouteLink>, String>> {
         None
     }
+    /// What the Playwright facts were resolved with.
+    fn playwright_imports(&self) -> Option<crate::codebase::import_lookup::PreparedImportParts> {
+        None
+    }
     fn get_ts_facts(&self, path: &Path) -> Option<&TsFileFacts>;
 
     /// Production declaration checks use a distinct historical parser projection

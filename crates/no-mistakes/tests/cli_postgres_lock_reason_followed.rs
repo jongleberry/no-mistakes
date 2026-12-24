@@ -59,6 +59,7 @@ fn postgres_lock_reason_followed_helpers_check_json_snapshot() {
                     61, 62, 63, 64, 65, 66, 67, 68, // imported
                     73, 81, // parameter default, `this`
                     103, 104, 105, 106, 107, 108, // class statics
+                    119, 120, 121, // written through a cast
                 ]
             );
             assert_eq!(lines("src/arguments-quiet.mts"), [] as [u64; 0]);

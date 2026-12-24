@@ -66,6 +66,9 @@ fn missing_literals_require_absence_from_inventory_and_disk_in_the_selected_scop
     assert!(!scope.contains("src/on-disk.mts"));
     assert!(!scope.contains("src"));
     assert!(!scope.contains("src/unmatched-*.mts"));
+    assert!(!scope.contains("src/[id]/deleted.mts"));
+    assert!(scope.lacks_file("src/[id]/deleted.mts"));
+    assert!(!scope.lacks_file(""));
     assert!(!scope.contains("../outside.mts"));
     assert!(!scope.contains(""));
     assert!(!scope.contains("other/deleted.mts"));
@@ -161,8 +164,15 @@ fn deleted_rows_need_a_complete_inventory_and_ignore_the_allow_policy() {
         max: 9,
         reason: None,
     };
-    let rows = ["src/price.ts", "src/gone.ts", "src/legacy/gone.ts"].map(row);
+    let rows = [
+        "src/price.ts",
+        "src/gone.ts",
+        "src/legacy/gone.ts",
+        "src/[id]/gone.ts",
+    ]
+    .map(row);
     let found = deleted.findings(None, &[], &rows);
-    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert!(found[1].message.contains("`price` in `src/[id]/gone.ts`"));
     assert!(found[0].message.contains("`price` in `src/gone.ts`"));
 }

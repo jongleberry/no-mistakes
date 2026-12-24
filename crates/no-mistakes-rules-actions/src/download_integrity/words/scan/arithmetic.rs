@@ -1,5 +1,4 @@
 use super::Scan;
-use crate::download_integrity::words::skip_arithmetic;
 
 impl Scan<'_> {
     /// `(( ... ))` is an arithmetic command, not a here-document. A shift
@@ -20,4 +19,22 @@ impl Scan<'_> {
         self.wordless_stage = true;
         true
     }
+}
+
+fn skip_arithmetic(chars: &[char], mut index: usize, line: &mut usize) -> usize {
+    index += 2;
+    let mut depth = 2i32;
+    while index < chars.len() && depth > 0 {
+        let ch = chars[index];
+        if ch == '\n' {
+            *line += 1;
+        }
+        if ch == '(' {
+            depth += 1;
+        } else if ch == ')' {
+            depth -= 1;
+        }
+        index += 1;
+    }
+    index
 }

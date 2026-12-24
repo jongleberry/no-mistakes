@@ -57,6 +57,7 @@ test-instrumentation = [
 ]
 
 [dependencies]
+no-mistakes-csharp.workspace = true
 no-mistakes-metrics.workspace = true
 no-mistakes-rule-kernel = { workspace = true, features = ["clap"] }
 no-mistakes-rules-actions.workspace = true
@@ -127,7 +128,6 @@ syn = { version = "3", default-features = false, features = ["parsing", "printin
 toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
 tree-sitter = "=0.27.3"
 tree-sitter-bash = "=0.25.1"
-tree-sitter-c-sharp = "=0.25.0"
 tree-sitter-dart = "=0.3.0"
 tree-sitter-elixir = "=0.3.5"
 tree-sitter-go = "=0.25.0"

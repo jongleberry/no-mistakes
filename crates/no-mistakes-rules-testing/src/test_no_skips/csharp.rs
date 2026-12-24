@@ -2,22 +2,25 @@ use super::csharp_attrs::{has_skip_arg, is_ignore_attr, is_test_attr};
 use super::{make_finding, AllowKind};
 use crate::test_no_duplicate_bodies::native::CsharpUsings;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use tree_sitter::{Node, Parser};
+use tree_sitter::Node;
 
 pub(super) fn scan(display: &str, source: &str) -> Result<Vec<(AllowKind, RuleFinding)>, String> {
-    let mut parser = Parser::new();
-    parser
-        .set_language(&tree_sitter_c_sharp::LANGUAGE.into())
-        .expect("compatible C# grammar");
-    let tree = parser
-        .parse(source, None)
+    let conditional = no_mistakes_csharp::analyze(source);
+    let tree = no_mistakes_csharp::parse_conditional(&conditional)
         .ok_or_else(|| "failed to parse C# file".to_string())?;
     if tree.root_node().has_error() {
         return Err("incomplete or invalid C# syntax tree".to_string());
     }
     let mut usings = CsharpUsings::default();
     let mut out = Vec::new();
-    walk(tree.root_node(), display, source, &mut usings, &mut out);
+    walk(
+        tree.root_node(),
+        display,
+        source,
+        &conditional,
+        &mut usings,
+        &mut out,
+    );
     Ok(out)
 }
 
@@ -25,10 +28,11 @@ fn walk(
     node: Node<'_>,
     display: &str,
     source: &str,
+    conditional: &no_mistakes_csharp::ConditionalSource<'_>,
     usings: &mut CsharpUsings,
     out: &mut Vec<(AllowKind, RuleFinding)>,
 ) {
-    let mark = usings.enter_if_scope(node, source);
+    let mark = usings.enter_if_scope(node, source, conditional);
     match node.kind() {
         "class_declaration" => {
             scan_attrs(node, display, source, usings, false, out);
@@ -46,7 +50,7 @@ fn walk(
     }
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
-        walk(child, display, source, usings, out);
+        walk(child, display, source, conditional, usings, out);
     }
     usings.leave_if_scope(mark);
 }

@@ -1,6 +1,6 @@
 use super::{Location, Origin, Shape};
 use crate::test_no_duplicate_bodies::native::CsharpUsings;
-use tree_sitter::{Node, Parser};
+use tree_sitter::Node;
 
 pub fn is_native_retry_source(path: &std::path::Path) -> bool {
     let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
@@ -82,19 +82,21 @@ fn find_retries_line(source: &str, section_header: &str, start_line: usize) -> u
 }
 
 fn collect_nunit(source: &str) -> Result<Vec<Location>, String> {
-    let mut parser = Parser::new();
-    parser
-        .set_language(&tree_sitter_c_sharp::LANGUAGE.into())
-        .expect("compatible C# grammar");
-    let tree = parser
-        .parse(source, None)
+    let conditional = no_mistakes_csharp::analyze(source);
+    let tree = no_mistakes_csharp::parse_conditional(&conditional)
         .ok_or_else(|| "failed to parse C# file".to_string())?;
     if tree.root_node().has_error() {
         return Err("incomplete or invalid C# syntax tree".to_string());
     }
     let mut usings = CsharpUsings::default();
     let mut locations = Vec::new();
-    walk_nunit(tree.root_node(), source, &mut usings, &mut locations);
+    walk_nunit(
+        tree.root_node(),
+        source,
+        &conditional,
+        &mut usings,
+        &mut locations,
+    );
     locations.sort_by_key(|loc| loc.line);
     Ok(locations)
 }
@@ -102,10 +104,11 @@ fn collect_nunit(source: &str) -> Result<Vec<Location>, String> {
 fn walk_nunit(
     node: Node<'_>,
     source: &str,
+    conditional: &no_mistakes_csharp::ConditionalSource<'_>,
     usings: &mut CsharpUsings,
     locations: &mut Vec<Location>,
 ) {
-    let mark = usings.enter_if_scope(node, source);
+    let mark = usings.enter_if_scope(node, source, conditional);
     if node.kind() == "attribute" {
         if let Some(raw) = node
             .child_by_field_name("name")
@@ -123,7 +126,7 @@ fn walk_nunit(
     }
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
-        walk_nunit(child, source, usings, locations);
+        walk_nunit(child, source, conditional, usings, locations);
     }
     usings.leave_if_scope(mark);
 }

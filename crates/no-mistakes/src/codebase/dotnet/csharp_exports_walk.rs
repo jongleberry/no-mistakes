@@ -6,24 +6,29 @@ use super::csharp_exports_helpers::{
     clean_ident, record_assembly_attr, record_using, strip_generics, text,
 };
 use super::csharp_exports_scope::{collect_binders, is_scope, pure_path};
+use no_mistakes_csharp::ConditionalSource;
 use std::collections::HashSet;
 use tree_sitter::Node;
 
-pub(super) struct Walker<'a> {
+pub(super) struct Walker<'a, 'b> {
     src: &'a str,
     ns: Vec<String>,
     scopes: Vec<HashSet<String>>,
-    conditions: Vec<(String, bool)>,
+    conditional: &'b ConditionalSource<'a>,
     out: &'a mut CSharpExportFacts,
 }
 
-impl<'a> Walker<'a> {
-    pub(super) fn new(src: &'a str, out: &'a mut CSharpExportFacts) -> Self {
+impl<'a, 'b> Walker<'a, 'b> {
+    pub(super) fn new(
+        src: &'a str,
+        conditional: &'b ConditionalSource<'a>,
+        out: &'a mut CSharpExportFacts,
+    ) -> Self {
         Self {
             src,
             ns: Vec::new(),
             scopes: Vec::new(),
-            conditions: Vec::new(),
+            conditional,
             out,
         }
     }
@@ -67,7 +72,6 @@ impl<'a> Walker<'a> {
             | "delegate_declaration" => {
                 return self.type_declaration(node, type_depth);
             }
-            "preproc_if" | "preproc_elif" => return self.branches(node, type_depth, in_type),
             "qualified_name" | "alias_qualified_name" => {
                 return self.qualified_name(node, type_depth, in_type);
             }
@@ -75,7 +79,7 @@ impl<'a> Walker<'a> {
             "attribute" => self.attribute(node),
             "member_access_expression" => {
                 if pure_path(node) {
-                    self.qualified(strip_generics(text(node, src)), 0);
+                    self.qualified(strip_generics(text(node, src)), 0, node);
                 }
             }
             "invocation_expression" => self.reflection(node),
@@ -83,7 +87,7 @@ impl<'a> Walker<'a> {
                 let ident = clean_ident(text(node, src));
                 let shadowed = !in_type && self.scopes.iter().any(|s| s.contains(&ident));
                 if !ident.is_empty() && !shadowed {
-                    self.bare(ident, 0);
+                    self.bare(ident, 0, node);
                 }
             }
             _ => {}
@@ -108,12 +112,12 @@ impl<'a> Walker<'a> {
         };
         let raw = strip_generics(&text(name_node, self.src).replace("global::", ""));
         if raw.contains('.') {
-            self.qualified(format!("{raw}Attribute"), 0);
-            self.qualified(raw, 0);
+            self.qualified(format!("{raw}Attribute"), 0, node);
+            self.qualified(raw, 0, node);
         } else if !raw.is_empty() {
             let clean = clean_ident(&raw);
-            self.bare(format!("{clean}Attribute"), 0);
-            self.bare(clean, 0);
+            self.bare(format!("{clean}Attribute"), 0, node);
+            self.bare(clean, 0, node);
         }
     }
 
@@ -132,8 +136,8 @@ impl<'a> Walker<'a> {
         }
     }
 
-    fn bare(&mut self, name: String, arity: usize) {
-        let conditions = self.conditions.clone();
+    fn bare(&mut self, name: String, arity: usize, node: Node<'_>) {
+        let conditions = self.conditional.guards_at(node.start_byte());
         self.out.bare_refs.insert(CSharpRef {
             name,
             arity,
@@ -141,8 +145,8 @@ impl<'a> Walker<'a> {
         });
     }
 
-    fn qualified(&mut self, name: String, arity: usize) {
-        let conditions = self.conditions.clone();
+    fn qualified(&mut self, name: String, arity: usize, node: Node<'_>) {
+        let conditions = self.conditional.guards_at(node.start_byte());
         self.out.qualified_refs.insert(CSharpRef {
             name,
             arity,

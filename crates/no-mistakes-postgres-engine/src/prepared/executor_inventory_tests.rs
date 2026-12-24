@@ -85,7 +85,7 @@ fn inventory(swift: bool) {
                 let (language, label) = if swift {
                     (tree_sitter_swift::LANGUAGE, "Swift")
                 } else {
-                    (tree_sitter_c_sharp::LANGUAGE, "C#")
+                    (no_mistakes_csharp::LANGUAGE, "C#")
                 };
                 let error = super::parse_embedded(&source, &language.into(), label, |_, _| {
                     panic!("walker rejected a valid file {path:?}")

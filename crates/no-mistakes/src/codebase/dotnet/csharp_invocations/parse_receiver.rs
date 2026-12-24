@@ -26,43 +26,6 @@ pub(super) fn extract_member_call(func: Node<'_>, source: &str) -> (CSharpCallKi
     )
 }
 
-pub(super) fn extract_conditional_call(func: Node<'_>, source: &str) -> (CSharpCallKind, usize) {
-    let mut cursor = func.walk();
-    let res = func
-        .named_children(&mut cursor)
-        .find(|c| c.kind() == "member_binding_expression")
-        .map_or((CSharpCallKind::Unknown, 0), |b| {
-            extract_member_binding_call(func, b, source)
-        });
-    res
-}
-
-pub(super) fn extract_member_binding_call(
-    cond_access: Node<'_>,
-    binding: Node<'_>,
-    source: &str,
-) -> (CSharpCallKind, usize) {
-    let (Some(cond), Some(name_node)) = (
-        cond_access.child_by_field_name("condition"),
-        binding.child_by_field_name("name"),
-    ) else {
-        return (CSharpCallKind::Unknown, 0);
-    };
-    let Some(member) = callable_ident_name(name_node, source) else {
-        return (CSharpCallKind::Unknown, 0);
-    };
-    let (receiver_chain, receiver_created_type, is_this) = extract_receiver(cond, source);
-    (
-        CSharpCallKind::Member {
-            receiver_chain,
-            receiver_created_type,
-            is_this,
-            member,
-        },
-        callable_type_arity(name_node),
-    )
-}
-
 pub(super) fn extract_receiver(
     expr: Node<'_>,
     source: &str,

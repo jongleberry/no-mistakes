@@ -26,7 +26,8 @@ const HTTP_METHODS: &[&str] = &[
 ];
 
 pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String>) {
-    let Some(tree) = crate::codebase::dotnet::csharp_http::parse_csharp(source) else {
+    let conditional = no_mistakes_csharp::analyze(source);
+    let Some(tree) = no_mistakes_csharp::parse_conditional(&conditional) else {
         return (
             FileFacts {
                 disabled,
@@ -44,7 +45,7 @@ pub(super) fn extract(source: &str, disabled: bool) -> (FileFacts, Option<String
             Some("failed to parse C# source: syntax error".into()),
         );
     }
-    let ctx = collect_file_context(tree.root_node(), source);
+    let ctx = collect_file_context(tree.root_node(), source, &conditional);
     let mut state = State {
         client_evidence: super::receiver::mentions_client(tree.root_node(), source, false),
         ..State::default()

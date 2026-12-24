@@ -3,16 +3,30 @@ use tree_sitter::Node;
 
 pub(super) fn call_target<'a>(call: Node<'a>, source: &'a str) -> Option<(Node<'a>, &'a str)> {
     let func = call.child_by_field_name("function")?;
-    let (receiver, name_node) = match func.kind() {
-        "member_access_expression" => (
-            func.child_by_field_name("expression")?,
-            func.child_by_field_name("name")?,
-        ),
-        "conditional_access_expression" => {
-            let binding = func.named_child(1)?;
-            (func.named_child(0)?, binding.child_by_field_name("name")?)
+    let conditional = no_mistakes_csharp::conditional_access_context(call);
+    let (receiver, name_node) = if let Some(context) = conditional {
+        if !context.initial_chain {
+            return None;
         }
-        _ => return None,
+        match func.kind() {
+            "member_access_expression" | "member_binding_expression" => (
+                context.nearest.child_by_field_name("condition")?,
+                func.child_by_field_name("name")?,
+            ),
+            _ => return None,
+        }
+    } else {
+        match func.kind() {
+            "member_access_expression" => (
+                func.child_by_field_name("expression")?,
+                func.child_by_field_name("name")?,
+            ),
+            "conditional_access_expression" => {
+                let binding = func.named_child(1)?;
+                (func.named_child(0)?, binding.child_by_field_name("name")?)
+            }
+            _ => return None,
+        }
     };
     let name = text(name_node, source).trim();
     Some((receiver, name.strip_prefix('@').unwrap_or(name)))

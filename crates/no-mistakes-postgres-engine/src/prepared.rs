@@ -30,9 +30,9 @@ type ParseOutput = (
     crate::EmbeddedSqlSyntaxNames,
 );
 
-/// Shared tree-sitter parse for the C# and Swift embedded-SQL extractors: parse
-/// once, reject error trees, then run the language-specific collection over the
-/// root node. `label` is the language name used in error messages.
+/// Shared tree-sitter parse for the Swift embedded-SQL extractor: parse once,
+/// reject error trees, then run collection over the root node. `label` is the
+/// language name used in error messages.
 pub(crate) fn parse_embedded(
     source: &str,
     language: &tree_sitter::Language,
@@ -46,6 +46,15 @@ pub(crate) fn parse_embedded(
     let tree = parser
         .parse(source, None)
         .ok_or_else(|| format!("failed to parse {label} source"))?;
+    collect_embedded(source, tree, label, collect)
+}
+
+pub(crate) fn collect_embedded(
+    source: &str,
+    tree: tree_sitter::Tree,
+    label: &str,
+    collect: impl FnOnce(tree_sitter::Node<'_>, &str) -> CollectOutput,
+) -> Result<ParseOutput, String> {
     if tree.root_node().has_error() {
         return Err(format!("incomplete or invalid {label} syntax tree"));
     }

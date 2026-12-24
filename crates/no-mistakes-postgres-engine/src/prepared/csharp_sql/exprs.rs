@@ -1,6 +1,6 @@
 use super::super::assignment_type::merge_annotation;
 use super::commands::{apply_command_args, apply_command_initializer};
-use super::invocations::resolve_invocation_binding;
+use super::invocations::{executed_method_parts, resolve_invocation_binding};
 use super::literals::unwrap_parens;
 use super::types::{clean_ident, type_tail, Binding, CommandState, NpgsqlType, Scope, UsingScope};
 use crate::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlReceiverEvidence};
@@ -97,19 +97,7 @@ pub(super) fn executed_call(
     usings: &UsingScope,
     scope: &Scope,
 ) -> Option<Vec<EmbeddedSqlCall>> {
-    let function = node.child_by_field_name("function")?;
-    let (method_node, receiver) = match function.kind() {
-        "member_access_expression" => (
-            function.child_by_field_name("name")?,
-            function.child_by_field_name("expression"),
-        ),
-        "conditional_access_expression" => {
-            let member = function.named_children(&mut function.walk()).last()?;
-            (member.child_by_field_name("name")?, None)
-        }
-        "identifier" => (function, None),
-        _ => return None,
-    };
+    let (method_node, receiver, execution_start) = executed_method_parts(node)?;
     let method = clean_ident(source.get(method_node.byte_range())?);
     if !super::is_executor(method) {
         return None;
@@ -130,8 +118,8 @@ pub(super) fn executed_call(
                     None => (None, Vec::new(), EmbeddedSqlKind::Dynamic),
                 };
                 EmbeddedSqlCall {
-                    execution_range: (node.start_byte() as u32, node.end_byte() as u32),
-                    line: line_number(source, node.start_byte() as u32) as u32,
+                    execution_range: (execution_start as u32, node.end_byte() as u32),
+                    line: line_number(source, execution_start as u32) as u32,
                     callee: method.to_owned(),
                     kind,
                     unproven_receiver_evidence: unproven_receiver_evidence.clone(),

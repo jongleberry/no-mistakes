@@ -482,3 +482,15 @@ fn reference_and_builder_mutations_do_not_prove_sql() {
     assert_eq!(texts[..4], [None; 4]);
     assert_eq!(texts[4..], [Some("SELECT 3 OFFSET 3"); 2]);
 }
+
+#[test]
+fn conditional_executor_keeps_the_outer_call_range() {
+    let source = "class C {\n  void M(Npgsql.NpgsqlCommand command) {\n    command?.ExecuteScalar();\n  }\n}\n";
+    let calls = extract(source).unwrap();
+    assert_eq!(calls.len(), 1);
+    let start = source.find("command?.ExecuteScalar").unwrap() as u32;
+    let end = start + "command?.ExecuteScalar()".len() as u32;
+    assert_eq!(calls[0].execution_range, (start, end));
+    assert_eq!(calls[0].callee, "ExecuteScalar");
+    assert_eq!(calls[0].kind, EmbeddedSqlKind::Dynamic);
+}

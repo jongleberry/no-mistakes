@@ -15,6 +15,12 @@ public class LibTests
         _ = new Label();
         _ = new Index();
         _ = new Tint();
+        _ = new TupleItem();
+        _ = new TupleMate();
+        _ = new TupleElement();
+        _ = new TupleExplicit();
+        _ = new TupleLocal();
+        _ = new TupleLocalMate();
         _ = new Kept();
         _ = new Dropped();
         _ = new Box<int>();

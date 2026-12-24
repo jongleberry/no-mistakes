@@ -24,17 +24,17 @@ pub fn extract(language: Lang, file: &str, source: &str) -> DynamoFileFacts {
         unresolved_send_lines: vec![],
         parse_error: None,
     };
-    let mut parser = Parser::new();
     let cs = language == Lang::CSharp;
-    let grammar = if cs {
-        tree_sitter_c_sharp::LANGUAGE
+    let conditional = no_mistakes_csharp::analyze(source);
+    let tree = if cs {
+        no_mistakes_csharp::parse_conditional(&conditional)
     } else {
-        tree_sitter_swift::LANGUAGE
+        let mut parser = Parser::new();
+        parser
+            .set_language(&tree_sitter_swift::LANGUAGE.into())
+            .ok()
+            .and_then(|()| parser.parse(source, None))
     };
-    let tree = parser
-        .set_language(&grammar.into())
-        .ok()
-        .and_then(|()| parser.parse(source, None));
     let Some(root) = tree
         .as_ref()
         .map(|t| t.root_node())
@@ -44,11 +44,27 @@ pub fn extract(language: Lang, file: &str, source: &str) -> DynamoFileFacts {
         return facts;
     };
     let imported = |name: &str| {
-        children(root).any(|n| {
-            matches!(n.kind(), "using_directive" | "import_declaration")
-                && children(n).count() == 1
-                && children(n).any(|v| text(v, source) == name)
-        })
+        if cs {
+            syntax::nodes(root).any(|n| {
+                n.kind() == "using_directive"
+                    && conditional.guards_at(n.start_byte()).is_empty()
+                    && n.parent().is_some_and(|parent| {
+                        parent.kind() == "compilation_unit"
+                            || (parent.kind() == "file_scoped_namespace_declaration"
+                                && parent
+                                    .parent()
+                                    .is_some_and(|root| root.kind() == "compilation_unit"))
+                    })
+                    && children(n).count() == 1
+                    && children(n).any(|v| text(v, source) == name)
+            })
+        } else {
+            children(root).any(|n| {
+                n.kind() == "import_declaration"
+                    && children(n).count() == 1
+                    && children(n).any(|v| text(v, source) == name)
+            })
+        }
     };
     if !imported(if cs {
         "Amazon.DynamoDBv2"

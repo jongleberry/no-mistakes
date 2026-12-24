@@ -14,12 +14,18 @@ pub(super) struct FileContext {
     pub(super) mvc_aliases: HashSet<String>,
 }
 
-pub(super) fn collect_file_context(root: Node<'_>, source: &str) -> FileContext {
+pub(super) fn collect_file_context(
+    root: Node<'_>,
+    source: &str,
+    conditional: &no_mistakes_csharp::ConditionalSource<'_>,
+) -> FileContext {
     let mut ctx = FileContext::default();
     let mut stack = vec![root];
     while let Some(node) = stack.pop() {
         if node.kind() == "using_directive" {
-            record_using_directive(node, source, &mut ctx);
+            if conditional.guards_at(node.start_byte()).is_empty() {
+                record_using_directive(node, source, &mut ctx);
+            }
             continue;
         }
         let mut cursor = node.walk();

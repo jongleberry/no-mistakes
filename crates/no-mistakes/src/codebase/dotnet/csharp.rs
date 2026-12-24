@@ -20,7 +20,7 @@ pub(crate) fn parse_csharp_file_with_sources(
     include_invocations: bool,
 ) -> Option<DotnetFileFacts> {
     let source = crate::codebase::ts_source::SourceStore::read_optional(sources, path)?;
-    let tree = parse_csharp_tree(&source);
+    let (tree, conditional) = parse_csharp_tree(&source);
     let ns_facts = csharp_namespaces::extract(&tree, &source);
     let code_mask = crate::codebase::rules::csharp_code_mask(&source);
     let csharp_decls = extract_csharp_declarations(&tree, &source);
@@ -34,7 +34,7 @@ pub(crate) fn parse_csharp_file_with_sources(
     } else {
         Default::default()
     };
-    let attributes = collect_attribute_flags_from_tree(&tree, &source);
+    let attributes = collect_attribute_flags_from_tree(&tree, &source, &conditional);
     let routes = csharp_http::extract_http_route_facts(&source);
     let route_handlers = crate::codebase::lang_frontends::route_pairs_from_facts(&routes);
     let http_call_facts = crate::codebase::lang_frontends::extract_dotnet_facts(&source);
@@ -64,7 +64,7 @@ pub(crate) fn parse_csharp_file_with_sources(
         http_calls,
         http_call_facts,
         invocations,
-        exports: extract_export_facts(&tree, &source),
+        exports: extract_export_facts(&tree, &source, &conditional),
     };
     if file.project.is_none() {
         super::csharp_attributes::resolve_pending(&mut file, &[]);

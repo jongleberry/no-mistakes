@@ -1,8 +1,8 @@
 use super::{candidates, collect_attribute_flags_from_tree, AttributeFacts, AttributeFlags};
 
 fn collect_attribute_flags(source: &str) -> AttributeFlags {
-    let tree = super::super::csharp_declarations::parse_csharp_tree(source);
-    collect_attribute_flags_from_tree(&tree, source)
+    let (tree, conditional) = super::super::csharp_declarations::parse_csharp_tree(source);
+    collect_attribute_flags_from_tree(&tree, source, &conditional)
 }
 
 fn imports(path: &str) -> AttributeFacts {

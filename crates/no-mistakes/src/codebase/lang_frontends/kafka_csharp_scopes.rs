@@ -120,7 +120,9 @@ impl<'a> ScopeStack<'a> {
     fn bind_pattern_names(&mut self, node: Node<'a>, source: &'a str) {
         match node.kind() {
             "identifier" => self.bind(text(node, source), None),
-            "declaration_expression" => self.bind_typed_node(node, source),
+            "declaration_expression" if node.child_by_field_name("name").is_some() => {
+                self.bind_typed_node(node, source);
+            }
             _ => {
                 let mut cursor = node.walk();
                 for child in node.named_children(&mut cursor) {
@@ -181,12 +183,10 @@ impl<'a> ScopeStack<'a> {
     }
 
     fn lookup_lexical(&self, name: &str) -> Option<&'a str> {
-        for scope in self.scopes.iter().rev() {
-            if let Some(binding) = scope.bindings.get(name) {
-                return *binding;
-            }
-        }
-        None
+        self.scopes
+            .iter()
+            .rev()
+            .find_map(|scope| scope.bindings.get(name).copied().flatten())
     }
 
     fn lookup_member(&self, name: &str) -> Option<&'a str> {

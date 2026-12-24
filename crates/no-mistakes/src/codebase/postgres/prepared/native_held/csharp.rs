@@ -1,7 +1,7 @@
 //! C# (NpgsqlDataSource) held-client extractor using tree-sitter-c-sharp.
 use super::model::{BindingKind, FuncIr, ModuleIr, StmtIr};
 use std::collections::{BTreeMap, BTreeSet};
-use tree_sitter::{Node, Parser};
+use tree_sitter::Node;
 
 mod control;
 mod exprs;
@@ -67,12 +67,7 @@ impl<'a> CsCtx<'a> {
 }
 
 pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
-    let mut parser = Parser::new();
-    parser
-        .set_language(&tree_sitter_c_sharp::LANGUAGE.into())
-        .map_err(|e| format!("Could not initialize C# parser: {e}"))?;
-    let tree = parser
-        .parse(source, None)
+    let tree = no_mistakes_csharp::parse_union(source)
         .ok_or_else(|| "Could not parse C# source".to_owned())?;
     if tree.root_node().has_error() {
         return Err("Could not parse C# source".to_owned());

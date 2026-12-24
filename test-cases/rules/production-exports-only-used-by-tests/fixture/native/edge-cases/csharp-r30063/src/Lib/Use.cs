@@ -23,6 +23,14 @@ public class Use
         for (int Index = 0; Index < 1; Index++) { _ = Index; }
     }
 
+    public void TupleBinders()
+    {
+        foreach (var (TupleItem, TupleMate) in new[] { (1, 2) }) { _ = TupleItem + TupleMate; }
+        foreach ((var TupleElement, int TupleExplicit) in new[] { (1, 2) }) { _ = TupleElement + TupleExplicit; }
+        var (TupleLocal, TupleLocalMate) = (1, 2);
+        _ = TupleLocal + TupleLocalMate;
+    }
+
 #if false
     public object Skipped() => new Gated();
 #else

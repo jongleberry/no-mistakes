@@ -1,6 +1,7 @@
 //! Export-visibility facts for `production-exports-only-used-by-tests`, read from the
 //! syntax tree the dotnet frontend already parsed for each file.
 use super::csharp_exports_walk::Walker;
+use no_mistakes_csharp::ConditionalSource;
 use std::collections::BTreeSet;
 use tree_sitter::{Node, Tree};
 
@@ -42,7 +43,11 @@ pub(crate) struct CSharpExportFacts {
     pub(crate) unanalyzable: Vec<(usize, String)>,
 }
 
-pub(crate) fn extract_export_facts(tree: &Tree, source: &str) -> CSharpExportFacts {
+pub(crate) fn extract_export_facts(
+    tree: &Tree,
+    source: &str,
+    conditional: &ConditionalSource<'_>,
+) -> CSharpExportFacts {
     let mut out = CSharpExportFacts::default();
     if tree.root_node().has_error() {
         out.unanalyzable.push((
@@ -50,7 +55,7 @@ pub(crate) fn extract_export_facts(tree: &Tree, source: &str) -> CSharpExportFac
             "C# syntax error prevents static proof of production consumers".to_owned(),
         ));
     }
-    Walker::new(source, &mut out).walk(tree.root_node(), 0, false);
+    Walker::new(source, conditional, &mut out).walk(tree.root_node(), 0, false);
     out
 }
 

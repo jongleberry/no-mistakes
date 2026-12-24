@@ -59,7 +59,7 @@ fn only_reachable_text_reaches_the_reader() {
 #[test]
 fn every_grammar_statement_has_an_explicit_transfer() {
     let nodes: Vec<serde_json::Value> =
-        serde_json::from_str(tree_sitter_c_sharp::NODE_TYPES).unwrap();
+        serde_json::from_str(no_mistakes_csharp::NODE_TYPES).unwrap();
     let statement = nodes
         .iter()
         .find(|node| node["type"] == "statement")

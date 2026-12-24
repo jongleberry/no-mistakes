@@ -1,38 +1,42 @@
 use super::super::extract::TestBody;
 use super::{push_block_body, CsharpUsings};
-use tree_sitter::{Node, Parser};
+use tree_sitter::Node;
 
 pub(super) fn collect(source: &str) -> Result<Vec<TestBody>, String> {
-    let mut parser = Parser::new();
-    parser
-        .set_language(&tree_sitter_c_sharp::LANGUAGE.into())
-        .expect("compatible C# grammar");
-    let tree = parser
-        .parse(source, None)
+    let conditional = no_mistakes_csharp::analyze(source);
+    let tree = no_mistakes_csharp::parse_conditional(&conditional)
         .ok_or_else(|| "failed to parse C# file".to_string())?;
     if tree.root_node().has_error() {
         return Err("incomplete or invalid C# syntax tree".to_string());
     }
     let mut usings = CsharpUsings::default();
     let mut tests = Vec::new();
-    walk(tree.root_node(), source, &mut usings, None, &mut tests);
+    walk(
+        tree.root_node(),
+        source,
+        &conditional,
+        &mut usings,
+        None,
+        &mut tests,
+    );
     Ok(tests)
 }
 
 fn walk(
     node: Node<'_>,
     source: &str,
+    conditional: &no_mistakes_csharp::ConditionalSource<'_>,
     usings: &mut CsharpUsings,
     suite: Option<u32>,
     out: &mut Vec<TestBody>,
 ) {
-    let mark = usings.enter_if_scope(node, source);
+    let mark = usings.enter_if_scope(node, source, conditional);
     match node.kind() {
         "class_declaration" => {
             let class_suite = Some(node.start_byte() as u32);
             let mut cursor = node.walk();
             for child in node.named_children(&mut cursor) {
-                walk(child, source, usings, class_suite, out);
+                walk(child, source, conditional, usings, class_suite, out);
             }
         }
         "method_declaration" => {
@@ -43,7 +47,7 @@ fn walk(
         _ => {
             let mut cursor = node.walk();
             for child in node.named_children(&mut cursor) {
-                walk(child, source, usings, suite, out);
+                walk(child, source, conditional, usings, suite, out);
             }
         }
     }

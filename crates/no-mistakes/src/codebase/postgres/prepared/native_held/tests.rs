@@ -202,7 +202,7 @@ fn go_ast_acquisitions_are_all_accounted_for() {
 fn csharp_ast_acquisitions_are_all_accounted_for() {
     let mut parser = tree_sitter::Parser::new();
     parser
-        .set_language(&tree_sitter_c_sharp::LANGUAGE.into())
+        .set_language(&no_mistakes_csharp::LANGUAGE.into())
         .unwrap();
     let mut total = 0usize;
     for (file, src) in fixture_files("native-csharp", "cs") {

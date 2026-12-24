@@ -32,9 +32,15 @@ pub(super) fn parse_tree(language: DuplicationLanguage, source: &str) -> Result<
             parsers.push((language, parser));
             parsers.len() - 1
         };
+        let conditional = (language == DuplicationLanguage::CSharp)
+            .then(|| no_mistakes_csharp::analyze(source));
+        let text = conditional
+            .as_ref()
+            .map(|conditional| conditional.source.as_ref())
+            .unwrap_or(source);
         parsers[index]
             .1
-            .parse(source, None)
+            .parse(text, None)
             .ok_or_else(|| format!("failed to parse {} source", language.display_name()))
     })
 }

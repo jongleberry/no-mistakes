@@ -1,5 +1,5 @@
 use crate::codebase::lang_frontends::NativeRouteFact;
-use tree_sitter::{Parser, Tree};
+use tree_sitter::Tree;
 
 mod attributes;
 mod helpers;
@@ -26,11 +26,7 @@ pub(crate) fn extract_http_route_facts_from_tree(
 }
 
 pub(crate) fn parse_csharp(source: &str) -> Option<Tree> {
-    let mut parser = Parser::new();
-    parser
-        .set_language(&tree_sitter_c_sharp::LANGUAGE.into())
-        .expect("compatible C# grammar");
-    parser.parse(source, None)
+    no_mistakes_csharp::parse_union(source)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

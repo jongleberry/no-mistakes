@@ -1,0 +1,24 @@
+[package]
+name = "no-mistakes-csharp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Conditional-compilation-aware C# parsing for no-mistakes"
+repository.workspace = true
+documentation = "https://github.com/jongleberry/no-mistakes"
+exclude = [
+    "**/tests/**",
+    "**/fixtures/**",
+    "**/test-cases/**",
+    "**/AGENTS.md",
+    "**/*_tests.rs",
+    "**/tests.rs",
+]
+
+[lints]
+workspace = true
+
+[dependencies]
+tree-sitter = "=0.27.3"
+tree-sitter-c-sharp = "=0.25.0"

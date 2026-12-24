@@ -1,0 +1,14 @@
+package devices
+
+import "context"
+
+// Scan takes a second connection in the Linux build.
+func (r *Registry) Scan(ctx context.Context) error {
+	conn, err := r.source.Acquire(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Release()
+	_, err = r.source.Acquire(ctx)
+	return err
+}

@@ -50,6 +50,7 @@ impl HelperSummary {
 
 #[derive(Clone, Default)]
 pub(super) struct State {
+    pub(super) imports_driver: bool,
     pub(super) pools: BTreeMap<String, PoolTarget>,
     pub(super) non_pools: BTreeSet<String>,
     pub(super) handles: BTreeMap<String, HandleTarget>,

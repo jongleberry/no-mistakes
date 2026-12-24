@@ -509,9 +509,24 @@ Go `pgxpool.Pool` / `sql.DB` (`Acquire`/`Release`, `defer`), C#
 (`with`/`async with`, `getconn`/`putconn`, `acquire`/`release`,
 `try`/`finally`). Equal connection strings are treated as distinct pools.
 Ambiguous handles, wrong-pool releases, and one-arm releases do not clear a
-hold. Unparseable files, C# files with top-level statements, unresolved imported
-helpers passed a held pool, and uncertain pool origins follow the configured
-`unanalyzable` policy.
+hold. Unresolved imported helpers passed a held pool and uncertain pool origins
+follow the configured `unanalyzable` policy. So do unparseable files and C#
+files with top-level statements when they use a driver.
+
+A receiver of unknown type is reported only when its own file uses a driver, or
+while a known connection is held. These count as a driver:
+
+| Language | Driver                                                                                                                                                       |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Go       | an import of `database/sql`, `github.com/jackc/pgx`, `github.com/jackc/pgconn`, `github.com/jmoiron/sqlx` or `github.com/lib/pq`, or of a package below them |
+| C#       | any name that contains `Npgsql`, `DbDataSource`, or `System.Data.Common`                                                                                     |
+| Swift    | an import of `PostgresNIO`, `PostgresKit` or `FluentPostgresDriver`                                                                                          |
+| Python   | an import of `asyncpg`, `psycopg`, `psycopg2`, `psycopg_pool` or `aiopg`, also in a function or under `if TYPE_CHECKING:`                                    |
+
+A file that only gets its pool from another module, such as `from .db import pool`,
+is therefore not checked. Declare the type to have it checked:
+`def load(pool: ConnectionPool)`. In Go, struct fields and package variables
+from other files of the package are known without an import.
 
 Release with `defer`, `using`, `with` or `finally` instead of on the last line
 of a `try` or `do` block: an error before that line, also from `yield conn` or

@@ -40,3 +40,10 @@ type gate interface {
 func Local(ctx context.Context, shared gate) error {
 	return shared.Acquire(ctx)
 }
+
+// Waiting hides the package variable with a local one.
+func Waiting(ctx context.Context, open func() gate) error {
+	var shared gate
+	shared = open()
+	return shared.Acquire(ctx)
+}

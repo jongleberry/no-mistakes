@@ -1,39 +1,61 @@
 //! Go (pgxpool / database/sql) held-client extractor using tree-sitter-go.
 use super::model::{BindingKind, FuncIr, ModuleIr, StmtIr};
 use std::collections::{BTreeMap, BTreeSet};
-use tree_sitter::{Node, Parser};
+use std::rc::Rc;
+use tree_sitter::Node;
 
 mod decls;
 mod defers;
 mod exprs;
 mod failed_checkouts;
 mod nil_checks;
+mod package;
 mod paths;
 mod receivers;
 mod returns;
 mod stmts;
 mod switches;
 mod types;
+pub(super) use package::extract_dir;
 use paths::default_go_pkg_name;
 
 pub(super) struct GoCtx<'a> {
     pub(super) src: &'a [u8],
     pub(super) imports: BTreeMap<String, String>,
     pub(super) pool_pkgs: Vec<String>,
-    pub(super) structs: BTreeMap<String, Vec<(String, String)>>,
-    pub(super) concrete_structs: BTreeSet<String>,
+    /// The structs of this file, which hide those another build of the package declares.
+    pub(super) structs: package::StructFields,
+    pub(super) package_structs: Rc<package::StructFields>,
+    pub(super) concrete_structs: Rc<BTreeSet<String>>,
     pub(super) results: BTreeMap<String, Vec<BindingKind>>,
     /// The names that some checkout in the file sets to its error.
     pub(super) checkout_errors: BTreeSet<String>,
 }
 
 impl<'a> GoCtx<'a> {
+    fn new(source: &'a str) -> Self {
+        Self {
+            src: source.as_bytes(),
+            imports: BTreeMap::new(),
+            pool_pkgs: Vec::new(),
+            structs: BTreeMap::new(),
+            package_structs: Rc::default(),
+            concrete_structs: Rc::default(),
+            results: BTreeMap::new(),
+            checkout_errors: BTreeSet::new(),
+        }
+    }
+
     pub(super) fn text(&self, node: Node<'a>) -> &'a str {
         node.utf8_text(self.src).unwrap_or("")
     }
 
     pub(super) fn has_driver_import(&self) -> bool {
         !self.pool_pkgs.is_empty()
+    }
+
+    pub(super) fn imports_driver(&self) -> bool {
+        self.imports.values().any(|path| types::is_driver(path))
     }
 
     pub(super) fn classify_type(&self, ty: &str) -> BindingKind {
@@ -70,42 +92,29 @@ impl<'a> GoCtx<'a> {
     }
 }
 
+/// Reads a file that is alone in its package.
 pub(super) fn extract(source: &str) -> Result<ModuleIr, String> {
-    let mut parser = Parser::new();
-    parser
-        .set_language(&tree_sitter_go::LANGUAGE.into())
-        .map_err(|e| format!("Could not initialize Go parser: {e}"))?;
-    let tree = parser
-        .parse(source, None)
-        .ok_or_else(|| "Could not parse Go source".to_owned())?;
-    if tree.root_node().has_error() {
-        return Err("Could not parse Go source".to_owned());
-    }
-    let mut ctx = GoCtx {
-        src: source.as_bytes(),
-        imports: BTreeMap::new(),
-        pool_pkgs: Vec::new(),
-        structs: BTreeMap::new(),
-        concrete_structs: BTreeSet::new(),
-        results: BTreeMap::new(),
-        checkout_errors: BTreeSet::new(),
-    };
-    types::collect_imports(tree.root_node(), &mut ctx);
-    decls::collect_structs(tree.root_node(), &mut ctx);
-    receivers::collect_results(tree.root_node(), &mut ctx);
-    ctx.checkout_errors = failed_checkouts::collect_errors(tree.root_node(), &ctx);
-    let init = decls::collect_package_vars(tree.root_node(), &ctx);
+    extract_dir(&[source]).remove(0)
+}
+
+fn extract_module(root: Node<'_>, mut ctx: GoCtx<'_>, init: Vec<StmtIr>) -> ModuleIr {
+    receivers::collect_results(root, &mut ctx);
+    ctx.checkout_errors = failed_checkouts::collect_errors(root, &ctx);
     let mut funcs = Vec::new();
-    let mut cursor = tree.root_node().walk();
-    for child in tree.root_node().named_children(&mut cursor) {
+    let mut cursor = root.walk();
+    for child in root.named_children(&mut cursor) {
         if matches!(child.kind(), "function_declaration" | "method_declaration") {
             if let Some(func) = extract_func(child, &ctx) {
                 funcs.push(func);
             }
         }
     }
-    paths::collect_var_func_literals(tree.root_node(), &ctx, &mut funcs);
-    Ok(ModuleIr { init, funcs })
+    paths::collect_var_func_literals(root, &ctx, &mut funcs);
+    ModuleIr {
+        imports_driver: ctx.imports_driver(),
+        init,
+        funcs,
+    }
 }
 
 fn extract_func(node: Node<'_>, ctx: &GoCtx<'_>) -> Option<FuncIr> {

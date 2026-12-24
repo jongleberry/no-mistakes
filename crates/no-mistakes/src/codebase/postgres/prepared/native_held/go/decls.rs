@@ -1,10 +1,19 @@
 //! Go struct-field and package-variable helpers.
-use super::super::model::{BindingKind, StmtIr};
+use super::super::model::{push_binding_fallback, BindingKind, StmtIr};
 use super::exprs::extract_assign;
+use super::package::StructFields;
 use super::GoCtx;
 use tree_sitter::Node;
 
-pub(super) fn collect_structs(root: Node<'_>, ctx: &mut GoCtx<'_>) {
+pub(super) struct StructDecl {
+    pub(super) name: String,
+    /// The name and the type of each field.
+    fields: Vec<(String, String)>,
+    pub(super) has_embedded: bool,
+}
+
+pub(super) fn collect_structs(root: Node<'_>, ctx: &GoCtx<'_>) -> Vec<StructDecl> {
+    let mut structs = Vec::new();
     let mut cur = root.walk();
     for child in root.named_children(&mut cur) {
         if child.kind() != "type_declaration" {
@@ -25,13 +34,25 @@ pub(super) fn collect_structs(root: Node<'_>, ctx: &mut GoCtx<'_>) {
                 continue;
             }
             let (fields, has_embedded) = collect_struct_fields(ty_node, ctx);
-            let name = ctx.text(name_node).to_owned();
-            if !has_embedded {
-                ctx.concrete_structs.insert(name.clone());
-            }
-            ctx.structs.insert(name, fields);
+            structs.push(StructDecl {
+                name: ctx.text(name_node).to_owned(),
+                fields,
+                has_embedded,
+            });
         }
     }
+    structs
+}
+
+pub(super) fn classify_fields(structs: &[StructDecl], ctx: &GoCtx<'_>) -> StructFields {
+    let classify = |(field, ty): &(String, String)| (field.clone(), ctx.classify_type(ty));
+    structs
+        .iter()
+        .map(|decl| {
+            let fields = decl.fields.iter().map(classify).collect();
+            (decl.name.clone(), fields)
+        })
+        .collect()
 }
 
 fn collect_struct_fields(struct_node: Node<'_>, ctx: &GoCtx<'_>) -> (Vec<(String, String)>, bool) {
@@ -98,12 +119,9 @@ pub(super) fn extract_var_decl(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<St
             let target = (name != "_").then_some(name);
             if let Some(&val) = vals.get(idx) {
                 extract_assign(target, val, ty, ctx, out);
-            } else if let (Some(binding), Some(ty)) = (target, ty) {
-                match ctx.classify_type(ty) {
-                    BindingKind::Pool => out.push(StmtIr::OpaquePool { binding }),
-                    BindingKind::NonPool => out.push(StmtIr::NonPool { binding }),
-                    BindingKind::Unknown => {}
-                }
+            } else if let Some(ty) = ty {
+                // Also without a known type, a new name hides the one of the package.
+                push_binding_fallback(target, ctx.classify_type(ty), out);
             }
         }
     }
@@ -111,12 +129,13 @@ pub(super) fn extract_var_decl(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<St
 
 pub(super) fn seed_struct_fields(var_name: &str, ty: &str, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
     let base = ty.trim().trim_start_matches('*');
-    let Some(fields) = ctx.structs.get(base) else {
+    let own = ctx.structs.get(base);
+    let Some(fields) = own.or_else(|| ctx.package_structs.get(base)) else {
         return;
     };
-    for (field, fty) in fields {
+    for (field, kind) in fields {
         let binding = format!("{var_name}.{field}");
-        match ctx.classify_type(fty) {
+        match kind {
             BindingKind::Pool => out.push(StmtIr::OpaquePool { binding }),
             BindingKind::NonPool => out.push(StmtIr::NonPool { binding }),
             BindingKind::Unknown => {}

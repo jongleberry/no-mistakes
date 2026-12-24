@@ -56,8 +56,10 @@ pub(crate) struct Site {
     pub kind: SiteKind,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub(crate) struct ModuleIr {
+    /// Without a driver, a receiver of unknown type is no evidence of a pool.
+    pub imports_driver: bool,
     pub init: Vec<StmtIr>,
     pub funcs: Vec<FuncIr>,
 }

@@ -28,6 +28,20 @@ pub(super) fn collect_imports(root: Node<'_>, ctx: &mut GoCtx<'_>) {
     }
 }
 
+/// Drivers for PostgreSQL, and the packages that wrap `database/sql`.
+pub(super) fn is_driver(path: &str) -> bool {
+    [
+        "database/sql",
+        "github.com/jackc/pgx",
+        "github.com/jackc/pgconn",
+        "github.com/jmoiron/sqlx",
+        "github.com/lib/pq",
+    ]
+    .iter()
+    .filter_map(|module| path.strip_prefix(module))
+    .any(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
 fn is_pg_pool_import(raw: &str) -> bool {
     if raw == "database/sql" || raw == "github.com/jackc/pgx/pgxpool" {
         return true;

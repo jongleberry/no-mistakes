@@ -431,7 +431,30 @@ as `unanalyzable` while a connection is held if the same file declares that
 the file does not show, such as `tx.StmtContext(ctx, insert).ExecContext(ctx, 1)`,
 is no evidence of a pool and stays quiet.
 
-Unreadable or unparseable files, C# files with top-level statements (such as a
-top-level `Program.cs`), unresolved imported helpers passed a held pool, and
-uncertain pool identities are reported through the rule's `unanalyzable`
-policy.
+A limiter, a lock or a camera session can also have an `Acquire`, `leaseConnection` or
+`withConnection` method. So a call on a receiver of unknown type counts as a
+possible checkout only when the same file uses a PostgreSQL driver, or while a
+known connection is held:
+
+```go
+package worker
+
+import "context"
+
+type Server struct{ limiter Limiter }
+
+func (s *Server) Run(ctx context.Context) error {
+	_, err := s.limiter.Acquire(ctx) // quiet: this file has no driver
+	return err
+}
+```
+
+Go files with the same `package` clause in one directory share their struct
+fields and package variables. When `store.go` declares `pool *pgxpool.Pool`,
+`s.pool.Acquire(ctx)` in `touch.go` is a known checkout. A driver import in
+`store.go` does not make other receivers in `touch.go` possible pools.
+
+Unreadable files, unresolved imported helpers passed a held pool, and uncertain
+pool identities are reported through the rule's `unanalyzable` policy. So are
+unparseable files and C# files with top-level statements (such as a top-level
+`Program.cs`) when they use a driver.

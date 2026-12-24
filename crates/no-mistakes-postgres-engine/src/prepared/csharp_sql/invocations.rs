@@ -5,37 +5,6 @@ use super::types::{clean_ident, type_tail, Binding, CommandState, NpgsqlType, Sc
 use crate::EmbeddedSqlReceiverEvidence;
 use tree_sitter::Node;
 
-pub(super) fn executed_method_parts(node: Node<'_>) -> Option<(Node<'_>, Option<Node<'_>>, usize)> {
-    let function = node.child_by_field_name("function")?;
-    let conditional = no_mistakes_csharp::conditional_access_context(node);
-    let (method_node, receiver) = if let Some(context) = conditional {
-        if !context.initial_chain {
-            return None;
-        }
-        match function.kind() {
-            "member_access_expression" | "member_binding_expression" => {
-                (function.child_by_field_name("name")?, None)
-            }
-            _ => return None,
-        }
-    } else {
-        match function.kind() {
-            "member_access_expression" => (
-                function.child_by_field_name("name")?,
-                function.child_by_field_name("expression"),
-            ),
-            "conditional_access_expression" => {
-                let member = function.named_children(&mut function.walk()).last()?;
-                (member.child_by_field_name("name")?, None)
-            }
-            "identifier" => (function, None),
-            _ => return None,
-        }
-    };
-    let start = conditional.map_or(node.start_byte(), |context| context.outermost.start_byte());
-    Some((method_node, receiver, start))
-}
-
 pub(super) fn resolve_invocation_binding(
     node: Node<'_>,
     declared_type: Option<&str>,

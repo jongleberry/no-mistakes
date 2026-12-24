@@ -11,15 +11,16 @@ pub struct Projections {
 }
 
 pub fn collect(source: &str, file: &str) -> Result<Projections, String> {
-    let tree = if file.ends_with(".cs") {
-        no_mistakes_csharp::parse_union(source).ok_or("parser stopped")?
+    let language = if file.ends_with(".cs") {
+        tree_sitter_c_sharp::LANGUAGE
     } else {
-        let mut parser = Parser::new();
-        parser
-            .set_language(&tree_sitter_swift::LANGUAGE.into())
-            .map_err(|e| e.to_string())?;
-        parser.parse(source, None).ok_or("parser stopped")?
+        tree_sitter_swift::LANGUAGE
     };
+    let mut parser = Parser::new();
+    parser
+        .set_language(&language.into())
+        .map_err(|e| e.to_string())?;
+    let tree = parser.parse(source, None).ok_or("parser stopped")?;
     let root = tree.root_node();
     if root.has_error() {
         return Err("syntax error".into());

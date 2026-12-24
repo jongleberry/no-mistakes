@@ -1,4 +1,6 @@
-use super::tree::{first_executable_line_from_spans, named_children, push_node_span_skipping};
+use super::tree::{
+    first_executable_line_from_spans, named_children, parse_tree, push_node_span_skipping,
+};
 use std::collections::BTreeSet;
 use tree_sitter::Node;
 
@@ -14,7 +16,7 @@ pub(super) fn first_executable_line(source: &str, added: &BTreeSet<u32>) -> Opti
 }
 
 pub(super) fn executable_spans(source: &str) -> Option<(tree_sitter::Tree, Vec<(u32, u32)>)> {
-    let tree = no_mistakes_csharp::parse_union(source)?;
+    let tree = parse_tree(source, tree_sitter_c_sharp::LANGUAGE.into())?;
     let mut spans = Vec::new();
     collect_nodes(&named_children(tree.root_node()), source, &mut spans);
     Some((tree, spans))
@@ -41,6 +43,7 @@ fn collect_node(node: Node<'_>, source: &str, spans: &mut Vec<(u32, u32)>) {
         | "global_attribute"
         | "attribute_list"
         | "shebang_directive"
+        | "file_scoped_namespace_declaration"
         | "enum_declaration"
         | "delegate_declaration"
         | "empty_statement"
@@ -60,9 +63,6 @@ fn collect_node(node: Node<'_>, source: &str, spans: &mut Vec<(u32, u32)>) {
                     collect_node(child, source, spans);
                 }
             }
-        }
-        "file_scoped_namespace_declaration" => {
-            collect_nodes(&named_children(node), source, spans);
         }
         "namespace_declaration"
         | "class_declaration"

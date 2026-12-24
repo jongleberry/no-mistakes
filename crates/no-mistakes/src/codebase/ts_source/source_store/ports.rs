@@ -1,12 +1,8 @@
 use super::{once_lock_slot, SourceStore};
 use dashmap::DashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, LazyLock, OnceLock};
 use tree_sitter::{Node, Parser};
-
-#[path = "ports_recovery.rs"]
-mod ports_recovery;
-use ports_recovery::binds_recovered;
 
 type PortLines = (Vec<usize>, bool);
 pub(super) type Slots = DashMap<PathBuf, Arc<OnceLock<PortLines>>>;
@@ -19,21 +15,16 @@ impl SourceStore {
 }
 
 fn collect(path: &Path, source: &str) -> PortLines {
-    let is_csharp = matches!(path.extension().and_then(|s| s.to_str()), Some("cs"));
-    let parsed = if is_csharp {
-        no_mistakes_csharp::parse_union(source)
-    } else {
-        let grammar = match path.extension().and_then(|s| s.to_str()) {
-            Some("rs") => tree_sitter_rust::LANGUAGE,
-            _ => tree_sitter_swift::LANGUAGE,
-        };
-        let mut parser = Parser::new();
-        parser
-            .set_language(&grammar.into())
-            .expect("compatible socket source grammar");
-        parser.parse(source, None)
+    let grammar = match path.extension().and_then(|s| s.to_str()) {
+        Some("rs") => tree_sitter_rust::LANGUAGE,
+        Some("cs") => tree_sitter_c_sharp::LANGUAGE,
+        _ => tree_sitter_swift::LANGUAGE,
     };
-    let Some(tree) = parsed else {
+    let mut parser = Parser::new();
+    parser
+        .set_language(&grammar.into())
+        .expect("compatible socket source grammar");
+    let Some(tree) = parser.parse(source, None) else {
         return (vec![], false);
     };
     let root = tree.root_node();
@@ -57,6 +48,61 @@ fn collect(path: &Path, source: &str) -> PortLines {
         lines,
         !root.has_error() || binds_recovered(path, root, source),
     )
+}
+
+// Recovery can leave a bind inside ERROR without any call node, or insert a
+// missing token inside its arguments. Only use text to locate candidates in
+// damaged trees. Definite findings always come from the parsed calls above.
+fn binds_recovered(path: &Path, root: Node<'_>, source: &str) -> bool {
+    // Comments are legal between the callee and its argument list.
+    const GAP: &str = r"(?:\s|/\*(?:[^*]|\*+[^*/])*\*+/|//[^\n]*\n)";
+    static LISTENER: LazyLock<regex::Regex> = LazyLock::new(|| {
+        regex::Regex::new(&format!(
+            r"\bnew{GAP}+(?:System\.Net\.Sockets\.)?TcpListener{GAP}*(?:\(|\z)"
+        ))
+        .unwrap()
+    });
+    static RUST: LazyLock<regex::Regex> = LazyLock::new(|| {
+        regex::Regex::new(&format!(
+            r"\b(?:TcpListener|UdpSocket)::bind{GAP}*(?:\(|\z)"
+        ))
+        .unwrap()
+    });
+    static SWIFT: LazyLock<regex::Regex> =
+        LazyLock::new(|| regex::Regex::new(&format!(r"\.bind{GAP}*(?:\(|\z)")).unwrap());
+
+    let pattern = match path.extension().and_then(|s| s.to_str()) {
+        Some("cs") => &LISTENER,
+        Some("rs") => &RUST,
+        _ => &SWIFT,
+    };
+    // Keep the final newline out of an EOF match so a trailing line
+    // comment still contains the entire candidate.
+    pattern.find_iter(source.trim_end()).all(|candidate| {
+        let mut current = root.named_descendant_for_byte_range(candidate.start(), candidate.end());
+        while let Some(node) = current {
+            if node.has_error() {
+                return false;
+            }
+            // C# can parse an object creation without an argument list
+            // even when the enclosing statement is truncated.
+            if matches!(
+                node.kind(),
+                "object_creation_expression" | "call_expression"
+            ) {
+                return candidate.as_str().ends_with('(');
+            }
+            if matches!(
+                node.kind(),
+                "comment" | "line_comment" | "block_comment" | "multiline_comment"
+            ) || node.kind().ends_with("string_literal")
+            {
+                return true;
+            }
+            current = node.parent();
+        }
+        false
+    })
 }
 
 fn children(node: Node<'_>) -> Vec<Node<'_>> {

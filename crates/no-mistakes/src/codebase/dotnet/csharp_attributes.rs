@@ -20,10 +20,9 @@ pub(super) struct AttributeFlags {
 pub(super) fn collect_attribute_flags_from_tree(
     tree: &tree_sitter::Tree,
     source: &str,
-    conditional: &no_mistakes_csharp::ConditionalSource<'_>,
 ) -> AttributeFlags {
     let is_support = !tree.root_node().has_error();
-    let local_symbols = conditional.has_local_symbols();
+    let mut local_symbols = false;
     let mut filter_blocker = (!is_support).then_some("Incomplete C# syntax tree");
     let mut has_assembly = false;
     let mut imports = AttributeFacts::default();
@@ -39,6 +38,7 @@ pub(super) fn collect_attribute_flags_from_tree(
             );
         }
         match node.kind() {
+            "preproc_define" | "preproc_undef" => local_symbols = true,
             "class_declaration" => {
                 let mut cursor = node.walk();
                 if node.named_children(&mut cursor).any(|child| {
@@ -53,7 +53,7 @@ pub(super) fn collect_attribute_flags_from_tree(
                     .extend(declared::class_bases(node, source));
             }
             "using_directive" => {
-                if let Some(mut import) = using_import(node, source, conditional) {
+                if let Some(mut import) = using_import(node, source) {
                     if node.child(0).is_some_and(|token| token.kind() == "global") {
                         imports.globals.push(import);
                     } else if let Some(scope) = node.parent() {
@@ -142,11 +142,7 @@ fn attribute_name(node: Node<'_>, source: &str) -> String {
     name
 }
 
-fn using_import(
-    node: Node<'_>,
-    source: &str,
-    conditional: &no_mistakes_csharp::ConditionalSource<'_>,
-) -> Option<Import> {
+fn using_import(node: Node<'_>, source: &str) -> Option<Import> {
     let mut cursor = node.walk();
     if node
         .children(&mut cursor)
@@ -162,7 +158,7 @@ fn using_import(
         .filter(|n| !n.is_extra())
         .last()?;
     Some(Import {
-        conditions: conditional.guards_at(node.start_byte()),
+        conditions: conditions::guards(node, source),
         speculative: false,
         alias,
         target: attribute_name(target, source),

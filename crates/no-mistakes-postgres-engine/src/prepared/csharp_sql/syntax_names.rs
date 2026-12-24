@@ -70,7 +70,7 @@ fn callee_name(function: Node<'_>, source: &str) -> Option<String> {
                     .to_owned(),
             )
         }
-        "member_access_expression" | "member_binding_expression" => {
+        "member_access_expression" => {
             let name_node = function.child_by_field_name("name")?;
             callee_name(name_node, source)
         }

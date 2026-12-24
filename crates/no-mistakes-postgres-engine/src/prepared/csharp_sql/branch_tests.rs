@@ -59,7 +59,7 @@ fn only_reachable_text_reaches_the_reader() {
 #[test]
 fn every_grammar_statement_has_an_explicit_transfer() {
     let nodes: Vec<serde_json::Value> =
-        serde_json::from_str(no_mistakes_csharp::NODE_TYPES).unwrap();
+        serde_json::from_str(tree_sitter_c_sharp::NODE_TYPES).unwrap();
     let statement = nodes
         .iter()
         .find(|node| node["type"] == "statement")
@@ -82,26 +82,6 @@ fn stacked_labels_and_jumps_only_report_reachable_commands() {
     ))
     .unwrap();
     assert_reachable(&calls, 22);
-}
-
-#[test]
-fn preprocessor_branches_do_not_become_sequential_proven_state() {
-    let calls = extract(include_str!(
-        "../../../../../test-cases/csharp-npgsql/Preprocessor.cs"
-    ))
-    .unwrap();
-    let texts: Vec<_> = calls.iter().map(|call| call.sql_text.as_deref()).collect();
-    assert_eq!(
-        texts,
-        [
-            Some("SELECT 1 OFFSET 1"),
-            Some("SELECT 2"),
-            None,
-            None,
-            None,
-            Some("SELECT 5 OFFSET 1"),
-        ]
-    );
 }
 
 fn assert_reachable(calls: &[crate::EmbeddedSqlCall], unknown: usize) {

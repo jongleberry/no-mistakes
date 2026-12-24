@@ -19,7 +19,7 @@ fn expand<'a>(grammar: &Grammar<'a>, kind: &'a str, leaves: &mut BTreeSet<&'a st
 
 #[test]
 fn grammar_children_dispatch_as_statements_expressions_or_metadata() {
-    let nodes: Vec<Value> = serde_json::from_str(no_mistakes_csharp::NODE_TYPES).unwrap();
+    let nodes: Vec<Value> = serde_json::from_str(tree_sitter_c_sharp::NODE_TYPES).unwrap();
     let grammar: Grammar<'_> = nodes
         .iter()
         .filter(|n| n["named"] == true)

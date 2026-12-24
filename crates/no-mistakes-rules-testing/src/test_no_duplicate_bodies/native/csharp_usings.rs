@@ -7,17 +7,12 @@ pub struct CsharpUsings {
 }
 
 impl CsharpUsings {
-    pub fn enter_if_scope(
-        &mut self,
-        node: Node<'_>,
-        source: &str,
-        conditional: &no_mistakes_csharp::ConditionalSource<'_>,
-    ) -> Option<(usize, usize)> {
+    pub fn enter_if_scope(&mut self, node: Node<'_>, source: &str) -> Option<(usize, usize)> {
         matches!(
             node.kind(),
             "compilation_unit" | "file_scoped_namespace_declaration" | "namespace_declaration"
         )
-        .then(|| self.enter_scope(node, source, conditional))
+        .then(|| self.enter_scope(node, source))
     }
 
     pub fn leave_if_scope(&mut self, mark: Option<(usize, usize)>) {
@@ -26,17 +21,12 @@ impl CsharpUsings {
         }
     }
 
-    pub fn enter_scope(
-        &mut self,
-        scope: Node<'_>,
-        source: &str,
-        conditional: &no_mistakes_csharp::ConditionalSource<'_>,
-    ) -> (usize, usize) {
+    pub fn enter_scope(&mut self, scope: Node<'_>, source: &str) -> (usize, usize) {
         let mark = (self.aliases.len(), self.namespaces.len());
-        self.push_direct_usings(scope, source, conditional);
+        self.push_direct_usings(scope, source);
         if scope.kind() == "namespace_declaration" {
             if let Some(body) = scope.child_by_field_name("body") {
-                self.push_direct_usings(body, source, conditional);
+                self.push_direct_usings(body, source);
             }
         }
         mark
@@ -47,17 +37,10 @@ impl CsharpUsings {
         self.namespaces.truncate(mark.1);
     }
 
-    fn push_direct_usings(
-        &mut self,
-        container: Node<'_>,
-        source: &str,
-        conditional: &no_mistakes_csharp::ConditionalSource<'_>,
-    ) {
+    fn push_direct_usings(&mut self, container: Node<'_>, source: &str) {
         let mut cursor = container.walk();
         for child in container.named_children(&mut cursor) {
-            if child.kind() == "using_directive"
-                && conditional.guards_at(child.start_byte()).is_empty()
-            {
+            if child.kind() == "using_directive" {
                 self.push_using_directive(child, source);
             }
         }

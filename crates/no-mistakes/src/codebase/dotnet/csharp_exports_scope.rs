@@ -30,21 +30,15 @@ pub(super) fn is_scope(kind: &str) -> bool {
 pub(super) fn collect_binders(root: Node<'_>, src: &str) -> HashSet<String> {
     let mut out = HashSet::new();
     if root.kind() == "foreach_statement" {
-        let mut cursor = root.walk();
-        for child in root.children(&mut cursor) {
-            if child.kind() == "in" {
-                break;
-            }
-            if child.kind() == "identifier" {
-                out.insert(clean_ident(text(child, src)));
-            }
+        if let Some(left) = root
+            .child_by_field_name("left")
+            .filter(|n| n.kind() == "identifier")
+        {
+            out.insert(clean_ident(text(left, src)));
         }
     }
     let mut stack = named_children(root);
     while let Some(node) = stack.pop() {
-        if node.kind() == "parenthesized_variable_designation" {
-            designation_names(node, src, &mut out);
-        }
         if let Some(name) = binder_name(node, src) {
             out.insert(name);
         }
@@ -59,19 +53,6 @@ fn named_children(node: Node<'_>) -> Vec<Node<'_>> {
     let mut cursor = node.walk();
     let children = node.named_children(&mut cursor).collect();
     children
-}
-
-fn designation_names(node: Node<'_>, src: &str, out: &mut HashSet<String>) {
-    if node.kind() == "identifier" {
-        let name = clean_ident(text(node, src));
-        if !name.is_empty() {
-            out.insert(name);
-        }
-        return;
-    }
-    for child in named_children(node) {
-        designation_names(child, src, out);
-    }
 }
 
 fn binder_name(node: Node<'_>, src: &str) -> Option<String> {
@@ -132,5 +113,21 @@ pub(super) fn pure_path(node: Node<'_>) -> bool {
             all
         }
         _ => false,
+    }
+}
+
+/// The symbol an `#if` tests and whether the branch needs it true: `!(A)` flips, anything else is unknown.
+pub(super) fn branch_condition(mut test: Node<'_>, src: &str) -> (String, bool) {
+    let mut positive = true;
+    while matches!(test.kind(), "unary_expression" | "parenthesized_expression") {
+        positive ^= test.kind() == "unary_expression";
+        let Some(inner) = test.named_child(0) else {
+            break;
+        };
+        test = inner;
+    }
+    match test.kind() {
+        "identifier" | "boolean_literal" => (text(test, src).to_owned(), positive),
+        _ => (String::new(), positive),
     }
 }

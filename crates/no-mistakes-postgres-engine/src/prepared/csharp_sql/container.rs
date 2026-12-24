@@ -10,7 +10,6 @@ impl<'a> Collector<'a> {
         Self {
             state: CallCollector::new(source),
             uncertain: Default::default(),
-            conditional_ranges: Vec::new(),
         }
     }
 
@@ -18,37 +17,22 @@ impl<'a> Collector<'a> {
         self.state.into_calls()
     }
 
-    pub(super) fn run(
-        &mut self,
-        root: Node<'_>,
-        conditional: &no_mistakes_csharp::ConditionalSource<'_>,
-    ) {
-        self.conditional_ranges = conditional.conditional_ranges();
+    pub(super) fn run(&mut self, root: Node<'_>) {
         let mut usings = UsingScope::default();
         collect_file_shadows(root, self.state.source, &mut usings);
-        self.walk_container(root, &mut usings, &mut Scope::new(), conditional);
+        self.walk_container(root, &mut usings, &mut Scope::new());
     }
 
     pub(super) fn next_stamp(&mut self) -> u32 {
         self.state.next_stamp()
     }
 
-    fn walk_container(
-        &mut self,
-        node: Node<'_>,
-        usings: &mut UsingScope,
-        scope: &mut Scope,
-        conditional: &no_mistakes_csharp::ConditionalSource<'_>,
-    ) {
+    fn walk_container(&mut self, node: Node<'_>, usings: &mut UsingScope, scope: &mut Scope) {
         let saved_usings = usings.clone();
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {
             match child.kind() {
-                "using_directive" => {
-                    if conditional.guards_at(child.start_byte()).is_empty() {
-                        usings.record_using(child, self.state.source);
-                    }
-                }
+                "using_directive" => usings.record_using(child, self.state.source),
                 "namespace_declaration"
                 | "file_scoped_namespace_declaration"
                 | "declaration_list"
@@ -56,7 +40,7 @@ impl<'a> Collector<'a> {
                 | "struct_declaration"
                 | "record_declaration"
                 | "interface_declaration" => {
-                    self.walk_container(child, usings, &mut Scope::new(), conditional);
+                    self.walk_container(child, usings, &mut Scope::new());
                 }
                 "method_declaration"
                 | "operator_declaration"

@@ -4,8 +4,7 @@ use tree_sitter::Node;
 pub(super) fn parse_pragma(node: Node<'_>, source: &str) -> Option<Suppression> {
     let raw = source.get(node.byte_range())?;
     let stripped = strip_pragma_comments(raw);
-    let trimmed = stripped.trim();
-    let mut rest = trimmed.strip_prefix('#').unwrap_or(trimmed).trim_start();
+    let mut rest = stripped.trim().strip_prefix('#')?.trim_start();
     for keyword in ["pragma", "warning", "disable"] {
         rest = rest.strip_prefix(keyword)?;
         if !rest.is_empty() && !rest.starts_with(char::is_whitespace) {

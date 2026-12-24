@@ -76,7 +76,8 @@ fn every_swift_call_node_in_saved_fixtures_produces_a_site() {
     let swift_files: Vec<_> = files
         .into_iter()
         .filter(|p| {
-            p.extension().and_then(|e| e.to_str()) == Some("swift") && p.starts_with(&swift_sources)
+            p.extension().and_then(|e| e.to_str()) == Some("swift")
+                && p.starts_with(&swift_sources)
         })
         .collect();
     assert!(!swift_files.is_empty());
@@ -124,18 +125,24 @@ fn every_csharp_call_node_in_saved_fixtures_produces_a_site() {
     assert!(!cs_files.is_empty());
     for file in cs_files {
         let src = std::fs::read_to_string(&file).expect("read cs fixture");
-        // An invocation used as the receiver of a nested conditional chain is
-        // represented by the chain's outer invocation instead of producing a
-        // second site at the same offset.
-        let expected = collect_node_offsets(&src, no_mistakes_csharp::LANGUAGE.into(), |n| match n
-            .kind()
-        {
-            "object_creation_expression" => true,
-            "invocation_expression" => !n.parent().is_some_and(|parent| {
-                parent.kind() == "conditional_access_expression"
-                    && parent.child_by_field_name("condition") == Some(n)
-            }),
-            _ => false,
+        // Intentional skip: an `invocation_expression` directly owned by a
+        // `conditional_access_expression` (e.g. `a?.M()`) is recorded once at the
+        // `conditional_access_expression` offset rather than double-counted.
+        let expected = collect_node_offsets(&src, tree_sitter_c_sharp::LANGUAGE.into(), |n| {
+            match n.kind() {
+                "object_creation_expression" => true,
+                "invocation_expression" => {
+                    !matches!(n.parent().map(|p| p.kind()), Some("conditional_access_expression"))
+                }
+                "conditional_access_expression" => {
+                    let mut c = n.walk();
+                    let found = n
+                        .named_children(&mut c)
+                        .any(|ch| ch.kind() == "invocation_expression");
+                    found
+                }
+                _ => false,
+            }
         });
         let actual: BTreeSet<u32> = graph
             .call_sites_in_file(&file)

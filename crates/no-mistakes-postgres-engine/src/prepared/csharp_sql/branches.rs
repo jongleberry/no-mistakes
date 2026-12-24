@@ -143,9 +143,7 @@ impl Collector<'_> {
                 .chain(&mut result.breaks)
                 .chain(&mut result.continues)
             {
-                let mut cleanup_collector = Collector::new(self.state.source);
-                cleanup_collector.conditional_ranges = self.conditional_ranges.clone();
-                cleanup_collector.walk_stmt(block, usings, state);
+                Collector::new(self.state.source).walk_stmt(block, usings, state);
             }
         }
         result.scoped(scope)

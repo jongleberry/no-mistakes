@@ -1,6 +1,6 @@
 use super::Suppression;
 use no_mistakes_rules_testing::test_no_duplicate_bodies::native::CsharpUsings;
-use tree_sitter::Node;
+use tree_sitter::{Node, Parser};
 
 mod strings;
 use strings::{parse_pragma, string_literal_value};
@@ -17,8 +17,11 @@ pub(super) fn collect_selected(
     source: &str,
     attributes: bool,
 ) -> (Vec<Suppression>, Option<String>) {
-    let conditional = no_mistakes_csharp::analyze(source);
-    let Some(tree) = no_mistakes_csharp::parse_conditional(&conditional) else {
+    let mut parser = Parser::new();
+    parser
+        .set_language(&tree_sitter_c_sharp::LANGUAGE.into())
+        .expect("compatible C# grammar");
+    let Some(tree) = parser.parse(source, None) else {
         return (Vec::new(), Some("failed to parse C# file".to_string()));
     };
     let mut errors = Vec::new();
@@ -30,7 +33,6 @@ pub(super) fn collect_selected(
     walk(
         tree.root_node(),
         source,
-        &conditional,
         attributes,
         &mut usings,
         &mut out,
@@ -44,13 +46,12 @@ pub(super) fn collect_selected(
 fn walk(
     node: Node<'_>,
     source: &str,
-    conditional: &no_mistakes_csharp::ConditionalSource<'_>,
     attributes: bool,
     usings: &mut CsharpUsings,
     out: &mut Vec<Suppression>,
     errors: &mut Vec<String>,
 ) {
-    let mark = usings.enter_if_scope(node, source, conditional);
+    let mark = usings.enter_if_scope(node, source);
     match node.kind() {
         "preproc_pragma" => {
             if let Some(item) = parse_pragma(node, source) {
@@ -88,7 +89,7 @@ fn walk(
     }
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
-        walk(child, source, conditional, attributes, usings, out, errors);
+        walk(child, source, attributes, usings, out, errors);
     }
     usings.leave_if_scope(mark);
 }

@@ -2,7 +2,6 @@
 ## Workspace crates
 - `no-mistakes` — CLI, graph, rules ([public API policy](../docs/development/change-classes.md#breaking)).
 - `no-mistakes-napi` — unpublished N-API `cdylib`.
-- `no-mistakes-csharp` — conditional-compilation-aware C# parsing shared by native consumers.
 - `no-mistakes-invocation` — locks, deadlines, trees, `platform`, `RepoPath`, `macos_invocation` (`hooks.rs`).
 - `no-mistakes-lockfile` — lockfile parsers, `pnpm_lock`, `swift_resolved`, validation, `keyed_diff` (`no-mistakes-invocation` dep).
 - `no-mistakes-postgres-sql` — PostgreSQL SQL parsing, statement/DML/lock/bound facts, identifiers (standalone).

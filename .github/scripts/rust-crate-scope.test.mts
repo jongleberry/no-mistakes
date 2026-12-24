@@ -78,7 +78,7 @@ const fullScope = () => scopeOutput(null, { all: true });
 
 test("workspace graph loads Cargo manifests and transitive reverse dependencies", () => {
   const expectedMembers =
-    "no-mistakes no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-rules-queues no-mistakes-rules-testing no-mistakes-playwright no-mistakes-impacted-checks no-mistakes-rules-tsconfig-gate no-mistakes-workflow-topology no-mistakes-dynamodb-engine no-mistakes-ts-facts no-mistakes-csharp";
+    "no-mistakes no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-rules-queues no-mistakes-rules-testing no-mistakes-playwright no-mistakes-impacted-checks no-mistakes-rules-tsconfig-gate no-mistakes-workflow-topology no-mistakes-dynamodb-engine no-mistakes-ts-facts";
   for (const m of expectedMembers.split(" ")) assert.ok(graph.names.has(m), m);
   for (const { dir } of graph.members) assert.match(dir, /^crates\//);
   const fromCoverage = expandReverseDeps(["no-mistakes-coverage"], graph);
@@ -149,16 +149,6 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
         "rust-tsconfig-gate",
         "rust-workflow-topology",
         "rust-rule-kernel",
-      ),
-    ],
-    [
-      "crates/no-mistakes-csharp/src/lib.rs",
-      withNapi(
-        "rust-complexity",
-        "rust-csharp",
-        "rust-postgres",
-        "rust-testing-rules",
-        "rust-dynamodb",
       ),
     ],
     ["crates/no-mistakes-rules-queues/src/priority_mix.rs", withNapi("rust-queues-rules")],
@@ -715,7 +705,7 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
       .map(({ id }) => id)
       .filter(Boolean)
       .join(","),
-    "ts-facts,rule-kernel,invocation,coverage,lockfile,csharp,complexity,actions-rules,postgres,queues-rules,playwright,impacted-checks,workflow-topology,tsconfig-gate,testing-rules,dynamodb",
+    "ts-facts,rule-kernel,invocation,coverage,lockfile,complexity,actions-rules,postgres,queues-rules,playwright,impacted-checks,workflow-topology,tsconfig-gate,testing-rules,dynamodb",
   );
   for (const { job, stepId, output, env } of CRATE_JOBS) {
     assert.equal(
@@ -750,7 +740,7 @@ test("ci.yml wires crate outputs and tests-gate accepts only explicit crate skip
       const step = crateJob.steps.find(({ id }) => id === stepId);
       assert.ok(step, stepId);
       // A step naming a group outside the matrix would never run.
-      const group = ["ts-facts", "csharp", "postgres"].includes(stepId) ? "analysis" : "rules";
+      const group = ["ts-facts", "postgres"].includes(stepId) ? "analysis" : "rules";
       assert.ok(crateJob.strategy.matrix.group.includes(group), group);
       assert.equal(
         step.if,

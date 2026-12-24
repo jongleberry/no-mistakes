@@ -1,7 +1,7 @@
 use super::unanalyzable_warning;
 use crate::tests::Warning;
 use globset::GlobMatcher;
-use wax::Program as _;
+use wax::Pattern as _;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Tool {

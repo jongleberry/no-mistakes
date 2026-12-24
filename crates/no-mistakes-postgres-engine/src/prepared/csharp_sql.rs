@@ -50,15 +50,17 @@ pub fn extract_with_tree(
     ),
     String,
 > {
-    let conditional = no_mistakes_csharp::analyze(source);
-    let tree = no_mistakes_csharp::parse_conditional(&conditional)
-        .ok_or_else(|| "failed to parse C# source".to_owned())?;
-    super::collect_embedded(source, tree, "C#", |root, source| {
-        let mut collector = walk::Collector::new(source);
-        collector.run(root, &conditional);
-        let syntax_names = syntax_names::collect_syntax_names(root, source);
-        (collector.into_calls(), syntax_names)
-    })
+    super::parse_embedded(
+        source,
+        &tree_sitter_c_sharp::LANGUAGE.into(),
+        "C#",
+        |root, source| {
+            let mut collector = walk::Collector::new(source);
+            collector.run(root);
+            let syntax_names = syntax_names::collect_syntax_names(root, source);
+            (collector.into_calls(), syntax_names)
+        },
+    )
 }
 
 #[cfg(test)]

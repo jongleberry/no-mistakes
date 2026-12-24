@@ -9,11 +9,14 @@ pub(super) struct CSharpDeclarations {
     pub masked_source: String,
 }
 
-pub(super) fn parse_csharp_tree(source: &str) -> (Tree, no_mistakes_csharp::ConditionalSource<'_>) {
-    let conditional = no_mistakes_csharp::analyze(source);
-    let tree = no_mistakes_csharp::parse_conditional(&conditional)
-        .expect("tree-sitter-c-sharp produces a syntax tree");
-    (tree, conditional)
+pub(super) fn parse_csharp_tree(source: &str) -> Tree {
+    let mut parser = tree_sitter::Parser::new();
+    parser
+        .set_language(&tree_sitter_c_sharp::LANGUAGE.into())
+        .expect("compatible C# grammar");
+    parser
+        .parse(source, None)
+        .expect("tree-sitter-c-sharp produces a syntax tree")
 }
 
 #[derive(Default)]

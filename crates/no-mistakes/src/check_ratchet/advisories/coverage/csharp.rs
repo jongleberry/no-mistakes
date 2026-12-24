@@ -1,9 +1,15 @@
 use super::declarations::DeclarationSpan;
-use tree_sitter::Node;
+use tree_sitter::{Node, Parser};
 
 pub(super) fn collect(source: &str) -> Result<Vec<DeclarationSpan>, String> {
-    let Some(tree) =
-        no_mistakes_csharp::parse_union(source).filter(|tree| !tree.root_node().has_error())
+    let mut parser = Parser::new();
+    let language = tree_sitter_c_sharp::LANGUAGE.into();
+    parser
+        .set_language(&language)
+        .map_err(|_| "failed to configure C# parser for declaration scopes".to_owned())?;
+    let Some(tree) = parser
+        .parse(source, None)
+        .filter(|tree| !tree.root_node().has_error())
     else {
         return Err("failed to parse C# source for declaration scopes".to_owned());
     };
@@ -25,10 +31,6 @@ fn walk_children(
         if child.kind() == "file_scoped_namespace_declaration" {
             if let Some(name) = field_text(child, "name", source) {
                 scope.push(name);
-            }
-            let mut nested = child.walk();
-            for member in child.named_children(&mut nested) {
-                walk_node(member, source, scope, spans);
             }
             continue;
         }

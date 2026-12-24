@@ -21,7 +21,6 @@ const CRATE_JOBS = [
   ["invocation", ["no-mistakes-invocation"]],
   ["complexity", ["no-mistakes-metrics", "no-mistakes-rules-quality"]],
   ["coverage", ["no-mistakes-coverage"]],
-  ["csharp", ["no-mistakes-csharp"]],
   [
     "postgres",
     [

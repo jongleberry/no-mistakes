@@ -1,8 +1,12 @@
 use super::super::http_evidence::{static_client_path, NativeHttpCallFact};
-use tree_sitter::Node;
+use tree_sitter::{Node, Parser};
 
 pub(crate) fn extract_dotnet_facts(source: &str) -> Vec<NativeHttpCallFact> {
-    let Some(tree) = no_mistakes_csharp::parse_union(source) else {
+    let mut parser = Parser::new();
+    parser
+        .set_language(&tree_sitter_c_sharp::LANGUAGE.into())
+        .expect("compatible C# grammar");
+    let Some(tree) = parser.parse(source, None) else {
         return Vec::new();
     };
     let mut calls = Vec::new();

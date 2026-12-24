@@ -10,26 +10,23 @@ mod scopes;
 mod syntax;
 
 pub(super) fn scan(source: &str, extension: &str) -> Scan {
-    let tree = if extension == "cs" {
-        no_mistakes_csharp::parse_union(source)
-    } else {
-        let language: Language = match extension {
-            "dart" => tree_sitter_dart::LANGUAGE.into(),
-            "ex" | "exs" => tree_sitter_elixir::LANGUAGE.into(),
-            "go" => tree_sitter_go::LANGUAGE.into(),
-            "java" => tree_sitter_java::LANGUAGE.into(),
-            "kt" => tree_sitter_kotlin_ng::LANGUAGE.into(),
-            "php" => tree_sitter_php::LANGUAGE_PHP.into(),
-            "rb" => tree_sitter_ruby::LANGUAGE.into(),
-            "swift" => tree_sitter_swift::LANGUAGE.into(),
-            _ => return Scan::default(),
-        };
-        let mut parser = Parser::new();
-        parser
-            .set_language(&language)
-            .ok()
-            .and_then(|()| parser.parse(source, None))
+    let language: Language = match extension {
+        "cs" => tree_sitter_c_sharp::LANGUAGE.into(),
+        "dart" => tree_sitter_dart::LANGUAGE.into(),
+        "ex" | "exs" => tree_sitter_elixir::LANGUAGE.into(),
+        "go" => tree_sitter_go::LANGUAGE.into(),
+        "java" => tree_sitter_java::LANGUAGE.into(),
+        "kt" => tree_sitter_kotlin_ng::LANGUAGE.into(),
+        "php" => tree_sitter_php::LANGUAGE_PHP.into(),
+        "rb" => tree_sitter_ruby::LANGUAGE.into(),
+        "swift" => tree_sitter_swift::LANGUAGE.into(),
+        _ => return Scan::default(),
     };
+    let mut parser = Parser::new();
+    let tree = parser
+        .set_language(&language)
+        .ok()
+        .and_then(|()| parser.parse(source, None));
     let Some(tree) = tree.filter(|tree| !tree.root_node().has_error()) else {
         return Scan {
             unparseable: true,

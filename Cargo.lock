@@ -89,7 +89,7 @@ dependencies = [
  "indexmap",
  "quick-xml 0.41.0",
  "serde",
- "thiserror",
+ "thiserror 2.0.21",
  "time",
 ]
 
@@ -1185,9 +1185,9 @@ dependencies = [
 
 [[package]]
 name = "itertools"
-version = "0.14.0"
+version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2b192c782037fadd9cfa75548310488aabdbf3d2da73885b31bd0abd03351285"
+checksum = "b1c173a5686ce8bfa551b3563d0c2170bf24ca44da99c7ca4bfdab5418c3fe57"
 dependencies = [
  "either",
 ]
@@ -1390,7 +1390,7 @@ dependencies = [
  "merman-model",
  "serde",
  "serde_json",
- "thiserror",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -1410,7 +1410,7 @@ dependencies = [
  "ryu-js",
  "serde",
  "serde_json",
- "thiserror",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -1425,7 +1425,7 @@ dependencies = [
  "merman-model",
  "rustc-hash",
  "serde_json",
- "thiserror",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -1510,7 +1510,7 @@ dependencies = [
  "rustc-hash",
  "serde",
  "serde_json",
- "thiserror",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -1631,7 +1631,6 @@ dependencies = [
  "memchr",
  "merman-analysis",
  "nix 0.32.0",
- "no-mistakes-csharp",
  "no-mistakes-dynamodb-engine",
  "no-mistakes-impacted-checks",
  "no-mistakes-invocation",
@@ -1688,6 +1687,7 @@ dependencies = [
  "toml",
  "tree-sitter",
  "tree-sitter-bash",
+ "tree-sitter-c-sharp",
  "tree-sitter-dart",
  "tree-sitter-elixir",
  "tree-sitter-go",
@@ -1713,20 +1713,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "no-mistakes-csharp"
-version = "0.117.0"
-dependencies = [
- "tree-sitter",
- "tree-sitter-c-sharp",
-]
-
-[[package]]
 name = "no-mistakes-dynamodb-engine"
 version = "0.117.0"
 dependencies = [
  "anyhow",
  "globset",
- "no-mistakes-csharp",
  "no-mistakes-rule-kernel",
  "no-mistakes-ts-facts",
  "oxc_ast",
@@ -1744,6 +1735,7 @@ dependencies = [
  "serde_yaml",
  "syn 3.0.10",
  "tree-sitter",
+ "tree-sitter-c-sharp",
  "tree-sitter-go",
  "tree-sitter-swift",
 ]
@@ -1806,7 +1798,6 @@ version = "0.117.0"
 dependencies = [
  "cpd-core",
  "insta",
- "no-mistakes-csharp",
  "oxc_allocator",
  "oxc_ast",
  "oxc_ast_visit",
@@ -1818,6 +1809,7 @@ dependencies = [
  "serde_json",
  "syn 3.0.10",
  "tree-sitter",
+ "tree-sitter-c-sharp",
  "tree-sitter-swift",
 ]
 
@@ -1884,7 +1876,6 @@ dependencies = [
  "globset",
  "insta",
  "jsonc-parser",
- "no-mistakes-csharp",
  "no-mistakes-invocation",
  "no-mistakes-postgres-sql",
  "no-mistakes-rule-kernel",
@@ -1909,6 +1900,7 @@ dependencies = [
  "sqlparser",
  "syn 3.0.10",
  "tree-sitter",
+ "tree-sitter-c-sharp",
  "tree-sitter-swift",
 ]
 
@@ -2012,7 +2004,6 @@ dependencies = [
  "insta",
  "merman-analysis",
  "no-mistakes-coverage",
- "no-mistakes-csharp",
  "no-mistakes-invocation",
  "no-mistakes-metrics",
  "no-mistakes-rule-kernel",
@@ -2037,6 +2028,7 @@ dependencies = [
  "serde_yaml",
  "syn 3.0.10",
  "tree-sitter",
+ "tree-sitter-c-sharp",
  "tree-sitter-dart",
  "tree-sitter-elixir",
  "tree-sitter-go",
@@ -2083,7 +2075,6 @@ dependencies = [
  "ignore",
  "jsonc-parser",
  "memchr",
- "no-mistakes-csharp",
  "no-mistakes-impacted-checks",
  "no-mistakes-invocation",
  "no-mistakes-rule-kernel",
@@ -2109,6 +2100,7 @@ dependencies = [
  "tempfile",
  "toml",
  "tree-sitter",
+ "tree-sitter-c-sharp",
  "tree-sitter-go",
  "tree-sitter-swift",
 ]
@@ -2917,7 +2909,7 @@ checksum = "a4e608c6638b9c18977b00b475ac1f28d14e84b27d8d42f70e0bf1e3dec127ac"
 dependencies = [
  "getrandom 0.2.17",
  "libredox",
- "thiserror",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3006,7 +2998,7 @@ dependencies = [
  "ruff_text_size",
  "rustc-hash",
  "thin-vec",
- "thiserror",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -3483,11 +3475,31 @@ checksum = "d6a4b9ba8738cb4a4f399d37e266becfd475e75eb73425b87a05a2f2039ba63e"
 
 [[package]]
 name = "thiserror"
+version = "1.0.69"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b6aaf5339b578ea85b50e080feb250a3e8ae8cfcdff9a461c9ec2904bc923f52"
+dependencies = [
+ "thiserror-impl 1.0.69",
+]
+
+[[package]]
+name = "thiserror"
 version = "2.0.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e"
 dependencies = [
- "thiserror-impl",
+ "thiserror-impl 2.0.21",
+]
+
+[[package]]
+name = "thiserror-impl"
+version = "1.0.69"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4fee6c4efc90059e10f81e6d42c60a18f76588c3d74cb83a0b242a2b6c7504c1"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -3609,9 +3621,9 @@ dependencies = [
 
 [[package]]
 name = "tree-sitter-c-sharp"
-version = "0.25.0"
+version = "0.24.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "21693507657ac083a43a7b00452521eef1760a54dbde80d9b1567367daa5257d"
+checksum = "54b3cdb7aeae9018e60908aa18937708de29338c83ecf3701de534b23d365c30"
 dependencies = [
  "cc",
  "tree-sitter-language",
@@ -3878,7 +3890,7 @@ checksum = "c7af20625fe3a39e0f1515a7fe0beb31a25197715a7815954a00cd1df24aefcc"
 dependencies = [
  "ref-cast",
  "serde",
- "thiserror",
+ "thiserror 2.0.21",
  "url",
 ]
 
@@ -3924,16 +3936,16 @@ checksum = "ccf3ec651a847eb01de73ccad15eb7d99f80485de043efb2f370cd654f4ea44b"
 
 [[package]]
 name = "wax"
-version = "0.7.0"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1f8cbf8125142b9b30321ac8721f54c52fbcd6659f76cf863d5e2e38c07a3d7b"
+checksum = "8d12a78aa0bab22d2f26ed1a96df7ab58e8a93506a3e20adb47c51a93b4e1357"
 dependencies = [
  "const_format",
- "itertools 0.14.0",
+ "itertools 0.11.0",
  "nom",
  "pori",
  "regex",
- "thiserror",
+ "thiserror 1.0.69",
 ]
 
 [[package]]

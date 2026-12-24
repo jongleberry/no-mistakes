@@ -133,18 +133,25 @@ function createRegistryReports(
   cleanupTracker,
   isCaptured,
   suppressed = () => false,
+  resets,
 ) {
   const pending = [];
 
   return {
     flush() {
-      for (const { node, path, suiteKey } of pending) {
-        if (!cleanupTracker.has(path, suiteKey) && !suppressed(node)) {
+      for (const { node, name, path, segments, suiteKey, concurrent } of pending) {
+        // Concurrent tests share the value that the last hook call assigned.
+        const covered = cleanupTracker.has(path, suiteKey)
+          ? concurrent || !resets.hidesSharedValue(name, node)
+          : !concurrent && resets.covers(name, segments, node);
+        if (!covered && !suppressed(node)) {
           context.report({ node, messageId: "shared" });
         }
       }
     },
-    remember(node, name, path, testDepth, setupDepth) {
+    // `path` is the target of a mutating call. `segments` is the changed object
+    // below `name`, or null when the variable itself is assigned.
+    remember(node, name, path, testDepth, setupDepth, segments) {
       if (
         name &&
         testDepth > 0 &&
@@ -152,7 +159,9 @@ function createRegistryReports(
         !isCaptured(name) &&
         isModuleMutable({ context, mutableTopLevel, node, name })
       ) {
-        pending.push({ node, path, suiteKey: cleanupTracker.currentSuiteKey() });
+        const suiteKey = cleanupTracker.currentSuiteKey();
+        const concurrent = cleanupTracker.isConcurrent();
+        pending.push({ node, name, path, segments, suiteKey, concurrent });
       }
     },
   };

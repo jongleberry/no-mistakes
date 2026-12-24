@@ -1,0 +1,94 @@
+[
+  {
+    "eslint": [
+      {
+        "column": 10,
+        "endColumn": 33,
+        "endLine": 8,
+        "file": "layouts.tsx",
+        "line": 8,
+        "message": "Exported component 'Pages' must return JSX containing one of: data-pw.",
+        "messageId": "missing",
+        "ruleId": "no-mistakes/playwright-require-exported-component-attribute",
+        "severity": 2
+      },
+      {
+        "column": 42,
+        "endColumn": 57,
+        "endLine": 14,
+        "file": "layouts.tsx",
+        "line": 14,
+        "message": "Exported component 'Orders' must return JSX containing one of: data-pw.",
+        "messageId": "missing",
+        "ruleId": "no-mistakes/playwright-require-exported-component-attribute",
+        "severity": 2
+      },
+      {
+        "column": 44,
+        "endColumn": 64,
+        "endLine": 17,
+        "file": "layouts.tsx",
+        "line": 17,
+        "message": "Exported component 'Themed' must return JSX containing one of: data-pw.",
+        "messageId": "missing",
+        "ruleId": "no-mistakes/playwright-require-exported-component-attribute",
+        "severity": 2
+      },
+      {
+        "column": 43,
+        "endColumn": 63,
+        "endLine": 19,
+        "file": "layouts.tsx",
+        "line": 19,
+        "message": "Exported component 'Imported' must return JSX containing one of: data-pw.",
+        "messageId": "missing",
+        "ruleId": "no-mistakes/playwright-require-exported-component-attribute",
+        "severity": 2
+      },
+      {
+        "column": 42,
+        "endColumn": 55,
+        "endLine": 21,
+        "file": "layouts.tsx",
+        "line": 21,
+        "message": "Exported component 'Twice' must return JSX containing one of: data-pw.",
+        "messageId": "missing",
+        "ruleId": "no-mistakes/playwright-require-exported-component-attribute",
+        "severity": 2
+      }
+    ],
+    "expected": {
+      "eslint": [
+        "8 report",
+        "14 report",
+        "17 report",
+        "19 report",
+        "21 report"
+      ],
+      "oxlint": [
+        "8 report",
+        "14 report",
+        "17 report",
+        "19 report",
+        "21 report"
+      ]
+    },
+    "file": "layouts.tsx",
+    "reported": {
+      "eslint": [
+        "8 report",
+        "14 report",
+        "17 report",
+        "19 report",
+        "21 report"
+      ],
+      "oxlint": [
+        "8 report",
+        "14 report",
+        "17 report",
+        "19 report",
+        "21 report"
+      ]
+    }
+  }
+]

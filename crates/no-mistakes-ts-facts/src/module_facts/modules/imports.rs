@@ -1,7 +1,9 @@
 use super::{
-    name, AstKind, GetSpan, ImportDeclaration, ImportDeclarationSpecifier, ModuleImport,
-    ModuleImportBinding, Semantic, TSImportType, TSImportTypeQualifier, TypeScriptModuleFacts,
+    name, AstKind, GetSpan, ImportDeclaration, ImportDeclarationSpecifier, ImportEquals,
+    ModuleImport, ModuleImportBinding, Semantic, TSImportType, TSImportTypeQualifier,
+    TypeScriptModuleFacts,
 };
+use oxc_ast::ast::{TSImportEqualsDeclaration, TSModuleReference};
 use oxc_syntax::symbol::SymbolId;
 pub(super) fn collect(
     value: &ImportDeclaration<'_>,
@@ -58,6 +60,17 @@ pub(super) fn collect(
         qualifier: None,
         picked: None,
     });
+}
+
+/// Records `import x = require("y")`; `import x = Namespace.Member` loads no module.
+pub(super) fn equals(value: &TSImportEqualsDeclaration<'_>, facts: &mut TypeScriptModuleFacts) {
+    if let TSModuleReference::ExternalModuleReference(module) = &value.module_reference {
+        facts.import_equals.push(ImportEquals {
+            specifier: crate::ast::js_literal(&module.expression).into_owned(),
+            local: value.id.name.to_string(),
+            type_only: value.import_kind.is_type(),
+        });
+    }
 }
 
 /// The root export named by `import("x").Name.Rest`; `None` for a bare module type.

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { snapshotDocument, snapshotSuite } from "./diagnostic-snapshot.mjs";
+import { compareMarkedSnippets, snapshotDocument, snapshotSuite } from "./diagnostic-snapshot.mjs";
 import { fixture } from "./helpers.mjs";
 
 const ruleName = "playwright-prefer-get-by-test-id";
@@ -71,6 +71,18 @@ const suite = {
     },
   ],
 };
+
+it("reports only selectors that are one test id", async () => {
+  const cases = compareMarkedSnippets({
+    rule: ruleName,
+    dir: `${ruleName}/whole-selector`,
+    files: ["list.spec.ts", "longer-selectors.spec.ts", "exact-selectors.spec.ts"],
+  });
+  for (const { expected, reported } of cases) expect(reported).toEqual(expected);
+  await expect(snapshotDocument(cases)).toMatchFileSnapshot(
+    "snapshots/prefer-get-by-test-id-whole-selector.snap",
+  );
+}, 30_000);
 
 it("snapshots playwright-prefer-get-by-test-id diagnostics", async () => {
   await expect(

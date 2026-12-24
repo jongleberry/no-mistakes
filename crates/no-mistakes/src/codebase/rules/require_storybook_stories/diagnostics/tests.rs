@@ -1,7 +1,7 @@
 use super::malformed_stories;
 use super::super::coverage;
 use super::super::findings;
-use super::super::tests::{empty_resolver, fixture};
+use super::super::tests::{empty_resolver, fixture, same_resolver};
 use crate::codebase::check_facts::{CheckFactMap, CheckFactPlan};
 use crate::codebase::ts_resolver::normalize_path;
 
@@ -84,7 +84,7 @@ fn malformed_recovered_story_facts_cannot_prove_coverage_or_namespace_errors() {
     let resolver = empty_resolver(&root);
     let keys = coverage::all_react_component_keys(&root, &shared);
     assert!(!coverage::directly_covered_components(
-        &root, &shared, &stories, &resolver, &keys, None
+        &root, &shared, &stories, same_resolver(&resolver), &keys, None
     )
     .is_empty());
     let facts = std::sync::Arc::get_mut(shared.ts.get_mut(&story).unwrap()).unwrap();
@@ -101,7 +101,7 @@ fn malformed_recovered_story_facts_cannot_prove_coverage_or_namespace_errors() {
         .used_runtime_imports[0]
         .namespace = false;
     assert!(coverage::directly_covered_components(
-        &root, &shared, &stories, &resolver, &keys, None
+        &root, &shared, &stories, same_resolver(&resolver), &keys, None
     )
     .is_empty());
     assert!(!malformed_stories(&root, &shared, &stories, false)

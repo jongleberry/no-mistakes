@@ -3,7 +3,7 @@ use super::{
 };
 
 fn scan_script(script: &str, initial_dir: WorkingDir, script_dirs: &[String]) -> Vec<ScriptHit> {
-    scan_script_in_shell(script, initial_dir, script_dirs, None)
+    scan_script_in_shell(script, initial_dir, script_dirs, None, true)
 }
 
 fn dirs() -> Vec<String> {

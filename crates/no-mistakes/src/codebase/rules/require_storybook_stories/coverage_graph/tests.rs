@@ -179,7 +179,8 @@ fn selection_and_transitive_helpers_cover_skip_paths() {
         ]
         .into_iter()
         .collect(),
-        &HashSet::new(),
+        (&HashSet::new(), &HashSet::new()),
+        &empty_resolver(project_root),
         None,
     );
     assert_eq!(

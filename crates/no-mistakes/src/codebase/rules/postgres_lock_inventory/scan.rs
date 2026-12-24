@@ -8,6 +8,7 @@ use anyhow::Result;
 use no_mistakes_postgres_engine::lock_inventory::{
     build_report, reasons, record_embedded_calls, record_sql_statement, FileInventory, Occurrence,
 };
+use no_mistakes_rule_kernel::source_access::reread_source;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
@@ -64,7 +65,7 @@ fn native(
         row.scan_failure = Some("SQL source could not be read");
         return Ok(row);
     };
-    let source = sources.read_source_path(path).ok();
+    let source = reread_source(sources, path);
     for statement in statements {
         record_sql_statement(
             &mut row,
@@ -128,7 +129,7 @@ fn typescript(
     if options.scans_executors() {
         let embedded = facts.embedded_sql(path, &options.embedded)?;
         let statements = facts.postgres_statements(path, Some(&options.embedded))?;
-        let source = sources.read_source_path(path).ok();
+        let source = reread_source(sources, path);
         let reason_marker = options.reason().map(|(marker, _)| marker);
         record_embedded_calls(
             &mut row,

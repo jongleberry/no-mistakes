@@ -983,14 +983,12 @@ describe("lint source remaining arms", () => {
       context: mockContext(),
       depths: { test: () => 1, setup: () => 1 },
       mutableTopLevel: new Set(),
-      registryReports: () => {},
-      viMockTracker: { isCaptured: () => false, markIfCaptured() {} },
+      registryReports: { remember() {} },
     });
     handlers.reportAssignment({
       left: { type: "Identifier", name: "x" },
       right: { type: "Literal", value: 1 },
     });
-    handlers.reportIfShared({ type: "Identifier", name: "x" }, null);
     const delayed = require("../src/rules/test-no-delayed-rejects.js");
     const delayedVisitors = delayed.create(mockContext({ filename: "a.test.ts" }));
     delayedVisitors.CallExpression?.({

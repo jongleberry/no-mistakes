@@ -31,6 +31,22 @@ A `sqlRelations` report adds its files to the request's one fact pass, so it
 returns the same rows as `sqlRelations()`, alone or beside other reports,
 without a second parse.
 
+Queue, server and React reports read the discovered files of the scope, whichever
+rules a `check` report in the batch enables. An ignored file that another report
+names does not change queue and server reports; a React report can still list it
+as a child or dependency.
+
+When a file does not parse, a queue report rejects the whole batch and names the
+file, and so does a React report that reads the file. The separate React call
+rejects too, but the separate queue call skips the file. To keep the `check`
+result in such a project, ask for these reports in their own calls. Server reports
+skip the file in both.
+
+`check` findings do not depend on the batch either: when another report needs
+symbol nodes or calls that no enabled rule asks for, `check` keeps a graph
+without them, and the request builds a second graph. A request-level `tsconfig`
+or `config` applies to the reports that use it and is ignored by the others.
+
 `effects` also supports binding-aware
 `effects.<kind>.targets` config
 selectors by exact import specifier and export path; its string lists retain

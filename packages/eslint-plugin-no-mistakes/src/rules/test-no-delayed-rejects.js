@@ -4,6 +4,7 @@ const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const {
   findContainingRoot,
+  isFunction,
   isTransparentExpression,
   traverse,
   unwrapExpression,
@@ -177,6 +178,8 @@ module.exports = rule(
         const call = matcherCall(node);
         if (
           !declarator ||
+          // A function has not started its promise yet.
+          isFunction(unwrapExpression(declarator.init)) ||
           !call ||
           suppressed(node) ||
           suppressed(call) ||

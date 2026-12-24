@@ -1,0 +1,3 @@
+# The café suite.
+[profile.default]
+retries = 2

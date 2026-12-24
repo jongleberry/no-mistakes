@@ -68,16 +68,27 @@ fn queue_glob_typos_are_reported_in_every_config_form() {
         empty_globs(&fragment, None, &[]),
         [".no-mistakes/projects/jobs.yml:5 queue glob 'jobs/taks/**/*.py' matches no files"]
     );
-    let go = fixture("fixtures/lang-frontends/go-asynq");
-    assert_eq!(
-        empty_globs(&go, Some("typo.yml"), &[]),
-        ["typo.yml:11 queue glob 'worker/wrokers/**/*.go' matches no files"]
-    );
-    let kafka = fixture("fixtures/lang-frontends/kafka-languages");
-    assert_eq!(
-        empty_globs(&kafka, Some("typo.yml"), &[]),
-        ["typo.yml:50 queue glob 'clusters/notifications/consmue.swift' matches no files"]
-    );
+    // These configs live outside `fixtures/lang-frontends`, because the language
+    // benchmark counts every file there. A config outside the root is named by
+    // its full path.
+    for (name, expected) in [
+        (
+            "go-asynq",
+            "go-asynq.yml:11 queue glob 'worker/wrokers/**/*.go' matches no files",
+        ),
+        (
+            "kafka-languages",
+            "kafka-languages.yml:50 queue glob 'clusters/notifications/consmue.swift' matches no files",
+        ),
+    ] {
+        let root = fixture(&format!("fixtures/lang-frontends/{name}"));
+        let config = fixture(&format!(
+            "test-cases/queue-ast-hop/empty-glob-languages/{name}.yml"
+        ));
+        let found = empty_globs(&root, config.to_str(), &[]);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].ends_with(expected), "{found:?}");
+    }
 }
 
 #[test]

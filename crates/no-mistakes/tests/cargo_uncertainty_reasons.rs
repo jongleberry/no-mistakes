@@ -104,3 +104,18 @@ fn an_unlisted_crates_changed_binary_keeps_the_whole_suite() {
         );
     }
 }
+
+// `paths` puts the local `tool` in place of the registry one, so no manifest
+// shows that `app` depends on it.
+#[test]
+fn a_paths_override_keeps_the_whole_suite() {
+    for (key, fixture) in [
+        ("override", "paths-override"),
+        ("none", "paths-override-none"),
+    ] {
+        insta::assert_snapshot!(
+            format!("paths-{key}"),
+            selection(fixture, &["--changed-file", "tool/src/lib.rs"])
+        );
+    }
+}

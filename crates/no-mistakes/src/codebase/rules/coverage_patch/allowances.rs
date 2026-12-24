@@ -16,7 +16,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 pub(super) struct Allowances<'a> {
-    /// Absent without Git. A file missing from a copy then says nothing about the repository.
+    /// Absent when Git tracks nothing here. A file missing from such a copy may still exist in the
+    /// repository.
     git_index: Option<Arc<Vec<PathBuf>>>,
     exceptions: &'a [BaselineEntry],
     inline: AllowAudit,
@@ -37,7 +38,8 @@ impl<'a> Allowances<'a> {
         let git_index = session
             .map(|session| session.visible_paths(root))
             .filter(|paths| paths.git_index_available_for(root))
-            .map(|paths| paths.git_index_paths_for(root));
+            .map(|paths| paths.git_index_paths_for(root))
+            .filter(|index| !index.is_empty());
         let audit = |option, rows: &[BaselineEntry]| {
             AllowAudit::new_files(root, config, rule, Some(sources), option, rows.len())
         };

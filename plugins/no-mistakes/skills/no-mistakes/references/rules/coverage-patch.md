@@ -227,11 +227,12 @@ exceptions default to no allowances.
   deleted. A row for a file outside the entry's `include` is left alone, so several
   rule entries can share one baseline file. Other unused `baselineFile` rows are not
   reported. Set `reportUnusedAllowEntries: report` to fail the check on these rows.
-- Deleted files are not judged in a copy without Git, such as an unpacked archive.
-  With Git, the baseline file is read on every run, and a missing or malformed one
-  fails the check even when the diff adds no line. One exception: when a sparse
-  checkout leaves out the baseline file itself and the diff adds no line, its rows
-  are not judged and the check passes. A diff that adds a line needs the file.
+- Deleted files are not judged in a copy that Git does not track, such as an
+  unpacked archive. In a Git checkout, the baseline file is read on every run, and
+  a missing or malformed one fails the check even when the diff adds no line. One
+  exception: when a sparse checkout leaves out the baseline file itself and the
+  diff adds no line, its rows are not judged and the check passes. A diff that adds
+  a line needs the file.
 - `stripPrefixes` is an optional list of path prefixes stripped from LCOV
   `SF:` records before matching changed files. Entries match in order:
   absolute prefixes strip before matching the repository root, and relative

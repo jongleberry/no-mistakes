@@ -84,6 +84,10 @@ fn coverage_patch_partial_copy_json_matches_snapshot() {
     let base = rules_path("coverage-patch", "fixture", "deleted-rows").join("base");
     let without_git = super::super::saved_fixture::materialize_path(&base);
     std::fs::remove_dir_all(without_git.path().join("src")).unwrap();
+    // As when an archive is unpacked inside another repository.
+    let untracked = super::super::saved_fixture::materialize_path(&base);
+    std::fs::remove_dir_all(untracked.path().join("src")).unwrap();
+    git(untracked.path(), &["init", "-q"]);
     let sparse = committed_base(&base);
     for file in FILES.into_iter().chain(["src/total.ts", "baseline.json"]) {
         git(sparse.path(), &["update-index", "--skip-worktree", file]);
@@ -91,6 +95,7 @@ fn coverage_patch_partial_copy_json_matches_snapshot() {
     }
     let cases = [
         ("without-git", without_git.path()),
+        ("untracked", untracked.path()),
         ("sparse-without-baseline", sparse.path()),
     ]
     .map(|(name, root)| (name, root.to_owned(), root.join("config.yml")));

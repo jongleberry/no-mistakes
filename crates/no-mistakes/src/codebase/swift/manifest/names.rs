@@ -20,12 +20,18 @@ pub(super) fn is_value_name(name: Node<'_>) -> bool {
 }
 
 /// Whether a node is a whole argument or list item: in `login.lowercased()` the
-/// name is just a part. `path:` counts only in a helper call (`with_path`).
+/// name is just a part. The `path:` of a target counts only in a helper call
+/// (`with_path`).
 pub(super) fn is_complete(node: Node<'_>, source: &str, with_path: bool) -> bool {
+    let text = |node: Node<'_>| &source[node.byte_range()];
     let is_path = |argument: Node<'_>| {
-        argument
-            .child_by_field_name("name")
-            .is_some_and(|name| &source[name.byte_range()] == "path")
+        let label = argument.child_by_field_name("name").map(text);
+        let mut around = std::iter::successors(argument.parent(), |node| node.parent());
+        label == Some("path")
+            && !around
+                .find(|node| node.kind() == "call_expression")
+                .and_then(called)
+                .is_some_and(|callee| text(callee).ends_with(".package"))
     };
     node.parent().is_some_and(|parent| {
         parent.kind() == "array_literal"

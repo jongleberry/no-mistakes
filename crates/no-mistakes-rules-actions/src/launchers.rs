@@ -1,15 +1,22 @@
 //! Commands that start the command named after their own options.
 
+mod folder;
+mod narrow;
+
+pub(crate) use narrow::{nice, timeout};
+
 /// How one launcher reads its options.
-pub(super) struct Launcher {
+pub(crate) struct Launcher {
     /// Options that take no value.
     flags: &'static [&'static str],
     /// Options that take the next word, or an attached value.
     values: &'static [&'static str],
-    pub(super) assignments: bool,
+    /// Those of `values` that name the folder the command starts in.
+    folders: &'static [&'static str],
+    pub(crate) assignments: bool,
 }
 
-pub(super) fn launcher(name: &str) -> Option<Launcher> {
+pub(crate) fn launcher(name: &str) -> Option<Launcher> {
     let (flags, values, assignments): (&[&str], &[&str], bool) = match name {
         "command" => (&["-p", "-v", "-V"], &[], false),
         "builtin" | "nohup" => (&[], &[], false),
@@ -24,17 +31,19 @@ pub(super) fn launcher(name: &str) -> Option<Launcher> {
                 "--null",
                 "--debug",
             ],
-            &["-u", "-C", "--unset", "--chdir"],
+            &["-u", "-C", "-a", "--unset", "--chdir", "--argv0"],
             true,
         ),
         "sudo" => (
             &[
                 "-A",
+                "-B",
                 "-b",
                 "-E",
                 "-H",
                 "-i",
                 "-k",
+                "-N",
                 "-n",
                 "-P",
                 "-s",
@@ -49,13 +58,41 @@ pub(super) fn launcher(name: &str) -> Option<Launcher> {
                 "--set-home",
             ],
             &[
-                "-C", "-D", "-g", "-h", "-p", "-R", "-r", "-T", "-t", "-U", "-u", "--user",
-                "--group", "--chdir",
+                "-C",
+                "-D",
+                "-g",
+                "-h",
+                "-p",
+                "-R",
+                "-r",
+                "-T",
+                "-t",
+                "-U",
+                "-u",
+                "--chdir",
+                "--chroot",
+                "--close-from",
+                "--command-timeout",
+                "--group",
+                "--host",
+                "--other-user",
+                "--prompt",
+                "--role",
+                "--type",
+                "--user",
             ],
             true,
         ),
         "time" => (
-            &["-p", "-a", "-v", "--verbose", "--portability", "--append"],
+            &[
+                "-p",
+                "-a",
+                "-q",
+                "-v",
+                "--verbose",
+                "--portability",
+                "--append",
+            ],
             &["-f", "-o", "--format", "--output"],
             false,
         ),
@@ -91,31 +128,21 @@ pub(super) fn launcher(name: &str) -> Option<Launcher> {
         ),
         _ => return None,
     };
+    let folders: &[&str] = match name {
+        "env" => &["-C", "--chdir"],
+        // `sudo -C` closes file descriptors.
+        "sudo" => &["-D", "--chdir"],
+        _ => &[],
+    };
     Some(Launcher {
         flags,
         values,
+        folders,
         assignments,
     })
 }
 
-/// GNU `timeout`, whose command follows its options and a duration. Only the
-/// configured wrapper is read this way.
-pub(super) fn timeout(name: &str) -> Option<Launcher> {
-    matches!(name, "timeout" | "gtimeout").then_some(Launcher {
-        flags: &[
-            "-f",
-            "-p",
-            "-v",
-            "--foreground",
-            "--preserve-status",
-            "--verbose",
-        ],
-        values: &["-k", "-s", "--kill-after", "--signal"],
-        assignments: false,
-    })
-}
-
-pub(super) enum Step {
+pub(crate) enum Step {
     /// An option of the launcher that is this many words long.
     Option(usize),
     /// The first word of the command it starts.
@@ -124,7 +151,7 @@ pub(super) enum Step {
 }
 
 impl Launcher {
-    pub(super) fn step(&self, word: &str) -> Step {
+    pub(crate) fn step(&self, word: &str) -> Step {
         if word == "--" || self.flags.contains(&word) {
             return Step::Option(1);
         }

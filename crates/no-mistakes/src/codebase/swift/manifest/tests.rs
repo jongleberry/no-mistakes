@@ -366,6 +366,8 @@ fn validate_package_declaration_rejects_computed_paths_in_either_order() {
         r#"let package = Package(dependencies: [.package(path: "../Modules")])"#,
         r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git", from: "1.0.0")])"#,
         r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git", branch: "main")])"#,
+        r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git", .upToNextMajor(from: "1.2.0"))])"#,
+        r#"let package = Package(dependencies: [.package(url: "https://example.invalid/core.git", .upToNextMinor(from: "1.2.0"))])"#,
     ] {
         assert!(
             dependency_only_manifest_change(source, source).is_ok(),

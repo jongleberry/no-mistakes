@@ -263,3 +263,61 @@ fn computed_dependency_name_warns_and_keeps_the_same_tests_in_either_order() {
         .collect();
     assert_eq!(warnings[0], warnings[1], "{plans:#?}");
 }
+
+#[test]
+fn nested_version_requirements_are_static_and_keep_trigger_selection() {
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/swift-versioned-plan/fixture");
+    for change in ["core-version-bump.swift", "core-major-bump.swift"] {
+        let plan = changed_plan_in(&source, change, "swift-clients/core/Package.swift", false);
+        assert!(!plan.fallback_triggered, "{change}: {plan:#?}");
+        assert!(
+            !plan
+                .warnings
+                .iter()
+                .any(|warning| warning.r#type == "swift-manifest-unsupported-dynamic"),
+            "{change}: {plan:#?}"
+        );
+        // A dependency-only change seeds the manifest's closure; scratch is
+        // unrelated and stays unselected.
+        assert_eq!(
+            dependency_group(&plan),
+            [
+                "swift-clients/core/Tests/CoreTests/CoreTests.swift",
+                "swift-clients/ui/Tests/UITests/UITests.swift",
+            ],
+            "{change}: {plan:#?}"
+        );
+    }
+    let structural = changed_plan_in(
+        &source,
+        "core-platforms-edit.swift",
+        "swift-clients/core/Package.swift",
+        false,
+    );
+    // A structural change is not handled by manifest analysis, so it stays in
+    // the changed files and the configured fullSuiteTriggers pattern selects
+    // the whole suite, reported through the fallback fields.
+    assert!(structural.fallback_triggered, "{structural:#?}");
+    assert!(
+        !structural
+            .warnings
+            .iter()
+            .any(|warning| warning.r#type == "swift-manifest-unsupported-dynamic"),
+        "{structural:#?}"
+    );
+    for test in [
+        "swift-clients/core/Tests/CoreTests/CoreTests.swift",
+        "swift-clients/scratch/Tests/ScratchTests/ScratchTests.swift",
+        "swift-clients/ui/Tests/UITests/UITests.swift",
+    ] {
+        assert!(
+            structural
+                .selected_tests
+                .iter()
+                .any(|selected| selected.test_file == test),
+            "{test} missing: {structural:#?}"
+        );
+    }
+}
+

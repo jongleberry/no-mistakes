@@ -42,7 +42,7 @@ pub(crate) fn static_string_arg(source: &str, label: &str) -> Option<String> {
             expect_literal = true;
             continue;
         }
-        if ch == ',' && !expect_literal {
+        if (ch == ',' || ch == ')') && !expect_literal {
             break;
         }
         return None;

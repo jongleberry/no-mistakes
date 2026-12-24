@@ -127,10 +127,14 @@ the facts through `no-mistakes check`.
 
 `SchemaState::from_migration_files` and `SchemaState::from_named_files` replay
 the ordered `schema_events` and `unanalyzable_statements` from
-`SqlSchemaFileFacts::ddl_facts()` in number-aware `cmp_sql_rel` order
-(directory lexical, then first numeric run, so `2_x.sql` sorts before
-`10_x.sql`). Every replayed relation, column, constraint, index, sequence, and
-comment keeps its source `file` and 1-based `line` provenance.
+`SqlSchemaFileFacts::ddl_facts()` in the order of `sort_sql_files`:
+directories lexically, then files by the first number when both names have one
+(`2_x.sql` before `10_x.sql`), else by name. Names with and without a number can
+form a circle: `s3_uploads` < `h264_videos` < `orders` < `s3_uploads`. So the
+sort starts from filename order and moves each file back only while it belongs
+before its neighbour, which gives one order for every list. Every replayed
+relation, column, constraint, index, sequence, and comment keeps its source
+`file` and 1-based `line` provenance.
 
 Each relation carries per-category coverage (`columns`, `constraints`,
 `indexes`, `triggers`, `partitions`, `rls`), where every category is `Proven`

@@ -182,6 +182,12 @@ exits 2. A plan reports these gaps:
   [EXPLAIN](../test-cases/rules/postgres-explain-write-rollback/fixture/unread/src/use.mts)
   and
   [JSON](../test-cases/rules/postgres-json-relation-ids/variants/unread/src/use.mts).
+- [JSON relation ids](rules/postgres-json-relation-ids.md)
+  (`postgres-json-relation-ids`) now reads `SET (…) = ROW(…)`, as it already read
+  `SET (…) = (…)`. An ID that such an `UPDATE` or `ON CONFLICT … DO UPDATE` writes
+  into JSON was missed. The new finding is an advisory. The
+  [saved example](../test-cases/rules/postgres-json-relation-ids/variants/row-assignments/db/row.sql)
+  shows each form.
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator
   expressions. The shared graph previously treated these reads on ordinary

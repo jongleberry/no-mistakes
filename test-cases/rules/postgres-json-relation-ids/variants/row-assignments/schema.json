@@ -1,0 +1,40 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "accounts": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        }
+      }
+    },
+    "orders": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "account_id": {
+          "dataType": "uuid"
+        },
+        "note": {
+          "dataType": "text"
+        },
+        "details": {
+          "dataType": "jsonb"
+        }
+      },
+      "foreignKeys": {
+        "orders_account_fkey": {
+          "columns": [
+            "account_id"
+          ],
+          "referencedTable": "accounts",
+          "referencedColumns": [
+            "id"
+          ]
+        }
+      }
+    }
+  }
+}

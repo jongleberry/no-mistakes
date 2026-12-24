@@ -19,6 +19,11 @@ its mapped foreign-key column for the same table, or an `allow` entry covers
 the table or JSON column. Duplicating an ID in JSON and in its mapped foreign
 key column is allowed.
 
+An `UPDATE` or an `ON CONFLICT … DO UPDATE` may list its columns.
+`SET (note, details) = ROW(…)` is read like `SET (note, details) = (…)`: each
+value belongs to the column at the same place in the list. A row that a query
+returns is not read.
+
 A positional insert into a declared runtime table can still identify the
 JSON column. If the second template column is `details`, the second value in
 `INSERT INTO public.mix_01 VALUES (1, '{"pigmentId":1}'::jsonb)` targets

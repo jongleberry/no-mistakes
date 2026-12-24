@@ -1,0 +1,66 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "both": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "db/plain.sql",
+          "line": 1,
+          "message": "db/plain.sql:1: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "UPDATE orders SET (note, details) = ($1, jsonb_build_object('accountId', $2)) WHERE id = $3;",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/plain.sql",
+          "line": 5,
+          "message": "db/plain.sql:5: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "SET (note, details) = (EXCLUDED.note, jsonb_build_object('accountId', $3));",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/row.sql",
+          "line": 1,
+          "message": "db/row.sql:1: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "UPDATE orders SET (note, details) = ROW($1, jsonb_build_object('accountId', $2)) WHERE id = $3;",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/row.sql",
+          "line": 10,
+          "message": "db/row.sql:10: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "SET (note, details) = ROW(EXCLUDED.note, jsonb_build_object('accountId', $3));",
+          "target": "column:orders.details"
+        },
+        {
+          "file": "db/row.sql",
+          "line": 5,
+          "message": "db/row.sql:5: key \"accountId\" written into orders.details has no same-row foreign key column; write account_id with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "SET (details) = ROW('{\"accountId\": \"a1\"}'::jsonb)",
+          "target": "column:orders.details"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

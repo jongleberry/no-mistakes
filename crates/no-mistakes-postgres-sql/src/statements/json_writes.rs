@@ -49,8 +49,8 @@ fn assignments(table: &str, values: &[Assignment], out: &mut Vec<SqlJsonWriteFac
     for value in values {
         let columns = column_names(&value.target);
         if let AssignmentTarget::Tuple(_) = &value.target {
-            if let Expr::Tuple(exprs) = crate::idents::unwrap_expr(&value.value) {
-                for (index, expr) in exprs.iter().enumerate() {
+            if let Some(items) = super::row_values::row_items(&value.value) {
+                for (index, expr) in items.into_iter().enumerate() {
                     push(
                         table,
                         columns.get(index).cloned(),

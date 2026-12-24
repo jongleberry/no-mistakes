@@ -1,4 +1,6 @@
-use super::check_json_snapshot::{assert_saved_fixture, rules_path};
+use super::check_json_snapshot::{
+    assert_saved_fixture, assert_saved_fixture_report, rules_path,
+};
 use std::path::PathBuf;
 
 fn repo_rel(rel: &str) -> PathBuf {
@@ -130,4 +132,22 @@ fn postgres_json_relation_ids_unread_check_json_snapshot() {
     ]
     .map(|(label, config)| (label, root.clone(), root.join(config)));
     assert_saved_fixture("postgres_json_relation_ids_unread", &cases);
+}
+
+/// `SET (…) = ROW(…)` writes what `SET (…) = (…)` writes.
+#[test]
+fn postgres_json_relation_ids_row_assignments_check_json_snapshot() {
+    let rule = "postgres-json-relation-ids";
+    let root = rules_path(rule, "variants", "row-assignments");
+    let config = rules_path(rule, "configs", "ids.yml");
+    let name = "postgres_json_relation_ids_row_assignments";
+    let reports = assert_saved_fixture_report(name, &[("both", root, config)], &[], &[]);
+    let advisories = reports["both"]["report"]["advisories"].as_array().unwrap();
+    let lines = |file: &str| {
+        let own = advisories.iter().filter(|finding| finding["file"] == file);
+        own.map(|finding| finding["line"].as_u64().unwrap())
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+    assert_eq!(lines("db/plain.sql"), [1, 5].into());
+    assert_eq!(lines("db/row.sql"), [1, 5, 10].into());
 }

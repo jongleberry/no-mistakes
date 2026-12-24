@@ -93,6 +93,11 @@ its mapped foreign-key column for the same table, or an `allow` entry covers
 the table or JSON column. Duplicating an ID in JSON and in its mapped foreign
 key column is allowed.
 
+An `UPDATE` or an `ON CONFLICT … DO UPDATE` may list its columns.
+`SET (note, details) = ROW(…)` is read like `SET (note, details) = (…)`: each
+value belongs to the column at the same place in the list. A row that a query
+returns is not read.
+
 Nested keys and non-literal dynamic keys are out of scope and skipped. An
 executor query that cannot be read, and that may be an `INSERT`, `UPDATE` or
 `MERGE`, gives an advisory with the target `unanalyzable`, so a run that did not

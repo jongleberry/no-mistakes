@@ -1,10 +1,8 @@
 use super::{from_expr_at, PlaceholderPositions};
 use crate::idents::{ident_key, object_name_ident};
 use crate::statement_facts::{SqlAssignmentFact, SqlSubscriptRead, SqlValueForm};
-use sqlparser::ast::{
-    Assignment, AssignmentTarget, Expr, FunctionArg, FunctionArgExpr, FunctionArguments,
-    ObjectName, ObjectNamePart,
-};
+use crate::statements::row_values::row_items;
+use sqlparser::ast::{Assignment, AssignmentTarget, Expr, ObjectName, ObjectNamePart};
 use sqlparser::tokenizer::TokenWithSpan;
 mod target_part;
 mod volatile_calls;
@@ -123,28 +121,8 @@ fn from_assignment_at(
 
 /// The element of a `(…)` or `ROW(…)` value that lines up with one listed column.
 fn row_item(value: &Expr, index: usize, width: usize) -> Option<&Expr> {
-    match crate::idents::unwrap_expr(value) {
-        Expr::Tuple(items) if items.len() == width => items.get(index),
-        Expr::Function(function) if is_row(&function.name) => {
-            let FunctionArguments::List(list) = &function.args else {
-                return None;
-            };
-            match list.args.get(index) {
-                Some(FunctionArg::Unnamed(FunctionArgExpr::Expr(item)))
-                    if list.args.len() == width =>
-                {
-                    Some(item)
-                }
-                _ => None,
-            }
-        }
-        _ => None,
-    }
-}
-
-fn is_row(name: &ObjectName) -> bool {
-    matches!(name.0.as_slice(), [ObjectNamePart::Identifier(ident)]
-        if ident.quote_style.is_none() && ident.value.eq_ignore_ascii_case("row"))
+    let items = row_items(value).filter(|items| items.len() == width)?;
+    items.get(index).copied()
 }
 
 /// Writing part of a column from the column itself is not a self-assignment:

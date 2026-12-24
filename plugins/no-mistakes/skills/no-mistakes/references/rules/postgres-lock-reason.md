@@ -272,7 +272,13 @@ SQL given by the name of a constant keeps the advisory, so write it in the call.
 Inside a helper, an object built once is followed like the inline form:
 `const next = { ...options, query }`, `options ?? {}`, `options || {}` and
 `{ query, client: query.client }`, the last only when `query` is a parameter of
-its own. A built object that also holds `null`, a call, an array, a property of
+its own. A built object is judged like the same literal written at the call,
+with one addition: given to the transaction function (one of
+`executorFactoryNames`) with a missing or unread callback, it is reported as
+not resolved. A later `query` wins over an earlier spread, and where two or more
+properties can supply `query`, as in `{ ...defaults, ...options }`, it is not
+resolved. Where the transaction opens, only a declared library function reads a
+built object. A built object that also holds `null`, a call, an array, a property of
 a local value, or a spread of something that is not a parameter (`{ ...DEFAULTS,
 query }`) keeps its advisory.
 

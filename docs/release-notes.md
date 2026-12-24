@@ -942,8 +942,13 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   Both rules also follow an object built once that holds the transaction,
   without `libraryFunctions` too. A lock reached through such an object can now
   be reported, and a saved baseline can gain a lock site: add the reason, or
-  review the site and accept it with `--write-baseline --allow-growth`. They
-  report less where `assert` from a package, a `Map` or `Set` key and a thrown
+  review the site and accept it with `--write-baseline --allow-growth`. A
+  `function` callback of a library function is now read like an arrow, and so
+  is the `query` of a parameter spread into the options, so both can report a
+  lock that was silent. Two or more properties that can supply `query`, such as
+  `{ ...defaults, ...options }`, give an incomplete inventory and an advisory.
+  So does a built object given to the transaction function with a missing or
+  unread callback, as in `transaction(next, runClaim)`. They report less where `assert` from a package, a `Map` or `Set` key and a thrown
   error no longer count as uses that can lock. Remove a disable comment that is
   now unused, and prune stale baseline allowances with `--write-baseline`.
 

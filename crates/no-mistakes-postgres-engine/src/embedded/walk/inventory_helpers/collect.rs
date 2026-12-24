@@ -27,7 +27,9 @@ pub(in crate::embedded::walk) fn collect<'a>(
     let value_uses = out.value_uses.clone();
     out.library_statements = super::library_statements::library_statements(program, options);
     let statements = out.library_statements.clone();
+    let openers = super::library_statements::openers(program, options);
     let ctx = ModuleContext {
+        openers: &openers,
         library_statements: &statements,
         executor_bindings,
         value_uses: &value_uses,

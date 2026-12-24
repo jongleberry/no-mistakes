@@ -75,11 +75,11 @@ fn postgres_lock_reason_followed_helpers_check_json_snapshot() {
             assert_eq!(lines("src/helper-arguments.mts"), [] as [u64; 0]);
 
             // A bare lock is reported where it is written (10); a call keeps its
-            // advisory only where no check reads the lock (77 to 89).
+            // advisory only where no check reads the lock (the calls from 77 on).
             assert_eq!(lines("src/built-leaves.mts"), [10]);
             assert_eq!(
                 lines("src/built-once.mts"),
-                [77, 81, 85, 89, 125, 129, 133, 152, 156, 202, 206, 210, 214, 218, 222, 226]
+                [77, 81, 85, 89, 125, 129, 133, 152, 156, 202, 206, 214, 218, 222, 226]
             );
             // Nothing proves what receives the value, or keeps it as a value.
             assert_eq!(lines("src/value-only.mts"), [83, 87, 91, 95, 99, 103]);
@@ -102,6 +102,30 @@ fn postgres_lock_reason_followed_helpers_check_json_snapshot() {
                 .collect();
             inventory.sort_unstable();
             assert_eq!(inventory, [14, 18, 21, 54, 59, 84, 163, 171, 180, 184]);
+
+            // A built object is judged like the same literal written inline.
+            for (case, section) in [
+                ("report", "rules"),
+                ("advise", "advisories"),
+                ("inventory", "rules"),
+            ] {
+                let found = |file: &str| {
+                    let mut lines: Vec<u64> = reports[case]["report"][section]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .filter(|finding| finding["file"] == file)
+                        .map(|finding| finding["line"].as_u64().unwrap())
+                        .collect();
+                    lines.sort_unstable();
+                    lines
+                };
+                assert_eq!(found("src/built.mts"), found("src/inline.mts"), "{case}");
+                // Two spreads can each supply `query`: neither form is quiet.
+                if case == "report" {
+                    assert!(found("src/built.mts").contains(&164));
+                }
+            }
         },
     );
 }

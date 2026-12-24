@@ -148,10 +148,10 @@ impl<'a> BodyWalker<'a, '_> {
         match pattern {
             BindingPattern::BindingIdentifier(id) => {
                 if let Expression::ObjectExpression(obj) = init {
-                    let Some(fields) = super::body_options::properties(self, obj) else {
+                    let Some(literal) = super::library_built::Literal::held(self, obj) else {
                         return false;
                     };
-                    self.bind_in_scope(id.name.to_string(), ScopeBinding::Options(fields));
+                    self.bind_in_scope(id.name.to_string(), ScopeBinding::Options(literal));
                     return true;
                 }
                 let Some(tracked) = resolve_tracked_expr(self, init) else {

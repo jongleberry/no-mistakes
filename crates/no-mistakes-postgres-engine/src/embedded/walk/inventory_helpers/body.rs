@@ -16,6 +16,8 @@ pub(super) struct ModuleContext<'a> {
     pub imported_namespaces: &'a crate::fx::FxHashSet<String>,
     pub library: &'a crate::fx::FxHashSet<String>,
     pub library_statements: &'a super::library_statements::LibraryStatements,
+    /// Local names of library functions that open a transaction.
+    pub openers: &'a crate::fx::FxHashSet<String>,
     pub unused_results: &'a crate::fx::FxHashSet<(u32, u32)>,
     pub sql_names: &'a super::SqlNames,
     pub value_uses: &'a crate::fx::FxHashSet<(u32, u32)>,
@@ -32,8 +34,8 @@ pub(super) enum ScopeBinding {
     Tracked(TrackedBinding),
     LocalFn(u32),
     Imported(super::HelperCallee),
-    /// An object holding executors, by key; `None` is a spread one.
-    Options(Vec<(Option<String>, TrackedBinding)>),
+    /// An object built once that holds executors.
+    Options(super::library_built::Literal),
     Statement(Option<(ExecutorOrigin, (u32, u32))>),
     Unknown,
 }

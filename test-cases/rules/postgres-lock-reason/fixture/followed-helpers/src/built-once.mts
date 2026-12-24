@@ -1,6 +1,6 @@
 // An object built once that holds the transaction is followed like the inline
-// form. Each form is here three times: with a helper that is quiet, with one
-// whose lock has no reason, and with one whose lock no check reads.
+// form. The first forms are each here three times: with a helper that is quiet,
+// with one whose lock has no reason, and with one whose lock no check reads.
 import { beginTransaction, transaction, type TransactionQuery } from '@app/db'
 import { bareLeaf, unreadLeaf, writeLeaf } from './built-leaves.mts'
 
@@ -207,7 +207,7 @@ export async function destructuredCall() {
 }
 export async function relabelledCall() {
   await using query = await beginTransaction()
-  await relabelled({}, query) // reported
+  await relabelled({}, query)
 }
 export async function aloneCall() {
   await using query = await beginTransaction()

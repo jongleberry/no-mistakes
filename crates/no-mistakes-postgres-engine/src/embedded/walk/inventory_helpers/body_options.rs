@@ -1,5 +1,6 @@
 use super::body::BodyWalker;
 use super::body_alias::resolve_tracked_expr;
+use super::library_built::{built, Literal, Property, Value};
 use super::model::{ExecutorSlot, HelperCallee, InventoryEffect};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
@@ -25,6 +26,10 @@ pub(super) fn walk_options_object<'a>(
                     target_slot: ExecutorSlot::Positional(arg_index),
                     passthrough_options: true,
                 });
+                continue;
+            }
+            if let Some(literal) = built(walker, &spread.argument) {
+                forward_held(walker, &literal, arg_index, saw_spread, call, callee);
                 continue;
             }
         }
@@ -61,66 +66,42 @@ pub(super) fn walk_options_object<'a>(
 /// Passes on an object built by an earlier `const`, as if written at the call.
 pub(super) fn forward_held(
     walker: &mut BodyWalker<'_, '_>,
-    name: &str,
+    literal: &Literal,
     arg_index: usize,
     saw_spread: bool,
     call: &CallExpression<'_>,
     callee: &Option<HelperCallee>,
-) -> bool {
-    let Some(super::body::ScopeBinding::Options(fields)) = walker.lookup_binding(name).cloned()
-    else {
-        return false;
-    };
-    for (key, binding) in fields {
-        // The same two calls leave an inline object's executors unresolved.
-        if saw_spread || call.optional {
-            walker.mark_unresolved(binding.origin, call.span);
-            continue;
-        }
-        let (target_slot, passthrough_options) = match key {
-            Some(key) => (ExecutorSlot::OptionProperty(arg_index, key), false),
-            None => (ExecutorSlot::Positional(arg_index), true),
+) {
+    for property in &literal.0 {
+        let (origin, target_slot, passthrough_options) = match property {
+            Property::Spread(Some(binding), _) => {
+                (&binding.origin, ExecutorSlot::Positional(arg_index), true)
+            }
+            Property::Spread(None, Some(spread)) => {
+                forward_held(walker, spread, arg_index, saw_spread, call, callee);
+                continue;
+            }
+            Property::Keyed(key, Value::Executor { binding, .. }) => match key {
+                Some(key) if !saw_spread && !call.optional => (
+                    &binding.origin,
+                    ExecutorSlot::OptionProperty(arg_index, key.clone()),
+                    false,
+                ),
+                _ => {
+                    walker.mark_unresolved(binding.origin.clone(), call.span);
+                    continue;
+                }
+            },
+            _ => continue,
         };
         walker.helper.effects.push(InventoryEffect::ForwardCall {
-            origin: binding.origin,
+            origin: origin.clone(),
             call_span: (call.span.start, call.span.end),
             callee: callee.clone(),
             target_slot,
             passthrough_options,
         });
     }
-    true
-}
-
-/// The executors an object literal holds; the key of a spread one is `None`.
-pub(super) fn properties(
-    walker: &BodyWalker<'_, '_>,
-    object: &ObjectExpression<'_>,
-) -> Option<Vec<(Option<String>, super::body::TrackedBinding)>> {
-    let mut fields = Vec::new();
-    for prop in &object.properties {
-        let prop = match prop {
-            ObjectPropertyKind::ObjectProperty(prop) => prop,
-            ObjectPropertyKind::SpreadProperty(spread) => {
-                fields.push((None, resolve_tracked_expr(walker, &spread.argument)?));
-                continue;
-            }
-            ObjectPropertyKind::MethodProperty(_) => return None,
-        };
-        let key = prop.key.static_name().filter(|_| !prop.key.is_computed())?;
-        if let Some(binding) = resolve_tracked_expr(walker, &prop.value) {
-            fields.push((Some(key.as_str()?.to_owned()), binding));
-        } else if !matches!(
-            unwrap_ts_wrappers(&prop.value),
-            Expression::Identifier(_)
-                | Expression::StringLiteral(_)
-                | Expression::NumericLiteral(_)
-                | Expression::BooleanLiteral(_)
-        ) {
-            return None;
-        }
-    }
-    (!fields.is_empty()).then_some(fields)
 }
 
 pub(super) fn bind_import(

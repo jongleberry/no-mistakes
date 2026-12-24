@@ -98,11 +98,11 @@ impl<'a> Visit<'a> for BodyWalker<'a, '_> {
     }
 
     fn visit_identifier_reference(&mut self, id: &oxc_ast::ast::IdentifierReference<'a>) {
-        if let Some(super::body::ScopeBinding::Options(fields)) =
-            self.lookup_binding(id.name.as_str()).cloned()
+        if let Some(super::body::ScopeBinding::Options(literal)) =
+            self.lookup_binding(id.name.as_str())
         {
-            for (_, binding) in fields {
-                self.mark_unresolved(binding.origin, id.span);
+            for origin in literal.executors() {
+                self.mark_unresolved(origin, id.span);
             }
         }
         if let Some(binding @ super::body::ScopeBinding::Statement(_)) = self

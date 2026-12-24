@@ -2,7 +2,7 @@
 //! The rules never read the library, so an undeclared function may take SQL
 //! anywhere.
 
-use crate::fx::FxHashMap;
+use crate::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::{Argument, CallExpression, ImportDeclarationSpecifier, Program, Statement};
 
 /// By local name: the position of the statement, or `None` for no statement.
@@ -39,6 +39,38 @@ pub(super) fn library_statements(
                     specifier.local.name.to_string(),
                     function.statement_argument,
                 );
+            }
+        }
+    }
+    out
+}
+
+/// The local names of the library's configured executor factories.
+pub(super) fn openers(
+    program: &Program<'_>,
+    options: &crate::EmbeddedSqlOptions,
+) -> FxHashSet<String> {
+    let mut out = FxHashSet::default();
+    for statement in &program.body {
+        let Statement::ImportDeclaration(import) = statement else {
+            continue;
+        };
+        if no_mistakes_ts_facts::ast::js_literal(&import.source).as_ref()
+            != options.import_specifier
+        {
+            continue;
+        }
+        for specifier in import.specifiers.iter().flatten() {
+            let ImportDeclarationSpecifier::ImportSpecifier(specifier) = specifier else {
+                continue;
+            };
+            let imported = no_mistakes_ts_facts::ast::module_export_name(&specifier.imported);
+            if options
+                .executor_factory_names
+                .iter()
+                .any(|name| *name == imported)
+            {
+                out.insert(specifier.local.name.to_string());
             }
         }
     }

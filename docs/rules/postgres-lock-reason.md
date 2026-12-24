@@ -222,6 +222,9 @@ What is still not seen:
 - A local helper that runs SQL it receives as a parameter keeps its advisory
   inside the helper only, not at the caller that wrote the SQL.
 - SQL passed to a library function as a parameter or a property of one.
+- Where the transaction opens, an object built by a `const` and given to a
+  function that is not declared, which the same object written at the call
+  reports.
 - A callback given to a library function is judged by what it runs, not by text
   it returns.
 - A rest parameter, `arguments` or `this` used other than by spread.

@@ -85,6 +85,12 @@ fn scan(
     all_files: &[PathBuf],
     sources: &crate::codebase::ts_source::SourceStore,
 ) -> Result<Vec<RuleFinding>> {
+    // Without package roots only declared entries are judged, and an empty
+    // workspace file declares none.
+    if opts.package_roots.is_empty() && coverage_scope::empty_pnpm_workspace(root, sources) {
+        return Ok(Vec::new());
+    }
+
     let coverage_scope::WorkspaceCoverage {
         mut findings,
         workspace_globs,

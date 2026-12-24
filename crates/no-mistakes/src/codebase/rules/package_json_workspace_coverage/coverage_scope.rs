@@ -71,6 +71,18 @@ pub(super) fn resolve_workspace(
     })
 }
 
+/// A `pnpm-workspace.yaml` that is empty or holds only comments.
+pub(super) fn empty_pnpm_workspace(
+    root: &Path,
+    sources: &crate::codebase::ts_source::SourceStore,
+) -> bool {
+    sources
+        .read_path(&crate::config::resolve(root, Path::new("pnpm-workspace.yaml")))
+        .is_ok_and(|source| {
+            serde_yaml::from_str::<serde_yaml::Value>(&source).is_ok_and(|value| value.is_null())
+        })
+}
+
 fn record_packages_conflict(
     root: &Path,
     sources: &crate::codebase::ts_source::SourceStore,

@@ -169,6 +169,11 @@ fn package_json_workspace_coverage_json_matches_snapshot() {
                 config("no-roots.yml"),
             ),
             (
+                "empty_workspace_file",
+                root("empty-workspace-file"),
+                config("no-roots.yml"),
+            ),
+            (
                 "settings_only_workspace",
                 root("settings-only-workspace"),
                 config("no-roots.yml"),

@@ -250,3 +250,23 @@ test("OXC dependencies are aligned and updated as one dedicated group", () => {
   assert.equal(versions.size, 1, "All shared OXC AST/string types must use the same release");
   assert.ok(![...versions][0].startsWith("="), "The temporary migration pin must be removed");
 });
+
+test("the C# grammar stays below 0.25, which leaves #else code unread", () => {
+  const source = readFileSync(join(repoRoot, ".github", "dependabot.yml"), "utf8");
+  const root = updateBlocks(source).find(
+    (update) => update.ecosystem === "cargo" && !isFixtureSilence(update.body),
+  );
+  assert.ok(root, "Cargo updates must be configured");
+  const held = ignoreItems(root.body).find((item) =>
+    item.includes('dependency-name: "tree-sitter-c-sharp"'),
+  );
+  assert.ok(held, "Dependabot must not propose the grammar again");
+  assert.deepEqual(sequenceValues(held, "versions"), [">= 0.25"]);
+
+  const lock = readFileSync(join(repoRoot, "Cargo.lock"), "utf8");
+  const locked = [...lock.matchAll(/^name = "tree-sitter-c-sharp"\nversion = "([^"]+)"$/gm)];
+  assert.deepEqual(
+    locked.map(([, version]) => version),
+    ["0.24.0"],
+  );
+});

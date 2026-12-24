@@ -37,8 +37,10 @@ duplicated.
 
 A queue kept in a class field is judged like any other, because a class does not
 change how long jobs are kept. A queue injected into a class has no visible
-defaults, so the check says that it was not judged. Explicit unbounded
-`defaultJobOptions` are reported wherever the queue is constructed.
+defaults, so a call that leaves a retention option unset is not judged and says
+so. A call whose own options set both is judged, and one that keeps jobs without
+a bound is reported. Explicit unbounded `defaultJobOptions` are reported
+wherever the queue is constructed.
 
 ## Valid example
 

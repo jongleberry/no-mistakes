@@ -46,6 +46,8 @@ pub(crate) struct ClassFields<'a> {
     pub classes: Vec<Fields<'a>>,
     /// The class and staticness behind each `this`, by its offset.
     pub this_classes: FxHashMap<u32, (usize, bool)>,
+    /// Classes, and whether it is the static side, with a `this[key] =` write.
+    pub computed_writes: FxHashSet<(usize, bool)>,
     open: Vec<usize>,
     /// `None` when `this` is not a class instance.
     frames: Vec<Option<Frame>>,

@@ -1,5 +1,6 @@
 //! Records what gives each field its value.
 use super::{field_name, ClassFields, Field, Source};
+use no_mistakes_ts_facts::ast::computed_property_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{AssignmentTarget, Expression, TSType};
 use oxc_span::GetSpan;
@@ -13,6 +14,13 @@ impl<'a> ClassFields<'a> {
             }
             AssignmentTarget::PrivateFieldExpression(member) => {
                 (&member.object, format!("#{}", member.field.name))
+            }
+            AssignmentTarget::ComputedMemberExpression(member) => {
+                let Some(name) = computed_property_name(member) else {
+                    self.note_computed_write(&member.object);
+                    return;
+                };
+                (&member.object, name.into_owned())
             }
             _ => return,
         };
@@ -34,6 +42,16 @@ impl<'a> ClassFields<'a> {
             value: pending.map(|(_, value, _)| value),
             direct: frame.in_constructor && pending.is_some_and(|(_, _, assign)| assign),
         });
+    }
+
+    /// `this[key] = value` can set any field of the class.
+    fn note_computed_write(&mut self, object: &Expression<'_>) {
+        if !matches!(unwrap_ts_wrappers(object), Expression::ThisExpression(_)) {
+            return;
+        }
+        if let Some(frame) = self.frame() {
+            self.computed_writes.insert((frame.class, frame.is_static));
+        }
     }
 
     pub(super) fn declare(

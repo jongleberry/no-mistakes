@@ -5,6 +5,15 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
 {
   "findings": [
     {
+      "kind": "debounce-ttl",
+      "file": "src/held.ts",
+      "line": 43,
+      "queueFile": null,
+      "queueName": null,
+      "job": "literal",
+      "message": "deduplication ttl is ignored when mode is debounce"
+    },
+    {
       "kind": "invalid-job-id",
       "file": "src/forms.ts",
       "line": 71,
@@ -190,6 +199,42 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
     },
     {
       "kind": "unbounded-job-retention",
+      "file": "src/held.ts",
+      "line": 43,
+      "queueFile": "src/held-source.ts",
+      "queueName": "held-queue",
+      "job": "literal",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/held.ts",
+      "line": 47,
+      "queueFile": "src/held-source.ts",
+      "queueName": "held-queue",
+      "job": "dynamic",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/held.ts",
+      "line": 55,
+      "queueFile": "src/held-source.ts",
+      "queueName": "held-queue",
+      "job": "factory",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/held.ts",
+      "line": 60,
+      "queueFile": "src/held-source.ts",
+      "queueName": "held-queue",
+      "job": "wrapped",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
       "file": "src/module-control.ts",
       "line": 6,
       "queueFile": "src/module-control.ts",
@@ -204,6 +249,69 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/orders.service.ts",
       "queueName": "orders",
       "job": "create",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/scoped-options.ts",
+      "line": 22,
+      "queueFile": "src/scoped-options.ts",
+      "queueName": "options-unbounded",
+      "job": null,
+      "message": "defaultJobOptions keeps removeOnComplete without a bound"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/scoped-options.ts",
+      "line": 54,
+      "queueFile": "src/scoped-options.ts",
+      "queueName": "base-unbounded",
+      "job": "base-unbounded",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/scopes.ts",
+      "line": 13,
+      "queueFile": "src/scopes.ts",
+      "queueName": "scope-first",
+      "job": "first",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/scopes.ts",
+      "line": 26,
+      "queueFile": "src/scopes.ts",
+      "queueName": "scope-second",
+      "job": "second",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/scopes.ts",
+      "line": 34,
+      "queueFile": "src/scopes.ts",
+      "queueName": "scope-cast",
+      "job": "cast-below",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/scopes.ts",
+      "line": 42,
+      "queueFile": "src/scopes.ts",
+      "queueName": "scope-template",
+      "job": "template-below",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/scopes.ts",
+      "line": 50,
+      "queueFile": "src/scopes.ts",
+      "queueName": "scope-imported",
+      "job": "imported-name",
       "message": "unbounded job retention: removeOnComplete, removeOnFail unset"
     },
     {
@@ -316,6 +424,123 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
     },
     {
       "kind": "unmatched-producer",
+      "file": "src/held.ts",
+      "line": 43,
+      "queueFile": "src/held-source.ts",
+      "queueName": "held-queue",
+      "job": "literal",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/held.ts",
+      "line": 47,
+      "queueFile": "src/held-source.ts",
+      "queueName": "held-queue",
+      "job": "dynamic",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/held.ts",
+      "line": 55,
+      "queueFile": "src/held-source.ts",
+      "queueName": "held-queue",
+      "job": "factory",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/held.ts",
+      "line": 60,
+      "queueFile": "src/held-source.ts",
+      "queueName": "held-queue",
+      "job": "wrapped",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/scoped-options.ts",
+      "line": 13,
+      "queueFile": "src/scoped-options.ts",
+      "queueName": "options-bounded",
+      "job": "options-bounded",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/scoped-options.ts",
+      "line": 26,
+      "queueFile": "src/scoped-options.ts",
+      "queueName": "options-unbounded",
+      "job": "options-unbounded",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/scoped-options.ts",
+      "line": 41,
+      "queueFile": "src/scoped-options.ts",
+      "queueName": "base-bounded",
+      "job": "base-bounded",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/scoped-options.ts",
+      "line": 54,
+      "queueFile": "src/scoped-options.ts",
+      "queueName": "base-unbounded",
+      "job": "base-unbounded",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/scopes.ts",
+      "line": 13,
+      "queueFile": "src/scopes.ts",
+      "queueName": "scope-first",
+      "job": "first",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/scopes.ts",
+      "line": 26,
+      "queueFile": "src/scopes.ts",
+      "queueName": "scope-second",
+      "job": "second",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/scopes.ts",
+      "line": 34,
+      "queueFile": "src/scopes.ts",
+      "queueName": "scope-cast",
+      "job": "cast-below",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/scopes.ts",
+      "line": 42,
+      "queueFile": "src/scopes.ts",
+      "queueName": "scope-template",
+      "job": "template-below",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
+      "file": "src/scopes.ts",
+      "line": 50,
+      "queueFile": "src/scopes.ts",
+      "queueName": "scope-imported",
+      "job": "imported-name",
+      "message": "static queue producer has no matching worker"
+    },
+    {
+      "kind": "unmatched-producer",
       "file": "src/statics.ts",
       "line": 8,
       "queueFile": "src/statics.ts",
@@ -372,6 +597,30 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
   "diagnostics": [
     {
       "severity": "warning",
+      "file": "src/computed.ts",
+      "line": 13,
+      "message": "dynamic or unresolved queue producer"
+    },
+    {
+      "severity": "warning",
+      "file": "src/computed.ts",
+      "line": 13,
+      "message": "unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known"
+    },
+    {
+      "severity": "warning",
+      "file": "src/computed.ts",
+      "line": 25,
+      "message": "dynamic or unresolved queue producer"
+    },
+    {
+      "severity": "warning",
+      "file": "src/computed.ts",
+      "line": 25,
+      "message": "unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known"
+    },
+    {
+      "severity": "warning",
       "file": "src/forms.ts",
       "line": 14,
       "message": "debounce-ttl was not judged because deduplication options are not statically known"
@@ -381,6 +630,48 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "file": "src/forms.ts",
       "line": 14,
       "message": "unbounded-job-retention was not judged for call options because a required retention value is not statically known"
+    },
+    {
+      "severity": "warning",
+      "file": "src/held.ts",
+      "line": 47,
+      "message": "debounce-ttl was not judged because deduplication options are not statically known"
+    },
+    {
+      "severity": "warning",
+      "file": "src/held.ts",
+      "line": 51,
+      "message": "debounce-ttl was not judged because deduplication options are not statically known"
+    },
+    {
+      "severity": "warning",
+      "file": "src/held.ts",
+      "line": 51,
+      "message": "unbounded-job-retention was not judged for call options because a required retention value is not statically known"
+    },
+    {
+      "severity": "warning",
+      "file": "src/held.ts",
+      "line": 55,
+      "message": "debounce-ttl was not judged because deduplication options are not statically known"
+    },
+    {
+      "severity": "warning",
+      "file": "src/held.ts",
+      "line": 60,
+      "message": "debounce-ttl was not judged because deduplication options are not statically known"
+    },
+    {
+      "severity": "warning",
+      "file": "src/scopes.ts",
+      "line": 63,
+      "message": "dynamic or unresolved queue producer"
+    },
+    {
+      "severity": "warning",
+      "file": "src/scopes.ts",
+      "line": 63,
+      "message": "unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known"
     },
     {
       "severity": "warning",

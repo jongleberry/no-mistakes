@@ -3,6 +3,9 @@ use crate::extract_model::{LocalQueue, ProducerBinding};
 use no_mistakes_ts_analysis::ts_queues::object_bindings::ObjectBinding;
 use oxc_ast::ast::{Argument, Expression};
 
+#[path = "field_name.rs"]
+mod field_name;
+
 impl QueueVisitor<'_> {
     pub(crate) fn resolve_queue_name_arg(
         &mut self,

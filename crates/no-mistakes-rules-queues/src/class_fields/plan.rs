@@ -3,7 +3,7 @@
 //! A field with exactly one source of its value, a known queue, is bound like a
 //! variable. A field that is a queue but has no known source is unresolved. Any
 //! other field is left alone.
-use super::{ClassFields, Field};
+use super::{ClassFields, Field, Source};
 use crate::extract_helpers::{export_name, is_queue_package};
 use no_mistakes_rule_kernel::config::queues::QueueFactoryRoles;
 use no_mistakes_ts_analysis::ts_queues::object_bindings::ObjectBindings;
@@ -34,6 +34,8 @@ pub(crate) struct FieldQueues<'a> {
     pub known: Vec<KnownField<'a>>,
     pub unresolved: Vec<u32>,
     pub flows: Vec<u32>,
+    /// Untyped fields whose one source is an alias of an import.
+    pub maybe_imported: FxHashSet<u32>,
     /// Starts of the `new` expressions that a variable or field owns.
     pub claimed: FxHashSet<u32>,
 }
@@ -54,10 +56,18 @@ impl<'a> FieldQueues<'a> {
             return planned;
         }
         let names = names(program, roles, factory_names);
-        for class in fields.classes {
+        for (index, class) in fields.classes.into_iter().enumerate() {
             let mut ids = FxHashMap::default();
-            for (name, field) in class {
+            for (name, mut field) in class {
                 let id = FIELD_ID | field.start;
+                let is_static = name.starts_with("static ");
+                if fields.computed_writes.contains(&(index, is_static)) {
+                    // Any field may be the one written, so none has one source.
+                    field.sources.push(Source {
+                        value: None,
+                        direct: false,
+                    });
+                }
                 if planned.add(&names, bindings, &name, id, field) {
                     ids.insert(name, id);
                 }
@@ -83,6 +93,9 @@ impl<'a> FieldQueues<'a> {
                 if kind != Kind::Other {
                     if matches!(value, Expression::NewExpression(_)) {
                         self.claimed.insert(value.span().start);
+                    }
+                    if kind == Kind::Imported && !typed {
+                        self.maybe_imported.insert(id);
                     }
                     if kind == Kind::Flow {
                         self.flows.push(id);

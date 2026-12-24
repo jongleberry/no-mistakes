@@ -52,12 +52,14 @@ impl<'a> QueueVisitor<'a> {
                 &mut self.facts,
                 call,
             );
-            if method == "addBulk" {
-                crate::extract_debounce::check_bulk_call(self, call);
-            } else {
-                note_self_dedup(self, call, recorded);
-                crate::single_flight::note_ordering_key(self, call, 2, recorded);
-            }
+            self.hold_imported_notes(&binding, |visitor| {
+                if method == "addBulk" {
+                    crate::extract_debounce::check_bulk_call(visitor, call);
+                } else {
+                    note_self_dedup(visitor, call, recorded);
+                    crate::single_flight::note_ordering_key(visitor, call, 2, recorded);
+                }
+            });
         }
         self.stamp_worker(recorded);
     }

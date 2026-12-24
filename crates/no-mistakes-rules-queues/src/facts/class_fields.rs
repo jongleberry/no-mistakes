@@ -1,4 +1,4 @@
-use super::QueueDefaultOptions;
+use super::{LocalCheck, QueueDefaultOptions};
 use std::collections::HashSet;
 
 /// What queues outside variable declarations add to a file's facts.
@@ -11,4 +11,13 @@ pub struct ClassFieldFacts {
     pub unresolved: HashSet<u32>,
     /// Untyped field ids that alias an import, which may not be a queue.
     pub imported: HashSet<u32>,
+    /// Notes of calls on such a field, kept until the import is resolved.
+    pub held: Vec<(u32, HeldNote)>,
+}
+
+/// A fact about a call that names no receiver.
+#[derive(Debug, Clone)]
+pub enum HeldNote {
+    Check(LocalCheck),
+    DebounceAbstention(usize),
 }

@@ -2,7 +2,7 @@
 //! that resolves to a queue makes its untyped field a queue.
 use super::{local_queues, resolved_binding};
 use crate::extract::FileFacts;
-use crate::extract_model::{JobIdQueue, ProducerBinding};
+use crate::extract_model::{HeldNote, JobIdQueue, ProducerBinding};
 use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -14,7 +14,7 @@ pub(crate) fn drop_unresolved_field_imports<R: ImportResolverFacade>(
     resolver: &R,
     remapper: &dyn crate::PathRemapper,
 ) {
-    let mut drops = Vec::new();
+    let mut drops = HashMap::new();
     for (path, file) in facts.iter() {
         if file.class_fields.imported.is_empty() {
             continue;
@@ -39,12 +39,27 @@ pub(crate) fn drop_unresolved_field_imports<R: ImportResolverFacade>(
             })
             .collect::<HashSet<_>>();
         if !unresolved.is_empty() {
-            drops.push((path.clone(), unresolved));
+            drops.insert(path.clone(), unresolved);
         }
     }
-    for (path, fields) in drops {
-        if let Some(file) = facts.get_mut(&path) {
-            drop_fields(file, &fields);
+    for (path, file) in facts.iter_mut() {
+        let dropped = drops.get(path);
+        restore_held(file, dropped);
+        if let Some(fields) = dropped {
+            drop_fields(file, fields);
+        }
+    }
+}
+
+/// Reports what was held for every field that stays a queue.
+fn restore_held(file: &mut FileFacts, dropped: Option<&HashSet<u32>>) {
+    for (field, note) in std::mem::take(&mut file.class_fields.held) {
+        if dropped.is_some_and(|fields| fields.contains(&field)) {
+            continue;
+        }
+        match note {
+            HeldNote::Check(check) => file.checks.push(check),
+            HeldNote::DebounceAbstention(line) => file.debounce_ttl_abstentions.push(line),
         }
     }
 }

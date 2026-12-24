@@ -51,14 +51,15 @@ fn constructed<'a>(
     new_expr: &oxc_ast::ast::NewExpression<'a>,
 ) -> QueueDefaultOptions {
     let line = line_number(visitor.source, new_expr.span().start);
-    let mut recorded = blank(
-        declaration,
-        line,
-        new_expr
-            .arguments
-            .first()
-            .and_then(|arg| visitor.literal_arg(arg)),
-    );
+    let queue_name = new_expr.arguments.first().and_then(|arg| {
+        // A field is bound after the walk, so its name is read in its own scope.
+        if declaration & crate::class_fields::FIELD_ID != 0 {
+            visitor.declared_queue_name(arg, declaration).0
+        } else {
+            visitor.literal_arg(arg)
+        }
+    });
+    let mut recorded = blank(declaration, line, queue_name);
     if let Some(arg) = new_expr.arguments.get(1) {
         note_options_argument(visitor, arg, line, &mut recorded);
     }

@@ -1,7 +1,7 @@
 //! What a variable or class field holds when its value is a queue.
 use super::QueueVisitor;
 use crate::extract_job_id;
-use crate::extract_model::{LocalQueue, QueueLibrary};
+use crate::extract_model::{HeldNote, LocalQueue, ProducerBinding, QueueLibrary};
 use oxc_ast::ast::{Expression, NewExpression};
 
 /// Whether the bound value may also be judged for invalid job ids.
@@ -94,7 +94,7 @@ impl<'a> QueueVisitor<'a> {
         let (queue_name, queue_import) = new_expr
             .arguments
             .first()
-            .map(|arg| self.resolve_queue_name_arg(arg))
+            .map(|arg| self.declared_queue_name(arg, declaration))
             .unwrap_or((None, None));
         let queue = queue_name
             .map(LocalQueue::Known)
@@ -118,6 +118,34 @@ impl<'a> QueueVisitor<'a> {
         {
             crate::job_options::note_unbound_defaults(self, new_expr);
         }
+    }
+
+    /// Runs `note`. For a call on a field that may only alias an import, what
+    /// it reports is kept aside until the import is known to be a queue.
+    pub(crate) fn hold_imported_notes(
+        &mut self,
+        binding: &ProducerBinding,
+        note: impl FnOnce(&mut Self),
+    ) {
+        let checks = self.facts.checks.len();
+        let abstentions = self.facts.debounce_ttl_abstentions.len();
+        note(self);
+        let ProducerBinding::Local(field) = *binding else {
+            return;
+        };
+        if !self.fields.maybe_imported.contains(&field) {
+            return;
+        }
+        let checks = self.facts.checks.split_off(checks);
+        let lines = self.facts.debounce_ttl_abstentions.split_off(abstentions);
+        let notes = checks
+            .into_iter()
+            .map(HeldNote::Check)
+            .chain(lines.into_iter().map(HeldNote::DebounceAbstention));
+        self.facts
+            .class_fields
+            .held
+            .extend(notes.map(|note| (field, note)));
     }
 
     /// Binds the class fields that have one known source. Runs after the walk,

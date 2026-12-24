@@ -239,6 +239,96 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "sourceLine": "await this.queue.upsertJobScheduler(\"nightly\", { every: 1000 });"
         },
         {
+          "file": "src/held.ts",
+          "job": "dynamic",
+          "kind": "unbounded-job-retention",
+          "line": 47,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "queueFile": "src/held-source.ts",
+          "queueName": "held-queue",
+          "sourceLine": "await this.queue.add(\"dynamic\", {}, { deduplication });"
+        },
+        {
+          "file": "src/held.ts",
+          "job": "dynamic",
+          "kind": "unmatched-producer",
+          "line": 47,
+          "message": "static queue producer has no matching worker",
+          "queueFile": "src/held-source.ts",
+          "queueName": "held-queue",
+          "sourceLine": "await this.queue.add(\"dynamic\", {}, { deduplication });"
+        },
+        {
+          "file": "src/held.ts",
+          "job": "factory",
+          "kind": "unbounded-job-retention",
+          "line": 55,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "queueFile": "src/held-source.ts",
+          "queueName": "held-queue",
+          "sourceLine": "await enqueueConfigured(this.queue, \"factory\", { deduplication });"
+        },
+        {
+          "file": "src/held.ts",
+          "job": "factory",
+          "kind": "unmatched-producer",
+          "line": 55,
+          "message": "static queue producer has no matching worker",
+          "queueFile": "src/held-source.ts",
+          "queueName": "held-queue",
+          "sourceLine": "await enqueueConfigured(this.queue, \"factory\", { deduplication });"
+        },
+        {
+          "file": "src/held.ts",
+          "job": "literal",
+          "kind": "debounce-ttl",
+          "line": 43,
+          "message": "deduplication ttl is ignored when mode is debounce",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "await this.queue.add(\"literal\", {}, { deduplication: { id: \"a\", mode: \"debounce\", ttl: 1 } });"
+        },
+        {
+          "file": "src/held.ts",
+          "job": "literal",
+          "kind": "unbounded-job-retention",
+          "line": 43,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "queueFile": "src/held-source.ts",
+          "queueName": "held-queue",
+          "sourceLine": "await this.queue.add(\"literal\", {}, { deduplication: { id: \"a\", mode: \"debounce\", ttl: 1 } });"
+        },
+        {
+          "file": "src/held.ts",
+          "job": "literal",
+          "kind": "unmatched-producer",
+          "line": 43,
+          "message": "static queue producer has no matching worker",
+          "queueFile": "src/held-source.ts",
+          "queueName": "held-queue",
+          "sourceLine": "await this.queue.add(\"literal\", {}, { deduplication: { id: \"a\", mode: \"debounce\", ttl: 1 } });"
+        },
+        {
+          "file": "src/held.ts",
+          "job": "wrapped",
+          "kind": "unbounded-job-retention",
+          "line": 60,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "queueFile": "src/held-source.ts",
+          "queueName": "held-queue",
+          "sourceLine": "await send({}, { deduplication });"
+        },
+        {
+          "file": "src/held.ts",
+          "job": "wrapped",
+          "kind": "unmatched-producer",
+          "line": 60,
+          "message": "static queue producer has no matching worker",
+          "queueFile": "src/held-source.ts",
+          "queueName": "held-queue",
+          "sourceLine": "await send({}, { deduplication });"
+        },
+        {
           "file": "src/module-control.ts",
           "job": "create",
           "kind": "unbounded-job-retention",
@@ -257,6 +347,166 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "queueFile": "src/orders.service.ts",
           "queueName": "orders",
           "sourceLine": "await this.queue.add(\"create\", { id });"
+        },
+        {
+          "file": "src/scoped-options.ts",
+          "job": "base-bounded",
+          "kind": "unmatched-producer",
+          "line": 41,
+          "message": "static queue producer has no matching worker",
+          "queueFile": "src/scoped-options.ts",
+          "queueName": "base-bounded",
+          "sourceLine": "await this.queue.add(\"base-bounded\", {});"
+        },
+        {
+          "file": "src/scoped-options.ts",
+          "job": "base-unbounded",
+          "kind": "unbounded-job-retention",
+          "line": 54,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "queueFile": "src/scoped-options.ts",
+          "queueName": "base-unbounded",
+          "sourceLine": "await this.queue.add(\"base-unbounded\", {});"
+        },
+        {
+          "file": "src/scoped-options.ts",
+          "job": "base-unbounded",
+          "kind": "unmatched-producer",
+          "line": 54,
+          "message": "static queue producer has no matching worker",
+          "queueFile": "src/scoped-options.ts",
+          "queueName": "base-unbounded",
+          "sourceLine": "await this.queue.add(\"base-unbounded\", {});"
+        },
+        {
+          "file": "src/scoped-options.ts",
+          "job": "options-bounded",
+          "kind": "unmatched-producer",
+          "line": 13,
+          "message": "static queue producer has no matching worker",
+          "queueFile": "src/scoped-options.ts",
+          "queueName": "options-bounded",
+          "sourceLine": "await this.queue.add(\"options-bounded\", {});"
+        },
+        {
+          "file": "src/scoped-options.ts",
+          "job": "options-unbounded",
+          "kind": "unmatched-producer",
+          "line": 26,
+          "message": "static queue producer has no matching worker",
+          "queueFile": "src/scoped-options.ts",
+          "queueName": "options-unbounded",
+          "sourceLine": "await this.queue.add(\"options-unbounded\", {});"
+        },
+        {
+          "file": "src/scoped-options.ts",
+          "job": null,
+          "kind": "unbounded-job-retention",
+          "line": 22,
+          "message": "defaultJobOptions keeps removeOnComplete without a bound",
+          "queueFile": "src/scoped-options.ts",
+          "queueName": "options-unbounded",
+          "sourceLine": "this.queue = new Queue(\"options-unbounded\", options);"
+        },
+        {
+          "file": "src/scopes.ts",
+          "job": "cast-below",
+          "kind": "unbounded-job-retention",
+          "line": 34,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "queueFile": "src/scopes.ts",
+          "queueName": "scope-cast",
+          "sourceLine": "await this.queue.add(\"cast-below\", {});"
+        },
+        {
+          "file": "src/scopes.ts",
+          "job": "cast-below",
+          "kind": "unmatched-producer",
+          "line": 34,
+          "message": "static queue producer has no matching worker",
+          "queueFile": "src/scopes.ts",
+          "queueName": "scope-cast",
+          "sourceLine": "await this.queue.add(\"cast-below\", {});"
+        },
+        {
+          "file": "src/scopes.ts",
+          "job": "first",
+          "kind": "unbounded-job-retention",
+          "line": 13,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "queueFile": "src/scopes.ts",
+          "queueName": "scope-first",
+          "sourceLine": "await this.queue.add(\"first\", {});"
+        },
+        {
+          "file": "src/scopes.ts",
+          "job": "first",
+          "kind": "unmatched-producer",
+          "line": 13,
+          "message": "static queue producer has no matching worker",
+          "queueFile": "src/scopes.ts",
+          "queueName": "scope-first",
+          "sourceLine": "await this.queue.add(\"first\", {});"
+        },
+        {
+          "file": "src/scopes.ts",
+          "job": "imported-name",
+          "kind": "unbounded-job-retention",
+          "line": 50,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "queueFile": "src/scopes.ts",
+          "queueName": "scope-imported",
+          "sourceLine": "await this.queue.add(\"imported-name\", {});"
+        },
+        {
+          "file": "src/scopes.ts",
+          "job": "imported-name",
+          "kind": "unmatched-producer",
+          "line": 50,
+          "message": "static queue producer has no matching worker",
+          "queueFile": "src/scopes.ts",
+          "queueName": "scope-imported",
+          "sourceLine": "await this.queue.add(\"imported-name\", {});"
+        },
+        {
+          "file": "src/scopes.ts",
+          "job": "second",
+          "kind": "unbounded-job-retention",
+          "line": 26,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "queueFile": "src/scopes.ts",
+          "queueName": "scope-second",
+          "sourceLine": "await this.queue.add(\"second\", {});"
+        },
+        {
+          "file": "src/scopes.ts",
+          "job": "second",
+          "kind": "unmatched-producer",
+          "line": 26,
+          "message": "static queue producer has no matching worker",
+          "queueFile": "src/scopes.ts",
+          "queueName": "scope-second",
+          "sourceLine": "await this.queue.add(\"second\", {});"
+        },
+        {
+          "file": "src/scopes.ts",
+          "job": "template-below",
+          "kind": "unbounded-job-retention",
+          "line": 42,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset",
+          "queueFile": "src/scopes.ts",
+          "queueName": "scope-template",
+          "sourceLine": "await this.queue.add(\"template-below\", {});"
+        },
+        {
+          "file": "src/scopes.ts",
+          "job": "template-below",
+          "kind": "unmatched-producer",
+          "line": 42,
+          "message": "static queue producer has no matching worker",
+          "queueFile": "src/scopes.ts",
+          "queueName": "scope-template",
+          "sourceLine": "await this.queue.add(\"template-below\", {});"
         },
         {
           "file": "src/statics.ts",
@@ -402,7 +652,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
+        "queues-check: src/computed.ts:13 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
+        "queues-check: src/computed.ts:25 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
         "queues-check: src/forms.ts:14 unbounded-job-retention was not judged for call options because a required retention value is not statically known",
+        "queues-check: src/held.ts:51 unbounded-job-retention was not judged for call options because a required retention value is not statically known",
+        "queues-check: src/scopes.ts:63 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
         "queues-check: src/typed.ts:7 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
         "queues-check: src/unresolved.ts:12 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
         "queues-check: src/unresolved.ts:25 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",

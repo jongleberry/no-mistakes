@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/ast-grep/ast-grep/main/schemas/rule.json
+id: no-line-scanned-suppression
+language: rust
+severity: error
+message: >-
+  This reads disable comments line by line, without the grammar of the file. An
+  apostrophe in JSX text hides every later same-line comment from it, while the
+  shared filter and the audit still see them. Ask the shared list instead:
+  SourceStore::suppressions_for_path(path), then matching, disabled_lines or
+  disables.
+rule:
+  kind: call_expression
+  has:
+    field: function
+    regex: (^|::)(has_disable_line_comment|matching_disable_directive)(_tracking)?$
+files:
+  - "crates/*/src/**"
+ignores:
+  # The line scanner itself, and the shared list that falls back to it.
+  - "crates/no-mistakes-rule-kernel/src/disable_comments.rs"
+  - "crates/no-mistakes-rule-kernel/src/disable_comments/**"
+  - "crates/no-mistakes/src/codebase/ts_source/disable_comments/**"
+  # These ask about line 1 only, which no earlier line can hide.
+  - "crates/no-mistakes-playwright/src/nextjs_no_api_routes.rs"
+  - "crates/no-mistakes/src/codebase/rules/require_storybook_stories/diagnostics.rs"
+  - "crates/no-mistakes/src/codebase/rules/require_storybook_stories/selection.rs"
+  - "crates/*/src/**/tests/**"
+  - "crates/*/src/**/*_tests.rs"
+  - "crates/*/src/**/tests.rs"

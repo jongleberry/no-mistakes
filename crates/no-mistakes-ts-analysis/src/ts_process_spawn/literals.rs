@@ -1,19 +1,15 @@
-#[doc(hidden)]
-pub fn assign_literal_cwd(cwd: &mut Option<PathBuf>, expr: &Expression) {
-    *cwd = literal_string(expr).map(PathBuf::from);
-}
-
-// ── String extraction helpers ─────────────────────────────────────────────────
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::{Argument, Expression};
 
 /// Extract a string literal or template literal (quasis concatenated) from an argument.
-fn string_or_template_arg(args: &[Argument], index: usize) -> Option<String> {
+pub(super) fn string_or_template_arg(args: &[Argument], index: usize) -> Option<String> {
     let arg = args.get(index)?;
     let expr = arg.as_expression()?;
     string_or_template_literal(expr)
 }
 
 /// Extract a string literal or template literal (quasis concatenated) from an expression.
-fn string_or_template_literal(expr: &Expression) -> Option<String> {
+pub(super) fn string_or_template_literal(expr: &Expression) -> Option<String> {
     let expr = unwrap_ts_wrappers(expr);
     match expr {
         Expression::StringLiteral(s) => Some(no_mistakes_ts_facts::ast::js_literal(s).into_owned()),
@@ -22,7 +18,7 @@ fn string_or_template_literal(expr: &Expression) -> Option<String> {
     }
 }
 
-fn template_literal_text(tl: &oxc_ast::ast::TemplateLiteral<'_>) -> String {
+pub(super) fn template_literal_text(tl: &oxc_ast::ast::TemplateLiteral<'_>) -> String {
     let parts: Vec<_> = tl
         .quasis
         .iter()
@@ -35,7 +31,7 @@ fn template_literal_text(tl: &oxc_ast::ast::TemplateLiteral<'_>) -> String {
     parts.join("")
 }
 
-fn literal_string(expr: &Expression) -> Option<String> {
+pub(super) fn literal_string(expr: &Expression) -> Option<String> {
     let expr = unwrap_ts_wrappers(expr);
     if let Expression::StringLiteral(s) = expr {
         Some(no_mistakes_ts_facts::ast::js_literal(s).into_owned())
@@ -44,10 +40,8 @@ fn literal_string(expr: &Expression) -> Option<String> {
     }
 }
 
-pub use no_mistakes_ts_facts::syntax_helpers::extract_cwd_from_opts;
-
 /// Attempt to get the short name of a callee (last identifier in a chain).
-fn callee_name<'a>(expr: &'a Expression<'a>) -> Option<&'a str> {
+pub(super) fn callee_name<'a>(expr: &'a Expression<'a>) -> Option<&'a str> {
     let expr = unwrap_ts_wrappers(expr);
     match expr {
         Expression::Identifier(id) => Some(id.name.as_str()),
@@ -55,5 +49,3 @@ fn callee_name<'a>(expr: &'a Expression<'a>) -> Option<&'a str> {
         _ => None,
     }
 }
-
-// ── Entry file resolution ─────────────────────────────────────────────────────

@@ -256,7 +256,7 @@ public class NestedHandlers
         }
     }
 
-    // main: quiet, because the connection cannot conflict with itself.
+    // The connection cannot conflict with itself.
     public async Task OpensWhenClosedClean(NpgsqlDataSource pool, int[] ids)
     {
         await using var conn = pool.CreateConnection();
@@ -267,7 +267,7 @@ public class NestedHandlers
         }
     }
 
-    // main: quiet, because it ends the first connection with the block that opens it.
+    // The first connection stays open until the method ends, not only in the block that opens it.
     public async Task OpensSecondWhenClosed(NpgsqlDataSource pool)
     {
         await using var first = pool.CreateConnection();
@@ -279,6 +279,50 @@ public class NestedHandlers
         if (second.State != ConnectionState.Open)
         {
             await second.OpenAsync(); // reported: held-pool-query
+        }
+    }
+
+    public async Task SameTypeWithPropertyClean(NpgsqlDataSource pool, Order order)
+    {
+        try
+        {
+            var conn = await pool.OpenConnectionAsync();
+            try
+            {
+                await Orders.SaveAsync(conn, order.Id);
+            }
+            catch (NpgsqlException)
+            {
+                await conn.DisposeAsync();
+                throw;
+            }
+            await conn.DisposeAsync();
+        }
+        catch (NpgsqlException)
+        {
+            await Courier.SendAsync();
+        }
+    }
+
+    public async Task OtherTypeWithProperty(NpgsqlDataSource pool, Order order)
+    {
+        try
+        {
+            var conn = await pool.OpenConnectionAsync();
+            try
+            {
+                await Orders.SaveAsync(conn, order.Id);
+            }
+            catch (NpgsqlException)
+            {
+                await conn.DisposeAsync();
+                throw;
+            }
+            await conn.DisposeAsync();
+        }
+        catch (TimeoutException)
+        {
+            await Courier.SendAsync(); // reported: external-call
         }
     }
 }

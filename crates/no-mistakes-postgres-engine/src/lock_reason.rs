@@ -9,6 +9,7 @@ use oxc_span::Span;
 use oxc_syntax::scope::ScopeFlags;
 
 mod ordering;
+mod reach;
 pub use ordering::OrderingStatement;
 
 #[derive(Default)]
@@ -25,6 +26,12 @@ pub struct LockReasonSyntax {
     pub siblings: Vec<crate::prepared::rust_sql::call_sites::Sibling>,
     pub arrow_parents: crate::fx::FxHashMap<u32, Option<u32>>,
     pub function_scope_changes: Vec<(u32, Option<u32>)>,
+    /// Arrows that are the whole value of one statement, by scope start.
+    pub sole_arrows: crate::fx::FxHashSet<u32>,
+    /// `.append(..)` calls by end offset, as `(start, argument start)`.
+    pub appends: crate::fx::FxHashMap<u32, (u32, u32)>,
+    /// Declared names by start offset, with the span of a value that is text.
+    pub declared_text: Vec<(u32, Option<(u32, u32)>)>,
 }
 
 impl LockReasonSyntax {
@@ -83,6 +90,7 @@ impl Collector<'_> {
 impl<'a> Visit<'a> for Collector<'_> {
     fn visit_statement(&mut self, statement: &Statement<'a>) {
         self.record_statement(statement);
+        self.record_sole_value(statement);
         walk::walk_statement(self, statement);
     }
 
@@ -103,6 +111,7 @@ impl<'a> Visit<'a> for Collector<'_> {
 
     fn visit_property_definition(&mut self, field: &PropertyDefinition<'a>) {
         self.record_property(field);
+        self.record_sole_arrows(field.value.as_ref());
         walk::walk_property_definition(self, field);
     }
 
@@ -112,6 +121,7 @@ impl<'a> Visit<'a> for Collector<'_> {
             .entry(call.span.start)
             .and_modify(|end| *end = (*end).max(call.span.end))
             .or_insert(call.span.end);
+        self.record_append(call);
         walk::walk_call_expression(self, call);
     }
 
@@ -124,9 +134,11 @@ impl<'a> Visit<'a> for Collector<'_> {
     }
 
     fn visit_variable_declaration(&mut self, declaration: &VariableDeclaration<'a>) {
+        self.record_declared_text(declaration);
         // Only a single binding and a direct concise chain identify one
         // owner. Never descend through a wrapper call into its callbacks.
         if let [binding] = declaration.declarations.as_slice() {
+            self.record_sole_arrows(binding.init.as_ref());
             let mut expression = binding.init.as_ref().map(Expression::without_parentheses);
             while let Some(Expression::ArrowFunctionExpression(arrow)) = expression {
                 expression = arrow.get_expression().map(Expression::without_parentheses);

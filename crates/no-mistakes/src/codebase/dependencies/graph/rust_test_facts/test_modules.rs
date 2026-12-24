@@ -5,6 +5,7 @@ use super::{Edge, PathInterner, RustTestFacts};
 use crate::fx::{fx_set, FxHashMap, PathSet};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
+pub(super) mod compiled;
 mod fixtures;
 mod libtest;
 mod targets;
@@ -63,14 +64,10 @@ pub(super) fn populate(
         return;
     }
     collect_test_module_targets(facts, packages, modules);
+    facts.record_stand_ins(modules);
     record_file_flags(facts, modules);
-    facts.computed_fixture_readers = fixtures::emit_special_rust_edges(
-        &facts.harness_containers,
-        modules,
-        (root, files),
-        edges,
-        interner,
-    );
+    facts.computed_fixture_readers =
+        fixtures::emit_special_rust_edges(facts, modules, (root, files), edges, interner);
 }
 
 fn collect_test_module_targets(
@@ -102,6 +99,7 @@ fn collect_test_module_targets(
                 }
             }
         }
+        facts.compiled.record(&meta.targets, &seeds, modules);
         let mut out = TargetWalkOut {
             harness_containers: &mut facts.harness_containers,
             test_module_targets: &mut facts.test_module_targets,
@@ -146,13 +144,11 @@ fn walk_target(out: &mut TargetWalkOut<'_>, seed: TargetWalkSeed<'_>, modules: &
             }
             filters.push(file, target, parsed, &segs);
         }
-        for (inline_scope, mod_name, child) in child_links {
+        for (inline_scope, mod_name, child, test_only) in child_links {
             if ancestors.contains(child) {
                 continue;
             }
-            let child_test = in_test_mod
-                || parsed
-                    .is_some_and(|p| p.modules.iter().any(|m| m.name == *mod_name && m.test_only));
+            let child_test = in_test_mod || *test_only;
             let mut next_segs = segs.clone();
             next_segs.extend(inline_scope.iter().cloned());
             next_segs.push((*mod_name).to_string());
@@ -160,7 +156,7 @@ fn walk_target(out: &mut TargetWalkOut<'_>, seed: TargetWalkSeed<'_>, modules: &
             next_ancestors.push(*child);
             queue.push_back((*child, next_segs, child_test, next_ancestors));
         }
-        for (scope, child) in include_links {
+        for (scope, child, _) in include_links {
             let child = *child;
             if ancestors.contains(&child) {
                 continue;

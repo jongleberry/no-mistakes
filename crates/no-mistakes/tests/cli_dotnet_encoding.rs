@@ -2,8 +2,15 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-/// Twins of `utf8` that differ only in the encoding of some MSBuild files.
-const TWINS: &[&str] = &["utf8-bom", "utf16-project", "utf16-props"];
+/// Twins of `utf8` that differ only in the encoding of some files.
+const TWINS: &[&str] = &[
+    "utf8-bom",
+    "utf16-project",
+    "utf16-props",
+    "latin1-msbuild",
+    "latin1-source",
+    "utf16-source",
+];
 
 fn run(fixture: &str, without_sdk: bool, args: &[&str]) -> (Option<i32>, String, String) {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -17,12 +24,16 @@ fn run(fixture: &str, without_sdk: bool, args: &[&str]) -> (Option<i32>, String,
     (
         output.status.code(),
         String::from_utf8_lossy(&output.stdout).into_owned(),
-        String::from_utf8_lossy(&output.stderr).into_owned(),
+        // Another run on this machine can hold the invocation lock.
+        String::from_utf8_lossy(&output.stderr)
+            .lines()
+            .filter(|line| !line.starts_with("waiting for lock held by "))
+            .collect(),
     )
 }
 
 #[test]
-fn msbuild_files_with_a_byte_order_mark_match_their_utf8_twins() {
+fn dotnet_files_in_other_encodings_match_their_utf8_twins() {
     let test = "tests/App.Tests/WidgetTests.cs";
     let cases: &[(&[&str], &str)] = &[
         (&["tests", "plan", "dotnet", "--changed-file", "shared/Shared.cs", "--json"], "Acme.Widgets.Tests"),
@@ -30,6 +41,9 @@ fn msbuild_files_with_a_byte_order_mark_match_their_utf8_twins() {
         (&["tests", "targets", "dotnet", test, "--format", "json"], "Acme.Widgets.Tests"),
         (&["tests", "why", test, "--changed", "src/App/Widget.cs"], "Path from"),
         (&["dependents", "eng/shared.props", "--format", "json"], "Directory.Build.props"),
+        (&["dependents", "src/App/Widget.cs", "--format", "json"], test),
+        (&["call-sites", "src/App/Widget.cs", "Widget", "--format", "json"], test),
+        (&["symbols", test, "--include", "both", "--format", "json"], "\"System\""),
     ];
     for without_sdk in [true, false] {
         if !without_sdk && Command::new("dotnet").arg("--version").output().is_err() {

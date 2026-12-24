@@ -8,8 +8,9 @@ pub(in crate::integration_tests) fn record_unresolved_jest_config(path: &Path, l
     record(path, JestGap::Unresolved, line);
 }
 
-pub(in crate::integration_tests) fn record_ignored_jest_projects(path: &Path) {
-    record(path, JestGap::IgnoredProjects, 1);
+/// A gap of the whole config, which has no line of its own.
+pub(in crate::integration_tests) fn record_jest_gap(path: &Path, gap: JestGap) {
+    record(path, gap, 1);
 }
 
 /// A config that is planned itself loses nothing where another config lists it.

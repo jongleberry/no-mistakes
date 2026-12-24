@@ -1,0 +1,5 @@
+{
+  "name": "path-spellings",
+  "private": true,
+  "dependencies": { "bullmq": "5.0.0", "express": "5.0.0", "react": "19.0.0" }
+}

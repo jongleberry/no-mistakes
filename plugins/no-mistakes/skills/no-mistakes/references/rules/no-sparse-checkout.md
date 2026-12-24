@@ -59,6 +59,7 @@ Remove `sparse-checkout` and `sparse-checkout-cone-mode` from the checkout
 step. To scan an additional Git-visible YAML location, configure it explicitly:
 
 ```yaml
+# Partial: in the rule's entry
 options:
   include: ["ci/workflows/**"]
 ```

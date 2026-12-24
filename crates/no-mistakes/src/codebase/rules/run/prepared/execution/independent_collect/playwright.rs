@@ -30,13 +30,14 @@ pub(in super::super) fn playwright(req: &IndependentRuleRequest<'_>) -> Result<R
                 req.config_path,
                 req.config,
                 req.shared,
-                prepared,
+                (prepared, req.session),
             ),
             None => crate::playwright::rules::check_with_facts_outcome(
                 req.root,
                 req.config_path,
                 req.config,
                 req.shared,
+                req.session,
             ),
         }
     })

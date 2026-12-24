@@ -272,3 +272,52 @@ test(
     assert.equal(analyzeProjectCalls, 2);
   },
 );
+
+const savedFixture = (name) =>
+  resolve(__dirname, "../../../test-cases/codebase-analysis", name, "fixture");
+const via = (report, file) =>
+  report.files.find((entry) => entry.path.replaceAll("\\", "/") === file)?.via;
+
+test(
+  "compiled CJS and ESM report literal require and module URL edges",
+  { skip: !compiled },
+  async () => {
+    for (const api of [require("../index.js"), await import("../index.mjs")]) {
+      const root = savedFixture("literal-require-scopes");
+      const prices = await api.dependents({ root, files: ["src/price.js"] });
+      assert.deepEqual(via(prices, "src/exports-member.js"), ["conditional-require"]);
+      assert.deepEqual(via(prices, "src/top-level.js"), ["require"]);
+      const worker = await api.dependents({
+        root: savedFixture("module-url-references"),
+        files: ["src/resize.worker.ts"],
+      });
+      assert.deepEqual(via(worker, "src/worker.ts"), ["resource"]);
+    }
+  },
+);
+
+test(
+  "compiled resolveCheck has the same URL rows alone and in analyzeProject",
+  { skip: !compiled },
+  async () => {
+    const api = require("../index.js");
+    const root = savedFixture("module-url-references");
+    for (const [file, status, allResolve] of [
+      ["src/worker.ts", "resolved", true],
+      ["src/missing-asset.ts", "unknown", true],
+      ["src/missing-worker.ts", "unresolved", false],
+    ]) {
+      const alone = await api.resolveCheck({ root, file });
+      assert.deepEqual(
+        alone.imports.map((row) => [row.kind, row.status]),
+        [["url", status]],
+      );
+      assert.equal(alone.allResolve, allResolve);
+      const prepared = await api.analyzeProject({
+        root,
+        reports: [{ type: "resolveCheck", id: "check", file }],
+      });
+      assert.deepEqual(prepared.reports[0].result, alone);
+    }
+  },
+);

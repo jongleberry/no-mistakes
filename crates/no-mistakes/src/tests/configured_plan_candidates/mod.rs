@@ -2,6 +2,7 @@ use super::plan::{
     impact_reason_label, path_confidence, relative_path, slash_node_name, PathParents,
     ReachableTestPaths,
 };
+use super::search_strength::StrongestFirst;
 use super::{
     push_resource_diagnostics, Confidence, ImpactReason, SelectedTest, Warning, WarningKey,
 };

@@ -70,6 +70,8 @@ pub struct RatchetSqlSite {
     pub file: String,
     pub line: usize,
     pub fingerprint: String,
+    /// Fingerprints that earlier versions stored for this site.
+    pub legacy_fingerprints: Vec<String>,
     pub unproven: bool,
     pub uncertain: bool,
     pub exemption: Option<String>,

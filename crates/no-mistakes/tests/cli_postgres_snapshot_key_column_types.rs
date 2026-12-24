@@ -13,6 +13,12 @@ fn postgres_key_column_types_check_json_snapshot() {
             "fail-local-partition-fk",
             "uuid-migrations.yml",
         ),
+        // early_menus, late_menus_a, and attached_menus have a copy of the key of menus
+        (
+            "partition_primary_key",
+            "partition-primary-key",
+            "uuid-migrations.yml",
+        ),
         // messages must not contain "primary key uses"
         ("primary_keys_off", "mixed", "primary-off.yml"),
         // orders_natural_pkey must remain; messages must not contain foreign key uses

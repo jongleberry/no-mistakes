@@ -48,7 +48,7 @@ fn judge(
             constraint.name
         )
     };
-    let validated: BTreeSet<_> = validates
+    let checked_keys: BTreeSet<_> = validates
         .iter()
         .map(|validate| key(validate.constraint))
         .collect();
@@ -63,7 +63,7 @@ fn judge(
         let Declared {
             file, constraint, ..
         } = add;
-        let paired = validated.contains(&key(constraint));
+        let paired = checked_keys.contains(&key(constraint));
         // A migration that validates and then adds again may add in its rollback.
         let rolled_back = validates.iter().any(|validate| {
             validate.order < add.order
@@ -80,11 +80,11 @@ fn judge(
             fate if paired => {
                 let object = key(constraint);
                 let added = last(&adds, &object);
-                let validated = last(&validates, &object);
+                let last_check = last(&validates, &object);
                 // Otherwise the validate after the add may not run.
-                let unvalidated = validated < added;
+                let unvalidated = last_check < added;
                 if unvalidated || matches!(fate, Fate::Live(_)) {
-                    let statement = if unvalidated { added } else { validated };
+                    let statement = if unvalidated { added } else { last_check };
                     gaps.extend(statement.map(|((_, line), file)| HistoryGap {
                         file,
                         line,

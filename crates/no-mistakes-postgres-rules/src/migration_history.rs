@@ -38,11 +38,11 @@ pub struct HistoryGap {
 
 impl MigrationHistory {
     fn replay(root: &Path, files: &[&SqlSchemaFileFacts]) -> Self {
-        let names: Vec<_> = files
+        let relative: Vec<_> = files
             .iter()
             .map(|file| relative_slash_path(root, &file.path))
             .collect();
-        let named: Vec<_> = names
+        let named: Vec<_> = relative
             .iter()
             .map(String::as_str)
             .zip(files.iter().copied())
@@ -50,7 +50,7 @@ impl MigrationHistory {
         Self {
             statements: StatementNames::collect(&named),
             state: SchemaState::from_named_files(&named),
-            files: names.clone(),
+            files: relative.clone(),
             default_search_path: files.iter().all(|file| file.search_path_changes.is_empty()),
         }
     }

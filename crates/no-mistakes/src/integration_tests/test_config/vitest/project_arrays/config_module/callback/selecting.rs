@@ -4,7 +4,7 @@
 use super::super::calls;
 use super::effects::{fields::is_exclude_list, mentioned};
 use super::objects::spread_keys::{may_set, ROOT_KEYS, TEST_KEYS};
-use super::{shared, Ctx, Unstable};
+use super::{shared, Ctx};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     ArrayExpressionElement, ArrowFunctionBody, Expression, FunctionBody, ObjectExpression,
@@ -35,7 +35,11 @@ impl Place {
     }
 }
 
-pub(super) fn selecting_names<'a>(config: &'a ObjectExpression<'a>, ctx: &Ctx<'a, '_>) -> Unstable {
+/// The names, and the spread objects among them.
+pub(super) fn selecting_names<'a>(
+    config: &'a ObjectExpression<'a>,
+    ctx: &Ctx<'a, '_>,
+) -> (BTreeSet<String>, BTreeSet<String>) {
     let mut selecting = Selecting {
         names: BTreeSet::new(),
         spreads: BTreeSet::new(),
@@ -44,10 +48,7 @@ pub(super) fn selecting_names<'a>(config: &'a ObjectExpression<'a>, ctx: &Ctx<'a
         ctx,
     };
     selecting.object(config, Place::Config);
-    Unstable {
-        names: selecting.names,
-        spreads: selecting.spreads,
-    }
+    (selecting.names, selecting.spreads)
 }
 
 struct Selecting<'a, 'c, 'r> {

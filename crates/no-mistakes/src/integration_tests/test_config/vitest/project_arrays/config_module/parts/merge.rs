@@ -1,0 +1,51 @@
+use super::Config;
+
+impl Config {
+    /// Vite merges nested objects, joins arrays, and lets the later scalar win.
+    pub(super) fn merge(&mut self, next: Self) {
+        self.read |= next.read;
+        let partial = next.partial;
+        self.partial |= partial;
+        self.gap = self.gap.or(next.gap);
+        self.projects.explicit |= next.projects.explicit;
+        self.projects.options.extend(next.projects.options);
+        let base = &mut self.options;
+        let next = next.options;
+        base.deadlines.overlay(next.deadlines);
+        base.concurrent = next.concurrent.or(base.concurrent);
+        base.name = next.name.or(base.name.take());
+        if next.root.is_some() || next.unread_root {
+            // A part that only can set `root` leaves the earlier one as the guess.
+            if next.root.is_some() || !(partial || next.hidden_fields) {
+                base.root = next.root;
+            }
+            base.unread_root = next.unread_root;
+        }
+        base.include = joined(base.include.take(), next.include);
+        base.unread_include |= next.unread_include;
+        base.exclude = joined(base.exclude.take(), next.exclude);
+        base.unread_exclude |= next.unread_exclude;
+        base.exclude_sources.extend(next.exclude_sources);
+        base.setup_files = joined(base.setup_files.take(), next.setup_files);
+        base.global_setup = joined(base.global_setup.take(), next.global_setup);
+        base.setup_files_cleared = base.setup_files.as_ref().is_some_and(Vec::is_empty);
+        base.global_setup_cleared = base.global_setup.as_ref().is_some_and(Vec::is_empty);
+        base.extends = next.extends.or(base.extends.take());
+        base.deadline_extends = next.deadline_extends.or(base.deadline_extends.take());
+        base.nested_test_scope |= next.nested_test_scope;
+        base.incomplete_projects |= next.incomplete_projects;
+        base.proven_only |= next.proven_only;
+        base.hidden_fields |= next.hidden_fields;
+        base.replaced_fields |= next.replaced_fields;
+    }
+}
+
+fn joined<T>(base: Option<Vec<T>>, next: Option<Vec<T>>) -> Option<Vec<T>> {
+    match (base, next) {
+        (Some(mut base), Some(next)) => {
+            base.extend(next);
+            Some(base)
+        }
+        (base, next) => base.or(next),
+    }
+}

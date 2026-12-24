@@ -77,11 +77,17 @@ vitest.setup.ts: fallback=true
 ## extends-merge-spread
 src/price.ts: fallback=true
   --config vitest.extends-merge-spread.config.ts --project unit checks/price.check.ts
+  --config vitest.extends-merge-spread.config.ts --project unit packages/callback/checks/price.check.ts
+  --config vitest.extends-merge-spread.config.ts --project unit packages/merge/checks/price.check.ts
+  --config vitest.extends-merge-spread.config.ts --project unit packages/unread/checks/price.check.ts
   --config vitest.extends-merge-spread.config.ts --project unit src/price.test.ts
   test-config-fallback vitest.extends-merge-spread.config.ts:5
 vitest.setup.ts: fallback=true
   --config vitest.extends-merge-spread.config.ts --project unit checks/price.check.ts
   --config vitest.extends-merge-spread.config.ts --project unit other/orphan.test.ts
+  --config vitest.extends-merge-spread.config.ts --project unit packages/callback/checks/price.check.ts
+  --config vitest.extends-merge-spread.config.ts --project unit packages/merge/checks/price.check.ts
+  --config vitest.extends-merge-spread.config.ts --project unit packages/unread/checks/price.check.ts
   --config vitest.extends-merge-spread.config.ts --project unit src/heavy.test.ts
   --config vitest.extends-merge-spread.config.ts --project unit src/price.test.ts
   test-config-fallback vitest.extends-merge-spread.config.ts:5
@@ -171,11 +177,17 @@ vitest.setup.ts: fallback=true
 ## function-package-wrapper
 src/price.ts: fallback=true
   --config vitest.function-package-wrapper.config.ts checks/price.check.ts
+  --config vitest.function-package-wrapper.config.ts packages/callback/checks/price.check.ts
+  --config vitest.function-package-wrapper.config.ts packages/merge/checks/price.check.ts
+  --config vitest.function-package-wrapper.config.ts packages/unread/checks/price.check.ts
   --config vitest.function-package-wrapper.config.ts src/price.test.ts
   test-config-fallback vitest.function-package-wrapper.config.ts:5
 vitest.setup.ts: fallback=true
   --config vitest.function-package-wrapper.config.ts checks/price.check.ts
   --config vitest.function-package-wrapper.config.ts other/orphan.test.ts
+  --config vitest.function-package-wrapper.config.ts packages/callback/checks/price.check.ts
+  --config vitest.function-package-wrapper.config.ts packages/merge/checks/price.check.ts
+  --config vitest.function-package-wrapper.config.ts packages/unread/checks/price.check.ts
   --config vitest.function-package-wrapper.config.ts src/heavy.test.ts
   --config vitest.function-package-wrapper.config.ts src/price.test.ts
   test-config-fallback vitest.function-package-wrapper.config.ts:5
@@ -276,11 +288,17 @@ vitest.setup.ts: fallback=false
 ## merge-call
 src/price.ts: fallback=true
   --config vitest.merge-call.config.ts checks/price.check.ts
+  --config vitest.merge-call.config.ts packages/callback/checks/price.check.ts
+  --config vitest.merge-call.config.ts packages/merge/checks/price.check.ts
+  --config vitest.merge-call.config.ts packages/unread/checks/price.check.ts
   --config vitest.merge-call.config.ts src/price.test.ts
   test-config-fallback vitest.merge-call.config.ts:5
 vitest.setup.ts: fallback=true
   --config vitest.merge-call.config.ts checks/price.check.ts
   --config vitest.merge-call.config.ts other/orphan.test.ts
+  --config vitest.merge-call.config.ts packages/callback/checks/price.check.ts
+  --config vitest.merge-call.config.ts packages/merge/checks/price.check.ts
+  --config vitest.merge-call.config.ts packages/unread/checks/price.check.ts
   --config vitest.merge-call.config.ts src/heavy.test.ts
   --config vitest.merge-call.config.ts src/price.test.ts
   test-config-fallback vitest.merge-call.config.ts:5
@@ -363,62 +381,96 @@ vitest.setup.ts: fallback=false
 ## merge-package
 src/price.ts: fallback=true
   --config vitest.merge-package.config.ts checks/price.check.ts
+  --config vitest.merge-package.config.ts packages/callback/checks/price.check.ts
+  --config vitest.merge-package.config.ts packages/merge/checks/price.check.ts
+  --config vitest.merge-package.config.ts packages/unread/checks/price.check.ts
   --config vitest.merge-package.config.ts src/price.test.ts
   test-config-fallback vitest.merge-package.config.ts:5
 vitest.setup.ts: fallback=true
   --config vitest.merge-package.config.ts checks/price.check.ts
   --config vitest.merge-package.config.ts other/orphan.test.ts
+  --config vitest.merge-package.config.ts packages/callback/checks/price.check.ts
+  --config vitest.merge-package.config.ts packages/merge/checks/price.check.ts
+  --config vitest.merge-package.config.ts packages/unread/checks/price.check.ts
   --config vitest.merge-package.config.ts src/heavy.test.ts
   --config vitest.merge-package.config.ts src/price.test.ts
   test-config-fallback vitest.merge-package.config.ts:5
 ## merge-package-factory
 src/price.ts: fallback=true
   --config vitest.merge-package-factory.config.ts checks/price.check.ts
+  --config vitest.merge-package-factory.config.ts packages/callback/checks/price.check.ts
+  --config vitest.merge-package-factory.config.ts packages/merge/checks/price.check.ts
+  --config vitest.merge-package-factory.config.ts packages/unread/checks/price.check.ts
   --config vitest.merge-package-factory.config.ts src/price.test.ts
   test-config-fallback vitest.merge-package-factory.config.ts:5
 vitest.setup.ts: fallback=true
   --config vitest.merge-package-factory.config.ts checks/price.check.ts
   --config vitest.merge-package-factory.config.ts other/orphan.test.ts
+  --config vitest.merge-package-factory.config.ts packages/callback/checks/price.check.ts
+  --config vitest.merge-package-factory.config.ts packages/merge/checks/price.check.ts
+  --config vitest.merge-package-factory.config.ts packages/unread/checks/price.check.ts
   --config vitest.merge-package-factory.config.ts src/heavy.test.ts
   --config vitest.merge-package-factory.config.ts src/price.test.ts
   test-config-fallback vitest.merge-package-factory.config.ts:5
 ## merge-package-include
 src/price.ts: fallback=true
   --config vitest.merge-package-include.config.ts checks/price.check.ts
+  --config vitest.merge-package-include.config.ts packages/callback/checks/price.check.ts
+  --config vitest.merge-package-include.config.ts packages/merge/checks/price.check.ts
+  --config vitest.merge-package-include.config.ts packages/unread/checks/price.check.ts
   --config vitest.merge-package-include.config.ts src/price.test.ts
   test-config-fallback vitest.merge-package-include.config.ts:5
 vitest.setup.ts: fallback=true
   --config vitest.merge-package-include.config.ts checks/price.check.ts
   --config vitest.merge-package-include.config.ts other/orphan.test.ts
+  --config vitest.merge-package-include.config.ts packages/callback/checks/price.check.ts
+  --config vitest.merge-package-include.config.ts packages/merge/checks/price.check.ts
+  --config vitest.merge-package-include.config.ts packages/unread/checks/price.check.ts
   --config vitest.merge-package-include.config.ts src/heavy.test.ts
   --config vitest.merge-package-include.config.ts src/price.test.ts
   test-config-fallback vitest.merge-package-include.config.ts:5
 ## merge-package-last
 src/price.ts: fallback=true
   --config vitest.merge-package-last.config.ts checks/price.check.ts
+  --config vitest.merge-package-last.config.ts packages/callback/checks/price.check.ts
+  --config vitest.merge-package-last.config.ts packages/merge/checks/price.check.ts
+  --config vitest.merge-package-last.config.ts packages/unread/checks/price.check.ts
   --config vitest.merge-package-last.config.ts src/price.test.ts
   test-config-fallback vitest.merge-package-last.config.ts:8
 vitest.setup.ts: fallback=true
   --config vitest.merge-package-last.config.ts checks/price.check.ts
   --config vitest.merge-package-last.config.ts other/orphan.test.ts
+  --config vitest.merge-package-last.config.ts packages/callback/checks/price.check.ts
+  --config vitest.merge-package-last.config.ts packages/merge/checks/price.check.ts
+  --config vitest.merge-package-last.config.ts packages/unread/checks/price.check.ts
   --config vitest.merge-package-last.config.ts src/heavy.test.ts
   --config vitest.merge-package-last.config.ts src/price.test.ts
   test-config-fallback vitest.merge-package-last.config.ts:8
 ## merge-package-projects
 src/price.ts: fallback=true
   --config vitest.merge-package-projects.config.ts --project checks checks/price.check.ts
+  --config vitest.merge-package-projects.config.ts --project checks packages/callback/checks/price.check.ts
+  --config vitest.merge-package-projects.config.ts --project checks packages/merge/checks/price.check.ts
+  --config vitest.merge-package-projects.config.ts --project checks packages/unread/checks/price.check.ts
   --config vitest.merge-package-projects.config.ts src/price.test.ts
+  --config vitest.merge-package-projects.config.ts --project checks src/price.test.ts
   test-config-fallback vitest.merge-package-projects.config.ts:5
 vitest.setup.ts: fallback=true
   test-config-fallback vitest.merge-package-projects.config.ts:5
 ## merge-package-wrapper
 src/price.ts: fallback=true
   --config vitest.merge-package-wrapper.config.ts checks/price.check.ts
+  --config vitest.merge-package-wrapper.config.ts packages/callback/checks/price.check.ts
+  --config vitest.merge-package-wrapper.config.ts packages/merge/checks/price.check.ts
+  --config vitest.merge-package-wrapper.config.ts packages/unread/checks/price.check.ts
   --config vitest.merge-package-wrapper.config.ts src/price.test.ts
   test-config-fallback vitest.merge-package-wrapper.config.ts:5
 vitest.setup.ts: fallback=true
   --config vitest.merge-package-wrapper.config.ts checks/price.check.ts
   --config vitest.merge-package-wrapper.config.ts other/orphan.test.ts
+  --config vitest.merge-package-wrapper.config.ts packages/callback/checks/price.check.ts
+  --config vitest.merge-package-wrapper.config.ts packages/merge/checks/price.check.ts
+  --config vitest.merge-package-wrapper.config.ts packages/unread/checks/price.check.ts
   --config vitest.merge-package-wrapper.config.ts src/heavy.test.ts
   --config vitest.merge-package-wrapper.config.ts src/price.test.ts
   test-config-fallback vitest.merge-package-wrapper.config.ts:5
@@ -477,11 +529,17 @@ vitest.setup.ts: fallback=true
 ## merge-spread-include
 src/price.ts: fallback=true
   --config vitest.merge-spread-include.config.ts checks/price.check.ts
+  --config vitest.merge-spread-include.config.ts packages/callback/checks/price.check.ts
+  --config vitest.merge-spread-include.config.ts packages/merge/checks/price.check.ts
+  --config vitest.merge-spread-include.config.ts packages/unread/checks/price.check.ts
   --config vitest.merge-spread-include.config.ts src/price.test.ts
   test-config-fallback vitest.merge-spread-include.config.ts:8
 vitest.setup.ts: fallback=true
   --config vitest.merge-spread-include.config.ts checks/price.check.ts
   --config vitest.merge-spread-include.config.ts other/orphan.test.ts
+  --config vitest.merge-spread-include.config.ts packages/callback/checks/price.check.ts
+  --config vitest.merge-spread-include.config.ts packages/merge/checks/price.check.ts
+  --config vitest.merge-spread-include.config.ts packages/unread/checks/price.check.ts
   --config vitest.merge-spread-include.config.ts src/heavy.test.ts
   --config vitest.merge-spread-include.config.ts src/price.test.ts
   test-config-fallback vitest.merge-spread-include.config.ts:8
@@ -562,10 +620,17 @@ vitest.setup.ts: fallback=false
 ## projects-merge-spread
 src/price.ts: fallback=true
   --config vitest.projects-merge-spread.config.ts --project unit checks/price.check.ts
+  --config vitest.projects-merge-spread.config.ts --project unit packages/callback/checks/price.check.ts
+  --config vitest.projects-merge-spread.config.ts --project unit packages/merge/checks/price.check.ts
+  --config vitest.projects-merge-spread.config.ts --project unit packages/unread/checks/price.check.ts
   --config vitest.projects-merge-spread.config.ts --project unit src/price.test.ts
   test-config-fallback vitest.projects-merge-spread.config.ts:7
 vitest.setup.ts: fallback=true
   --config vitest.projects-merge-spread.config.ts --project unit checks/price.check.ts
+  --config vitest.projects-merge-spread.config.ts --project unit other/orphan.test.ts
+  --config vitest.projects-merge-spread.config.ts --project unit packages/callback/checks/price.check.ts
+  --config vitest.projects-merge-spread.config.ts --project unit packages/merge/checks/price.check.ts
+  --config vitest.projects-merge-spread.config.ts --project unit packages/unread/checks/price.check.ts
   --config vitest.projects-merge-spread.config.ts --project unit src/heavy.test.ts
   --config vitest.projects-merge-spread.config.ts --project unit src/price.test.ts
   test-config-fallback vitest.projects-merge-spread.config.ts:7
@@ -617,6 +682,9 @@ vitest.setup.ts: fallback=true
 ## projects-wrapper-named
 src/price.ts: fallback=true
   --config vitest.projects-wrapper-named.config.ts --project checks checks/price.check.ts
+  --config vitest.projects-wrapper-named.config.ts --project checks packages/callback/checks/price.check.ts
+  --config vitest.projects-wrapper-named.config.ts --project checks packages/merge/checks/price.check.ts
+  --config vitest.projects-wrapper-named.config.ts --project checks packages/unread/checks/price.check.ts
   --config vitest.projects-wrapper-named.config.ts --project checks src/price.test.ts
   test-config-fallback vitest.projects-wrapper-named.config.ts:12
 vitest.setup.ts: fallback=true
@@ -648,10 +716,16 @@ vitest.setup.ts: fallback=false
 ## spread-package
 src/price.ts: fallback=true
   --config vitest.spread-package.config.ts checks/price.check.ts
+  --config vitest.spread-package.config.ts packages/callback/checks/price.check.ts
+  --config vitest.spread-package.config.ts packages/merge/checks/price.check.ts
+  --config vitest.spread-package.config.ts packages/unread/checks/price.check.ts
   --config vitest.spread-package.config.ts src/price.test.ts
   test-config-fallback vitest.spread-package.config.ts:5
 vitest.setup.ts: fallback=true
   --config vitest.spread-package.config.ts checks/price.check.ts
+  --config vitest.spread-package.config.ts packages/callback/checks/price.check.ts
+  --config vitest.spread-package.config.ts packages/merge/checks/price.check.ts
+  --config vitest.spread-package.config.ts packages/unread/checks/price.check.ts
   --config vitest.spread-package.config.ts src/heavy.test.ts
   --config vitest.spread-package.config.ts src/price.test.ts
   test-config-fallback vitest.spread-package.config.ts:5
@@ -666,10 +740,16 @@ vitest.setup.ts: fallback=false
 ## spread-package-root
 src/price.ts: fallback=true
   --config vitest.spread-package-root.config.ts checks/price.check.ts
+  --config vitest.spread-package-root.config.ts packages/callback/checks/price.check.ts
+  --config vitest.spread-package-root.config.ts packages/merge/checks/price.check.ts
+  --config vitest.spread-package-root.config.ts packages/unread/checks/price.check.ts
   --config vitest.spread-package-root.config.ts src/price.test.ts
   test-config-fallback vitest.spread-package-root.config.ts:6
 vitest.setup.ts: fallback=true
   --config vitest.spread-package-root.config.ts checks/price.check.ts
+  --config vitest.spread-package-root.config.ts packages/callback/checks/price.check.ts
+  --config vitest.spread-package-root.config.ts packages/merge/checks/price.check.ts
+  --config vitest.spread-package-root.config.ts packages/unread/checks/price.check.ts
   --config vitest.spread-package-root.config.ts src/heavy.test.ts
   --config vitest.spread-package-root.config.ts src/price.test.ts
   test-config-fallback vitest.spread-package-root.config.ts:6

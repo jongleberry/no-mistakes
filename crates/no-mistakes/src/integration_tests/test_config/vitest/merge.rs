@@ -36,14 +36,15 @@ pub(super) fn merge_options(root: &Options, project: Options) -> Options {
         unread_include: project.unread_include
             || (root.unread_include && project.include.is_none()),
         proven_only: project.proven_only || (root.proven_only && !project.standalone_config),
+        unread_exclude: project.unread_exclude || root.unread_exclude,
+        exclude_sources: Vec::new(),
         unread_root: project.unread_root || (root.unread_root && project.root.is_none()),
         concurrent,
         deadlines,
         name: project.name.or_else(|| root.name.clone()),
-        root: if project.unread_root {
-            None
-        } else {
-            project.root.or_else(|| root.root.clone())
+        root: match project.root {
+            None if !project.unread_root => root.root.clone(),
+            own => own,
         },
         include: project.include.or_else(|| root.include.clone()),
         exclude: combine(root.exclude.clone(), project.exclude),

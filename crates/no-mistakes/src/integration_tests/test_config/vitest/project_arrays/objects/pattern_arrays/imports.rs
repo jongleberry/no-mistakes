@@ -3,7 +3,7 @@ use super::super::super::{
 };
 use super::super::setup_imports::exported_setup_expression;
 use super::static_objects::{static_pattern_object, static_property_expression};
-use super::{resolve_pattern_expr, Patterns};
+use super::{resolve_pattern_expr, sources, Patterns};
 use anyhow::Result;
 use oxc_ast::ast::Program;
 use std::collections::BTreeSet;
@@ -61,7 +61,11 @@ fn exported_pattern_expr(
     let direct_reassigned = reassigned.contains(target.exported)
         && exported_setup_expression(program, &bindings, target.exported).is_some();
     if direct_reassigned {
-        return Ok(None);
+        // An unread exclusion is not reported, but one that another module changes is.
+        return Ok((target.name == "exclude").then(|| Patterns {
+            changed: true,
+            ..Patterns::default()
+        }));
     }
     bindings.retain(|name, _| !reassigned.contains(name));
     let mut local_seen = BTreeSet::new();
@@ -81,6 +85,7 @@ fn exported_pattern_expr(
         reassigned,
     };
     if let Some(mut expression) = exported_setup_expression(program, &bindings, target.exported) {
+        let changed = sources::changed_in_module(program, expression, &ctx);
         if let Some(member_name) = target.member {
             let mut seen = BTreeSet::new();
             let Some(object) =
@@ -95,7 +100,15 @@ fn exported_pattern_expr(
             };
             expression = prop;
         }
-        return resolve_pattern_expr(expression, &mut ctx, target.name, target.in_spread);
+        let mut read = resolve_pattern_expr(expression, &mut ctx, target.name, target.in_spread)?;
+        if let Some(patterns) = read.as_mut().filter(|_| changed) {
+            patterns.changed = true;
+            // The first value proves no exclusion: the change can remove a pattern.
+            if target.name == "exclude" {
+                patterns.values.clear();
+            }
+        }
+        return Ok(read);
     }
     if let Some(reexport) = root_spreads::sourced_reexport(program, target.exported)
         .or_else(|| root_spreads::imported_reexport(program, target.exported))

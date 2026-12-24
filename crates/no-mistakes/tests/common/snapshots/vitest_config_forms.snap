@@ -1908,25 +1908,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "src/heavy.test.ts",
-          "import": "./heavy",
-          "line": 4,
-          "message": "dynamic import dependency `src/heavy.ts` must be mocked",
-          "rule": "test-no-unmocked-dynamic-imports",
-          "sourceLine": "expect(await import('./heavy')).toBeDefined()",
-          "target": "src/heavy.ts"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "test-no-unmocked-dynamic-imports"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -1961,22 +1943,13 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "expect(await import('./heavy')).toBeDefined()",
           "target": "src/heavy.ts"
-        },
-        {
-          "file": "src/heavy.test.ts",
-          "line": 1,
-          "message": "src/heavy.test.ts: Vitest test file maps to multiple Vitest projects: checks, unit",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from 'vitest'",
-          "target": "checks,unit"
         }
       ],
       "skills": [
         {
           "name": "testing-rules",
           "rules": [
-            "test-no-unmocked-dynamic-imports",
-            "vitest-project-mapping"
+            "test-no-unmocked-dynamic-imports"
           ]
         }
       ],
@@ -2043,23 +2016,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "other/orphan.test.ts",
-          "line": 1,
-          "message": "other/orphan.test.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from 'vitest'"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "vitest-project-mapping"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -2191,25 +2148,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "src/heavy.test.ts",
-          "import": "./heavy",
-          "line": 4,
-          "message": "dynamic import dependency `src/heavy.ts` must be mocked",
-          "rule": "test-no-unmocked-dynamic-imports",
-          "sourceLine": "expect(await import('./heavy')).toBeDefined()",
-          "target": "src/heavy.ts"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "test-no-unmocked-dynamic-imports"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -2787,25 +2726,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "src/heavy.test.ts",
-          "import": "./heavy",
-          "line": 4,
-          "message": "dynamic import dependency `src/heavy.ts` must be mocked",
-          "rule": "test-no-unmocked-dynamic-imports",
-          "sourceLine": "expect(await import('./heavy')).toBeDefined()",
-          "target": "src/heavy.ts"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "test-no-unmocked-dynamic-imports"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -2831,25 +2752,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "src/heavy.test.ts",
-          "import": "./heavy",
-          "line": 4,
-          "message": "dynamic import dependency `src/heavy.ts` must be mocked",
-          "rule": "test-no-unmocked-dynamic-imports",
-          "sourceLine": "expect(await import('./heavy')).toBeDefined()",
-          "target": "src/heavy.ts"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "test-no-unmocked-dynamic-imports"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },

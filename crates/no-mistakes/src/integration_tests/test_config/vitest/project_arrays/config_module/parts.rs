@@ -7,6 +7,8 @@ use anyhow::Result;
 use oxc_ast::ast::{CallExpression, Expression, ObjectExpression};
 use oxc_span::{GetSpan, Span};
 
+mod merge;
+
 /// What could be read of one config, and where the first unread part is.
 pub(in crate::integration_tests::test_config::vitest::project_arrays) struct Config {
     pub(in crate::integration_tests::test_config::vitest::project_arrays) options: Options,
@@ -42,7 +44,7 @@ impl Config {
         let own_patterns = !projects.explicit || entries.is_empty();
         let incomplete = options.incomplete_projects
             || (options.hidden_fields && own_fields)
-            || (options.misses_tests() && own_patterns)
+            || ((options.misses_tests() || options.unread_exclude) && own_patterns)
             || entries.iter().any(|entry| {
                 function_returns::is_incomplete(entry) || options.passes_unread_to(entry)
             });
@@ -67,11 +69,13 @@ impl Config {
         self.gap.get_or_insert(offset);
     }
 
-    /// Vite joins lists, so a part that was not read can add `include` patterns.
+    /// Vite joins lists, so a part that was not read can add `include` patterns. It can
+    /// also set `root`, which a later part settles.
     pub(super) fn mark_partial(&mut self, offset: u32) {
         self.mark_incomplete(offset);
         self.partial = true;
         self.options.unread_include = true;
+        self.options.unread_root = true;
         self.options.proven_only = true;
     }
 
@@ -83,46 +87,12 @@ impl Config {
             && (options.include.is_none() || options.replaced_fields)
     }
 
-    /// Vite merges nested objects, joins arrays, and lets the later scalar win.
-    fn merge(&mut self, next: Self) {
-        self.read |= next.read;
-        self.partial |= next.partial;
-        self.gap = self.gap.or(next.gap);
-        self.projects.explicit |= next.projects.explicit;
-        self.projects.options.extend(next.projects.options);
-        let base = &mut self.options;
-        let next = next.options;
-        base.deadlines.overlay(next.deadlines);
-        base.concurrent = next.concurrent.or(base.concurrent);
-        base.name = next.name.or(base.name.take());
-        if next.root.is_some() || next.unread_root {
-            base.root = next.root;
-            base.unread_root = next.unread_root;
-        }
-        base.include = joined(base.include.take(), next.include);
-        base.unread_include |= next.unread_include;
-        base.exclude = joined(base.exclude.take(), next.exclude);
-        base.setup_files = joined(base.setup_files.take(), next.setup_files);
-        base.global_setup = joined(base.global_setup.take(), next.global_setup);
-        base.setup_files_cleared = base.setup_files.as_ref().is_some_and(Vec::is_empty);
-        base.global_setup_cleared = base.global_setup.as_ref().is_some_and(Vec::is_empty);
-        base.extends = next.extends.or(base.extends.take());
-        base.deadline_extends = next.deadline_extends.or(base.deadline_extends.take());
-        base.nested_test_scope |= next.nested_test_scope;
-        base.incomplete_projects |= next.incomplete_projects;
-        base.proven_only |= next.proven_only;
-        base.hidden_fields |= next.hidden_fields;
-        base.replaced_fields |= next.replaced_fields;
-    }
-}
-
-fn joined<T>(base: Option<Vec<T>>, next: Option<Vec<T>>) -> Option<Vec<T>> {
-    match (base, next) {
-        (Some(mut base), Some(next)) => {
-            base.extend(next);
-            Some(base)
-        }
-        (base, next) => base.or(next),
+    /// Whether an unread spread in this part can hold a `root` of its own.
+    fn hides_root(&self) -> bool {
+        let options = &self.options;
+        self.gap.is_some()
+            && options.hidden_fields
+            && (options.root.is_none() || options.replaced_fields)
     }
 }
 
@@ -135,11 +105,14 @@ pub(super) fn read_object(
     let unread = || Ok(Config::unread(Span::new(offset, offset)));
     let parsed = objects::project_options(object, ctx)
         .and_then(|options| Ok((options, root_spreads::project_options(object, ctx)?)));
-    let (options, projects) = match parsed {
+    let (mut options, projects) = match parsed {
         Err(_) if scope.lenient => return unread(),
         parsed => parsed?,
     };
-    let projects = projects.unwrap_or_default();
+    let mut projects = projects.unwrap_or_default();
+    for part in std::iter::once(&mut options).chain(&mut projects.options) {
+        part.settle_exclude(ctx.path, |name| scope.unstable.is_changed(name));
+    }
     let mut parts = std::iter::once(&options).chain(&projects.options);
     if scope.lenient && parts.any(|part| part.replaced_fields) {
         return unread();
@@ -171,6 +144,7 @@ pub(super) fn read_merge(
             None => Config::unread(argument.span()),
         };
         next.options.unread_include |= next.hides_patterns();
+        next.options.unread_root |= next.hides_root();
         match &mut merged {
             Some(base) => base.merge(next),
             None => merged = Some(next),

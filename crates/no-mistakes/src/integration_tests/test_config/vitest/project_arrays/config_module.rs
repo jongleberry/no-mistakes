@@ -15,6 +15,7 @@ mod exports;
 mod imports;
 mod parts;
 mod possible;
+pub(super) use callback::changed_names;
 use callback::Unstable;
 pub(super) use entry::project_entry;
 use objects::spread_keys::selects_tests;

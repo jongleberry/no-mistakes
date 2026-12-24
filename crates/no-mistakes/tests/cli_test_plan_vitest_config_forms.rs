@@ -9,6 +9,7 @@ const ROOTS: &str = "vitest-config-roots";
 const OWNERS: &str = "vitest-config-owners";
 const ORDINARY: &str = "vitest-config-ordinary";
 const PACKAGES: &str = "vitest-config-packages";
+const UNREAD_PARTS: &str = "vitest-config-unread-parts";
 
 fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -28,6 +29,7 @@ fn forms(fixture_name: &str) -> Vec<String> {
 }
 
 fn plan(
+    runner: &str,
     fixture_name: &str,
     form: &str,
     changed: &str,
@@ -35,7 +37,7 @@ fn plan(
 ) -> std::process::Output {
     let root = fixture(fixture_name);
     let config = format!("forms/{form}.yml");
-    let mut args = vec!["--jobs", "1", "tests", "plan", "vitest"];
+    let mut args = vec!["--jobs", "1", "tests", "plan", runner];
     args.extend(["--root", root.to_str().unwrap(), "--config", &config]);
     args.extend(["--changed-file", changed]);
     args.extend(options);
@@ -43,7 +45,11 @@ fn plan(
 }
 
 fn describe(fixture_name: &str, form: &str, changed: &str) -> String {
-    let output = plan(fixture_name, form, changed, &["--format", "json"]);
+    describe_runner("vitest", fixture_name, form, changed)
+}
+
+fn describe_runner(runner: &str, fixture_name: &str, form: &str, changed: &str) -> String {
+    let output = plan(runner, fixture_name, form, changed, &["--format", "json"]);
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(output.status.success(), "{form}: {stderr}");
     let report: TestPlan = serde_json::from_str(&stdout(&output)).unwrap();
@@ -158,13 +164,38 @@ fn an_unread_vitest_package_keeps_its_tests_next_to_a_read_one() {
     insta::assert_snapshot!("vitest_config_packages_plan", text);
 }
 
+/// A `root`, a merged base or a changed `exclude` list that was not read loses no test
+/// that Vitest can run. The `-read` forms are the readable twins.
+#[test]
+fn an_unread_vitest_config_part_keeps_its_tests() {
+    let mut text = String::new();
+    for form in forms(UNREAD_PARTS) {
+        writeln!(text, "## {form}").unwrap();
+        for changed in ["client/src/cart.ts", "src/private/token.ts", "vitest.setup.ts"] {
+            text.push_str(&describe(UNREAD_PARTS, &form, changed));
+        }
+    }
+    insta::assert_snapshot!("vitest_config_unread_parts_plan", text);
+}
+
+/// Playwright finds its tests by file name here, and leaves out the ones that Vitest
+/// certainly owns: `playwright-root-read` does, `playwright-root` only possibly.
+#[test]
+fn a_playwright_plan_keeps_a_test_that_vitest_only_possibly_owns() {
+    // A Playwright argument is a pattern, so its dots are escaped.
+    let spec = r"tests/e2e/checkout\.spec\.ts";
+    let plan = |form| describe_runner("playwright", UNREAD_PARTS, form, "client/src/cart.ts");
+    assert!(plan("playwright-root").contains(spec));
+    assert!(!plan("playwright-root-read").contains(spec));
+}
+
 #[test]
 fn an_unread_vitest_config_fails_a_strict_plan() {
     let strict = ["--unresolved-config", "error"];
-    assert!(plan(FORMS, "merge-imported", "src/price.ts", &strict)
+    assert!(plan("vitest", FORMS, "merge-imported", "src/price.ts", &strict)
         .status
         .success());
-    let output = plan(FORMS, "merge-package", "src/price.ts", &strict);
+    let output = plan("vitest", FORMS, "merge-package", "src/price.ts", &strict);
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(!output.status.success(), "{stderr}");
     assert!(

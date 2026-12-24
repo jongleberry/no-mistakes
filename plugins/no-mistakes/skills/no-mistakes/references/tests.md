@@ -388,18 +388,35 @@ projects" with the config and line, and `check` lists the config under
 
 The parts that were read still apply, also the ones of a partly read `extends` base.
 When `include` or `root` is not read, a plan
-also keeps every test that Vitest's default `include` matches, so it can be too
-broad but does not lose those tests. The same holds when a part that can add
+also keeps every test that Vitest's default `include` matches below the config's
+folder. The same holds when a part that can add
 `include` patterns or projects is not read: an argument of `mergeConfig` in any
 position, a call around the config, a part of an `extends` base, or an entry of
-`projects` next to one that is read. Rules and integration suites judge only the
+`projects` next to one that is read. Such a part can also set `root`, unless a later
+argument of `mergeConfig` sets it.
+
+An unread `root` can be any folder. So a test that no project matches, and that
+Playwright does not certainly own, is planned when it matches a pattern of the config
+below any folder: `checks/**/*.check.ts` also selects `client/checks/cart.check.ts`.
+Without a read `include`, those are Vitest's default patterns. Only an `exclude`
+pattern that starts with `**/` leaves such a test out. The plan can be too broad, and
+a command can name a test that its config does not run; `--passWithNoTests` accepts
+that. Two kinds of tests can still be missed: a test that only an unread `include`
+pattern matches, such as `*.check.ts`, and one that another project already matches.
+`tests impact` does not add these tests. Write `root` in a form that is read to get an
+exact result.
+
+Rules and integration suites judge only the
 patterns that were read, and none when `root` was not read, so a test that only the
 default `include` matches gets no finding. The exception is a plain
 object or `defineConfig(() => ({ ... }))`: with an unread `root` it is still judged as
 if the config's own folder were the root, and it is reported. A parameter in another field, such as `define`,
 `test.env` or `test.retry`, changes nothing, also inside an entry of `projects`.
-An `exclude` list entry that is not
-read only keeps the selection broader.
+An `exclude` entry that is not
+read, such as a list from a package, only keeps the selection broader. An `exclude`
+list that a later statement changes, in the config or in the module that exports it,
+is reported: `const excluded = ['a/**']; excluded.push('b/**')`. The plan
+does not apply that list, and rules judge no test of the project.
 
 For `tests plan`, a fallback caused by an unresolved runner declaration prints
 its location, expression, and a static rewrite on stderr and in

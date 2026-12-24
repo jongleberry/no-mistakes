@@ -6,51 +6,15 @@ use crate::integration_tests::test_config::shared_project_arrays::ModuleScope;
 use anyhow::Result;
 use oxc_ast::ast::{
     ArrowFunctionBody, ArrowFunctionExpression, Expression, FormalParameters, Function,
-    FunctionBody, ObjectExpression, Program, Statement,
+    FunctionBody, Statement,
 };
 use oxc_span::{GetSpan, Span};
-use std::collections::BTreeSet;
 
 mod effects;
 mod selecting;
-
-/// Names whose value the caller or the callback body decides at runtime.
-#[derive(Clone, Default)]
-pub(super) struct Unstable {
-    names: BTreeSet<String>,
-    /// The ones that can hold a field that selects tests, although their first value
-    /// has none: `const base = {}; base.include = ['...']`.
-    spreads: BTreeSet<String>,
-}
-
-impl Unstable {
-    pub(super) fn of_module(program: &Program<'_>, ctx: &Ctx<'_, '_>) -> Self {
-        effects::changed_by_module(program, ctx)
-    }
-
-    /// The first value of a changed name proves nothing about the later one.
-    pub(super) fn forget(&self, ctx: &mut Ctx<'_, '_>) {
-        ctx.bindings.retain(|name, _| !self.contains(name));
-    }
-
-    pub(super) fn contains(&self, name: &str) -> bool {
-        self.names.contains(name)
-    }
-
-    /// Whether a field that selects tests reads one of these names.
-    pub(super) fn changes(&self, object: &ObjectExpression<'_>, ctx: &Ctx<'_, '_>) -> bool {
-        if self.names.is_empty() {
-            return false;
-        }
-        let used = selecting::selecting_names(object, ctx);
-        !self.names.is_disjoint(&used.names) || !self.spreads.is_disjoint(&used.spreads)
-    }
-
-    fn extend(&mut self, other: Self) {
-        self.names.extend(other.names);
-        self.spreads.extend(other.spreads);
-    }
-}
+mod unstable;
+pub(in super::super) use unstable::changed_names;
+pub(super) use unstable::Unstable;
 
 /// Whether this is `() => ({ ... })`, or a function with only such a `return`.
 pub(super) fn returns_literal(callback: &Expression<'_>) -> bool {
@@ -159,10 +123,7 @@ fn read_return(
         imports.remove(name);
         functions.remove(name);
     }
-    let mut outer = scope.unstable.clone();
-    outer.names.retain(|name| !locals.contains_key(name));
-    outer.spreads.retain(|name| !locals.contains_key(name));
-    unstable.extend(outer);
+    unstable.extend(scope.unstable.without(&locals));
     bindings.extend(locals);
     let mut scoped = Ctx {
         is_test_object: ctx.is_test_object,

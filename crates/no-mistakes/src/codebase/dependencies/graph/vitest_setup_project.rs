@@ -8,6 +8,9 @@ pub(crate) struct VitestSetupProject {
     /// may be non-TS/JS tests, so they do not necessarily have a base graph
     /// node before lazy setup edges are materialized.
     pub(crate) tests: Vec<PathBuf>,
+    /// The ones among them that no project matches. This project can own them because
+    /// its `root` was not read.
+    pub(crate) any_folder_tests: std::collections::BTreeSet<PathBuf>,
     pub(crate) setups: Vec<(PathBuf, VitestSetupField)>,
     pub(crate) module_name_mapper: Vec<crate::integration_tests::types::ModuleNameMapping>,
 }

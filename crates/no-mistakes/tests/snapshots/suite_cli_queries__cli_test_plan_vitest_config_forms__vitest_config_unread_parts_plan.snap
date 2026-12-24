@@ -1,0 +1,184 @@
+---
+source: crates/no-mistakes/tests/cli_test_plan_vitest_config_forms.rs
+expression: text
+---
+## exclude-read
+client/src/cart.ts: fallback=false
+  --config vitest.exclude-read.config.ts client/src/cart.test.ts
+  --config vitest.exclude-read.config.ts tests/e2e/checkout.spec.ts
+src/private/token.ts: fallback=false
+  --config vitest.exclude-read.config.ts src/private/token.test.ts
+vitest.setup.ts: fallback=false
+## exclude-read-imported
+client/src/cart.ts: fallback=false
+  --config vitest.exclude-read-imported.config.ts client/src/cart.test.ts
+  --config vitest.exclude-read-imported.config.ts tests/e2e/checkout.spec.ts
+src/private/token.ts: fallback=false
+  --config vitest.exclude-read-imported.config.ts src/private/token.test.ts
+vitest.setup.ts: fallback=false
+## exclude-written
+client/src/cart.ts: fallback=true
+  --config vitest.exclude-written.config.ts client/src/cart.test.ts
+  --config vitest.exclude-written.config.ts tests/e2e/checkout.spec.ts
+  test-config-fallback vitest.exclude-written.config.ts:7
+src/private/token.ts: fallback=true
+  --config vitest.exclude-written.config.ts src/private/token.test.ts
+  test-config-fallback vitest.exclude-written.config.ts:7
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.exclude-written.config.ts:7
+## exclude-written-callback
+client/src/cart.ts: fallback=true
+  --config vitest.exclude-written-callback.config.ts client/src/cart.test.ts
+  --config vitest.exclude-written-callback.config.ts tests/e2e/checkout.spec.ts
+  test-config-fallback vitest.exclude-written-callback.config.ts:6
+src/private/token.ts: fallback=true
+  --config vitest.exclude-written-callback.config.ts src/private/token.test.ts
+  test-config-fallback vitest.exclude-written-callback.config.ts:6
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.exclude-written-callback.config.ts:6
+## exclude-written-imported
+client/src/cart.ts: fallback=true
+  --config vitest.exclude-written-imported.config.ts client/src/cart.test.ts
+  --config vitest.exclude-written-imported.config.ts tests/e2e/checkout.spec.ts
+  test-config-fallback vitest.exclude-written-imported.config.ts:5
+src/private/token.ts: fallback=true
+  --config vitest.exclude-written-imported.config.ts src/private/token.test.ts
+  test-config-fallback vitest.exclude-written-imported.config.ts:5
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.exclude-written-imported.config.ts:5
+## exclude-written-merge
+client/src/cart.ts: fallback=true
+  test-config-fallback vitest.exclude-written-merge.config.ts:8
+src/private/token.ts: fallback=true
+  --config vitest.exclude-written-merge.config.ts src/private/token.test.ts
+  test-config-fallback vitest.exclude-written-merge.config.ts:8
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.exclude-written-merge.config.ts:8
+## exclude-written-object
+client/src/cart.ts: fallback=true
+  --config vitest.exclude-written-object.config.ts client/src/cart.test.ts
+  test-config-fallback vitest.exclude-written-object.config.ts:7
+src/private/token.ts: fallback=true
+  --config vitest.exclude-written-object.config.ts src/private/token.test.ts
+  test-config-fallback vitest.exclude-written-object.config.ts:7
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.exclude-written-object.config.ts:7
+## exclude-written-other
+client/src/cart.ts: fallback=false
+  --config vitest.exclude-written-other.config.ts client/src/cart.test.ts
+  --config vitest.exclude-written-other.config.ts tests/e2e/checkout.spec.ts
+src/private/token.ts: fallback=false
+  --config vitest.exclude-written-other.config.ts src/private/token.test.ts
+vitest.setup.ts: fallback=false
+## exclude-written-projects
+client/src/cart.ts: fallback=true
+  test-config-fallback vitest.exclude-written-projects.config.ts:8
+src/private/token.ts: fallback=true
+  --config vitest.exclude-written-projects.config.ts --project private src/private/token.test.ts
+  --config vitest.exclude-written-projects.config.ts --project unit src/private/token.test.ts
+  test-config-fallback vitest.exclude-written-projects.config.ts:8
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.exclude-written-projects.config.ts:8
+## include-written-imported
+client/src/cart.ts: fallback=true
+  --config vitest.include-written-imported.config.ts client/src/cart.test.ts
+  --config vitest.include-written-imported.config.ts tests/e2e/checkout.spec.ts
+  test-config-fallback vitest.include-written-imported.config.ts:5
+src/private/token.ts: fallback=true
+  --config vitest.include-written-imported.config.ts src/private/token.test.ts
+  test-config-fallback vitest.include-written-imported.config.ts:5
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.include-written-imported.config.ts:5
+## merge-root
+client/src/cart.ts: fallback=true
+  --config vitest.merge-root.config.ts client/checks/cart.check.ts
+  --config vitest.merge-root.config.ts client/src/cart.test.ts
+  --config vitest.merge-root.config.ts tests/e2e/checkout.spec.ts
+  test-config-fallback vitest.merge-root.config.ts:5
+src/private/token.ts: fallback=true
+  --config vitest.merge-root.config.ts src/private/token.test.ts
+  test-config-fallback vitest.merge-root.config.ts:5
+vitest.setup.ts: fallback=true
+  --config vitest.merge-root.config.ts client/checks/cart.check.ts
+  --config vitest.merge-root.config.ts client/src/cart.test.ts
+  --config vitest.merge-root.config.ts src/legacy/tax.test.ts
+  --config vitest.merge-root.config.ts src/price.test.ts
+  --config vitest.merge-root.config.ts src/private/token.test.ts
+  --config vitest.merge-root.config.ts tests/e2e/checkout.spec.ts
+  test-config-fallback vitest.merge-root.config.ts:5
+## merge-root-before
+client/src/cart.ts: fallback=true
+  --config vitest.merge-root-before.config.ts client/checks/cart.check.ts
+  --config vitest.merge-root-before.config.ts client/src/cart.test.ts
+  --config vitest.merge-root-before.config.ts tests/e2e/checkout.spec.ts
+  test-config-fallback vitest.merge-root-before.config.ts:6
+src/private/token.ts: fallback=true
+  --config vitest.merge-root-before.config.ts src/private/token.test.ts
+  test-config-fallback vitest.merge-root-before.config.ts:6
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.merge-root-before.config.ts:6
+## merge-root-settled
+client/src/cart.ts: fallback=true
+  --config vitest.merge-root-settled.config.ts client/src/cart.test.ts
+  --config vitest.merge-root-settled.config.ts tests/e2e/checkout.spec.ts
+  test-config-fallback vitest.merge-root-settled.config.ts:5
+src/private/token.ts: fallback=true
+  --config vitest.merge-root-settled.config.ts src/private/token.test.ts
+  test-config-fallback vitest.merge-root-settled.config.ts:5
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.merge-root-settled.config.ts:5
+## playwright-root
+client/src/cart.ts: fallback=true
+  --config vitest.playwright-root.config.ts client/src/cart.test.ts
+  --config vitest.playwright-root.config.ts tests/e2e/checkout.spec.ts
+  test-config-fallback vitest.playwright-root.config.ts:6
+src/private/token.ts: fallback=true
+  --config vitest.playwright-root.config.ts src/private/token.test.ts
+  test-config-fallback vitest.playwright-root.config.ts:6
+vitest.setup.ts: fallback=true
+  test-config-fallback vitest.playwright-root.config.ts:6
+## playwright-root-read
+client/src/cart.ts: fallback=false
+  --config vitest.playwright-root-read.config.ts tests/e2e/checkout.spec.ts
+src/private/token.ts: fallback=false
+vitest.setup.ts: fallback=false
+## root-custom
+client/src/cart.ts: fallback=true
+  --config vitest.root-custom.config.ts client/checks/cart.check.ts
+  --config vitest.root-custom.config.ts client/src/cart.test.ts
+  --config vitest.root-custom.config.ts tests/e2e/checkout.spec.ts
+  test-config-fallback vitest.root-custom.config.ts:6
+src/private/token.ts: fallback=true
+  --config vitest.root-custom.config.ts src/private/token.test.ts
+  test-config-fallback vitest.root-custom.config.ts:6
+vitest.setup.ts: fallback=true
+  --config vitest.root-custom.config.ts client/checks/cart.check.ts
+  --config vitest.root-custom.config.ts client/src/cart.test.ts
+  --config vitest.root-custom.config.ts src/legacy/tax.test.ts
+  --config vitest.root-custom.config.ts src/price.test.ts
+  --config vitest.root-custom.config.ts src/private/token.test.ts
+  --config vitest.root-custom.config.ts tests/e2e/checkout.spec.ts
+  test-config-fallback vitest.root-custom.config.ts:6
+## root-custom-read
+client/src/cart.ts: fallback=false
+  --config vitest.root-custom-read.config.ts client/checks/cart.check.ts
+src/private/token.ts: fallback=false
+vitest.setup.ts: fallback=false
+  --config vitest.root-custom-read.config.ts client/checks/cart.check.ts
+## root-outside
+client/src/cart.ts: fallback=true
+  --config tools/vitest/vitest.root-outside.config.ts client/src/cart.test.ts
+  --config tools/vitest/vitest.root-outside.config.ts tests/e2e/checkout.spec.ts
+  test-config-fallback tools/vitest/vitest.root-outside.config.ts:4
+src/private/token.ts: fallback=true
+  --config tools/vitest/vitest.root-outside.config.ts src/private/token.test.ts
+  test-config-fallback tools/vitest/vitest.root-outside.config.ts:4
+vitest.setup.ts: fallback=true
+  test-config-fallback tools/vitest/vitest.root-outside.config.ts:4
+## root-outside-read
+client/src/cart.ts: fallback=false
+  --config tools/vitest/vitest.root-outside-read.config.ts client/src/cart.test.ts
+  --config tools/vitest/vitest.root-outside-read.config.ts tests/e2e/checkout.spec.ts
+src/private/token.ts: fallback=false
+  --config tools/vitest/vitest.root-outside-read.config.ts src/private/token.test.ts
+vitest.setup.ts: fallback=false

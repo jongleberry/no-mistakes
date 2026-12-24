@@ -354,6 +354,14 @@ With no change to the repository's configuration:
   `warn` they add a `test-config-fallback` warning and set `fallback_triggered`.
 - `tests plan vitest` can select more tests: when a part of a config that can add
   tests is not read, the tests that Vitest's default `include` matches stay planned.
+  When `root` is not read, also through a base from a package, that includes tests in
+  any folder that no project matches.
+- `check` can list a config under `incomplete` because a statement changes a list
+  that its `exclude` uses, such as `excluded.push('src/private/**')`. Rules then
+  report nothing for the tests of that project. Write the list once, with every
+  pattern in it.
+- `tests plan playwright` can select a test that a Vitest config with an unread `root`
+  only possibly owns, when Playwright finds its tests by file name.
 
 Write the config in one of the
 [forms that are read](../plugins/no-mistakes/skills/no-mistakes/references/tests.md#vitest-config-forms).

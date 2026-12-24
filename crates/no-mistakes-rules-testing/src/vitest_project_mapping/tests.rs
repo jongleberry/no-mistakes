@@ -15,6 +15,7 @@ fn project(
         scope: scope.map(str::to_string),
         include: include.iter().map(|s| (*s).to_string()).collect(),
         unproven_include: Vec::new(),
+        any_folder: Default::default(),
         exclude: exclude.iter().map(|s| (*s).to_string()).collect(),
     }
 }

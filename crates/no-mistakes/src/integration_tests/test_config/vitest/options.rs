@@ -1,6 +1,9 @@
 use super::merge::default_include;
 use crate::integration_tests::types::VitestSetupDependency;
-use std::path::PathBuf;
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+
+mod any_folder;
 
 #[derive(Default, Clone)]
 pub(in crate::integration_tests::test_config) struct Options {
@@ -38,7 +41,13 @@ pub(in crate::integration_tests::test_config) struct Options {
     pub(in crate::integration_tests::test_config) replaced_fields: bool,
     /// `include` spreads a list that was not read, so it can match more tests.
     pub(in crate::integration_tests::test_config) unread_include: bool,
-    /// `root` is not proven, so the patterns can belong to another folder.
+    /// A list in `exclude` changes after its value was read, so no test is proven to
+    /// be left in, and none to be left out by that list.
+    pub(in crate::integration_tests::test_config) unread_exclude: bool,
+    /// What `exclude` took from names, until the names that change are known.
+    pub(in crate::integration_tests::test_config) exclude_sources: Vec<ExcludeSource>,
+    /// `root` is not proven, so the patterns can belong to another folder. A `root`
+    /// next to it is the best guess.
     pub(in crate::integration_tests::test_config) unread_root: bool,
     /// Rules judge only the proven patterns. Without it, an unread `root` counts as
     /// the config's own folder, which holds for a plain config object only.
@@ -58,23 +67,52 @@ impl Options {
     ) -> bool {
         !project.standalone_config
             && ((self.unread_include && project.include.is_none())
-                || (self.unread_root && project.root.is_none()))
+                || (self.unread_root && project.root.is_none())
+                || self.unread_exclude)
+    }
+
+    /// Drops the `exclude` patterns of the names that change in this module.
+    pub(in crate::integration_tests::test_config) fn settle_exclude(
+        &mut self,
+        module: &Path,
+        is_changed: impl Fn(&str) -> bool,
+    ) {
+        self.exclude_sources.retain(|source| {
+            let changed =
+                source.module == module && source.names.iter().any(|name| is_changed(name));
+            if changed {
+                self.unread_exclude = true;
+                if let Some(exclude) = &mut self.exclude {
+                    exclude.retain(|pattern| !source.patterns.contains(pattern));
+                }
+            }
+            !changed
+        });
     }
 
     /// Patterns of tests that can belong to this config although it was not fully
-    /// read: the runner's defaults, and every pattern below a `root` that is a guess.
+    /// read: the runner's defaults, and every pattern below a `root` that is a guess or
+    /// next to an `exclude` that was not read.
     pub(super) fn unproven_include(&self) -> Vec<String> {
         let read = self.include.as_deref().unwrap_or_default();
         let mut patterns = Vec::new();
-        if self.unread_root {
+        if self.unread_root || self.unread_exclude {
             patterns.extend_from_slice(read);
         }
-        if self.misses_tests() {
+        if self.misses_tests() || (self.unread_exclude && self.include.is_none()) {
             let defaults = default_include().into_iter();
             patterns.extend(defaults.filter(|pattern| !read.contains(pattern)));
         }
         patterns
     }
+}
+
+/// The names of a module that give one `exclude` list its patterns.
+#[derive(Clone)]
+pub(in crate::integration_tests::test_config) struct ExcludeSource {
+    pub(in crate::integration_tests::test_config) module: PathBuf,
+    pub(in crate::integration_tests::test_config) names: BTreeSet<String>,
+    pub(in crate::integration_tests::test_config) patterns: Vec<String>,
 }
 
 #[derive(Clone, PartialEq, Eq)]

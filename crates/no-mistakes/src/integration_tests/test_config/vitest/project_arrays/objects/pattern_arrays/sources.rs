@@ -1,0 +1,107 @@
+//! The names that give an `exclude` list its patterns. The value of a name can be out
+//! of date, and only the reader of the whole module knows which names change.
+use super::super::super::config_module::changed_names;
+use super::super::static_members::member_chain;
+use super::super::Ctx;
+use super::{resolve_element_string, resolve_pattern_expr, static_local_member};
+use crate::codebase::ts_source::unwrap_ts_wrappers;
+use crate::integration_tests::test_config::vitest::ExcludeSource;
+use anyhow::Result;
+use oxc_ast::ast::{ArrayExpressionElement, Expression, Program};
+use std::collections::BTreeSet;
+
+/// One source per spread of the list, so a list that changes takes only its own
+/// patterns away.
+pub(in super::super) fn of_list(
+    list: &Expression<'_>,
+    ctx: &mut Ctx<'_, '_>,
+) -> Result<Vec<ExcludeSource>> {
+    let Expression::ArrayExpression(array) = unwrap_ts_wrappers(list) else {
+        return Ok(of_named(list, &[], ctx)?.into_iter().collect());
+    };
+    let entries = array
+        .elements
+        .iter()
+        .filter_map(|item| item.as_expression());
+    let written = entries
+        .filter_map(|entry| resolve_element_string(entry, ctx))
+        .collect::<Vec<_>>();
+    let mut sources = Vec::new();
+    for element in &array.elements {
+        if let ArrayExpressionElement::SpreadElement(spread) = element {
+            sources.extend(of_named(&spread.argument, &written, ctx)?);
+        }
+    }
+    Ok(sources)
+}
+
+fn of_named(
+    value: &Expression<'_>,
+    written: &[String],
+    ctx: &mut Ctx<'_, '_>,
+) -> Result<Option<ExcludeSource>> {
+    let mut names = Names::default();
+    collect(value, ctx, &mut names);
+    if names.roots.is_empty() {
+        return Ok(None);
+    }
+    let read = resolve_pattern_expr(value, ctx, "exclude", true)?;
+    let mut patterns = read.unwrap_or_default().values;
+    patterns.retain(|pattern| !written.contains(pattern));
+    Ok(Some(ExcludeSource {
+        module: ctx.path.to_path_buf(),
+        names: names.roots,
+        patterns,
+    }))
+}
+
+/// Whether the module changes the list that it exports, through any name that holds it.
+pub(super) fn changed_in_module<'a>(
+    program: &Program<'a>,
+    exported: &Expression<'a>,
+    ctx: &Ctx<'a, '_>,
+) -> bool {
+    let mut names = Names::default();
+    collect(exported, ctx, &mut names);
+    let holders = ctx.bindings.iter();
+    let holders = holders.filter(|(_, value)| std::ptr::eq(**value, exported));
+    names.roots.extend(holders.map(|(name, _)| name.clone()));
+    !names.roots.is_disjoint(&changed_names(program, ctx))
+}
+
+#[derive(Default)]
+struct Names {
+    roots: BTreeSet<String>,
+    followed: BTreeSet<String>,
+}
+
+fn collect(value: &Expression<'_>, ctx: &Ctx<'_, '_>, names: &mut Names) {
+    let (root, path, bound) = match unwrap_ts_wrappers(value) {
+        Expression::ArrayExpression(array) => {
+            for element in &array.elements {
+                if let ArrayExpressionElement::SpreadElement(spread) = element {
+                    collect(&spread.argument, ctx, names);
+                }
+            }
+            return;
+        }
+        Expression::Identifier(identifier) => {
+            let name = identifier.name.to_string();
+            let bound = ctx.bindings.get(&name).copied();
+            (name.clone(), name, bound)
+        }
+        Expression::StaticMemberExpression(member) => {
+            let Some((root, chain)) = member_chain(member) else {
+                return;
+            };
+            let bound = static_local_member(&root, &chain, &ctx.bindings, &ctx.reassigned);
+            let path = format!("{root}.{}", chain.join("."));
+            (root, path, bound)
+        }
+        _ => return,
+    };
+    names.roots.insert(root);
+    if let Some(bound) = bound.filter(|_| names.followed.insert(path)) {
+        collect(bound, ctx, names);
+    }
+}

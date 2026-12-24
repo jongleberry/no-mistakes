@@ -4,7 +4,7 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::finding::{sort_by_file_and_message, RuleFinding};
 use no_mistakes_rule_kernel::paths::relative_slash_path;
 pub use projects::VitestProject;
-use projects::{build_project_globs, matching_projects};
+use projects::{build_project_globs, matching_projects, may_be_owned};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
@@ -73,7 +73,7 @@ pub fn scan_projects(
             continue;
         }
         let candidates = matching_projects(&rel, &project_globs);
-        let possible = !candidates.is_empty();
+        let possible = !candidates.is_empty() || may_be_owned(&rel, &project_globs);
         let owners = candidates.into_iter().filter(|(_, proven)| *proven);
         let matches = owners.map(|(name, _)| name).collect::<Vec<_>>();
         match matches.as_slice() {

@@ -55,11 +55,13 @@ pub(super) fn merge_property(
             if include.values.is_empty() && !include.unread_spread {
                 anyhow::bail!("expected string literal or string array for include");
             }
-            options.unread_include = include.unread_spread;
+            options.unread_include = include.unread_spread || include.changed;
             options.include = Some(include.values);
         }
         Some("exclude") => {
             let exclude = super::pattern_arrays::resolve_pattern_array(value, ctx, "exclude")?;
+            options.exclude_sources = super::pattern_arrays::sources::of_list(value, ctx)?;
+            options.unread_exclude = exclude.changed;
             options.exclude = Some(exclude.values);
         }
         Some("setupFiles") if !nested_test => {

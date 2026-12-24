@@ -577,12 +577,18 @@ one makes a test project in these cases:
   `Microsoft.NET.Test.Sdk`, or xUnit (`xunit` or `xunit.*`).
 - After a restore, for a project with several target frameworks, it references
   `TUnit` or `MSTest`. No other package counts here.
-- In both cases, it sets `EnableMSTestRunner`, `EnableNUnitRunner`,
-  `UseMicrosoftTestingPlatformRunner` or `TestingPlatformDotnetTestSupport` to
-  `true`.
+- In both cases, `EnableMSTestRunner`, `EnableNUnitRunner`,
+  `UseMicrosoftTestingPlatformRunner` or `TestingPlatformDotnetTestSupport` is
+  `true`, and either the project file itself sets it, or the project references
+  a package named in the first case, `NUnit`, `NUnit3TestAdapter` or
+  `MSTest.TestFramework`. A property that only `Directory.Build.props` or
+  another import sets does not make a test project without such a package.
 
 Mark any other test project `test: true`, such as one whose only test package is
 `NUnit`.
+
+A project with several target frameworks takes its default files from the
+project file, because MSBuild lists none until one framework is chosen.
 
 When MSBuild is unavailable, static discovery collects top-level properties
 before compile items, so a later property group wins. A property assigned

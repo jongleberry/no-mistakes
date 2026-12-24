@@ -43,12 +43,14 @@ pub(super) fn directory_build_import_enabled(source: &str, tag: &str) -> bool {
         && xml_tag_last(source, tag).is_none_or(|value| !value.eq_ignore_ascii_case("false"))
 }
 
+pub(super) fn tag_true(source: &str, tag: &str) -> bool {
+    xml_tag(source, tag).is_some_and(|value| value.eq_ignore_ascii_case("true"))
+}
+
 pub(super) fn is_test_project(source: &str, package_references: &BTreeSet<String>) -> bool {
-    let tag_true =
-        |tag: &str| xml_tag(source, tag).is_some_and(|value| value.eq_ignore_ascii_case("true"));
-    tag_true("IsTestProject")
+    tag_true(source, "IsTestProject")
         || has_mstest_sdk(source)
-        || has_test_signals(tag_true, package_references)
+        || has_test_signals(|tag| tag_true(source, tag), package_references)
         || source.contains("xunit")
         || source.contains("Microsoft.NET.Test.Sdk")
 }

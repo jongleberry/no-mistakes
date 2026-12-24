@@ -64,9 +64,17 @@ pub(in crate::codebase::dotnet) fn parse_project(
     if let Err(warning) = &evaluated {
         warnings.push(warning.clone());
     }
-    let mut facts = evaluated.ok().unwrap_or_else(|| {
-        parse_with_sources(&project_path, &source, all_files, inventory_set, sources)
-    });
+    let read_project_file =
+        || parse_with_sources(&project_path, &source, all_files, inventory_set, sources);
+    let mut facts = evaluated.ok().unwrap_or_else(read_project_file);
+    test_project::apply_project_file(&mut facts, &source);
+    // Without a framework MSBuild lists only the compile items the project
+    // names, not the default ones, so add what the project file gives.
+    if facts.without_framework {
+        facts
+            .compile_files
+            .extend(read_project_file().compile_files);
+    }
     if sdk_unavailable {
         if let Some(store) = sources {
             if let Some(error) = &facts.xml_error {
@@ -147,7 +155,7 @@ pub(in crate::codebase::dotnet) fn parse_msbuild_json(
     facts.compile_files = item_paths(items, "Compile", project_dir);
     facts.project_references = item_paths(items, "ProjectReference", project_dir);
     facts.package_references = usings::evaluated_package_references(properties, items);
-    facts.is_test = test_project::evaluated(properties, &facts.package_references);
+    test_project::apply_evaluation(properties, &mut facts);
     facts.usings = usings::evaluated_usings(items);
     facts.internals_visible_to = usings::evaluated_friends(items);
     usings::apply_import_flags(properties, project_dir, &mut facts);

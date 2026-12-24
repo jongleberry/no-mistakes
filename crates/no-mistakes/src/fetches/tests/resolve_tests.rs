@@ -1,4 +1,7 @@
-use crate::fetches::analyze::resolve::{relative_string, resolve_import};
+use crate::codebase::ts_resolver::normalize_path;
+use crate::fetches::analyze::resolve::{
+    relative_string, resolve_import, resolve_import_from_visible,
+};
 use std::path::{Path, PathBuf};
 use tempfile::tempdir;
 
@@ -39,6 +42,59 @@ fn test_resolve_import_skips_non_javascript_file() {
 fn test_resolve_import_skips_existing_non_javascript_file_without_extension() {
     let current = fixture("resolve-import-skips-extensionless").join("main.ts");
     assert_eq!(resolve_import(&current, "./legacy"), None);
+}
+
+/// Each import is looked up on disk and in a list of visible files.
+#[test]
+fn test_resolve_import_keeps_a_dotted_name() {
+    let root = fixture("resolve-import-dotted-name");
+    let files = [
+        "Button.client.tsx",
+        "Button.tsx",
+        "Legacy.jsx",
+        "Pair.ts",
+        "Pair.tsx",
+        "Shape.ts",
+        "Shape/index.tsx",
+        "chart.js/index.ts",
+        "existing.css",
+        "theme.css.ts",
+        "ui.tsx",
+        "ui/index.ts",
+    ];
+    let visible = files
+        .iter()
+        .map(|file| normalize_path(&root.join(file)))
+        .collect();
+    for (importer, specifier, expected) in [
+        ("main.ts", "./Button.client", Some("Button.client.tsx")),
+        ("main.ts", "./Button", Some("Button.tsx")),
+        ("main.ts", "./Button.server", None),
+        // An emitted extension stands for its source.
+        ("main.ts", "./Button.js", Some("Button.tsx")),
+        ("main.ts", "./Button.jsx", Some("Button.tsx")),
+        ("main.ts", "./Button.client.js", Some("Button.client.tsx")),
+        ("main.ts", "./Legacy.js", Some("Legacy.jsx")),
+        ("main.ts", "./Pair", Some("Pair.ts")),
+        ("main.ts", "./Pair.jsx", Some("Pair.tsx")),
+        // A file comes before a folder of the same name.
+        ("main.ts", "./Shape", Some("Shape.ts")),
+        ("main.ts", "./Shape/", Some("Shape/index.tsx")),
+        ("main.ts", "./chart.js", Some("chart.js/index.ts")),
+        ("ui/main.ts", ".", Some("ui/index.ts")),
+        ("ui/main.ts", "./", Some("ui/index.ts")),
+        ("ui/parts/main.ts", "..", Some("ui/index.ts")),
+        ("main.ts", "./theme.css", Some("theme.css.ts")),
+        ("main.ts", "./existing.css", None),
+        ("main.ts", "./Button.css", None),
+    ] {
+        let importer = root.join(importer);
+        let expected = expected.map(|file| normalize_path(&root.join(file)));
+        let on_disk = resolve_import(&importer, specifier);
+        assert_eq!(on_disk, expected, "{specifier}");
+        let listed = resolve_import_from_visible(&importer, specifier, &visible);
+        assert_eq!(listed, expected, "{specifier}");
+    }
 }
 
 #[test]

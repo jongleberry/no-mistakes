@@ -25,6 +25,47 @@ fn stdout(output: &Output) -> String {
     String::from_utf8(output.stdout.clone()).expect("stdout should be utf8")
 }
 
+/// `src/Button.client.tsx` calls `fetch`; `src/Button.tsx` stands beside it.
+/// `src/Missing.tsx` imports `./Button.server`, which does not exist.
+#[test]
+fn react_commands_and_fetches_keep_a_dotted_import_name() {
+    let root = react_fixture("dotted-names");
+    let query = |args: &[&str]| -> serde_json::Value {
+        let output = run(&[args, &["--root", root.to_str().unwrap(), "--json"]].concat());
+        assert!(output.status.success(), "{args:?}: {output:?}");
+        serde_json::from_str(&stdout(&output)).unwrap()
+    };
+    for (target, users) in [
+        (
+            "src/Button.client.tsx",
+            &["app/page.tsx", "src/Button.tsx", "src/Toolbar.tsx"][..],
+        ),
+        ("src/Button.tsx", &["src/Plain.tsx"]),
+    ] {
+        let usages = query(&["react", "usages", &format!("{target}#Button")]);
+        let callsites = usages["callsites"].as_array().unwrap().iter();
+        assert_eq!(
+            callsites.map(|site| &site["file"]).collect::<Vec<_>>(),
+            users,
+            "{usages}"
+        );
+        let dependents = query(&["dependents", target, "--relationship", "react"]);
+        let direct = dependents["files"].as_array().unwrap().iter();
+        let direct = direct.filter(|file| file["depth"] == 1);
+        assert_eq!(
+            direct.map(|file| &file["path"]).collect::<Vec<_>>(),
+            users,
+            "{dependents}"
+        );
+    }
+
+    let check = ["react", "check", "--assert-no-fetch", "app/page.tsx"];
+    let check = run(&[&check[..], &["--root", root.to_str().unwrap()]].concat());
+    assert!(!check.status.success(), "{check:?}");
+    let fetches = query(&["fetches"]);
+    assert_eq!(fetches["summary"]["totalApiCalls"], 1, "{fetches}");
+}
+
 #[test]
 fn react_usages_json_reports_callsites_props_and_sections() {
     let root = react_fixture("basic");

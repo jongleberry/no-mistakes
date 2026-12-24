@@ -273,7 +273,8 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   read. These are advisories by default. A repository that sets
   `unanalyzable: report` can now fail on the EXPLAIN rule; the JSON rule stays
   advisory. Set `unanalyzable: ignore` on either rule to turn them off. The
-  EXPLAIN rule stays quiet when the known start is another statement. The saved
+  EXPLAIN rule stays quiet when the known start is another statement, and the
+  JSON rule when it cannot write a column. The saved
   [EXPLAIN](../test-cases/rules/postgres-explain-write-rollback/fixture/unread/src/use.mts)
   and
   [JSON](../test-cases/rules/postgres-json-relation-ids/fixture/unread/src/use.mts)

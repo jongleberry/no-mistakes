@@ -348,10 +348,13 @@ fn postgres_explain_write_rollback_unread_queries_check_json_snapshot() {
     let mut expected = vec![("plans/reported.sql", 1)];
     expected.extend((4..=9).map(|line| ("src/reported.mts", line)));
     assert_eq!(sites("words"), expected);
-    // Line 12 is a finding, and lines 18 to 22 start as another statement.
-    let expected: Vec<_> = [6, 7, 8, 9, 10, 11, 13, 14]
-        .map(|line| ("src/use.mts", line))
+    // In `use.mts`, line 12 is a finding, and lines 18 to 22 start as another
+    // statement. In `known-starts.mts`, object queries, `WITH` builders and
+    // other statements are quiet unless an `EXPLAIN` may be in them.
+    let mut expected: Vec<_> = [42, 43, 44, 48]
+        .map(|line| ("src/known-starts.mts", line))
         .into();
+    expected.extend([6, 7, 8, 9, 10, 11, 13, 14].map(|line| ("src/use.mts", line)));
     assert_eq!(sites("unread"), expected);
 }
 

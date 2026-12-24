@@ -6,3 +6,4 @@ rules:
       include: ["src/**/*.mts"]
       importSpecifier: "@example/db"
       executorNames: [query]
+      executorFactoryNames: [getClient]

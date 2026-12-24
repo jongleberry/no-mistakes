@@ -4,7 +4,7 @@ use super::embedded_helpers::{rollback_decision, RollbackDecision};
 use super::RULE_ID;
 use crate::held_client::options::CompiledTransactionFactory;
 use crate::lock_reason::is_unresolved_call;
-use crate::unread::templates;
+use crate::unread::start_may;
 use no_mistakes_postgres_engine::explain_write_rollback::embedded::{
     analyze_sql, unread_may_explain, EmbeddedSqlExplainOutcome,
 };
@@ -128,20 +128,28 @@ fn unread_reason(
     embedded: &EmbeddedSqlFileFacts,
     span: (u32, u32),
 ) -> Option<&'static str> {
-    let templates = || templates(embedded, span);
-    let text = call.sql_text.as_deref().or(prefix);
-    if text.is_some_and(explain_may_start)
-        || templates().any(|f| {
-            f.context_sql.as_deref().is_some_and(explain_may_start) || explain_may_start(&f.sql)
-        })
-    {
+    // An `EXPLAIN` also counts when it was appended to what is already known.
+    let written = embedded.object_starts.get(&span).into_iter();
+    let mut texts = (call.sql_text.as_deref().or(prefix).into_iter())
+        .chain(
+            written
+                .flat_map(|start| start.object.iter().chain(&start.arms))
+                .map(String::as_str),
+        )
+        .chain(
+            call.variants
+                .iter()
+                .map(|variant| variant.sql_text.as_str()),
+        )
+        .chain(
+            (embedded.call_fragments.get(&span).into_iter().flatten())
+                .flat_map(|f| f.context_sql.as_deref().into_iter().chain([f.sql.as_str()])),
+        );
+    if texts.any(explain_may_start) {
         return Some("EXPLAIN SQL text could not be statically resolved");
     }
-    let possible = match text {
-        Some(text) => unread_may_explain(text),
-        None => templates().next().is_none() || templates().any(|f| unread_may_explain(&f.sql)),
-    };
-    possible.then_some("executor SQL could not be resolved")
+    start_may(call, prefix, embedded, span, unread_may_explain)
+        .then_some("executor SQL could not be resolved")
 }
 
 fn push_unanalyzable(file: &str, line: usize, reason: &str, out: &mut Vec<RuleFinding>) {

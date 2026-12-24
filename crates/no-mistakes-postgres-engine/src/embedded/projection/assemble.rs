@@ -38,7 +38,13 @@ pub(super) fn assemble(
     let (matched_factory_names, matched_type_names) =
         scoped_bindings::matched_names(program, options);
     collected.typed.module = executors.parameters.module.clone();
+    let executes = !collected.calls.is_empty() || !collected.pending_calls.is_empty();
     EmbeddedSqlFileFacts {
+        object_starts: if executes {
+            super::super::object_starts::collect(program)
+        } else {
+            Default::default()
+        },
         lock_helper_summaries: collected.lock_helper_summaries,
         imported_lock_helpers: collected.imported_lock_helpers,
         inventory_helpers: collected.inventory_helpers,

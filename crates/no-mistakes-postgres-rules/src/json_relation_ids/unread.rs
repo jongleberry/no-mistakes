@@ -1,8 +1,8 @@
 //! Say which queries the JSON key check could not read.
 use super::RULE_ID;
 use crate::lock_reason::is_unresolved_call;
-use crate::unread::templates;
-use no_mistakes_postgres_engine::embedded::recovered_sql_may_write_columns;
+use crate::unread::start_may;
+use no_mistakes_postgres_engine::embedded::column_write_may_start;
 use no_mistakes_postgres_engine::EmbeddedSqlFileFacts;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
@@ -16,15 +16,8 @@ pub fn unread_findings<'a>(
         .iter()
         .zip(&embedded.call_spans)
         .filter(|(call, &span)| {
-            if !is_unresolved_call(call) && !call.is_unanalyzable() {
-                return false;
-            }
-            if let Some(sql) = call.sql_text.as_deref() {
-                return recovered_sql_may_write_columns(Some(sql));
-            }
-            let mut known = templates(embedded, span).peekable();
-            known.peek().is_none()
-                || known.any(|template| recovered_sql_may_write_columns(Some(&template.sql)))
+            (is_unresolved_call(call) || call.is_unanalyzable())
+                && start_may(call, None, embedded, span, column_write_may_start)
         })
         .map(move |(call, _)| {
             let line = call.line.max(1) as usize;

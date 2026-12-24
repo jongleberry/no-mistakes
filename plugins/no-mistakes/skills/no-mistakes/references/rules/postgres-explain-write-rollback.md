@@ -203,7 +203,10 @@ is known already starts another statement:
 | `` query(`EXPLAIN ANALYZE SELECT id FROM events ${tail}`) `` | yes, the rest may add a statement |
 | `` query(`SELECT id FROM events WHERE ${filter}`) ``, `"DELETE FROM events WHERE " + filter` | no |
 
-No finding is added when a write was already read from the call.
+The start of a `{ text, values }` query is the start of its `text`, and a
+builder's is the start of each version that was read. A written `EXPLAIN` in an
+appended piece or in one arm of a ternary still counts. No finding is added when
+a write was already read from the call.
 
 A query that was read and cannot be parsed follows the same option only when
 `EXPLAIN` is a keyword that can start a statement: the first token, or the first

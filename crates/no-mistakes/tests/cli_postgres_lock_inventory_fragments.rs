@@ -72,6 +72,7 @@ fn a_fragment_given_to_an_imported_helper_is_read() {
         "src/forms.mts",
         "src/forwarded.mts",
         "src/given.mts",
+        "src/given-branches.mts",
         "src/kept.mts",
         "src/skipped.mts",
         "src/statements.mts",

@@ -3,8 +3,8 @@
 use super::frame::{embedded, Frame};
 use super::{Filled, Shared};
 use crate::codebase::postgres::{
-    compose_sql, run_helper_program, Callee, Callees, EmbeddedSqlOptions, GivenCall, ImportedSite,
-    RecoveredSql, Ret, SiteKind, MAX_EMBEDDED_SQL_VARIANTS,
+    compose_sql, run_helper_program, Callee, Callees, EmbeddedSqlOptions, GivenCall, GivenStep,
+    ImportedSite, RecoveredSql, Ret, SiteKind, MAX_EMBEDDED_SQL_VARIANTS,
 };
 use std::path::{Path, PathBuf};
 
@@ -33,29 +33,37 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'_, R> {
         if site.given.is_empty() || self.returns_string(profile, options, from, returned) {
             return Some(filled);
         }
-        for call in &site.given {
-            let suffixes = self.suffixes(profile, options, from, call)?;
-            filled.contributes_sql |= suffixes.iter().any(|suffix| !suffix.sql.is_empty());
-            let mut texts = Vec::new();
-            for text in &filled.texts {
-                for suffix in &suffixes {
-                    let parts = [text.clone(), suffix.clone()];
-                    let text = compose_sql(parts).unwrap_or_else(|| text.clone());
-                    if !texts.contains(&text) {
-                        texts.push(text);
-                    }
-                }
-            }
-            if texts.len() > MAX_EMBEDDED_SQL_VARIANTS {
-                return None;
-            }
-            filled.texts = texts;
-        }
+        let suffixes = self.after(profile, options, from, &site.given)?;
+        filled.contributes_sql |= suffixes.iter().any(|suffix| !suffix.sql.is_empty());
+        filled.texts = combined(&filled.texts, &suffixes)?;
         Some(filled)
     }
 
+    /// Every text that `steps` may append to the statement, one after the other.
+    fn after(
+        &mut self,
+        profile: usize,
+        options: &EmbeddedSqlOptions,
+        from: &Path,
+        steps: &[GivenStep],
+    ) -> Option<Vec<RecoveredSql>> {
+        let mut texts = vec![nothing(1)];
+        for step in steps {
+            let suffixes = match step {
+                GivenStep::Call(call) => self.suffixes(profile, options, from, call)?,
+                GivenStep::Either(left, right) => {
+                    let mut either = self.after(profile, options, from, left)?;
+                    either.extend(self.after(profile, options, from, right)?);
+                    either
+                }
+            };
+            texts = combined(&texts, &suffixes)?;
+        }
+        Some(texts)
+    }
+
     /// Every text that `call` may append to the statement. `None` when that is
-    /// not known, or when the call may not run and would append something.
+    /// not known, or when the call is repeated and appends something.
     fn suffixes(
         &mut self,
         profile: usize,
@@ -80,7 +88,7 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'_, R> {
                 suffixes.next().and_then(|(_, suffix)| suffix)
             })
             .collect::<Option<_>>()?;
-        let known = !call.conditional || suffixes.iter().all(|suffix| suffix.sql.is_empty());
+        let known = !call.repeated || suffixes.iter().all(|suffix| suffix.sql.is_empty());
         (known && !suffixes.is_empty()).then_some(suffixes)
     }
 
@@ -102,6 +110,21 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'_, R> {
             .iter()
             .all(|outcome| matches!(outcome.ret, Ret::Str(..)))
     }
+}
+
+/// Each of `texts` followed by each of `suffixes`. `None` for too many of them.
+fn combined(texts: &[RecoveredSql], suffixes: &[RecoveredSql]) -> Option<Vec<RecoveredSql>> {
+    let mut all = Vec::new();
+    for text in texts {
+        for suffix in suffixes {
+            let parts = [text.clone(), suffix.clone()];
+            let text = compose_sql(parts).unwrap_or_else(|| text.clone());
+            if !all.contains(&text) {
+                all.push(text);
+            }
+        }
+    }
+    (all.len() <= MAX_EMBEDDED_SQL_VARIANTS).then_some(all)
 }
 
 fn nothing(line: u32) -> RecoveredSql {

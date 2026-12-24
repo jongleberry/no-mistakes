@@ -1,7 +1,7 @@
 import sql, { type SQLStatement } from "sql-template-strings";
 
 declare function other(details: unknown): void;
-declare const log: { print(text: unknown): void };
+declare const log: { print(...values: unknown[]): void; child: { print(text: unknown): void } };
 const key = "tail";
 const names = ["a", "b"];
 
@@ -32,6 +32,13 @@ export function silentSwitch({ kind }: { kind: string }) {
 }
 export function silentPrints({ tail }: { tail: SQLStatement }) {
   console.log("tail", tail, { text: tail.text });
+}
+export function silentLogsText({ tail }: { tail: SQLStatement }) {
+  log.print(tail.text, tail.values, [tail.values.length], { text: tail.text });
+  log.child.print(`tail ${tail.text}` + tail);
+}
+export function silentLogsScalars(label: string, size: number | undefined, tail: SQLStatement) {
+  log.print(label, size, label === "a" ? "first" : label, JSON.stringify(tail.values), !tail);
 }
 export const silentArrow = ({ id }: { id: string }) => id === "a";
 
@@ -79,8 +86,34 @@ export function writesThroughCall({ tail }: { tail: SQLStatement }) {
 export function writesThroughMember({ tail }: { tail: SQLStatement }) {
   log.print(tail);
 }
+export function writesThroughNested({ tail }: { tail: SQLStatement }) {
+  log.print({ details: [tail] });
+}
+export function writesThroughOwnObject({ tail, writer }: { tail: SQLStatement; writer: { flush(text: string): void } }) {
+  writer.flush(tail.text);
+}
+export function writesThroughOwnFunction(tail: SQLStatement, flush: (text: string) => void) {
+  flush(tail.text);
+}
+export function writesThroughLocal({ tail }: { tail: SQLStatement }) {
+  const held = tail;
+  log.print(held);
+}
+export function writesThroughLocalObject({ tail }: { tail: SQLStatement }) {
+  const held = { tail, print(text: string) {} };
+  held.print(tail.text);
+}
+export function writesThroughUntyped(details: { text: SQLStatement }) {
+  log.print(details.text);
+}
+export function writesThroughStrings({ tail }: { tail: SQLStatement }) {
+  log.print(tail.strings);
+}
 export function writesByAssignment({ tail }: { tail: SQLStatement }) {
   tail.text = "SELECT 1 FOR UPDATE";
+}
+export function keepsLogsText(tail: SQLStatement) {
+  other(tail.text);
 }
 export function writesNested({ tail }: { tail: SQLStatement }) {
   function change() {

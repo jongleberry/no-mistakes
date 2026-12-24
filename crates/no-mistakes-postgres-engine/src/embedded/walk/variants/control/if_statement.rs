@@ -87,6 +87,11 @@ fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &I
         }
     }
     visitor.variant_paths = paths;
+    let given = taken.is_none().then(|| {
+        let left_leaves = abrupt::leaves(&statement.consequent);
+        let right_leaves = statement.alternate.as_ref().is_some_and(abrupt::leaves);
+        (left_leaves, right_leaves)
+    });
     match taken {
         Some(true) => select(visitor, &left, &right),
         Some(false) => select(visitor, &right, &left),
@@ -99,6 +104,9 @@ fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &I
             select(visitor, &left, &right);
         }
         None => visitor.join_variants(&left, &right, id, (truth_arm, 1 - truth_arm)),
+    }
+    if let Some(leaves) = given {
+        visitor.join_given(&left.given, &right.given, leaves);
     }
 }
 

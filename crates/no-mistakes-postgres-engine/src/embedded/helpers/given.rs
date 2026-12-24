@@ -16,9 +16,37 @@ pub struct GivenCall {
     pub args: Vec<SiteArg>,
     /// Source span of the call. An executor only reads the statement.
     pub span: (u32, u32),
-    /// The call may not run, or run more than once, so the SQL is only known
-    /// when it appends nothing.
-    pub conditional: bool,
+    /// Line of the call in the caller's file.
+    pub line: u32,
+    /// A loop or a callback runs the call any number of times, so the SQL is
+    /// only known when it appends nothing.
+    pub repeated: bool,
+}
+
+/// What happened to a returned statement before its executor ran.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum GivenStep {
+    Call(GivenCall),
+    /// The two arms of a branch. One that leaves the statement alone is empty.
+    Either(Vec<GivenStep>, Vec<GivenStep>),
+}
+
+impl GivenStep {
+    /// Whether a loop or a callback repeats a call in here.
+    pub(crate) fn repeats(&self) -> bool {
+        match self {
+            Self::Call(call) => call.repeated,
+            Self::Either(left, right) => left.iter().chain(right).any(Self::repeats),
+        }
+    }
+
+    /// The first call in source order.
+    pub(crate) fn first(&self) -> Option<&GivenCall> {
+        match self {
+            Self::Call(call) => Some(call),
+            Self::Either(left, right) => left.iter().chain(right).find_map(Self::first),
+        }
+    }
 }
 
 impl fmt::Debug for GivenCall {
@@ -26,7 +54,7 @@ impl fmt::Debug for GivenCall {
         formatter
             .debug_struct("GivenCall")
             .field("span", &self.span)
-            .field("conditional", &self.conditional)
+            .field("repeated", &self.repeated)
             .finish_non_exhaustive()
     }
 }

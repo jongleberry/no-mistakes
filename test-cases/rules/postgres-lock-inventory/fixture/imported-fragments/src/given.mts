@@ -98,7 +98,7 @@ export async function shadowed(id: string, lockRows: (value: unknown) => void, c
 export async function maybeLocked(id: string, exclusive: boolean) {
   const statement = orderById(id);
   if (exclusive) lockRows(statement);
-  await query(statement); // GAP
+  await query(statement); // LOCK
   const inCallback = orderById(id);
   [id].forEach(() => lockRows(inCallback));
   await query(inCallback); // GAP

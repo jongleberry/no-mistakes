@@ -1,6 +1,6 @@
 use super::super::domain_guards::{statements_exit, string, DomainGuard};
 use super::super::{resolve, ScopeVisitor};
-use super::control::{branch_paths, Snapshot};
+use super::control::{abrupt, branch_paths, Snapshot};
 use oxc_ast::ast::{Statement, SwitchStatement};
 use oxc_ast_visit::Visit;
 mod labels;
@@ -83,6 +83,7 @@ fn visit_switch<'a>(visitor: &mut ScopeVisitor<'a>, statement: &SwitchStatement<
                 u64::from(statement.span.start),
             );
         }
+        let direct_given = visitor.given_texts();
         visitor.variant_paths.extend(fallthrough_paths.clone());
         let terminal_break = matches!(case.consequent.last(), Some(Statement::BreakStatement(break_)) if break_.label.is_none());
         let length = case.consequent.len() - usize::from(terminal_break);
@@ -109,6 +110,10 @@ fn visit_switch<'a>(visitor: &mut ScopeVisitor<'a>, statement: &SwitchStatement<
             fallthrough = None;
             fallthrough_paths.clear();
         } else {
+            let mut current = current;
+            if case.consequent.last().is_some_and(abrupt::leaves) {
+                current.given = direct_given;
+            }
             fallthrough = Some(current);
             fallthrough_paths = visitor.variant_paths.clone();
         }

@@ -192,17 +192,22 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
   `sql-template-strings` interpolates a value that is not known, which may be a
   fragment: keep the baseline entry.
 
-A call may be given a statement whose text is part of the query, inside a helper or
-beside the query (`const s = orderById(id); log(s); await query(s);`). The call is
-followed when its body can be read: a lock that it appends is listed. `console.*`,
-and a function in the repository that only reads the statement, change nothing.
-Any other call may append to the statement, so PostgreSQL rules that report
-unresolved SQL report the query, also when it takes no lock. This includes a
-function from a package, a method such as `logger.info({ statement })`, an object
-with a property or a spread, and a call that appends in only one branch. Make the
-call beside the query and pass it `statement.text`, or make it after the query. A
-helper itself is only read past such a call when the call gets plain values, as in
-`log(id)`.
+A call may be given the statement that a helper returned, inside a helper or beside
+the query (`const s = orderById(id); log(s); await query(s);`). The call is
+followed when its body can be read: a lock that it appends is listed, also when
+only one branch makes the call. `console.*` changes nothing, and neither does a
+function in the repository that only reads the statement, or that passes only
+`statement.text`, `statement.values` or a string, number or boolean to a function
+or logger of its module (`logger.debug(statement.text)`). Any other call may append
+to the statement, so PostgreSQL rules that report unresolved SQL report the query,
+also when it takes no lock. This includes a function from a package, a method such
+as `logger.info({ statement })`, an object with a property or a spread, and a call
+that appends in a callback or in a loop that starts after the statement was made.
+Make the call beside the query and pass it `statement.text`, or make it after the
+query. A helper itself is only read past such a call when the call gets plain
+values, as in `log(id)`. A statement that is written beside the query itself
+(``const s = sql`…`; ``) is stricter: any call that gets it, also `console.log(s)`,
+leaves the query unresolved.
 
 ## Options and defaults
 

@@ -9,10 +9,13 @@ impl ScopeVisitor<'_> {
     ) {
         let enclosing_loop = self.execution_loop;
         self.execution_loop = enclosing_loop.or(start);
+        let outer = self.innermost_loop;
+        self.innermost_loop = start.or(outer);
         self.loop_depth += 1;
         walk(self);
         self.loop_depth -= 1;
         self.execution_loop = enclosing_loop;
+        self.innermost_loop = outer;
     }
 
     pub(in crate::embedded::walk) fn with_append_loop(

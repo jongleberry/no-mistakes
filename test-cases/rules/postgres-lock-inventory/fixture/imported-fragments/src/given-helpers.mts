@@ -1,4 +1,5 @@
 import sql, { type SQLStatement } from "sql-template-strings";
+import { log, logger } from "@example/log";
 
 export function orderById(id: string) {
   return sql`SELECT id FROM orders WHERE id = ${id}`;
@@ -44,4 +45,36 @@ export function loggedInside(id: string) {
   logEntry({ statement, label: "inside" });
   console.log({ statement });
   return statement;
+}
+
+export function lockedById(id: string) {
+  return sql`SELECT id FROM orders WHERE id = ${id} FOR UPDATE`;
+}
+
+export function addLimit(statement: SQLStatement, limit: number) {
+  statement.append(sql` LIMIT ${limit}`);
+}
+
+export function debugQuery(statement: SQLStatement) {
+  logger.debug(statement.text);
+}
+
+export function logQuery(statement: SQLStatement) {
+  log(statement.text);
+}
+
+export function debugFields(statement: SQLStatement, label: string, debug?: boolean) {
+  if (debug) logger.debug({ text: statement.text, count: statement.values.length }, `query ${label}`, label);
+}
+
+export function debugEntry({ statement, label }: { statement: SQLStatement; label: string }) {
+  logger.debug(label, statement.text);
+}
+
+export function debugWhole(statement: SQLStatement) {
+  logger.debug({ statement });
+}
+
+export function sendWith(statement: SQLStatement, send: (text: string) => void) {
+  send(statement.text);
 }

@@ -49,6 +49,7 @@ impl ScopeVisitor<'_> {
             )
             .or(variants);
             self.set_variants(id.name.as_str(), variants);
+            self.share_given_text(id.name.as_str(), declaration.init.as_ref());
         }
     }
     pub(in crate::embedded::walk) fn assigned_variants(

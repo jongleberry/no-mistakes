@@ -24,7 +24,7 @@ pub(super) mod unpublish;
 pub use const_record::{ConstRecordValue, ExportedConstRecord, ImportedRecordEscape};
 pub use constant::ExportedConstant;
 pub use fragment_arg::FragmentArg;
-pub use given::GivenCall;
+pub use given::{GivenCall, GivenStep};
 pub use sites::Sites;
 pub use summary::{
     BuilderHelper, HelperSummary, ImportedSite, LiteralArg, PendingImportedSql, SiteArg, SiteKind,

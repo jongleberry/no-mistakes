@@ -162,14 +162,16 @@ exits 2. A plan reports these gaps:
   the query. The
   [saved example](../test-cases/rules/postgres-lock-inventory/fixture/imported-fragments/src/skipped.mts)
   shows these queries beside others that are still read.
-- The same rules now also judge a call beside the query. In
+- The same rules now also judge a call beside the query that gets the statement a
+  helper returned. In
   `const s = orderById(id); lockRows(s); await query(s);` the lock that
   `lockRows` appends was missed without a message. The lock is now reported. If
   the call cannot be followed, as with a logger from a package, the query is
-  reported as unresolved. `console.log(s)`, and a function in the repository that
-  only reads the statement, change nothing, also inside a helper. The
-  [saved example](../test-cases/rules/postgres-lock-inventory/fixture/imported-fragments/src/given.mts)
-  shows each form.
+  reported as unresolved. `console.log(s)` changes nothing, and neither does a
+  function in the repository that only reads the statement, or that passes only
+  `s.text` to a logger. When only one branch makes the call, both texts are read.
+  The saved examples show [each form](../test-cases/rules/postgres-lock-inventory/fixture/imported-fragments/src/given.mts)
+  and [branches and loops](../test-cases/rules/postgres-lock-inventory/fixture/imported-fragments/src/given-branches.mts).
 - [EXPLAIN write rollback](rules/postgres-explain-write-rollback.md)
   (`postgres-explain-write-rollback`) and
   [JSON relation ids](rules/postgres-json-relation-ids.md)

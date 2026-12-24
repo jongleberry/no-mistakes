@@ -7,12 +7,13 @@
 use super::super::{BindingState, ScopeVisitor};
 use super::escape_effects::{arguments, handed_values};
 use super::Recovered;
-use crate::embedded::helpers::{sentinel, GivenCall};
-use crate::embedded::EmbeddedSqlKind;
-use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
+use crate::embedded::helpers::{sentinel, GivenCall, GivenStep};
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, CallExpression, Expression, VariableDeclarator};
 
+mod branches;
 mod lowered;
+pub(super) use branches::GivenTexts;
 
 impl ScopeVisitor<'_> {
     /// Each returned statement that `call` gets, by name, except `composed`,
@@ -90,27 +91,17 @@ impl ScopeVisitor<'_> {
     }
 
     pub(in crate::embedded::walk) fn apply_given_calls(&mut self, given: Vec<(String, GivenCall)>) {
-        // Alternatives are not read inside a loop.
-        let branch = self.control_depth > 0 && self.loop_depth == 0;
         for (name, call) in given {
             for text in self.returned_texts(&name) {
-                let Some(index) = self.returned_by(&text) else {
-                    continue;
-                };
-                let line = byte_offset_to_line(self.source, call.span.0 as usize);
                 let changed = {
                     let mut sites = self.imported_sites.borrow_mut();
-                    // A lone hole may still be a string, which no call can change.
-                    if text == sentinel::encode(index) {
-                        sentinel::encode(sites.given(index, call.clone()))
-                    } else {
-                        let after = sites.given_after(index, call.clone(), line);
-                        format!("{text}{}", sentinel::encode(after))
-                    }
+                    let (root, mut steps) = sites.split(&text);
+                    steps.push(GivenStep::Call(call.clone()));
+                    sites.after(&root, steps)
                 };
                 // Every name that holds the statement sees the change.
                 for binding in self.scopes.iter_mut().flat_map(|scope| scope.values_mut()) {
-                    change(binding, &text, &changed, call.span.0, branch);
+                    change(binding, &text, &changed, call.span.0);
                 }
             }
         }
@@ -146,24 +137,14 @@ impl ScopeVisitor<'_> {
     }
 }
 
-/// Replaces `text` in one binding. `branch`: leaving the branch restores the
-/// alternatives but not the plain text, so only they can say on which path the
-/// call was made.
-fn change(binding: &mut BindingState, text: &str, changed: &str, position: u32, branch: bool) {
-    let mut alternatives = false;
+/// Replaces `text` in one binding.
+fn change(binding: &mut BindingState, text: &str, changed: &str, position: u32) {
     for value in binding.variants.iter_mut().flatten() {
         if value.sql == text {
             replace(value, changed, position);
-            alternatives = true;
         }
     }
-    if binding.sql.as_deref() != Some(text) {
-        return;
-    }
-    if branch && alternatives {
-        binding.sql = None;
-        binding.kind = EmbeddedSqlKind::Dynamic;
-    } else {
+    if binding.sql.as_deref() == Some(text) {
         binding.sql = Some(changed.to_string());
     }
 }

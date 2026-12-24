@@ -1,6 +1,6 @@
 //! Every function of the fixture says in its name whether it may change SQL.
 
-use super::{expr, stmt};
+use super::{expr, Reader};
 use crate::embedded::helpers::program::exec::Callee;
 use crate::embedded::helpers::program::tests::{load, load_facts};
 use crate::embedded::helpers::program::{Expr, Stmt};
@@ -35,11 +35,11 @@ fn only_a_body_known_in_full_that_writes_no_sql_is_silent() {
         };
         assert_eq!(is_silent(name), name.starts_with("silent"), "{name}");
         // A copy into new SQL leaves the caller's statement alone.
-        let keeps = name.starts_with("silent") || name == "writesTag";
+        let keeps = !name.starts_with("writes") || name == "writesTag";
         assert_eq!(keeps_builders(name), keeps, "{name}");
         checked += 1;
     }
-    assert_eq!(checked, 25);
+    assert_eq!(checked, 35);
 }
 
 /// The answer for a helper that could not be run says which kind it is.
@@ -58,6 +58,7 @@ fn a_failed_helper_says_whether_it_may_have_changed_sql() {
 #[test]
 fn unread_code_is_not_silent() {
     assert!(!expr(&Expr::Opaque));
-    assert!(!stmt(&Stmt::Opaque, true));
-    assert!(expr(&Expr::Null) && stmt(&Stmt::Throw, false));
+    let reader = Reader { helper: None };
+    assert!(!reader.stmt(&Stmt::Opaque));
+    assert!(expr(&Expr::Null) && reader.stmt(&Stmt::Throw));
 }

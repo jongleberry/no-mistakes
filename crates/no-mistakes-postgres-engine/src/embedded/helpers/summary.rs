@@ -109,8 +109,8 @@ pub struct ImportedSite {
     /// `Some(allow_fragment)` reads an exported constant instead of calling a helper.
     /// The flag is true only for `.append`, which may take a tagged fragment.
     pub constant: Option<bool>,
-    /// The later calls that got the statement this site returned, in order.
-    pub given: Vec<super::GivenCall>,
+    /// What later calls did to the statement this site returned, in order.
+    pub given: Vec<super::GivenStep>,
 }
 
 /// Executor SQL that is complete once the holes of `sites` are filled.

@@ -5,7 +5,7 @@ use super::super::super::ScopeVisitor;
 use crate::embedded::helpers::program::lower::{lower_call, Ctx};
 use crate::embedded::helpers::program::{Expr, Param, Program, Stmt};
 use crate::embedded::helpers::{GivenCall, SiteArg};
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{CallExpression, Expression, IdentifierReference};
 use oxc_ast_visit::{walk, Visit};
 
@@ -84,10 +84,31 @@ impl ScopeVisitor<'_> {
             program: std::sync::Arc::new(Program::new(params, body)),
             args,
             span: (call.span.start, call.span.end),
-            conditional: self.control_depth > 0
-                || self.loop_depth > 0
-                || self.append_crosses_function(statement),
+            line: byte_offset_to_line(self.source, call.span.start as usize),
+            repeated: self.append_crosses_function(statement)
+                || texts.iter().any(|text| self.outlives_the_walked_code(text)),
         }
+    }
+
+    /// Whether the statement of `text` was made before the innermost loop or
+    /// function that is walked now, which may run any number of times. A second
+    /// name for the statement can be declared inside of it.
+    fn outlives_the_walked_code(&self, text: &str) -> bool {
+        let sites = self.imported_sites.borrow();
+        let (root, _) = sites.split(text);
+        let before_loop = self.innermost_loop.is_some_and(|start| {
+            let made = sites.made_at(&root);
+            let inputs = self.member_query_proof.loop_inputs.get(&start);
+            made < start || inputs.is_some_and(|span| made >= span.start && made < span.end)
+        });
+        let function = self.function_scopes.last().copied().unwrap_or(0);
+        before_loop
+            || self.scopes[..function].iter().any(|scope| {
+                scope.values().any(|binding| {
+                    let text = binding.sql.as_ref();
+                    text.is_some_and(|text| sites.split(text).0 == root)
+                })
+            })
     }
 
     /// What the call is told about another value it gets. `None` for SQL whose
@@ -105,6 +126,7 @@ fn param(name: &str, builder: bool) -> Param {
     Param {
         name: name.to_string(),
         builder,
+        scalar: false,
         default: None,
         fields: None,
     }

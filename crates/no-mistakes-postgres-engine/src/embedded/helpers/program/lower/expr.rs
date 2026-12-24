@@ -96,6 +96,10 @@ pub(super) fn call_expression(scope: &mut Scope<'_, '_>, call: &CallExpression<'
             let evaluated = Expr::Array(arguments(scope, call));
             Expr::And(Box::new(evaluated), Box::new(Expr::Undefined))
         }
+        Expression::StaticMemberExpression(member) => match owner(&member.object) {
+            Some(name) => Expr::Method(name.to_string(), arguments(scope, call)),
+            None => Expr::Opaque,
+        },
         _ => Expr::Opaque,
     }
 }
@@ -103,6 +107,15 @@ pub(super) fn call_expression(scope: &mut Scope<'_, '_>, call: &CallExpression<'
 fn arguments(scope: &mut Scope<'_, '_>, call: &CallExpression<'_>) -> Vec<Expr> {
     let arguments = call.arguments.iter().filter_map(Argument::as_expression);
     arguments.map(|argument| lower(scope, argument)).collect()
+}
+
+/// `name` in `name.member.member`.
+fn owner<'b>(object: &'b Expression<'_>) -> Option<&'b str> {
+    match unwrap_ts_wrappers(object) {
+        Expression::Identifier(name) => Some(name.name.as_str()),
+        Expression::StaticMemberExpression(member) => owner(&member.object),
+        _ => None,
+    }
 }
 
 /// A method of the global `console` prints its arguments, changes none of them

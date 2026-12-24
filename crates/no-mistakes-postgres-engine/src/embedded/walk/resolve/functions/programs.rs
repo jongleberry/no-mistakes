@@ -71,7 +71,7 @@ fn insert(
 ) {
     if always_throws || lowered.contributes_sql() || !lowered.scalar_fields.is_empty() {
         programs.insert(name.to_string(), std::sync::Arc::new(lowered));
-    } else if lowered.is_silent() {
+    } else if lowered.keeps_builders() {
         silent.insert(name.to_string());
     }
 }

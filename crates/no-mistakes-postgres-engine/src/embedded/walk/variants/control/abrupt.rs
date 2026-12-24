@@ -11,3 +11,18 @@ pub(super) fn throws(statement: &Statement<'_>) -> bool {
         _ => false,
     }
 }
+
+/// Whether the code after `statement` never runs. A `break` may only leave a
+/// `switch`, so it does not count.
+pub(in crate::embedded::walk::variants) fn leaves(statement: &Statement<'_>) -> bool {
+    match statement {
+        Statement::ReturnStatement(_)
+        | Statement::ThrowStatement(_)
+        | Statement::ContinueStatement(_) => true,
+        Statement::BlockStatement(block) => block.body.last().is_some_and(leaves),
+        Statement::IfStatement(statement) => {
+            leaves(&statement.consequent) && statement.alternate.as_ref().is_some_and(leaves)
+        }
+        _ => false,
+    }
+}

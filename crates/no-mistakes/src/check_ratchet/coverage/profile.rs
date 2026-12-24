@@ -77,13 +77,13 @@ fn projection_id(profile: &EmbeddedSqlOptions, projection: &str) -> String {
         "sqlLiteralHelpers",
         &profile.sql_literal_helpers,
     );
+    // `followCallableTransactions` is left out so that saved baselines keep
+    // matching. Only `postgres-lock-written-rows-only` sets it, and the two
+    // other rules that track transaction helpers always have
+    // `exactConstantOrigins`, so no two rules share an ID with other options.
     for (key, enabled) in [
         ("trackTransactionHelpers", profile.track_transaction_helpers),
         ("trackShareLockWrites", profile.track_share_lock_writes),
-        (
-            "followCallableTransactions",
-            profile.follow_callable_transactions,
-        ),
         (
             "trackRuntimeLoopAppends",
             profile.track_runtime_loop_appends,

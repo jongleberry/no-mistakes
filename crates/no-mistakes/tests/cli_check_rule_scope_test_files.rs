@@ -1,13 +1,54 @@
 use std::path::PathBuf;
 
+fn fixtures() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/test-no-unmocked-dynamic-imports/fixture")
+}
+
+fn assert_configs(name: &str, cases: &[(&str, &str, &str)]) {
+    let cases = cases
+        .iter()
+        .map(|(label, root, config)| {
+            let root = fixtures().join(root);
+            let config = root.join(config);
+            (*label, root, config)
+        })
+        .collect::<Vec<_>>();
+    crate::check_json_snapshot::assert_saved_fixture(name, &cases);
+}
+
 /// `Card.tsx` has no story and must be reported next to the scoped rule. The
 /// scoped rule checks the test files of the project and no production file.
+/// `include` replaces that selection; a second entry with it adds a file.
 #[test]
 fn check_json_snapshot_rule_scope_keeps_findings_of_other_rules() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/test-no-unmocked-dynamic-imports/fixture/project-scope");
-    crate::check_json_snapshot::assert_saved_fixture(
+    assert_configs(
         "rule_scope_test_files",
-        &[("projects", root.clone(), root.join(".no-mistakes.yml"))],
+        &[
+            ("projects", "project-scope", ".no-mistakes.yml"),
+            ("include-adds", "project-scope", "include-adds.yml"),
+            ("include-replaces", "project-scope", "include-replaces.yml"),
+        ],
+    );
+}
+
+/// A computed Jest matcher follows `unanalyzable`, once for each config. A
+/// literal list, no matcher and a selection by runner project stay quiet.
+#[test]
+fn check_json_snapshot_computed_jest_matcher_follows_unanalyzable() {
+    assert_configs(
+        "computed_jest_matcher",
+        &[
+            ("advise", "computed-matcher", "advise.yml"),
+            ("ignore", "computed-matcher", "ignore.yml"),
+            ("report", "computed-matcher", ".no-mistakes.yml"),
+            (
+                "selected-by-name",
+                "computed-matcher",
+                "selected-by-name.yml",
+            ),
+            ("literal-list", "literal-matcher", ".no-mistakes.yml"),
+            ("no-matcher", "no-matcher", ".no-mistakes.yml"),
+        ],
     );
 }

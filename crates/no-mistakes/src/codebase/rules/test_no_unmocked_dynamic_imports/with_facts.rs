@@ -142,8 +142,12 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
                 .collect::<Result<Vec<_>>>()
         })?;
 
-    let mut shape_findings = prepared_contexts.diagnostics.findings;
-    let mut advisories = prepared_contexts.diagnostics.advisories;
+    let mut diagnostics = prepared_contexts.diagnostics;
+    for finding in prepared.unreadable_matchers() {
+        diagnostics.unanalyzable(effort.unanalyzable, finding.clone());
+    }
+    let mut shape_findings = diagnostics.findings;
+    let mut advisories = diagnostics.advisories;
     if !defer_suppression {
         super::super::suppression::suppress_rule_findings_with_sources(
             root,

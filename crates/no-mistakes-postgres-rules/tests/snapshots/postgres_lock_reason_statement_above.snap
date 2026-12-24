@@ -1,0 +1,50 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "statement-above": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/helper-bare.ts",
+          "line": 14,
+          "message": "src/helper-bare.ts:14: PostgreSQL for-share lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": ").append(sql` FOR SHARE OF m NOWAIT))",
+          "target": "for-share"
+        },
+        {
+          "file": "src/other-statement.ts",
+          "line": 8,
+          "message": "src/other-statement.ts:8: PostgreSQL for-share lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT id FROM refunds WHERE id = `.append(owner).append(sql` FOR SHARE`)",
+          "target": "for-share"
+        },
+        {
+          "file": "src/unlabelled.ts",
+          "line": 7,
+          "message": "src/unlabelled.ts:7: PostgreSQL for-share lock has a `lock-reason:` comment missing both `prevents:` and `writer:`. Name the outcome the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "SELECT id FROM refunds WHERE id = ${id} FOR SHARE`",
+          "target": "for-share"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

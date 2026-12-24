@@ -17,7 +17,7 @@ impl Uses<'_> {
             Some(Some(object)) => self.objects[*object].note(used),
             Some(None) => {}
             None => match self.early.get_mut(name) {
-                Some(uses) => uses.push(used),
+                Some(noted) => noted.push(used),
                 None => {
                     self.early.insert(name.to_string(), vec![used]);
                 }

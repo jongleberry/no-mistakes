@@ -78,7 +78,7 @@ impl ScopeVisitor<'_> {
                     let allocator = Allocator::default();
                     let builder = AstBuilder::new(&allocator);
                     let name = allocator.alloc_str(&name);
-                    let text = Expression::new_identifier(arm.span(), &*name, &builder);
+                    let text = Expression::new_identifier(arm.span(), name, &builder);
                     query.arms.push(self.read_arm(call, Some(&text)));
                 }
                 None => query.arms.push(self.read_arm(call, Some(arm))),

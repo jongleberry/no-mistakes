@@ -48,7 +48,7 @@ impl PreparedTestPlanRequest {
         if let Some(Ok(prepared)) = self.graph.get() {
             let files = prepared.graph_files.indexable();
             self.tsconfig_catalog
-                .record_skipped_configs(files.iter().map(PathBuf::as_path));
+                .record_held_configs(files.iter().map(PathBuf::as_path));
         }
         self.tsconfig_catalog
             .diagnostics()

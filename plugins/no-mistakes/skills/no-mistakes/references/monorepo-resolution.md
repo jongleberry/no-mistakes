@@ -29,6 +29,49 @@ boundary continues with the target file's own config. Conflicting aliases
 therefore do not leak between packages. Other symbol/query and rule projections
 keep the rooted automatic catalog described in their own references.
 
+### Rooted configs
+
+A config is rooted when it sits in the root, a workspace package, or the folder of
+a configured test runner config, or when `references` from such a config reach it.
+Every other nested config is found only by the scan.
+
+### Folders with several configs
+
+A solution-style folder holds a `tsconfig.json` that lists siblings such as
+`tsconfig.app.json` and `tsconfig.node.json` in `references`. When none of them
+covers a file, for example a test that `tsconfig.app.json` excludes, the choice
+in that folder is:
+
+1. The primary config (`tsconfig.json`, else `jsconfig.json`), when it declares
+   `paths` or `baseUrl` itself or through `extends`.
+2. Otherwise the referenced siblings, when they declare aliases and all resolve
+   them the same way.
+3. Otherwise no config in that folder. The search continues in the folder above.
+
+Step 2 compares only `paths` and `baseUrl`. Siblings that share their aliases but
+differ in `module`, `moduleResolution`, `customConditions`, or
+`verbatimModuleSyntax` still count as equal, and the first one in path order
+supplies those options. They can change which `exports` target of a package the
+file resolves to. Make a config cover the file when that matters.
+
+When the search ends without any config, the report names the first folder that
+could not decide as `ambiguous-ownership` (`tsconfig-ambiguous-ownership` in
+`tests plan`). It also does so when a config above is used but does not cover the
+file, if the undecided folder is rooted. To fix it, make one config cover the
+file, or declare the aliases in the folder's `tsconfig.json`.
+
+### Broken configs
+
+- A config that cannot be parsed, or whose relative `extends` fails, owns no files.
+- A config whose `extends` names a package that is not installed keeps its files
+  and its own aliases. Only the options of that package are lost.
+- A config with a missing reference, or one outside the root, keeps its files.
+
+The problems of a rooted config are in every report, and a rooted config that
+cannot be loaded blocks its folder. Any other broken config blocks nothing. The
+report names it only when the query reads a file that the config decides or would
+decide, or, when another config refers to it, a file in that config's folder. `dependencies` reads the files it reaches.
+`dependents` and `tests plan` read every importer.
 
 ```bash
 no-mistakes dependents backend/services/auth.mts --root /project

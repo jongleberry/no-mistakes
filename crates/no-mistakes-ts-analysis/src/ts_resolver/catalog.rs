@@ -15,6 +15,6 @@ include!("catalog_fallback.rs");
 include!("catalog_applicable.rs");
 include!("catalog_paths.rs");
 include!("catalog_builder.rs");
-include!("catalog_skipped.rs");
+include!("catalog_held.rs");
 include!("catalog_loader.rs");
 include!("catalog_resolution.rs");

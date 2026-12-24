@@ -104,6 +104,10 @@ fn root_project_config(dir: &Path) -> Option<PathBuf> {
 }
 
 impl CatalogBuilder<'_> {
+    // Direct candidate roots seed ownership; with `covering_ownership`, so do
+    // primary configs in the visible inventory. Sibling `tsconfig.*.json` files
+    // are auxiliary until a project reference selects them. Explicit callers use
+    // the forced catalog to deliberately select a non-primary config.
     fn rooted_candidates(&self) -> BTreeSet<PathBuf> {
         let mut paths = BTreeSet::new();
         for root in &self.candidate_roots {
@@ -132,19 +136,6 @@ impl CatalogBuilder<'_> {
                     && real_path(path).is_none_or(|real| !rooted_real.contains(&real))
             })
             .collect()
-    }
-
-    // Direct candidate roots seed ownership; with `covering_ownership`, so do
-    // primary configs in the visible inventory. Sibling `tsconfig.*.json` files
-    // are auxiliary until a project reference selects them. Explicit callers use
-    // the forced catalog to deliberately select a non-primary config.
-    #[doc(hidden)]
-    pub fn candidates(&self) -> Vec<PathBuf> {
-        let mut paths = self.rooted_candidates();
-        if self.covering_ownership {
-            paths.extend(visible_project_config_paths(self.visible.iter()));
-        }
-        paths.into_iter().collect()
     }
 
     fn is_visible(&self, path: &Path) -> bool {

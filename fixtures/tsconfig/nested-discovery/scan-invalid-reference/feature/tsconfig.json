@@ -1,0 +1,1 @@
+{"references": [{"path": "./tsconfig.gone.json"}, {"path": "../../issue"}], "compilerOptions": {"paths": {"@local": ["./local.ts"]}}}

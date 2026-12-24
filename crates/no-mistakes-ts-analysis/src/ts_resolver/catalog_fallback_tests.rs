@@ -159,10 +159,10 @@ fn skipped_nested_config_is_reported_only_for_the_files_it_would_own() {
             catalog.provenance_for(&importer).config,
             Some(root.join("tsconfig.json"))
         );
-        catalog.record_skipped_configs([outside.as_path(), broken.as_path()]);
+        catalog.record_held_configs([outside.as_path(), broken.as_path()]);
         assert!(catalog.diagnostics().is_empty(), "{fixture}");
 
-        catalog.record_skipped_configs([importer.as_path()]);
+        catalog.record_held_configs([importer.as_path()]);
         let [diagnostic] = &catalog.diagnostics()[..] else {
             panic!("{fixture}: {:?}", catalog.diagnostics());
         };

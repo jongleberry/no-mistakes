@@ -88,7 +88,7 @@ impl SharedTraversalContext {
                 covering_ownership,
                 framework_plan: &framework_plan,
             })?;
-        let tsconfig_build_diagnostics = tsconfig_catalog.diagnostics();
+        let tsconfig_build_diagnostics = tsconfig_catalog.request_diagnostics();
         let test_filter = crate::codebase::testing_analysis::test_filter::TestFileFilter::from_prepared_projects(
             &root,
             &config,

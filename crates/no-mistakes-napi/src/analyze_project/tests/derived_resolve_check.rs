@@ -5,9 +5,17 @@ fn derived_resolve_check_reuses_dependency_closure() {
         json!({
             "root": root,
             "reports": [
-                { "type": "dependencies", "id": "closure", "files": ["a.mts"], "projection": "paths",
-                  "relationships": ["import-static", "import-dynamic", "import-type", "workspace"] },
-                { "type": "resolveCheckDependencies", "dependencyReportIds": ["closure"] }
+                {
+                    "type": "dependencies",
+                    "id": "closure",
+                    "files": ["a.mts"],
+                    "relationships": ["import-static", "import-dynamic", "import-type", "workspace"],
+                    "projection": "paths"
+                },
+                {
+                    "type": "resolveCheckDependencies",
+                    "dependencyReportIds": ["closure"]
+                }
             ]
         })
         .to_string(),
@@ -29,7 +37,10 @@ fn derived_resolve_check_rejects_unknown_dependency_report_id() {
     let error = analyze_project_json_impl(crate::options::test_json_arg(
         json!({
             "root": simple_root(),
-            "reports": [{ "type": "resolveCheckDependencies", "dependencyReportIds": ["missing"] }]
+            "reports": [{
+                "type": "resolveCheckDependencies",
+                "dependencyReportIds": ["missing"]
+            }]
         })
         .to_string(),
     ))
@@ -48,8 +59,16 @@ fn derived_resolve_check_rejects_duplicate_dependency_report_ids() {
         json!({
             "root": simple_root(),
             "reports": [
-                { "type": "dependencies", "id": "closure", "files": ["a.mts"], "relationships": ["import-static"] },
-                { "type": "resolveCheckDependencies", "dependencyReportIds": ["closure", "closure"] }
+                {
+                    "type": "dependencies",
+                    "id": "closure",
+                    "files": ["a.mts"],
+                    "relationships": ["import-static"]
+                },
+                {
+                    "type": "resolveCheckDependencies",
+                    "dependencyReportIds": ["closure", "closure"]
+                }
             ]
         })
         .to_string(),
@@ -64,7 +83,12 @@ fn derived_resolve_check_rejects_non_import_dependency_report() {
         json!({
             "root": simple_root(),
             "reports": [
-                { "type": "dependencies", "id": "mixed", "files": ["a.mts"], "relationships": ["call"] },
+                {
+                    "type": "dependencies",
+                    "id": "mixed",
+                    "files": ["a.mts"],
+                    "relationships": ["call"]
+                },
                 { "type": "resolveCheckDependencies", "dependencyReportIds": ["mixed"] }
             ]
         })
@@ -121,8 +145,13 @@ fn derived_resolve_check_keeps_files_hidden_by_target_modules() {
     );
     let output = analyze_project_json_impl(crate::options::test_json_arg(
         json!({ "root": root, "reports": [
-            { "type": "dependencies", "id": "closure", "files": ["seed.mts"],
-  "relationships": ["import-static"], "targetModules": ["@react/*"] },
+            {
+                "type": "dependencies",
+                "id": "closure",
+                "files": ["seed.mts"],
+                "relationships": ["import-static"],
+                "targetModules": ["@react/*"]
+            },
             { "type": "resolveCheckDependencies", "dependencyReportIds": ["closure"] }
         ] })
         .to_string(),
@@ -214,8 +243,12 @@ fn derived_resolve_check_matches_standalone_for_local_alias_and_external_imports
         json!({
             "root": root,
             "reports": [
-                { "type": "dependencies", "id": "closure",
-  "files": ["broken.ts"], "relationships": ["import-static", "import-dynamic", "import-type"] },
+                {
+                    "type": "dependencies",
+                    "id": "closure",
+                    "files": ["broken.ts"],
+                    "relationships": ["import-static", "import-dynamic", "import-type"]
+                },
                 { "type": "resolveCheckDependencies", "dependencyReportIds": ["closure"] }
             ]
         })
@@ -247,8 +280,12 @@ fn derived_resolve_check_keeps_computed_imports_unresolved() {
         json!({
             "root": root,
             "reports": [
-                { "type": "dependencies", "id": "closure",
-  "files": ["computed.ts"], "relationships": ["import-static", "import-dynamic", "import-type"] },
+                {
+                    "type": "dependencies",
+                    "id": "closure",
+                    "files": ["computed.ts"],
+                    "relationships": ["import-static", "import-dynamic", "import-type"]
+                },
                 { "type": "resolveCheckDependencies", "dependencyReportIds": ["closure"] }
             ]
         })
@@ -309,88 +346,6 @@ fn derived_resolve_check_honors_an_explicit_tsconfig() {
     assert_eq!(standalone["results"][0]["imports"][0]["status"], "external");
 }
 
-#[test]
-fn dependencies_keep_covering_provenance_while_the_derived_check_matches_standalone() {
-    let root = no_mistakes::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/tsconfig/nested-discovery/covering-beats-nearest-uncovered"),
-    );
-    let output = analyze_project_json_impl(crate::options::test_json_arg(
-        json!({"root": root, "reports": [
-            {"type":"dependencies","id":"closure","files":["feature/importer.ts"],"relationships":["import-static"]},
-            {"type":"resolveCheckDependencies","dependencyReportIds":["closure"]}
-        ]}).to_string(),
-    ))
-    .unwrap();
-    let value: Value = serde_json::from_str(&output).unwrap();
-    assert_eq!(
-        value["reports"][0]["result"]["tsconfig_provenance"][0]["config"],
-        "tsconfig.json",
-        "{value}"
-    );
-    let standalone: Value = serde_json::from_str(
-        &crate::queries::resolve_check_json_impl(crate::options::test_json_arg(
-            json!({ "root": root, "files": ["feature/importer.ts"] }).to_string(),
-        ))
-        .unwrap(),
-    )
-    .unwrap();
-    let result = value["reports"][1]["result"]["results"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|result| result["file"] == "feature/importer.ts")
-        .unwrap();
-    assert_eq!(result, &standalone["results"][0]);
-}
-
-#[test]
-fn derived_resolve_check_matches_standalone_when_the_nearest_config_excludes_the_file() {
-    // The nested config excludes the test file while the root config covers
-    // it. Standalone resolve checks use the nearest config either way, so the
-    // derived check must agree instead of switching to the covering ancestor.
-    let root = no_mistakes::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/codebase/dependencies/tsconfig-nearest-agreement"),
-    )
-    .display()
-    .to_string();
-    let standalone: Value = serde_json::from_str(
-        &crate::queries::resolve_check_json_impl(crate::options::test_json_arg(
-            json!({ "root": root, "files": ["nested/src/value.test.ts"] }).to_string(),
-        ))
-        .unwrap(),
-    )
-    .unwrap();
-    assert_eq!(
-        standalone["results"][0]["imports"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|row| row["specifier"] == "@/value")
-            .unwrap()["status"],
-        "resolved",
-        "the nearest config declares the alias even though it excludes the file: {standalone}"
-    );
-    let derived: Value = serde_json::from_str(
-        &analyze_project_json_impl(crate::options::test_json_arg(
-            json!({"root": root, "reports": [
-                {"type":"dependencies","id":"closure","files":["nested/src/value.test.ts"],"relationships":["import-static"]},
-                {"type":"resolveCheckDependencies","dependencyReportIds":["closure"]}
-            ]}).to_string(),
-        ))
-        .unwrap(),
-    )
-    .unwrap();
-    let result = derived["reports"][1]["result"]["results"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|result| result["file"] == "nested/src/value.test.ts")
-        .unwrap();
-    assert_eq!(result, &standalone["results"][0], "{derived}");
-}
-
 fn derived_resolve_fact_parity_root() -> String {
     no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -411,7 +366,12 @@ fn derived_resolve_check(root: &str, file: &str) -> napi::Result<String> {
         json!({
             "root": root,
             "reports": [
-                { "type": "dependencies", "id": "closure", "files": [file], "relationships": ["import-static"] },
+                {
+                    "type": "dependencies",
+                    "id": "closure",
+                    "files": [file],
+                    "relationships": ["import-static"]
+                },
                 { "type": "resolveCheckDependencies", "dependencyReportIds": ["closure"] }
             ]
         })

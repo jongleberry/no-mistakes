@@ -36,14 +36,14 @@ pub fn explicit_existing_entry_files(
 /// Report the broken nested configs behind the files this traversal read. A
 /// dependency walk reads the files it reached. A dependents walk depends on
 /// every importer: one that lost its aliases is missing, not reached.
-fn record_skipped_configs(
+fn record_held_configs(
     shared: &SharedTraversalContext,
     direction: Direction,
     entrypoints: &[Entrypoint],
     entries: &[graph::NodeEntry],
 ) {
     match direction {
-        Direction::Deps => shared.tsconfig_catalog.record_skipped_configs(
+        Direction::Deps => shared.tsconfig_catalog.record_held_configs(
             entrypoints
                 .iter()
                 .map(|entrypoint| entrypoint.file.as_path())
@@ -51,6 +51,6 @@ fn record_skipped_configs(
         ),
         Direction::Dependents => shared
             .tsconfig_catalog
-            .record_skipped_configs(shared.graph_files.indexable().iter().map(PathBuf::as_path)),
+            .record_held_configs(shared.graph_files.indexable().iter().map(PathBuf::as_path)),
     }
 }

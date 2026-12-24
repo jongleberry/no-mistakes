@@ -28,7 +28,7 @@ impl TsConfigCatalog {
     pub fn ownership_equivalent(&self, other: &Self, files: &[PathBuf]) -> bool {
         let owner = |catalog: &Self, file: &Path| {
             catalog
-                .selection(file)
+                .silent_selection(file)
                 .map(|index| catalog.configs[index].path.clone())
         };
         files

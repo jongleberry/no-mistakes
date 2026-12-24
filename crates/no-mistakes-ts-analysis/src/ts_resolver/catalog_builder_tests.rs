@@ -60,7 +60,7 @@ fn catalog_builder_canonicalizes_the_inventory_only_for_an_existing_miss() {
 fn catalog_builder_helpers_cover_fallback_resolution_shapes() {
     let root = workspace_tsconfig_fixture();
     let builder = CatalogBuilder::new(&root, &[], &[], None, None);
-    assert!(builder.candidates().is_empty());
+    assert!(builder.rooted_candidates().is_empty());
     assert_eq!(
         builder.resolve_config_value(&root, "./tsconfig").unwrap(),
         root.join("tsconfig.json")

@@ -103,7 +103,9 @@ Without `--tsconfig`, every valid git-visible `tsconfig.json` joins the
 automatic catalog. A `jsconfig.json` joins when no visible `tsconfig.json`
 shares its directory, and project references add their referenced configs. The resolver uses the nearest ancestor config whose `files`,
 `include`, and `exclude` cover each importing file; if none covers it, the
-nearest valid ancestor config is used. `--tsconfig <FILE>` instead forces one config across
+nearest valid ancestor config is used. A folder with several configs has its own
+rule; see [Folders with several configs](../../monorepo-resolution.md#folders-with-several-configs).
+`--tsconfig <FILE>` instead forces one config across
 the request; use it to reproduce a legacy single-config result or to debug an
 alias.
 
@@ -114,13 +116,13 @@ the winning key's replacement array. A missing target does not fall through to
 a less-specific key.
 
 JSON and YAML reports include stable `diagnostics` plus `tsconfig_provenance`
-for requested entry files. Invalid rooted or referenced configs warn and block
-ownership across that boundary. An invalid nested config that no root or
-reference selects owns no files, so its folder keeps an ancestor's aliases. The
-report still names it, as `invalid-config` or `invalid-extends`, when the query
-reads a file in that folder: a reached file for `dependencies`, any importer
-for `dependents` and `tests plan`. An invalid explicit `--tsconfig` remains an
-error.
+for requested entry files. A broken [rooted config](../../monorepo-resolution.md#rooted-configs)
+is always reported, and one that cannot be loaded blocks ownership across its
+folder. Any other broken config is reported only when the
+query reads a file it affects, as `invalid-config`, `invalid-extends`, or
+`invalid-reference`; see
+[Broken configs](../../monorepo-resolution.md#broken-configs). An invalid explicit
+`--tsconfig` remains an error.
 
 `FILE#SYMBOL` is meaningful for `--relationship call`, where it selects the
 callable instead of the whole file. For other relationships, symbol filtering

@@ -5,6 +5,24 @@ impl TsConfigCatalog {
         diagnostics
     }
 
+    /// The diagnostics that belong in every report of a request: those of the
+    /// build, and the ambiguities found while preparing it. Preparation also
+    /// reads runner configs in folders that only the scan found. A report names
+    /// such a folder when it reads a file there, not always.
+    pub fn request_diagnostics(&self) -> Vec<TsConfigDiagnostic> {
+        let rooted = |candidate: &PathBuf| {
+            self.configs
+                .iter()
+                .any(|config| config.rooted && config.path == *candidate)
+        };
+        let mut diagnostics = self.diagnostics();
+        diagnostics.retain(|diagnostic| {
+            diagnostic.kind != TsConfigDiagnosticKind::AmbiguousOwnership
+                || diagnostic.candidates.iter().any(rooted)
+        });
+        diagnostics
+    }
+
     pub fn runtime_diagnostics(&self) -> Vec<TsConfigDiagnostic> {
         self.diagnostics
             .lock()

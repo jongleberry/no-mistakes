@@ -363,3 +363,55 @@ fn check_keeps_an_uncovered_solution_file_unowned() {
     let traversal = dependencies(&root, "src/a.test.ts", None);
     assert_eq!(paths(&traversal), ["src/a.ts"], "{traversal:#?}");
 }
+
+#[test]
+fn an_unrelated_query_never_names_a_problem_of_a_scanned_config() {
+    for (fixture, expected) in [
+        ("scan-package-extends", &["invalid-extends"][..]),
+        (
+            "scan-invalid-reference",
+            &["invalid-reference", "invalid-reference"],
+        ),
+        (
+            "scan-broken-reference",
+            &["invalid-config", "invalid-config"],
+        ),
+    ] {
+        let root = nested_discovery_fixture_root(fixture);
+        let unrelated = dependencies(&root, "src/entry.ts", None);
+        assert_eq!(
+            unrelated["diagnostics"],
+            serde_json::json!([]),
+            "{fixture}: {unrelated:#?}"
+        );
+        let followed = dependencies(&root, "feature/importer.ts", None);
+        let kinds = followed["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|diagnostic| diagnostic["kind"].as_str().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(kinds, expected, "{fixture}: {followed:#?}");
+    }
+}
+
+#[test]
+fn a_plan_warns_when_an_undecided_solution_folder_leaves_a_test_without_a_config() {
+    for (fixture, changed, test) in [
+        ("solution-undecided-root", "src/a.ts", "src/a.test.ts"),
+        (
+            "solution-undecided-nested",
+            "web/src/a.ts",
+            "web/src/a.test.ts",
+        ),
+    ] {
+        let root = nested_discovery_fixture_root(fixture);
+        let plan = vitest_plan_for_change(&root, changed);
+        assert!(
+            plan["warnings"].as_array().unwrap().iter().any(|warning| {
+                warning["type"] == "tsconfig-ambiguous-ownership" && warning["file"] == test
+            }),
+            "{fixture}: {plan:#?}"
+        );
+    }
+}

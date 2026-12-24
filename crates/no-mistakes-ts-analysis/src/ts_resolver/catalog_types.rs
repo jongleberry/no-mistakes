@@ -51,7 +51,7 @@ pub struct TsConfigCatalog {
     fallback_by_dir: crate::fx::FxHashMap<PathBuf, Vec<usize>>,
     unrestricted_ownership: Vec<usize>,
     broken_dirs: Vec<PathBuf>,
-    skipped: Vec<SkippedConfig>,
+    held: Vec<HeldConfig>,
     empty: TsConfig,
     forced: bool,
     covering_ownership: bool,
@@ -98,6 +98,9 @@ struct CatalogConfig {
     identity: Vec<PathBuf>,
     references: Vec<PathBuf>,
     ancestor_only: bool,
+    /// A candidate root or its references reach this config, so the legacy
+    /// catalog loads it too.
+    rooted: bool,
 }
 
 impl CatalogConfig {
@@ -106,10 +109,10 @@ impl CatalogConfig {
         let verbatim_module_syntax = effective.as_ref().is_some_and(EffectiveConfig::verbatim_module_syntax);
         let custom_conditions = effective.as_ref().and_then(|c| c.custom_conditions.clone()).unwrap_or_default();
         let module = effective.and_then(|config| config.module.flatten());
-        Self { path, config, matcher, custom_conditions, module_resolution: None, module, verbatim_module_syntax, identity: Vec::new(), references: Vec::new(), ancestor_only: false }
+        Self { path, config, matcher, custom_conditions, module_resolution: None, module, verbatim_module_syntax, identity: Vec::new(), references: Vec::new(), ancestor_only: false, rooted: true }
     }
 
-    fn automatic(path: PathBuf, effective: EffectiveConfig, ancestor_only: bool) -> Self {
+    fn automatic(path: PathBuf, effective: EffectiveConfig, ancestor_only: bool, rooted: bool) -> Self {
         let config = effective.tsconfig();
         let matcher = effective.matcher();
         let module_resolution = effective.module_resolution.clone();
@@ -117,7 +120,7 @@ impl CatalogConfig {
         let verbatim_module_syntax = effective.verbatim_module_syntax();
         let identity = effective.identity.into_iter().collect();
         let references = effective.references.iter().map(|reference| normalize_path(reference)).collect();
-        Self { path, config, matcher, custom_conditions: effective.custom_conditions.unwrap_or_default(), module_resolution, module, verbatim_module_syntax, identity, references, ancestor_only }
+        Self { path, config, matcher, custom_conditions: effective.custom_conditions.unwrap_or_default(), module_resolution, module, verbatim_module_syntax, identity, references, ancestor_only, rooted }
     }
 
     fn owns_source(&self, file: &Path) -> bool {

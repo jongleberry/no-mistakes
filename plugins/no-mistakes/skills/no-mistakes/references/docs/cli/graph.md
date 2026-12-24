@@ -11,7 +11,9 @@ shares its directory, and project references add their referenced configs.
 Graph commands select the nearest valid visible config whose `files`, `include`,
 and `exclude` cover each importing file, walking upward through ancestor
 configs; project-referenced configs can also own files their project covers. If
-none covers it, resolution uses the nearest valid ancestor config. This lets
+none covers it, resolution uses the nearest valid ancestor config. A folder with
+several configs has its own rule; see
+[Folders with several configs](../../monorepo-resolution.md#folders-with-several-configs). This lets
 package-local aliases remain isolated while a traversal crosses workspace
 projects. Pass `--tsconfig <FILE>` only to force that one config for the entire
 request, for debugging or compatibility with an existing single-config workflow.

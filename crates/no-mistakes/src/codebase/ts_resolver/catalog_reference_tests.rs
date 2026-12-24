@@ -115,14 +115,15 @@ fn reference_outside_the_analysis_root_is_diagnosed() {
 fn catalog_builder_accepts_json_candidate_roots_and_missing_files() {
     let root = fixture("directory-extends");
     let config = root.join("tsconfig.json");
-    let builder = CatalogBuilder::new(
+    let catalog = CatalogBuilder::new(
         &root,
         std::slice::from_ref(&config),
         std::slice::from_ref(&config),
         None,
         None,
-    );
-    assert_eq!(builder.candidates(), vec![normalize_path(&config)]);
+    )
+    .build();
+    assert_eq!(catalog.config_paths(), [(0, normalize_path(&config))]);
 
     let missing = root.join("missing-tsconfig.json");
     let catalog = CatalogBuilder::new(

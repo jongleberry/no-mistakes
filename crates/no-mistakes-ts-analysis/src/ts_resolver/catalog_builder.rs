@@ -10,12 +10,12 @@ pub struct CatalogBuilder<'a> {
     candidate_roots: Vec<PathBuf>,
     sources: Option<&'a dyn crate::source_access::SourceAccess>,
     // Parsed configs retain lexical paths because they define relative TypeScript semantics.
-    states: BTreeMap<PathBuf, Result<EffectiveConfig, String>>,
+    states: BTreeMap<PathBuf, LoadedConfig>,
     // Canonical identities only guard recursive extends cycles across symlink spellings.
     loading: HashSet<PathBuf>,
     diagnostics: BTreeSet<TsConfigDiagnostic>,
     broken_dirs: BTreeSet<PathBuf>,
-    skipped: BTreeMap<PathBuf, SkippedConfig>,
+    held: Vec<HeldConfig>,
     covering_ownership: bool,
 }
 
@@ -82,7 +82,7 @@ impl<'a> CatalogBuilder<'a> {
             loading: HashSet::new(),
             diagnostics: BTreeSet::new(),
             broken_dirs: BTreeSet::new(),
-            skipped: BTreeMap::new(),
+            held: Vec::new(),
             covering_ownership: false,
         }
     }
@@ -99,70 +99,47 @@ impl<'a> CatalogBuilder<'a> {
     #[doc(hidden)]
     pub fn build(mut self) -> TsConfigCatalog {
         let discovery_only = self.discovery_only_configs();
-        // References are appended to the end and therefore run before these
-        // scan candidates; a root-referenced config must not first load as scan-only.
-        let mut pending = discovery_only
-            .iter()
-            .chain(self.rooted_candidates().iter())
-            .cloned()
-            .collect::<Vec<_>>();
+        // The legacy catalog loads a root's config only when its own path is
+        // visible. One visible through a symlink is as new here as a scanned one.
+        let (rooted, linked): (Vec<_>, Vec<_>) = self
+            .rooted_candidates()
+            .into_iter()
+            .partition(|path| self.visible.contains(path));
+        let unrooted = discovery_only.iter().cloned().chain(linked).collect::<Vec<_>>();
         let visible_roots = self
             .candidate_roots
             .iter()
             .filter_map(|root| project_config_candidate(root, |path| self.is_visible(path)));
-        let seeded_configs = pending
+        let seeded_configs = unrooted
             .iter()
+            .chain(&rooted)
             .cloned()
             .chain(visible_roots)
             .collect::<BTreeSet<_>>();
         let mut seen = BTreeSet::new();
         let mut referenced_configs = BTreeSet::new();
         let mut configs = Vec::new();
-        while let Some(path) = pending.pop() {
-            let path = normalize_path(&path);
-            let scan_only = discovery_only.contains(&path) && !referenced_configs.contains(&path);
-            let identity = match real_path(&path) {
-                Some(path) => path,
-                None => {
-                    let error = "config file does not exist or cannot be canonicalized".to_string();
-                    if scan_only {
-                        let reported = self.diagnostics.clone();
-                        self.skip_config(&path, error, reported);
-                    } else {
-                        self.invalid_config(&path, error);
-                    }
+        // Rooted configs and everything they refer to load first, so a config
+        // that both a root and the scan reach always counts as rooted.
+        for (mut pending, rooted) in [(rooted, true), (unrooted, false)] {
+            while let Some(path) = pending.pop() {
+                let path = normalize_path(&path);
+                // Initial root and visible-scan candidates own their lexical aliases.
+                // Non-seeded references still collapse by real path to bound cycles.
+                let key = match real_path(&path) {
+                    Some(identity) if !seeded_configs.contains(&path) => identity,
+                    _ => path.clone(),
+                };
+                if !seen.insert(key) {
                     continue;
                 }
-            };
-            // Initial root and visible-scan candidates own their lexical aliases.
-            // Non-seeded references still collapse by real path to bound cycles.
-            let key = if seeded_configs.contains(&path) { path.clone() } else { identity };
-            if seen.contains(&key) {
-                continue;
+                let scan_only = discovery_only.contains(&path) && !referenced_configs.contains(&path);
+                if let Some((effective, references)) = self.load_candidate(&path, rooted) {
+                    referenced_configs.extend(references.iter().cloned());
+                    pending.extend(references);
+                    configs.push(CatalogConfig::automatic(path, effective, scan_only, rooted));
+                }
             }
-            let dir = match path.parent() {
-                Some(parent) => parent.to_path_buf(),
-                None => self.root.clone(),
-            };
-            let diagnostics_before = scan_only.then(|| self.diagnostics.clone());
-            let effective = match self.load_effective(&path) {
-                Ok(effective) => effective,
-                Err(error) => {
-                    if let Some(reported) = diagnostics_before {
-                        self.skip_config(&path, error, reported);
-                    } else {
-                        seen.insert(key);
-                        self.skipped.remove(&path);
-                        self.invalid_config(&path, error);
-                        self.broken_dirs
-                            .insert(real_path(&dir).unwrap_or(dir));
-                    }
-                    continue;
-                }
-            };
-            seen.insert(key);
-            self.queue_references(&path, &effective.references, &mut referenced_configs, &mut pending);
-            configs.push(CatalogConfig::automatic(path.clone(), effective, scan_only));
         }
         // A scan-discovered config can be referenced by another scan config
         // after it has loaded. Project-reference ownership is not ordering-dependent.
@@ -171,6 +148,7 @@ impl<'a> CatalogBuilder<'a> {
                 config.ancestor_only = false;
             }
         }
+        self.follow_broken_references(&configs);
         configs.sort_by(|left, right| left.path.cmp(&right.path));
         let extended_configs = configs
             .iter()
@@ -188,7 +166,7 @@ impl<'a> CatalogBuilder<'a> {
             fallback_by_dir: indexes.fallback_by_dir,
             unrestricted_ownership: indexes.unrestricted_ownership,
             broken_dirs: self.broken_dirs.into_iter().collect(),
-            skipped: self.skipped.into_values().collect(),
+            held: self.held,
             empty: empty_config(&self.root),
             forced: false,
             covering_ownership: self.covering_ownership,

@@ -4,12 +4,13 @@ use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Span, Token, TokenWithSpan};
 
 pub(super) fn collect(index: &Locations, tokens: &[TokenWithSpan], out: &mut SqlVariantLocations) {
-    for (i, (metadata, span)) in index.locking.iter().enumerate() {
+    for (i, (metadata, span)) in index.locking.locks.iter().enumerate() {
         let (line, column) = lock_position(tokens, *span)
             .unwrap_or((span.start.line as usize, span.start.column as usize));
         out.insert(Site::Lock(i), line, column);
         out.locking.push(metadata.clone());
     }
+    out.unresolved_lock = index.locking.unresolved;
     conflicts(tokens, out);
 }
 

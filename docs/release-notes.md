@@ -130,17 +130,14 @@ exits 2. A plan reports these gaps:
 ## Checks that can start reporting
 
 - [Forbidden dependencies](rules/forbidden-dependencies.md) in a batched
-  `analyzeProject()` report can now report reads of untracked files that Git
-  does not ignore. The batch builds its graph from the resource candidates,
-  which joined only tracked files before, so `check()` reported such a read
-  while the same check inside `analyzeProject()` did not. In the
+  `analyzeProject()` check can now report a read of an untracked file that Git
+  does not ignore, as `check()` and the CLI already did. In the
   [saved example](../fixtures/gitignore/forbidden-dependencies-untracked-resource),
-  a rule forbidding `data/**` now reports the read of the untracked
-  `data/route.json` in both calls, while the gitignored `data/ignored.json`
-  stays quiet. The CLI `check` does not change; a caller that fails on
-  findings can newly fail when it upgrades. `dependents`, `dependencies` and
-  `tests impact` likewise show untracked, non-ignored files on `resource`
-  edges now.
+  a rule forbids `data/**` and `src/api.ts` reads the untracked
+  `data/route.json`. The batch returned no finding and now returns one. A Node
+  caller that fails on findings can fail after an upgrade: remove the read, or
+  allow the file under `exceptions`. Files that Git ignores stay quiet, and the
+  CLI `check` does not change.
 
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
   can now report awaited calls through exported member aliases of **any**
@@ -195,6 +192,8 @@ exits 2. A plan reports these gaps:
   planning with it as a changed file selects the test before the file is
   staged; previously the plan selected nothing and printed no warning. Ignored
   files stay out of resource edges.
+  `dependencies`, `dependents` and `tests impact` show the same files on
+  `resource` edges.
 
 ## Migration notes
 

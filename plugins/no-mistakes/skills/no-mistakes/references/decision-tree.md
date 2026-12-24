@@ -152,7 +152,7 @@ What are you trying to find?
 | `workflow-uses`     | Job/step structural path plus local reusable workflow/action use                                                                                                                              |
 | `workflow-run`      | Job/step structural path plus static run/package-script targets                                                                                                                               |
 | `workflow-artifact` | Job/step structural path plus same-run artifact upload → download                                                                                                                             |
-| `resource`          | TS/JS consumer to a tracked file read by a literal filesystem or static glob call (included in `all`)                                                                                         |
+| `resource`          | TS/JS consumer to a file that Git does not ignore, read by a literal filesystem or static glob call (included in `all`)                                                                       |
 | `http`              | HTTP client call with a static path → backend route definition                                                                                                                                |
 | `process`           | `spawn`/`exec`/Playwright `webServer` → spawned entry file                                                                                                                                    |
 | `asset`             | Explicit non-code asset import                                                                                                                                                                |

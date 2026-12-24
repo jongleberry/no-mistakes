@@ -74,6 +74,7 @@ fn resource_edges_cover_source_module_globs_invalid_patterns_and_missing_exact_p
             consumer: consumer.clone(),
             kind: ResourceDiagnosticKind::UnsupportedPattern,
             line: 3,
+            module_closure: false,
         }]
     );
     assert!(edges

@@ -25,12 +25,15 @@ mod postgres_compiled;
 mod rule_paths;
 mod selectors;
 mod standard;
+mod targets;
 mod workflow;
 
 mod postgres_sql;
 mod session;
 
 pub use session::validate_rule_options_for_session;
+pub use targets::rule_target_errors;
+pub(super) use targets::ASSERT_NO_FETCH;
 
 pub(super) type ValidationContext<'a> =
     no_mistakes_rule_kernel::validate_options::ValidationContext<'a, NoMistakesConfig>;
@@ -44,12 +47,6 @@ fn decode<T: for<'de> serde::Deserialize<'de> + Default>(
     rule.strict_rule_options::<T>().map(drop)
 }
 
-fn validate_playwright_test_flow(rule: &RuleDef, _context: &ValidationContext<'_>) -> Result<()> {
-    rule.strict_rule_options::<crate::playwright::rules::test_flow::Options>()?
-        .compile_policy()
-        .map(drop)
-}
-
 const VALIDATORS: &[&[RuleValidator]] = &[
     postgres::VALIDATORS,
     postgres_compiled::VALIDATORS,
@@ -61,10 +58,6 @@ const VALIDATORS: &[&[RuleValidator]] = &[
     workflow::VALIDATORS,
     standard::VALIDATORS,
     no_options::VALIDATORS,
-    &[(
-        crate::playwright::rules::PLAYWRIGHT_TEST_FLOW,
-        validate_playwright_test_flow,
-    )],
 ];
 
 pub(crate) fn validate_rule_options(
@@ -100,6 +93,10 @@ pub(crate) fn validate_rule_options(
         };
         if let Some(error) = message::unused_message(rule) {
             errors.push(stamp(&ConfigPath::default().key("message"), error));
+        }
+        for (path, detail) in rule_target_errors(config, rule) {
+            let message = format!("rules[{index}] (rule `{}`) {detail}", rule.rule);
+            errors.push(stamp(&path, message));
         }
         match config
             .requested_rule_analysis(rule)
@@ -192,3 +189,5 @@ pub(super) fn application_errors(
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod unknown_key_tests;

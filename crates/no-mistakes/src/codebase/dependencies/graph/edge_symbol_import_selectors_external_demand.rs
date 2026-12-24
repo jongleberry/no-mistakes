@@ -79,12 +79,11 @@ impl ExternalStarProjection<'_> {
                 let resolved = self.resolver.resolve(source, from).or_else(|| {
                     let path =
                         crate::codebase::ts_resolver::normalize_path(&from.parent()?.join(source));
-                    matches!(
+                    let is_js = matches!(
                         path.extension().and_then(|extension| extension.to_str()),
                         Some("js" | "mjs" | "cjs")
-                    )
-                    .then(|| self.sources.read_source_path(&path).ok().map(|_| path))
-                    .flatten()
+                    );
+                    (is_js && self.sources.read_source_path(&path).is_ok()).then_some(path)
                 });
                 if let Some(path) = resolved {
                     return Some((path, true));

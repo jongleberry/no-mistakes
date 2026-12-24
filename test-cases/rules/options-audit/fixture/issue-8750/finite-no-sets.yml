@@ -1,0 +1,6 @@
+rules:
+  - rule: finite-set-consistency
+    scope: repository
+    options:
+      comparisons:
+        - { left: a, right: b }

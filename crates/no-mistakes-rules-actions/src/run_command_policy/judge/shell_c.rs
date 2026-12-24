@@ -22,14 +22,17 @@ pub(super) fn try_scan_shell_c(
     };
     let operand = script.operand;
     let op_line = operand.line + line_offset;
-    if matcher::is_dynamic_word(operand, dynamic) {
+    let dynamic =
+        matcher::is_dynamic_word(operand, dynamic) && !operand.script_commands_are_written();
+    if dynamic {
         let detail = format!(
             "passes a dynamic script to `{name} -c`, which cannot be statically checked against configured command policies. Inline the literal command or run it directly."
         );
         hits.push(unanalyzable(op_line, operand.text.clone(), detail));
-    } else {
+    }
+    if !dynamic || operand.holds_escaped_quotes() {
         scan_nested_body(
-            &operand.text,
+            &operand.script(),
             op_line,
             "a literal shell script",
             depth,

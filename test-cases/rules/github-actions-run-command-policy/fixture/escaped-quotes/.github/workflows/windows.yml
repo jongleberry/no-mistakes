@@ -1,0 +1,28 @@
+on: push
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: path ending in a backslash
+        run: |
+          mkdir "C:\tools\"
+          tar -xf windows-path.tar -C "C:\tools\"
+      - name: pwsh variable path
+        shell: pwsh
+        run: |
+          mkdir "$env:TEMP\"
+          tar -xf windows-pwsh.tar
+      - name: cmd change of directory
+        shell: cmd
+        run: |
+          cd "C:\tools\"
+          tar -xf windows-cmd.tar
+      - name: the same path in Bash
+        shell: bash
+        run: |
+          mkdir "C:\tools\"
+          tar -xf windows-bash.tar -C "C:\tools\"
+      - name: clean path ending in a backslash
+        run: |
+          mkdir "C:\tools\"
+          tar --verbose -xf windows-clean.tar -C "C:\tools\"

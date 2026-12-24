@@ -1,7 +1,9 @@
 //! Go expression and call lowering for held-client analysis.
 use super::super::model::{push_binding_fallback, BindingKind, CallIr, StmtIr};
 use super::paths::{call_arg_names, lower_arg_effects, selector_call, selector_path};
+use super::receivers::lower_computed_call;
 use super::stmts::extract_block;
+use super::types::{is_acquire_method, is_query_method, is_release_method};
 use super::GoCtx;
 use tree_sitter::Node;
 
@@ -85,14 +87,22 @@ pub(super) fn extract_call_expr(
     ctx: &GoCtx<'_>,
     out: &mut Vec<StmtIr>,
 ) {
-    let Some(func) = (expr.kind() == "call_expression")
-        .then(|| expr.child_by_field_name("function"))
-        .flatten()
-    else {
+    lower_arg_effects(expr, ctx, out);
+    lower_call(expr, target, kind, ctx, out);
+}
+
+/// Lowers a call whose arguments are already lowered.
+pub(super) fn lower_call(
+    expr: Node<'_>,
+    target: Option<String>,
+    kind: BindingKind,
+    ctx: &GoCtx<'_>,
+    out: &mut Vec<StmtIr>,
+) {
+    let Some(func) = expr.child_by_field_name("function") else {
         return;
     };
     if func.kind() == "func_literal" {
-        lower_arg_effects(expr, ctx, out);
         if let Some(body) = func.child_by_field_name("body") {
             out.push(StmtIr::Block {
                 body: extract_block(body, ctx),
@@ -102,7 +112,6 @@ pub(super) fn extract_call_expr(
         }
         return;
     }
-    lower_arg_effects(expr, ctx, out);
     let line = expr.start_position().row + 1;
     let arg_names = call_arg_names(expr, ctx);
     if let Some((recv, method)) = selector_call(expr, ctx) {
@@ -120,7 +129,7 @@ pub(super) fn extract_call_expr(
             push_binding_fallback(target, kind, out);
             return;
         }
-        if matches!(method.as_str(), "Acquire" | "Conn" | "Begin" | "BeginTx") {
+        if is_acquire_method(&method) {
             out.push(StmtIr::Acquire {
                 line,
                 callee,
@@ -132,16 +141,7 @@ pub(super) fn extract_call_expr(
             });
             return;
         }
-        if matches!(
-            method.as_str(),
-            "Query"
-                | "QueryRow"
-                | "Exec"
-                | "SendBatch"
-                | "ExecContext"
-                | "QueryContext"
-                | "QueryRowContext"
-        ) {
+        if is_query_method(&method) {
             out.push(StmtIr::PoolQuery {
                 line,
                 callee,
@@ -150,7 +150,7 @@ pub(super) fn extract_call_expr(
             push_binding_fallback(target, kind, out);
             return;
         }
-        if matches!(method.as_str(), "Release" | "Close" | "Commit" | "Rollback") {
+        if is_release_method(&method) {
             out.push(StmtIr::Release {
                 handle: recv,
                 pool: None,
@@ -177,19 +177,7 @@ pub(super) fn extract_call_expr(
             kw_args: Vec::new(),
         }));
     } else if func.kind() == "selector_expression" {
-        if let Some(operand) = func.child_by_field_name("operand") {
-            extract_expr_effects(operand, ctx, out);
-        }
-        if ctx.has_driver_import() {
-            if let Some(field) = func.child_by_field_name("field").map(|f| ctx.text(f)) {
-                if matches!(field, "Acquire" | "Conn" | "Begin" | "BeginTx") {
-                    out.push(StmtIr::Unanalyzable {
-                        line,
-                        callee: format!("<dynamic>.{field}"),
-                    });
-                }
-            }
-        }
+        lower_computed_call(expr, func, ctx, out);
     }
     push_binding_fallback(target, kind, out);
 }

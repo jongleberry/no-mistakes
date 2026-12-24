@@ -193,7 +193,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "no-findings-without.yml:2: rules[0] (assert-no-fetch) does nothing while `reactTraits.assertNoFetch` is off; set it to `true` or remove the entry"
+      ]
     }
   },
   "one-silent": {

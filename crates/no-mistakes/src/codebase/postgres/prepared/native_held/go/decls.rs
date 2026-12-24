@@ -1,7 +1,6 @@
-//! Go struct-field, package-variable, and control-statement helpers.
+//! Go struct-field and package-variable helpers.
 use super::super::model::{BindingKind, StmtIr};
-use super::exprs::{extract_assign, extract_expr_effects};
-use super::stmts::extract_stmt;
+use super::exprs::extract_assign;
 use super::GoCtx;
 use tree_sitter::Node;
 
@@ -123,77 +122,4 @@ pub(super) fn seed_struct_fields(var_name: &str, ty: &str, ctx: &GoCtx<'_>, out:
             BindingKind::Unknown => {}
         }
     }
-}
-
-pub(super) fn extract_switch(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
-    let mut scoped = Vec::new();
-    let has_init = node.child_by_field_name("initializer").is_some();
-    let dest: &mut Vec<StmtIr> = if has_init { &mut scoped } else { &mut *out };
-    if let Some(init) = node.child_by_field_name("initializer") {
-        extract_stmt(init, ctx, dest);
-    }
-    if let Some(val) = node.child_by_field_name("value") {
-        extract_expr_effects(val, ctx, dest);
-    }
-    let mut arms = Vec::new();
-    let mut exhaustive = false;
-    let mut cur = node.walk();
-    for child in node.named_children(&mut cur) {
-        match child.kind() {
-            "expression_case" | "type_case" => {
-                let mut arm = Vec::new();
-                let val_id = child.child_by_field_name("value").map(|v| v.id());
-                if let Some(val) = child.child_by_field_name("value") {
-                    extract_expr_effects(val, ctx, &mut arm);
-                }
-                let mut case_walk = child.walk();
-                for stmt in child.named_children(&mut case_walk) {
-                    if Some(stmt.id()) != val_id {
-                        extract_stmt(stmt, ctx, &mut arm);
-                    }
-                }
-                arms.push(arm);
-            }
-            "default_case" => {
-                exhaustive = true;
-                let mut arm = Vec::new();
-                let mut case_walk = child.walk();
-                for stmt in child.named_children(&mut case_walk) {
-                    extract_stmt(stmt, ctx, &mut arm);
-                }
-                arms.push(arm);
-            }
-            _ => {}
-        }
-    }
-    dest.push(StmtIr::Branch { arms, exhaustive });
-    if has_init {
-        out.push(StmtIr::Block {
-            body: scoped,
-            runs_defers: false,
-            propagates_return: true,
-        });
-    }
-}
-
-pub(super) fn extract_select(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
-    let mut arms = Vec::new();
-    let mut cur = node.walk();
-    for child in node.named_children(&mut cur) {
-        match child.kind() {
-            "communication_case" | "default_case" => {
-                let mut arm = Vec::new();
-                let mut case_walk = child.walk();
-                for stmt in child.named_children(&mut case_walk) {
-                    extract_stmt(stmt, ctx, &mut arm);
-                }
-                arms.push(arm);
-            }
-            _ => {}
-        }
-    }
-    out.push(StmtIr::Branch {
-        exhaustive: !arms.is_empty(),
-        arms,
-    });
 }

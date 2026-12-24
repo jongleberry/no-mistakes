@@ -1,0 +1,42 @@
+use super::common::{file_paths, fixture, has_path_with_via, run_json};
+
+#[test]
+fn dart_http_edges_survive_a_latin1_byte() {
+    let root = fixture("dart-latin1-http");
+    for caller in ["lib/utf8_api.dart", "lib/latin1_api.dart"] {
+        let report = run_json(&root, &["dependencies", caller]);
+        assert!(
+            has_path_with_via(&report, "backend/src/server.ts", "http"),
+            "{caller}: {report}"
+        );
+    }
+}
+
+#[test]
+fn kafka_edges_survive_a_latin1_byte() {
+    let root = fixture("kafka-latin1");
+    for consumer in ["java/Utf8Consumer.java", "java/Latin1Consumer.java"] {
+        let report = run_json(
+            &root,
+            &[
+                "dependents",
+                consumer,
+                "--relationship",
+                "queue",
+                "--depth",
+                "2",
+            ],
+        );
+        let producers = file_paths(&report);
+        for producer in [
+            "java/Utf8Producer.java",
+            "java/Latin1Producer.java",
+            "php/latin1_producer.php",
+        ] {
+            assert!(
+                producers.iter().any(|path| path == producer),
+                "{consumer} <- {producer}: {report}"
+            );
+        }
+    }
+}

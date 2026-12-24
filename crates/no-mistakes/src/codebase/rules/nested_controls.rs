@@ -14,6 +14,7 @@ use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
 use crate::config::v2::Unanalyzable;
 use anyhow::{Context, Result};
 use extract::Kind;
+use no_mistakes_rule_kernel::source_access::reread_source;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -146,7 +147,7 @@ fn check_file(
         .and_then(|facts| facts.ts.get(path))
         .with_context(|| format!("{RULE_ID}: missing prepared JSX facts for {file}"))?;
     if let Some(message) = &file_facts.parse_error {
-        if sources.read_source_path(path).is_ok_and(|source| {
+        if reread_source(sources, path).is_some_and(|source| {
             crate::codebase::ts_source::has_disable_file_comment(&source, RULE_ID)
         }) {
             return Ok(AnalysisDiagnostics::default());

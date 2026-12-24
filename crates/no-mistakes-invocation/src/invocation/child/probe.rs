@@ -2,7 +2,6 @@ use super::{remaining_timeout, spawn_group, wait, CLEANUP_TIMEOUT};
 use crate::invocation::deadline::{finish_probe, track_probe};
 use std::io::{self, Read, Seek};
 use std::process::{Command, ExitStatus, Output, Stdio};
-use wait_timeout::ChildExt;
 
 /// Capture one evaluation without waiting for inherited pipe writers. Anonymous
 /// handles hold only this launch's output and disappear when the handles close.
@@ -43,7 +42,7 @@ fn wait_for_group(command: &mut Command, label: &str) -> io::Result<ExitStatus> 
         wait::wait_until_deadline,
         |child| tree.terminate(child).err(),
         |child| {
-            let _ = child.wait_timeout(CLEANUP_TIMEOUT);
+            let _ = wait::wait_for(child, CLEANUP_TIMEOUT);
         },
     )
 }

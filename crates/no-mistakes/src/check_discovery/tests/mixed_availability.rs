@@ -150,6 +150,19 @@ fn inferred_roots_classify_tracked_vite_config_content_once() {
 }
 
 #[test]
+fn inferred_roots_decode_a_latin1_remix_vite_config() {
+    let web = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/server-ast-routes/remix-vite-latin1/fixture/web");
+    let config = web.join("vite.config.ts");
+    assert!(std::fs::read_to_string(&config).is_err());
+
+    let inferred = super::super::views::infer_project_roots_from_files(&web, &[config]);
+
+    assert_eq!(inferred.remix, Some(Some(web)));
+    assert_eq!(inferred.vitejs, Some(None));
+}
+
+#[test]
 fn fallback_universe_is_git_free_and_applies_ignore_aware_pruning() {
     let root = root_fixture("external-project-include");
     let config = load_config(&root);

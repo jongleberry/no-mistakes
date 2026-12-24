@@ -9,7 +9,7 @@ use no_mistakes_rule_kernel::rule_context::{PreparedRuleContext, SourcedRuleCont
 use no_mistakes_rule_kernel::rule_ids::{closest_rule_id, UNUSED_ALLOW_ENTRY};
 use no_mistakes_rule_kernel::run::finalize_findings;
 use no_mistakes_rule_kernel::source_access::{
-    checked_source, invalid_utf8, read_failure, read_language_source, read_source,
+    checked_source, invalid_utf8, read_failure, read_language_source, reread_source,
     unanalyzable_source, RuleSources,
 };
 use no_mistakes_rule_kernel::validate_options::{
@@ -54,10 +54,10 @@ impl RuleSources for MemorySources {
     }
 
     fn read_source_path(&self, path: &Path) -> Result<Arc<str>, Arc<io::Error>> {
-        self.lossy
-            .get(path)
-            .cloned()
-            .ok_or_else(|| Arc::new(io::Error::new(io::ErrorKind::NotFound, "missing")))
+        match self.lossy.get(path) {
+            Some(text) => Ok(text.clone()),
+            None => self.read_path(path),
+        }
     }
 }
 
@@ -203,10 +203,14 @@ fn source_access_reads_and_reports_utf8_and_io_failures() {
     });
 
     assert_eq!(
-        read_source(&sources, &ok_path).as_deref(),
+        reread_source(&sources, &ok_path).as_deref(),
         Some("export const x = 1;")
     );
-    assert!(read_source(&sources, &denied).is_none());
+    assert!(reread_source(&sources, &denied).is_none());
+    assert_eq!(
+        reread_source(&sources, &bad_utf8).as_deref(),
+        Some("line1\nline2\n\u{fffd}bad")
+    );
     assert_eq!(
         read_language_source(&sources, &bad_utf8).as_deref(),
         Some("line1\nline2\n\u{fffd}bad")

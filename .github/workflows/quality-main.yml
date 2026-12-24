@@ -324,7 +324,7 @@ jobs:
         timeout-minutes: 5
         run: |
           ast-grep test --skip-snapshot-tests
-          ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg --off=no-raw-path-string-outside-platform-crate
+          ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg --off=no-raw-path-string-outside-platform-crate --off=no-discarded-source-read
       # A newer push can replace a pending run. Check the entire checkout.
       - name: Check violation baselines
         timeout-minutes: 5

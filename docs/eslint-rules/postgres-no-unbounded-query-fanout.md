@@ -23,6 +23,12 @@ await Promise.all(userIds.map((id) => execute("SELECT * FROM users WHERE id = $1
 await Promise.all(statements.map(db.read));
 ```
 
+A batch that is spread into the array starts the same queries:
+
+```ts
+await Promise.all([first, ...userIds.map((id) => query("SELECT 1", [id]))]);
+```
+
 ## Allowed
 
 ```ts
@@ -32,6 +38,40 @@ for (const id of userIds) {
   await query("SELECT * FROM users WHERE id = $1", [id]);
 }
 ```
+
+A limiter inside the callback decides how many queries run at once:
+
+```ts
+import { limit } from "./limits";
+
+await Promise.all(userIds.map((id) => limit(() => query("SELECT 1", [id]))));
+```
+
+## Limiters
+
+A query inside a function that is handed to another call is not reported when
+that call can be a limiter: `limit(fn)`, `queue.add(fn)`,
+`limiter.schedule(options, fn)`, or `limit(load)` where `load` is a function of
+the callback. A query that is an argument itself, as in `limit(query(sql))`, has
+already started and is reported.
+
+These calls run the function without a limit, so the query is reported:
+
+- `.then`, `.catch`, `.finally`, array methods such as `.map` and `.forEach`,
+  `Array.from`, `setTimeout`, `setImmediate` and `queueMicrotask`;
+- `withTransaction`, `withTransactionOptions` and each name in
+  `transactionCallbackNames`;
+- a function of the same file that only runs its parameter, such as
+  `const run = (task) => task()`. A branch, or an `await` of anything else, can
+  hold the parameter back, so such a function can be a limiter.
+
+The rule reads one file. It cannot see that an imported `retry(fn)`,
+`span(fn)` or `withTx(fn)` has no limit, so a query inside one is not reported.
+Name transaction wrappers in `transactionCallbackNames`. Set
+`unanalyzable: "report"` to get an `unanalyzableLimiter` message for every call
+that can be a limiter, also for the real ones. The
+[saved examples](../../test-cases/eslint-snippets/fixture/postgres-no-unbounded-query-fanout/ordinary-forms/limiters.ts)
+mark each reported line.
 
 ## Limits
 
@@ -82,6 +122,10 @@ async function runBatch(ids: string[], update: (id: string) => Promise<unknown>)
 }
 await runBatch(userIds, (id) => query("UPDATE users SET ready = true WHERE id = $1", [id]));
 ```
+
+Every `.map` call that is spread into the array of `Promise.all` is judged like
+one passed directly, also through nested array literals. One `Promise.all` gives
+one finding. A batch that is stored in a variable first is not followed.
 
 `Promise["all"]` and a no-expression ``Promise[`all`]`` are `Promise.all`.
 Static `.call` and literal-array `.apply` wrappers on both `Promise.all` and

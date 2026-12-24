@@ -23,6 +23,10 @@ await Promise.all(userIds.map((id) => execute("SELECT * FROM users WHERE id = $1
 await Promise.all(statements.map(db.read));
 ```
 
+```ts
+await Promise.all([first, ...userIds.map((id) => query("SELECT 1", [id]))]);
+```
+
 ## Allowed
 
 ```ts
@@ -31,6 +35,12 @@ import { query } from "@example/db";
 for (const id of userIds) {
   await query("SELECT * FROM users WHERE id = $1", [id]);
 }
+```
+
+```ts
+import { limit } from "./limits";
+
+await Promise.all(userIds.map((id) => limit(() => query("SELECT 1", [id]))));
 ```
 
 ## Options
@@ -70,7 +80,9 @@ for (const id of userIds) {
 - `chunkFunctionNames` lists approved chunk helpers and defaults to
   `["chunkArray"]`.
 - `transactionCallbackNames` lists transaction-wrapper exports of
-  `importSpecifier` and defaults to `[]`.
+  `importSpecifier` and defaults to `[]`. A query inside a mapped call to one of
+  these names is reported, because a transaction wrapper is not a limiter. For
+  that check, the name counts whatever module it comes from.
 - `unanalyzable` is `advise` (the default), `report`, or `ignore`. A dynamic
   module whose mapped callback calls a configured executor is reported as
   `unanalyzable` instead of `unboundedFanout`. `advise` and `report` use the
@@ -80,7 +92,32 @@ for (const id of userIds) {
   items share its executor, including wrappers imported via a relative module,
   default or named object imports from `importSpecifier`, and factory or
   constructor results traced to `importSpecifier` or a dynamic `require`.
-  `ignore` omits these findings. A traced local stays quiet.
+  `ignore` omits these findings. A traced local stays quiet. Only `report` also
+  gives an `unanalyzableLimiter` message for each query inside a call that can be
+  a [limiter](#limiters).
+
+## Limiters
+
+A query inside a function that is handed to another call is not reported when
+that call can be a limiter: `limit(fn)`, `queue.add(fn)`,
+`limiter.schedule(options, fn)`, or `limit(load)` where `load` is a function of
+the callback. Pass a function: `limit(query(sql))` has already started the query
+and is reported.
+
+These calls run the function without a limit, so the query is reported:
+
+- `.then`, `.catch`, `.finally`, array methods such as `.map` and `.forEach`,
+  `Array.from`, `setTimeout`, `setImmediate` and `queueMicrotask`;
+- `withTransaction`, `withTransactionOptions` and each name in
+  `transactionCallbackNames`;
+- a function of the same file that only runs its parameter, such as
+  `const run = (task) => task()`. A branch, or an `await` of anything else, can
+  hold the parameter back, so such a function can be a limiter.
+
+A clean result does not prove that an imported `retry(fn)`, `span(fn)` or
+`withTx(fn)` limits anything: the rule reads one file. Add transaction wrappers
+to `transactionCallbackNames`. To review every such call once, set
+`unanalyzable: "report"`; it also reports the real limiters.
 
 ## Limits
 
@@ -132,6 +169,10 @@ async function runBatch(ids: string[], update: (id: string) => Promise<unknown>)
 await runBatch(userIds, (id) => query("UPDATE users SET ready = true WHERE id = $1", [id]));
 ```
 
+Every `.map` call that is spread into the array of `Promise.all` is judged like
+one passed directly, also through nested array literals. One `Promise.all` gives
+one finding. A batch that is stored in a variable first is not followed.
+
 `Promise["all"]` and a no-expression ``Promise[`all`]`` are `Promise.all`.
 Static `.call` and literal-array `.apply` wrappers on both `Promise.all` and
 `map` retain the check, including optional calls, comma callees, and TypeScript
@@ -161,8 +202,8 @@ are also not followed. Rewrite these to the static calls above.
 ## Fix
 
 Use a static array (whose spread operands are themselves statically bounded), a
-SCREAMING_CASE bounded collection, sequential work, or a configured chunk
-helper before the mapped executor calls. `[...rows]` and `[0, ...rows]` stay
+SCREAMING_CASE bounded collection, sequential work, a limiter around each
+query, or a configured chunk helper before the mapped executor calls. `[...rows]` and `[0, ...rows]` stay
 unbounded unless `rows` is statically bounded. Only the loop variable itself is
 bounded: `for (const ids of chunkArray(...))`. A `let` or `var` declared in the
 loop body, or a reassigned binding, is still unbounded.

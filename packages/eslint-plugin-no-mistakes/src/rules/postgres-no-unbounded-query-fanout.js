@@ -3,7 +3,8 @@
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const helpers = require("./postgres-runtime-helpers");
-const { fanoutMapCall } = require("./postgres-fanout-calls");
+const { fanoutMapCalls } = require("./postgres-fanout-calls");
+const { limiterCheck } = require("./postgres-fanout-limiters");
 const { mappedParameterCalls } = require("./postgres-fanout-parameters");
 const { containsConcurrentTransactionQueries } = require("./postgres-transaction-fanout");
 const { reportUnanalyzable, unanalyzablePolicy } = require("./postgres-unanalyzable");
@@ -15,7 +16,6 @@ const {
   executorOptionSchema,
   isPromiseAllCallee,
   isStaticallyBounded,
-  mapCallArgument,
 } = helpers;
 
 module.exports = Object.assign(
@@ -37,6 +37,8 @@ module.exports = Object.assign(
           "This mapped query executor is not a static import, require, or import-equals binding. Write the module specifier as a string literal so the fan-out can be judged. A dynamic module is not a clean result.",
         unanalyzableHelperCall:
           "This helper's mapped callback cannot be traced. Call an immutable helper with explicit arguments or literal array spreads so the fan-out can be checked.",
+        unanalyzableLimiter:
+          "Could not resolve whether the call that receives this query limits how many run at once. If it does not, await each query in order or pass the queries through a limiter.",
         unanalyzableTransactionWrapper:
           "The transaction wrapper cannot be verified. Use an immutable import or require from the configured executor module so the parallel queries can be checked.",
         concurrentTransactionQueries:
@@ -52,6 +54,27 @@ module.exports = Object.assign(
       const suppressed = ruleSuppression(context, "postgres-no-unbounded-query-fanout");
       let bindings = new Set();
       const parameterCalls = new Map();
+      const mayLimit = limiterCheck(context, options);
+      const reportLimiter = (node) => {
+        // The default stays silent: a limiter is the usual way to follow this rule.
+        if (configured.unanalyzable === "report")
+          context.report({ node, messageId: "unanalyzableLimiter" });
+      };
+
+      const checkParameterCalls = (mapped) => {
+        for (const { call, argument, collection, unresolved } of mappedParameterCalls(
+          mapped,
+          context,
+        )) {
+          if (parameterCalls.get(call) === true || suppressed(call)) continue;
+          if (isStaticallyBounded(collection, options.chunkFunctionNames, context)) continue;
+          const hit = unresolved
+            ? "unresolved-helper"
+            : callbackContainsExecutor(argument, bindings, context, true, mayLimit);
+          if (hit && !(hit === "limited" && parameterCalls.has(call)))
+            parameterCalls.set(call, hit);
+        }
+      };
 
       return {
         Program(node) {
@@ -61,6 +84,8 @@ module.exports = Object.assign(
           for (const [call, status] of parameterCalls) {
             if (status === true) {
               context.report({ node: call, messageId: "unboundedFanout" });
+            } else if (status === "limited") {
+              reportLimiter(call);
             } else {
               reportUnanalyzable(
                 context,
@@ -87,31 +112,26 @@ module.exports = Object.assign(
             context.report({ node, messageId: "concurrentTransactionQueries" });
             return;
           }
-          // Preserve direct-call recall while adding stricter static forwarding.
-          const mapped =
-            (isPromiseAllCallee(node.callee) && mapCallArgument(node)) ||
-            fanoutMapCall(node, isPromiseAllCallee, context);
-          if (!mapped) return;
-          if (isStaticallyBounded(mapped.source, options.chunkFunctionNames, context)) return;
-          const hit = callbackContainsExecutor(mapped.callback, bindings, context);
-          if (hit === "unresolved") {
-            reportUnanalyzable(context, node, unanalyzablePolicy(context.options?.[0]));
-            return;
-          }
-          if (hit === true) {
+          const batches = fanoutMapCalls(node, isPromiseAllCallee, context)
+            .filter(
+              ({ source }) => !isStaticallyBounded(source, options.chunkFunctionNames, context),
+            )
+            .map((mapped) => ({
+              mapped,
+              hit: callbackContainsExecutor(mapped.callback, bindings, context, false, mayLimit),
+            }));
+          const hits = new Set(batches.map(({ hit }) => hit));
+          if (hits.has(true)) {
             context.report({ node, messageId: "unboundedFanout" });
             return;
           }
-          for (const { call, argument, collection, unresolved } of mappedParameterCalls(
-            mapped,
-            context,
-          )) {
-            if (parameterCalls.get(call) === true || suppressed(call)) continue;
-            if (isStaticallyBounded(collection, options.chunkFunctionNames, context)) continue;
-            const argumentHit = unresolved
-              ? "unresolved-helper"
-              : callbackContainsExecutor(argument, bindings, context, true);
-            if (argumentHit) parameterCalls.set(call, argumentHit);
+          if (hits.has("unresolved")) {
+            reportUnanalyzable(context, node, unanalyzablePolicy(configured));
+          } else if (hits.has("limited")) {
+            reportLimiter(node);
+          }
+          for (const { mapped, hit } of batches) {
+            if (hit !== "unresolved") checkParameterCalls(mapped);
           }
         },
       };

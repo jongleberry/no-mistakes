@@ -2,6 +2,7 @@
 
 const { memberPropertyName } = require("./postgres-executor");
 const { resolveVariable, unwrapTs } = require("./postgres-query-text");
+const { mapCall } = require("./postgres-runtime-helpers");
 
 function staticMethod(node) {
   node = unwrapTs(node);
@@ -58,10 +59,8 @@ function invokedMethod(call, context) {
   return { callee: method.node, name: method.name, arguments: args, receiver };
 }
 
-function fanoutMapCall(call, isPromiseAll, context) {
-  const outer = invokedMethod(call, context);
-  if (!outer || !isPromiseAll(outer.callee)) return null;
-  const mapped = invokedMethod(outer.arguments[0], context);
+function forwardedMapCall(argument, context) {
+  const mapped = invokedMethod(argument, context);
   if (mapped?.name !== "map") return null;
   return {
     source: mapped.receiver ?? unwrapTs(mapped.callee.object),
@@ -69,4 +68,23 @@ function fanoutMapCall(call, isPromiseAll, context) {
   };
 }
 
-module.exports = { fanoutMapCall };
+// `[first, ...rows.map(run)]` waits for the same batch as `rows.map(run)`.
+function batchExpressions(argument) {
+  const value = unwrapTs(argument);
+  if (value?.type !== "ArrayExpression") return [value];
+  return value.elements
+    .filter((element) => element?.type === "SpreadElement")
+    .flatMap((element) => batchExpressions(element.argument));
+}
+
+function fanoutMapCalls(call, isPromiseAll, context) {
+  // Preserve direct-call recall while adding stricter static forwarding.
+  const direct = isPromiseAll(call.callee);
+  const outer = direct ? call : invokedMethod(call, context);
+  if (!outer || !isPromiseAll(outer.callee)) return [];
+  return batchExpressions(outer.arguments[0])
+    .map((batch) => (direct && mapCall(batch)) || forwardedMapCall(batch, context))
+    .filter(Boolean);
+}
+
+module.exports = { fanoutMapCalls, invokedMethod };

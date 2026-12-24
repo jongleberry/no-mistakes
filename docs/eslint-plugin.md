@@ -457,10 +457,19 @@ on an empty result. Enable it with the executor import options in the
 `trustedSqlTags?: { module: string, name: string }[]` (default empty; accepted so a
 shared executor configuration validates; this rule still reads every tagged template), and
 `chunkFunctionNames?: string[]` (default `["chunkArray"]`),
-and `transactionCallbackNames?: string[]` (default empty).
+`transactionCallbackNames?: string[]` (default empty), and
+`unanalyzable?: "advise" | "report" | "ignore"` (default `"advise"`).
 
 Set `transactionCallbackNames` to check literal `Promise.all([...])` batches
-whose helper calls share one configured transaction callback executor.
+whose helper calls share one configured transaction callback executor. A query
+inside a mapped call to one of these names is reported too, because a
+transaction wrapper is not a limiter.
+
+`"report"` adds an `unanalyzableLimiter` message for a query inside a function
+that is handed to a call that
+[can be a limiter](eslint-rules/postgres-no-unbounded-query-fanout.md#limiters).
+`"advise"` leaves these calls silent. `"ignore"` turns off every message about
+code that the rule cannot trace.
 
 The Rust-only `reportUnmatchedExecutorNames` option (reports configured executor
 names no scanned file imports) is not available in these ESLint rules: they run per

@@ -1,0 +1,169 @@
+import { inTransaction as inTx, query, withTransaction } from "@example/db";
+import { limit, limiter, loadName, queue, retry } from "./limits";
+
+// The limiter decides how many queries run at once.
+export const limited = (ids: string[]) =>
+  Promise.all(ids.map((id) => limit(() => query("SELECT 1", [id]))));
+
+export const direct = (ids: string[]) => Promise.all(ids.map((id) => query("SELECT 1", [id]))); // report
+
+export const queued = (ids: string[]) =>
+  Promise.all(ids.map((id) => queue.add(async () => query("SELECT 1", [id]))));
+
+export const scheduled = (ids: string[]) =>
+  Promise.all(ids.map((id) => limiter.schedule({ priority: 1 }, () => query("SELECT 1", [id]))));
+
+export const chained = (ids: string[]) =>
+  Promise.all(ids.map((id) => limit(() => query("SELECT 1", [id])).then((rows) => rows.length)));
+
+export const mapsInside = (ids: string[], names: string[]) =>
+  Promise.all(ids.map((id) => limit(() => names.map((name) => query("SELECT 1", [id, name])))));
+
+export const named = (ids: string[]) =>
+  Promise.all(
+    ids.map((id) => {
+      const load = () => query("SELECT 1", [id]);
+      return limit(load);
+    }),
+  );
+
+export const namedAndCalled = (ids: string[]) =>
+  Promise.all( // report
+    ids.map((id) => {
+      const load = () => query("SELECT 1", [id]);
+      return Promise.race([limit(load), load()]);
+    }),
+  );
+
+export const kept = (ids: string[]) =>
+  Promise.all( // report
+    ids.map((id) => {
+      const load = () => query("SELECT 1", [id]);
+      return { id, load };
+    }),
+  );
+
+const limitedLoad = (id: string) => limit(() => query("SELECT 1", [id]));
+export const byName = (ids: string[]) => Promise.all(ids.map(limitedLoad));
+
+// The argument runs before the limiter does.
+export const alreadyStarted = (ids: string[]) =>
+  Promise.all(ids.map((id) => limit(query("SELECT 1", [id])))); // report
+
+export const oneOutside = (ids: string[]) =>
+  Promise.all( // report
+    ids.map(async (id) => {
+      await limit(() => query("SELECT 1", [id]));
+      await query("SELECT 2", [id]);
+    }),
+  );
+
+// These calls run the function without a limit.
+export const afterLoad = (ids: string[]) =>
+  Promise.all(ids.map((id) => loadName(id).then((name) => query("SELECT 1", [name])))); // report
+
+export const afterFailure = (ids: string[]) =>
+  Promise.all(ids.map((id) => loadName(id).then(String, () => query("SELECT 1", [id])))); // report
+
+export const nested = (ids: string[], names: string[]) =>
+  Promise.all(ids.map((id) => names.map((name) => query("SELECT 1", [id, name])))); // report
+
+export const nestedForwarded = (ids: string[], names: string[]) =>
+  Promise.all(ids.map((id) => names.map.call(names, () => query("SELECT 1", [id])))); // report
+
+export const nestedFrom = (ids: string[], names: Set<string>) =>
+  Promise.all(ids.map((id) => Array.from(names, (name) => query("SELECT 1", [id, name])))); // report
+
+export const deferred = (ids: string[]) =>
+  Promise.all(ids.map((id) => setTimeout(() => query("SELECT 1", [id]), 10))); // report
+
+export const constructed = (ids: string[]) =>
+  Promise.all(ids.map((id) => new Promise((done) => query("SELECT 1", [id]).then(done)))); // report
+
+// A pool method that shares a name with an array method takes the function second.
+export const poolMap = (ids: string[], names: string[]) =>
+  Promise.all(ids.map((id) => limiter.map(names, (name) => query("SELECT 1", [id, name]))));
+
+export const transactions = (ids: string[]) =>
+  Promise.all(ids.map((id) => withTransaction(() => query("SELECT 1", [id])))); // report
+
+export const configuredTransactions = (ids: string[]) =>
+  Promise.all(ids.map((id) => inTx(() => query("SELECT 1", [id])))); // report
+
+// Another file decides whether `retry` limits anything.
+export const retried = (ids: string[]) =>
+  Promise.all(ids.map((id) => retry(() => query("SELECT 1", [id]))));
+
+// Functions of this file that run their parameter at once.
+const run = (task: () => Promise<unknown>) => task();
+export const forwarded = (ids: string[]) =>
+  Promise.all(ids.map((id) => run(() => query("SELECT 1", [id])))); // report
+
+async function timed(this: void, label: string, task: () => Promise<unknown>) {
+  const started = Date.now();
+  try {
+    return await task();
+  } finally {
+    console.log(label, Date.now() - started);
+  }
+}
+export const measured = (ids: string[]) =>
+  Promise.all(ids.map((id) => timed("load", () => query("SELECT 1", [id])))); // report
+
+// Functions of this file that can hold their parameter back.
+declare function freeSlot(): Promise<void>;
+declare const waiting: (() => Promise<unknown>)[];
+let active = 0;
+
+async function afterSlot(task: () => Promise<unknown>) {
+  await freeSlot();
+  return task();
+}
+export const slotted = (ids: string[]) =>
+  Promise.all(ids.map((id) => afterSlot(() => query("SELECT 1", [id]))));
+
+function whenFree(task: () => Promise<unknown>) {
+  if (active >= 5) return Promise.reject(new Error("busy"));
+  active += 1;
+  return task();
+}
+export const guarded = (ids: string[]) =>
+  Promise.all(ids.map((id) => whenFree(() => query("SELECT 1", [id]))));
+
+function enqueue(task: () => Promise<unknown>) {
+  waiting.push(task);
+}
+export const pushed = (ids: string[]) =>
+  Promise.all(ids.map((id) => enqueue(() => query("SELECT 1", [id]))));
+
+function later(task: () => Promise<unknown>) {
+  return freeSlot().then(() => task());
+}
+export const delayed = (ids: string[]) =>
+  Promise.all(ids.map((id) => later(() => query("SELECT 1", [id]))));
+
+function unpacked({ task }: { task: () => Promise<unknown> }) {
+  return task();
+}
+export const pattern = (ids: string[]) =>
+  Promise.all(ids.map((id) => unpacked(() => query("SELECT 1", [id]))));
+
+function* steps(task: () => Promise<unknown>) {
+  yield task();
+}
+export const generated = (ids: string[]) =>
+  Promise.all(ids.map((id) => steps(() => query("SELECT 1", [id]))));
+
+declare const settings: [string];
+export const unknownPosition = (ids: string[]) =>
+  Promise.all(ids.map((id) => timed(...settings, () => query("SELECT 1", [id]))));
+
+// The callback reaches the map through a parameter of a local helper.
+async function runBatch(items: string[], update: (id: string) => unknown) {
+  await Promise.all(items.map((id) => update(id)));
+}
+export const helperLimited = (ids: string[]) =>
+  runBatch(ids, (id) => limit(() => query("SELECT 1", [id])));
+
+export const helperDirect = (ids: string[]) =>
+  runBatch(ids, (id) => loadName(id).then((name) => query("SELECT 1", [name]))); // report

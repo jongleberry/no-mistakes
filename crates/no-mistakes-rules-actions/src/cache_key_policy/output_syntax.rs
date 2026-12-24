@@ -1,3 +1,8 @@
+use super::output::Write;
+
+mod argument;
+use argument::split_arg;
+
 pub(super) fn brace_open(line: &str) -> bool {
     let line = line.trim();
     line == "{" || line.starts_with("{ ") || line.starts_with("{>>") || line.starts_with("{ >>")
@@ -7,11 +12,17 @@ pub(super) fn brace_close(line: &str) -> bool {
     line.trim().starts_with('}')
 }
 
-pub(super) fn command_assign(line: &str) -> Option<(String, String)> {
+pub(super) fn command_assign(line: &str) -> Option<Write> {
     let line = line.trim();
     if let Some(rest) = line.strip_prefix("echo") {
         if rest.starts_with(char::is_whitespace) {
-            return payload_assign(&split_arg(rest.trim_start()).0);
+            let arg = split_arg(rest);
+            let (name, value) = payload_assign(arg.text)?;
+            return Some(Write {
+                name,
+                value,
+                expand: !arg.literal,
+            });
         }
     }
     let rest = line.strip_prefix("printf")?;
@@ -21,18 +32,28 @@ pub(super) fn command_assign(line: &str) -> Option<(String, String)> {
     printf_assign(rest.trim_start())
 }
 
-fn printf_assign(rest: &str) -> Option<(String, String)> {
-    let (fmt, after) = split_arg(rest);
-    let fmt = fmt.replace("\\n", "");
+fn printf_assign(rest: &str) -> Option<Write> {
+    let format = split_arg(rest);
+    let fmt = format.text.replace("\\n", "");
     let (name, pattern) = fmt.split_once('=')?;
     if !is_output_name(name) {
         return None;
     }
-    if pattern.contains('%') {
-        let (arg, _) = split_arg(after.trim_start());
-        return (!arg.is_empty()).then(|| (name.to_string(), arg));
+    // The shell expands `${name%% *}` before `printf` sees the format.
+    let expanded = !format.literal && super::expand::shortened(pattern).is_some();
+    if pattern.contains('%') && !expanded {
+        let arg = split_arg(format.rest);
+        return (!arg.text.is_empty()).then(|| Write {
+            name: name.to_string(),
+            value: arg.text.to_string(),
+            expand: !arg.literal,
+        });
     }
-    Some((name.to_string(), pattern.to_string()))
+    Some(Write {
+        name: name.to_string(),
+        value: pattern.to_string(),
+        expand: !format.literal,
+    })
 }
 
 fn payload_assign(payload: &str) -> Option<(String, String)> {
@@ -43,7 +64,7 @@ fn payload_assign(payload: &str) -> Option<(String, String)> {
 pub(super) fn inline_assign(line: &str) -> Option<(String, String)> {
     let line = line.trim();
     if line.starts_with("echo") || line.starts_with("printf") {
-        return command_assign(line);
+        return command_assign(line).map(|write| (write.name, write.value));
     }
     payload_assign(line)
 }
@@ -60,23 +81,6 @@ pub(super) fn shell_assignment(line: &str) -> Option<(String, String)> {
     let (name, rhs) = line.split_once('=')?;
     let name = name.trim();
     is_ident(name).then(|| (name.to_string(), rhs.trim().to_string()))
-}
-
-fn split_arg(input: &str) -> (String, &str) {
-    let input = input.trim_start();
-    if input.is_empty() {
-        return (String::new(), input);
-    }
-    let quote = input.chars().next().unwrap();
-    if quote == '"' || quote == '\'' {
-        let body = &input[quote.len_utf8()..];
-        let end = body.find(quote).unwrap_or(body.len());
-        let rest_at = end + usize::from(end < body.len());
-        return (body[..end].to_string(), &body[rest_at..]);
-    }
-    let end = input.find(char::is_whitespace).unwrap_or(input.len());
-    let token = input[..end].split(">>").next().unwrap_or(&input[..end]);
-    (token.to_string(), &input[end..])
 }
 
 pub(super) fn strip_subst(value: &str) -> Option<&str> {
@@ -112,7 +116,7 @@ pub(super) fn unquote(value: &str) -> &str {
     value
 }
 
-fn is_ident(name: &str) -> bool {
+pub(super) fn is_ident(name: &str) -> bool {
     let mut chars = name.chars();
     match chars.next() {
         Some(c) if c.is_ascii_alphabetic() || c == '_' => {

@@ -1,4 +1,3 @@
-// no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
 use super::{plan::path_confidence, Confidence};
 use no_mistakes::codebase::dependencies::graph::{EdgeKind, NodeId};
 use std::collections::{HashMap, HashSet, VecDeque};

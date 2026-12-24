@@ -101,3 +101,19 @@ export function Evaluations({ left, right }: { left: "left"; right: "right" }) {
     </form>
   );
 }
+
+// Nor do two stored results of different calls.
+function edgeId(top: boolean) {
+  return top ? "edge-top" : "edge-bottom";
+}
+
+export function Edges() {
+  const first = edgeId(true);
+  const second = edgeId(false);
+  return (
+    <form>
+      <button data-testid={first} />
+      <button data-testid={second} />
+    </form>
+  );
+}

@@ -680,6 +680,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "web/app/silent.tsx",
           "line": 1,
+          "message": "selector [data-testid=\"edge-bottom\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
+          "target": "data-testid=edge-bottom"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 1,
+          "message": "selector [data-testid=\"edge-top\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",
+          "target": "data-testid=edge-top"
+        },
+        {
+          "file": "web/app/silent.tsx",
+          "line": 1,
           "message": "selector [data-testid=\"flag-off\"] is not covered by a Playwright locator",
           "rule": "playwright-coverage",
           "sourceLine": "import { importedCard, importedCurrent, MAP, PROP_NAMED } from \"./ids\";",

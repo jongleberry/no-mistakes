@@ -6,6 +6,9 @@ go-asynq/worker/enqueue.go	go-asynq/worker/enqueue.go#orders:mail:welcome	QueueE
 go-asynq/worker/enqueue.go#orders:mail:welcome	go-asynq/worker/tasks.go	QueueWorker
 go-asynq/worker/pkg/dot.go	go-asynq/worker/mail/user.go	GoImport
 go-asynq/worker/pkg/ping.go	go-asynq/worker/pkg/user.go	GoReference
+go-asynq/worker/pkg/ping_test.go	go-asynq/worker/pkg/dot.go	GoImport
+go-asynq/worker/pkg/ping_test.go	go-asynq/worker/pkg/ping.go	GoImport
+go-asynq/worker/pkg/ping_test.go	go-asynq/worker/pkg/user.go	GoImport
 go-http/computed.go	go-http/handlers.go	GoReference
 go-http/routes.go	go-http/handlers.go	GoReference
 go-http/routes.go	go-http/handlers.go	RouteRef

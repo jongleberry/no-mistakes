@@ -17,6 +17,12 @@ pub(super) fn judge(
         ) {
             return Some(message);
         }
+        if let Some(name) = assignment.volatile.as_ref().filter(|_| check_volatility) {
+            return Some(format!(
+                "{} = a volatile value ({name}) re-applies on every replay",
+                assignment.column
+            ));
+        }
         if let Some(message) = assignment.part.iter().flatten().find_map(|read| {
             judge_subscript(&assignment.column, read, stable_columns, check_convergence)
         }) {

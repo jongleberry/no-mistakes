@@ -24,7 +24,17 @@ fn gh_api_argument_safety_json_matches_snapshot() {
         ("flags-and-manifests", flags.clone(), default_cfg.clone()),
         ("flags-advise", flags.clone(), advise_cfg),
         ("flags-ignore", flags, ignore_cfg),
-        ("clean", clean, default_cfg),
+        ("clean", clean, default_cfg.clone()),
+        (
+            "redirects",
+            base.join("fixture/redirects"),
+            default_cfg.clone(),
+        ),
+        (
+            "redirects-clean",
+            base.join("fixture/redirects-clean"),
+            default_cfg,
+        ),
     ];
     assert_saved_fixture_report("gh_api_argument_safety", &cases, &[], &[]);
 }

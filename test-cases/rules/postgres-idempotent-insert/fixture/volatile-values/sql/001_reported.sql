@@ -1,0 +1,14 @@
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET seen = now() + interval '1 day';
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET n = abs(random());
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET note = pg_catalog.random();
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET seen = current_timestamp + interval '1 day';
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET n = nextval('s') + 1;
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET seen = now() AT TIME ZONE 'utc';
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET seen = CASE WHEN EXCLUDED.n > 0 THEN now() END;
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET seen = COALESCE(EXCLUDED.seen, now() + interval '1 day');
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET n = GREATEST(n, abs(random()));
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET note = COALESCE(pg_catalog.random()::text, note);
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET (n, seen) = (1, now() + interval '1 day');
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET (n, seen) = ROW(1, now());
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET (n, note) = (EXCLUDED.n, md5(random()::text));
+INSERT INTO t (id) VALUES ($1) ON CONFLICT (id) DO UPDATE SET a[1] = abs(random());

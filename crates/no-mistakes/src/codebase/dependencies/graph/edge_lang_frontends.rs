@@ -74,6 +74,7 @@ fn collect_language_frontend_edges(
                 ));
             }
         });
+        emit_go_package_edges(&facts.go, &mut edges, interner);
         if !skip_rust {
             emit_lang_edges(
                 &facts.rust,

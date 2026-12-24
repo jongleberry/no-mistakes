@@ -25,6 +25,7 @@ pub mod plan;
 pub mod plan_output;
 pub mod prepared_plan;
 mod reverse_query_impact;
+mod search_strength;
 pub mod swift_manifest_changes;
 pub mod swift_resolved_changes;
 pub mod targets;

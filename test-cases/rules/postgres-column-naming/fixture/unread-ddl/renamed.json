@@ -1,0 +1,33 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "enums": { "mood": { "values": ["ok", "sad"] } },
+  "tables": {
+    "invoices": {
+      "relationKind": "table",
+      "rowSecurity": { "enabled": false, "forced": false, "policies": {} },
+      "primaryKey": { "name": "invoices_pkey", "columns": ["id"] },
+      "indexes": {
+        "invoices_pkey": {
+          "columns": ["id"],
+          "unique": true,
+          "primary": true,
+          "valid": true,
+          "definition": "CREATE UNIQUE INDEX invoices_pkey ON public.invoices USING btree (id)"
+        }
+      },
+      "columns": {
+        "id": { "dataType": "bigint", "nullable": false, "ordinalPosition": 1 },
+        "number": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 2,
+          "defaultExpression": "nextval('invoice_numbers'::regclass)"
+        },
+        "paid_at": { "dataType": "timestamp with time zone", "nullable": true, "ordinalPosition": 3 },
+        "due": { "dataType": "timestamp with time zone", "nullable": true, "ordinalPosition": 4 }
+      }
+    }
+  }
+}

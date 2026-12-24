@@ -1,5 +1,6 @@
 use super::{
     bare_target_matches, build_path, make_finding, target_exists, target_matches, AliasMapping, Anchor,
+    NeededBaseDir,
     Options,
     RuleFinding,
 };
@@ -39,6 +40,42 @@ impl Expected {
     }
 }
 
+/// Says what to change for a target that does not match `expected`: the target,
+/// the `baseDir` of the rule entry, or either when both can be meant.
+/// `needed` is the `baseDir` the entry needs, with what it expects of `alias`.
+fn wrong_target_message(
+    anchor: &Anchor,
+    alias: &str,
+    (target, repo_path): &(&str, Option<String>),
+    expected: &Expected,
+    needed: Option<&(&NeededBaseDir, Expected)>,
+) -> String {
+    // Once `baseDir` has to change for certain, the other targets of the entry
+    // are written for the new value, so that one pass fixes them all.
+    let path = match needed {
+        Some((needed, proposed)) if needed.certain => &proposed.path,
+        _ => &expected.path,
+    };
+    let spelling = anchor.spelling(path);
+    let retarget = format!("{alias} must target {spelling}, not {target}");
+    let Some((needed, _)) = needed.filter(|(_, proposed)| proposed.matches(repo_path)) else {
+        return retarget;
+    };
+    // The repository root itself is written as `.`.
+    let base_dir = Some(needed.base_dir.as_str())
+        .filter(|base_dir| !base_dir.is_empty())
+        .unwrap_or(".");
+    let set_base_dir = format!(
+        "set baseDir: {base_dir} in this rule's options, because baseDir is relative to the \
+         repository root, not to the tsconfig"
+    );
+    if needed.certain {
+        format!("keep {alias} at {target} and {set_base_dir}")
+    } else {
+        format!("{retarget}; or, if {target} is right, keep it and {set_base_dir}")
+    }
+}
+
 pub(super) fn check_alias(
     anchor: &Anchor,
     tsconfig_str: &str,
@@ -46,7 +83,7 @@ pub(super) fn check_alias(
     alias: &str,
     targets: &[String],
     opts: &Options,
-    needed_base_dir: Option<&str>,
+    needed_base_dir: Option<&NeededBaseDir>,
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
     let mut flagged: Vec<&str> = Vec::new();
@@ -60,31 +97,21 @@ pub(super) fn check_alias(
 
     // Check alias → target direction
     for mapping in &opts.mappings {
-        // Advice follows the `baseDir` the entry needs, so that all findings of
-        // the entry can be fixed in one step.
-        let (Some(expected), Some(advised)) = (
-            Expected::of(alias, mapping, &opts.base_dir),
-            Expected::of(alias, mapping, needed_base_dir.unwrap_or(&opts.base_dir)),
-        ) else {
+        let Some(expected) = Expected::of(alias, mapping, &opts.base_dir) else {
             continue;
         };
-        for (target, repo_path) in &targets {
+        let needed = needed_base_dir
+            .and_then(|needed| Some((needed, Expected::of(alias, mapping, &needed.base_dir)?)));
+        for checked in &targets {
+            let (target, repo_path) = checked;
             if !expected.matches(repo_path) {
-                findings.push(report(match needed_base_dir {
-                    Some(base_dir) if advised.matches(repo_path) => {
-                        // The repository root itself is written as `.`.
-                        let base_dir = if base_dir.is_empty() { "." } else { base_dir };
-                        format!(
-                            "keep {alias} at {target} and set baseDir: {base_dir} in this rule's \
-                             options, because baseDir is relative to the repository root, not to \
-                             the tsconfig"
-                        )
-                    }
-                    _ => {
-                        let spelling = anchor.spelling(&advised.path);
-                        format!("{alias} must target {spelling}, not {target}")
-                    }
-                }));
+                findings.push(report(wrong_target_message(
+                    anchor,
+                    alias,
+                    checked,
+                    &expected,
+                    needed.as_ref(),
+                )));
                 flagged.push(target);
             } else if opts.check_exists
                 && !repo_path
@@ -99,7 +126,8 @@ pub(super) fn check_alias(
         }
     }
 
-    // An alias with a right target for its own prefix may also point elsewhere.
+    // An alias with a right target for its own prefix is not asked to use another
+    // prefix. Its other targets are reported above.
     let valid = opts.mappings.iter().any(|mapping| {
         Expected::of(alias, mapping, &opts.base_dir).is_some_and(|expected| {
             targets

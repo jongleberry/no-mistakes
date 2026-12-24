@@ -1,0 +1,4 @@
+queues:
+  requiredJobOptionsByQueue:
+    mail: [priority]
+    orders: []

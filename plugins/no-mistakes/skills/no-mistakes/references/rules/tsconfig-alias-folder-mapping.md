@@ -55,7 +55,10 @@ to the tsconfig, it names the `baseDir` to set instead; see the
 [nested example](#nested-tsconfig). `checkExists` defaults
 to `false`; enable it to require that TypeScript can find each target. A literal
 target must be a file named with its extension, a module found by adding a
-TypeScript or JavaScript source extension (`users` for `users.ts`), or a
+TypeScript or JavaScript source extension (`users` for `users.ts`), a `.js`,
+`.jsx`, `.mjs` or `.cjs` name whose TypeScript source or declaration file exists
+(`client.js` for `client.ts`, `panel.jsx` for `panel.tsx`, `.mjs` for `.mts`,
+`.cjs` for `.cts`), or a
 directory where the target is the extensionless `src/api/<suffix>` itself (for a
 bare alias, also any folder below `src/api`). Wildcard targets need their parent
 directory to exist. A wildcard
@@ -106,9 +109,10 @@ options:
 ```
 
 With `baseDir: .` the finding says `set baseDir: web`: change the rule entry and
-keep the target. It says so only when that `baseDir` leads to a mapped folder that
-exists and every target of the entry that is right today stays right. Otherwise
-it proposes a target. With a `baseUrl` that names another folder than that of the
+keep the target. When the folders on disk do not show which side is wrong (`api`
+and `web/api` both exist, or neither), it names both ways out; pick the one that
+leads to the folder you mean. It proposes only a target when a new `baseDir`
+would break another target of the entry. With a `baseUrl` that names another folder than that of the
 tsconfig, check `baseDir` yourself before you follow a proposed target: for
 `baseUrl: ./src` in `web/`, code in `web/src` needs `baseDir: web/src`.
 
@@ -121,9 +125,11 @@ tsconfig, check `baseDir` yourself before you follow a proposed target: for
 
 ## Fix
 
-When the finding names a `baseDir`, set it in the rule entry and leave the
-tsconfig as it is. Otherwise rename the folder or update
-`compilerOptions.paths` and the mapping together; then run the resolver check on representative imports.
+When a finding for a nested tsconfig says to set `baseDir`, and the target is the
+one you meant, write `baseDir` from the repository root (`web/src`, not `src`)
+and keep the target. Otherwise rename the folder or update
+`compilerOptions.paths` and the mapping together. Then run the resolver check on
+representative imports.
 
 ## Analysis
 

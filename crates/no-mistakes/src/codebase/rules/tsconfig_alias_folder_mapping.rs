@@ -30,7 +30,7 @@ mod base_dir;
 mod mapping;
 mod targets;
 use anchor::Anchor;
-use base_dir::needed_base_dir;
+use base_dir::{needed_base_dir, NeededBaseDir};
 use mapping::check_alias;
 use targets::{bare_target_matches, build_path, target_exists, target_matches};
 
@@ -110,7 +110,7 @@ fn check_tsconfig(root: &Path, opts: &Options) -> Result<Vec<RuleFinding>> {
             alias,
             targets,
             opts,
-            needed_base_dir.as_deref(),
+            needed_base_dir.as_ref(),
         ));
     }
     Ok(findings)

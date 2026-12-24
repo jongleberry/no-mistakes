@@ -139,7 +139,7 @@ pub(super) fn findings_and_diagnostics(
                     continue;
                 }
                 diags.push(Diagnostic {
-                    kind: DiagnosticKind::CheckAbstention,
+                    kind: DiagnosticKind::PolicyAbstention,
                     severity: Severity::Warning,
                     file: relative_string(root, path),
                     line: site.line,

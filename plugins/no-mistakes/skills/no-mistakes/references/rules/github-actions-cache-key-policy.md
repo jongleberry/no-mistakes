@@ -294,6 +294,7 @@ Each finding line is suppressed on its own. A directive on `key` does not suppre
 and a directive on `path` suppresses only the `forbiddenPaths` finding.
 
 ```yaml
+# Partial: under the cache step's `with`
 # no-mistakes-disable-next-line github-actions-cache-key-policy
 path: ~/.local/share/example-store
 # no-mistakes-disable-next-line github-actions-cache-key-policy

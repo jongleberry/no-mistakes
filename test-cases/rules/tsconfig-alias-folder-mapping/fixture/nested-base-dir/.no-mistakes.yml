@@ -33,6 +33,21 @@ rules:
       tsconfig: web/tsconfig.parent.json
       baseDir: ..
       mappings: *api
+  # Both api/ and web/api/ exist, so either the target or baseDir can be wrong.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.both-folders.json
+      baseDir: .
+      mappings: *api
+  # Neither generated/ nor web/generated/ exists, so either can be wrong.
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.no-folder.json
+      baseDir: .
+      mappings:
+        - { prefix: "@generated", root: generated }
   # The entry has to change, and so does the target of the second alias.
   - rule: tsconfig-alias-folder-mapping
     scope: repository

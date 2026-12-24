@@ -13,8 +13,8 @@ struct RouteRefVisitor<'a, 's> {
     helper_refs: Vec<RouteHelperRef>,
 }
 
-fn collect_program_refs<'a>(
-    program: &Program<'a>,
+fn collect_program_refs(
+    program: &Program<'_>,
     source: &str,
     file: &str,
     helpers: &[RouteHelper],

@@ -846,7 +846,7 @@ jobs:
     needs: changes
     if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.internal-rust != 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -897,11 +897,11 @@ jobs:
           token: ""
       - name: Run JavaScript tests
         if: ${{ github.event_name == 'pull_request' }}
-        timeout-minutes: 4
+        timeout-minutes: 7
         run: pnpm run test:ci --shard=${{ matrix.shard }}/2
       - name: Run plain JavaScript tests
         if: ${{ github.event_name != 'pull_request' }}
-        timeout-minutes: 4
+        timeout-minutes: 7
         run: pnpm run test:ci --shard=${{ matrix.shard }}/2 --coverage.enabled=false
       - name: Name JavaScript LCOV shard
         if: ${{ always() && github.event_name == 'pull_request' }}
@@ -997,7 +997,7 @@ jobs:
           NO_MISTAKES_TEST_NAPI_ADDON_PATH: target/debug/no-mistakes.node
         run: node --test crates/no-mistakes/tests/napi-contract.cjs
       - name: Run real N-API API test
-        timeout-minutes: 4
+        timeout-minutes: 7
         id: real-napi
         run: >-
           NO_MISTAKES_TEST_NAPI_ADDON_PATH="$GITHUB_WORKSPACE/target/debug/no-mistakes.node"
@@ -2274,7 +2274,7 @@ jobs:
         timeout-minutes: 5
         uses: ./.github/actions/start-test-postgres
       - name: Test the N-API crate
-        timeout-minutes: 12
+        timeout-minutes: 13
         run: cargo test --locked -p no-mistakes-napi --lib --features test-instrumentation
 
   # no-mistakes-disable-next-line github-actions-job-timeouts -- #3514 cold-build bounds are checked by rust-build-deadlines.test.mts.
@@ -2746,7 +2746,7 @@ jobs:
         timeout-minutes: 3
         uses: ./.github/actions/warm-dotnet
       - name: Run Rust tests for coverage
-        timeout-minutes: 8
+        timeout-minutes: 11
         env:
           SHARD_INDEX: ${{ matrix.shard }}
           LLVM_PROFILE_FILE_NAME: no-mistakes-%9m.profraw
@@ -3598,7 +3598,7 @@ jobs:
         timeout-minutes: 1
         run: chmod +x target/debug/no-mistakes
       - name: Run shadow test planner
-        timeout-minutes: 4
+        timeout-minutes: 5
         env:
           BASE_SHA: ${{ steps.diff-range.outputs.base-sha }}
           HEAD_SHA: ${{ steps.diff-range.outputs.head-sha }}

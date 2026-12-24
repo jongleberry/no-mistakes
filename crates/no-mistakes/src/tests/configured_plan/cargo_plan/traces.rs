@@ -84,7 +84,7 @@ pub(super) fn collect_traced_changed_files<'a>(
     traced.extend(
         tests
             .iter()
-            .filter(|p| !facts.source_with_tests(p))
+            .filter(|p| !facts.source_with_tests(p) && !facts.proves_nothing(p))
             .map(|p| relative_path(root, p)),
     );
     for (test_path, test) in selected_map.iter() {

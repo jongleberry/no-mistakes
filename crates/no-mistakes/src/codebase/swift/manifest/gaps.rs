@@ -3,6 +3,7 @@ use super::edits::Edit;
 use super::helpers::Helpers;
 use super::literal_helpers::LiteralHelpers;
 use super::names::is_value_name;
+use super::packages::local_packages;
 use super::parser::target_calls;
 use super::read::dependency_list;
 use super::references::is_dependency;
@@ -10,8 +11,8 @@ use super::written::{is_written_out, reads_dependencies};
 use std::collections::BTreeMap;
 use tree_sitter::{Node, Tree};
 
-/// A place in a manifest that can add targets or dependencies the reader does
-/// not see.
+/// A place in a manifest that can add targets, dependencies or local packages
+/// the reader does not see.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct ManifestGap {
     pub(crate) line: u32,
@@ -75,6 +76,12 @@ pub(super) fn find_gaps(
         };
         if !in_helper(start) && !is_dependency(root, source, start) {
             report(start, target_message(is_named));
+        }
+    }
+    for package in local_packages(text) {
+        let start = original_offset(edits, package.start);
+        if let (Some(start), Some(message)) = (start, package.unread_message()) {
+            report(start, message.to_string());
         }
     }
     let gap = |(line, message)| ManifestGap { line, message };

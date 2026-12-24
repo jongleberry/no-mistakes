@@ -1,4 +1,4 @@
-use crate::analysis::routes_index::route_specificity;
+use crate::analysis::routes_index::{route_index, route_specificity};
 use crate::analysis::selectors_index::{app_selector_targets, selector_index};
 use crate::matcher;
 use crate::selectors::{self, AppSelector, AppSelectorValue};
@@ -26,6 +26,33 @@ fn route_specificity_prefers_earlier_static_segments_and_exact_end() {
 
     assert!(route_specificity(&foo_dynamic) > route_specificity(&dynamic_bar));
     assert!(route_specificity(&docs_exact) > route_specificity(&docs_catch_all));
+}
+
+#[test]
+fn unlinked_routes_are_the_ones_an_unknown_part_can_also_open() {
+    let routes: Vec<_> = ["/", "/about", "/team/new", "/team/:id", "/:locale/help"]
+        .into_iter()
+        .map(|pattern| crate::routes::Route {
+            file: Path::new("/repo/app").join(pattern.trim_start_matches('/')),
+            pattern: pattern.to_owned(),
+        })
+        .collect();
+    let index = route_index(Path::new("/repo"), &routes);
+    let unlinked = |url| {
+        let mut patterns: Vec<_> = index
+            .unlinked(url)
+            .into_iter()
+            .map(|route| route.pattern.to_string())
+            .collect();
+        patterns.sort();
+        patterns
+    };
+    // `/team/:id` also takes `/team/help`, so `/:locale/help` never opens.
+    assert_eq!(unlinked("/team/${}"), ["/team/new"]);
+    assert_eq!(unlinked("/${}"), ["/about"]);
+    assert_eq!(unlinked("/${}/help"), ["/team/:id"]);
+    assert_eq!(unlinked("/orders/${}"), ["/:locale/help"]);
+    assert_eq!(unlinked("/orders/1/${}"), Vec::<String>::new());
 }
 
 #[test]

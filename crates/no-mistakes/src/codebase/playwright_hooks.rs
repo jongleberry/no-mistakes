@@ -5,7 +5,10 @@ use super::check_facts::{
 };
 use super::dependencies::{
     extract::ImportedBinding,
-    graph::{DepGraph, Edge, GraphBuildPlan, PlaywrightPreparationFailure, TsFactLookup},
+    graph::{
+        DepGraph, Edge, GraphBuildPlan, ImportTarget, ImportTargetMap,
+        PlaywrightPreparationFailure, TsFactLookup,
+    },
 };
 use super::playwright_facts::{
     integration::{PreparedLinks, RouteOccurrence},
@@ -13,7 +16,7 @@ use super::playwright_facts::{
     text::AppTextTarget,
     Settings, StaticExportValues,
 };
-use super::ts_resolver::TsConfig;
+use super::ts_resolver::{ImportResolution, TsConfig};
 use super::ts_source::{FileIdMap, SourceStore, VisiblePathSnapshot};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
@@ -27,6 +30,9 @@ use std::{
     sync::{Arc, OnceLock},
 };
 
+mod navigations;
+pub(crate) use navigations::{PlaywrightNavigations, PlaywrightRouteEdges, UnreadNavigation};
+
 pub use no_mistakes_playwright::schema::{
     UnresolvedPlaywrightCause, UnresolvedPlaywrightProject, UnresolvedProjects,
 };
@@ -35,6 +41,28 @@ pub use no_mistakes_playwright::schema::{
 pub(crate) struct PlaywrightGraphScope<'a> {
     pub(crate) settings: &'a [Settings],
     pub(crate) unresolved: Option<&'a UnresolvedProjects>,
+    /// The imports a spec follows to reach a navigation.
+    pub(crate) imports: Option<GraphImports<'a>>,
+    pub(crate) no_page_specs: bool,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct GraphImports<'a> {
+    /// What the graph already resolved.
+    pub(crate) targets: &'a ImportTargetMap,
+    /// Answers for an import the graph did not settle.
+    pub(crate) resolver: &'a dyn ImportResolution,
+}
+
+impl GraphImports<'_> {
+    pub(crate) fn resolve(&self, specifier: &str, importer: &Path) -> Option<PathBuf> {
+        let targets = self.targets.get(importer);
+        match targets.and_then(|targets| targets.get(specifier)) {
+            Some(ImportTarget::File(path)) => Some(path.clone()),
+            Some(ImportTarget::External) => None,
+            _ => self.resolver.resolve(specifier, importer),
+        }
+    }
 }
 
 /// Build selector dependencies after the initial graph exists so text-locator
@@ -111,7 +139,7 @@ type RouteEdges = fn(
     ),
     PlaywrightGraphScope<'_>,
     &PathInterner,
-) -> Vec<Edge>;
+) -> PlaywrightRouteEdges;
 type SelectorEdges =
     fn(&Path, Option<&Path>, PlaywrightSelectorEdgeInputs<'_>) -> Result<Vec<Edge>>;
 type SelectorSourceFiles =
@@ -145,6 +173,7 @@ type RouteLinks = fn(
 
 pub(crate) struct Hooks {
     pub(crate) graph_settings: GraphSettings,
+    pub(crate) may_open_pages: fn(&Path, &[Settings], &VisiblePathSnapshot) -> bool,
     pub(crate) graph_fact_plan: GraphFactPlan,
     pub(crate) partial_graph_fact_plan: PartialGraphFactPlan,
     pub(crate) route_edges: RouteEdges,

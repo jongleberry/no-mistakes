@@ -1,0 +1,16 @@
+{
+  "src/checkout-page.tsx": {
+    "checkoutTitle": [],
+    "CheckoutPage": ["src/app.tsx"]
+  },
+  "src/price.ts": {
+    "price": ["src/total.ts"],
+    "refund": []
+  },
+  "src/promo.ts": {
+    "promo": []
+  },
+  "src/stock/index.ts": {
+    "*": ["src/restock.cjs"]
+  }
+}

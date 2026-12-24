@@ -29,7 +29,10 @@ pub(crate) fn collect_target_import_facts(
 pub(crate) fn build_reverse_analysis(target: &Target) -> anyhow::Result<ReverseAnalysis> {
     build_reverse_analysis_with_plan(
         target,
-        crate::codebase::ts_source::facts::TsFactPlan::default(),
+        crate::codebase::ts_source::facts::TsFactPlan {
+            module_reads: true,
+            ..Default::default()
+        },
     )
 }
 

@@ -84,7 +84,10 @@ counted at file granularity, not per-export.
 
 Yes/no on whether anything still imports the given exports (all exports if no
 names). Exits non-zero when any are dead. Works before or after deleting the
-export. Counts import edges only — dynamic/string-keyed access is not detected.
+export. For TS/JS, static imports, re-exports, and `import()` or whole-module
+`require()` loads count: by the names read, or every export when the module is
+passed on whole. A preload that reads nothing does not count, and neither does a
+computed specifier or string-keyed access. `exports-of` lists the same importers.
 
 ```bash
 no-mistakes dead-exports src/utils.mts --format json

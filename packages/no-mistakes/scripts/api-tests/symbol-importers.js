@@ -8,6 +8,7 @@ const root = resolve(folder, "fixture");
 const expected = require(resolve(folder, "importers.json"));
 
 const paths = (rows, key) => rows.map((row) => row[key].replaceAll("\\", "/")).sort();
+const slashed = (files) => files.map((file) => file.replaceAll("\\", "/"));
 const dependents = (symbol) => ({ type: "dependents", id: symbol, files: [symbol], depth: 1 });
 
 test(
@@ -21,6 +22,31 @@ test(
       assert.deepEqual(paths(result.files, "path"), [...expected[id]].sort(), id);
       const single = await api.dependents({ root, files: [id], depth: 1 });
       assert.deepEqual(single.files, result.files, id);
+    }
+  },
+);
+
+test(
+  "compiled exportsOf and deadExports count module loads",
+  { skip: !compiled },
+  async () => {
+    const api = require("../../index.js");
+    const loads = resolve(folder, "../dead-exports-dynamic-import");
+    const saved = require(resolve(loads, "expected.json"));
+    const root = resolve(loads, "fixture");
+    for (const [file, exports] of Object.entries(saved)) {
+      const [listed, dead] = await Promise.all([
+        api.exportsOf({ root, file }),
+        api.deadExports({ root, file }),
+      ]);
+      assert.deepEqual(
+        Object.fromEntries(listed.exports.map((row) => [row.name, slashed(row.importers)])),
+        exports,
+        file,
+      );
+      for (const { name, referenced } of dead.results) {
+        assert.equal(referenced, exports[name].length > 0, `${file}#${name}`);
+      }
     }
   },
 );

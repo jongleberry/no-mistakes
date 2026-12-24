@@ -124,6 +124,21 @@ impl SymbolIndex {
         })
     }
 
+    /// Files that load all of `source` and whose read passes `wanted`: the
+    /// export names read, or `None` when any export may be read.
+    pub(crate) fn loading_files<'a>(
+        &'a self,
+        source: &Path,
+        wanted: impl Fn(Option<&[Arc<str>]>) -> bool + 'a,
+    ) -> impl Iterator<Item = &'a Path> {
+        self.module_readers(source).filter_map(move |reader| {
+            let ModuleUse::Reads(names) = &reader.usage else {
+                return None;
+            };
+            wanted(names.as_deref()).then_some(reader.file.as_ref())
+        })
+    }
+
     /// Barrels that re-export all of `source`, with the name each one gives
     /// `symbol`. `export *` keeps the name, except `default` and the names the
     /// barrel exports itself.

@@ -15,10 +15,12 @@ exits non-zero when any checked export is dead, which is convenient in CI and
 agent loops.
 
 References are counted from import edges, including re-export barrels (named and
-`export *`), namespace imports (`import * as ns`), and default imports. Dynamic or
-string-keyed access (`obj["fn"]`) and inline import-type references
-(`type T = import('./x').Foo`) are not detected, so a "dead" verdict means "no
-file imports this symbol." Wildcard edges are counted conservatively: an
+`export *`), namespace imports (`import * as ns`), default imports, `import()`
+and whole-module `require()`. A load counts for the exports it reads (by member,
+destructuring, `.then`, or `React.lazy` and `next/dynamic` for `default`), and
+for every export when the module is passed on whole. A preload that reads nothing
+does not count. Computed specifiers and string-keyed access (`obj["fn"]`) are not
+detected, so a "dead" verdict means "no file imports this symbol." Wildcard edges are counted conservatively: an
 `export *` barrel or `import * as ns` that may forward a symbol keeps it
 "referenced" even if that specific symbol is shadowed or unused through the
 barrel — `dead-exports` favors a false "referenced" over a false "dead".

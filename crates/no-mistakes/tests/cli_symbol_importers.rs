@@ -8,7 +8,11 @@ use std::collections::BTreeSet;
 type Files = BTreeSet<String>;
 
 fn query(args: &[&str]) -> Value {
-    let root = fixture("symbol-importers");
+    query_in("symbol-importers", args)
+}
+
+fn query_in(name: &str, args: &[&str]) -> Value {
+    let root = fixture(name);
     let mut full = vec!["--lock-timeout", "0"];
     full.extend(args);
     full.extend(["--root", root.to_str().unwrap(), "--format", "json"]);
@@ -143,6 +147,89 @@ fn tests_plan_and_impact_select_the_tests_behind_those_importers() {
             "tests/whole.test.ts",
         ])
     );
+}
+
+fn exported_by(root: &str, file: &str) -> Vec<(String, Files)> {
+    let report = query_in(root, &["exports-of", file]);
+    let exports = report["exports"].as_array().expect("export rows");
+    exports
+        .iter()
+        .map(|row| {
+            let importers = row["importers"].as_array().unwrap().iter();
+            let importers = importers.map(|file| file.as_str().unwrap().to_string());
+            (
+                row["name"].as_str().unwrap().to_string(),
+                importers.collect(),
+            )
+        })
+        .collect()
+}
+
+/// `expected.json` holds the direct importers of each export; the async Node
+/// API test reads the same file.
+#[test]
+fn exports_of_and_dead_exports_count_module_loads() {
+    let root = "dead-exports-dynamic-import";
+    let path = fixture(root).join("../expected.json");
+    let json: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    for (file, exports) in json.as_object().unwrap() {
+        let exports = exports.as_object().unwrap();
+        let listed = exported_by(root, file);
+        assert_eq!(listed.len(), exports.len(), "{file}: {listed:?}");
+        for (name, importers) in listed {
+            let expected: Files = serde_json::from_value(exports[&name].clone()).unwrap();
+            assert_eq!(importers, expected, "{file}#{name}");
+        }
+        let report = query_in(root, &["dead-exports", file]);
+        for row in report["results"].as_array().unwrap() {
+            let name = row["name"].as_str().unwrap();
+            let count = exports[name].as_array().unwrap().len();
+            assert_eq!(row["importerCount"], count, "{file}#{name}");
+            assert_eq!(row["referenced"], count > 0, "{file}#{name}");
+        }
+    }
+    // A name that is no longer exported is still asked for by a destructured load.
+    let removed = query_in(root, &["dead-exports", "src/price.ts", "discount"]);
+    assert_eq!(removed["results"][0]["importerCount"], 1, "{removed}");
+}
+
+#[test]
+fn exports_of_agrees_with_dependents_on_direct_module_loads() {
+    let listed = exported_by("symbol-importers", "src/ui/price-tag.tsx");
+    let saved = expected();
+    for (name, importers) in listed {
+        // The default export's row carries its local name.
+        let symbol = match name.as_str() {
+            "PriceBadge" => name.clone(),
+            _ => "default".to_string(),
+        };
+        let symbol = format!("src/ui/price-tag.tsx#{symbol}");
+        let (_, direct) = saved.iter().find(|(known, _)| *known == symbol).unwrap();
+        let mut direct = direct.clone();
+        // `exports-of` counts a namespace import for every export of the file,
+        // while `dependents` reads which members it uses.
+        direct.insert("src/ui/namespace-badge.tsx".to_string());
+        assert_eq!(importers, direct, "{symbol}");
+    }
+    let prices = exported_by("symbol-importers", "src/price.ts");
+    let (_, price) = prices.iter().find(|(name, _)| name == "price").unwrap();
+    for file in [
+        "src/dynamic/binding.ts",
+        "src/dynamic/member.ts",
+        "src/dynamic/then.ts",
+        "src/dynamic/whole.ts",
+        "src/require/member.cjs",
+        "src/require/whole.cjs",
+    ] {
+        assert!(price.contains(file), "{file}: {price:?}");
+    }
+    for file in [
+        "src/dynamic/member-other.ts",
+        "src/dynamic/preload.ts",
+        "src/require/preload.cjs",
+    ] {
+        assert!(!price.contains(file), "{file}: {price:?}");
+    }
 }
 
 #[test]

@@ -101,10 +101,10 @@
   {
     "name": "integration replaced by another unit run",
     "change": {
-      "step": "Run Rust tests (integration)",
-      "replace": "test-integration",
+      "step": "Run Rust tests (integration, rest)",
+      "replace": "test-integration-rest",
       "with": "test-unit"
     },
-    "expected": ["Run Rust tests (integration)"]
+    "expected": ["Run Rust tests (integration, rest)"]
   }
 ]

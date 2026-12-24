@@ -70,3 +70,9 @@ jobs:
       FOLLOWED: one
     steps:
       - run: env -C tools ./read.sh
+  repository-preload:
+    runs-on: ubuntu-latest
+    env:
+      PRELOAD_TOKEN: one
+    steps:
+      - run: node --import ./scripts/preload.mjs scripts/run.mjs

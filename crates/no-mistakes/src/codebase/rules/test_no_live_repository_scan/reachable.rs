@@ -122,6 +122,7 @@ pub(super) fn load_kinds() -> HashSet<EdgeKind> {
         EdgeKind::Import,
         EdgeKind::WorkspaceImport,
         EdgeKind::Require,
+        EdgeKind::ConditionalRequire,
         EdgeKind::DynamicImport,
         EdgeKind::ConditionalDynamicImport,
     ]

@@ -34,3 +34,9 @@ jobs:
       NOT_FOLLOWED: one
     steps:
       - run: env -C tools ./read.sh
+  package-preload:
+    runs-on: ubuntu-latest
+    env:
+      UNREAD_TOKEN: one
+    steps:
+      - run: node -r dotenv/config.js scripts/run.mjs

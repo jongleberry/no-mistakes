@@ -147,6 +147,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/bad.yml",
+          "line": 40,
+          "message": ".github/workflows/bad.yml: job \"package-preload\" sets env `UNREAD_TOKEN`, but no step, action input, or tracked script in its scope reads it. Remove `UNREAD_TOKEN` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "UNREAD_TOKEN: one",
+          "target": "UNREAD_TOKEN"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
           "line": 7,
           "message": ".github/workflows/bad.yml: job \"build\" sets env `UNUSED`, but no step, action input, or tracked script in its scope reads it. Remove `UNUSED` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
           "rule": "github-actions-env-policy",
@@ -573,6 +581,38 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "github-actions-workflow-script-paths",
           "sourceLine": "run: sudo --chdir=scripts bash -c './missing.sh'",
           "target": "scripts/missing.sh"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 47,
+          "message": ".github/workflows/bad.yml:47: job `build` step 14 runs repository script `scripts/register.mjs`, which is not covered by on.pull_request.paths. Add `scripts/register.mjs` (or its script directory) to on.pull_request.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: tsx --import ./scripts/register.mjs scripts/present.sh",
+          "target": "scripts/register.mjs"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 49,
+          "message": ".github/workflows/bad.yml:49: job `build` step 15 runs repository script `scripts/loader.mjs`, which is not covered by on.pull_request.paths. Add `scripts/loader.mjs` (or its script directory) to on.pull_request.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: npx tsx --loader=./scripts/loader.mjs scripts/present.sh",
+          "target": "scripts/loader.mjs"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 51,
+          "message": ".github/workflows/bad.yml:51: job `build` step 16 runs repository script `scripts/ts-loader.mjs`, which is not covered by on.pull_request.paths. Add `scripts/ts-loader.mjs` (or its script directory) to on.pull_request.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: ts-node --loader ./scripts/ts-loader.mjs scripts/present.sh",
+          "target": "scripts/ts-loader.mjs"
+        },
+        {
+          "file": ".github/workflows/bad.yml",
+          "line": 53,
+          "message": ".github/workflows/bad.yml:53: job `build` step 17 runs repository script `scripts/instrument.mjs`, which is not covered by on.pull_request.paths. Add `scripts/instrument.mjs` (or its script directory) to on.pull_request.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "run: node --import ./scripts/instrument.mjs scripts/present.sh",
+          "target": "scripts/instrument.mjs"
         }
       ],
       "skills": [

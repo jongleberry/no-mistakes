@@ -43,3 +43,11 @@ jobs:
         run: sudo --chdir=scripts bash -c './missing.sh'
       - name: env-unknown-folder
         run: env -C "$APP_DIR" ./scripts/missing.sh
+      - name: tsx-preload
+        run: tsx --import ./scripts/register.mjs scripts/present.sh
+      - name: tsx-loader
+        run: npx tsx --loader=./scripts/loader.mjs scripts/present.sh
+      - name: ts-node-preload
+        run: ts-node --loader ./scripts/ts-loader.mjs scripts/present.sh
+      - name: node-preload
+        run: node --import ./scripts/instrument.mjs scripts/present.sh

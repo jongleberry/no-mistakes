@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 mod branch;
 mod calls;
 mod control;
+mod declare;
 mod deferrals;
 mod exits;
 mod handler_entry;
@@ -28,6 +29,7 @@ use summary::summarize_helpers;
 
 pub(super) fn analyze(lang: NativeLang, module: &ModuleIr) -> Vec<Site> {
     let mut base = State::default();
+    base.imports_driver = module.imports_driver;
     let mut sites = Vec::new();
     let mut direct = Direct {
         mode: Mode::new(lang),
@@ -35,7 +37,7 @@ pub(super) fn analyze(lang: NativeLang, module: &ModuleIr) -> Vec<Site> {
     };
     let _ = eval_block(&mut direct, &module.init, &mut base, false, None);
     let module_pools: BTreeSet<String> = base.pools.keys().cloned().collect();
-    let summaries = summarize_helpers(lang, &module.funcs, &module_pools);
+    let summaries = summarize_helpers(lang, module, &module_pools);
     for func in &module.funcs {
         let mut st = base.clone();
         st.helpers = summaries.clone();
@@ -89,6 +91,13 @@ impl Engine for Direct<'_> {
             }
             StmtIr::Copy { binding, source } => eval_copy(binding, source, st),
             StmtIr::Clobber { binding } => st.clear_binding(binding),
+            StmtIr::Hide { binding, outer } => {
+                declare::eval_hide(binding, outer.as_deref(), st);
+            }
+            StmtIr::Declare {
+                binding,
+                source: Some(source),
+            } => declare::eval_declare(binding, source, st),
             StmtIr::Acquire {
                 line,
                 callee,

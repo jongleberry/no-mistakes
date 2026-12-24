@@ -21,7 +21,9 @@ pub fn column_write_may_start(known: &str) -> bool {
     if tokens.is_empty() {
         return true;
     }
-    let mut segments = tokens.split(|token| token.token == Token::SemiColon).peekable();
+    let mut segments = tokens
+        .split(|token| token.token == Token::SemiColon)
+        .peekable();
     let mut may = false;
     while let Some(segment) = segments.next() {
         // The text continues past its known end, so an empty last segment is a

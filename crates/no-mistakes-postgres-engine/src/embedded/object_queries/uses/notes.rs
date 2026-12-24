@@ -13,13 +13,20 @@ impl Uses<'_> {
     }
 
     pub(super) fn note(&mut self, name: &str, used: Use) {
-        let found = self.scopes.iter().rev().find_map(|(_, scope)| scope.get(name));
+        let found = self
+            .scopes
+            .iter()
+            .rev()
+            .find_map(|(_, scope)| scope.get(name));
         match found {
             Some(Some(object)) => self.objects[*object].note(used),
             Some(None) => {}
             None => {
                 let scope = self.scopes.last().map(|(id, _)| *id).unwrap_or_default();
-                self.early.entry(name.to_string()).or_default().push((scope, used));
+                self.early
+                    .entry(name.to_string())
+                    .or_default()
+                    .push((scope, used));
             }
         }
     }

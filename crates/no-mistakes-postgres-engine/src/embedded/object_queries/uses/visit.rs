@@ -160,7 +160,11 @@ impl<'a> Visit<'a> for Uses<'_> {
         let Some(&sql_index) = self.executors.get(&span) else {
             return;
         };
-        let Some(argument) = call.arguments.get(sql_index).and_then(Argument::as_expression) else {
+        let Some(argument) = call
+            .arguments
+            .get(sql_index)
+            .and_then(Argument::as_expression)
+        else {
             return;
         };
         self.note_query(argument, span);

@@ -130,9 +130,9 @@ pub fn extract_app_selectors_from_program_from_visible_deferred(
     )
 }
 
-fn extract_app_selectors_from_program<'a>(
+fn extract_app_selectors_from_program(
     source: &str,
-    values: &FileValues<'a>,
+    values: &FileValues<'_>,
     regexes: &SelectorRegexes,
     imports: ImportSource<'_>,
     recover_dynamic: bool,

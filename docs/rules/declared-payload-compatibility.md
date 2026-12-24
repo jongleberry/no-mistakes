@@ -13,8 +13,9 @@ not prove endpoints use those declarations or infer actual runtime payloads.
 Reports renamed or optional producer fields required by a consumer, narrowed
 consumer enums, nested type drift, and incompatible object/array declarations.
 A valid schema form that the rule cannot compare is not evidence of a mismatch,
-so it follows the configured `unanalyzable` policy. A declaration that is not
-valid JSON Schema always fails.
+so it follows the configured `unanalyzable` policy. A broken document or a
+malformed declaration of a shape the rule reads always fails. The rule is not a
+JSON Schema validator, so it does not check the other keywords.
 
 ## Valid example
 

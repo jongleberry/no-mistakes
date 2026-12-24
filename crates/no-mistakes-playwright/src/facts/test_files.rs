@@ -9,6 +9,10 @@ pub struct TestProjectContext {
     /// Playwright config's `testIdAttribute` is not statically readable) can
     /// contribute several.
     pub test_id_attributes: Vec<String>,
+    /// The `baseURL`/`testIdAttribute` readings deciding this project's
+    /// effective settings that the Playwright config could not statically
+    /// read. Empty when the settings are readable or genuinely absent.
+    pub unreadable_browser_settings: Vec<crate::playwright_config::UnreadableBrowserSetting>,
 }
 
 #[derive(Clone)]
@@ -38,5 +42,22 @@ impl DiscoveredTestFile {
         attributes.sort();
         attributes.dedup();
         attributes
+    }
+
+    // The unreadable readings of one key across the file's project contexts,
+    // deduplicated by config file and line.
+    pub fn unreadable_browser_settings(
+        &self,
+        key: &str,
+    ) -> Vec<crate::playwright_config::UnreadableBrowserSetting> {
+        let mut readings: Vec<_> = self
+            .contexts
+            .iter()
+            .flat_map(|context| context.unreadable_browser_settings.iter().cloned())
+            .filter(|reading| reading.key == key)
+            .collect();
+        readings.sort_by(|a, b| (&a.file, a.line).cmp(&(&b.file, b.line)));
+        readings.dedup_by(|a, b| a.file == b.file && a.line == b.line);
+        readings
     }
 }

@@ -925,6 +925,14 @@ declarations, test files, test-helper/mock/fixture directories (`test-helpers`,
 config files. A server project with no `root` uses the plan's `--root`
 directory. A plan can still return sampled specs alongside this warning.
 
+`playwright-browser-setting-unreadable` means a project's `baseURL` or
+`testIdAttribute` could not be read statically — for example through
+`use: { ...getOptions() }` — and the setting matters: a spec opens an absolute
+URL that matched nothing, or uses `getByTestId` with no readable attribute.
+The warning names the config file, line and key plus the spec and usage that
+evidence the loss. Use a literal value; a conditional or static object spread
+whose keys are all foreign to the setting does not cause this warning.
+
 `playwright-http-helper-skipped` identifies a configured helper call whose URL
 could not be linked statically. It includes the call's file, line, and reason
 even when another spec reaches the changed backend through a static call.

@@ -3,18 +3,18 @@ use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::deadlines;
 use crate::integration_tests::types::DeadlineUnknownReason;
 use anyhow::Result;
-use oxc_ast::ast::{
-    Expression, ObjectExpression, ObjectMethodKind, ObjectPropertyKind, PropertyKey,
-};
-use oxc_span::{GetSpan, Span};
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
+use oxc_span::GetSpan;
 use std::collections::BTreeSet;
 
 use crate::integration_tests::test_config::shared_project_arrays::object_calls::{
     self as calls, ObjectCallOps,
 };
 mod exports;
+mod methods;
 mod properties;
 pub(super) use exports::imported_object_options;
+use methods::apply_method_property;
 use properties::{merge_options, merge_property, obscure_selection};
 
 fn object_call_ops() -> ObjectCallOps<Options> {
@@ -83,50 +83,6 @@ pub(super) fn project_object_options(
         }
     }
     Ok(options)
-}
-
-fn apply_method_property(
-    key: &PropertyKey<'_>,
-    span: Span,
-    kind: ObjectMethodKind,
-    options: &mut Options,
-    ctx: &Ctx<'_, '_>,
-) {
-    let warning = |name| {
-        Some(super::super::Patterns::opaque_spread(
-            span, ctx.source, ctx.path, name,
-        ))
-    };
-    let key_name = crate::ast::property_key_name(key);
-    match key_name.as_deref() {
-        Some("testMatch") => options.test_match = warning("testMatch"),
-        Some("testIgnore") => options.test_ignore = warning("testIgnore"),
-        Some("testDir") => {
-            options.directory_unknown = false;
-            options.test_dir = None;
-            options.directory_error = None;
-            options.directory_accessor = Some(ctx.path.to_owned());
-        }
-        Some("use") => {
-            options.browser_use = Some((
-                super::super::BrowserSetting::unknown(),
-                super::super::BrowserSetting::unknown(),
-            ));
-        }
-        Some("baseURL") => options.base_url = Some(super::super::BrowserSetting::unknown()),
-        Some("testIdAttribute") => {
-            options.test_id_attribute = Some(super::super::BrowserSetting::unknown());
-        }
-        None if key.is_computed() => obscure_selection(options, ctx, span),
-        _ => {}
-    }
-    if kind != ObjectMethodKind::Method && key_name.as_deref() == Some("timeout") {
-        options.deadlines.case = Some(deadlines::unknown(
-            DeadlineUnknownReason::Accessor,
-            ctx.path,
-            Some(span),
-        ));
-    }
 }
 
 fn spread_options(expression: &Expression<'_>, ctx: &mut Ctx<'_, '_>) -> Result<Option<Options>> {

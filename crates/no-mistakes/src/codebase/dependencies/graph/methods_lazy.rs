@@ -9,6 +9,14 @@ impl DepGraph {
         &self.skipped_http_helpers
     }
 
+    /// Evidence that an unreadable Playwright `baseURL`/`testIdAttribute`
+    /// mattered during edge construction, collected across every app.
+    pub fn browser_setting_warnings(
+        &self,
+    ) -> &[no_mistakes_playwright::analysis::helper_references::BrowserSettingWarning] {
+        &self.browser_setting_warnings
+    }
+
     /// Reachable resource reads that produced no edge: a dynamic path, pattern, or
     /// `cwd`, and a glob that cannot be parsed.
     pub fn resource_diagnostics(&self) -> &[ResourceGraphDiagnostic] {

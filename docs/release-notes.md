@@ -151,6 +151,16 @@ the file and line it names, or remove it.
 - [Playwright reports](cli/playwright.md) now warn when an opaque spread
   or an accessor can change `testMatch` or `testIgnore`. Files that might
   match remain candidates until the matcher is known.
+- [Playwright plans and reports](cli/playwright.md) read a project's `baseURL`
+  and `testIdAttribute` through conditional and static object spreads whose
+  keys are all foreign to the setting, such as
+  `...(process.env.CI ? { launchOptions: { slowMo: 50 } } : {})`. Route and
+  selector attribution is exact where it previously fell back to matching
+  everything, so `playwright check` can newly report uncovered routes or
+  selectors, and a plan can select different tests. When a spread genuinely
+  cannot be read, both commands now warn with the unreadable setting's file,
+  line and key — but only when it matters: a spec opens an absolute URL that
+  matched nothing, or uses `getByTestId` with no readable attribute.
 
 ## Migration notes
 

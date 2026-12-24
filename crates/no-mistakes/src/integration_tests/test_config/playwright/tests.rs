@@ -360,6 +360,7 @@ fn non_string_direct_compat_fields_attribute_routes_and_selectors_correctly() {
         scope,
         &interner,
     );
+    let browser_setting_warnings = std::sync::Mutex::new(Vec::new());
     let selector_edges = collect_playwright_selector_edges_with_graph(
         &root,
         None,
@@ -372,6 +373,7 @@ fn non_string_direct_compat_fields_attribute_routes_and_selectors_correctly() {
             snapshot: &snapshot,
             prepared_settings: scope,
             interner: &interner,
+            browser_setting_warnings: &browser_setting_warnings,
         },
     )
     .unwrap();

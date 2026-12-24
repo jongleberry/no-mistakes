@@ -23,6 +23,19 @@ pub struct TestProject {
     /// by a helper function). `None` is the signal for callers to fall back to
     /// the configured `tests.playwright.selectors.testIds`.
     pub test_id_attribute: Option<String>,
+    /// The `baseURL`/`testIdAttribute` readings that decided this project's
+    /// effective setting but could not be read statically, in resolution
+    /// order. Empty when the setting is readable or genuinely absent.
+    pub unreadable_browser_settings: Vec<UnreadableBrowserSetting>,
+}
+
+// A `baseURL`/`testIdAttribute` the config could not statically read, with
+// the file and line of the unreadable expression.
+#[derive(Clone, Eq, PartialEq, Ord, PartialOrd)]
+pub struct UnreadableBrowserSetting {
+    pub key: &'static str,
+    pub file: PathBuf,
+    pub line: u32,
 }
 
 #[derive(Default)]

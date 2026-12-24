@@ -26,11 +26,20 @@ pub fn analyze_direct_test_occurrences(
     occurrences: &TestFileOccurrences,
 ) -> TestFileAnalysis {
     let rel_test_file = Arc::new(relative_string(context.root, &test_file.path));
-    let mut edges = route_edges(test_file, context, &rel_test_file, occurrences.urls());
+    let mut warnings = Vec::new();
+    let mut edges = route_edges(
+        test_file,
+        context,
+        &rel_test_file,
+        occurrences.urls(),
+        &mut warnings,
+    );
     edges.extend(selector_edges(
+        test_file,
         context,
         &rel_test_file,
         occurrences.selectors(),
+        &mut warnings,
     ));
     let test_id_attributes = test_file.test_id_attributes();
     let helper_references = occurrences
@@ -58,6 +67,7 @@ pub fn analyze_direct_test_occurrences(
         edges,
         possible_edges: Vec::new(),
         helper_references,
+        browser_setting_warnings: warnings,
     }
 }
 
@@ -66,8 +76,11 @@ fn route_edges(
     context: &TestAnalysisContext<'_>,
     rel_test_file: &Arc<String>,
     urls: &[TestOccurrence<String>],
+    warnings: &mut Vec<super::helper_references::BrowserSettingWarning>,
 ) -> Vec<Edge> {
     let base_urls = test_file.base_urls();
+    let unreadable_base = test_file.unreadable_browser_settings("baseURL");
+    let mut warned = std::collections::BTreeSet::new();
     let mut edges = Vec::new();
     for raw_url in urls {
         if !context.test_policy.allows(raw_url.status)
@@ -76,6 +89,22 @@ fn route_edges(
             continue;
         }
         let Some(url) = normalize_url(&raw_url.value, &base_urls) else {
+            // An absolute URL matched nothing. When the project's `baseURL`
+            // could not be read it may hold the matching prefix, so the miss
+            // is not certainly benign and the unreadable setting matters.
+            if (raw_url.value.starts_with("http://") || raw_url.value.starts_with("https://"))
+                && !unreadable_base.is_empty()
+            {
+                super::helper_references::push_browser_setting_warnings(
+                    warnings,
+                    &mut warned,
+                    &unreadable_base,
+                    "baseURL",
+                    rel_test_file,
+                    raw_url.line,
+                    &raw_url.value,
+                );
+            }
             continue;
         };
         let ref_segments = matcher::reference_segments(&url);
@@ -116,16 +145,33 @@ fn route_edges(
 }
 
 fn selector_edges(
+    test_file: &DiscoveredTestFile,
     context: &TestAnalysisContext<'_>,
     rel_test_file: &Arc<String>,
     selectors: &[TestOccurrence<crate::selectors::PlaywrightSelector>],
+    warnings: &mut Vec<super::helper_references::BrowserSettingWarning>,
 ) -> Vec<Edge> {
+    let unreadable_attribute = test_file.unreadable_browser_settings("testIdAttribute");
+    let mut warned = std::collections::BTreeSet::new();
     let mut edges = Vec::new();
     for selector in selectors {
         if !context.test_policy.allows(selector.status)
             || selector.scope == TestOccurrenceScope::TeardownHook
         {
             continue;
+        }
+        // `getByTestId` extraction writes the call text as the selector. With
+        // no readable attribute the extraction fell back, so the use matters.
+        if selector.value.selector.starts_with("getByTestId(") && !unreadable_attribute.is_empty() {
+            super::helper_references::push_browser_setting_warnings(
+                warnings,
+                &mut warned,
+                &unreadable_attribute,
+                "testIdAttribute",
+                rel_test_file,
+                selector.line,
+                &selector.value.selector,
+            );
         }
         let test_name = selector.test_name.clone().map(Arc::new);
         let describe_path = Arc::new(selector.describe_path.clone());

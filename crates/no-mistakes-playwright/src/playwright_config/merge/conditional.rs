@@ -138,7 +138,9 @@ fn object_omits_key<'a>(
                 let Some(name) = property_key_name(&p.key) else {
                     return false;
                 };
-                if name == key || !is_pure_read(&p.value) {
+                // Only the key decides whether this object can hold the
+                // setting; a value, however opaque, never adds a key.
+                if name == key {
                     return false;
                 }
             }

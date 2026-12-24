@@ -94,6 +94,16 @@ pub fn test_project_context(
     override_attribute: Option<&str>,
     configured_test_ids: &[String],
 ) -> TestProjectContext {
+    // An explicit override or a configured `selectors.testIds` list decides
+    // the attribute matching without the config's `testIdAttribute`, so its
+    // unreadable reading no longer matters and earns no warning.
+    let attribute_decided = override_attribute.is_some() || !configured_test_ids.is_empty();
+    let unreadable_browser_settings = project
+        .unreadable_browser_settings
+        .iter()
+        .filter(|reading| !(attribute_decided && reading.key == "testIdAttribute"))
+        .cloned()
+        .collect();
     TestProjectContext {
         uncertain: false,
         base_url: project.base_url.clone(),
@@ -102,6 +112,7 @@ pub fn test_project_context(
             override_attribute,
             configured_test_ids,
         ),
+        unreadable_browser_settings,
     }
 }
 

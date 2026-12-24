@@ -108,4 +108,7 @@ fn copy_missing_browser_settings(project: &mut TestProject, rec: &TestProject) {
     if project.test_id_attribute.is_none() {
         project.test_id_attribute = rec.test_id_attribute.clone();
     }
+    if project.unreadable_browser_settings.is_empty() {
+        project.unreadable_browser_settings = rec.unreadable_browser_settings.clone();
+    }
 }

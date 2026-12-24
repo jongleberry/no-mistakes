@@ -49,12 +49,29 @@ pub(crate) struct PlaywrightSelectorEdgeInputs<'a> {
     pub(crate) snapshot: &'a VisiblePathSnapshot,
     pub(crate) prepared_settings: PlaywrightGraphScope<'a>,
     pub(crate) interner: &'a PathInterner,
+    // Edge producers push unreadable `baseURL`/`testIdAttribute` evidence here;
+    // the builder drains it onto the finished graph for plan warnings.
+    pub(crate) browser_setting_warnings: &'a std::sync::Mutex<
+        Vec<no_mistakes_playwright::analysis::helper_references::BrowserSettingWarning>,
+    >,
 }
 
 impl PlaywrightSelectorEdgeInputs<'_> {
     pub(crate) fn route_import(&self) -> Option<(&DepGraph, &TsConfig)> {
         self.partial_graph.zip(self.graph_tsconfig)
     }
+}
+
+// Drain a warnings sink in deterministic order for the finished graph.
+pub(crate) fn sorted_browser_setting_warnings(
+    sink: std::sync::Mutex<
+        Vec<no_mistakes_playwright::analysis::helper_references::BrowserSettingWarning>,
+    >,
+) -> Vec<no_mistakes_playwright::analysis::helper_references::BrowserSettingWarning> {
+    let mut warnings = sink.into_inner().unwrap_or_default();
+    warnings.sort();
+    warnings.dedup();
+    warnings
 }
 
 #[derive(Default)]

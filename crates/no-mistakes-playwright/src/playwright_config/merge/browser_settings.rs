@@ -1,8 +1,20 @@
 use super::super::ast_nav::{lookup_skipping, Property};
+use super::super::types::UnreadableBrowserSetting;
 use super::{omitted_spread_starts, spread_omits_key, BrowserSetting, DeviceNames};
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{Expression, ObjectExpression};
+use oxc_span::GetSpan;
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+use std::sync::Arc;
+
+fn unreadable(key: &'static str, path: &Path, source: &str, offset: u32) -> BrowserSetting {
+    BrowserSetting::Unknown(Arc::new(UnreadableBrowserSetting {
+        key,
+        file: path.to_path_buf(),
+        line: byte_offset_to_line(source, offset as usize),
+    }))
+}
 
 pub fn read_browser_settings<'a>(
     object: &'a ObjectExpression<'a>,
@@ -10,9 +22,27 @@ pub fn read_browser_settings<'a>(
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     devices: &DeviceNames,
 ) -> (BrowserSetting, BrowserSetting) {
-    let (use_base, use_id) = read_use_settings(object, source, bindings, devices);
-    let direct_base = read_lookup(object, source, bindings, devices, "baseURL", true);
-    let direct_id = read_lookup(object, source, bindings, devices, "testIdAttribute", true);
+    read_browser_settings_in(object, source, bindings, devices, Path::new(""))
+}
+
+pub fn read_browser_settings_in<'a>(
+    object: &'a ObjectExpression<'a>,
+    source: &str,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+    devices: &DeviceNames,
+    path: &Path,
+) -> (BrowserSetting, BrowserSetting) {
+    let (use_base, use_id) = read_use_settings(object, source, bindings, devices, path);
+    let direct_base = read_lookup(object, source, bindings, devices, "baseURL", true, path);
+    let direct_id = read_lookup(
+        object,
+        source,
+        bindings,
+        devices,
+        "testIdAttribute",
+        true,
+        path,
+    );
     (
         use_base.combine(Some(direct_base)),
         use_id.combine(Some(direct_id)),
@@ -24,18 +54,22 @@ fn read_use_settings<'a>(
     source: &str,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     devices: &DeviceNames,
+    path: &Path,
 ) -> (BrowserSetting, BrowserSetting) {
     let missing = omitted_spread_starts(object, "use", bindings, devices);
     match lookup_skipping(object, bindings, "use", &missing, &mut None) {
         Property::Absent => (BrowserSetting::Missing, BrowserSetting::Missing),
-        Property::Unknown(_) | Property::Accessor(_) => {
-            (BrowserSetting::unknown(), BrowserSetting::unknown())
-        }
+        Property::Unknown(span) | Property::Accessor(span) => (
+            unreadable("baseURL", path, source, span.start),
+            unreadable("testIdAttribute", path, source, span.start),
+        ),
         Property::Value(property, _) => {
             let value = resolve_alias(&property.value, bindings);
             match unwrap_ts_wrappers(value) {
                 Expression::ObjectExpression(use_object) => (
-                    read_lookup(use_object, source, bindings, devices, "baseURL", false),
+                    read_lookup(
+                        use_object, source, bindings, devices, "baseURL", false, path,
+                    ),
                     read_lookup(
                         use_object,
                         source,
@@ -43,19 +77,20 @@ fn read_use_settings<'a>(
                         devices,
                         "testIdAttribute",
                         false,
+                        path,
                     ),
                 ),
                 expr if is_undefined(expr, bindings) => {
                     (BrowserSetting::Missing, BrowserSetting::Missing)
                 }
                 expr => {
-                    let read = |key| {
+                    let read = |key: &'static str| {
                         let written = BTreeSet::new();
                         let mut seen = BTreeSet::new();
                         if spread_omits_key(expr, key, bindings, &written, devices, &mut seen) {
                             BrowserSetting::Missing
                         } else {
-                            BrowserSetting::unknown()
+                            unreadable(key, path, source, expr.span().start)
                         }
                     };
                     (read("baseURL"), read("testIdAttribute"))
@@ -70,21 +105,30 @@ fn read_lookup<'a>(
     source: &str,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     devices: &DeviceNames,
-    key: &str,
+    key: &'static str,
     direct_compat: bool,
+    path: &Path,
 ) -> BrowserSetting {
     let missing = omitted_spread_starts(object, key, bindings, devices);
     match lookup_skipping(object, bindings, key, &missing, &mut None) {
         Property::Absent => BrowserSetting::Missing,
-        Property::Unknown(_) | Property::Accessor(_) => BrowserSetting::unknown(),
+        Property::Unknown(span) | Property::Accessor(span) => {
+            unreadable(key, path, source, span.start)
+        }
         Property::Value(property, _) => {
             let value = unwrap_ts_wrappers(resolve_alias(&property.value, bindings));
             let undefined = is_undefined(value, bindings);
-            if direct_compat {
+            let setting = if direct_compat {
                 BrowserSetting::read_direct(value, source, undefined)
             } else {
                 BrowserSetting::read(value, source, undefined)
+            };
+            // A present but unreadable value (such as `process.env.BASE_URL`)
+            // is unknown with the value's own line.
+            if matches!(setting, BrowserSetting::Override(None)) {
+                return unreadable(key, path, source, property.value.span().start);
             }
+            setting
         }
     }
 }

@@ -1,0 +1,20 @@
+version: 2
+projects:
+  backend:
+    type: server
+    root: .
+    routes:
+      - server/routes/*.ts
+    queues:
+      enqueues:
+        - server/**
+tests:
+  swift:
+    packages:
+      - swift-packages/server
+      - swift-packages/clients
+  dotnet:
+    projects:
+      caller:
+        project: dotnet-caller/Caller.csproj
+        test: false

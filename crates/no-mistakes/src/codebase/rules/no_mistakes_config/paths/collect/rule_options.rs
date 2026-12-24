@@ -122,6 +122,7 @@ fn dockerfile_globs_at(value: &Value, field: &Field, refs: &mut Vec<Ref>) {
             rule_index: field.rule_index,
             kind: Kind::RepositoryFileGlob,
             value: pattern.to_owned(),
+            glob: None,
         });
     }
 }

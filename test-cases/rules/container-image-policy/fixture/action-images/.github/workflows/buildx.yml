@@ -80,3 +80,8 @@ jobs:
             - name: ppc
               driver-opts:
                 - network=host
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+        with:
+          driver-opts: image=ghcr.io/acme/buildkit@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          append: |
+            - ${{ needs.plan.outputs.node }}

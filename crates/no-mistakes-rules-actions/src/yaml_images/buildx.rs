@@ -145,6 +145,14 @@ impl<F: FnMut(YamlImageEvent<'_>) -> ImageVisit> ImageWalker<'_, F> {
         };
         let mut part = 0;
         for node in &nodes {
+            // An item that is one expression may set any option.
+            if let Some(expression) = node.as_str().filter(|item| item.contains("${{")) {
+                if driver != Driver::NoImage {
+                    self.emit_part(site, part, BUILDX_APPEND, Some(expression));
+                    part += 1;
+                }
+                continue;
+            }
             let mut opts = DriverOpts::default();
             match node.get(BUILDX_OPTS) {
                 Some(serde_yaml::Value::Sequence(lines)) => {

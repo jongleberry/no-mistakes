@@ -644,6 +644,8 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Migration notes
 
+- `dead-exports` now counts `import()` and whole-module `require()`, so it can
+  exit 0 where it exited 1, and `exports-of` lists more importers.
 - [`require-storybook-stories`](rules/require-storybook-stories.md) now counts
   more `import()` forms in a story, so some findings go away. Where the rule is
   advisory and uses `baselineRatchet`, the rows for those findings are stale and

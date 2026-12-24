@@ -195,6 +195,14 @@ fn exports_of_and_dead_exports_count_module_loads() {
     // The only test of an export reaches it through `requireActual`.
     let report = query_in(root, &["dependents", "src/fee.ts#waiver"]);
     assert_eq!(files(&report["files"], "path"), set(&["src/fee.test.ts"]));
+    // Partial mocks, Jest and Vitest: each test runs the real `parse` through
+    // `convert`, so a symbol plan keeps it although `exports-of` does not list it.
+    let impact = ["tests", "impact", "src/rates.ts#parse", "--symbols"];
+    let report = query_in(root, &impact);
+    assert_eq!(
+        files(&report["selected_tests"], "test_file"),
+        set(&["src/rates-jest.test.ts", "src/rates-vitest.test.ts"])
+    );
 }
 
 #[test]

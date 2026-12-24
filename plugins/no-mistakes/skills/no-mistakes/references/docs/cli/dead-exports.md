@@ -26,7 +26,10 @@ does not count, and neither does an `import()` that only names a module for
 `vi.importActual`, `jest.requireActual`, an `as` type or a type annotation.
 Outside a factory, the type on `importActual` or `requireActual` counts for
 every export. The calls themselves are not counted, so without that type an
-export that a test reads only through them is reported dead. A load read with a
+export that a test reads only through them is reported dead. This applies to
+importer lists only: `dependents file#symbol` and symbol test plans still follow
+a mocked module's `import()` and type, because a partial mock runs the real code.
+A load read with a
 computed or string key counts for every export. An inline type counts too:
 `import("./x").Name` for `Name`, and `typeof import("./x")` for every export.
 Computed specifiers are not detected, so a "dead" verdict means "no file imports

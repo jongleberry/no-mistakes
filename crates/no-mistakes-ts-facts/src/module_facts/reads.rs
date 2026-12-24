@@ -12,6 +12,9 @@ pub struct ModuleRead {
     pub names: Option<Vec<String>>,
     /// Local name of an `import * as local` or `import local = require()` binding.
     pub namespace: Option<String>,
+    /// A test mock uses the load only to name or type the module. Importer
+    /// lists leave it out; symbol dependents and test plans keep it.
+    pub mocked: bool,
 }
 
 /// The module reads of a file whose full module facts nobody needs.
@@ -70,7 +73,7 @@ impl TypeScriptModuleFacts {
     fn load_read(&self, load: &ModuleLoad) -> ModuleRead {
         let start = load.span.start;
         let dynamic = load.kind == "dynamicImport";
-        let names = if self.discarded_loads.contains(&start) || self.mocked_loads.contains(&start) {
+        let names = if self.discarded_loads.contains(&start) {
             Some(Vec::new())
         } else if dynamic {
             self.dynamic_names(start)
@@ -88,6 +91,7 @@ impl TypeScriptModuleFacts {
             },
             names,
             namespace: None,
+            mocked: self.mocked_loads.contains(&start),
         }
     }
 
@@ -105,7 +109,7 @@ impl TypeScriptModuleFacts {
     }
 }
 
-/// `mocked` marks a type that only types a mocked module, which reads nothing.
+/// `mocked` marks a type that only types a mocked module.
 fn import_reads(import: &ModuleImport, mocked: bool) -> Vec<ModuleRead> {
     let read = |type_only, names, namespace| ModuleRead {
         specifier: import.specifier.clone(),
@@ -116,10 +120,10 @@ fn import_reads(import: &ModuleImport, mocked: bool) -> Vec<ModuleRead> {
         },
         names,
         namespace,
+        mocked,
     };
     if import.bindings.is_empty() {
         let names = match (&import.qualifier, &import.picked) {
-            _ if mocked => Some(Vec::new()),
             (Some(name), _) => Some(vec![name.clone()]),
             (None, Some(names)) => Some(names.clone()),
             // An `import "x"` declaration evaluates the module and reads nothing.
@@ -147,5 +151,6 @@ fn import_equals_read(import: &ImportEquals) -> ModuleRead {
         },
         names: None,
         namespace: Some(import.local.clone()),
+        mocked: false,
     }
 }

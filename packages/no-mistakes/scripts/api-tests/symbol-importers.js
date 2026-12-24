@@ -45,6 +45,13 @@ test("compiled exportsOf and deadExports count module loads", { skip: !compiled 
       assert.equal(referenced, exports[name].length > 0, `${file}#${name}`);
     }
   }
+  // A partial mock still runs the real code, so a symbol plan keeps its test.
+  const entrypoints = ["src/rates.ts#parse"];
+  const plan = await api.testsPlan({ root, entrypoints, includeSymbols: true });
+  assert.deepEqual(paths(plan.selectedTests, "testFile"), [
+    "src/rates-jest.test.ts",
+    "src/rates-vitest.test.ts",
+  ]);
 });
 
 test(

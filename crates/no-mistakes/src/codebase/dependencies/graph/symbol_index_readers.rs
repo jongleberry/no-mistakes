@@ -6,6 +6,8 @@ struct ModuleReader {
     file: Arc<Path>,
     kind: EdgeKind,
     usage: ModuleUse,
+    /// See [`ModuleRead::mocked`].
+    mocked: bool,
 }
 
 enum ModuleUse {
@@ -48,13 +50,18 @@ struct ModuleReaders<'a, 'b> {
 }
 
 impl ModuleReaders<'_, '_> {
-    fn insert(&mut self, specifier: &str, kind: ImportKind, usage: ModuleUse) {
+    fn insert(&mut self, specifier: &str, kind: ImportKind, usage: ModuleUse, mocked: bool) {
         if let Some((target, kind)) = (self.resolve)(specifier, kind) {
-            let file = self.file.clone();
+            let reader = ModuleReader {
+                file: self.file.clone(),
+                kind,
+                usage,
+                mocked,
+            };
             self.buckets
                 .entry(self.intern.path(target))
                 .or_default()
-                .push(SourceBucketEntry::Reader(ModuleReader { file, kind, usage }));
+                .push(SourceBucketEntry::Reader(reader));
         }
     }
 
@@ -67,7 +74,8 @@ impl ModuleReaders<'_, '_> {
         for read in reads {
             let names = read.names.as_ref();
             let names = names.map(|names| names.iter().map(|n| self.intern.string(n)).collect());
-            self.insert(&read.specifier, read.kind, ModuleUse::Reads(names));
+            let usage = ModuleUse::Reads(names);
+            self.insert(&read.specifier, read.kind, usage, read.mocked);
         }
         // A whole-module import the module facts do not cover may read any export.
         for import in symbols.imports.iter().filter(|import| import.imported == "*") {
@@ -77,7 +85,8 @@ impl ModuleReaders<'_, '_> {
                         || (import.is_require && read.kind == ImportKind::Require))
             };
             if !reads.iter().any(covered) {
-                self.insert(&import.source, import.import_kind(), ModuleUse::Reads(None));
+                let usage = ModuleUse::Reads(None);
+                self.insert(&import.source, import.import_kind(), usage, false);
             }
         }
     }
@@ -91,7 +100,8 @@ impl ModuleReaders<'_, '_> {
             if let ExportKind::ReExport { source, imported } = &export.kind {
                 if imported == "*" {
                     let name = self.intern.string(&export.name);
-                    self.insert(source, export.import_kind(), ModuleUse::Reexports(name));
+                    let usage = ModuleUse::Reexports(name);
+                    self.insert(source, export.import_kind(), usage, false);
                     star |= export.name == "*";
                 }
             }
@@ -125,7 +135,8 @@ impl SymbolIndex {
     }
 
     /// Files that load all of `source` and whose read passes `wanted`: the
-    /// export names read, or `None` when any export may be read.
+    /// export names read, or `None` when any export may be read. A load that
+    /// only names or types a mocked module is left out.
     pub(crate) fn loading_files<'a>(
         &'a self,
         source: &Path,
@@ -135,7 +146,7 @@ impl SymbolIndex {
             let ModuleUse::Reads(names) = &reader.usage else {
                 return None;
             };
-            wanted(names.as_deref()).then_some(reader.file.as_ref())
+            (!reader.mocked && wanted(names.as_deref())).then_some(reader.file.as_ref())
         })
     }
 

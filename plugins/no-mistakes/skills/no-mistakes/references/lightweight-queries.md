@@ -95,7 +95,8 @@ types a mocked module (on its `mock` or `doMock` call, or inside the factory),
 and a computed specifier do not count. `importActual` and `requireActual` calls
 are not counted either; outside a factory, a `typeof import("./x")` type argument
 on one counts for every export.
-`exports-of` lists the same importers.
+`exports-of` lists the same importers. `dependents file#symbol` and symbol test
+plans still follow a mocked module, because a partial mock runs the real code.
 
 ```bash
 no-mistakes dead-exports src/utils.mts --format json

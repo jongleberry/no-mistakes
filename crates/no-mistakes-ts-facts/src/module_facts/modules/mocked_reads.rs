@@ -1,5 +1,6 @@
 //! `import()` calls and `typeof import("x")` types that a test mock only uses
-//! to name or type a module. They read no export.
+//! to name or type a module. They do not make their file an importer of an
+//! export; symbol dependents and test plans still follow them.
 
 use super::{
     loads, mocks, Argument, AstKind, BindingPattern, CallExpression, Expression, GetSpan,
@@ -8,7 +9,7 @@ use super::{
 use oxc_syntax::{node::NodeId, symbol::SymbolId};
 
 /// Records an `import()` that is the module argument of a Vitest mock or unmock
-/// call. It reads nothing, like the string form, whatever the factory does.
+/// call, whatever the factory does.
 pub(super) fn load(
     import: &ImportExpression<'_>,
     node: NodeId,

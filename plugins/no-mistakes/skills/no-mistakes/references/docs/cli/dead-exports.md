@@ -19,8 +19,12 @@ References are counted from import edges, including re-export barrels (named and
 and whole-module `require()`. A load counts for the exports it reads (by member,
 destructuring, `.then`, or `React.lazy` and `next/dynamic` for `default`), and
 for every export when the module is passed on whole. A preload that reads nothing
-does not count. Computed specifiers and string-keyed access (`obj["fn"]`) are not
-detected, so a "dead" verdict means "no file imports this symbol." Wildcard edges are counted conservatively: an
+does not count, and neither does an `import()` that only names a module for
+`vi.mock`, `vi.doMock`, `vi.unmock` or `vi.doUnmock`. A load read with a computed
+or string key counts for every export. An inline type counts too:
+`import("./x").Name` for `Name`, and `typeof import("./x")` for every export.
+Computed specifiers are not detected, so a "dead" verdict means "no file imports
+this symbol." Wildcard edges are counted conservatively: an
 `export *` barrel or `import * as ns` that may forward a symbol keeps it
 "referenced" even if that specific symbol is shadowed or unused through the
 barrel — `dead-exports` favors a false "referenced" over a false "dead".

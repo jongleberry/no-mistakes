@@ -86,6 +86,9 @@ pub(super) fn collect(semantic: &Semantic<'_>, facts: &mut TypeScriptModuleFacts
                 if mocks::typed_mock_import(value, node.id(), semantic) {
                     facts.mock_import_spans.push(value.span.into());
                 }
+                if mocks::names_mocked_module(value, node.id(), semantic) {
+                    facts.mocked_loads.insert(value.span.start);
+                }
                 loads::dynamic(value, facts);
                 static_dynamic.collect(value, node.id(), facts);
             }

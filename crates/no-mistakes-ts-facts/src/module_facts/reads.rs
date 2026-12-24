@@ -68,7 +68,7 @@ impl TypeScriptModuleFacts {
     fn load_read(&self, load: &ModuleLoad) -> ModuleRead {
         let start = load.span.start;
         let dynamic = load.kind == "dynamicImport";
-        let names = if self.discarded_loads.contains(&start) {
+        let names = if self.discarded_loads.contains(&start) || self.mocked_loads.contains(&start) {
             Some(Vec::new())
         } else if dynamic {
             self.dynamic_names(start)

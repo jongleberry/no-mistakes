@@ -77,8 +77,9 @@ no-mistakes exports-of src/components/Tabs.tsx --format json
 no-mistakes exports-of src/components/Tabs.tsx --no-importers   # export list only, instant
 ```
 
-Re-exports include a root-relative `resolved` path when the target resolves. Namespace imports (`import * as ns`) are
-counted at file granularity, not per-export.
+Re-exports include a root-relative `resolved` path when the target resolves. A namespace
+import (`import * as ns`) is listed for every named export, and module loads are
+listed as for `dead-exports` below.
 
 ## `dead-exports <file> [NAME...]`
 
@@ -86,8 +87,11 @@ Yes/no on whether anything still imports the given exports (all exports if no
 names). Exits non-zero when any are dead. Works before or after deleting the
 export. For TS/JS, static imports, re-exports, and `import()` or whole-module
 `require()` loads count: by the names read, or every export when the module is
-passed on whole. A preload that reads nothing does not count, and neither does a
-computed specifier or string-keyed access. `exports-of` lists the same importers.
+passed on whole. A load read with a computed or string key counts for every
+export. Inline types count: `import("./x").Name` for `Name`, and
+`typeof import("./x")` for every export. A preload that reads nothing, a Vitest
+mock that names a module with `import()`, and a computed specifier do not count.
+`exports-of` lists the same importers.
 
 ```bash
 no-mistakes dead-exports src/utils.mts --format json

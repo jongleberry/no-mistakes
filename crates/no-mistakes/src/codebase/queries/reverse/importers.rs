@@ -66,7 +66,9 @@ fn wildcard_importers(
         .unwrap_or_default()
 }
 
-/// Files whose `import()` or whole-module `require()` of `file` passes `wanted`.
+/// Files whose `import()`, whole-module `require()` or inline `import("x")` type
+/// of `file` passes `wanted`. `import("x").Name` reads `Name`, and
+/// `typeof import("x")` every export.
 fn loaders(
     index: &SymbolIndex,
     file: &Path,

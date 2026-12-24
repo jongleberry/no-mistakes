@@ -12,9 +12,12 @@ single call. The export list is parsed from the target file; the per-export
 `importers` come from one reverse import scan (no full graph build).
 
 `--no-importers` skips the reverse scan and returns only the export list
-(instant). Re-exports include their resolved source as `resolved`. Namespace
-imports (`import * as ns`) are reported at file granularity by
-[`importers`](importers.md), not per-export here.
+(instant). Re-exports include their resolved source as `resolved`. A namespace
+import (`import * as ns`) is listed for every named export.
+
+An export's `importers` list also holds files that load the module with `import()`, a
+whole-module `require()` or an inline `import("./x")` type, by the same rules as
+[`dead-exports`](dead-exports.md).
 
 For just the export/import symbol list without consumers, use
 [`symbols`](symbols.md).

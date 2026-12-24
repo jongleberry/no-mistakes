@@ -20,6 +20,11 @@ error names the file, the line and the entry.
   that points at nothing, an invalid runner project glob, and a duplicate key
   in a JSONC file. Correct the option that the error names.
 
+The Node API function `extractExecutedPostgresSql` now rejects its promise for
+an unknown key in a `trustedSqlTags` entry, which it ignored before. An example
+is `note` in `{ module: "@example/db", name: "sql", note: "x" }`. Keep only
+`module` and `name`.
+
 `integration-test-no-mocks` now also runs for an entry that sets only
 `tests.vitest` or `tests.playwright`, so it can report findings for the first
 time. An `assert-no-fetch` entry gives a warning while

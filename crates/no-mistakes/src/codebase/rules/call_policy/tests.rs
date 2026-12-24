@@ -10,9 +10,13 @@ use crate::fx::FxHashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+fn validate(roots: &[Root], exclude_roots: Option<&StringOrList>) -> anyhow::Result<()> {
+    validate_root_options("my-rule", roots, exclude_roots)
+}
+
 #[test]
 fn validate_root_options_rejects_empty_roots_and_blank_exclude_roots() {
-    let empty_roots = validate_root_options(&[], None).unwrap_err().to_string();
+    let empty_roots = validate(&[], None).unwrap_err().to_string();
     assert!(
         empty_roots.contains("requires at least one options.roots selector"),
         "{empty_roots}"
@@ -21,7 +25,7 @@ fn validate_root_options_rejects_empty_roots_and_blank_exclude_roots() {
     let file_root = Root::File(FileRoot {
         file: "src/app.ts".into(),
     });
-    let empty_exclude = validate_root_options(&[file_root], Some(&StringOrList::Many(Vec::new())))
+    let empty_exclude = validate(&[file_root], Some(&StringOrList::Many(Vec::new())))
         .unwrap_err()
         .to_string();
     assert!(
@@ -32,7 +36,7 @@ fn validate_root_options_rejects_empty_roots_and_blank_exclude_roots() {
     let file_root = Root::File(FileRoot {
         file: "src/app.ts".into(),
     });
-    let blank_exclude = validate_root_options(&[file_root], Some(&StringOrList::One("   ".into())))
+    let blank_exclude = validate(&[file_root], Some(&StringOrList::One("   ".into())))
         .unwrap_err()
         .to_string();
     assert!(
@@ -43,9 +47,7 @@ fn validate_root_options_rejects_empty_roots_and_blank_exclude_roots() {
     let file_root = Root::File(FileRoot {
         file: "src/app.ts".into(),
     });
-    assert!(
-        validate_root_options(&[file_root], Some(&StringOrList::One("src/gen/**".into()))).is_ok()
-    );
+    assert!(validate(&[file_root], Some(&StringOrList::One("src/gen/**".into()))).is_ok());
 }
 
 #[test]

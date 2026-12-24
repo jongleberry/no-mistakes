@@ -66,6 +66,7 @@ rules:
 | `include`, `exclude` | string arrays | rule defaults | Narrow TypeScript/JavaScript executor files. |
 | `sqlInclude` | string array | `**/*.sql` | Selects migration/schema SQL files to inspect. |
 | `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags` | standard PostgreSQL executor options | project defaults | Select executed embedded SQL. Configure the import and executor profile as for other PostgreSQL rules. |
+| `unanalyzable` | `report`, `advise` or `ignore` | `advise` | `ignore` drops the unread-query findings. They stay advisories under `report`. |
 
 With no options the rule reports nothing. It assumes no key naming convention.
 Select migrations with `postgresCatalog.sqlInclude` or project PostgreSQL
@@ -89,9 +90,37 @@ its mapped foreign-key column for the same table, or an `allow` entry covers
 the table or JSON column. Duplicating an ID in JSON and in its mapped foreign
 key column is allowed.
 
-Nested keys and non-literal dynamic keys are out of scope and skipped. Dynamic
-embedded SQL that cannot be analyzed produces no finding. This rule does not
-infer a JSON document format. Only `jsonb_build_object` and literal objects
+A column list is checked in each form PostgreSQL accepts, in `UPDATE` and in
+`ON CONFLICT … DO UPDATE`: `SET (kind, payload) = ($1, …)`, `= ROW($1, …)` and
+`= (SELECT $1, …)`. After a `t.*` element the target column is unknown, so the
+finding names the table. `MERGE` and a sub-`SELECT` used as one value, such as
+`SET payload = (SELECT …)`, are skipped.
+
+With `idKeyPattern` set, an executed JS/TS query that cannot be read is an
+advisory: "cannot verify postgres-json-relation-ids (executor SQL could not be
+resolved)". It is raised only when the start is unknown or can write a column:
+`INSERT`, `UPDATE`, `MERGE`, or `WITH`, `EXPLAIN` and `PREPARE` around one. So
+`` `SELECT id FROM events WHERE ${filter}` ``,
+`"DELETE FROM events WHERE " + filter` and `` `TRUNCATE ${tables}` `` are quiet.
+A `{ text, values }` query is read like the same text passed plainly: a literal,
+a variable built with `+=`, a member of a constant record, or a declared object,
+also after `request.text += …` and in each arm of a ternary. Only the start of
+the `text` decides when a part is unknown, or when the object can change out of
+order: under a second name, in other code that gets it, in another function, or
+in a loop that also runs the query.
+
+These are unread: an object that is imported or returned by a function, and a
+text that is only an imported constant, `query(GET_JOB)` or
+`query({ text: GET_JOB })`. An imported constant inside a template is read.
+
+To fix a finding, write the query text in the file that runs it and bind the
+values. To turn these advisories off, set `options.unanalyzable: ignore`;
+suppress one with
+`// no-mistakes-disable-next-line postgres-json-relation-ids: reason`. Unread
+Rust queries are not reported.
+
+Nested keys and non-literal dynamic keys are out of scope and skipped. This rule
+does not infer a JSON document format. Only `jsonb_build_object` and literal objects
 cast to `jsonb` are collected. Keys introduced by `json_build_object`,
 `jsonb_set`, `jsonb_build_array`, `to_jsonb(row)`, or non-literal operands of
 `||` are skipped. Literal operands of a `||` merge are still checked.

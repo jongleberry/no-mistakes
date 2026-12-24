@@ -15,7 +15,6 @@ struct GlobalGraphSemantics {
     projects: BTreeMap<String, GraphProjectSemantics>,
     // Only these rule options are read by graph configuration preparation.
     rules: Vec<RuleDef>,
-    dynamic_runner_tests: DynamicRunnerTests,
     language_frontends: serde_json::Value,
 }
 
@@ -23,43 +22,21 @@ struct GlobalGraphSemantics {
 struct GraphProjectSemantics {
     type_: Option<ProjectType>,
     root: Option<String>,
-    include: Vec<String>,
-    exclude: Vec<String>,
     routes: Vec<String>,
     queues: QueueConfig,
     rewrites: Vec<RewriteRule>,
 }
 
-#[derive(Default, PartialEq)]
-struct DynamicRunnerTests {
-    // The dynamic-import filter's rule-target resolver supports only these
-    // two runner target families.
-    vitest: Option<VitestConfig>,
-    playwright: Option<PlaywrightTestConfig>,
-}
-
 fn global_graph_semantics(config: &NoMistakesConfig) -> GlobalGraphSemantics {
-    let dynamic_rule_projects = dynamic_rule_projects(config);
     let projects = config
         .projects
         .iter()
         .map(|(name, project)| {
-            let dynamic_rule_target = dynamic_rule_projects.contains(name.as_str());
             (
                 name.clone(),
                 GraphProjectSemantics {
                     type_: project.type_.clone(),
-                    root: graph_project_root(project, dynamic_rule_target),
-                    include: if dynamic_rule_target {
-                        project.include.clone()
-                    } else {
-                        Vec::new()
-                    },
-                    exclude: if dynamic_rule_target {
-                        project.exclude.clone()
-                    } else {
-                        Vec::new()
-                    },
+                    root: graph_project_root(project),
                     routes: project.routes.clone(),
                     queues: project.queues.clone(),
                     rewrites: project.rewrites.clone(),
@@ -77,7 +54,6 @@ fn global_graph_semantics(config: &NoMistakesConfig) -> GlobalGraphSemantics {
         effects: config.effects.clone(),
         projects,
         rules: graph_rules(config),
-        dynamic_runner_tests: dynamic_runner_tests(config),
         language_frontends: serde_json::json!({
             "python": &config.tests.python,
             "go": &config.tests.go,
@@ -92,49 +68,20 @@ fn global_graph_semantics(config: &NoMistakesConfig) -> GlobalGraphSemantics {
     }
 }
 
-fn dynamic_runner_tests(config: &NoMistakesConfig) -> DynamicRunnerTests {
-    let mut result = DynamicRunnerTests::default();
-    for rule in config
-        .rules
-        .iter()
-        .filter(|rule| rule.enabled && rule.rule == DYNAMIC_IMPORT_RULE)
-    {
-        if !rule.tests.vitest.is_empty() {
-            result.vitest = Some(config.tests.vitest.clone());
-        }
-        if !rule.tests.playwright.is_empty() {
-            result.playwright = Some(config.tests.playwright.clone());
-        }
-    }
-    result
-}
-
-fn graph_project_root(project: &Project, dynamic_rule_target: bool) -> Option<String> {
+fn graph_project_root(project: &Project) -> Option<String> {
     let server_routes =
         !project.routes.is_empty() && matches!(project.type_, None | Some(ProjectType::Server));
-    (server_routes || project.type_ == Some(ProjectType::Nextjs) || dynamic_rule_target)
+    (server_routes || project.type_ == Some(ProjectType::Nextjs))
         .then(|| project.root.clone())
         .flatten()
 }
 
-fn dynamic_rule_projects(config: &NoMistakesConfig) -> BTreeSet<&str> {
-    config
-        .rules
-        .iter()
-        .filter(|rule| rule.enabled && rule.rule == DYNAMIC_IMPORT_RULE)
-        .flat_map(|rule| rule.projects.iter())
-        .filter(|name| config.projects.contains_key(name.as_str()))
-        .map(String::as_str)
-        .collect()
-}
-
 fn graph_rules(config: &NoMistakesConfig) -> Vec<RuleDef> {
-    const GRAPH_RULES: [&str; 5] = [
+    const GRAPH_RULES: [&str; 4] = [
         "route-consistency",
         "queue-dashboard-reachability",
         "http-route-static-paths",
         "http-call-static-paths",
-        DYNAMIC_IMPORT_RULE,
     ];
     config
         .rules

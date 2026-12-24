@@ -1,0 +1,172 @@
+{
+  "formatVersion": 2,
+  "coverage": "ordering",
+  "schema": "public",
+  "tables": {
+    "orders": {
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "status": {
+          "dataType": "feeling",
+          "nullable": true,
+          "ordinalPosition": 2
+        },
+        "customer_mood": {
+          "dataType": "feeling",
+          "nullable": true,
+          "ordinalPosition": 3
+        }
+      }
+    },
+    "orders_archive": {
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "status": {
+          "dataType": "feeling",
+          "nullable": true,
+          "ordinalPosition": 2
+        },
+        "customer_mood": {
+          "dataType": "feeling",
+          "nullable": true,
+          "ordinalPosition": 3
+        }
+      }
+    },
+    "orders_archive_old": {
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "status": {
+          "dataType": "feeling",
+          "nullable": true,
+          "ordinalPosition": 2
+        },
+        "customer_mood": {
+          "dataType": "feeling",
+          "nullable": true,
+          "ordinalPosition": 3
+        }
+      }
+    },
+    "urgent_orders": {
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "status": {
+          "dataType": "feeling",
+          "nullable": true,
+          "ordinalPosition": 2
+        },
+        "customer_mood": {
+          "dataType": "feeling",
+          "nullable": true,
+          "ordinalPosition": 3
+        }
+      }
+    },
+    "events": {
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "status": {
+          "dataType": "feeling",
+          "nullable": true,
+          "ordinalPosition": 2
+        }
+      }
+    },
+    "events_new": {
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "status": {
+          "dataType": "feeling",
+          "nullable": true,
+          "ordinalPosition": 2
+        }
+      }
+    },
+    "vip_orders": {
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "status": {
+          "dataType": "feeling",
+          "nullable": true,
+          "ordinalPosition": 2
+        },
+        "customer_mood": {
+          "dataType": "feeling",
+          "nullable": true,
+          "ordinalPosition": 3
+        }
+      }
+    },
+    "labels": {
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "title": {
+          "dataType": "text",
+          "nullable": true,
+          "ordinalPosition": 2
+        }
+      }
+    },
+    "labels_archive": {
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "title": {
+          "dataType": "text",
+          "nullable": true,
+          "ordinalPosition": 2
+        }
+      }
+    },
+    "refunds_archive": {
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "nullable": false,
+          "ordinalPosition": 1
+        },
+        "status": {
+          "dataType": "feeling",
+          "nullable": true,
+          "ordinalPosition": 2
+        }
+      }
+    }
+  }
+}

@@ -34,6 +34,7 @@ fn source_file(root: &Path, rel: &str, source: &str) -> SourceFile {
         ),
         path,
         symbols: symbols.into(),
+        uncounted: Default::default(),
         disabled: false,
         defer_suppression: false,
         is_nextjs_project: false,

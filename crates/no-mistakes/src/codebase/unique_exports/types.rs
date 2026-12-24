@@ -1,5 +1,6 @@
 use crate::codebase::ts_symbols::{Export, FileSymbols};
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 use std::path::PathBuf;
 
 #[derive(Debug, Clone, Deserialize, Default)]
@@ -34,6 +35,8 @@ pub(super) struct SourceFile {
     /// Prepared once; export/origin traversal never rescans source text.
     pub(super) disabled_lines: std::collections::BTreeSet<u32>,
     pub(super) symbols: std::sync::Arc<FileSymbols>,
+    /// Indexes of the CommonJS exports that do not count as API names.
+    pub(super) uncounted: HashSet<usize>,
     pub(super) disabled: bool,
     pub(super) defer_suppression: bool,
     pub(super) is_nextjs_project: bool,

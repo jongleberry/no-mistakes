@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@api/*": ["web/src/api/*"],
+      "@api/missing": ["./src/api/missing.ts"]
+    }
+  }
+}

@@ -429,3 +429,15 @@ fn require_storybook_stories_rendered_imports_json_matches_snapshot() {
         ],
     );
 }
+
+#[test]
+fn require_storybook_stories_package_imports_json_matches_snapshot() {
+    assert_saved_fixture(
+        "require_storybook_stories_package_imports",
+        &[(
+            "package_and_relative",
+            fix("story-package-imports"),
+            cfg("rendered-imports.yml"),
+        )],
+    );
+}

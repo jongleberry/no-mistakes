@@ -16,16 +16,13 @@ pub(in crate::statements) fn overwritten_columns(assignment: &Assignment) -> Vec
         (AssignmentTarget::ColumnName(column), value) => {
             overwritten_column(column, value).into_iter().collect()
         }
-        (AssignmentTarget::Tuple(columns), Expr::Tuple(values))
-            if columns.len() == values.len() =>
-        {
-            columns
-                .iter()
-                .zip(values)
-                .filter_map(|(column, value)| overwritten_column(column, value))
-                .collect()
-        }
-        _ => Vec::new(),
+        (AssignmentTarget::Tuple(columns), value) => columns
+            .iter()
+            .enumerate()
+            .filter_map(|(index, column)| {
+                overwritten_column(column, row_item(value, index, columns.len())?)
+            })
+            .collect(),
     }
 }
 

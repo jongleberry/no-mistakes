@@ -1,0 +1,1 @@
+{ "name": "@acme/ui", "exports": "./src/Card.tsx", "devDependencies": { "clsx": "^2.1.0" } }

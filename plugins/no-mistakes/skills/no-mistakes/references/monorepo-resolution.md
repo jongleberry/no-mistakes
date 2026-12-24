@@ -57,6 +57,8 @@ Each workspace directory's `package.json` is read for `name`, `exports`, `module
 When a relative import has no extension, the resolver tries:
 `.mts` → `.ts` → `.tsx` → `.mjs` → `.js` → `.jsx`
 
+When a relative import or alias names an emitted file that does not exist (`.js`, `.jsx`, `.mjs`, `.cjs`), it resolves to the TypeScript source, as TypeScript does.
+
 For directory imports (no file suffix), it appends `/index.<ext>` in the same order.
 
 ## Resolution priority

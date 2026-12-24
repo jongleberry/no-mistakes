@@ -243,6 +243,22 @@ Read a plan by group: `direct` holds changed tests and tests one import hop
 away; `dependencies` holds multi-hop and resource paths. Run every group the
 plan lists (Playwright plans can also carry `coverage` and `sample`).
 
+A Vitest or Playwright plan follows only the names a file imports from a pure
+barrel, a file that does nothing but re-export. This includes components: a
+page that renders `Button` from `@/ui` is not selected when only `Modal`
+changes. When a sibling's tests are selected, look for one of these:
+
+- A namespace import, `import()` or `require()` of the barrel.
+- Code of its own in the barrel.
+- A sibling that can act while it loads, because the page loads it too. Any
+  top-level call counts, such as `register(...)` or `forwardRef(...)`, and so
+  does an imported stylesheet. To narrow the plan, import the component from its
+  own file.
+
+A Playwright plan applies the last point only to components that the page
+renders. For another export with top-level effects, such as an API client, list
+the file under `testPlan.playwright.fullSuiteTriggers`.
+
 For Vitest, a `dependencies` reason through a pure barrel can name the
 selected re-export as `file#export`. Use `tests why` to inspect a narrowed
 path. Namespace imports, dynamic imports, literal `vi.importActual` or

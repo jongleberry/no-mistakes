@@ -17,6 +17,16 @@ pub(crate) fn load_v2_config_from_selected_source_store(
     })
 }
 
+impl ConfigDocument {
+    pub(super) fn primary(path: &Path, source: impl Into<String>) -> Self {
+        Self {
+            path: path.to_path_buf(),
+            section: None,
+            source: source.into(),
+        }
+    }
+}
+
 pub(super) fn load_selection(
     root: &Path,
     selection: &ConfigSelection,
@@ -27,6 +37,7 @@ pub(super) fn load_selection(
         return Ok(NoMistakesConfig::default());
     }
     let mut config = parse_sources_quiet(root, &documents)?;
+    super::project_roots::validate(root, &config, &documents)?;
     super::workspace::expand(root, &mut config.tests.go, read)?;
     emit_v2_deprecation_warnings(&config, selection.primary.as_deref().unwrap_or(root));
     Ok(config)
@@ -52,11 +63,7 @@ pub(super) fn read_documents(
 ) -> Result<Vec<ConfigDocument>> {
     let mut documents = Vec::new();
     if let Some(path) = &selection.primary {
-        documents.push(ConfigDocument {
-            path: path.clone(),
-            section: None,
-            source: read(path)?,
-        });
+        documents.push(ConfigDocument::primary(path, read(path)?));
     }
     for (path, section) in &selection.fragments {
         documents.push(ConfigDocument {

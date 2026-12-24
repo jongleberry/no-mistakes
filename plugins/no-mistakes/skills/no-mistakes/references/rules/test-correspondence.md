@@ -131,6 +131,10 @@ applications declare one class. Go resolves unexported names within their
 declared package, observes nested module boundaries, and requires the
 expected source to share the test's package directory. A Go local binding
 hides a name only after its declaration, including when the name is exported.
+Running in the same package is not enough: the test must use a name of its
+source. Uses in a `switch`, `range`, `for` condition, literal or channel send
+count too, so an upgrade can end findings that a `baselineFile` still lists.
+Remove the rows that `unused-allow-entry` then names.
 Type parameters are in scope after the owning function or type name, including
 within earlier constraints. A type-switch alias binds within its case bodies.
 Generic receiver type parameters bind in their method. Blank identifiers supply

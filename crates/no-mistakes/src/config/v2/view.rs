@@ -141,9 +141,9 @@ pub(crate) fn project_relative_glob(root: &str, pattern: &str) -> String {
         .trim()
         .trim_start_matches('/')
         .trim_start_matches("./");
-    if root.is_empty() || root == "." || pattern.starts_with(&format!("{root}/")) {
+    if root.is_empty() || root == "." {
         pattern.to_string()
     } else {
-        format!("{root}/{pattern}")
+        no_mistakes_rule_kernel::paths::glob_below_directory(root, pattern)
     }
 }

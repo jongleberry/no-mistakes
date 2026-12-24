@@ -9,7 +9,8 @@ impl DepGraph {
         &self.skipped_http_helpers
     }
 
-    /// Return dynamic resource calls that intentionally produced no graph edge.
+    /// Reachable resource reads that produced no edge: a dynamic path, pattern, or
+    /// `cwd`, and a glob that cannot be parsed.
     pub fn resource_diagnostics(&self) -> &[ResourceGraphDiagnostic] {
         &self.resource_diagnostics
     }

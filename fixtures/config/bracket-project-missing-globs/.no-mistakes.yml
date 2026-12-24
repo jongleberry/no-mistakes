@@ -1,0 +1,22 @@
+version: 2
+projects:
+  tenant:
+    root: "apps/[tenant]"
+    include: ["src/**"]
+    queues:
+      enqueues: ["src/enqueue/*.ts"]
+tests:
+  vitest:
+    configs: vitest.config.ts
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      projects:
+        tenant: ["config/*.json"]
+rules:
+  - rule: no-mistakes-config
+    scope: repository
+  - rule: config-path-references
+    scope: repository
+    options:
+      presets: [no-mistakes]

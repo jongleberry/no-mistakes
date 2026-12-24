@@ -11,6 +11,7 @@ fn all_ts_and_primary_check_families_keep_full_integration_findings() {
     let mut plan = CheckFactPlan {
         imports: true,
         symbols: true,
+        module_reads: true,
         react: true,
         react_usages: true,
         queue: true,
@@ -44,6 +45,7 @@ fn all_ts_and_primary_check_families_keep_full_integration_findings() {
             sql_relations: true,
             resources: true,
             symbols: true,
+            module_reads: true,
             module_initialization: true,
             never_reexports: true,
             component_spreads: true,

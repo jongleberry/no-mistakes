@@ -55,6 +55,8 @@ pub struct CheckFactPlan {
     #[doc(hidden)]
     pub companion_import_plans: Arc<Vec<Arc<super::PreparedCompanionImportPlan>>>,
     pub symbols: bool,
+    /// Only `unique-exports` needs these, on top of `symbols`.
+    pub module_reads: bool,
     #[doc(hidden)]
     pub symbols_paths: super::FamilyPathScope,
     #[doc(hidden)]

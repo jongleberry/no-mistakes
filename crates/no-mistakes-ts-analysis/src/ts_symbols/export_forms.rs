@@ -40,8 +40,8 @@ fn is_inline_data(value: &Expression<'_>) -> bool {
         | Expression::BooleanLiteral(_)
         | Expression::NullLiteral(_)
         | Expression::BigIntLiteral(_)
-        | Expression::RegExpLiteral(_)
-        | Expression::TemplateLiteral(_) => true,
+        | Expression::RegExpLiteral(_) => true,
+        Expression::TemplateLiteral(template) => template.expressions.iter().all(is_inline_data),
         Expression::UnaryExpression(unary) => is_inline_data(&unary.argument),
         Expression::ArrayExpression(array) => array
             .elements
@@ -60,7 +60,7 @@ fn export_forms(
     symbols: &FileSymbols,
     cjs: &CjsExportState,
 ) -> HashMap<usize, ExportForm> {
-    let bindings = ImportBindings { program, imports: &symbols.imports, rewritten: OnceCell::new() };
+    let bindings = ImportBindings::new(program, &symbols.imports);
     let mut forms = HashMap::new();
     if !symbols.imports.is_empty() {
         let published = published_locals(program);
@@ -117,58 +117,47 @@ fn published_locals(program: &Program<'_>) -> HashMap<String, String> {
 struct ImportBindings<'p, 'a> {
     program: &'p Program<'a>,
     imports: &'p [NamedImport],
+    /// The import of each local name. `None` when several imports share it.
+    by_local: HashMap<&'p str, Option<usize>>,
+    locals: OnceCell<TopLevelLocals>,
     rewritten: OnceCell<HashSet<String>>,
 }
 
-impl ImportBindings<'_, '_> {
+impl<'p, 'a> ImportBindings<'p, 'a> {
+    fn new(program: &'p Program<'a>, imports: &'p [NamedImport]) -> Self {
+        let mut by_local = HashMap::new();
+        for (index, import) in imports.iter().enumerate() {
+            by_local
+                .entry(import.local.as_str())
+                .and_modify(|import| *import = None)
+                .or_insert(Some(index));
+        }
+        Self { program, imports, by_local, locals: OnceCell::new(), rewritten: OnceCell::new() }
+    }
+
     /// The import that `local` still holds when the module has run. `None` for
     /// a local value, and for a binding that may hold something else.
     fn unchanged(&self, local: &str) -> Option<usize> {
-        let mut candidates =
-            self.imports.iter().enumerate().filter(|(_, import)| import.local == local);
-        let (index, import) = candidates.next()?;
-        if candidates.next().is_some() {
-            return None;
-        }
+        let index = self.by_local.get(local).copied().flatten()?;
+        let import = &self.imports[index];
         let unchanged = if import.is_require {
             self.holds_required_value(local)
         } else {
             // `import type { Foo }` can stand beside a local `const Foo`.
-            !(import.is_type_only && self.declares(local))
+            !(import.is_type_only && self.locals().declared.contains(local))
         };
         unchanged.then_some(index)
     }
 
-    fn declares(&self, local: &str) -> bool {
-        self.program.body.iter().any(|stmt| {
-            let declaration = match stmt {
-                Statement::ExportDeclaration(export) => Some(&export.declaration),
-                _ => stmt.as_declaration(),
-            };
-            match declaration {
-                Some(Declaration::VariableDeclaration(var)) => var.declarations.iter().any(|decl| {
-                    decl.id.get_binding_identifiers().iter().any(|id| id.name == local)
-                }),
-                Some(declaration) => declaration.id().is_some_and(|id| id.name == local),
-                None => false,
-            }
-        })
+    fn holds_required_value(&self, local: &str) -> bool {
+        match self.locals().required.get(local) {
+            Some(can_change) => !(*can_change && self.rewritten().contains(local)),
+            None => false,
+        }
     }
 
-    fn holds_required_value(&self, local: &str) -> bool {
-        self.program.body.iter().any(|stmt| match stmt {
-            Statement::TSImportEqualsDeclaration(decl) => decl.id.name == local,
-            Statement::ExportDeclaration(export) => matches!(
-                &export.declaration,
-                Declaration::TSImportEqualsDeclaration(decl) if decl.id.name == local
-            ),
-            Statement::VariableDeclaration(var) => {
-                var.declarations.iter().any(|decl| binds_required_value(&decl.id, local))
-                    && !(matches!(var.kind, VariableDeclarationKind::Var | VariableDeclarationKind::Let)
-                        && self.rewritten().contains(local))
-            }
-            _ => false,
-        })
+    fn locals(&self) -> &TopLevelLocals {
+        self.locals.get_or_init(|| TopLevelLocals::of(self.program))
     }
 
     fn rewritten(&self) -> &HashSet<String> {

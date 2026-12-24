@@ -33,6 +33,11 @@ type-only imports, and for a CommonJS `const { parse } = require("./parse")` or
 unchanged. A binding that is assigned again, wrapped or given a
 default is a new definition.
 
+An imported type that is exported again counts as a type, also when its package is
+not analyzed: `import type { Props } from "ui-kit"; export { Props }` and an
+`export interface Props {}` in another file are duplicates, as with
+`export type { Props } from "ui-kit"`.
+
 CommonJS names count only when another checked file reads them, because a module
 that only a tool loads has names that the tool chose:
 
@@ -48,7 +53,9 @@ that only a tool loads has names that the tool chose:
 - A choice between modules, such as `production ? a : b` or `commands[name].run()`,
   does not read them by name: they share their names on purpose.
 - A key of a `module.exports` object with only literal data as its value, such as
-  `{ port: 3000 }`, never counts. `export default { … }` works the same way.
+  `{ port: 3000 }`, does not count unless a later write can replace it. A template
+  string with a computed part, such as `` `${base}/posts` ``, is not literal data.
+  `export default { … }` keys never count.
 
 A duplicate in CommonJS modules that nothing in the checked scope reads by name is
 therefore not reported.

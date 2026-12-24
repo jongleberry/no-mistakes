@@ -94,6 +94,12 @@ tool upgrade together.
 
 ## Migration notes
 
+- [`unique-exports`](rules/unique-exports.md) no longer reports an import that is
+  exported again unchanged, nor a CommonJS name that no checked file reads. Delete a
+  `unique-exports` disable comment if the audit flags it. With
+  `reportUnusedDisableDirectives: report`, such a comment makes a `check` that
+  passed exit 1. An imported type that is exported again now counts as a type, so it
+  can be a new duplicate of a type with the same name.
 - [Pooled patch coverage](rules/coverage-patch.md#upgrading-to-pooled-coverage)
   can make a suppression unnecessary. Four covered lines and one uncovered
   line meet an 80% pooled threshold. Delete the unused directive if the audit

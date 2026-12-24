@@ -1,5 +1,5 @@
+use super::export_index::star_source;
 use super::origin::resolve_export_source;
-use super::reads::star_source;
 use super::types::export_source_load_kind;
 use super::{ExportBucket, ExportOrigin, SourceFile};
 use crate::codebase::ts_resolver::ImportResolverFacade;

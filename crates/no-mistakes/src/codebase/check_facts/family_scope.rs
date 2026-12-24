@@ -113,6 +113,7 @@ pub fn include_scopes(plan: &mut super::CheckFactPlan, other: &super::CheckFactP
     plan.queue |= other.queue;
     plan.integration |= other.integration;
     plan.symbols |= other.symbols;
+    plan.module_reads |= other.module_reads;
     plan.storybook |= other.storybook;
     plan.server_route_client_boundary |= other.server_route_client_boundary;
 }

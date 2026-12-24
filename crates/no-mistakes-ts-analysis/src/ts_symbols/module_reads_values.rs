@@ -119,8 +119,8 @@ impl ModuleReadVisitor<'_> {
     }
 }
 
-/// `Object.assign(…)`, which returns its first argument with the others in it.
-/// Other calls do not return their arguments.
+/// `Object.assign(…)`, which returns its first argument with the others in it. It
+/// is the only call that `modules` follows.
 fn is_object_assign(call: &CallExpression<'_>) -> bool {
     matches!(call.callee.get_inner_expression(), Expression::StaticMemberExpression(member)
         if member.property.name == "assign" && is_unshadowed_ident(&member.object, "Object", false))

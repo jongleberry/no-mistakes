@@ -85,10 +85,8 @@ pub struct FileSymbols {
     pub export_forms: HashMap<usize, ExportForm>,
     /// How many of the last `exports` are CommonJS exports.
     pub commonjs_exports: usize,
-    /// Names that this file reads from other modules, beside `imports`.
-    pub module_reads: Vec<ModuleRead>,
-    /// Modules that the exports pass on whole, such as `module.exports = { ...posts }`.
-    pub passed_on: Vec<ModuleRead>,
+    /// `None` unless the caller asked for them, because they need their own walk.
+    pub module_reads: Option<ModuleReads>,
 }
 
 /// Extract top-level exports and named imports from TypeScript/TSX source.
@@ -126,6 +124,15 @@ pub fn extract_symbols_at_path(
 }
 
 pub fn extract_symbols_from_program(program: &Program<'_>, source: &str) -> FileSymbols {
+    extract_planned_symbols(program, source, false)
+}
+
+/// Extracts symbols, and with `with_module_reads` also `FileSymbols::module_reads`.
+pub fn extract_planned_symbols(
+    program: &Program<'_>,
+    source: &str,
+    with_module_reads: bool,
+) -> FileSymbols {
     let mut symbols = FileSymbols::default();
     let local_type_names = local_type_declaration_names(program);
     let shadowed = collect_shadowed_cjs(program);
@@ -144,8 +151,8 @@ pub fn extract_symbols_from_program(program: &Program<'_>, source: &str) -> File
         scan_nested_incomplete_cjs(program, &shadowed, &mut cjs);
     }
     symbols.export_forms = export_forms(program, &symbols, &cjs);
-    (symbols.module_reads, symbols.passed_on) =
-        module_reads(program, source, &symbols.imports, &shadowed);
+    symbols.module_reads =
+        with_module_reads.then(|| module_reads(program, source, &symbols.imports, &shadowed));
     symbols.commonjs_exports = cjs.exports.len();
     symbols.exports.extend(cjs.exports);
     symbols.incomplete_cjs_exports = cjs.incomplete;

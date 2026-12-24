@@ -608,6 +608,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "exportKind": "value",
+          "exportName": "feedUrl",
+          "file": "src/links-users.js",
+          "line": 3,
+          "message": "value export `feedUrl` is already exported from src/links-posts.js:3; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = {"
+        },
+        {
+          "exportKind": "value",
           "exportName": "iterated",
           "file": "src/rewritten.js",
           "line": 11,

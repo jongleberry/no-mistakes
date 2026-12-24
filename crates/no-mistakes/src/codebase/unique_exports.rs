@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 mod collector;
+mod export_index;
 mod findings;
 mod forms;
 mod nextjs;
@@ -58,6 +59,7 @@ pub fn analyze_project(
         crate::codebase::check_facts::CheckFactPlan {
             source: true,
             symbols: true,
+            module_reads: true,
             ..Default::default()
         },
     );
@@ -85,7 +87,7 @@ fn analyze_unique_exports<R: ImportResolverFacade>(
         &resolver,
         &workspace,
         &remapper,
-    );
+    )?;
 
     let mut occurrences = Vec::new();
     let mut export_memo = HashMap::new();

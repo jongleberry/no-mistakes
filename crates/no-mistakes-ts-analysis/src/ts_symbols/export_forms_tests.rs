@@ -136,7 +136,7 @@ fn only_object_keys_with_written_out_values_are_inline_data() {
     assert_forms(
         r#"
 module.exports = {
-  text: "x", count: -1, on: true, none: null, big: 1n, pattern: /x/, line: `a${b}`,
+  text: "x", count: -1, on: true, none: null, big: 1n, pattern: /x/, line: `a`, joined: `a${1}`, built: `a${b}`,
   list: ["a", { b: 1 }], nested: { a: [] },
   run() {}, arrow: () => 1, url: process.env.URL, made: create(),
   plugins: [create()], methods: { run() {} }, spread: { ...base }, items: [...base],
@@ -150,6 +150,8 @@ module.exports = {
             ("big", "data"),
             ("pattern", "data"),
             ("line", "data"),
+            ("joined", "data"),
+            ("built", "own"),
             ("list", "data"),
             ("nested", "data"),
             ("run", "own"),

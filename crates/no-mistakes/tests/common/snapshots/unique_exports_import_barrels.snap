@@ -21,6 +21,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "codebase": [
         {
           "exportKind": "type",
+          "exportName": "ButtonProps",
+          "file": "src/external-type/index.ts",
+          "line": 3,
+          "message": "type export `ButtonProps` is already exported from src/external-type/button.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export { ButtonProps };"
+        },
+        {
+          "exportKind": "type",
           "exportName": "label",
           "file": "src/conflict/type-copy.ts",
           "line": 1,

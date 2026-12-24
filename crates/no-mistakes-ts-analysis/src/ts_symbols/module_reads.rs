@@ -21,6 +21,15 @@ pub struct ModuleRead {
     pub within: Vec<String>,
 }
 
+/// What a file takes from the values of other modules, beside its `imports`.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct ModuleReads {
+    /// Names that the file reads.
+    pub names: Vec<ModuleRead>,
+    /// Modules that the exports pass on whole, such as `module.exports = { ...posts }`.
+    pub passed_on: Vec<ModuleRead>,
+}
+
 impl ModuleRead {
     fn whole(source: String, is_require: bool) -> Self {
         Self { source, path: Vec::new(), is_require, within: Vec::new() }
@@ -62,15 +71,15 @@ fn members(modules: &[ModuleRead], name: Option<&str>) -> Vec<ModuleRead> {
 const MAX_HELD: usize = 64;
 
 /// Reads through `import`, `require()` and `import()` in any scope. Locals are
-/// matched by name without their scope, so a shadowed name can add a read. That
-/// keeps a duplicate reported and never hides one. The second list holds the
-/// modules that this file's exports pass on whole.
+/// matched by name without their scope, so a shadowed name can add a read, which
+/// keeps a duplicate reported. In a choice between modules it can also hide a
+/// read, because `chosen` keeps only what both sides hold.
 fn module_reads(
     program: &Program<'_>,
     source: &str,
     imports: &[NamedImport],
     shadowed: &ShadowedCjs,
-) -> (Vec<ModuleRead>, Vec<ModuleRead>) {
+) -> ModuleReads {
     if imports.is_empty() && !source.contains("require") && !source.contains("import(") {
         return Default::default();
     }
@@ -96,7 +105,10 @@ fn module_reads(
         visitor.passed_on.clear();
         visitor.visit_program(program);
     }
-    (visitor.reads.into_iter().collect(), visitor.passed_on.into_iter().collect())
+    ModuleReads {
+        names: visitor.reads.into_iter().collect(),
+        passed_on: visitor.passed_on.into_iter().collect(),
+    }
 }
 
 /// `const require = createRequire(import.meta.url)`, or an ambient `declare`,

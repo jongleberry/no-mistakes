@@ -22,6 +22,7 @@ impl CheckFactPlan {
         }
         plan.module_bindings |= self.query_annotation_heads;
         plan.symbols = self.symbols || self.requires_graph_symbols();
+        plan.module_reads |= self.module_reads;
         plan.source |= self.source
             || (self.raw_source
                 && (self.react

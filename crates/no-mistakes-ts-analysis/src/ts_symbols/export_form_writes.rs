@@ -1,13 +1,64 @@
-/// A default (`{ parse = fallback }`) or a rest object is a new value.
-fn binds_required_value(pattern: &BindingPattern<'_>, local: &str) -> bool {
-    let is_local = |pattern: &BindingPattern<'_>| {
-        matches!(pattern, BindingPattern::BindingIdentifier(id) if id.name == local)
+/// The names that the statements of a module declare.
+#[derive(Default)]
+struct TopLevelLocals {
+    declared: HashSet<String>,
+    /// Names that can hold an unchanged `require()` value, and whether an
+    /// assignment can change them later.
+    required: HashMap<String, bool>,
+}
+
+impl TopLevelLocals {
+    fn of(program: &Program<'_>) -> Self {
+        let mut locals = Self::default();
+        for stmt in &program.body {
+            let declaration = match stmt {
+                Statement::ExportDeclaration(export) => Some(&export.declaration),
+                _ => stmt.as_declaration(),
+            };
+            match declaration {
+                Some(Declaration::VariableDeclaration(var)) => {
+                    let is_exported = matches!(stmt, Statement::ExportDeclaration(_));
+                    locals.declare_variables(var, is_exported);
+                }
+                Some(declaration) => {
+                    let name = declaration.id().map(|id| id.name.to_string());
+                    if let Declaration::TSImportEqualsDeclaration(decl) = declaration {
+                        locals.required.insert(decl.id.name.to_string(), false);
+                    }
+                    locals.declared.extend(name);
+                }
+                None => {}
+            }
+        }
+        locals
+    }
+
+    fn declare_variables(&mut self, var: &VariableDeclaration<'_>, is_exported: bool) {
+        let can_change =
+            matches!(var.kind, VariableDeclarationKind::Var | VariableDeclarationKind::Let);
+        for decl in &var.declarations {
+            let names = decl.id.get_binding_identifiers();
+            self.declared.extend(names.iter().map(|id| id.name.to_string()));
+            if !is_exported {
+                let required = required_names(&decl.id).into_iter();
+                self.required.extend(required.map(|name| (name, can_change)));
+            }
+        }
+    }
+}
+
+/// The names that hold a required value as it is. A default
+/// (`{ parse = fallback }`) or a rest object is a new value.
+fn required_names(pattern: &BindingPattern<'_>) -> Vec<String> {
+    let name = |pattern: &BindingPattern<'_>| match pattern {
+        BindingPattern::BindingIdentifier(id) => Some(id.name.to_string()),
+        _ => None,
     };
     match pattern {
         BindingPattern::ObjectPattern(object) => {
-            object.properties.iter().any(|property| is_local(&property.value))
+            object.properties.iter().filter_map(|property| name(&property.value)).collect()
         }
-        _ => is_local(pattern),
+        _ => name(pattern).into_iter().collect(),
     }
 }
 

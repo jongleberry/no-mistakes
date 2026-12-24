@@ -48,6 +48,13 @@ and the script does not exist, the URL is `unresolved` and the command exits 1
 where it exited 0. `resolveCheck()` and the `resolveCheckDependencies` report
 return `allResolve: false`. Correct the path or restore the script.
 
+Only a path that starts with `./` or `../` can fail. Any other path, such as
+`@/workers/resize.worker.ts` or `package/worker.js`, names a file beside the
+module first, and then a tsconfig alias, a `baseUrl` path or a workspace package,
+as it does in Vite. When none of them has the file, the URL is `unknown`: a file
+of an installed package is not part of the project. The dependency graph follows
+the same paths, so `dependents` and test plans can list more files.
+
 Any other missing URL target is `unknown` and does not fail. That includes a
 worker URL that is stored first, as in
 `const url = new URL("./gone.worker.ts", import.meta.url); new Worker(url)`. A

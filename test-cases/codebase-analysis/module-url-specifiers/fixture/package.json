@@ -1,0 +1,14 @@
+{
+  "name": "gallery",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*"],
+  "dependencies": {
+    "@gallery/codec": "workspace:*",
+    "@gallery/plain": "workspace:*",
+    "image-editor": "1.0.0"
+  },
+  "devDependencies": {
+    "vitest": "^4.0.0"
+  }
+}

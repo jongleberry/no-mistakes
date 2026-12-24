@@ -105,6 +105,7 @@ pub fn batch_report_from_prepared_facts(
                 file,
                 root,
                 visible,
+                |call| resolver.module_url_candidates(call, file, workspace, &[]),
             ));
             let imports = rows;
             let unresolved: Vec<String> = imports

@@ -434,6 +434,16 @@ scheme, a root path, a computed path, and a base other than a direct
 const worker = new Worker(new URL("./resize.worker.ts", import.meta.url));
 ```
 
+A path that does not start with `./` or `../` names a file beside the module first.
+When there is none, a bundler such as Vite resolves the path as a module, so the edge
+leads to the file behind a tsconfig alias, a `baseUrl` path or a workspace package.
+Unlike for an import, no extension and no index file is added. A path that none of
+them has, such as a file of an installed package, gives no edge.
+
+```ts
+const worker = new Worker(new URL("@/workers/resize.worker.ts", import.meta.url));
+```
+
 A class evaluates computed field keys and field decorator expressions when
 the class is defined. A literal file read in either expression can therefore
 add a `resource` edge even if nothing constructs the class. In the

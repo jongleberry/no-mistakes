@@ -8,6 +8,7 @@ fn collect_timed_resource_edges(
     resource_candidates: &[PathBuf],
     interner: &PathInterner,
     trace_initialization: bool,
+    module_urls: &ModuleUrlCandidates<'_>,
 ) -> ResourceEdgeBatch {
     // Parsing already happened when collecting TS facts.  Each consumer can be
     // filtered independently, so keep this collection parallel and sort below
@@ -74,7 +75,7 @@ fn collect_timed_resource_edges(
                                 .contains(&id)
                         }),
                     module_closure,
-                    key: resource_resolution_key(root, consumer, call),
+                    key: resource_resolution_key(root, consumer, call, module_urls),
                     site: ResourceCallSite {
                         call_kind: match call.kind {
                             ResourceCallKind::ReadFile => "read-file",

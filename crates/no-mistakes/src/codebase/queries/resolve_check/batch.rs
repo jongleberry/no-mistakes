@@ -42,6 +42,7 @@ fn compute_target(
         &target.abs_file,
         &target.root,
         target.visible_files(),
+        |call| resolver.module_url_candidates(call, &target.abs_file, workspace, &[]),
     ));
     let imports: Vec<ImportRow> = rows;
     let unresolved: Vec<String> = imports

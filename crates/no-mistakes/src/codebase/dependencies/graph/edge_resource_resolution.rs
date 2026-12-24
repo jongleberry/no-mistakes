@@ -2,6 +2,7 @@ fn resource_resolution_key(
     root: &Path,
     consumer: &Path,
     call: &ResourceCall,
+    module_urls: &ModuleUrlCandidates<'_>,
 ) -> ResourceResolutionKey {
     match call.kind {
         ResourceCallKind::ReadFile | ResourceCallKind::ReadFileSync => {
@@ -11,7 +12,7 @@ fn resource_resolution_key(
             ResourceResolutionKey::Directory(resolve_resource_path(root, consumer, &call.path))
         }
         ResourceCallKind::ModuleUrl | ResourceCallKind::WorkerUrl => {
-            ResourceResolutionKey::Emitted(resolve_resource_path(root, consumer, &call.path))
+            ResourceResolutionKey::FirstOf(module_urls(consumer, call))
         }
         ResourceCallKind::Glob | ResourceCallKind::GlobSync => {
             if let Some(key) = module_glob_key(consumer, &call.path) {
@@ -77,13 +78,11 @@ fn expand_resource_key(
 fn key_candidates<'a>(key: &ResourceResolutionKey, candidates: &'a [PathBuf]) -> &'a [PathBuf] {
     match key {
         ResourceResolutionKey::Exact(path) => exact_candidate(path, candidates),
-        ResourceResolutionKey::Emitted(path) => {
-            crate::codebase::ts_resolver::emitted_module_paths(path)
-                .iter()
-                .map(|path| exact_candidate(path, candidates))
-                .find(|found| !found.is_empty())
-                .unwrap_or_default()
-        }
+        ResourceResolutionKey::FirstOf(paths) => paths
+            .iter()
+            .map(|path| exact_candidate(path, candidates))
+            .find(|found| !found.is_empty())
+            .unwrap_or_default(),
         ResourceResolutionKey::Directory(directory) => paths_with_prefix(candidates, directory),
         ResourceResolutionKey::Glob { cwd, pattern } => {
             let directory = cwd.join(literal_directory(pattern));
@@ -113,7 +112,7 @@ fn matching_targets(key: &ResourceResolutionKey, candidates: &[PathBuf]) -> Opti
         ResourceResolutionKey::Exact(path) => {
             candidates.filter(|candidate| *candidate == path).cloned().collect()
         }
-        ResourceResolutionKey::Emitted(_) => candidates.cloned().collect(),
+        ResourceResolutionKey::FirstOf(_) => candidates.cloned().collect(),
         ResourceResolutionKey::Directory(directory) => candidates
             .filter(|candidate| candidate.parent() == Some(directory))
             .cloned()

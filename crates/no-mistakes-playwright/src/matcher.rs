@@ -62,6 +62,34 @@ pub fn matches_segments<S: AsRef<str>>(reference: &[&str], defined_pattern: &[S]
     reference.len() == defined_pattern.len()
 }
 
+/// Whether a reference with unknown parts can also open a route that
+/// [`matches_segments`] does not link it to, such as `/settings/billing` for
+/// `/settings/${tab}`. An unknown segment stands for one segment. An unknown part
+/// next to other text (`/en${path}`) can hold a slash, so anything can follow it.
+pub fn can_match_segments<S: AsRef<str>>(reference: &[&str], defined_pattern: &[S]) -> bool {
+    for (index, ref_seg) in reference.iter().enumerate() {
+        let def_seg = defined_pattern.get(index).map(AsRef::as_ref);
+        if matches!(def_seg, Some("*" | "**")) {
+            return true;
+        }
+        let dynamic = def_seg.is_some_and(|segment| segment.starts_with(':'));
+        match ref_seg.split_once("${") {
+            Some(("", rest)) if rest.ends_with('}') && !rest.contains("${") => {
+                if def_seg.is_none() {
+                    return false;
+                }
+            }
+            Some((known, _)) => {
+                return dynamic || def_seg.unwrap_or_default().starts_with(known);
+            }
+            None if dynamic || def_seg == Some(ref_seg) => {}
+            None => return false,
+        }
+    }
+    let rest = &defined_pattern[reference.len()..];
+    rest.is_empty() || rest[0].as_ref() == "**"
+}
+
 fn segment_matches(reference: &str, defined_pattern: &str) -> bool {
     if reference.is_empty() {
         return false;

@@ -8,6 +8,7 @@ pub mod fsutil;
 pub mod graph;
 pub mod integration_routes;
 pub mod matcher;
+pub(crate) mod navigation_warnings;
 pub(crate) mod plan_warnings;
 pub mod playwright_config;
 pub mod test_calls;

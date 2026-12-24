@@ -68,17 +68,16 @@ pub(crate) fn check_prepared(
             };
         let allowlist = Allowlist::compile(rule_id, allowlist)?;
         let fixtures = options::compile_fixtures(rule_id, fixtures)?;
-        let audit = super::allow_audit::ExceptionAudit::new(
+        let audit = super::allow_audit::ExceptionAudit::new_files(
             inputs.root,
             config,
             rule,
             inputs.sources,
             "allowlist",
-            &allowlist
+            allowlist
                 .selectors
                 .iter()
-                .map(options::Selector::label)
-                .collect::<Vec<_>>(),
+                .map(|selector| (selector.label(), vec![selector.path().to_owned()])),
         );
         let ctx = RuleContext {
             audit: &audit,

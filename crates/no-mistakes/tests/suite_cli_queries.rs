@@ -115,6 +115,8 @@ mod cli_test_plan_playwright_barrel_edge_cases;
 mod cli_test_plan_playwright_http_export_precision;
 #[path = "cli_test_plan_playwright_http_wrappers.rs"]
 mod cli_test_plan_playwright_http_wrappers;
+#[path = "cli_test_plan_playwright_page_objects.rs"]
+mod cli_test_plan_playwright_page_objects;
 #[path = "cli_test_plan_playwright_route_scope.rs"]
 mod cli_test_plan_playwright_route_scope;
 #[path = "cli_workspace_tsconfig.rs"]
@@ -134,3 +136,5 @@ mod cli_lock_fallback;
 
 #[path = "cli_go_context.rs"]
 mod cli_go_context;
+#[path = "cli_unrelated_names.rs"]
+mod cli_unrelated_names;

@@ -1,0 +1,10 @@
+version: 2
+tests:
+  rust:
+    packages:
+      - patched/app
+      - patched/shared
+      - patched/lookalike
+      - replaced/app
+      - replaced/shared
+      - replaced/lookalike

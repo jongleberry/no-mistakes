@@ -2,6 +2,46 @@
 source: crates/no-mistakes/tests/common/check_json_snapshot.rs
 ---
 {
+  "aliases": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "format",
+          "file": "src/prices.js",
+          "line": 1,
+          "message": "value export `format` is already exported from src/dates.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.format = (price) => price.toFixed(2);"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "label",
+          "file": "src/labels.js",
+          "line": 1,
+          "message": "value export `label` is already exported from src/badges.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.label = (post) => `Post ${post.title}`;"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "slugify",
+          "file": "src/users/index.js",
+          "line": 1,
+          "message": "value export `slugify` is already exported from src/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.slugify = (text) => text.trim().replaceAll(' ', '_');"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "configs": {
     "exitCode": 0,
     "report": {
@@ -65,6 +105,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "loaders": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "format",
+          "file": "src/prices.js",
+          "line": 1,
+          "message": "value export `format` is already exported from src/dates.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.format = (price) => price.toFixed(2);"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "slugify",
+          "file": "src/users.js",
+          "line": 1,
+          "message": "value export `slugify` is already exported from src/posts.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.slugify = (text) => text.trim().replaceAll(' ', '_');"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
@@ -484,6 +555,37 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "value export `viaWrapped` is already exported from src/barrels/posts.js:1; rename or consolidate this exported API",
           "rule": "unique-exports",
           "sourceLine": "module.exports = {"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "replaced": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "format",
+          "file": "src/local-dates.js",
+          "line": 4,
+          "message": "value export `format` is already exported from src/dates.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "module.exports = { format: dates.format, today: dates.today };"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "parse",
+          "file": "src/safe.js",
+          "line": 5,
+          "message": "value export `parse` is already exported from src/parse.js:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "exports.parse = lib.parse;"
         }
       ],
       "integration": [],

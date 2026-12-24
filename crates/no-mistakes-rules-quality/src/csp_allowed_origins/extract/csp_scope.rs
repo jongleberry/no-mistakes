@@ -1,4 +1,7 @@
-use super::csp_strings::{is_dynamic_policy_candidate, property_is_report_only, CspExprResult};
+use super::csp_strings::{
+    is_dynamic_policy_candidate, property_is_report_only, report_only_result,
+    target_is_report_only, CspExprResult,
+};
 use super::scopes::{collect_direct_lexical_names, collect_hoisted_vars};
 use super::url::{record_unanalyzable, record_url_expr};
 use super::OriginVisitor;
@@ -6,7 +9,8 @@ use crate::csp_allowed_origins::finite::FiniteExpr;
 use crate::csp_allowed_origins::{CollectedOrigins, CspDirective, UnanalyzableReason};
 use no_mistakes_ts_analysis::text::line_number;
 use oxc_ast::ast::{
-    Argument, ArrowFunctionExpression, Expression, ObjectProperty, Statement, VariableDeclarator,
+    Argument, ArrowFunctionExpression, AssignmentExpression, Expression, ObjectProperty, Statement,
+    VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
@@ -144,13 +148,17 @@ impl OriginVisitor<'_> {
     }
 
     pub(super) fn visit_header_property(&mut self, prop: &ObjectProperty<'_>) {
-        let result = if self.csp_depth == 0 && property_is_report_only(prop) {
-            self.collected.csp_report_only += 1;
-            CspExprResult::Resolved
-        } else {
-            CspExprResult::Ignored
-        };
-        self.apply_csp_result(result, |this| walk::walk_object_property(this, prop));
+        self.visit_csp_expr(
+            |out| report_only_result(property_is_report_only(prop), out),
+            |this| walk::walk_object_property(this, prop),
+        );
+    }
+
+    pub(super) fn visit_header_assignment(&mut self, expr: &AssignmentExpression<'_>) {
+        self.visit_csp_expr(
+            |out| report_only_result(target_is_report_only(&expr.left), out),
+            |this| walk::walk_assignment_expression(this, expr),
+        );
     }
 
     pub(super) fn visit_csp_expr<T, W>(&mut self, try_collect: T, walk_children: W)

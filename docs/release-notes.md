@@ -255,6 +255,21 @@ exits 2. A plan reports these gaps:
   relative `root` such as `.`. The
   [saved example](../test-cases/node-api/dynamic-route-targets/fixture)
   holds two such pages.
+- [`csp-allowed-origins`](rules/csp-allowed-origins.md) can now fail a `check`
+  that passed. The
+  [saved examples](../test-cases/rules/csp-allowed-origins/fixture/report-only)
+  hold each case:
+  - A file in `cspFiles` with only `Content-Security-Policy-Report-Only`
+    policies is an incomplete input, because browsers enforce none of them. The
+    rule then judges no file, also when `cspFiles` lists others. Remove the file
+    from `cspFiles`.
+  - A JSON file whose only policy is a map with directive names as keys, such as
+    `"img-src": ["https://cdn.example.com"]`, is an incomplete input. Each key
+    used to count as a policy without any source. Write the policy as one
+    string.
+  - `rel="apple-touch-icon"` and `rel="mask-icon"` links are judged by
+    `img-src`, as browsers do, and no longer by `default-src`. Add the origin to
+    `img-src`.
 
 ## Migration notes
 

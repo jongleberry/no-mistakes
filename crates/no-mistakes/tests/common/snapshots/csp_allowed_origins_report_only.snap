@@ -177,6 +177,41 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "nginx-variables": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/page.tsx",
+          "line": 1,
+          "message": "Origin 'https://cdn.example.com' used for img-src is not allowed by CSP in public/variables.conf. Add 'https://cdn.example.com' to img-src in public/variables.conf or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const cdn = <img src=\"https://cdn.example.com/a.png\" alt=\"\" />;"
+        },
+        {
+          "file": "src/page.tsx",
+          "line": 2,
+          "message": "Origin 'https://next.example.com' used for img-src is not allowed by CSP in public/variables.conf. Add 'https://next.example.com' to img-src in public/variables.conf or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const next = <img src=\"https://next.example.com/a.png\" alt=\"\" />;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "only-headers": {
     "exitCode": 1,
     "report": {
@@ -186,7 +221,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "csp-allowed-origins",
           "file": "public/only_report",
-          "message": "csp-allowed-origins: no static CSP directives found in public/only_report. Declare static directives such as default-src or img-src.",
+          "message": "csp-allowed-origins: public/only_report declares only Content-Security-Policy-Report-Only policies, which browsers do not enforce. Remove public/only_report from options.cspFiles and list the file that declares the enforced Content-Security-Policy.",
+          "property": "cspFiles"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "only-json-map": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "csp-allowed-origins",
+          "file": "public/only_map.json",
+          "message": "csp-allowed-origins: no static CSP directives found in public/only_map.json. Declare static directives such as default-src or img-src.",
           "property": "cspFiles"
         }
       ],
@@ -206,7 +261,27 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "consumer": "csp-allowed-origins",
           "file": "src/only-report.ts",
-          "message": "csp-allowed-origins: no static CSP directives found in src/only-report.ts. Declare static directives such as default-src or img-src.",
+          "message": "csp-allowed-origins: src/only-report.ts declares only Content-Security-Policy-Report-Only policies, which browsers do not enforce. Remove src/only-report.ts from options.cspFiles and list the file that declares the enforced Content-Security-Policy.",
+          "property": "cspFiles"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "only-yaml-map": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "csp-allowed-origins",
+          "file": "public/only_map.yml",
+          "message": "csp-allowed-origins: no static CSP directives found in public/only_map.yml. Declare static directives such as default-src or img-src.",
           "property": "cspFiles"
         }
       ],
@@ -314,6 +389,62 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/page.tsx",
           "line": 2,
           "message": "Origin 'https://next.example.com' used for img-src is not allowed by CSP in public/forms.yml. Add 'https://next.example.com' to img-src in public/forms.yml or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const next = <img src=\"https://next.example.com/a.png\" alt=\"\" />;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "yaml-lists": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/page.tsx",
+          "line": 2,
+          "message": "Origin 'https://next.example.com' used for img-src is not allowed by CSP in public/lists.yml. Add 'https://next.example.com' to img-src in public/lists.yml or remove the third-party origin.",
+          "rule": "csp-allowed-origins",
+          "sourceLine": "export const next = <img src=\"https://next.example.com/a.png\" alt=\"\" />;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "security-rules",
+          "rules": [
+            "csp-allowed-origins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "yaml-source-map": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/page.tsx",
+          "line": 2,
+          "message": "Origin 'https://next.example.com' used for img-src is not allowed by CSP in public/source_map.yml. Add 'https://next.example.com' to img-src in public/source_map.yml or remove the third-party origin.",
           "rule": "csp-allowed-origins",
           "sourceLine": "export const next = <img src=\"https://next.example.com/a.png\" alt=\"\" />;"
         }

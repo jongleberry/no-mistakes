@@ -1,13 +1,14 @@
-use super::CspPolicy;
+use super::{CspPolicy, CspPolicySet};
 
 mod header;
 mod quoted;
 pub(super) use header::HeaderName;
 
-pub(super) fn parse_policies_from_text(text: &str) -> Vec<CspPolicy> {
+pub(super) fn parse_policies_from_text(text: &str) -> CspPolicySet {
     let mut reader = TextReader::default();
     for line in text.lines() {
         reader.read_line(line.trim());
+        reader.report_only &= !header::ends_after_name(line);
     }
     reader.flush_block();
     reader.policies
@@ -15,7 +16,7 @@ pub(super) fn parse_policies_from_text(text: &str) -> Vec<CspPolicy> {
 
 #[derive(Default)]
 struct TextReader {
-    policies: Vec<CspPolicy>,
+    policies: CspPolicySet,
     block: CspPolicy,
     /// The next value belongs to a `Content-Security-Policy-Report-Only`
     /// header, which the browser does not enforce. The name can be on an
@@ -79,8 +80,7 @@ impl TextReader {
         if policies.is_empty() {
             return;
         }
-        if !std::mem::take(&mut self.report_only) {
-            self.policies.extend(policies);
-        }
+        let report_only = std::mem::take(&mut self.report_only);
+        self.policies.add(policies, report_only);
     }
 }

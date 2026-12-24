@@ -2,21 +2,38 @@
 //! from them, so they neither allow nor forbid an origin.
 use super::detect::{is_report_only_header_name, property_key_text};
 use super::eval::eval_static_string;
+use super::{CollectedOrigins, CspExprResult};
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    ArrayExpression, CallExpression, Expression, ObjectExpression, ObjectProperty,
-    ObjectPropertyKind,
+    ArrayExpression, AssignmentTarget, CallExpression, Expression, ObjectExpression,
+    ObjectProperty, ObjectPropertyKind,
 };
+
+/// Counts a report-only header, whose value is then read by nothing else.
+pub(in super::super) fn report_only_result(
+    is_report_only: bool,
+    out: &mut CollectedOrigins,
+) -> CspExprResult {
+    if !is_report_only {
+        return CspExprResult::Ignored;
+    }
+    out.csp_report_only += 1;
+    CspExprResult::Resolved
+}
 
 fn names_report_only(expr: &Expression<'_>) -> bool {
     eval_static_string(expr).is_some_and(|name| is_report_only_header_name(&name))
 }
 
-/// `{ key: "<header>", value: ... }`.
+/// `{ key: "<header>", value: ... }`, where the name can also be in `name` or,
+/// as in the AWS CDK, in `header`.
 pub(super) fn object_is_report_only(obj: &ObjectExpression<'_>) -> bool {
     properties(obj).any(|prop| {
-        static_key(prop)
-            .is_some_and(|key| key.eq_ignore_ascii_case("key") || key.eq_ignore_ascii_case("name"))
-            && names_report_only(&prop.value)
+        static_key(prop).is_some_and(|key| {
+            ["key", "name", "header"]
+                .iter()
+                .any(|n| key.eq_ignore_ascii_case(n))
+        }) && names_report_only(&prop.value)
     })
 }
 
@@ -35,6 +52,24 @@ pub(super) fn call_is_report_only(call: &CallExpression<'_>) -> bool {
         && call.arguments[0]
             .as_expression()
             .is_some_and(names_report_only)
+}
+
+/// `headers["<header>"] = ...` or `headers["<header>"].value = ...`.
+pub(in super::super) fn target_is_report_only(target: &AssignmentTarget<'_>) -> bool {
+    match target {
+        AssignmentTarget::ComputedMemberExpression(member) => {
+            names_report_only(&member.expression) || reads_report_only(&member.object)
+        }
+        AssignmentTarget::StaticMemberExpression(member) => reads_report_only(&member.object),
+        _ => false,
+    }
+}
+
+fn reads_report_only(object: &Expression<'_>) -> bool {
+    match unwrap_ts_wrappers(object) {
+        Expression::ComputedMemberExpression(member) => names_report_only(&member.expression),
+        _ => false,
+    }
 }
 
 /// `["<header>", ...]`, one pair of a header list.

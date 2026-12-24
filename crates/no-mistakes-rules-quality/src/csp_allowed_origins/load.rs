@@ -46,7 +46,11 @@ pub(super) fn load_policy(
             for arr in &origins.deferred_policy_arrays {
                 expand_deferred_array(arr, facts, &mut strings, &mut unanalyzable);
             }
-            (CspPolicySet::parse_from_strings(&strings), unanalyzable)
+            let mut parsed = CspPolicySet::parse_from_strings(&strings);
+            if origins.csp_report_only > 0 {
+                parsed.note_report_only();
+            }
+            (parsed, unanalyzable)
         } else {
             let text = sources.read_source_path(path).map_err(|err| {
                     csp_input_error(
@@ -57,10 +61,12 @@ pub(super) fn load_policy(
             (CspPolicySet::parse_file(path, &text), Vec::new())
         };
         if parsed.is_empty() && unanalyzable_lines.is_empty() {
-            return Err(csp_input_error(
-                Some(PathBuf::from(&file)),
-                format!("{RULE_ID}: no static CSP directives found in {file}. Declare static directives such as default-src or img-src."),
-            ));
+            let message = if parsed.left_out_report_only() {
+                format!("{RULE_ID}: {file} declares only Content-Security-Policy-Report-Only policies, which browsers do not enforce. Remove {file} from options.cspFiles and list the file that declares the enforced Content-Security-Policy.")
+            } else {
+                format!("{RULE_ID}: no static CSP directives found in {file}. Declare static directives such as default-src or img-src.")
+            };
+            return Err(csp_input_error(Some(PathBuf::from(&file)), message));
         }
         for line in unanalyzable_lines {
             loaded.unanalyzable.push((file.clone(), line));

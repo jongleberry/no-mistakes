@@ -6,6 +6,7 @@ mod source;
 mod structured;
 mod text;
 
+use super::extract::is_static_csp_policy_string;
 pub(crate) use origin::CspDirective;
 pub use origin::ParsedOrigin;
 use source::{parse_source_token, source_matches, CspSource};
@@ -18,6 +19,8 @@ pub(crate) struct CspPolicy {
 #[derive(Default)]
 pub(crate) struct CspPolicySet {
     policies: Vec<CspPolicy>,
+    /// A `Content-Security-Policy-Report-Only` policy was left out.
+    left_out_report_only: bool,
 }
 
 impl CspPolicySet {
@@ -25,8 +28,27 @@ impl CspPolicySet {
         self.policies.is_empty()
     }
 
+    pub(crate) fn left_out_report_only(&self) -> bool {
+        self.left_out_report_only
+    }
+
+    pub(crate) fn note_report_only(&mut self) {
+        self.left_out_report_only = true;
+    }
+
     pub(crate) fn extend(&mut self, other: Self) {
         self.policies.extend(other.policies);
+        self.left_out_report_only |= other.left_out_report_only;
+    }
+
+    /// Adds the policies of one header, which the browser enforces unless the
+    /// header is `report_only`.
+    fn add(&mut self, policies: Vec<CspPolicy>, report_only: bool) {
+        if report_only {
+            self.left_out_report_only |= !policies.is_empty();
+        } else {
+            self.policies.extend(policies);
+        }
     }
 
     pub(crate) fn parse_from_strings(strings: &[String]) -> Self {
@@ -34,20 +56,18 @@ impl CspPolicySet {
         for text in strings {
             policies.extend(CspPolicy::parse_list(text));
         }
-        Self { policies }
+        Self {
+            policies,
+            left_out_report_only: false,
+        }
     }
 
     pub(crate) fn parse_file(path: &Path, text: &str) -> Self {
-        match structured::parse_policies(path, text) {
-            Some(policies) => Self { policies },
-            None => Self::parse_from_text(text),
-        }
+        structured::parse_policies(path, text).unwrap_or_else(|| Self::parse_from_text(text))
     }
 
     pub(crate) fn parse_from_text(text: &str) -> Self {
-        Self {
-            policies: text::parse_policies_from_text(text),
-        }
+        text::parse_policies_from_text(text)
     }
 
     pub(crate) fn allows(
@@ -69,16 +89,17 @@ impl CspPolicy {
         self.directives.is_empty()
     }
 
+    /// A directive name without a source, such as a key or an item of a list of
+    /// names, is not a policy.
     pub(super) fn parse_list(text: &str) -> Vec<Self> {
-        let mut policies = Vec::new();
-        for serialized in text.split(',') {
-            let mut policy = Self::default();
-            policy.parse_single_policy(serialized);
-            if !policy.is_empty() {
-                policies.push(policy);
-            }
-        }
-        policies
+        text.split(',')
+            .filter(|serialized| is_static_csp_policy_string(serialized))
+            .map(|serialized| {
+                let mut policy = Self::default();
+                policy.parse_single_policy(serialized);
+                policy
+            })
+            .collect()
     }
 
     pub(super) fn parse_single_policy(&mut self, text: &str) {

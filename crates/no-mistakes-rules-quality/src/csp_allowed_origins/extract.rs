@@ -10,7 +10,7 @@ mod csp_strings;
 mod jsx;
 mod registries;
 mod scopes;
-pub(super) use csp_strings::is_static_csp_policy_string;
+pub(super) use csp_strings::{has_overlapping_directives, is_static_csp_policy_string};
 pub(super) mod url;
 mod visit;
 mod visit_scopes;

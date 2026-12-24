@@ -8,7 +8,7 @@ use super::detect::{
 use super::eval::eval_static_string;
 use super::join::{try_eval_join_call, JoinEval};
 use super::policy_value::{commit_policy_value, eval_policy_value, PolicyValue};
-use super::report_only::{call_is_report_only, object_is_report_only};
+use super::report_only::{call_is_report_only, object_is_report_only, report_only_result};
 use super::shape::{expr_contains_any_csp_fragment, expr_has_csp_policy_shape};
 use super::CspExprResult;
 use no_mistakes_ts_analysis::text::line_number;
@@ -51,8 +51,7 @@ pub(in super::super) fn try_collect_call(
         };
     }
     if call_is_report_only(call) {
-        out.csp_report_only += 1;
-        return CspExprResult::Resolved;
+        return report_only_result(true, out);
     }
     if let Some(arg) = header_setter_value(call) {
         return match arg.as_expression() {
@@ -86,11 +85,7 @@ pub(in super::super) fn try_collect_object(
             out,
         );
     }
-    if object_is_report_only(obj) {
-        out.csp_report_only += 1;
-        return CspExprResult::Resolved;
-    }
-    CspExprResult::Ignored
+    report_only_result(object_is_report_only(obj), out)
 }
 
 pub(in super::super) fn is_dynamic_policy_candidate(

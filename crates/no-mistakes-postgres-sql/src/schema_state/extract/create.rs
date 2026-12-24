@@ -2,6 +2,7 @@ use super::{qualified_name, table};
 use crate::schema_state::events::{
     OpaqueTablePresence, SqlSchemaCreateTable, SqlSchemaEvent, SqlSchemaEventKind,
 };
+use crate::schema_state::model::harmless::UNMODELED_TABLE_CONSTRAINT;
 use crate::schema_state::model::{SchemaCoverageCategory, SchemaRelationKind};
 use sqlparser::ast::{CreateForeignTable, ForValues};
 
@@ -67,7 +68,7 @@ pub(super) fn record_create(
                         SchemaCoverageCategory::Constraints,
                         SchemaCoverageCategory::Indexes,
                     ],
-                    reason: "unsupported table constraint is not statically modeled".to_string(),
+                    reason: UNMODELED_TABLE_CONSTRAINT.to_string(),
                     table_presence: OpaqueTablePresence::None,
                     opaque_query: false,
                 },

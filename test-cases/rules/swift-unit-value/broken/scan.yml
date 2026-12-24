@@ -1,0 +1,7 @@
+version: 2
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    include: ["Tests/**/*.swift"]
+    options:
+      language: swift

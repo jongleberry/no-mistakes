@@ -81,7 +81,7 @@ pub(super) fn try_shell_c(
         return false;
     };
     let op_line = operand.line + state.line_offset;
-    if paths::is_dynamic_word(operand, command.dynamic) {
+    if paths::is_dynamic_word(operand, command.dynamic) && !operand.script_commands_are_written() {
         hits.push(unanalyzable(
             op_line,
             operand.text.clone(),

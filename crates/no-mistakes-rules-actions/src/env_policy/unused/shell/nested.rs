@@ -36,7 +36,7 @@ pub(super) fn scan_shell_command(
                 ));
                 return;
             };
-            if dynamic_word(operand, command.dynamic) {
+            if dynamic_word(operand, command.dynamic) && !operand.script_commands_are_written() {
                 scan.hide(format!(
                     "passes a dynamic script to `{name} -c`, so nested shell environment reads cannot be proven absent"
                 ));

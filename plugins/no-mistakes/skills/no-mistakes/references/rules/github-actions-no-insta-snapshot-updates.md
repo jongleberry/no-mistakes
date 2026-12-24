@@ -26,6 +26,8 @@ scripts in files directly under `.github/workflows/`.
   passed as data to a literal unrelated command stay outside the check.
   In unsupported or unknown shells, only an Insta reference in the script
   text triggers that policy. Ordinary PowerShell assignments pass.
+  A `-c` script in `"…"` whose every expansion sits between escaped quotes, as
+  in `sh -c "echo \"$X\" && cargo insta test"`, is read rather than opaque.
 - Other inputs the rule cannot decide statically — unreadable or non-UTF-8 workflow
   files, unparsable workflow YAML (reported at the parser's line), non-mapping
   workflow documents, `jobs`, jobs, steps, or `env:` values (such as

@@ -22,7 +22,7 @@ pub(super) fn try_scan_shell_c(
     };
     let operand = script.operand;
     let op_line = operand.line + line_offset;
-    if matcher::is_dynamic_word(operand, dynamic) {
+    if matcher::is_dynamic_word(operand, dynamic) && !operand.script_commands_are_written() {
         let detail = format!(
             "passes a dynamic script to `{name} -c`, which cannot be statically checked against configured command policies. Inline the literal command or run it directly."
         );

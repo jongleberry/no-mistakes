@@ -13,19 +13,24 @@ pub struct Word {
     /// Part of a function definition's header, `name()` or `function name`:
     /// it declares a name and runs nothing.
     pub header: bool,
-    /// `text` holds a `\"` written inside `"…"`.
-    pub escaped_quotes: bool,
+    pub quotes: ScriptQuotes,
 }
 
 impl Word {
     /// The script a shell receives when it is handed this word to run. `text`
     /// keeps the backslashes that Bash removes inside `"…"`.
     pub fn script(&self) -> Cow<'_, str> {
-        if !self.escaped_quotes {
+        if !self.quotes.escaped() {
             return Cow::Borrowed(&self.text);
         }
         let chars: Vec<char> = self.text.chars().collect();
         Cow::Owned(shell_syntax::unescape_quoted(&chars))
+    }
+
+    /// Every expansion in this script sits between its own `\"` quotes, as in
+    /// `sh -c "echo \"$X\""`: the commands it runs can still be read.
+    pub fn script_commands_are_written(&self) -> bool {
+        self.quotes.holds_every_expansion()
     }
 }
 
@@ -42,6 +47,8 @@ mod expansion;
 mod heredoc_body;
 pub use heredoc_body::next_substitution;
 mod scan;
+mod script_quotes;
+pub use script_quotes::ScriptQuotes;
 mod shell_syntax;
 
 pub struct HeredocBody {

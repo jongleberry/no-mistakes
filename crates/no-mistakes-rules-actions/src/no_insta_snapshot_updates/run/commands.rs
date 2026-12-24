@@ -72,7 +72,9 @@ fn inspect_script(script: &str, depth: usize, checks: &mut Vec<Check>) {
                 }
                 shell if is_shell(shell) => match args {
                     [flag, script, ..]
-                        if flag.text == "-c" && !dynamic(script, command.dynamic) =>
+                        if flag.text == "-c"
+                            && (script.script_commands_are_written()
+                                || !dynamic(script, command.dynamic)) =>
                     {
                         inspect_script(&script.script(), depth + 1, checks);
                         None

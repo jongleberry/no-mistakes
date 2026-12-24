@@ -30,8 +30,7 @@ impl Scan<'_> {
         if (ch == quote && !(quote == '"' && self.escaped())) || (quote == ANSI_C && ch == '\'') {
             self.quoting = None;
         } else {
-            // A `"` kept inside `"…"` was escaped.
-            self.word_escaped_quotes |= quote == '"' && ch == '"';
+            self.word_quotes.kept(quote, self.chars, self.index);
             push_char(&mut self.word, &mut self.word_line, self.line, ch);
             if ch == '\n' {
                 self.line += 1;
@@ -59,11 +58,9 @@ impl Scan<'_> {
         if self.escaped() {
             return false;
         }
-        if self.quoting.is_none()
-            && (ch == '`'
-                || (ch == '$' && is_dollar_expansion_starter(self.chars.get(self.index + 1))))
-        {
-            self.word_expansion_may_split = true;
+        if ch == '`' || (ch == '$' && is_dollar_expansion_starter(self.chars.get(self.index + 1))) {
+            self.word_quotes.expansion(self.quoting);
+            self.word_expansion_may_split |= self.quoting.is_none();
         }
         if self.quoted_variadics
             && self.quoting == Some('"')
@@ -167,7 +164,7 @@ impl Scan<'_> {
         let quoted_expansion = self.word_quoted_expansion.take();
         let bare_expansion = self.word_bare_expansion.take();
         let parameter_expansions = std::mem::take(&mut self.word_parameter_expansions);
-        let escaped_quotes = std::mem::take(&mut self.word_escaped_quotes);
+        let quotes = std::mem::take(&mut self.word_quotes);
         if quoted || !self.word.is_empty() {
             self.current.words.push(Word {
                 text: std::mem::take(&mut self.word),
@@ -177,7 +174,7 @@ impl Scan<'_> {
                 bare_expansion,
                 parameter_expansions,
                 header: false,
-                escaped_quotes,
+                quotes,
             });
             if !quoted {
                 self.mark_header();
@@ -191,6 +188,6 @@ impl Scan<'_> {
         self.word_quoted_expansion = None;
         self.word_bare_expansion = None;
         self.word_parameter_expansions.clear();
-        self.word_escaped_quotes = false;
+        self.word_quotes = Default::default();
     }
 }

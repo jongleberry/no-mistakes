@@ -220,6 +220,24 @@ fn dependents_of_a_page_include_a_navigation_inside_an_inline_handler() {
 }
 
 #[test]
+fn dependents_of_a_page_exclude_a_call_to_a_local_function_named_like_a_helper() {
+    let root = fixture("route-shadowed-helper");
+    let output = run(&[
+        "dependents",
+        "app/admin/page.tsx",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success());
+    insta::assert_snapshot!(
+        "dependents_route_shadowed_helper",
+        serde_json::to_string_pretty(&json(&output)).unwrap()
+    );
+}
+
+#[test]
 fn forbidden_dependencies_follow_a_navigation_inside_an_inline_handler() {
     let root = no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))

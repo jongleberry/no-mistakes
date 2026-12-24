@@ -13,10 +13,11 @@ fn github_actions_cache_key_policy_json_matches_snapshot() {
         "literal-cache-paths",
         "single-quote-escape",
         "escaped-hash-path",
+        "written-digest",
     ]
     .into_iter()
     .map(|fixture| {
-        let config = if matches!(fixture, "unreadable" | "aliases") {
+        let config = if matches!(fixture, "unreadable" | "aliases" | "written-digest") {
             "policy"
         } else {
             fixture

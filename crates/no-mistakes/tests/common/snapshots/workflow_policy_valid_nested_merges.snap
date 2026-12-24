@@ -39,7 +39,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 16,
           "message": "concurrency intent missing: .github/workflows/job.yml#verify",
           "rule": "workflow-topology-policy",
-          "sourceLine": "verify:"
+          "sourceLine": "verify:",
+          "target": "concurrency intent missing: .github/workflows/job.yml#verify"
         },
         {
           "file": ".github/workflows/quoted.yml",

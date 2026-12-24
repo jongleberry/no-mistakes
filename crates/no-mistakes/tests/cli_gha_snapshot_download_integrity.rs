@@ -284,3 +284,48 @@ fn github_actions_download_integrity_heredoc_same_line_matches_snapshot() {
     );
     assert_finding_locations(&report["fail"], &[(".github/workflows/heredoc.yml", 12)]);
 }
+
+#[test]
+fn github_actions_download_integrity_nested_commands_match_snapshot() {
+    let cases = [
+        ("max", "fail"),
+        ("low", "url-assignments-low"),
+        ("strict", "strict-sequencing"),
+        ("line", "nested-lines"),
+        ("strict-line", "nested-strict-lines"),
+    ]
+    .map(|(label, config)| {
+        (
+            label,
+            rules_path(RULE, "fixture", "nested-downloads"),
+            rules_path(RULE, "configs", &format!("{config}.yml")),
+        )
+    });
+    let mut cases = cases.to_vec();
+    cases.push((
+        "issue",
+        rules_path(RULE, "fixture", "nested-downloads-issue"),
+        rules_path(RULE, "configs", "fail.yml"),
+    ));
+    assert_saved_fixture("github_actions_download_integrity_nested", &cases);
+}
+
+#[test]
+fn github_actions_download_integrity_nested_clean_twin_passes() {
+    let cases =
+        [("clean", "fail"), ("strict-line", "nested-strict-lines")].map(|(label, config)| {
+            (
+                label,
+                rules_path(RULE, "fixture", "nested-downloads-clean"),
+                rules_path(RULE, "configs", &format!("{config}.yml")),
+            )
+        });
+    let report = assert_saved_fixture_report(
+        "github_actions_download_integrity_nested_clean",
+        &cases,
+        &[],
+        &[],
+    );
+    assert_eq!(report["clean"]["exitCode"], 0, "{report:?}");
+    assert_eq!(report["strict-line"]["exitCode"], 0, "{report:?}");
+}

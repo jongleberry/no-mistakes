@@ -13,7 +13,7 @@ pub(crate) use switch::names as throwing_names;
 use super::{Mark, Program, Stmt};
 use crate::embedded::tags::SqlTagNames;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
-use oxc_ast::ast::{FormalParameters, FunctionBody};
+use oxc_ast::ast::{CallExpression, FormalParameters, FunctionBody};
 use oxc_span::GetSpan;
 use std::collections::HashSet;
 
@@ -59,6 +59,17 @@ impl Scope<'_, '_> {
             origin,
         }
     }
+}
+
+/// One call on its own, as a helper's statement would be lowered.
+pub(crate) fn lower_call(call: &CallExpression<'_>, ctx: &Ctx<'_>) -> Stmt {
+    let mut scope = Scope {
+        ctx,
+        params: Vec::new(),
+        declared: Vec::new(),
+        hoisted: false,
+    };
+    Stmt::Expr(expr::call_expression(&mut scope, call))
 }
 
 /// `None` for a parameter list the model cannot bind (nested or array

@@ -161,6 +161,14 @@ impl crate::embedded::helpers::program::exec::Callees for SameFile<'_> {
         self.depth -= 1;
         outcomes.map_or_else(|| program.failure(), Callee::Done)
     }
+
+    fn keeps_builders(&mut self, name: &str) -> bool {
+        self.silent.contains(name)
+            || self
+                .programs
+                .get(name)
+                .is_some_and(|program| program.keeps_builders())
+    }
 }
 
 impl super::LocalFunctions {

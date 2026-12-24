@@ -186,20 +186,21 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
   calls anything: compute that default inside the helper's body;
 - the helper calls a function only for its effect, that call cannot be followed (its
   object has a spread, for example), and the function may change SQL. It may when it
-  appends, uses an SQL tag or calls anything, or when its body is not known: list the
-  properties, or make that call outside the helper if it does not change SQL;
+  appends, uses an SQL tag or calls anything but `console`, or when its body is not
+  known: list the properties, or pass it `statement.text`;
 - the query needs such a helper, and a `trustedSqlTags` tag other than
   `sql-template-strings` interpolates a value that is not known, which may be a
   fragment: keep the baseline entry.
 
-A helper, imported or in the same file, with plain parameters and given no fragment
-may call a function that cannot be followed, such as a logger. The query is still
-read, unless that call is given a statement or fragment whose text is part of the
-query, in an object with a spread for example: it may append to it. PostgreSQL rules
-that report unresolved SQL then report the query, also when it takes no lock. Leave
-the statement out of the object, or make the call outside the helper if it does not
-change the statement: a call there that appends to a helper's result can still hide
-a lock.
+A call may be given a statement whose text is part of the query, inside a helper or
+beside the query (`const s = orderById(id); log(s); await query(s);`). The call is
+followed when its body can be read: a lock that it appends is listed. `console.*`,
+and a function in the repository that only reads the statement, change nothing.
+Any other call may append to the statement, so PostgreSQL rules that report
+unresolved SQL report the query, also when it takes no lock. This includes a
+function from a package, a method such as `logger.info({ statement })`, an object
+with a property or a spread, and a call that appends in only one branch. Pass
+`statement.text` instead, or make the call after the query.
 
 ## Options and defaults
 

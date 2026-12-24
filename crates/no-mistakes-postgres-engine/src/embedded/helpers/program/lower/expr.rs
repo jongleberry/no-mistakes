@@ -3,7 +3,7 @@ use super::{compound, template, Scope};
 use crate::embedded::unpublished_sql_text;
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Argument, CallExpression, Expression, UnaryOperator};
+use oxc_ast::ast::{Argument, CallExpression, Expression, StaticMemberExpression, UnaryOperator};
 use oxc_span::GetSpan;
 
 pub(super) fn lower(scope: &mut Scope<'_, '_>, expr: &Expression<'_>) -> Expr {
@@ -54,7 +54,7 @@ fn literal_text(scope: &Scope<'_, '_>, node: &Expression<'_>, text: String) -> E
     Expr::Lit(RecoveredSql::literal(node, scope.ctx.source, text))
 }
 
-fn call_expression(scope: &mut Scope<'_, '_>, call: &CallExpression<'_>) -> Expr {
+pub(super) fn call_expression(scope: &mut Scope<'_, '_>, call: &CallExpression<'_>) -> Expr {
     if call.optional
         || call
             .arguments
@@ -87,17 +87,30 @@ fn call_expression(scope: &mut Scope<'_, '_>, call: &CallExpression<'_>) -> Expr
         {
             Expr::Join(scope.mark(call.span), call.span.end)
         }
-        Expression::Identifier(callee) => {
-            let args = call
-                .arguments
-                .iter()
-                .filter_map(Argument::as_expression)
-                .map(|argument| lower(scope, argument))
-                .collect();
-            Expr::Call(callee.name.to_string(), args, call.span.start)
+        Expression::Identifier(callee) => Expr::Call(
+            callee.name.to_string(),
+            arguments(scope, call),
+            call.span.start,
+        ),
+        Expression::StaticMemberExpression(member) if is_console(scope, member) => {
+            let evaluated = Expr::Array(arguments(scope, call));
+            Expr::And(Box::new(evaluated), Box::new(Expr::Undefined))
         }
         _ => Expr::Opaque,
     }
+}
+
+fn arguments(scope: &mut Scope<'_, '_>, call: &CallExpression<'_>) -> Vec<Expr> {
+    let arguments = call.arguments.iter().filter_map(Argument::as_expression);
+    arguments.map(|argument| lower(scope, argument)).collect()
+}
+
+/// A method of the global `console` prints its arguments, changes none of them
+/// and returns `undefined`.
+fn is_console(scope: &Scope<'_, '_>, member: &StaticMemberExpression<'_>) -> bool {
+    !member.optional
+        && matches!(&member.object, Expression::Identifier(object)
+            if object.name == "console" && !scope.is_rebound("console"))
 }
 
 /// Whether evaluating the expression can produce or hand on SQL text.

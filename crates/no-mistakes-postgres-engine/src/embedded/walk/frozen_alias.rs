@@ -78,6 +78,7 @@ pub(super) fn call_hole(
             value_used: true,
             line: byte_offset_to_line(visitor.source, call.span.start as usize),
             constant: None,
+            given: Vec::new(),
         },
     );
     marker(visitor, index, call.span.start)
@@ -121,6 +122,7 @@ fn member_index(
             value_used: true,
             line: byte_offset_to_line(visitor.source, member.span.start as usize),
             constant: None,
+            given: Vec::new(),
         },
     );
     visitor.site_groups.borrow_mut().insert(index, alias.span);

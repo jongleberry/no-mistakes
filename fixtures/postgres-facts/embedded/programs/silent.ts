@@ -30,6 +30,9 @@ export function silentSwitch({ kind }: { kind: string }) {
       throw new Error("unknown kind");
   }
 }
+export function silentPrints({ tail }: { tail: SQLStatement }) {
+  console.log("tail", tail, { text: tail.text });
+}
 export const silentArrow = ({ id }: { id: string }) => id === "a";
 
 // Bodies that write SQL, or that may.
@@ -42,6 +45,12 @@ export function writesText({ tail }: { tail: SQLStatement }) {
 export function writesTag({ tail }: { tail: SQLStatement }) {
   const copied = sql`SELECT 1 ${tail}`;
   return copied === tail;
+}
+export function writesInPrint({ tail }: { tail: SQLStatement }) {
+  console.log(tail.append(" FOR UPDATE"));
+}
+export function writesByShadow({ tail, console }: { tail: SQLStatement; console: { log(value: unknown): void } }) {
+  console.log(tail);
 }
 export function writesInProperty({ tail }: { tail: SQLStatement }) {
   return { size: [tail.append(" FOR UPDATE")] };

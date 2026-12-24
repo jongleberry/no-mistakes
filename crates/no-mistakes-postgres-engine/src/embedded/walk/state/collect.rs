@@ -145,6 +145,7 @@ pub(crate) fn collect_calls<'a>(
         frozen_aliases: Vec::new(),
         composed_builders: Vec::new(),
         site_groups: Default::default(),
+        statement_holders: Default::default(),
     };
     visitor.visit_program(program);
     finish::finish(visitor)

@@ -6,17 +6,30 @@ impl Program {
     /// Whether no code in the helper can append to a builder or write one into
     /// SQL. A call, and anything that was not lowered, counts as if it could.
     pub fn is_silent(&self) -> bool {
+        self.proven(false)
+    }
+
+    /// Whether no code in the helper can append to a builder it is given. Unlike
+    /// [`Self::is_silent`], it may copy one into new SQL, so this says nothing
+    /// about the value the helper returns.
+    pub fn keeps_builders(&self) -> bool {
+        self.proven(true)
+    }
+
+    fn proven(&self, new_sql: bool) -> bool {
         self.frozen_key.is_none()
             && self.params.iter().all(|param| {
                 let fields = param.fields.iter().flatten();
                 let defaults = fields.map(|field| &field.default).chain([&param.default]);
-                defaults.flatten().all(expr)
+                defaults.flatten().all(|value| harmless(value, new_sql))
             })
-            && self.body.iter().all(stmt)
+            && self.body.iter().all(|statement| stmt(statement, new_sql))
     }
 }
 
-fn stmt(statement: &Stmt) -> bool {
+fn stmt(statement: &Stmt, new_sql: bool) -> bool {
+    let expr = |value: &Expr| harmless(value, new_sql);
+    let stmt = |statement: &Stmt| stmt(statement, new_sql);
     match statement {
         Stmt::Let(_, value) | Stmt::Expr(value) => expr(value),
         Stmt::If(test, then, otherwise) => expr(test) && then.iter().chain(otherwise).all(stmt),
@@ -33,6 +46,12 @@ fn stmt(statement: &Stmt) -> bool {
 
 /// Whether evaluating `value` leaves every builder and SQL text alone.
 pub(super) fn expr(value: &Expr) -> bool {
+    harmless(value, false)
+}
+
+/// `new_sql`: a template that copies a builder into new SQL is allowed.
+fn harmless(value: &Expr, new_sql: bool) -> bool {
+    let expr = |value: &Expr| harmless(value, new_sql);
     match value {
         Expr::Lit(_)
         | Expr::Bool(_)
@@ -54,13 +73,11 @@ pub(super) fn expr(value: &Expr) -> bool {
         }),
         Expr::Array(items) => items.iter().all(expr),
         Expr::Cond(test, then, otherwise) => expr(test) && expr(then) && expr(otherwise),
+        Expr::Sql(_, holes, _) | Expr::RawSql(_, holes) => {
+            new_sql && holes.iter().all(|(hole, _)| expr(hole))
+        }
         // The receiver of a join is not lowered, so it may append.
-        Expr::Sql(..)
-        | Expr::RawSql(..)
-        | Expr::Append(..)
-        | Expr::Call(..)
-        | Expr::Join(..)
-        | Expr::Opaque => false,
+        Expr::Append(..) | Expr::Call(..) | Expr::Join(..) | Expr::Opaque => false,
     }
 }
 

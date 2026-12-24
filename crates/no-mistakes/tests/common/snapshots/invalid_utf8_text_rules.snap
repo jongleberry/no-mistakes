@@ -15,7 +15,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "AGENTS.md",
           "line": 1,
           "message": "2 lines (max 1) - trim to keep agent context lean",
-          "rule": "agents-md-max-size"
+          "rule": "agents-md-max-size",
+          "target": "max-lines"
         }
       ],
       "warnings": []
@@ -35,19 +36,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 1,
           "message": ".no-mistakes.yml: contains banned substring \"legacy API\"",
           "rule": "doc-consistency",
-          "sourceLine": "rules:"
+          "sourceLine": "rules:",
+          "target": "banned-substring:legacy API"
         },
         {
           "file": "GUIDE.md",
           "line": 1,
           "message": "GUIDE.md: contains banned substring \"legacy API\"",
-          "rule": "doc-consistency"
+          "rule": "doc-consistency",
+          "target": "banned-substring:legacy API"
         },
         {
           "file": "GUIDE.md",
           "line": 1,
           "message": "GUIDE.md: missing required heading \"## Perf\"",
-          "rule": "doc-consistency"
+          "rule": "doc-consistency",
+          "target": "required-heading:## Perf"
         }
       ],
       "warnings": []

@@ -14,7 +14,7 @@ mod names;
 mod paths;
 mod singles;
 pub(super) use imports::Binding;
-pub(super) use includes_fixtures::IncludeDecl;
+pub(super) use includes_fixtures::{Borrowed, IncludeDecl};
 pub(super) use model::{Block, Inline, Module, ScopedPath};
 use module_attributes::{cfg_test, module_path, product_item};
 pub(super) use names::{Decl, DeclKind, GlobUse, Visible};
@@ -37,6 +37,8 @@ pub(super) struct Parsed {
     pub(super) paths: Vec<ScopedPath>,
     pub(super) modules: Vec<Module>,
     pub(super) includes: Vec<IncludeDecl>,
+    /// What an `include!` without a plain path can take.
+    pub(super) borrowed_includes: Vec<Borrowed>,
     pub(super) fixture_refs: Vec<String>,
     pub(super) inline: Vec<Inline>,
     pub(super) inline_modules: Vec<(Vec<String>, String)>,
@@ -52,6 +54,7 @@ pub(super) struct Parsed {
     glob: imports::Glob,
     pub(super) blocks: Vec<Block>,
     test_module_depth: usize,
+    gated_depth: usize,
     generic_types: Vec<String>,
     pub(super) decls: Vec<Decl>,
     pub(super) globs: Vec<GlobUse>,
@@ -85,7 +88,7 @@ impl<'ast> Visit<'ast> for Parsed {
                 self.record_path(path, None);
             }
         }
-        visit::visit_item(self, item);
+        self.visit_gated(item);
         self.generic_types = enclosing;
         self.locals = locals;
     }

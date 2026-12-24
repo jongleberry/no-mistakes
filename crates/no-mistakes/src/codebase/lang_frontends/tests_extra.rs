@@ -74,10 +74,12 @@ fn go_and_rust_collectors_cover_missing_manifest_roots() {
     let go_store = store_for(&go_files);
     let go_facts = collect_go_facts(&go, &go_files, &["worker".into()], &go_store);
     assert!(!go_facts.files.is_empty());
+    // `worker` has no `go.mod` of its own, so the one above it names the module.
+    let module = Some("example.com/worker/worker/pkg");
     assert!(go_facts
         .files
         .values()
-        .any(|file| file.path.ends_with("pkg/ping.go") && file.module.as_deref() == Some("pkg")));
+        .any(|file| file.path.ends_with("pkg/ping.go") && file.module.as_deref() == module));
     let rust = fixture("rust-mods");
     let rust_files = all_files(&rust);
     let rust_store = store_for(&rust_files);

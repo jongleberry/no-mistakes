@@ -19,7 +19,6 @@ fn visit_call_expression_with_imports(collector: &mut ImportCollector, call: &Ca
                     caller: collector.current_function(),
                     caller_id: collector.current_function_id(),
                     syntactic_caller: collector.current_syntactic_caller(),
-                    static_cwd: static_process_cwd_arg(&callee, &call.arguments),
                     callee,
                     line: import_line_at(&collector.line_starts, call.span.start as usize),
                     offset: call.span.start,
@@ -87,7 +86,6 @@ fn record_callable_argument_transitions(
             invocation: InvocationKind::Callback,
             target_identity: CallTargetIdentity::RepositoryFunction,
             static_arg: None,
-            static_cwd: None,
         });
     }
 }
@@ -103,7 +101,6 @@ fn visit_new_expression_with_imports(collector: &mut ImportCollector, new: &NewE
                 caller: collector.current_function(),
                 caller_id: collector.current_function_id(),
                 syntactic_caller: collector.current_syntactic_caller(),
-                static_cwd: None,
                 callee,
                 line: import_line_at(&collector.line_starts, new.span.start as usize),
                 offset: new.span.start,
@@ -145,7 +142,6 @@ fn visit_tagged_template_expression_with_imports(
                 caller: collector.current_function(),
                 caller_id: collector.current_function_id(),
                 syntactic_caller: collector.current_syntactic_caller(),
-                static_cwd: None,
                 callee,
                 line: import_line_at(&collector.line_starts, tagged.span.start as usize),
                 offset: tagged.span.start,

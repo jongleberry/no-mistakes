@@ -67,7 +67,6 @@ fn record_class_base_construction_inner(
         is_callback: true,
         invocation: InvocationKind::Construct,
         static_arg: None,
-        static_cwd: None,
     });
 }
 
@@ -95,7 +94,6 @@ fn record_class_base_symbol_reference(
         invocation: InvocationKind::Call,
         target_identity: CallTargetIdentity::Unknown,
         static_arg: None,
-        static_cwd: None,
     });
 }
 
@@ -113,7 +111,6 @@ fn record_inline_anonymous_subclass_new(
         caller: collector.current_function(),
         caller_id: collector.current_function_id(),
         syntactic_caller: collector.current_syntactic_caller(),
-        static_cwd: None,
         callee: format!("<class@{}>", class.span.start),
         line: import_line_at(&collector.line_starts, new.span.start as usize),
         offset: new.span.start,

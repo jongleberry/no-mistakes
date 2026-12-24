@@ -50,6 +50,12 @@ wrapped across two comment lines. When the marker matches a field name
 (`prevents`, `writer`, or `category`), put that field on the same line as the marker, as in
 `prevents: prevents: double refund; writer: refund worker`.
 A new line beginning with the marker starts a separate reason.
+In TypeScript and TSX, a reason above a statement covers the lock however the
+statement is wrapped, such as when the SQL or the executor call starts on a
+later line, or the lock is appended to SQL that a helper returns. One reason
+above a statement covers every lock in that statement, such as two queries in
+one `Promise.all`. It does not reach into a callback body, the blocks of an
+`if`, or a function declared below it.
 TypeScript and TSX use parser spans for comment boundaries and call extents.
 A reason comment in a call's arguments can follow a semicolon inside a
 callback body. A reason inside a callback belongs to that callback's scope.

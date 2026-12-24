@@ -94,7 +94,7 @@ fn obscured_projects_lose_route_and_selector_attribution_without_evaluating_help
     let interner = PathInterner::new();
     let scope = PlaywrightGraphScope {
         settings: std::slice::from_ref(&settings),
-        unresolved: None,
+        ..Default::default()
     };
 
     let routes = crate::playwright::analysis::pipeline_routes::shared_playwright_routes(
@@ -119,7 +119,8 @@ fn obscured_projects_lose_route_and_selector_attribution_without_evaluating_help
         (&snapshot, &tsconfig, None),
         scope,
         &interner,
-    );
+    )
+    .edges;
     let selector_edges = collect_playwright_selector_edges_with_graph(
         &root,
         None,

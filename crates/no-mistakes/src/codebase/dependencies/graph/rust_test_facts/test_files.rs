@@ -13,13 +13,18 @@ impl RustTestFacts {
     /// Whether `path` is a test itself, so selecting it covers its own change.
     /// A source file with inline tests is not.
     pub fn is_test_file(&self, path: &Path) -> bool {
-        self.explicit_test(path)
-            || self.test_only_module(path)
-            || self.test_module_targets.get(path).is_some_and(|targets| {
-                targets
+        if self.test_only_module(path) {
+            return true;
+        }
+        let targets = self.test_module_targets.get(path);
+        let targets = targets.map_or(&[][..], Vec::as_slice);
+        // A file that a library or binary also builds is source, however a
+        // test mounts it.
+        !self.compiled.product.contains(path)
+            && (self.explicit_test(path)
+                || targets
                     .iter()
-                    .any(|t| matches!(t.target_flag, "--test" | "--bench" | "--example"))
-            })
+                    .any(|t| matches!(t.target_flag, "--test" | "--bench" | "--example")))
     }
 
     /// Whether `path` is source code that also carries tests. Selecting those
@@ -51,6 +56,20 @@ impl RustTestFacts {
                     .iter()
                     .all(|t| matches!(t.target_flag, "--lib" | "--bin") && t.package_dir == package)
         })
+    }
+
+    /// Whether the integration test `test` compiles its own copy of `file`, a
+    /// file that a library or binary also builds, as `#[path]` does. It then
+    /// tests that copy, not the code other files use.
+    pub fn mounts(&self, test: &Path, file: &Path) -> bool {
+        let tests = &self.compiled.tests;
+        test != file
+            && self.compiled.product.contains(file)
+            && tests.get(test).is_some_and(|of_test| {
+                tests
+                    .get(file)
+                    .is_some_and(|of_file| of_test.iter().any(|entry| of_file.contains(entry)))
+            })
     }
 
     /// The package whose binary starts at `path`.

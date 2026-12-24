@@ -5,7 +5,8 @@ mod bindings;
 mod indexing;
 
 pub(super) type ParsedFile<'a> = (&'a PathBuf, &'a Path, Option<Parsed>);
-type IncludeEntry<'a> = (Vec<String>, &'a Path);
+/// Scope, included file, and whether only a test build includes it.
+type IncludeEntry<'a> = (Vec<String>, &'a Path, bool);
 type ChildEntry<'a> = (Vec<String>, &'a str, &'a Path);
 
 #[derive(Clone, PartialEq, Eq, Hash)]

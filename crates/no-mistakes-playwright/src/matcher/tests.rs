@@ -79,3 +79,37 @@ fn interpolation_does_not_match_concrete_literal() {
     // sibling literal route is not selected by an interpolated navigation.
     assert!(!matches("/user/${tab}", "/user/settings"));
 }
+
+#[test]
+fn an_unknown_part_can_match_more_routes_than_it_links() {
+    let can_match = |reference, pattern| {
+        can_match_segments(&reference_segments(reference), &pattern_segments(pattern))
+    };
+    for (reference, pattern) in [
+        ("/user/${}", "/user/settings"),
+        ("/user/${}", "/user/:id"),
+        ("/user/${}", "/user/settings/**"),
+        ("/user/${}/edit", "/user/me/edit"),
+        ("/user/1/${}", "/user/:id/posts"),
+        ("/docs/${}", "/docs/*"),
+        ("/${}", "/about"),
+        // An unknown part next to text can hold a slash or a query.
+        ("/en${}", "/en"),
+        ("/en${}", "/en/about/team"),
+        ("/en${}", "/:locale/about"),
+        ("/${}-${}", "/a-b"),
+        ("/settings${}/edit", "/settings/billing"),
+    ] {
+        assert!(can_match(reference, pattern), "{reference} {pattern}");
+    }
+    for (reference, pattern) in [
+        ("/user/${}", "/user"),
+        ("/user/${}", "/team/settings"),
+        ("/user/${}", "/user/settings/billing"),
+        ("/user/${}/edit", "/user/me"),
+        ("/en${}", "/fr"),
+        ("/en/a${}", "/en"),
+    ] {
+        assert!(!can_match(reference, pattern), "{reference} {pattern}");
+    }
+}

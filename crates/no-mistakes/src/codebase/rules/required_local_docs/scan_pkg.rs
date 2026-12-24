@@ -55,7 +55,7 @@ pub(super) fn scan_pkg(root: &Path, pkg_root: &Path, ctx: &ScanCtx) -> Vec<RuleF
                     ctx.req_file
                 ),
                 import: None,
-                target: None,
+                target: Some(ctx.req_file.clone()),
             })
         })
         .collect()

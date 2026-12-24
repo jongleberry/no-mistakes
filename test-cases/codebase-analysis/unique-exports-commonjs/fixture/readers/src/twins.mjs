@@ -1,4 +1,4 @@
-// An ES export of every name, so each CommonJS name that counts is reported.
+// ES exports, so each CommonJS name that counts is reported. `nested`, `publicName` and `helpers` have none.
 export const member = () => 2;
 export const quoted = () => 2;
 export const optional = () => 2;

@@ -412,8 +412,10 @@ the failure is still reported. Every way out must do so: a block that also has
 `return Ok(None)` or `continue` is flagged, and so is a `match` with one arm that
 returns `Err` and another that drops the error. A `match` passes when an arm
 binds the error and does more than return it, such as reporting a file that the
-user named, because that arm shows that the failure was considered. `.is_ok()`
-and `.is_err()` pass too: there, whether the file can be read is the answer.
+user named, because that arm shows that the failure was considered. An arm such as
+`other => other` or `other => other?` hands the error on, so it drops nothing.
+`.is_ok()` and `.is_err()` pass too: there, whether the file can be read is the
+answer.
 
 Two helpers in `no-mistakes-rule-kernel` return no error on purpose.
 `reread_source` is for text this run already read, or whose failure another read

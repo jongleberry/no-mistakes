@@ -145,6 +145,21 @@ valid:
             Err(error) => Err(error.into()),
         }
     }
+  # The last arm hands the error on.
+  - |
+    fn text(sources: &SourceStore, path: &Path, strict: bool) -> Result<SourceReadOutcome> {
+        Ok(match sources.read_path(path) {
+            Err(error) if strict => return Err(error.into()),
+            other => other,
+        })
+    }
+  - |
+    fn text(sources: &SourceStore, path: &Path, strict: bool) -> Result<Arc<str>> {
+        Ok(match sources.read_path(path) {
+            Err(error) if strict => return Err(anyhow!("required: {error}")),
+            other => other?
+        })
+    }
   # A free helper whose failure is returned.
   - |
     fn facts(path: &Path) -> Result<Facts> {
@@ -378,6 +393,14 @@ invalid:
             Ok(text) => Ok(Some(parse(&text))),
             Err(error) if strict => return Err(error.into()),
             Err(_) => Ok(None),
+        }
+    }
+  # The last arm names the outcome and gives something else.
+  - |
+    fn facts(sources: &SourceStore, path: &Path, fallback: Text) -> Text {
+        match sources.read_path(path) {
+            Ok(text) => Text::from(text),
+            other => fallback,
         }
     }
   # `if let Err(..)` that ignores the error.

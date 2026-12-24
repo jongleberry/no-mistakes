@@ -5,6 +5,7 @@ use crate::codebase::postgres::{
 use crate::codebase::ts_resolver::ImportResolver;
 use crate::codebase::ts_source::{FileIdMap, SourceStore};
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
+use no_mistakes_rule_kernel::source_access::reread_source;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -65,9 +66,7 @@ pub(super) fn project_packages(
                 workspace,
                 resolver,
             );
-            let source = sources
-                .read_source_path(path)
-                .unwrap_or_else(|_| std::sync::Arc::<str>::from(""));
+            let source = reread_source(sources, path).unwrap_or_default();
             project_relative_scoped_facts(
                 embedded,
                 source.as_ref(),

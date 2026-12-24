@@ -1,0 +1,18 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: apostrophe
+        run: |
+          echo it\'s done
+          cargo insta accept
+      - name: nested shell script
+        run: |
+          bash -c "sh -c \"cargo insta test --accept\""
+      - name: clean nested shell script
+        run: |
+          bash -c "sh -c \"cargo insta test\""
+      - name: clean quoted text
+        run: |
+          echo "\""; echo "first; cargo insta accept"; echo "\""

@@ -1,7 +1,7 @@
 //! Swift control-statement and stored-property helpers for held-client analysis.
 use super::super::model::{BindingKind, StmtIr};
 use super::exprs::extract_expr;
-use super::stmts::extract_stmts;
+use super::helpers::extract_scope;
 use super::types::{extract_init_ctor_callee, is_pool_ctor_callee};
 use super::{find_child, find_descendant, SwiftCtx};
 use std::collections::BTreeSet;
@@ -137,8 +137,8 @@ pub(super) fn extract_guard(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Ve
             extract_expr(child, None, None, ctx, out);
         }
     }
-    let mut else_arm = else_body.map_or_else(Vec::new, |s| extract_stmts(s, ctx));
-    if !matches!(else_arm.last(), Some(StmtIr::Return)) {
+    let mut else_arm = else_body.map_or_else(Vec::new, |s| extract_scope(s, ctx));
+    if !matches!(else_arm.last(), Some(StmtIr::Return | StmtIr::Throw)) {
         else_arm.push(StmtIr::Return);
     }
     out.push(StmtIr::Branch {
@@ -156,7 +156,7 @@ pub(super) fn extract_switch(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut V
             let mut ecur = child.walk();
             for item in child.named_children(&mut ecur) {
                 if item.kind() == "statements" {
-                    arm.extend(extract_stmts(item, ctx));
+                    arm.extend(extract_scope(item, ctx));
                 } else {
                     extract_expr(item, None, None, ctx, &mut arm);
                 }
@@ -174,7 +174,7 @@ pub(super) fn extract_switch(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut V
 
 pub(super) fn extract_repeat_while(node: Node<'_>, ctx: &mut SwiftCtx<'_>, out: &mut Vec<StmtIr>) {
     let body_stmts = find_child(node, "statements")
-        .map(|s| extract_stmts(s, ctx))
+        .map(|s| extract_scope(s, ctx))
         .unwrap_or_default();
     let mut cond_stmts = Vec::new();
     let mut cur = node.walk();

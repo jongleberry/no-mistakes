@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
-import { string } from "zod/v4-mini";
-import { z } from "zod/v4/core";
+import { string } from "@fixture/schema/v4-mini";
+import { z } from "@fixture/schema/v4/core";
 
 test("several", async () => {
-  const { en } = await import("zod/locales");
+  const { en } = await import("@fixture/schema/locales");
   expect([en, string, z]).toHaveLength(3);
 });

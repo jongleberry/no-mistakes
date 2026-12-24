@@ -30,6 +30,7 @@ pub fn check_parsed(
         let state = step_env.map_or_else(EnvState::default, |env| {
             EnvState::new(env.names.clone(), env.unknown)
         });
+        let state = state.reading(!body.bourne);
         for hit in judge::scan_script_with_env(&body.script, compiled, &state) {
             let line = report_line(source, step_lines, &body.script, &hit);
             let finding = build_finding(rel, line, Some(&place), &hit, rule_message);

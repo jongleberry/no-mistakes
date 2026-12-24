@@ -223,6 +223,10 @@ they do not narrow the prepared resolver/fact universe used to follow a static
 local or imported route helper. Server-route definitions remain constrained by
 their configured roots, mounts, test exclusions, and any explicit filter.
 
+A `.feature` file of a .NET test project with no step definitions of its own has
+`dotnet-project` edges to the C# files of that project and of the projects it
+references, because its scenarios name no class or method.
+
 ## Relationship Filters
 
 `--relationship` accepts these values:

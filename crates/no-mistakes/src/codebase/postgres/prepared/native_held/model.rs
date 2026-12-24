@@ -1,4 +1,11 @@
 //! Language-agnostic IR for native held PostgreSQL client analysis.
+use std::collections::BTreeSet;
+use std::rc::Rc;
+
+mod binding;
+mod handler;
+pub(super) use binding::{push_binding_fallback, BindingKind};
+pub(crate) use handler::Handler;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum NativeLang {
@@ -37,6 +44,8 @@ pub(crate) enum SiteKind {
     },
     UnresolvedHelper,
     UncertainPool,
+    /// An acquisition from an unknown pool while no connection is held.
+    UnprovenAcquisition,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -69,6 +78,13 @@ pub(crate) struct CallIr {
     pub external_modules: Vec<String>,
     pub arg_names: Vec<Option<String>>,
     pub kw_args: Vec<(String, Option<String>)>,
+}
+
+impl CallIr {
+    pub(super) fn passed_names(&self) -> impl Iterator<Item = &String> {
+        let kw_args = self.kw_args.iter().filter_map(|(_, value)| value.as_ref());
+        self.arg_names.iter().flatten().chain(kw_args)
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -118,9 +134,21 @@ pub(crate) enum StmtIr {
         pool: Option<String>,
         awaited: bool,
     },
-    DeferRelease {
+    /// The path is taken only when `handle` holds no connection.
+    Absent {
         handle: String,
-        pool: Option<String>,
+    },
+    /// The path may be one where the checkout of `handle` failed.
+    MaybeAbsent {
+        handle: String,
+    },
+    /// The return that follows leaves these names nil, which the deferred bodies can see.
+    ReturnsNil {
+        names: BTreeSet<String>,
+    },
+    /// Runs `body` when the enclosing `defer` scope exits.
+    Defer {
+        body: Rc<[StmtIr]>,
     },
     ScopedAcquire {
         line: usize,
@@ -145,7 +173,9 @@ pub(crate) enum StmtIr {
     },
     Try {
         body: Vec<StmtIr>,
-        handlers: Vec<Vec<StmtIr>>,
+        handlers: Vec<Handler>,
+        /// Whether an error can leave the state from the end of `body`.
+        end_can_throw: bool,
         else_body: Vec<StmtIr>,
         finally_body: Vec<StmtIr>,
     },
@@ -153,27 +183,11 @@ pub(crate) enum StmtIr {
         line: usize,
         callee: String,
     },
+    /// An error can leave the state from before this point.
+    MayThrow,
+    /// Nothing shows whether an error can leave here, such as a property read.
+    Undecided,
+    /// A `raise` or `throw`: an error always leaves here.
+    Throw,
     Return,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum BindingKind {
-    Pool,
-    NonPool,
-    Unknown,
-}
-
-pub(super) fn push_binding_fallback(
-    target: Option<String>,
-    kind: BindingKind,
-    out: &mut Vec<StmtIr>,
-) {
-    if let Some(binding) = target {
-        let stmt = match kind {
-            BindingKind::Pool => StmtIr::OpaquePool { binding },
-            BindingKind::NonPool => StmtIr::NonPool { binding },
-            BindingKind::Unknown => StmtIr::Clobber { binding },
-        };
-        out.push(stmt);
-    }
 }

@@ -74,6 +74,14 @@ pub enum InventoryEffect {
         origin: ExecutorOrigin,
         call_span: (u32, u32),
     },
+    /// The executor can be used where the helper's summary cannot follow it.
+    /// `postgres-lock-inventory` does not report these.
+    UnreadUse {
+        origin: ExecutorOrigin,
+        call_span: (u32, u32),
+        /// True when the executor itself is handed back, not called.
+        value: bool,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -87,6 +95,7 @@ pub enum EffectResolution<'a> {
         target_slot: ExecutorSlot,
     },
     Unresolved,
+    Unread,
 }
 
 impl InventoryEffect {
@@ -94,7 +103,8 @@ impl InventoryEffect {
         let origin = match self {
             Self::DirectSql { origin, .. }
             | Self::ForwardCall { origin, .. }
-            | Self::Unresolved { origin, .. } => origin,
+            | Self::Unresolved { origin, .. }
+            | Self::UnreadUse { origin, .. } => origin,
         };
         if origin.param_index() != slot.arg_index() {
             return EffectResolution::Unrelated;
@@ -114,6 +124,18 @@ impl InventoryEffect {
             if prop != slot_prop {
                 return EffectResolution::Unrelated;
             }
+        }
+        if let Self::UnreadUse { value, .. } = self {
+            // `return query.id` reads a property of a positional executor.
+            let property = matches!(
+                (origin, slot),
+                (ExecutorOrigin::ParamProp(_, prop), ExecutorSlot::Positional(_)) if prop != "query"
+            );
+            return if *value && property {
+                EffectResolution::Unrelated
+            } else {
+                EffectResolution::Unread
+            };
         }
         match self {
             Self::ForwardCall { call_span, .. } if recorded => EffectResolution::DirectSql {

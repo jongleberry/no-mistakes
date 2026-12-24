@@ -11,12 +11,22 @@ use crate::fx::{FxHashMap, FxHashSet};
 use anyhow::Result;
 use no_mistakes_postgres_engine::lock_inventory::hands_off_to_followed_helper;
 use no_mistakes_postgres_rules::lock_reason::{is_unresolved_call, statement_is_judged};
+use std::collections::BTreeMap;
 use std::path::Path;
 
 type Spans = FxHashSet<(u32, u32)>;
 
 #[derive(Default)]
-pub(super) struct Followed<'a>(FxHashMap<&'a Path, Spans>);
+pub(super) struct FileCalls {
+    /// Calls with no SQL of their own that get no advisory of their own.
+    pub(super) silent: Spans,
+    /// Calls that keep an advisory but are not among the file's executor calls.
+    /// Only the first helper call of a transaction is recorded there.
+    pub(super) unlisted: BTreeMap<(u32, u32), u32>,
+}
+
+#[derive(Default)]
+pub(super) struct Followed<'a>(FxHashMap<&'a Path, FileCalls>);
 
 impl<'a> Followed<'a> {
     pub(super) fn collect(
@@ -42,11 +52,14 @@ impl<'a> Followed<'a> {
             let unfollowed: Spans = helpers
                 .gap_paths
                 .iter()
+                .chain(&helpers.unread_paths)
                 .filter_map(|route| match route.as_slice() {
                     [(_, span)] => Some(*span),
                     _ => None,
                 })
                 .collect();
+            let listed: Spans = embedded.calls.iter().map(|c| c.execution_range).collect();
+            reported.extend(unfollowed.difference(&listed).map(|span| (path, *span)));
             for call in &embedded.calls {
                 let span = call.execution_range;
                 if is_unresolved_call(call)
@@ -62,7 +75,7 @@ impl<'a> Followed<'a> {
             let helpers = &embedded.inventory_helpers;
             let mut kept = Spans::default();
             // A route runs from a call here to the place that could not be read.
-            for route in &helpers.gap_paths {
+            for route in helpers.gap_paths.iter().chain(&helpers.unread_paths) {
                 let (Some((_, call)), Some((file, end))) = (route.first(), route.last()) else {
                     continue;
                 };
@@ -81,22 +94,29 @@ impl<'a> Followed<'a> {
                     kept.insert(helper.call.execution_range);
                 }
             }
-            let spans: Spans = embedded
-                .calls
-                .iter()
-                .filter(|call| {
-                    is_unresolved_call(call)
-                        && hands_off_to_followed_helper(call, Some(&helpers.covered_spans))
-                        && !kept.contains(&call.execution_range)
-                })
-                .map(|call| call.execution_range)
-                .collect();
-            followed.0.insert(path, spans);
+            let listed: Spans = embedded.calls.iter().map(|c| c.execution_range).collect();
+            let calls = FileCalls {
+                silent: embedded
+                    .calls
+                    .iter()
+                    .filter(|call| {
+                        is_unresolved_call(call)
+                            && hands_off_to_followed_helper(call, Some(&helpers.covered_spans))
+                            && !kept.contains(&call.execution_range)
+                    })
+                    .map(|call| call.execution_range)
+                    .collect(),
+                unlisted: kept
+                    .difference(&listed)
+                    .map(|span| (*span, helpers.call_lines.get(span).copied().unwrap_or(1)))
+                    .collect(),
+            };
+            followed.0.insert(path, calls);
         }
         Ok(followed)
     }
 
-    pub(super) fn in_file(&self, path: &Path) -> Option<&Spans> {
+    pub(super) fn in_file(&self, path: &Path) -> Option<&FileCalls> {
         self.0.get(path)
     }
 }

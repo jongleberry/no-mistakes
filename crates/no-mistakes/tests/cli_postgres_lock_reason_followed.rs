@@ -28,6 +28,27 @@ fn postgres_lock_reason_followed_helpers_check_json_snapshot() {
                         && finding["file"] != "src/left-out.mts"),
                 "{advised:?}"
             );
+            let lines = |file: &str| {
+                let mut lines: Vec<u64> = reports["report"]["report"]["rules"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|finding| finding["file"] == file)
+                    .map(|finding| finding["line"].as_u64().unwrap())
+                    .collect();
+                lines.sort_unstable();
+                lines
+            };
+            // Later calls in one transaction are judged as the first one is.
+            assert_eq!(
+                lines("src/two-calls.mts"),
+                [24, 30, 39, 48, 54, 60, 65, 66, 73, 86]
+            );
+            // The other lines only commit, release, test or name a savepoint.
+            assert_eq!(
+                lines("src/executor-uses.mts"),
+                [62, 67, 72, 77, 82, 87, 92, 97, 134, 139]
+            );
         },
     );
 }

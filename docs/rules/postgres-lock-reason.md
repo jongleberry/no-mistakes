@@ -152,18 +152,44 @@ A call that only passes a transaction to a helper has no SQL of its own. When
 the helper is read, the rule judges each lock where its SQL is written, so the
 call needs no reason and no advisory. Functions of the configured
 `importSpecifier` package are trusted library calls, as in
-`postgres-lock-inventory`: they are not read, and passing a transaction to one
-raises no advisory. Every other package keeps it.
+`postgres-lock-inventory`: they are not read, and passing only a transaction,
+names and values to one raises no advisory. Every other package keeps it.
 
-The call keeps an advisory when some of that SQL is judged nowhere else: the
-helper cannot be followed, it hands the executor to code that cannot be read, or
-it takes a lock through a parameter that no executor type covers. An advisory
-that the helper's own unread SQL already raises is not repeated at the call.
+Each call is judged, also a later one in the same transaction. A call keeps an
+advisory when some of that SQL is judged nowhere else:
+
+- the helper cannot be followed, or it hands the executor to code that cannot be
+  read, such as another package, an adapter method or a stored value;
+- it takes a lock through a parameter that no executor type covers;
+- it calls a method without arguments on the executor and uses the result, as in
+  `tx.client().query(...)` or `tx.select().from(jobs).for('update')`;
+- it returns the executor, alone or inside an object;
+- the call, or a call in the helper, passes SQL text to a library function,
+  written there or held in a `const` of that file.
+
+Such a method call whose result is dropped or only tested, as in
+`await tx.commit()` or `if (tx.isOpen())`, keeps nothing. An advisory that the
+helper's own unread SQL already raises is not repeated at the call.
 
 A helper in a file outside `include` was left out on purpose, so the call is
 silent even when that SQL cannot be read or takes a lock. The two lock rules
 differ here: `postgres-lock-inventory` counts such SQL at the nearest call inside
 its scope.
+
+What is still not seen:
+
+- A local helper that runs SQL it receives as a parameter keeps its advisory
+  inside the helper only, not at the caller that wrote the SQL.
+- SQL passed to a library function through a parameter, an imported constant or
+  a `let` variable.
+- A rest parameter, `arguments` or `this` used other than by spread.
+- A property read that gives back a client, as in `return tx.client`.
+- An executor put in a local object and read back from it.
+- A method without arguments that runs SQL itself and whose result is dropped or
+  tested. It belongs to the transaction type of the configured library, which is
+  trusted.
+- An object a library function builds from the transaction, as in
+  `wrap(query).run('...')`.
 
 ## Valid example
 

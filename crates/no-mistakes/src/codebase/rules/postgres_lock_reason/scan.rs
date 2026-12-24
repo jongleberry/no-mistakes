@@ -1,7 +1,7 @@
 use super::followed::Followed;
 use super::options::CompiledOptions;
 use crate::codebase::check_facts::SqlFactContext;
-use crate::codebase::postgres::compile_sql_include;
+use crate::codebase::postgres::{compile_sql_include, EmbeddedSqlCall, EmbeddedSqlKind};
 use crate::codebase::rules::postgres_lock_inventory::options::LockScanTarget;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::fx::FxHashSet;
@@ -9,7 +9,7 @@ use anyhow::Result;
 use no_mistakes_postgres_rules::lock_reason::{
     check_native,
     findings::{unanalyzable_finding, FileOutcome},
-    TypeScriptFile,
+    HandOffs, TypeScriptFile,
 };
 
 use rayon::prelude::*;
@@ -93,6 +93,19 @@ fn typescript(
         return Ok(out);
     };
     let postgres = file.postgres();
+    let followed = followed.in_file(path).map(|calls| HandOffs {
+        silent: &calls.silent,
+        unlisted: calls
+            .unlisted
+            .iter()
+            .map(|(&span, &line)| EmbeddedSqlCall {
+                execution_range: span,
+                line,
+                kind: EmbeddedSqlKind::Dynamic,
+                ..Default::default()
+            })
+            .collect(),
+    });
     let input = TypeScriptFile {
         path,
         sources,
@@ -109,7 +122,7 @@ fn typescript(
         } else {
             None
         },
-        followed: followed.in_file(path),
+        followed,
     };
     let calls = file
         .ts

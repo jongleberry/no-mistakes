@@ -143,6 +143,10 @@ impl ScopeVisitor<'_> {
                 relative_owners,
                 call: fact,
                 span: (call.span.start, call.span.end),
+                sql_argument: super::sql_text::passes_sql_text(
+                    call,
+                    &self.inventory_helpers.sql_constants,
+                ),
             });
     }
 

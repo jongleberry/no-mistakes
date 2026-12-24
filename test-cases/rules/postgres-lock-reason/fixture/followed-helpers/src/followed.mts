@@ -1,5 +1,5 @@
 // Every helper here is read, trusted or left out on purpose: no advisory.
-// Each call has its own transaction, so no earlier call hides it.
+// Each call has its own transaction; `two-calls.mts` covers a second call.
 import {
   beginTransaction,
   onCommit,

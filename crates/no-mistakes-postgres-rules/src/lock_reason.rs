@@ -11,7 +11,7 @@ mod gaps;
 pub mod ratchet;
 mod scan;
 mod typescript;
-pub use embedded::is_unresolved_call;
+pub use embedded::{is_unresolved_call, HandOffs};
 pub use gaps::statement_is_judged;
 pub use scan::check_native;
 pub use typescript::TypeScriptFile;

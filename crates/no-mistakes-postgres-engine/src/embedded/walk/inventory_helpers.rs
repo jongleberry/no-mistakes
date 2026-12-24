@@ -19,11 +19,15 @@ mod body;
 mod body_alias;
 mod body_calls;
 mod body_expr;
+mod body_library;
 mod body_options;
+mod body_scan;
 mod body_stmts;
+mod body_unread;
 mod collect;
 mod invocation;
 mod model;
+mod sql_text;
 
 pub(in crate::embedded::walk) use collect::collect;
 pub use model::{EffectResolution, ExecutorOrigin, ExecutorSlot, HelperCallee, InventoryEffect};
@@ -48,9 +52,15 @@ pub struct InventoryHelpers {
     pub scoped: FxHashMap<u32, InventoryHelper>,
     pub imports: FxHashMap<u32, HelperCallee>,
     pub library: FxHashSet<String>,
+    /// Names a `const` of the file initializes with text that can be SQL.
+    pub sql_constants: FxHashSet<String>,
+    /// Line of each followed call, by span.
+    pub call_lines: FxHashMap<(u32, u32), u32>,
     pub queries: std::collections::BTreeMap<(u32, u32), EmbeddedSqlCall>,
     pub repeated: FxHashMap<(u32, u32), (u32, u32)>,
     pub gap_paths: Vec<GapPath>,
+    /// Routes to SQL only `postgres-lock-reason` counts as unread.
+    pub unread_paths: Vec<GapPath>,
     pub result_types: FxHashMap<(u32, u32), (u32, u32)>,
     pub covered_spans: FxHashSet<(u32, u32)>,
 }
@@ -62,6 +72,8 @@ pub struct InventoryHelperInvocation {
     pub relative_owners: Vec<u32>,
     pub call: EmbeddedSqlCall,
     pub span: (u32, u32),
+    /// The call also passes text that can be SQL.
+    pub sql_argument: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -15,12 +15,20 @@ pub(super) struct EmbeddedCtx<'a, 'source> {
     pub(super) out: &'a mut FileOutcome,
 }
 
+/// The calls of one file that hand an executor to a helper.
+pub struct HandOffs<'a> {
+    /// Spans of calls with no SQL of their own that get no advisory of their
+    /// own. The app rule decides this from where the helper's SQL is judged.
+    pub silent: &'a FxHashSet<(u32, u32)>,
+    /// Calls that keep an advisory and are not among the file's executor calls.
+    pub unlisted: Vec<EmbeddedSqlCall>,
+}
+
 /// What was read from one TypeScript file.
 pub struct FileFacts<'a> {
     pub embedded: &'a EmbeddedSqlFileFacts,
     pub statements: &'a [SqlStatementFileFacts],
-    /// Spans of the calls whose helper is judged where its SQL is written.
-    pub followed: Option<&'a FxHashSet<(u32, u32)>>,
+    pub followed: Option<HandOffs<'a>>,
 }
 
 pub fn collect(
@@ -68,12 +76,9 @@ pub fn collect(
         let prior_gaps = ctx.out.unanalyzable.len();
         let inherited = transactions.record(call, effect);
         if unresolved {
-            if !followed.is_some_and(|spans| spans.contains(&call.execution_range)) {
-                ctx.out.unanalyzable.push(unanalyzable_finding(
-                    ctx.rel,
-                    call.line as usize,
-                    "executor SQL could not be resolved",
-                ));
+            let silent = followed.as_ref().map(|hand_offs| hand_offs.silent);
+            if !silent.is_some_and(|spans| spans.contains(&call.execution_range)) {
+                push_unresolved(ctx.out, ctx.rel, call);
             }
         } else {
             for (variant_index, (statement, positions)) in
@@ -94,6 +99,18 @@ pub fn collect(
         }
     }
     debug_assert!(statements.is_empty());
+    for call in followed.iter().flat_map(|hand_offs| &hand_offs.unlisted) {
+        push_unresolved(ctx.out, ctx.rel, call);
+        record_gap(call.execution_range, call);
+    }
+}
+
+fn push_unresolved(out: &mut FileOutcome, rel: &str, call: &EmbeddedSqlCall) {
+    out.unanalyzable.push(unanalyzable_finding(
+        rel,
+        call.line as usize,
+        "executor SQL could not be resolved",
+    ));
 }
 
 fn variant_count(call: &EmbeddedSqlCall) -> usize {

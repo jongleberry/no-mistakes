@@ -3,8 +3,7 @@ use super::comments_index::TsComments;
 use super::findings::{FileOutcome, SiteIdentity};
 use super::{embedded, Policy};
 use no_mistakes_postgres_engine::{
-    fx::FxHashSet, lock_reason::LockReasonSyntax, EmbeddedSqlCall, EmbeddedSqlFileFacts,
-    SqlStatementFileFacts,
+    lock_reason::LockReasonSyntax, EmbeddedSqlCall, EmbeddedSqlFileFacts, SqlStatementFileFacts,
 };
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 use no_mistakes_rule_kernel::source_access::RuleSources;
@@ -16,8 +15,7 @@ pub struct TypeScriptFile<'a> {
     pub syntax: Option<&'a LockReasonSyntax>,
     pub spans: &'a [(u32, u32)],
     pub embedded: Option<(&'a EmbeddedSqlFileFacts, &'a [SqlStatementFileFacts])>,
-    /// Spans of the calls whose helper is judged where its SQL is written.
-    pub followed: Option<&'a FxHashSet<(u32, u32)>>,
+    pub followed: Option<embedded::HandOffs<'a>>,
 }
 
 impl TypeScriptFile<'_> {

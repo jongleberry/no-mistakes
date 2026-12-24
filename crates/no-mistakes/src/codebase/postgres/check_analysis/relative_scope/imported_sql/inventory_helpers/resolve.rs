@@ -23,6 +23,7 @@ pub(super) struct ResolveCtx<'a> {
     pub out: &'a mut Vec<InventoryHelperCall>,
     pub route: &'a mut super::GapPath,
     pub gaps: &'a mut Vec<super::GapPath>,
+    pub unread: &'a mut Vec<super::GapPath>,
 }
 
 pub(super) fn walk_helper(
@@ -70,7 +71,8 @@ pub(super) fn walk_helper(
         let span = match effect {
             InventoryEffect::ForwardCall { call_span, .. }
             | InventoryEffect::DirectSql { call_span, .. }
-            | InventoryEffect::Unresolved { call_span, .. } => *call_span,
+            | InventoryEffect::Unresolved { call_span, .. }
+            | InventoryEffect::UnreadUse { call_span, .. } => *call_span,
         };
         ctx.route.push((target_path.clone(), span));
         match resolution {
@@ -90,6 +92,7 @@ pub(super) fn walk_helper(
                 ctx,
             ),
             EffectResolution::Unresolved => ctx.gaps.push(ctx.route.clone()),
+            EffectResolution::Unread => ctx.unread.push(ctx.route.clone()),
         }
         ctx.route.pop();
     }

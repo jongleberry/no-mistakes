@@ -16,6 +16,8 @@ pub use directives::{
 pub use directives::{matching_disable_directive, DisableDirective};
 #[doc(hidden)]
 pub use header::scan_file_directives;
+#[doc(hidden)]
+pub use written::block_is_alone;
 pub use written::written_disable_directive;
 
 /// Direct lookup for hosts that do not maintain a cached line index.
@@ -104,4 +106,18 @@ pub fn named_rule(rule_part: &str) -> &str {
         .split(|ch: char| ch == ':' || ch.is_whitespace())
         .next()
         .unwrap_or("")
+}
+
+/// The names after the first in a comma-separated list, which ESLint reads and `check`
+/// does not. The list ends at `--`, at `:`, or at an entry of several words: that is a
+/// reason, and its words are not rule names.
+#[doc(hidden)]
+pub fn listed_rules(rule_part: &str) -> impl Iterator<Item = &str> {
+    let list = rule_part.split("--").next().unwrap_or("");
+    let list = list.split(':').next().unwrap_or("");
+    list.split(',')
+        .map(str::trim)
+        .take_while(|entry| !entry.contains(char::is_whitespace))
+        .skip(1)
+        .filter(|entry| !entry.is_empty())
 }

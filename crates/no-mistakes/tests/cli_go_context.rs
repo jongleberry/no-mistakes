@@ -197,7 +197,19 @@ fn go_plan_selects_the_tests_of_the_changed_package_and_its_importers() {
     for (changed, expected) in [
         ("cart/discount.go", vec!["go test ./api", "go test ./cart"]),
         ("cart/totals.go", vec!["go test ./api", "go test ./cart"]),
-        ("cmd/shop/settings.go", vec!["go test ./cmd/shop"]),
+        // A test of any package can start the program.
+        (
+            "cmd/shop/settings.go",
+            vec![
+                "go test ./api",
+                "go test ./cart",
+                "go test ./clock",
+                "go test ./cmd/shop",
+                "go test ./coupon",
+                "go test ./forms",
+                "go test ./price",
+            ],
+        ),
         ("price/round.go", vec!["go test ./price"]),
         ("coupon/discount.go", vec!["go test ./coupon"]),
         ("forms/not_field.go", vec!["go test ./forms"]),

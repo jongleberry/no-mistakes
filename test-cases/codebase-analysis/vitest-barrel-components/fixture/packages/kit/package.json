@@ -1,0 +1,1 @@
+{ "name": "@example/kit", "exports": { ".": "./src/index.ts" } }

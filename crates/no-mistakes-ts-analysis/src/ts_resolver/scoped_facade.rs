@@ -81,6 +81,13 @@ pub trait ImportResolverFacade: Sync {
     /// A `baseUrl` join is not a paths alias.
     /// Each facade must answer explicitly to preserve paths-alias precedence.
     fn matches_paths_alias(&self, specifier: &str, importing_file: &Path) -> bool;
+
+    /// The paths that `paths` and `baseUrl` of the importer's tsconfig give, best
+    /// first, without the extensions and index files that an import may leave out.
+    /// Empty by default: only a facade that a module URL lookup uses has to answer.
+    fn mapped_paths(&self, _specifier: &str, _importing_file: &Path) -> Vec<PathBuf> {
+        Vec::new()
+    }
 }
 
 // Existing graph and runner-config call sites use this shorter name. New
@@ -122,55 +129,13 @@ impl ImportResolverFacade for ImportResolver<'_> {
     fn matches_paths_alias(&self, specifier: &str, _importing_file: &Path) -> bool {
         self.matches_alias(specifier)
     }
-}
 
-impl ImportResolverFacade for ScopedImportResolver<'_> {
-    fn custom_conditions(&self, importer: &Path) -> &[String] {
-        self.conditions_for(importer)
-    }
-
-    fn resolve(&self, specifier: &str, importing_file: &Path) -> Option<PathBuf> {
-        ScopedImportResolver::resolve(self, specifier, importing_file)
-    }
-
-    fn resolution_candidates(&self, specifier: &str, importing_file: &Path) -> BTreeSet<PathBuf> {
-        ScopedImportResolver::resolution_candidates(self, specifier, importing_file)
-    }
-
-    fn verbatim_module_syntax(&self, importing_file: &Path) -> bool {
-        ScopedImportResolver::verbatim_module_syntax_for(self, importing_file)
-    }
-
-    fn compiler_module(&self, importing_file: &Path) -> Option<&str> {
-        ScopedImportResolver::compiler_module_for(self, importing_file)
-    }
-
-    fn visible_files(&self) -> Option<&dyn VisiblePathLookup> {
-        self.visible.as_ref().map(ResolverVisible::lookup)
-    }
-
-    fn classify_import(
-        &self,
-        specifier: &str,
-        importing_file: &Path,
-        workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
-        visible_files: &dyn VisiblePathLookup,
-        kind: ImportKind,
-    ) -> ImportClassification {
-        ScopedImportResolver::classify_import(
-            self,
-            specifier,
-            importing_file,
-            workspace,
-            visible_files,
-            kind,
-        )
-    }
-
-    fn matches_paths_alias(&self, specifier: &str, importing_file: &Path) -> bool {
-        ScopedImportResolver::matches_paths_alias(self, specifier, importing_file)
+    fn mapped_paths(&self, specifier: &str, _importing_file: &Path) -> Vec<PathBuf> {
+        ImportResolver::mapped_paths(self, specifier)
     }
 }
+
+include!("scoped_facade/scoped_impl.rs");
 
 /// Falls back to workspace package manifests for specifiers the wrapped
 /// resolver leaves unresolved, so `@scope/package`, its `exports` subpaths, and

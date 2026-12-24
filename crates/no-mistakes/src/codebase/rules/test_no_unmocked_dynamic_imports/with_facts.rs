@@ -84,6 +84,11 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
                 &shared.integration_runner_configs,
             )
         })?;
+    super::super::vitest_project_catalog::record_unresolved_vitest_projects(
+        session,
+        super::RULE_ID,
+        prepared.unresolved_vitest(),
+    );
     let effort = setup_low::policy(config)?;
     let prepared_contexts = setup_contexts::prepare(setup_contexts::Request {
         root,

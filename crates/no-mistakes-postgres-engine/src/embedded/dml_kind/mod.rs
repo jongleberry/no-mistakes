@@ -4,8 +4,10 @@
 //! fail closed instead of claiming a reconstructed statement.
 
 mod lex;
+mod start;
 
 use lex::{skip_balanced_paren, skip_ident, skip_trivia, starts_keyword};
+pub use start::column_write_may_start;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum TopLevelDml {

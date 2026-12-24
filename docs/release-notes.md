@@ -53,6 +53,16 @@ review all sites and allowances against the old catalog, replace the original
 with the new file and restore the setting. Commit the replacement and the
 tool upgrade together.
 
+### Batched queue reports return `empty-glob`
+
+The `queueCheck` and `queues` reports of `analyzeProject()` now return the
+[`empty-glob`](cli/queues-check.md#queue-globs-that-match-nothing) finding, as
+the separate calls already did. A caller that fails on findings can fail after
+an upgrade, without a change in the project, when a queue glob matches no file.
+
+When you upgrade: if a batched report shows `empty-glob`, correct the glob in
+the file and line it names, or remove it.
+
 ## Checks that can start reporting
 
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)

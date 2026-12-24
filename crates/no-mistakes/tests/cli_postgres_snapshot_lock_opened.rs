@@ -9,8 +9,13 @@ fn postgres_lock_opened_transaction_gaps_check_json_snapshot() {
         "opened-transaction-gaps",
     );
     let config = root.join(".no-mistakes.yml");
+    // `postgres-lock-reason` reads the same gaps.
+    let reason = root.join("lock-reason.yml");
     assert_saved_fixture(
         "postgres_lock_opened_gaps",
-        &[("lock_inventory", root, config)],
+        &[
+            ("lock_inventory", root.clone(), config),
+            ("lock_reason", root, reason),
+        ],
     );
 }

@@ -13,7 +13,8 @@ the default error severity enforces failures. Exceptions need an exact
 Require a validated CHECK proof for configured integer columns. This keeps values
 that represent non-negative quantities from becoming negative through another
 writer or a migration. The rule reads validated constraints replayed from migrations;
-it does not connect to a database or infer column conventions. Stored function
+a saved catalog or a live connection only fills facts that replay leaves
+unknown. It does not infer column conventions. Stored function
 bodies are not inputs to this schema rule and cannot produce schema SQL
 parse advisories.
 

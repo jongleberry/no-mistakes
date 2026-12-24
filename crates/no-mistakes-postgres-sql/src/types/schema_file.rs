@@ -115,6 +115,8 @@ pub struct SqlSchemaFileFacts {
     #[doc(hidden)]
     pub temporary_type_shadow: bool,
     pub path: PathBuf,
+    /// Lines that a migration tool runs only to undo the migration.
+    pub rollback_lines: Vec<std::ops::Range<usize>>,
     /// Schema projection that keeps executable DO blocks and leaves stored routines opaque.
     pub ddl_projection: Option<Box<SqlSchemaFileFacts>>,
     pub unanalyzable_statements: Vec<SqlUnanalyzableStatement>,
@@ -175,5 +177,12 @@ impl SqlSchemaFileFacts {
             ddl.set_path(path.clone());
         }
         self.path = path;
+    }
+
+    pub fn set_rollback_lines(&mut self, lines: Vec<std::ops::Range<usize>>) {
+        if let Some(ddl) = &mut self.ddl_projection {
+            ddl.rollback_lines.clone_from(&lines);
+        }
+        self.rollback_lines = lines;
     }
 }

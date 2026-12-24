@@ -80,7 +80,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         Default::default()
     };
     let symbols = plan.symbols.then(|| {
-        let symbols = extract_planned_symbols(program, source, plan.module_reads);
+        let symbols = extract_planned_symbols(program, source, plan.member_reads);
         Arc::new(symbols)
     });
     let is_pure_reexport_module = plan.symbols && is_pure_reexport_program(program);

@@ -51,18 +51,18 @@ fn fact_plan_keeps_boundary_only_rules_to_boundary_facts() {
 }
 
 #[test]
-fn fact_plan_collects_module_reads_only_for_unique_exports() {
+fn fact_plan_collects_member_reads_only_for_unique_exports() {
     let unique_exports = fact_plan(EnabledChecks {
         unique_exports: true,
         ..Default::default()
     });
-    assert!(unique_exports.symbols && unique_exports.module_reads);
+    assert!(unique_exports.symbols && unique_exports.member_reads);
 
     let storybook = fact_plan(EnabledChecks {
         storybook_stories: true,
         ..Default::default()
     });
-    assert!(storybook.symbols && !storybook.module_reads);
+    assert!(storybook.symbols && !storybook.member_reads);
 }
 
 #[test]

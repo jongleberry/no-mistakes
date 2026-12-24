@@ -176,4 +176,4 @@ include!("commonjs_helpers.rs");
 include!("commonjs_exports.rs");
 include!("commonjs_incomplete.rs");
 include!("export_forms.rs");
-include!("module_reads.rs");
+include!("member_reads.rs");

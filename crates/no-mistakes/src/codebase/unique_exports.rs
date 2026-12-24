@@ -59,7 +59,7 @@ pub fn analyze_project(
         crate::codebase::check_facts::CheckFactPlan {
             source: true,
             symbols: true,
-            module_reads: true,
+            member_reads: true,
             ..Default::default()
         },
     );

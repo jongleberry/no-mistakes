@@ -142,7 +142,7 @@ fn ts_extract_plan_clears_family_flags_outside_path_scope() {
         react: true,
         queue: true,
         symbols: true,
-        module_reads: true,
+        member_reads: true,
         react_paths: scope.clone(),
         queue_paths: scope.clone(),
         symbols_paths: scope,
@@ -151,11 +151,11 @@ fn ts_extract_plan_clears_family_flags_outside_path_scope() {
     let ts = ts_extract_plan(Path::new("/repo"), &plan, &outside, None);
     assert!(!ts.react, "{ts:?}");
     assert!(!ts.queue_project, "{ts:?}");
-    assert!(!ts.symbols && !ts.module_reads, "{ts:?}");
+    assert!(!ts.symbols && !ts.member_reads, "{ts:?}");
     let ts = ts_extract_plan(Path::new("/repo"), &plan, &inside, None);
     assert!(ts.react);
     assert!(ts.queue_project);
-    assert!(ts.symbols && ts.module_reads);
+    assert!(ts.symbols && ts.member_reads);
 
     let with_graph = CheckFactPlan {
         graph: TsFactPlan {
@@ -165,7 +165,7 @@ fn ts_extract_plan_clears_family_flags_outside_path_scope() {
         ..plan
     };
     let ts = ts_extract_plan(Path::new("/repo"), &with_graph, &outside, None);
-    assert!(ts.symbols && !ts.module_reads, "{ts:?}");
+    assert!(ts.symbols && !ts.member_reads, "{ts:?}");
 }
 
 #[test]

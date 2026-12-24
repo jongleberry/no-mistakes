@@ -6,13 +6,13 @@ use oxc_ast::ast::{
     VariableDeclarator,
 };
 
-/// The last segment of a [`ModuleRead::path`] for a computed member, which may
+/// The last segment of a [`MemberRead::path`] for a computed member, which may
 /// read any name.
 pub const ANY_NAME: &str = "*";
 
 /// A name that a file reads from the value of another module.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct ModuleRead {
+pub struct MemberRead {
     pub source: String,
     /// `["dates", "format"]` for `require("./lib").dates.format`.
     pub path: Vec<String>,
@@ -21,16 +21,18 @@ pub struct ModuleRead {
     pub within: Vec<String>,
 }
 
-/// What a file takes from the values of other modules, beside its `imports`.
+/// What a file takes from the values of other modules, beside its `imports`. The
+/// `ModuleRead` of the module facts has no member paths and counts a module that
+/// is passed on as one whose every name is read, which `unique-exports` must not.
 #[derive(Debug, Default, Clone, PartialEq)]
-pub struct ModuleReads {
+pub struct MemberReads {
     /// Names that the file reads.
-    pub names: Vec<ModuleRead>,
+    pub names: Vec<MemberRead>,
     /// Modules that the exports pass on whole, such as `module.exports = { ...posts }`.
-    pub passed_on: Vec<ModuleRead>,
+    pub passed_on: Vec<MemberRead>,
 }
 
-impl ModuleRead {
+impl MemberRead {
     fn whole(source: String, is_require: bool) -> Self {
         Self { source, path: Vec::new(), is_require, within: Vec::new() }
     }
@@ -63,7 +65,7 @@ impl ModuleRead {
     }
 }
 
-fn members(modules: &[ModuleRead], name: Option<&str>) -> Vec<ModuleRead> {
+fn members(modules: &[MemberRead], name: Option<&str>) -> Vec<MemberRead> {
     modules.iter().filter_map(|module| module.member(name)).collect()
 }
 
@@ -74,16 +76,16 @@ const MAX_HELD: usize = 64;
 /// matched by name without their scope, so a shadowed name can add a read, which
 /// keeps a duplicate reported. In a choice between modules it can also hide a
 /// read, because `chosen` keeps only what both sides hold.
-fn module_reads(
+fn member_reads(
     program: &Program<'_>,
     source: &str,
     imports: &[NamedImport],
     shadowed: &ShadowedCjs,
-) -> ModuleReads {
+) -> MemberReads {
     if imports.is_empty() && !source.contains("require") && !source.contains("import(") {
         return Default::default();
     }
-    let mut visitor = ModuleReadVisitor {
+    let mut visitor = MemberReadVisitor {
         require: !shadowed.require || declares_loader(program),
         bindings: HashMap::new(),
         rebound: false,
@@ -92,7 +94,7 @@ fn module_reads(
         passed_on: BTreeSet::new(),
     };
     for import in imports {
-        let mut module = ModuleRead::whole(import.source.clone(), import.is_require);
+        let mut module = MemberRead::whole(import.source.clone(), import.is_require);
         if import.imported != "*" {
             module.path.push(import.imported.clone());
         }
@@ -105,7 +107,7 @@ fn module_reads(
         visitor.passed_on.clear();
         visitor.visit_program(program);
     }
-    ModuleReads {
+    MemberReads {
         names: visitor.reads.into_iter().collect(),
         passed_on: visitor.passed_on.into_iter().collect(),
     }
@@ -129,22 +131,22 @@ fn declares_loader(program: &Program<'_>) -> bool {
     })
 }
 
-struct ModuleReadVisitor<'s> {
+struct MemberReadVisitor<'s> {
     require: bool,
     /// The module values that each local may hold.
-    bindings: HashMap<String, Vec<ModuleRead>>,
+    bindings: HashMap<String, Vec<MemberRead>>,
     rebound: bool,
-    reads: BTreeSet<ModuleRead>,
+    reads: BTreeSet<MemberRead>,
     shadowed: &'s ShadowedCjs,
-    passed_on: BTreeSet<ModuleRead>,
+    passed_on: BTreeSet<MemberRead>,
 }
 
-impl ModuleReadVisitor<'_> {
-    fn record(&mut self, reads: &[ModuleRead]) {
+impl MemberReadVisitor<'_> {
+    fn record(&mut self, reads: &[MemberRead]) {
         self.reads.extend(reads.iter().filter(|read| read.within.is_empty() && !read.path.is_empty()).cloned());
     }
 
-    fn bind_name(&mut self, local: &str, modules: Vec<ModuleRead>) {
+    fn bind_name(&mut self, local: &str, modules: Vec<MemberRead>) {
         let held = self.bindings.entry(local.to_string()).or_default();
         for mut module in modules {
             if held.len() >= MAX_HELD {
@@ -158,7 +160,7 @@ impl ModuleReadVisitor<'_> {
         }
     }
 
-    fn bind(&mut self, pattern: &BindingPattern<'_>, modules: Vec<ModuleRead>) {
+    fn bind(&mut self, pattern: &BindingPattern<'_>, modules: Vec<MemberRead>) {
         if modules.is_empty() {
             return;
         }
@@ -180,5 +182,5 @@ impl ModuleReadVisitor<'_> {
     }
 }
 
-include!("module_reads_visit.rs");
-include!("module_reads_values.rs");
+include!("member_reads_visit.rs");
+include!("member_reads_values.rs");

@@ -1,4 +1,4 @@
-impl<'a> Visit<'a> for ModuleReadVisitor<'_> {
+impl<'a> Visit<'a> for MemberReadVisitor<'_> {
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
         if let Some(init) = &decl.init {
             let modules = self.modules(init);

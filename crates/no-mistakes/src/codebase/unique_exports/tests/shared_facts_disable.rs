@@ -24,13 +24,13 @@ fn source_files_from_facts_preserves_disabled_parse_errors() {
 }
 
 #[test]
-fn commonjs_exports_cannot_be_judged_without_module_reads() {
+fn commonjs_exports_cannot_be_judged_without_member_reads() {
     let root = fixture("unique-exports-commonjs").join("reported");
     let files = crate::codebase::ts_source::discover_files(&root, &[]);
-    let analyze = |module_reads| {
+    let analyze = |member_reads| {
         let plan = crate::codebase::check_facts::CheckFactPlan {
             symbols: true,
-            module_reads,
+            member_reads,
             source: true,
             ..Default::default()
         };
@@ -41,7 +41,7 @@ fn commonjs_exports_cannot_be_judged_without_module_reads() {
     assert!(!analyze(true).unwrap().is_empty());
     let error = analyze(false).unwrap_err();
     assert!(
-        error.to_string().contains("missing module reads"),
+        error.to_string().contains("missing member reads"),
         "{error}"
     );
 }

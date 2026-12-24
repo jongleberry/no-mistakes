@@ -81,10 +81,10 @@ struct ReadSearch<'a, 'f, R: ImportResolverFacade> {
 impl<'f, R: ImportResolverFacade> ReadSearch<'_, 'f, R> {
     fn collect(mut self) -> Result<()> {
         let reader = self.reader;
-        let reads = reader.symbols.module_reads.as_ref();
+        let reads = reader.symbols.member_reads.as_ref();
         // Without them every CommonJS duplicate would pass.
         let reads =
-            reads.with_context(|| format!("missing module reads for {}", reader.path.display()))?;
+            reads.with_context(|| format!("missing member reads for {}", reader.path.display()))?;
         for import in reader
             .symbols
             .imports
@@ -163,7 +163,7 @@ impl<'f, R: ImportResolverFacade> ReadSearch<'_, 'f, R> {
             }
         }
         // Also for a name that the file defines, because a spread can replace it.
-        let passed_on = file.symbols.module_reads.as_ref();
+        let passed_on = file.symbols.member_reads.as_ref();
         let passed_on = passed_on.map_or(&[][..], |reads| &reads.passed_on);
         for passed in passed_on {
             if let Some(rest) = path.strip_prefix(passed.within.as_slice()) {

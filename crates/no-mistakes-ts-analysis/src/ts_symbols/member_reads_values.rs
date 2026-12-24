@@ -1,11 +1,11 @@
-impl ModuleReadVisitor<'_> {
-    fn held(&self, local: &str) -> Vec<ModuleRead> {
+impl MemberReadVisitor<'_> {
+    fn held(&self, local: &str) -> Vec<MemberRead> {
         self.bindings.get(local).cloned().unwrap_or_default()
     }
 
     /// The module values that `expr` may be or hold, each with the path read
     /// from it.
-    fn modules(&self, expr: &Expression<'_>) -> Vec<ModuleRead> {
+    fn modules(&self, expr: &Expression<'_>) -> Vec<MemberRead> {
         match expr.get_inner_expression() {
             Expression::Identifier(id) => self.held(id.name.as_str()),
             Expression::ThisExpression(_) => self.held("this"),
@@ -38,18 +38,18 @@ impl ModuleReadVisitor<'_> {
             }
             call => require_call_specifier(call)
                 .filter(|_| self.require)
-                .map(|source| ModuleRead::whole(source, true))
+                .map(|source| MemberRead::whole(source, true))
                 .into_iter()
                 .collect(),
         }
     }
 
-    fn argument_modules(&self, arguments: &[Argument<'_>]) -> Vec<ModuleRead> {
+    fn argument_modules(&self, arguments: &[Argument<'_>]) -> Vec<MemberRead> {
         let values = arguments.iter().filter_map(Argument::as_expression);
         values.flat_map(|value| self.modules(value)).collect()
     }
 
-    fn property_modules(&self, property: &ObjectPropertyKind<'_>) -> Vec<ModuleRead> {
+    fn property_modules(&self, property: &ObjectPropertyKind<'_>) -> Vec<MemberRead> {
         let (key, value) = match property {
             ObjectPropertyKind::SpreadProperty(spread) => return self.modules(&spread.argument),
             ObjectPropertyKind::ObjectProperty(property) => (&property.key, &property.value),
@@ -63,7 +63,7 @@ impl ModuleReadVisitor<'_> {
 
     /// The modules that an exported value passes on, also through a call such as
     /// `Object.freeze({ ...posts })`.
-    fn exported_modules(&self, expr: &Expression<'_>) -> Vec<ModuleRead> {
+    fn exported_modules(&self, expr: &Expression<'_>) -> Vec<MemberRead> {
         match expr.get_inner_expression() {
             Expression::AssignmentExpression(assign) => self.exported_modules(&assign.right),
             Expression::CallExpression(call) if require_call_specifier(expr).is_none() => call
@@ -108,7 +108,7 @@ impl ModuleReadVisitor<'_> {
         }
     }
 
-    fn jsx_modules(&self, object: &JSXMemberExpressionObject<'_>) -> Vec<ModuleRead> {
+    fn jsx_modules(&self, object: &JSXMemberExpressionObject<'_>) -> Vec<MemberRead> {
         match object {
             JSXMemberExpressionObject::IdentifierReference(id) => self.held(id.name.as_str()),
             JSXMemberExpressionObject::MemberExpression(member) => {
@@ -136,19 +136,19 @@ fn holder<'e>(expr: &'e Expression<'_>) -> Option<&'e str> {
 }
 
 /// The module of `import("./x")`, without what its promise resolves through.
-fn imported_module(expr: &Expression<'_>) -> Vec<ModuleRead> {
+fn imported_module(expr: &Expression<'_>) -> Vec<MemberRead> {
     let Expression::ImportExpression(import) = expr.get_inner_expression() else {
         return Vec::new();
     };
     static_string_expr(&import.source)
-        .map(|source| ModuleRead::whole(source, false))
+        .map(|source| MemberRead::whole(source, false))
         .into_iter()
         .collect()
 }
 
 /// A choice between modules, such as the config of one environment, gives them
 /// the same names on purpose. Only what both sides hold is read.
-fn chosen(first: Vec<ModuleRead>, second: Vec<ModuleRead>) -> Vec<ModuleRead> {
+fn chosen(first: Vec<MemberRead>, second: Vec<MemberRead>) -> Vec<MemberRead> {
     match (first.is_empty(), second.is_empty()) {
         (true, _) => second,
         (_, true) => first,

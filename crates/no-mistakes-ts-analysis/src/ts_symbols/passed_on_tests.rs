@@ -1,9 +1,9 @@
-use super::module_reads_tests::{described, module_reads};
-use super::ModuleReads;
+use super::member_reads_tests::{described, member_reads};
+use super::MemberReads;
 
 /// Each module that the exports pass on whole, with the keys that hold it.
 fn passed_on(source: &str) -> Vec<String> {
-    let ModuleReads { passed_on, .. } = module_reads(source);
+    let MemberReads { passed_on, .. } = member_reads(source);
     let described = described(&passed_on).into_iter().zip(&passed_on);
     described
         .map(|(read, module)| format!("{} = {}", module.within.join("."), read.trim_end()))

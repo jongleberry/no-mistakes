@@ -2,18 +2,18 @@ use super::*;
 
 /// Each read as `source path`, with `require` or `import` in front.
 fn reads(source: &str) -> Vec<String> {
-    described(&module_reads(source).names)
+    described(&member_reads(source).names)
 }
 
-pub(super) fn module_reads(source: &str) -> ModuleReads {
+pub(super) fn member_reads(source: &str) -> MemberReads {
     let path = std::path::Path::new("reads.tsx");
     let symbols = no_mistakes_ts_facts::ast::with_program(path, source, |program, source| {
         extract_planned_symbols(program, source, true)
     });
-    symbols.unwrap().module_reads.unwrap()
+    symbols.unwrap().member_reads.unwrap()
 }
 
-pub(super) fn described(reads: &[ModuleRead]) -> Vec<String> {
+pub(super) fn described(reads: &[MemberRead]) -> Vec<String> {
     reads
         .iter()
         .map(|read| {
@@ -24,9 +24,9 @@ pub(super) fn described(reads: &[ModuleRead]) -> Vec<String> {
 }
 
 #[test]
-fn module_reads_are_collected_only_on_demand() {
+fn member_reads_are_collected_only_on_demand() {
     let source = "const lib = require(\"./lib\"); lib.a;";
-    assert_eq!(extract_symbols(source, true).unwrap().module_reads, None);
+    assert_eq!(extract_symbols(source, true).unwrap().member_reads, None);
     assert_eq!(reads(source), ["require ./lib a"]);
 }
 

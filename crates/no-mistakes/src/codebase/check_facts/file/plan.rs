@@ -65,7 +65,7 @@ pub(super) fn ts_extract_plan(
         && !crate::codebase::check_facts::family_scope::applies(&plan.symbols_paths, path)
     {
         ts_plan.symbols = plan.requires_graph_symbols();
-        ts_plan.module_reads = false;
+        ts_plan.member_reads = false;
     }
     ts_plan
 }

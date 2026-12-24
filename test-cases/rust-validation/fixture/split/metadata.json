@@ -1,0 +1,48 @@
+{
+  "workspace_members": ["a", "b"],
+  "packages": [
+    {
+      "id": "a",
+      "targets": [
+        {
+          "name": "a",
+          "kind": ["lib"]
+        },
+        {
+          "name": "suite_cli_queries",
+          "kind": ["test"]
+        },
+        {
+          "name": "suite_cli_rules",
+          "kind": ["test"]
+        },
+        {
+          "name": "suite_cli_postgres",
+          "kind": ["test"]
+        },
+        {
+          "name": "suite",
+          "kind": ["test"]
+        }
+      ]
+    },
+    {
+      "id": "b",
+      "targets": [
+        {
+          "name": "suite",
+          "kind": ["test"]
+        }
+      ]
+    },
+    {
+      "id": "outside",
+      "targets": [
+        {
+          "name": "external",
+          "kind": ["test"]
+        }
+      ]
+    }
+  ]
+}

@@ -28,3 +28,4 @@ pub mod tsconfig_file_coverage;
 pub mod version_pin_consistency;
 pub mod vite_optimize_deps_nested_imports;
 pub mod workspace_package_cycles;
+mod workspace_version_range;

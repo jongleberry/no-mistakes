@@ -327,7 +327,7 @@ integer types, `COALESCE`, `GREATEST` and `LEAST`; any other expression is
 reported. A volatile call in a subscript, outside a subquery, is reported when
 `checkConvergence` or `checkVolatility` is on. Qualify a conflict column with the alias or table name
 (`values[foo.id]`). In SQL text that sets `#variable_conflict use_variable`, no
-name is proven, because a variable may win over it.
+name other than `EXCLUDED` is proven, because a variable may win over it.
 
 A conflict column counts only when the rule can tell the arbiter holds it: a
 column listed in `ON CONFLICT (...)`, not one inside an index expression, or a
@@ -336,9 +336,21 @@ the schema catalog or in the selected schema files. The constraint of a
 temporary table is not read, so its columns are never stable. The arbiter check reports
 every subscript written under `ON CONFLICT ON CONSTRAINT`, so these are accepted
 only with `checkArbiter: false`. No column counts when the
-update assigns a source of a generated arbiter column. A `(a, col[1]) = (...)`
-list is judged column by column; a list without a subscript or a field is judged
-as one value, so write `a = x, b = y` instead.
+update assigns a source of a generated arbiter column.
+
+Every column of a `(a, b) = (...)` list is judged with the value that lines up
+with it in `(x, y)` or `ROW(x, y)`, as `a = x, b = y` would be. A sub-`SELECT`
+or a row the rule cannot line up (`ROW(EXCLUDED.*)`) is not proven for any
+listed column, so write the values out.
+
+With `checkVolatility` on, a volatile call is reported wherever it sits in a
+`DO UPDATE` value: `now() + interval '1 day'`, `abs(random())`,
+`pg_catalog.random()`. A call in a `COALESCE` argument after the column itself is
+accepted. Immutable calls, functions the rule does not know (`app.random()`) and
+calls inside a subquery are not reported as volatile. Keep the current value with
+`COALESCE(t.col, ...)`, or take the value from `EXCLUDED`. This applies to
+`CASE` branches and conditions and to updates guarded by `WHERE` too, so
+suppress the line when the guard makes the replay safe.
 
 ## Analysis
 

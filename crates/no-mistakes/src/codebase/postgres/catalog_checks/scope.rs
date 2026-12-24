@@ -1,4 +1,4 @@
-use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
+use crate::config::v2::{postgres_root_prefix, schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
 use serde::Deserialize;
 use std::path::Path;
@@ -166,6 +166,19 @@ pub(super) fn migration_scope(
     patterns.sort();
     patterns.dedup();
     patterns
+}
+
+/// The roots of the rule's projects that a glob cannot spell as they are.
+fn escaped_roots(config: &NoMistakesConfig, rule: &RuleDef) -> Vec<String> {
+    let projects = rule
+        .projects
+        .iter()
+        .filter_map(|name| config.projects.get(name));
+    projects
+        .filter_map(|project| postgres_root_prefix(project.root.as_deref()))
+        .filter(|root| no_mistakes_rule_kernel::paths::literal_path_glob(root) != *root)
+        .map(str::to_owned)
+        .collect()
 }
 
 pub fn has_migration_scope(config: &NoMistakesConfig, rule: &RuleDef) -> bool {

@@ -141,7 +141,7 @@
             call_sites_by_file,
             vitest_setup_projects: Vec::new(),
             effective_edges: OnceLock::new(),
-            go_interface_gaps: fact_diagnostics.go_interface_gaps,
+            go: fact_diagnostics.go,
             native_syntax_gaps,
             parse_errors: fact_diagnostics.parse_errors,
             skipped_http_helpers: fact_diagnostics.skipped_http_helpers,

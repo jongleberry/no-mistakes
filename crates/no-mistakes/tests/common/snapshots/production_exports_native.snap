@@ -555,7 +555,55 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/Lib/Types.cs",
+          "line": 15,
+          "message": "production export `TupleItem` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public class TupleItem {}",
+          "target": "TupleItem"
+        },
+        {
+          "file": "src/Lib/Types.cs",
           "line": 16,
+          "message": "production export `TupleMate` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public class TupleMate {}",
+          "target": "TupleMate"
+        },
+        {
+          "file": "src/Lib/Types.cs",
+          "line": 17,
+          "message": "production export `TupleElement` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public class TupleElement {}",
+          "target": "TupleElement"
+        },
+        {
+          "file": "src/Lib/Types.cs",
+          "line": 18,
+          "message": "production export `TupleExplicit` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public class TupleExplicit {}",
+          "target": "TupleExplicit"
+        },
+        {
+          "file": "src/Lib/Types.cs",
+          "line": 19,
+          "message": "production export `TupleLocal` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public class TupleLocal {}",
+          "target": "TupleLocal"
+        },
+        {
+          "file": "src/Lib/Types.cs",
+          "line": 20,
+          "message": "production export `TupleLocalMate` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "public class TupleLocalMate {}",
+          "target": "TupleLocalMate"
+        },
+        {
+          "file": "src/Lib/Types.cs",
+          "line": 22,
           "message": "production export `Dropped` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "public class Dropped {}",

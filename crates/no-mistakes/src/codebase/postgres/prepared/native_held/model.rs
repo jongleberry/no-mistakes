@@ -107,6 +107,11 @@ pub(crate) enum StmtIr {
     Clobber {
         binding: String,
     },
+    /// `binding` is a new Go variable: it has the fields of `source`, or none that are known.
+    Declare {
+        binding: String,
+        source: Option<String>,
+    },
     Acquire {
         line: usize,
         callee: String,

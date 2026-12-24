@@ -37,9 +37,18 @@ fn bind_literal_params(literal: Node<'_>, call: Node<'_>, ctx: &GoCtx<'_>, out: 
     }
     for (name, arg) in names.into_iter().zip(call_arg_names(call, ctx)) {
         let binding = ctx.text(name).to_owned();
-        out.push(match arg {
-            Some(source) => StmtIr::Copy { binding, source },
-            None => StmtIr::Clobber { binding },
+        out.push(match arg.clone() {
+            Some(source) => StmtIr::Copy {
+                binding: binding.clone(),
+                source,
+            },
+            None => StmtIr::Clobber {
+                binding: binding.clone(),
+            },
+        });
+        out.push(StmtIr::Declare {
+            binding,
+            source: arg,
         });
     }
 }

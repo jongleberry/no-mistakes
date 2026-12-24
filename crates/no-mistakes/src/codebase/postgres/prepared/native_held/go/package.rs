@@ -80,10 +80,12 @@ impl<'a> GoFile<'a> {
 
     fn lower(self, vars: &BTreeMap<&str, BTreeMap<String, StmtIr>>) -> ModuleIr {
         // Only what the file names, because each function starts from a copy of this state.
-        let mut init: Vec<_> = identifiers(self.root, &self.ctx)
-            .into_iter()
-            .filter_map(|name| vars.get(self.package)?.get(name).cloned())
-            .collect();
+        let names = identifiers(self.root, &self.ctx);
+        let is_named = |path: &str| path.split('.').all(|part| names.contains(part));
+        let mut init = Vec::new();
+        for (_, stmt) in vars[self.package].iter().filter(|(path, _)| is_named(path)) {
+            init.push(stmt.clone());
+        }
         init.extend(decls::collect_package_vars(self.root, &self.ctx));
         super::extract_module(self.root, self.ctx, init)
     }
@@ -161,7 +163,7 @@ fn identifiers<'a>(root: Node<'a>, ctx: &GoCtx<'a>) -> BTreeSet<&'a str> {
     let mut names = BTreeSet::new();
     let mut stack = vec![root];
     while let Some(node) = stack.pop() {
-        if node.kind() == "identifier" {
+        if matches!(node.kind(), "identifier" | "field_identifier") {
             names.insert(ctx.text(node));
         }
         let mut cursor = node.walk();

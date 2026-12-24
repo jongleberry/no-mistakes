@@ -1,8 +1,8 @@
 //! Go struct-field and package-variable helpers.
 use super::super::model::{push_binding_fallback, BindingKind, StmtIr};
-use super::exprs::extract_assign;
+use super::exprs::{extract_assign, literal_type};
 use super::package::StructFields;
-use super::paths::named_children;
+use super::paths::{named_children, selector_path};
 use super::GoCtx;
 use tree_sitter::Node;
 
@@ -123,16 +123,55 @@ pub(super) fn extract_var_decl(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<St
         {
             let target = (name != "_").then_some(name);
             if let Some(&val) = vals.get(idx) {
-                extract_assign(target, val, ty, ctx, out);
-            } else if let Some(ty) = ty {
+                extract_declaration(target, val, ty, ctx, out);
+                continue;
+            }
+            if let Some(ty) = ty {
                 // Also without a known type, a new name hides the one of the package.
-                push_binding_fallback(target, ctx.classify_type(ty), out);
+                push_binding_fallback(target.clone(), ctx.classify_type(ty), out);
+            }
+            if let Some(name) = target {
+                seed_struct_fields(&name, ty.unwrap_or_default(), ctx, out);
             }
         }
     }
 }
 
+/// Lowers a new variable with a value, which decides its type when `ty` does not.
+pub(super) fn extract_declaration<'a>(
+    target: Option<String>,
+    value: Node<'a>,
+    ty: Option<&'a str>,
+    ctx: &GoCtx<'a>,
+    out: &mut Vec<StmtIr>,
+) {
+    let source = selector_path(value, ctx);
+    if let Some(ty) = ty.filter(|_| source.is_some()) {
+        // Other files of the package read this, because only this file knows the source.
+        push_binding_fallback(target.clone(), ctx.classify_type(ty), out);
+    }
+    extract_assign(target.clone(), value, ty, ctx, out);
+    let Some(binding) = target else {
+        return;
+    };
+    let ty = ty.or_else(|| literal_type(value, ctx));
+    out.push(StmtIr::Declare {
+        binding: binding.clone(),
+        source,
+    });
+    push_fields(&binding, ty.unwrap_or_default(), ctx, out);
+}
+
+/// Declares a variable with the fields of its struct type.
 pub(super) fn seed_struct_fields(var_name: &str, ty: &str, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
+    out.push(StmtIr::Declare {
+        binding: var_name.to_owned(),
+        source: None,
+    });
+    push_fields(var_name, ty, ctx, out);
+}
+
+fn push_fields(var_name: &str, ty: &str, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
     let base = ty.trim().trim_start_matches('*');
     let own = ctx.structs.get(base);
     let Some(fields) = own.or_else(|| ctx.package_structs.get(base)) else {

@@ -527,8 +527,10 @@ A file that only gets its pool from another module, such as `from .db import poo
 is therefore not checked. Declare the type to have it checked:
 `def load(pool: ConnectionPool)`. In Go, struct fields and package variables
 with a declared type are known in all files of the package, without an import.
-`a.store.pool.Acquire(ctx)`, `db.Pool.Acquire(ctx)` from another package and
-`pool := getPool()` are not. Pass the pool as a parameter instead:
+So are the fields of a variable that shows its struct type, such as
+`var app *App` or `s := &Store{pool: pool}`. `a.store.pool.Acquire(ctx)`,
+`db.Pool.Acquire(ctx)` from another package, `pool := getPool()` and
+`s := NewStore()` are not. Pass the pool as a parameter instead:
 `func Load(ctx context.Context, pool *pgxpool.Pool)`.
 
 Release with `defer`, `using`, `with` or `finally` instead of on the last line

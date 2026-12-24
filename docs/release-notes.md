@@ -138,7 +138,8 @@ exits 2. A plan reports these gaps:
 
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in Go
   can now report a second checkout or an external call when the pool is a struct
-  field or package variable from another file of the package. In Go, C#, Swift
+  field or package variable from another file of the package, or a field of a
+  variable with a known struct type. In Go, C#, Swift
   and Python, a receiver of unknown type is now quiet when its file uses no
   PostgreSQL driver and no known connection is held. Examples are a rate limiter
   and a lock. So is a file without a driver that does not parse, and such a C#

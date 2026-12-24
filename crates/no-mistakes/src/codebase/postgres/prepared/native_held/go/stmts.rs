@@ -5,8 +5,9 @@ use super::decls::extract_var_decl;
 use super::defers::extract_defer_stmt;
 use super::exprs::extract_expr_effects;
 use super::nil_checks::{mark_failed_checkout, null_check};
-use super::paths::extract_assign_stmt;
+use super::paths::{extract_assign_stmt, hide_fields};
 use super::returns::nil_on_return;
+use super::scopes::declared_names;
 use super::switches::{extract_select, extract_switch};
 use super::GoCtx;
 use tree_sitter::Node;
@@ -65,6 +66,7 @@ pub(super) fn extract_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr
             if let Some(rhs) = node.child_by_field_name("right") {
                 extract_expr_effects(rhs, ctx, out);
             }
+            hide_fields(declared_names(node, ctx), out);
         }
         "statement_list" => out.extend(extract_block(node, ctx)),
         "block" => out.push(StmtIr::Block {
@@ -137,6 +139,7 @@ fn extract_for(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
     let mut cond_stmts = Vec::new();
     let mut update_stmts = Vec::new();
     let mut has_init = false;
+    let mut loop_names = Vec::new();
     let mut cur = node.walk();
     for child in node.named_children(&mut cur) {
         match child.kind() {
@@ -156,6 +159,7 @@ fn extract_for(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
                 if let Some(right) = child.child_by_field_name("right") {
                     extract_expr_effects(right, ctx, &mut scope);
                 }
+                loop_names = declared_names(child, ctx);
             }
             "block" => {}
             _ => extract_expr_effects(child, ctx, &mut cond_stmts),
@@ -164,6 +168,7 @@ fn extract_for(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
     scope.extend(cond_stmts.clone());
     if let Some(body) = node.child_by_field_name("body") {
         let mut loop_body = cond_stmts;
+        hide_fields(loop_names, &mut loop_body);
         loop_body.extend(extract_block(body, ctx));
         loop_body.extend(update_stmts);
         scope.push(StmtIr::Loop { body: loop_body });

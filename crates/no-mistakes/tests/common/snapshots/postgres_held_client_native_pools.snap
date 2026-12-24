@@ -859,6 +859,105 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "held-pool-query"
         },
         {
+          "file": "store/copy.go",
+          "import": "a.pool.Acquire",
+          "line": 83,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := a.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "a.pool.Acquire",
+          "line": 94,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := a.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "app.pool.Acquire",
+          "line": 11,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := app.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "app.pool.Acquire",
+          "line": 73,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := app.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "backup.Acquire",
+          "line": 27,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := backup.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "count",
+          "line": 106,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "count(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "current.pool.Acquire",
+          "line": 54,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := current.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "current.pool.Acquire",
+          "line": 64,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := current.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "fallback.pool.Acquire",
+          "line": 19,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := fallback.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "s.pool.Acquire",
+          "line": 36,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "s.pool.Acquire",
+          "line": 45,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
           "file": "store/held.go",
           "import": "s.cache.Acquire",
           "line": 12,
@@ -1038,6 +1137,105 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "to, err := archive.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "a.pool.Acquire",
+          "line": 83,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := a.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "a.pool.Acquire",
+          "line": 94,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := a.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "app.pool.Acquire",
+          "line": 11,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := app.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "app.pool.Acquire",
+          "line": 73,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := app.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "backup.Acquire",
+          "line": 27,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := backup.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "count",
+          "line": 106,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "count(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "current.pool.Acquire",
+          "line": 54,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := current.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "current.pool.Acquire",
+          "line": 64,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := current.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "fallback.pool.Acquire",
+          "line": 19,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := fallback.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "s.pool.Acquire",
+          "line": 36,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "store/copy.go",
+          "import": "s.pool.Acquire",
+          "line": 45,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "two, _ := s.pool.Acquire(ctx)",
           "target": "held-pool-query"
         },
         {

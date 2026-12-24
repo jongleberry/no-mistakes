@@ -1,6 +1,7 @@
 //! Same-file helper summary collection for native held-client flow.
 use super::super::model::{FuncIr, NativeLang, StmtIr};
 use super::control::{eval_block, finish_scope, Engine, FlowOut, Mode, Throws};
+use super::declare::summarize_declare;
 use super::exits::{merge_opt_state, release_scoped};
 use super::state::{HandleTarget, HelperSummary, ParamKey};
 use super::summary_state::{record_keys, summarize_call, SummaryState};
@@ -81,6 +82,9 @@ impl Engine for Summary<'_> {
     ) -> FlowOut<SummaryState> {
         match stmt {
             StmtIr::Copy { binding, source } => st.copy_binding(binding, source),
+            StmtIr::Declare { binding, source } => {
+                summarize_declare(binding, source.as_deref(), st);
+            }
             StmtIr::Clobber { binding }
             | StmtIr::NewPool { binding }
             | StmtIr::OpaquePool { binding }

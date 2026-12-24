@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 mod branch;
 mod calls;
 mod control;
+mod declare;
 mod deferrals;
 mod exits;
 mod outcome;
@@ -89,6 +90,9 @@ impl Engine for Direct<'_> {
             }
             StmtIr::Copy { binding, source } => eval_copy(binding, source, st),
             StmtIr::Clobber { binding } => st.clear_binding(binding),
+            StmtIr::Declare { binding, source } => {
+                declare::eval_declare(binding, source.as_deref(), st);
+            }
             StmtIr::Acquire {
                 line,
                 callee,

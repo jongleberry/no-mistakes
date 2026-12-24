@@ -13,6 +13,7 @@ mod package;
 mod paths;
 mod receivers;
 mod returns;
+mod scopes;
 mod stmts;
 mod switches;
 mod types;

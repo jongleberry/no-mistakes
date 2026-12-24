@@ -451,8 +451,11 @@ func (s *Server) Run(ctx context.Context) error {
 
 Go files with the same `package` clause in one directory share their struct
 fields and package variables. When `store.go` declares `pool *pgxpool.Pool`,
-`s.pool.Acquire(ctx)` in `touch.go` is a known checkout. A driver import in
-`store.go` does not make other receivers in `touch.go` possible pools.
+`s.pool.Acquire(ctx)` in `touch.go` is a known checkout. That holds when `s` is
+a receiver, a parameter or a variable that shows its struct type, such as
+`var s *Store` or `s := &Store{pool: pool}`. A new variable hides one of the
+package with the same name. A driver import in `store.go` does not make other
+receivers in `touch.go` possible pools.
 
 So a real pool stays quiet when a file without a driver reaches it in a way
 that shows no pool type:
@@ -461,8 +464,10 @@ that shows no pool type:
   struct that embeds the pool;
 - from another package or module, as in `db.Pool.Acquire(ctx)` in Go or
   `from .db import pool` in Python;
-- from a function, as in `pool := getPool()`, or from a package variable of
-  another file that has no declared type, as in `var pool = mustOpen()`.
+- from a function, as in `pool := getPool()` or `s := NewStore()`, or from a
+  slice, a map or a channel;
+- through a package variable of another file whose declaration does not show the
+  type, as in `var pool = mustOpen()`, or a variable of an unnamed struct type.
 
 Unreadable files, unresolved imported helpers passed a held pool, and uncertain
 pool identities are reported through the rule's `unanalyzable` policy. So are

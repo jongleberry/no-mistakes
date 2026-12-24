@@ -34,6 +34,14 @@ impl Flow {
         exit: Path::UNIT,
         ..Self::NONE
     };
+    pub(super) const ANY: Self = Self {
+        on: Path::UNIT,
+        exit: Path::UNIT,
+        returned: Path::UNIT,
+        broken: Path::UNIT,
+        next: Path::UNIT,
+    };
+
     pub(super) const fn on(on: Path) -> Self {
         Self { on, ..Self::NONE }
     }

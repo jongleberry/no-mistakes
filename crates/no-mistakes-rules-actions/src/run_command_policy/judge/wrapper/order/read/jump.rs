@@ -14,6 +14,9 @@ pub(super) fn of(command: Node<'_>, source: &str) -> Option<Runs> {
         "return" => Jump::Return,
         // `exec x` replaces the shell. `exec >log` and `exec {lock}>file` do not.
         "exec" if arguments.iter().any(|word| !word.starts_with('{')) => Jump::Exit,
+        "break" | "continue" if !matches!(arguments[..], [] | ["1"]) => {
+            return Some(Runs::AnyJump);
+        }
         "break" => Jump::Break,
         "continue" => Jump::Continue,
         "wait" => {

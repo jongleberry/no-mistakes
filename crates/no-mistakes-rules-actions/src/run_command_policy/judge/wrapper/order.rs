@@ -22,6 +22,8 @@ pub(super) enum Runs {
     /// A call of a function, at a line.
     Call(String, usize),
     Jump(Jump),
+    /// `break 2`, `continue "$n"`: a jump to a place that is not followed.
+    AnyJump,
     /// `wait`, for all jobs or only some.
     Wait {
         all: bool,

@@ -62,6 +62,8 @@ impl<'a> Count<'a> {
             Runs::Wrapped(line) => self.wrapped(*line),
             Runs::Call(name, line) => self.call(name, *line),
             Runs::Jump(jump) => Flow::jump(*jump),
+            Runs::AnyJump if self.possible => Flow::ANY,
+            Runs::AnyJump => Flow::STOP,
             Runs::Wait { all: true } => Flow::on(Path::WAIT),
             Runs::Wait { .. } if self.possible => Flow::on(Path::WAIT_SOME),
             Runs::Wait { .. } => Flow::UNIT,

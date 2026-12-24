@@ -148,6 +148,12 @@ fn a_loop_can_end_before_its_list() {
             Unsure(2),
         ),
         (3, &body("return; timeout 1 a"), Within),
+        // Bash starts one command here.
+        (
+            1,
+            &body("for y in 1 2; do timeout 1 a; break 2; done"),
+            Unsure(2),
+        ),
     ]);
 }
 

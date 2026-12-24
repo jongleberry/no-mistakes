@@ -116,7 +116,10 @@ Commands are found where the shell runs them:
   and `\\` escapes only the backslash, so the quote after it counts. A step for
   PowerShell, `cmd` or a runner that may be Windows (with no `shell`, a
   `runs-on` that names Windows or is an expression) is the exception: there `\"`
-  is a backslash and a quote, as in `"C:\tools\"`.
+  is a backslash and a quote, as in `"C:\tools\"`. A shell started through
+  `env`, as in `shell: /usr/bin/env bash {0}`, is read as the shell it starts.
+- An escaped `;` ends the arguments of `find -exec`, with or without a space
+  before the next operator: `find . -exec x {} \;&& y` runs `y`.
 - A `-c` script in `"…"` whose every expansion sits between escaped quotes, as
   in `sh -c "echo \"a $X\" && ls"`, is read: its commands are written out. An
   expansion anywhere else in it, as in `sh -c "echo $X"`, leaves the script
@@ -289,7 +292,7 @@ over the limit gives one result, on the first command over it:
 | --- | --- |
 | `timeout 5 a; timeout 5 b`, also with a newline, `&&` or `\|\|` | 2. The second side of `\|\|` runs after the first one timed out |
 | `if timeout 5 a; then timeout 5 b; else timeout 5 c; fi` | 2: the condition and one branch |
-| `if [ -z "$X" ]; then timeout 5 a; exit; fi; timeout 5 b` | 1. `exit`, `return`, `break`, `continue` and `exec x` end a path. `break 2` is read like `break`. `exit` in `( )`, `$( )` or a pipe ends only that subshell |
+| `if [ -z "$X" ]; then timeout 5 a; exit; fi; timeout 5 b` | 1. `exit`, `return`, `break`, `continue` and `exec x` end a path. `exit` in `( )`, `$( )` or a pipe ends only that subshell |
 | `case` arms | The largest arm. `;&` and `;;&` are read like `;;` |
 | `timeout 5 a & timeout 5 b & wait` | 1. They run at the same time. A command after `wait` adds 1 |
 | `timeout 5 a & wait "$!"; timeout 5 b` | 1 or 2: `wait` with an argument is not followed |

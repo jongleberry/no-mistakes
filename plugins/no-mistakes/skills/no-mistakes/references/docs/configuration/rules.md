@@ -1253,7 +1253,8 @@ When a call passes bind arguments, the SQL is read as the driver sends it:
 `%s` and `%(name)s` (and, for `psycopg`, `%b` and `%t`) become PostgreSQL
 parameters, the same name becomes the same parameter, and `%%` becomes `%`.
 Both drivers read markers inside quotes and comments too. For `psycopg2`,
-`IN %s` is read as `IN ($1)`. `psycopg` sends `IN $1`, which PostgreSQL
+`IN %s`, with a space after `IN`, is read as `IN ($1)`; `IN%s` does not parse.
+`psycopg` sends `IN $1`, which PostgreSQL
 rejects, so write `= ANY(%s)` there. Without bind arguments, or with a literal
 `None`, the text is read as written. `executemany` always passes arguments.
 Adjacent string literals and triple-quoted plain strings retain physical line

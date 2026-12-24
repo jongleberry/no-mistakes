@@ -189,9 +189,13 @@ exits 2. A plan reports these gaps:
 - PostgreSQL rules now read Python queries that pass bind arguments, as in
   `cursor.execute("SELECT id FROM jobs WHERE id = %s", (job_id,))`. Such a
   query was `unanalyzable` before, so its SQL can now get findings of its own.
-  With a saved baseline, the old entries become stale and `check` fails on
-  them. When you upgrade, fix the newly reported SQL, then run `check` with
-  `--write-baseline`. Add `--allow-growth` only for new entries you accept.
+  A `check` that passed can exit 1, also with no baseline and
+  `unanalyzableSql: ignore`. A finding at error severity, such as an `OFFSET`,
+  fails whatever a saved baseline holds: fix the SQL or suppress the finding.
+  Old `unanalyzable` baseline entries for these queries become stale, and
+  `check` fails on them until you run `check --write-baseline`. A query that is
+  now read but does not parse gets a new `unanalyzable` entry: fix the SQL, or
+  accept the entry with `--allow-growth`.
 - `react check --assert-no-fetch` can now exit 1 where it exited 0. A target
   such as `./components/button.tsx`, an absolute path, or the exact path of a
   dynamic page such as `app/[slug]/page.tsx` used to match no file, so its

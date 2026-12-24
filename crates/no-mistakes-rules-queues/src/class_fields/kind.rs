@@ -20,6 +20,8 @@ pub(super) struct Names {
     pub flows: FxHashSet<String>,
     pub factories: FxHashSet<String>,
     pub imports: FxHashSet<String>,
+    /// Module constants that copy an import.
+    pub import_aliases: FxHashSet<String>,
 }
 
 const MAX_ALIASES: u8 = 8;
@@ -39,7 +41,7 @@ impl Names {
                 }
                 _ => Kind::Other,
             },
-            Expression::Identifier(id) => {
+            Expression::Identifier(id) if self.may_be_queue(id.name.as_str()) => {
                 let name = id.name.as_str();
                 match ObjectBinding::in_scope(bindings.named(name), name, id.span.start) {
                     Some(binding) => match binding.init {
@@ -58,6 +60,14 @@ impl Names {
             }
             _ => Kind::Other,
         }
+    }
+
+    /// Looking a name up indexes every binding, so a file that cannot make a
+    /// queue only looks up names that may stand for an import.
+    fn may_be_queue(&self, name: &str) -> bool {
+        !(self.queues.is_empty() && self.flows.is_empty() && self.factories.is_empty())
+            || self.imports.contains(name)
+            || self.import_aliases.contains(name)
     }
 
     /// Whether any branch of the value constructs a queue.

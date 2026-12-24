@@ -9,6 +9,14 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &CallExpressio
     let Expression::StaticMemberExpression(member) = &call.callee else {
         return;
     };
+    // Looking a receiver up indexes every binding, so skip other calls first.
+    let method = member.property.name.as_str();
+    match method {
+        "add" | "addBulk" => {}
+        "upsertJobScheduler"
+            if !visitor.facts.imports.is_empty() || !visitor.namespace_imports.is_empty() => {}
+        _ => return,
+    }
     let at = call.span.start;
     let binding = match &member.object {
         Expression::Identifier(id) => visitor.producer_binding(id.name.as_str(), at),
@@ -22,7 +30,7 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &CallExpressio
             }
         }
     };
-    match member.property.name.as_str() {
+    match method {
         "add"
             if matches!(
                 binding,
@@ -33,12 +41,8 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &CallExpressio
         }
         "add" => note_add(visitor, call, binding),
         "addBulk" => note_bulk(visitor, call, binding),
-        "upsertJobScheduler"
-            if !visitor.facts.imports.is_empty() || !visitor.namespace_imports.is_empty() =>
-        {
-            super::flow::note_scheduler(visitor, call, binding);
-        }
-        _ => {}
+        // Only `upsertJobScheduler` is left.
+        _ => super::flow::note_scheduler(visitor, call, binding),
     }
 }
 

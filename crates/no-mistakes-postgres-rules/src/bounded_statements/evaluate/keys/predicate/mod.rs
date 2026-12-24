@@ -160,8 +160,8 @@ impl Evidence {
         }
         if let Expr::IsNotNull(column) = unwrap_expr(predicate) {
             if let Some(name) = plain_column(column) {
-                let equated =
-                    self.strict_not_null(&name) || arm_rejects_null(item, &name, alternative, table);
+                let equated = self.strict_not_null(&name)
+                    || arm_rejects_null(item, &name, alternative, table);
                 if super::not_null::proves(&name, item, table, equated) {
                     return true;
                 }

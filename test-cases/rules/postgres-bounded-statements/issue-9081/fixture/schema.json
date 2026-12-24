@@ -23,9 +23,7 @@
         }
       },
       "primaryKey": {
-        "columns": [
-          "id"
-        ]
+        "columns": ["id"]
       },
       "indexes": {
         "members_pkey": {
@@ -86,9 +84,7 @@
         }
       },
       "primaryKey": {
-        "columns": [
-          "id"
-        ]
+        "columns": ["id"]
       },
       "indexes": {
         "live_members_pkey": {
@@ -149,9 +145,7 @@
         }
       },
       "primaryKey": {
-        "columns": [
-          "id"
-        ]
+        "columns": ["id"]
       },
       "indexes": {
         "teams_pkey": {
@@ -211,9 +205,7 @@
         }
       },
       "primaryKey": {
-        "columns": [
-          "id"
-        ]
+        "columns": ["id"]
       },
       "indexes": {
         "mails_pkey": {
@@ -266,12 +258,15 @@
           "dataType": "text",
           "nullable": false,
           "ordinalPosition": 2
+        },
+        "note": {
+          "dataType": "text",
+          "nullable": true,
+          "ordinalPosition": 3
         }
       },
       "primaryKey": {
-        "columns": [
-          "id"
-        ]
+        "columns": ["id"]
       },
       "indexes": {
         "hosts_pkey": {
@@ -333,9 +328,7 @@
         }
       },
       "primaryKey": {
-        "columns": [
-          "id"
-        ]
+        "columns": ["id"]
       },
       "indexes": {
         "zones_pkey": {
@@ -402,9 +395,7 @@
         }
       },
       "primaryKey": {
-        "columns": [
-          "id"
-        ]
+        "columns": ["id"]
       },
       "indexes": {
         "racks_pkey": {
@@ -470,9 +461,7 @@
         }
       },
       "primaryKey": {
-        "columns": [
-          "id"
-        ]
+        "columns": ["id"]
       },
       "indexes": {
         "raw_names_pkey": {
@@ -528,9 +517,7 @@
         }
       },
       "primaryKey": {
-        "columns": [
-          "id"
-        ]
+        "columns": ["id"]
       },
       "indexes": {
         "late_names_pkey": {
@@ -592,9 +579,7 @@
         }
       },
       "primaryKey": {
-        "columns": [
-          "id"
-        ]
+        "columns": ["id"]
       },
       "indexes": {
         "either_names_pkey": {
@@ -641,203 +626,6 @@
         }
       }
     },
-    "upper_names": {
-      "relationKind": "table",
-      "columns": {
-        "id": {
-          "dataType": "uuid",
-          "nullable": false,
-          "ordinalPosition": 1
-        },
-        "name": {
-          "dataType": "text",
-          "nullable": false,
-          "ordinalPosition": 2
-        }
-      },
-      "primaryKey": {
-        "columns": [
-          "id"
-        ]
-      },
-      "indexes": {
-        "upper_names_pkey": {
-          "accessMethod": "btree",
-          "unique": true,
-          "primary": true,
-          "constraintBacked": true,
-          "valid": true,
-          "ready": true,
-          "live": true,
-          "immediate": true,
-          "predicate": null,
-          "definition": "CREATE UNIQUE INDEX upper_names_pkey ON public.upper_names USING btree (id)",
-          "keys": [
-            {
-              "column": "id",
-              "expression": "id"
-            }
-          ]
-        },
-        "upper_names_key_1": {
-          "accessMethod": "btree",
-          "unique": true,
-          "primary": false,
-          "constraintBacked": false,
-          "valid": true,
-          "ready": true,
-          "live": true,
-          "immediate": true,
-          "predicate": null,
-          "definition": "CREATE UNIQUE INDEX upper_names_key_1 ON public.upper_names USING btree (name)",
-          "keys": [
-            {
-              "column": "name",
-              "expression": "name"
-            }
-          ]
-        }
-      },
-      "checkConstraints": {
-        "upper_names_check_1": {
-          "definition": "CHECK (name = upper(name))",
-          "validated": true
-        }
-      }
-    },
-    "cut_names": {
-      "relationKind": "table",
-      "columns": {
-        "id": {
-          "dataType": "uuid",
-          "nullable": false,
-          "ordinalPosition": 1
-        },
-        "name": {
-          "dataType": "text",
-          "nullable": false,
-          "ordinalPosition": 2
-        }
-      },
-      "primaryKey": {
-        "columns": [
-          "id"
-        ]
-      },
-      "indexes": {
-        "cut_names_pkey": {
-          "accessMethod": "btree",
-          "unique": true,
-          "primary": true,
-          "constraintBacked": true,
-          "valid": true,
-          "ready": true,
-          "live": true,
-          "immediate": true,
-          "predicate": null,
-          "definition": "CREATE UNIQUE INDEX cut_names_pkey ON public.cut_names USING btree (id)",
-          "keys": [
-            {
-              "column": "id",
-              "expression": "id"
-            }
-          ]
-        },
-        "cut_names_key_1": {
-          "accessMethod": "btree",
-          "unique": true,
-          "primary": false,
-          "constraintBacked": false,
-          "valid": true,
-          "ready": true,
-          "live": true,
-          "immediate": true,
-          "predicate": null,
-          "definition": "CREATE UNIQUE INDEX cut_names_key_1 ON public.cut_names USING btree (name)",
-          "keys": [
-            {
-              "column": "name",
-              "expression": "name"
-            }
-          ]
-        }
-      },
-      "checkConstraints": {
-        "cut_names_check_1": {
-          "definition": "CHECK ((name)::character varying(3) = lower(name))",
-          "validated": true
-        }
-      }
-    },
-    "other_names": {
-      "relationKind": "table",
-      "columns": {
-        "id": {
-          "dataType": "uuid",
-          "nullable": false,
-          "ordinalPosition": 1
-        },
-        "name": {
-          "dataType": "text",
-          "nullable": false,
-          "ordinalPosition": 2
-        },
-        "alias": {
-          "dataType": "text",
-          "nullable": false,
-          "ordinalPosition": 3
-        }
-      },
-      "primaryKey": {
-        "columns": [
-          "id"
-        ]
-      },
-      "indexes": {
-        "other_names_pkey": {
-          "accessMethod": "btree",
-          "unique": true,
-          "primary": true,
-          "constraintBacked": true,
-          "valid": true,
-          "ready": true,
-          "live": true,
-          "immediate": true,
-          "predicate": null,
-          "definition": "CREATE UNIQUE INDEX other_names_pkey ON public.other_names USING btree (id)",
-          "keys": [
-            {
-              "column": "id",
-              "expression": "id"
-            }
-          ]
-        },
-        "other_names_key_1": {
-          "accessMethod": "btree",
-          "unique": true,
-          "primary": false,
-          "constraintBacked": false,
-          "valid": true,
-          "ready": true,
-          "live": true,
-          "immediate": true,
-          "predicate": null,
-          "definition": "CREATE UNIQUE INDEX other_names_key_1 ON public.other_names USING btree (name)",
-          "keys": [
-            {
-              "column": "name",
-              "expression": "name"
-            }
-          ]
-        }
-      },
-      "checkConstraints": {
-        "other_names_check_1": {
-          "definition": "CHECK (name = lower(alias))",
-          "validated": true
-        }
-      }
-    },
     "loose_names": {
       "relationKind": "table",
       "columns": {
@@ -853,9 +641,7 @@
         }
       },
       "primaryKey": {
-        "columns": [
-          "id"
-        ]
+        "columns": ["id"]
       },
       "indexes": {
         "loose_names_pkey": {

@@ -785,6 +785,13 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Migration notes
 
+- [`postgres-bounded-statements`](rules/postgres-bounded-statements.md) no longer
+  reports a lookup by a list of lower-case keys that a unique index covers, such as
+  `LOWER(handle) = ANY($1)` or `id = ANY($1) OR LOWER(handle) = $2`. A unique column
+  with `CHECK (name = lower(name))` counts for `LOWER(name)` too. With an existing
+  baseline, a suppressed finding of this kind becomes stale and `check` exits 1; run
+  `no-mistakes check --write-baseline` and commit the result. Delete a disable
+  comment that the audit flags.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in
   Python, C# and Swift: a handler no longer reports a connection that was
   checked out before its `try` or `do` when every error of the body left it

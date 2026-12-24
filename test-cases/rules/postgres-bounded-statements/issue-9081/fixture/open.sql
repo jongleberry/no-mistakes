@@ -34,10 +34,6 @@ SELECT id FROM racks WHERE LOWER(name) = ANY($1);
 SELECT id FROM raw_names WHERE LOWER(name) = ANY($1);
 SELECT id FROM late_names WHERE LOWER(name) = ANY($1);
 SELECT id FROM either_names WHERE LOWER(name) = ANY($1);
-SELECT id FROM upper_names WHERE LOWER(name) = ANY($1);
-SELECT id FROM cut_names WHERE LOWER(name) = ANY($1);
-SELECT id FROM other_names WHERE LOWER(name) = ANY($1);
-SELECT id FROM other_names WHERE LOWER(alias) = ANY($1);
 -- A positional alias gives the name to another column.
-SELECT handle FROM members AS m(handle, id, city) WHERE LOWER(handle) = ANY($1);
-SELECT name FROM hosts AS h(name, id) WHERE LOWER(name) = ANY($1);
+SELECT id FROM members AS m(id, city, handle) WHERE LOWER(handle) = ANY($1);
+SELECT id FROM hosts AS h(id, note, name) WHERE LOWER(name) = ANY($1);

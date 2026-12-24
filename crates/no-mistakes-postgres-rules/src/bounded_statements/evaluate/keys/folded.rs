@@ -40,10 +40,12 @@ fn stored_folded(expression: &Expr, table: &CatalogTable) -> Option<String> {
             else {
                 return false;
             };
-            [(left, right), (right, left)].into_iter().any(|(raw, call)| {
-                text_column(raw, table).as_ref() == Some(&column)
-                    && folded(call, table).as_ref() == Some(&(function.clone(), column.clone()))
-            })
+            [(left, right), (right, left)]
+                .into_iter()
+                .any(|(raw, call)| {
+                    text_column(raw, table).as_ref() == Some(&column)
+                        && folded(call, table).as_ref() == Some(&(function.clone(), column.clone()))
+                })
         })
         .then_some(column)
 }

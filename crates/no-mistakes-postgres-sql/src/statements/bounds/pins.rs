@@ -143,9 +143,7 @@ fn extract_conjunct(
             } else {
                 pin(expr, Some(source.clone()), false);
             }
-            expression::pin_any(expr, resolver, restricted, out, |_| {
-                Some(source.clone())
-            });
+            expression::pin_any(expr, resolver, restricted, out, |_| Some(source.clone()));
         }
         Expr::AnyOp {
             left,

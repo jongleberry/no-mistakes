@@ -1,0 +1,266 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "issue_9081": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "open.sql",
+          "line": 10,
+          "message": "open.sql:10: SELECT can return every row of members; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members WHERE NOT (LOWER(handle) = ANY($1));",
+          "target": "table:members"
+        },
+        {
+          "file": "open.sql",
+          "line": 11,
+          "message": "open.sql:11: SELECT can return every row of members; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members WHERE LOWER(handle) NOT IN ($1, $2);",
+          "target": "table:members"
+        },
+        {
+          "file": "open.sql",
+          "line": 12,
+          "message": "open.sql:12: SELECT can return every row of members; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members WHERE LOWER(handle) <> ANY($1);",
+          "target": "table:members"
+        },
+        {
+          "file": "open.sql",
+          "line": 13,
+          "message": "open.sql:13: SELECT can return every row of hosts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM hosts WHERE NOT (LOWER(name) = ANY($1));",
+          "target": "table:hosts"
+        },
+        {
+          "file": "open.sql",
+          "line": 15,
+          "message": "open.sql:15: SELECT can return every row of members; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members WHERE LOWER(handle)::varchar(3) = ANY($1);",
+          "target": "table:members"
+        },
+        {
+          "file": "open.sql",
+          "line": 16,
+          "message": "open.sql:16: SELECT can return every row of members; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members WHERE LOWER(handle::varchar(3)) = ANY($1);",
+          "target": "table:members"
+        },
+        {
+          "file": "open.sql",
+          "line": 17,
+          "message": "open.sql:17: SELECT can return every row of hosts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM hosts WHERE LOWER(name::varchar(3)) = ANY($1);",
+          "target": "table:hosts"
+        },
+        {
+          "file": "open.sql",
+          "line": 18,
+          "message": "open.sql:18: SELECT can return every row of hosts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM hosts WHERE LOWER(name)::varchar(3) = $1;",
+          "target": "table:hosts"
+        },
+        {
+          "file": "open.sql",
+          "line": 19,
+          "message": "open.sql:19: SELECT can return every row of hosts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM hosts WHERE LEFT(name, 3) = ANY($1);",
+          "target": "table:hosts"
+        },
+        {
+          "file": "open.sql",
+          "line": 20,
+          "message": "open.sql:20: SELECT can return every row of hosts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM hosts WHERE UPPER(name) = ANY($1) OR BTRIM(name) = $2;",
+          "target": "table:hosts"
+        },
+        {
+          "file": "open.sql",
+          "line": 22,
+          "message": "open.sql:22: SELECT can return every row of members; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members WHERE LOWER(handle) IS NOT DISTINCT FROM $1;",
+          "target": "table:members"
+        },
+        {
+          "file": "open.sql",
+          "line": 23,
+          "message": "open.sql:23: SELECT can return every row of members; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members WHERE id = $1 OR LOWER(handle) IS NOT DISTINCT FROM $2;",
+          "target": "table:members"
+        },
+        {
+          "file": "open.sql",
+          "line": 24,
+          "message": "open.sql:24: SELECT can return every row of loose_names; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM loose_names WHERE LOWER(name) IS NOT DISTINCT FROM $1;",
+          "target": "table:loose_names"
+        },
+        {
+          "file": "open.sql",
+          "line": 25,
+          "message": "open.sql:25: SELECT can return every row of members; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members WHERE COALESCE(LOWER(handle), '') = ANY($1);",
+          "target": "table:members"
+        },
+        {
+          "file": "open.sql",
+          "line": 27,
+          "message": "open.sql:27: SELECT can return every row of hosts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason; SELECT can return every row of members; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members WHERE LOWER(handle) IN (SELECT LOWER(name) FROM hosts);",
+          "target": "table:hosts, table:members"
+        },
+        {
+          "file": "open.sql",
+          "line": 28,
+          "message": "open.sql:28: SELECT can return every row of hosts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason; SELECT can return every row of members; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members WHERE LOWER(handle) = ANY(ARRAY(SELECT LOWER(name) FROM hosts));",
+          "target": "table:hosts, table:members"
+        },
+        {
+          "file": "open.sql",
+          "line": 29,
+          "message": "open.sql:29: SELECT can return every row of members; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members WHERE LOWER(handle) = ANY(ARRAY[city]);",
+          "target": "table:members"
+        },
+        {
+          "file": "open.sql",
+          "line": 3,
+          "message": "open.sql:3: SELECT can return every row of live_members; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM live_members WHERE LOWER(handle) = ANY($1);",
+          "target": "table:live_members"
+        },
+        {
+          "file": "open.sql",
+          "line": 31,
+          "message": "open.sql:31: SELECT can return every row of teams; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM teams WHERE UPPER(name) = ANY($1);",
+          "target": "table:teams"
+        },
+        {
+          "file": "open.sql",
+          "line": 32,
+          "message": "open.sql:32: SELECT can return every row of racks; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM racks WHERE LOWER(name) = ANY($1);",
+          "target": "table:racks"
+        },
+        {
+          "file": "open.sql",
+          "line": 34,
+          "message": "open.sql:34: SELECT can return every row of raw_names; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM raw_names WHERE LOWER(name) = ANY($1);",
+          "target": "table:raw_names"
+        },
+        {
+          "file": "open.sql",
+          "line": 35,
+          "message": "open.sql:35: SELECT can return every row of late_names; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM late_names WHERE LOWER(name) = ANY($1);",
+          "target": "table:late_names"
+        },
+        {
+          "file": "open.sql",
+          "line": 36,
+          "message": "open.sql:36: SELECT can return every row of either_names; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM either_names WHERE LOWER(name) = ANY($1);",
+          "target": "table:either_names"
+        },
+        {
+          "file": "open.sql",
+          "line": 38,
+          "message": "open.sql:38: SELECT can return every row of members; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members AS m(id, city, handle) WHERE LOWER(handle) = ANY($1);",
+          "target": "table:members"
+        },
+        {
+          "file": "open.sql",
+          "line": 39,
+          "message": "open.sql:39: SELECT can return every row of hosts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM hosts AS h(id, note, name) WHERE LOWER(name) = ANY($1);",
+          "target": "table:hosts"
+        },
+        {
+          "file": "open.sql",
+          "line": 4,
+          "message": "open.sql:4: SELECT can return every row of live_members; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM live_members WHERE (id = $1 AND deleted_at IS NULL) OR LOWER(handle) = ANY($2);",
+          "target": "table:live_members"
+        },
+        {
+          "file": "open.sql",
+          "line": 6,
+          "message": "open.sql:6: SELECT can return every row of members; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members WHERE LOWER(handle) = ANY($1) OR city = $2;",
+          "target": "table:members"
+        },
+        {
+          "file": "open.sql",
+          "line": 7,
+          "message": "open.sql:7: SELECT can return every row of members; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM members WHERE LOWER(handle) = ANY($1) OR LOWER(city) = ANY($2);",
+          "target": "table:members"
+        },
+        {
+          "file": "open.sql",
+          "line": 8,
+          "message": "open.sql:8: SELECT can return every row of hosts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM hosts WHERE LOWER(name) = ANY($1) OR id IS NOT NULL;",
+          "target": "table:hosts"
+        },
+        {
+          "file": "src/members.ts",
+          "line": 22,
+          "message": "src/members.ts:22: SELECT can return every row of members; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(`SELECT id FROM members WHERE ${arms.join(\" OR \")}`, values);",
+          "target": "table:members"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

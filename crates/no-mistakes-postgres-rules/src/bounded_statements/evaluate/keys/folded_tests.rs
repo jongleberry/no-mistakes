@@ -5,7 +5,7 @@ use no_mistakes_postgres_engine::statements::{
 };
 use no_mistakes_postgres_engine::{parse_postgres_expression, CatalogTable, SchemaCatalog};
 
-const TABLE: &str = r#"{"formatVersion":2,"tables":{"t":{"columns":{
+const TABLE: &str = r#"{"formatVersion":2,"coverage":"complete","tables":{"t":{"columns":{
     "name":{"dataType":"text","nullable":true},
     "label":{"dataType":"character varying(64)","nullable":true},
     "folded":{"dataType":"citext","nullable":true},
@@ -48,14 +48,20 @@ fn a_check_makes_the_folded_column_equal_to_the_column() {
     for (expression, check) in [
         ("lower(name)", "CHECK (name = lower(name))"),
         ("lower(name)", "CHECK (pg_catalog.lower(name) = name)"),
-        ("lower(name::text)", "CHECK ((name = lower(name)) AND (name <> ''))"),
+        (
+            "lower(name::text)",
+            "CHECK ((name = lower(name)) AND (name <> ''))",
+        ),
         ("upper(name)", "CHECK (name = upper(name))"),
         ("btrim(name)", "CHECK (name = btrim(name))"),
     ] {
         assert_eq!(pinned(expression, check, true).as_deref(), Some("name"));
     }
     let stored = "CHECK ((label)::text = lower((label)::text))";
-    assert_eq!(pinned("lower(label)", stored, true).as_deref(), Some("label"));
+    assert_eq!(
+        pinned("lower(label)", stored, true).as_deref(),
+        Some("label")
+    );
 }
 
 #[test]
@@ -78,8 +84,14 @@ fn any_other_check_leaves_the_column_open() {
     ] {
         assert_eq!(pinned("lower(name)", check, true), None, "{check}");
     }
-    assert_eq!(pinned("lower(name)", "CHECK (name = lower(name))", false), None);
-    assert_eq!(pinned("name || 'a'", "CHECK (name = lower(name))", true), None);
+    assert_eq!(
+        pinned("lower(name)", "CHECK (name = lower(name))", false),
+        None
+    );
+    assert_eq!(
+        pinned("name || 'a'", "CHECK (name = lower(name))", true),
+        None
+    );
     let folded = "CHECK (folded = lower(folded))";
     assert_eq!(pinned("lower(folded)", folded, true), None);
 }

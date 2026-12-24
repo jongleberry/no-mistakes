@@ -6,5 +6,5 @@ rules:
       schemaCatalogPath: schema.json
       executorNames: [query]
       sqlInclude: [lookups.sql, open.sql]
-      include: [src/**/*.ts]
+      include: ["*.sql", src/**/*.ts]
       unanalyzableSql: fail

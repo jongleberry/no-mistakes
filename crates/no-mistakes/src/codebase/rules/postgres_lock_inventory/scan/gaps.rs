@@ -73,7 +73,7 @@ impl Gaps {
     }
 }
 
-pub(super) fn helper_call_statements(
+pub(in crate::codebase::rules) fn helper_call_statements(
     calls: &[crate::codebase::postgres::EmbeddedSqlCall],
 ) -> Vec<crate::codebase::postgres::statement_facts::SqlStatementFileFacts> {
     let synthetic = crate::codebase::postgres::EmbeddedSqlFileFacts {

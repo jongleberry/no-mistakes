@@ -69,6 +69,9 @@ queues:
 - `allowPaths`: relative glob patterns skipped by the retention check. Defaults
   to `[]`.
 
+This key alone is enough for `no-mistakes check`. See
+[policies that need no globs](../docs/configuration/queues.md#policies-that-need-no-globs).
+
 ### Shared test-file scope
 
 `unbounded-job-retention` shares the declared queue scope with producer/worker

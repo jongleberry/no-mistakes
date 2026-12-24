@@ -1,1 +1,1 @@
-export { z } from "zod/v4-mini";
+export { z } from "@fixture/schema/v4-mini";

@@ -1,0 +1,6 @@
+version: 2
+queues:
+  jobStateAsRecord:
+    allowPaths: [live.ts, fixed/clean.ts]
+  unboundedJobRetention:
+    allowPaths: [live.ts, fixed/clean.ts]

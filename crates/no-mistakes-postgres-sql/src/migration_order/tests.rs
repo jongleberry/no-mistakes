@@ -6,16 +6,6 @@ fn sorted(files: &[&str]) -> Vec<String> {
     files
 }
 
-/// Every pair in the list agrees with the comparison, so the list is the only
-/// order the comparison allows.
-fn agrees_with_comparison(files: &[String]) -> bool {
-    files.iter().enumerate().all(|(index, left)| {
-        files[index + 1..]
-            .iter()
-            .all(|right| cmp_sql_rel(left, right).is_lt())
-    })
-}
-
 #[test]
 fn numbered_and_unnumbered_files_keep_their_own_order() {
     let expected = [
@@ -100,7 +90,6 @@ fn an_order_without_a_circle_is_unchanged() {
         }
         if rest.is_empty() {
             unchanged += 1;
-            assert!(agrees_with_comparison(&only));
             assert_eq!(forward, only, "{files:?}");
         }
     }

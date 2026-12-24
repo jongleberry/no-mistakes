@@ -1,0 +1,21 @@
+const posts = require('./posts');
+const users = require('./users');
+const inlineA = require('./inline-a');
+const { slugify } = require('./inline-b');
+const shorthandA = require('./shorthand-a');
+const shorthandB = require('./shorthand-b');
+const mixed = require('./mixed');
+const propertyA = require('./property-a');
+const propertyB = require('./property-b');
+const typedA = require('./typed-a');
+const typedB = require('./typed-b');
+const { up } = require('./only-up-a');
+const seedsA = require('./seeds-a');
+const seedsB = require('./seeds-b');
+
+console.log(posts.slugify('Hello World'), users.slugify('Ada Lovelace'), posts.separator);
+console.log(inlineA.slugify('a'), slugify('b'), users.maxLength);
+console.log(shorthandA.parse('1'), shorthandB.parse('2'), mixed.parse('3'), mixed.version);
+console.log(propertyA.render(), propertyA.LIMIT, propertyB.render(), propertyB.LIMIT);
+console.log(typedA.connect(), typedB.connect(), require('../app/rc').targets());
+console.log(up(), seedsA.seed(), seedsB.seed(), seedsB.up(), seedsB.down());

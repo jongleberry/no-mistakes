@@ -670,6 +670,13 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   a test. A change to a file that replaces a module in unit tests runs the
   package's tests also when an integration test mounts that file. A module that
   an `include!`d file declares again keeps the tests that use it.
+- [Go test plans](cli/tests-plan.md) can now select more. When a program
+  (`package main`) uses the changed file, the tests of the file's own package and
+  of the program no longer count as proof that every test was found, because an
+  end-to-end test can start the program without importing it. Without another
+  test the plan runs the whole module, and the module of the program, with a
+  `fallback_reason`. A package that only its own tests covered used to run just
+  those.
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) can
   now report an external call that a transaction callback returns, or one that
   is awaited through `.then`. `return fetch(url)`, `() => fetch(url)`,

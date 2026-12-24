@@ -4,6 +4,7 @@ use crate::tests::configured_plan_candidates::{
     group_candidates, merge_selected, selected_from_paths, CandidateContext,
 };
 use crate::tests::{SelectedTest, TestFramework, Warning};
+use no_mistakes::codebase::dependencies::graph::DepGraph;
 use no_mistakes::codebase::test_discovery::DiscoveredTests;
 use no_mistakes::config::v2::schema::NoMistakesConfig;
 use no_mistakes::config::v2::schema::TestPlanGroupType;
@@ -28,6 +29,7 @@ pub(super) struct NativeFallbackScope<'a> {
     pub(super) discovered: &'a DiscoveredTests,
     pub(super) visible_paths: &'a [PathBuf],
     pub(super) allow_full_suite_fallback: bool,
+    pub(super) graph: Option<&'a DepGraph>,
 }
 
 pub(super) struct NativeFallbackSelectionInputs<'a> {
@@ -76,7 +78,8 @@ pub(super) fn native_fallback_selection(
         config,
         ..
     } = scope;
-    let triggers = untraced_native_changes(
+    let mut triggers = go_programs::changes_without_outside_test(scope, changed_files);
+    for untraced in untraced_native_changes(
         framework,
         root,
         config,
@@ -84,14 +87,21 @@ pub(super) fn native_fallback_selection(
         deleted_files,
         selected_map,
         extra_traced_changed_files,
-    );
+    ) {
+        triggers.entry(untraced).or_default();
+    }
     if triggers.is_empty() {
         return None;
     }
 
     let mut native_candidates: BTreeMap<String, SelectedTest> = BTreeMap::new();
-    for trigger_file in &triggers {
-        let fallback_tests = native_fallback_tests(scope, trigger_file, owners);
+    for (trigger_file, programs) in &triggers {
+        let mut fallback_tests = native_fallback_tests(scope, trigger_file, owners);
+        for program in programs {
+            fallback_tests.extend(native_fallback_tests(scope, program, owners));
+        }
+        fallback_tests.sort_unstable();
+        fallback_tests.dedup();
         for candidate in selected_from_paths(
             root,
             &fallback_tests,
@@ -112,14 +122,15 @@ pub(super) fn native_fallback_selection(
     }
 
     let trigger_list = triggers
-        .iter()
+        .keys()
         .map(|trigger| format!("`{}`", relative_path(root, trigger)))
         .collect::<Vec<_>>()
         .join(", ");
     let reason = format!(
-        "{} source impact for {} could not be determined; falling back to discovered {} tests",
+        "{} source impact for {} could not be determined{}; falling back to discovered {} tests",
         framework_name(framework),
         trigger_list,
+        go_programs::cause(root, &triggers),
         framework_name(framework)
     );
     Some((reason, native_candidates.into_values().collect()))
@@ -160,6 +171,7 @@ pub(super) fn untraced_native_changes(
     triggers.into_iter().collect()
 }
 
+mod go_programs;
 mod scope;
 mod targets;
 use scope::is_native_source_or_project_change;

@@ -17,7 +17,7 @@ visible in review.
 | Runner | Settings and calls |
 | --- | --- |
 | Bun | Literal `retry` counts in options on `test` or `it` imported from `bun:test`. |
-| Vitest | `test.retry` in configuration, including inline project configuration, and `retry` in test and suite options. |
+| Vitest | `test.retry` in configuration, including `mergeConfig` layers and inline project configuration, and `retry` in the options of `test`, `it`, `describe` and `suite`, also through `each`, `for`, `skipIf`, `runIf` and `extend`. |
 | Playwright | `retries` in configuration, inline projects, selected config factories, and `test.describe.configure()` calls on Playwright's `test` or local fixtures extended from it. |
 | Jest | `jest.retryTimes()`. |
 | GitHub Actions | The `nick-fields/retry` and `Wandalen/wretry.action` actions, and Bash or `sh` rerun loops containing a configured test command. |

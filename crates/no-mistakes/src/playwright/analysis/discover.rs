@@ -95,8 +95,8 @@ pub(crate) fn may_have_test_files(
     playwright: &playwright_config::PlaywrightConfig,
     snapshot: &VisiblePathSnapshot,
 ) -> Result<bool> {
-    let include = build_globset(&settings.test_include)?;
-    let exclude = build_globset(&settings.test_exclude)?;
+    let include = build_config_globset(&settings.test_include)?;
+    let exclude = build_config_globset(&settings.test_exclude)?;
     let any_path = |dir: &Path, matches: &(dyn Fn(&Path, &str) -> bool + Sync)| {
         let paths = snapshot.paths_for(dir);
         let dir = normalize_path(dir);

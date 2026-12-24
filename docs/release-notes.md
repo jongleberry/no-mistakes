@@ -330,7 +330,9 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   configuration can see different plans and `check` results. For example, the
   [saved Vitest config](../fixtures/test-plan/dot-slash-globs/runner-config/vitest.config.ts)
   with `include: ["./src/**/*.check.ts"]` selected no test before, and now
-  selects the changed one.
+  selects the changed one. Playwright `selectorInclude` and `selectorExclude`
+  ignore `./` too. A Playwright config's `testIgnore` is read as Playwright
+  reads it, so one that starts with `./` still ignores nothing.
 
 - [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md)
   can now report awaited calls through exported member aliases of **any**

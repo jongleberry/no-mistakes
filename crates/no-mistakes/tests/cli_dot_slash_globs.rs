@@ -19,7 +19,7 @@ fn run(fixture: &str, args: &[&str]) -> String {
     String::from_utf8(output.stdout).unwrap()
 }
 
-/// `included` is selected and `excluded`, which the project excludes, is not.
+/// `included` is selected and `excluded`, which the configuration excludes, is not.
 fn assert_selects(fixture: &str, config: &str, runner: &str, included: &str, excluded: &str) {
     let paths = run(
         fixture,
@@ -177,6 +177,46 @@ fn a_test_plan_environment_accepts_a_leading_dot_slash() {
         "vitest",
         "tests/order.test.ts",
         "tests/slow.test.ts",
+    );
+}
+
+fn playwright_plan(fixture: &str, changed: &str) -> String {
+    let paths = run(
+        fixture,
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            changed,
+            "--format",
+            "paths",
+        ],
+    );
+    paths.trim().to_owned()
+}
+
+#[test]
+fn a_changed_page_selects_the_spec_of_a_dot_slash_test_include() {
+    assert_eq!(
+        playwright_plan("navigation", "app/settings/page.tsx"),
+        "tests/settings.spec.ts"
+    );
+}
+
+#[test]
+fn a_changed_component_selects_its_spec_through_a_dot_slash_selector_include() {
+    assert_eq!(
+        playwright_plan("selectors", "app/components/Save.tsx"),
+        "tests/save.spec.ts"
+    );
+}
+
+#[test]
+fn a_playwright_config_pattern_with_a_dot_slash_ignores_nothing() {
+    assert_eq!(
+        playwright_plan("playwright-config", "e2e/slow.spec.ts"),
+        "e2e/slow.spec.ts"
     );
 }
 

@@ -1,8 +1,5 @@
 use super::{PlaywrightFactPlan, PlaywrightSettingsKey, PlaywrightSourceFactPlan};
-use crate::codebase::playwright_facts::{
-    paths::{build_globset, relative_string},
-    Settings,
-};
+use crate::codebase::playwright_facts::{paths::relative_string, Settings};
 use crate::codebase::playwright_hooks;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -56,8 +53,8 @@ impl PlaywrightFactPlan {
         merged_source_files.extend(source_files);
         self.set_source_files(merged_source_files);
 
-        let include = build_globset(&settings.selector_include)?;
-        let exclude = build_globset(&settings.selector_exclude)?;
+        let include = crate::playwright::fsutil::build_config_globset(&settings.selector_include)?;
+        let exclude = crate::playwright::fsutil::build_config_globset(&settings.selector_exclude)?;
         let app_source_files = (playwright_hooks::hooks().selector_source_files)(
             root,
             &settings,

@@ -137,5 +137,32 @@
   "measurementNotes": [
     "Test wall time and integration time are censored lower bounds from one hosted run.",
     "Build and test resource values are periodic samples. Test samples through cancellation are diagnostic and excluded from completed test resource comparisons."
-  ]
+  ],
+  "phaseMeasurement": {
+    "run": "https://github.com/jongleberry/no-mistakes/actions/runs/51465959130",
+    "job": "https://github.com/jongleberry/no-mistakes/actions/runs/51465959130/job/159043312389",
+    "runAttempt": 1,
+    "preparedVersion": "0.117.0",
+    "conclusion": "integration step timed out",
+    "unitStepSeconds": 533,
+    "integrationStepTimeoutSeconds": 900,
+    "maximumPhaseShare": 0.6,
+    "rulesReportedTests": 1190,
+    "rulesRegisteredTests": 1191,
+    "estimateSourceRun": "https://github.com/jongleberry/no-mistakes/actions/runs/50979717945",
+    "phaseSeconds": {
+      "Run Rust tests (integration, PostgreSQL)": { "suite_cli_postgres": 412.49 },
+      "Run Rust tests (integration, rules)": { "suite_cli_rules": 301 },
+      "Run Rust tests (integration, rest)": {
+        "suite_cli_package_config": 29.58,
+        "suite_cli_queries": 169.47,
+        "suite_contracts": 25,
+        "otherCrates": 35
+      }
+    },
+    "notes": [
+      "suite_cli_rules was cut off with one test unreported, so its time is a lower bound.",
+      "suite_contracts and the other crates were not reached. Their times are estimates: the earlier run took 19 and 26 seconds, scaled for the slower runner."
+    ]
+  }
 }

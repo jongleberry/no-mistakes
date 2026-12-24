@@ -73,7 +73,12 @@ fn release_tooling_is_relocated_outside_the_tagged_source_inventory() {
         .join("crates/no-mistakes/tests/docs_coverage.rs")
         .is_file());
 
-    for phase in ["Run Rust tests (unit)", "Run Rust tests (integration)"] {
+    for phase in [
+        "Run Rust tests (unit)",
+        "Run Rust tests (integration, PostgreSQL)",
+        "Run Rust tests (integration, rules)",
+        "Run Rust tests (integration, rest)",
+    ] {
         let validation = run(step_command(phase));
         assert!(validation.status.success(), "{phase}: {validation:?}");
         assert_eq!(

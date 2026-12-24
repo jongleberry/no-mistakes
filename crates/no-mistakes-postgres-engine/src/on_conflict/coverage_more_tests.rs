@@ -28,6 +28,7 @@ fn conflict(form: SqlValueForm) -> SqlOnConflictFact {
         arbiter: SqlConflictArbiter::Columns(vec!["id".into()]),
         assignments: vec![SqlAssignmentFact {
             part: None,
+            volatile: None,
             column: "note".into(),
             form,
         }],
@@ -91,6 +92,7 @@ fn arbiter_self_assignments_are_safe() {
             arbiter,
             assignments: vec![SqlAssignmentFact {
                 part: None,
+                volatile: None,
                 column: "note".into(),
                 form: self_form.clone(),
             }],

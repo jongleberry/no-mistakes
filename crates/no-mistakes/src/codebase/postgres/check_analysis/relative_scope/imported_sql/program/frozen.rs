@@ -37,6 +37,7 @@ pub(super) fn member<R: FnMut(&str, &Path) -> Option<PathBuf>>(
                     invocations: Default::default(),
                 }],
                 contributes_sql: false,
+                replaces_base: false,
             }
         });
     };
@@ -59,6 +60,7 @@ pub(super) fn member<R: FnMut(&str, &Path) -> Option<PathBuf>>(
     (!texts.is_empty()).then_some(Filled {
         texts,
         contributes_sql: true,
+        replaces_base: false,
     })
 }
 
@@ -69,8 +71,9 @@ fn builder_text_member<R: FnMut(&str, &Path) -> Option<PathBuf>>(
     from: &Path,
     site: &ImportedSite,
 ) -> Option<Filled> {
+    let strict = shared.strict;
     let mut frame = Frame::new(shared, profile, options, from);
-    let Callee::Done(outcomes) = frame.call(&site.local, &site.args) else {
+    let Callee::Done(outcomes) = frame.call(&site.local, &site.args, strict) else {
         return None;
     };
     let mut texts = Vec::new();
@@ -86,5 +89,6 @@ fn builder_text_member<R: FnMut(&str, &Path) -> Option<PathBuf>>(
     (!texts.is_empty()).then_some(Filled {
         texts,
         contributes_sql: true,
+        replaces_base: false,
     })
 }

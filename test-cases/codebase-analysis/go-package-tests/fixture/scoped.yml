@@ -1,0 +1,8 @@
+tests:
+  go:
+    modules: ["."]
+testPlan:
+  go:
+    environments:
+      pre-push:
+        exclude: ["cart/**"]

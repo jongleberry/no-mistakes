@@ -1,6 +1,6 @@
 use crate::react_traits::analyze::components::ComponentDef;
-use crate::react_traits::analyze::import_table::ImportTable;
-use crate::react_traits::analyze::jsx_children::jsx_element_child;
+use crate::react_traits::analyze::import_table::ImportTables;
+use crate::react_traits::analyze::jsx_children::{jsx_element_child, unresolved_jsx_element_child};
 use crate::react_traits::analyze::jsx_resolve::collect_local_components;
 use crate::react_traits::traits::{context, memo, props, state, suspense};
 use oxc_ast::ast::{
@@ -23,6 +23,7 @@ pub(crate) struct FileTraitHits {
     pub uses_suspense_jsx: Vec<bool>,
     pub has_props: Vec<bool>,
     pub children: Vec<Vec<(PathBuf, String)>>,
+    pub unresolved_children: Vec<Vec<(String, String)>>,
 }
 
 fn within(node_span: Span, component_span: Span) -> bool {
@@ -34,7 +35,7 @@ struct FileTraitVisitor<'a> {
     returns: Option<bool>,
     spans: &'a [Span],
     hits: FileTraitHits,
-    import_table: &'a ImportTable,
+    imports: &'a ImportTables,
     local_components: &'a HashMap<String, String>,
     file_path: &'a Path,
     dynamic_names: &'a [HashSet<String>],
@@ -138,14 +139,18 @@ impl<'a> Visit<'a> for FileTraitVisitor<'a> {
     }
 
     fn visit_jsx_element(&mut self, elem: &oxc_ast::ast::JSXElement<'a>) {
-        if let Some(resolved) = jsx_element_child(
+        let imports = self.imports;
+        let child = jsx_element_child(
             elem,
-            self.import_table,
+            &imports.resolved,
             self.local_components,
             self.file_path,
-        ) {
+        );
+        let unresolved = unresolved_jsx_element_child(elem, &imports.unresolved);
+        if child.is_some() || unresolved.is_some() {
             for i in self.containing_indices(elem.span) {
-                self.hits.children[i].push(resolved.clone());
+                self.hits.children[i].extend(child.clone());
+                self.hits.unresolved_children[i].extend(unresolved.clone());
             }
         }
         walk::walk_jsx_element(self, elem);
@@ -156,7 +161,7 @@ pub(crate) fn collect_file_trait_hits(
     program: &Program<'_>,
     defs: &[ComponentDef],
     dynamic_names: &[HashSet<String>],
-    import_table: &ImportTable,
+    imports: &ImportTables,
     file_path: &Path,
 ) -> FileTraitHits {
     crate::diagnostics::record_ast_walk();
@@ -176,8 +181,9 @@ pub(crate) fn collect_file_trait_hits(
             uses_suspense_jsx: vec![false; n],
             has_props: vec![false; n],
             children: vec![Vec::new(); n],
+            unresolved_children: vec![Vec::new(); n],
         },
-        import_table,
+        imports,
         local_components: &local_components,
         file_path,
         dynamic_names,

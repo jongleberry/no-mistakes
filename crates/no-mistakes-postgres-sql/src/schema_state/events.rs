@@ -1,5 +1,7 @@
 pub(super) mod auxiliary;
 mod constraints;
+mod guards;
+pub use guards::{CatalogGuardBinding, ConstraintGuard};
 mod foreign;
 pub use foreign::SqlSchemaForeignServerChange;
 mod index;
@@ -172,23 +174,14 @@ pub enum SqlSchemaEventKind {
         reason: String,
     },
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CatalogGuardBinding {
-    Qualified,
-    SearchPath,
-}
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ConstraintGuard {
-    pub relation: Option<SqlQualifiedName>,
-    pub catalog_qualified: bool,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum OpaqueTablePresence {
     None,
     All,
     TempTable(Option<String>, bool),
     RenameSchema(String, String),
+    /// Only tables in these schemas can go; no other table gets a new generated column.
+    DroppedSchemas(Vec<String>),
     DroppedTable,
     CreatedSequence,
     CreatedTable {

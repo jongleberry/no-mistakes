@@ -51,6 +51,7 @@ pub(super) fn resolve_inline_table(
             generated_columns: inline_generated(&columns, true),
             non_generated_columns: inline_non_generated(&columns, true),
             columns_complete,
+            columns_gap: String::new(),
             missing_partition_ancestor: None,
         });
     }
@@ -63,6 +64,7 @@ pub(super) fn resolve_inline_table(
         generated_columns: inline_generated(&legacy.columns, false),
         non_generated_columns: inline_non_generated(&legacy.columns, false),
         columns_complete: true,
+        columns_gap: String::new(),
         missing_partition_ancestor: None,
     })
 }

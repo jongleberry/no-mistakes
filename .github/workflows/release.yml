@@ -375,11 +375,23 @@ jobs:
           RUST_VALIDATION_REFERENCES_FILE: ${{ runner.temp }}/release-rust-snapshot-references.txt
         run: bash "$RUNNER_TEMP/validation-tools/.github/scripts/with-resource-samples.sh" bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" test-unit
 
-      - name: Run Rust tests (integration)
+      - name: Run Rust tests (integration, PostgreSQL)
         timeout-minutes: 15
         env:
           RUST_VALIDATION_REFERENCES_FILE: ${{ runner.temp }}/release-rust-snapshot-references.txt
-        run: bash "$RUNNER_TEMP/validation-tools/.github/scripts/with-resource-samples.sh" bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" test-integration
+        run: bash "$RUNNER_TEMP/validation-tools/.github/scripts/with-resource-samples.sh" bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" test-integration-postgres
+
+      - name: Run Rust tests (integration, rules)
+        timeout-minutes: 15
+        env:
+          RUST_VALIDATION_REFERENCES_FILE: ${{ runner.temp }}/release-rust-snapshot-references.txt
+        run: bash "$RUNNER_TEMP/validation-tools/.github/scripts/with-resource-samples.sh" bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" test-integration-rules
+
+      - name: Run Rust tests (integration, rest)
+        timeout-minutes: 15
+        env:
+          RUST_VALIDATION_REFERENCES_FILE: ${{ runner.temp }}/release-rust-snapshot-references.txt
+        run: bash "$RUNNER_TEMP/validation-tools/.github/scripts/with-resource-samples.sh" bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" test-integration-rest
 
       - name: Run Rust doctests
         timeout-minutes: 5

@@ -126,3 +126,21 @@ impl no_mistakes_playwright::nextjs_redirect_destinations::tracked::Scope for Tr
         super::super::path_filter::filter_rule_files(self.root, self.config, self.rule, files)
     }
 }
+
+impl no_mistakes_playwright::nextjs_redirect_destinations::AliasResolver
+    for super::PreparedConfigResolver<'_>
+{
+    fn resolve_alias(
+        &self,
+        specifier: &str,
+        from: &std::path::Path,
+    ) -> Option<Option<std::path::PathBuf>> {
+        self.resolve_alias(specifier, from)
+    }
+}
+
+/// Rules that borrow [`super::PreparedConfigResolver::project_imports`].
+pub(crate) fn needs_project_imports(config: &crate::config::v2::NoMistakesConfig) -> bool {
+    config.rule_configured(super::RULE_ID)
+        || config.rule_configured(super::super::PRODUCTION_DEPENDENCY_DECLARATIONS)
+}

@@ -545,7 +545,52 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "reported.ts",
           "import": "sort",
+          "line": 207,
+          "message": "Unbounded identifier source `sort` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${sort}`);",
+          "target": "sort"
+        },
+        {
+          "file": "reported.ts",
+          "import": "sort",
           "line": 21,
+          "message": "Unbounded identifier source `sort` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${sort}`);",
+          "target": "sort"
+        },
+        {
+          "file": "reported.ts",
+          "import": "sort",
+          "line": 219,
+          "message": "Unbounded identifier source `sort` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${sort}`);",
+          "target": "sort"
+        },
+        {
+          "file": "reported.ts",
+          "import": "sort",
+          "line": 230,
+          "message": "Unbounded identifier source `sort` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${sort}`);",
+          "target": "sort"
+        },
+        {
+          "file": "reported.ts",
+          "import": "sort",
+          "line": 244,
+          "message": "Unbounded identifier source `sort` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "await query(`SELECT id FROM users ORDER BY ${sort}`, [id]);",
+          "target": "sort"
+        },
+        {
+          "file": "reported.ts",
+          "import": "sort",
+          "line": 259,
           "message": "Unbounded identifier source `sort` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "return query(`SELECT id FROM users ORDER BY ${sort}`);",
@@ -602,7 +647,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "line": 74,
           "message": "Unbounded identifier source `sort` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
           "rule": "postgres-no-unbounded-sql-identifier",
-          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${sort}`);",
+          "sourceLine": "return run(), query(`SELECT id FROM users ORDER BY ${sort}`);",
           "target": "sort"
         },
         {

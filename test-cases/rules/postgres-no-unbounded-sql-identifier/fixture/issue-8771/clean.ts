@@ -242,3 +242,12 @@ export function checkedInLoopWithSetter(sort: string, ids: string[]) {
   };
   return { read, set };
 }
+
+export function returnedClosureWrites(sort: string, other: string) {
+  if (SORTABLE.includes(sort)) {
+    return query(`SELECT id FROM users ORDER BY ${sort}`);
+  }
+  return () => {
+    sort = other;
+  };
+}

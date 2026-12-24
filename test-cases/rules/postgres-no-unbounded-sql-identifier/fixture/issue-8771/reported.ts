@@ -69,9 +69,9 @@ export function reassignedAtBranchStart(sort: string, other: string) {
   if (SORTABLE.includes(sort)) sort = other, query(`SELECT id FROM users ORDER BY ${sort}`);
 }
 
-export function reassignedInClosure(sort: string, other: string) {
+export function reassignedInClosure(sort: string, other: string, run: () => void) {
   if (SORTABLE.includes(sort)) {
-    return query(`SELECT id FROM users ORDER BY ${sort}`);
+    return run(), query(`SELECT id FROM users ORDER BY ${sort}`);
   }
   return () => {
     sort = other;

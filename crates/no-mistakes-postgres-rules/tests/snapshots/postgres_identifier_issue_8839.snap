@@ -274,6 +274,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "reported.ts",
+          "import": "mixedSort",
+          "line": 262,
+          "message": "Unbounded identifier source `mixedSort` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${mixedSort}`);",
+          "target": "mixedSort"
+        },
+        {
+          "file": "reported.ts",
           "import": "name",
           "line": 126,
           "message": "Unbounded identifier source `name` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
@@ -319,6 +328,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "reported.ts",
+          "import": "openSort",
+          "line": 267,
+          "message": "Unbounded identifier source `openSort` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${openSort}`);",
+          "target": "openSort"
+        },
+        {
+          "file": "reported.ts",
           "import": "sort",
           "line": 140,
           "message": "Unbounded identifier source `sort` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
@@ -361,6 +379,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "return query(`SELECT id FROM users ORDER BY ${sort}`);",
           "target": "sort"
+        },
+        {
+          "file": "reported.ts",
+          "import": "textSort",
+          "line": 257,
+          "message": "Unbounded identifier source `textSort` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM users ORDER BY ${textSort}`);",
+          "target": "textSort"
         }
       ],
       "skills": [

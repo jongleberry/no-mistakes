@@ -1,6 +1,17 @@
 //! Flags of script runtimes that both workflow and process-launch analysis read,
 //! so a flag's value is never taken for the script.
 
+/// Flags whose value names a module that a runtime loads and runs.
+/// Bun's `--preload` is added where Bun commands are read.
+pub const MODULE_FLAGS: &[&str] = &[
+    "-r",
+    "--require",
+    "--import",
+    "--loader",
+    "--experimental-loader",
+    "--test-reporter",
+];
+
 pub const SHELL_VAL_FLAGS: &[&str] = &["-o", "+o", "-O", "+O", "--rcfile", "--init-file"];
 pub const SHELL_INLINE_FLAGS: &[&str] = &["-c", "--command"];
 pub const NODE_VAL_FLAGS: &[&str] = &[

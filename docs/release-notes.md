@@ -124,7 +124,10 @@ the file and line it names, or remove it.
   `scripts/instrument.mjs` is now reported. Add such a file to the path filter
   that the finding names. The `unused` check of `github-actions-env-policy`
   reads preloaded files too, so a variable that only such a file reads is no
-  longer reported. The graph has more `process` edges, so a test plan can
+  longer reported. A preload given as a variable
+  (`node --import "$HOOK" run.ts`) can newly give `unanalyzable`. For `unused`,
+  such a preload, or one with an absolute path, hides the scope, so a variable
+  reported as unused before may no longer be. The graph has more `process` edges, so a test plan can
   select more tests and give more `process-spawn` warnings. Some edges go away:
   those to files of another program in a `Bun.spawn` array (`git add x.mjs`),
   behind a wrapper with no runtime after it (`timeout 10 ./x.sh`), after
@@ -132,7 +135,10 @@ the file and line it names, or remove it.
 - [Forbidden dependencies](rules/forbidden-dependencies.md) follows `process`
   edges when `relationships` is omitted, so it can now fail on a file that a
   program is started with, for example `spawn("node", ["server/job.mjs"])`.
-  Removed `process` edges can also make a finding go away.
+  Removed `process` edges can also make a finding go away. It can also newly
+  fail from a workflow `run` step, on a script or preloaded file behind a flag,
+  as in `node --import ./scripts/hook.mjs scripts/run.mjs`. The value of a flag
+  such as `--env-file .env` is no longer a `workflow-run` edge.
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator
   expressions. The shared graph previously treated these reads on ordinary

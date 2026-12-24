@@ -353,28 +353,32 @@ fn workflow_command_parsing_is_literal_and_conservative() {
     assert!(is_environment_assignment("_NAME=value"));
     assert!(!is_environment_assignment("9NAME=value"));
     assert_eq!(
-        interpreter_script(&["node".into(), "--".into(), "script.mjs".into()]),
-        Some("script.mjs")
-    );
-    assert_eq!(interpreter_script(&["node".into(), "--check".into()]), None);
-    assert_eq!(
-        interpreter_script(&[
-            "node".into(),
-            "--enable-source-maps".into(),
-            "script.mjs".into()
-        ]),
+        interpreter_targets(&["node".into(), "--".into(), "script.mjs".into()]).0,
         Some("script.mjs")
     );
     assert_eq!(
-        interpreter_script(&["deno".into(), "run".into(), "script.ts".into()]),
-        Some("script.ts")
-    );
-    assert_eq!(
-        interpreter_script(&["deno".into(), "script.ts".into()]),
+        interpreter_targets(&["node".into(), "--check".into()]).0,
         None
     );
     assert_eq!(
-        interpreter_script(&["python".into(), "-m".into(), "module".into()]),
+        interpreter_targets(&[
+            "node".into(),
+            "--enable-source-maps".into(),
+            "script.mjs".into()
+        ])
+        .0,
+        Some("script.mjs")
+    );
+    assert_eq!(
+        interpreter_targets(&["deno".into(), "run".into(), "script.ts".into()]).0,
+        Some("script.ts")
+    );
+    assert_eq!(
+        interpreter_targets(&["deno".into(), "script.ts".into()]).0,
+        None
+    );
+    assert_eq!(
+        interpreter_targets(&["python".into(), "-m".into(), "module".into()]).0,
         None
     );
     assert_eq!(
@@ -437,5 +441,54 @@ fn bun_workflow_inputs_use_command_local_directories() {
             matches!(step, 21..=25 | 30),
             "root script at step {step}"
         );
+    }
+}
+
+#[test]
+fn workflow_run_edges_read_flag_values_of_interpreters() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/codebase/dependencies/workflow-run-flags"),
+    );
+    let graph = DepGraph::build_with_plan(&root, &TsConfig::default(), GraphBuildPlan::all())
+        .expect("graph");
+    let workflow = root.join(".github/workflows/ci.yml");
+    let dependents = |file: &str| {
+        let node = NodeId::file(root.join(file));
+        let mut steps: Vec<usize> = (0..12)
+            .filter(|step| {
+                let from = NodeId::workflow_step(workflow.clone(), "a", *step);
+                graph_has_edge(&graph, from, node.clone(), EdgeKind::WorkflowRun)
+            })
+            .collect();
+        steps.dedup();
+        steps
+    };
+    for (file, step) in [
+        ("scripts/plain.mjs", 0),
+        ("scripts/hook.mjs", 1),
+        ("scripts/preloaded.mjs", 1),
+        ("scripts/env.mjs", 2),
+        ("scripts/required.cjs", 3),
+        ("scripts/equals.mjs", 3),
+        ("scripts/tsx-hook.cjs", 4),
+        ("scripts/tsx.ts", 4),
+        ("scripts/loader.mjs", 5),
+        ("scripts/ts-node.ts", 5),
+        ("scripts/env-equals.mjs", 6),
+        ("scripts/package.mjs", 7),
+        ("scripts/shell.sh", 10),
+        ("scripts/library.rb", 11),
+    ] {
+        assert_eq!(dependents(file), [step], "{file}");
+    }
+    for file in [
+        ".env",
+        "tsx",
+        "scripts/inline.mjs",
+        "scripts/module.py",
+        "scripts/ruby.rb",
+    ] {
+        assert_eq!(dependents(file), [] as [usize; 0], "{file}");
     }
 }

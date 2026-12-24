@@ -293,6 +293,14 @@ forward or reverse traversal can enter and leave the relevant virtual node.
 For example, `workflow-run` includes workflow-to-job and job-to-step bridges,
 then the run edge; it does not silently include unrelated workflow semantics.
 
+A `run` step's `node`, `tsx`, `ts-node`, shell, Python or Ruby command links its
+script behind the flags, and the value of a flag that takes one (`--env-file
+.env`, `-o pipefail`) is not read as the script. For `node`, `tsx` and `ts-node`,
+the value of `-r`, `--require`, `--import`, `--loader`, `--experimental-loader`
+or `--test-reporter` is linked too when it starts with `./`, `../` or `/`; any
+other value is a package name. The flag may be followed by a space or `=`.
+Inline code (`-c`, `-e`, `-m` before the script) gives no edge.
+
 ## Examples And Counterexamples
 
 Static imports produce graph edges:

@@ -75,9 +75,9 @@ impl<'a> WorkflowRunResolver<'a> {
                 self.resolve_package_script(script, working_directory, script_stack, targets);
                 continue;
             }
-            if let Some(script) = interpreter_script(&words) {
-                self.insert_local_path(script, working_directory, targets);
-                continue;
+            let (script, preloads) = interpreter_targets(&words);
+            for target in script.into_iter().chain(preloads) {
+                self.insert_local_path(target, working_directory, targets);
             }
             let command = &words[0];
             if command.contains('/') {

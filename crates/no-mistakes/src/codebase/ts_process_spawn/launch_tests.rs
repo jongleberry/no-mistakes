@@ -92,3 +92,15 @@ fn bun_arrays_keep_links_behind_wrappers_and_unknown_flag_values() {
     assert_eq!(launched("wrapped.mts"), linked_names("wrapped.mts"));
     assert_eq!(launched("wrapped.mts").len(), 24);
 }
+
+#[test]
+fn each_package_runner_skips_its_own_flag_values() {
+    assert_eq!(launched("runners.mts"), linked_names("runners.mts"));
+    assert_eq!(launched("runners.mts").len(), 11);
+}
+
+#[test]
+fn subcommands_that_run_a_file_link_it() {
+    assert_eq!(launched("subcommands.mts"), linked_names("subcommands.mts"));
+    assert_eq!(launched("subcommands.mts").len(), 12);
+}

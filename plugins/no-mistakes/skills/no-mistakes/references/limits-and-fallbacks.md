@@ -176,7 +176,10 @@ A launch anywhere in a file is a `process` edge to the script it starts:
   `nodemon`, `tsx`, `esno`, `jiti`, `ts-node`, `ts-node-dev`, `vite-node`, `bun`,
   `bash`, `sh`, `zsh`, `dash`, `ash`, `ksh`, `deno`, `python`, `python3`,
   `ruby`, `perl`, `vitest`, `jest`, `mocha`, `playwright test`, also behind
-  `npx`, `bunx`, `pnpm`, `yarn`, `npm exec`, `uv run` or `env`.
+  `npx`, `bunx` or `bun x`, `pnpm`, `yarn`, `npm exec`, `uv run` or `env`.
+- A subcommand that runs or builds the file counts (`deno serve`,
+  `deno compile`, `vitest bench`, `node inspect`); one that only reads it does
+  not (`deno lint`, `deno check`).
 - In a `Bun.spawn` array `process.execPath` is Bun. A program that is none of
   the above and stands in front of a runtime (`cross-env A=1 node x.ts`,
   `timeout 10 node x.ts`, `c8`, `dotenv --`, `bundle exec ruby`) runs it, and an
@@ -186,14 +189,17 @@ A launch anywhere in a file is a `process` edge to the script it starts:
   runner configs, get an edge too. `cwd` is read from the options object.
 - A launcher passed in as a parameter counts, as in `({ exec }) => exec(...)`.
 
-No edge: a script that is not a literal, inline code (`-e`, `-p`, shell `-c`,
-Python `-c`), a Python `-m` module and what follows it, a package script or
+No edge: a script that is not a literal, inline code (`-e`, `-p`, Python `-c`),
+a Python `-m` module and what follows it, a package script or
 task (`bun run build`, `deno task build`), or another program in an array
 (`git`, `eslint`). An unreadable command or a spread before the script also
 gives none for `spawn` and `execFile`; `Bun.spawn` keeps the edge. A script
 behind a program that takes it directly and is not listed, or behind a wrapper
 with no runtime after it (`timeout 10 ./x.sh`), has no edge in an array; name
 the runtime to get one.
+
+Shell `-c` gives no edge in a `spawn` or `execFile` array. A `Bun.spawn` array
+or a command string still links a `-c` argument that is a script path.
 
 Only the first file of a run that names several is linked, so
 `node --test a.test.mjs b.test.mjs` and `vitest run a b` link `a` alone.

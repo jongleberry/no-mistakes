@@ -1,0 +1,19 @@
+name: ci
+on: push
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - run: node scripts/plain.mjs
+      - run: node --import ./scripts/hook.mjs scripts/preloaded.mjs
+      - run: node --env-file .env scripts/env.mjs
+      - run: node --require=./scripts/required.cjs scripts/equals.mjs
+      - run: tsx -r ./scripts/tsx-hook.cjs scripts/tsx.ts
+      - run: ts-node --loader ./scripts/loader.mjs -- scripts/ts-node.ts
+      - run: node --env-file=.env scripts/env-equals.mjs
+      # A bare value is a package name, even with a file of that name.
+      - run: node --import tsx scripts/package.mjs
+      - run: node -e ./scripts/inline.mjs
+      - run: python -m ./scripts/module.py
+      - run: bash -o pipefail scripts/shell.sh
+      - run: ruby -w -r ./scripts/library.rb scripts/ruby.rb

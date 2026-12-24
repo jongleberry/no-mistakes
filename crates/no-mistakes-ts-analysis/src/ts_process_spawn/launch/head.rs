@@ -14,20 +14,74 @@ pub(super) enum Head<'a> {
     Nothing,
 }
 
-const RUNNER_VAL_FLAGS: &[&str] = &[
-    "-p",
-    "--package",
-    "-F",
-    "--filter",
-    "-C",
-    "--dir",
-    "--cwd",
-    "--prefix",
-    "-w",
-    "--workspace",
-    "--with",
-    "--python",
-];
+/// The flags of one package runner that take the next word, as its help says.
+/// `-w` names a workspace for npm and takes nothing for pnpm.
+fn runner_val_flags(runner: &str) -> &'static [&'static str] {
+    match runner {
+        "npm" => &[
+            "--package",
+            "-w",
+            "--workspace",
+            "--prefix",
+            "-C",
+            "--cache",
+            "--userconfig",
+            "--registry",
+            "--loglevel",
+        ],
+        "npx" => &[
+            "-p",
+            "--package",
+            "-w",
+            "--workspace",
+            "--prefix",
+            "--cache",
+            "--userconfig",
+            "--registry",
+            "--loglevel",
+        ],
+        "pnpm" => &[
+            "-F",
+            "--filter",
+            "-C",
+            "--dir",
+            "--env-file",
+            "--package",
+            "--store-dir",
+        ],
+        "yarn" => &["--cwd", "-p", "--package", "--mutex"],
+        "bunx" => &[
+            "-p",
+            "--package",
+            "--cwd",
+            "--env-file",
+            "--minimum-release-age",
+            "--registry",
+            "--ca",
+            "--cafile",
+        ],
+        "uv" => &[
+            "--env-file",
+            "-w",
+            "--with",
+            "--with-editable",
+            "--with-requirements",
+            "-p",
+            "--python",
+            "--package",
+            "--extra",
+            "--group",
+            "--directory",
+            "--project",
+            "--config-file",
+            "--cache-dir",
+            "--index-url",
+            "--color",
+        ],
+        "env" => &["-u", "--unset", "-C", "--chdir", "-a", "--argv0"],
+        _ => &[],
+    }
+}
 
 pub(super) fn head<'a>(elements: &'a [Element], is_file: &dyn Fn(&str) -> bool) -> Head<'a> {
     let (mut index, mut behind_runner) = (0, false);
@@ -41,11 +95,14 @@ pub(super) fn head<'a>(elements: &'a [Element], is_file: &dyn Fn(&str) -> bool) 
         }
         let name = basename(word);
         // `bun x` is `bunx`.
-        if name == "bun" && matches!(elements.get(index + 1), Some(Element::Word(x)) if x == "x") {
-            index += 2;
-            continue;
-        }
-        if let Some(runtime) = runtime(word) {
+        let bun_x =
+            name == "bun" && matches!(elements.get(index + 1), Some(Element::Word(x)) if x == "x");
+        let (name, last) = if bun_x {
+            ("bunx", index + 1)
+        } else {
+            (name, index)
+        };
+        if let Some(runtime) = runtime(word).filter(|_| !bun_x) {
             return Head::Runtime(runtime, name, index + 1);
         }
         if !matches!(
@@ -59,7 +116,7 @@ pub(super) fn head<'a>(elements: &'a [Element], is_file: &dyn Fn(&str) -> bool) 
             return Head::Script(word);
         }
         behind_runner = true;
-        index = after_runner(name, elements, index + 1);
+        index = after_runner(name, elements, last + 1);
     }
     Head::Nothing
 }
@@ -74,13 +131,14 @@ fn after_runner(name: &str, elements: &[Element], mut index: usize) -> usize {
             "uv" => word == "run",
             _ => false,
         };
-        index += if RUNNER_VAL_FLAGS.contains(&word) || (name == "yarn" && word == "workspace") {
-            2
-        } else if word.starts_with('-') || verb || (name == "env" && word.contains('=')) {
-            1
-        } else {
-            break;
-        };
+        index +=
+            if runner_val_flags(name).contains(&word) || (name == "yarn" && word == "workspace") {
+                2
+            } else if word.starts_with('-') || verb || (name == "env" && word.contains('=')) {
+                1
+            } else {
+                break;
+            };
     }
     index
 }

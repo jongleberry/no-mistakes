@@ -19,7 +19,7 @@ fn discovered(name: &str, go_mods: &[&str], module: Option<&str>, test: &str) ->
         targets_by_path: BTreeMap::from([(root.join(test), vec![target])]),
         ..Default::default()
     };
-    let go_work = read_go_work(&root, &sources);
+    let go_work = read_go_work(&root, &visible, &sources);
     run_from_root(&mut discovered, &root, &visible, go_work.as_ref());
     discovered
 }
@@ -112,4 +112,12 @@ fn an_unreadable_go_work_is_reported_and_an_absent_one_is_not() {
         "{}",
         warning.message
     );
+}
+
+#[test]
+fn a_repository_without_a_go_module_does_not_read_go_work() {
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    assert!(read_go_work(root, &[root.join("Cargo.toml")], &sources).is_none());
+    assert_eq!(sources.physical_read_count(), 0);
 }

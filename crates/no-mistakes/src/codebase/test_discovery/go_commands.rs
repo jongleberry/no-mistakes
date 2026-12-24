@@ -9,8 +9,16 @@ use std::path::{Path, PathBuf};
 /// The modules that the root's `go.work` lists, or why it cannot be read.
 pub(super) type GoWork = Result<BTreeSet<RepoPath>, String>;
 
-/// Go uses this file whether or not the config sets `tests.go.workspace`.
-pub(super) fn read_go_work(root: &Path, sources: &SourceStore) -> Option<GoWork> {
+/// Go uses this file whether or not the config sets `tests.go.workspace`, and
+/// also when Git ignores it. It says nothing in a repository without a module.
+pub(super) fn read_go_work(
+    root: &Path,
+    visible_paths: &[PathBuf],
+    sources: &SourceStore,
+) -> Option<GoWork> {
+    if !visible_paths.iter().any(|path| is_go_mod(path)) {
+        return None;
+    }
     let path = RepoPath::resolve_os_path(root, "go.work");
     match sources.read_path(&path) {
         Err(error) if error.kind() == ErrorKind::NotFound => None,
@@ -35,7 +43,7 @@ pub(super) fn run_from_root(
 ) {
     let modules: BTreeSet<_> = visible_paths
         .iter()
-        .filter(|path| path.file_name().is_some_and(|name| name == "go.mod"))
+        .filter(|path| is_go_mod(path))
         .filter_map(|path| folder_of(root, path))
         .collect();
     let listed = go_work.and_then(|go_work| go_work.as_ref().ok());
@@ -85,6 +93,10 @@ fn unread(error: &str) -> DiscoveryProjectWarning {
              file is invalid; fix it, or set `GOWORK=off` when you run the command"
         ),
     }
+}
+
+fn is_go_mod(path: &Path) -> bool {
+    path.file_name().is_some_and(|name| name == "go.mod")
 }
 
 fn folder_of(root: &Path, file: &Path) -> Option<RepoPath> {

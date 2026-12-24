@@ -44,7 +44,7 @@ pub fn discover_tests_from_visible(
     let go_work = (runner == TestRunner::Go)
         .then(|| {
             let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, visible_paths);
-            go_commands::read_go_work(root, &snapshot.source_store_for(root))
+            go_commands::read_go_work(root, visible_paths, &snapshot.source_store_for(root))
         })
         .flatten();
     let (projects, swift_facts) = if runner == TestRunner::Swift {

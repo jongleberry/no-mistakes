@@ -99,7 +99,7 @@ fn prepare_projects(
         });
     let cargo_targets = preparation_plan.contains(TestRunner::Cargo)
         .then(|| cargo_targets::CargoTargets::prepare(root, config, visible_paths, &sources));
-    let go_work = preparation_plan.contains(TestRunner::Go).then(|| go_commands::read_go_work(root, &sources)).flatten();
+    let go_work = preparation_plan.contains(TestRunner::Go).then(|| go_commands::read_go_work(root, visible_paths, &sources)).flatten();
     let runner_configs = crate::integration_tests::runner_config::prepare_with_catalog_and_sources(
         root,
         config,

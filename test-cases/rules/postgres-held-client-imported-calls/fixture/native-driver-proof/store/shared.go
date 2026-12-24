@@ -14,6 +14,11 @@ var reports = shared
 var primary, _ = pg.New(context.Background(), "postgres://primary.invalid/shop")
 var replica, _ = pg.New(context.Background(), "postgres://replica.invalid/shop")
 
+var (
+	archive     *pg.Pool
+	archiveName string
+)
+
 type Uploads struct {
 	pool  *pg.Pool
 	slots *semaphore.Weighted

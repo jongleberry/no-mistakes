@@ -2,6 +2,7 @@
 use super::super::model::{push_binding_fallback, BindingKind, StmtIr};
 use super::exprs::extract_assign;
 use super::package::StructFields;
+use super::paths::named_children;
 use super::GoCtx;
 use tree_sitter::Node;
 
@@ -97,8 +98,12 @@ pub(super) fn collect_package_vars(root: Node<'_>, ctx: &GoCtx<'_>) -> Vec<StmtI
 }
 
 pub(super) fn extract_var_decl(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
-    let mut cur = node.walk();
-    for spec in node.named_children(&mut cur) {
+    for spec in named_children(node) {
+        if spec.kind() == "var_spec_list" {
+            // The lines of `var ( ... )`.
+            extract_var_decl(spec, ctx, out);
+            continue;
+        }
         if spec.kind() != "var_spec" {
             continue;
         }

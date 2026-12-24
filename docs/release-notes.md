@@ -114,6 +114,19 @@ the file and line it names, or remove it.
   [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/client-factories)
   shows both calls alongside unrelated clients that stay quiet.
 
+- [Held PostgreSQL clients](rules/postgres-held-client-imported-calls.md) in Go
+  can now report a second checkout or an external call when the pool is a struct
+  field or package variable from another file of the package. In Go, C#, Swift
+  and Python, a receiver of unknown type is now quiet when its file uses no
+  PostgreSQL driver and no known connection is held. Examples are a rate limiter
+  and a lock. So is a file without a driver that does not parse, and such a C#
+  file with top-level statements. The
+  [skill reference](../plugins/no-mistakes/skills/no-mistakes/references/rules/postgres-held-client-imported-calls.md#native-pools-go-c-swift-python)
+  lists what counts as a driver. A `no-mistakes-disable` comment for one of
+  these old findings is now unused and can be reported as such; delete it. The
+  [saved example](../test-cases/rules/postgres-held-client-imported-calls/fixture/native-driver-proof)
+  has both kinds.
+
 - [Forbidden dependencies](rules/forbidden-dependencies.md#resource-reads-during-class-definition)
   can now report literal file reads in computed field keys and field decorator
   expressions. The shared graph previously treated these reads on ordinary

@@ -850,6 +850,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "store/archive.go",
+          "import": "archive.Acquire",
+          "line": 12,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "to, err := archive.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
           "file": "store/held.go",
           "import": "s.cache.Acquire",
           "line": 12,
@@ -861,7 +870,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "store/shared.go",
           "import": "s.ledger.Acquire",
-          "line": 24,
+          "line": 29,
           "message": "Could not prove which pgxpool pool `s.ledger.Acquire` acquires from, so its checkout is not tracked",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "conn, err := s.ledger.Acquire(ctx)",
@@ -1023,6 +1032,15 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "store/archive.go",
+          "import": "archive.Acquire",
+          "line": 12,
+          "message": "Reuse the held pgxpool connection to avoid waiting for a second connection from the same pool",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "to, err := archive.Acquire(ctx)",
+          "target": "held-pool-query"
+        },
+        {
           "file": "store/held.go",
           "import": "s.cache.Acquire",
           "line": 12,
@@ -1034,7 +1052,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "store/shared.go",
           "import": "s.ledger.Acquire",
-          "line": 24,
+          "line": 29,
           "message": "Could not prove which pgxpool pool `s.ledger.Acquire` acquires from, so its checkout is not tracked",
           "rule": "postgres-held-client-imported-calls",
           "sourceLine": "conn, err := s.ledger.Acquire(ctx)",

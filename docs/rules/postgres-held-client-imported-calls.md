@@ -454,6 +454,16 @@ fields and package variables. When `store.go` declares `pool *pgxpool.Pool`,
 `s.pool.Acquire(ctx)` in `touch.go` is a known checkout. A driver import in
 `store.go` does not make other receivers in `touch.go` possible pools.
 
+So a real pool stays quiet when a file without a driver reaches it in a way
+that shows no pool type:
+
+- through more than one field, as in `a.store.pool.Acquire(ctx)`, or through a
+  struct that embeds the pool;
+- from another package or module, as in `db.Pool.Acquire(ctx)` in Go or
+  `from .db import pool` in Python;
+- from a function, as in `pool := getPool()`, or from a package variable of
+  another file that has no declared type, as in `var pool = mustOpen()`.
+
 Unreadable files, unresolved imported helpers passed a held pool, and uncertain
 pool identities are reported through the rule's `unanalyzable` policy. So are
 unparseable files and C# files with top-level statements (such as a top-level

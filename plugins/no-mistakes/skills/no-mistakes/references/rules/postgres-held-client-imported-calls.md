@@ -526,7 +526,10 @@ while a known connection is held. These count as a driver:
 A file that only gets its pool from another module, such as `from .db import pool`,
 is therefore not checked. Declare the type to have it checked:
 `def load(pool: ConnectionPool)`. In Go, struct fields and package variables
-from other files of the package are known without an import.
+with a declared type are known in all files of the package, without an import.
+`a.store.pool.Acquire(ctx)`, `db.Pool.Acquire(ctx)` from another package and
+`pool := getPool()` are not. Pass the pool as a parameter instead:
+`func Load(ctx context.Context, pool *pgxpool.Pool)`.
 
 Release with `defer`, `using`, `with` or `finally` instead of on the last line
 of a `try` or `do` block: an error before that line, also from `yield conn` or

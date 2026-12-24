@@ -13,6 +13,7 @@ tests:
       - django
       - effects
       - factory
+      - hookplugin
       - hooks
       - imported
       - importedauto

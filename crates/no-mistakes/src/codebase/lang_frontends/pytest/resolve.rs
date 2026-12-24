@@ -62,8 +62,9 @@ pub(in crate::codebase::lang_frontends) fn link(
                 })
         }
         Kind::Test(_) if is_test_file(path) => false,
-        // A plugin or a shared module: its importers decide who uses it.
-        _ => !file.module.definitions.is_empty() || !file.renamed.is_empty(),
+        // A plugin or a shared module: its importers decide who uses it, and a
+        // hook runs for every test once `pytest_plugins` loads its module.
+        _ => file.hooks || !file.module.definitions.is_empty() || !file.renamed.is_empty(),
     };
     let unknown = files.iter().filter(|(path, file)| is_unknown(path, file));
     // Whatever an unread file asks for comes from a `conftest.py` above it.

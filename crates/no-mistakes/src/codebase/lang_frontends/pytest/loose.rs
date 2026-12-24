@@ -67,6 +67,8 @@ impl Loose<'_> {
     /// A decorator from elsewhere can turn a function into a fixture or a test.
     fn may_request(&self, function: &StmtFunctionDef) -> bool {
         !self.known.contains(&function.name.range.start().to_u32())
+            // pytest passes a hook its own arguments, not fixtures.
+            && !function.name.starts_with("pytest_")
             && (self.renamed
                 || function.name.starts_with("test")
                 || !self.names.all_plain(&function.decorator_list))

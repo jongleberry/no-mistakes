@@ -84,6 +84,44 @@ fn a_relative_import_keeps_the_top_level_modules_of_its_folder() {
     }
 }
 
+/// `from config import settings` in one test, `from backend.config import settings`
+/// in another. The bare name can also be a library, so it is said, not guessed.
+#[test]
+fn a_bare_import_beside_a_qualified_one_is_reported() {
+    let report = plan(&layout("spellings"), DEFAULT, "backend/config.py", &[]);
+    assert_eq!(selected(&report), ["backend/tests/test_prices.py"]);
+    assert_eq!(
+        report["warnings"],
+        json!([{
+            "type": "python-import-unresolved",
+            "file": "backend/tests/test_config.py",
+            "message": "`config` can be `backend/config.py` or a library, because other files \
+                        import that folder as `backend`. So no edge was added. Write \
+                        `backend.config` if you mean the file.",
+        }])
+    );
+}
+
+/// `addopts = --doctest-modules` in `shop/pytest.ini` also covers `conftest.py`.
+#[test]
+fn a_helper_with_doctests_is_a_test_where_pytest_runs_them() {
+    let root = fixture("python-test-helpers/doctest");
+    let user = "shop/tests/test_total.py";
+    for (changed, expected) in [
+        ("shop/tests/money.py", &["shop/tests/money.py", user][..]),
+        ("shop/tests/conftest.py", &["shop/tests/conftest.py", user]),
+        ("shop/tests/rows.py", &[user]),
+        ("billing/tests/amounts.py", &["billing/tests/test_invoice.py"]),
+    ] {
+        let plan = plan(&root, DEFAULT, changed, &[]);
+        assert_eq!(selected(&plan), expected, "{changed}");
+        assert_eq!(plan["fallback_triggered"], false, "{changed}");
+    }
+    let args = ["tests", "targets", "python", "shop/tests/money.py", "--format", "commands"];
+    let output = run(&[&args[..], &["--root", root.to_str().unwrap()]].concat());
+    assert_eq!(stdout(&output), "pytest shop/tests/money.py\n");
+}
+
 #[test]
 fn python_targets_have_no_command_for_a_file_without_tests() {
     let root = fixture("python-test-helpers");

@@ -79,9 +79,10 @@ pub(super) fn resolve(
                     .iter()
                     .flat_map(|package| package.find(facts, import, false))
                     .collect();
-                for dir in holders.unlisted(import).iter().filter(|_| found.is_empty()) {
-                    gaps.entry(unconfigured(root, import, dir))
-                        .or_insert_with(|| file.path.clone());
+                if found.is_empty() {
+                    for message in holders.missing(facts, &packages[own], &file.path, import) {
+                        gaps.entry(message).or_insert_with(|| file.path.clone());
+                    }
                 }
             }
             if found.len() > 1 {

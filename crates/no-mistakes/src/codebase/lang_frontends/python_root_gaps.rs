@@ -78,10 +78,26 @@ impl<'a> Holders<'a> {
         }
     }
 
+    /// What to report for an `import` that no configured root resolves.
+    pub(super) fn missing(
+        &self,
+        facts: &LangFactMap,
+        package: &Package,
+        importer: &Path,
+        import: &str,
+    ) -> Vec<String> {
+        if let Some(path) = bare_module(facts, package, import).filter(|path| *path != importer) {
+            return vec![unproven(self.root, import, path)];
+        }
+        let dirs = self.unlisted(import).into_iter();
+        dirs.map(|dir| unconfigured(self.root, import, dir))
+            .collect()
+    }
+
     /// The folders to list for `import`. A library is not in one of them: the
     /// standard library is known by name, `redis.py` is no proof for `redis`,
     /// and a folder inside a package is imported through that package.
-    pub(super) fn unlisted(&self, import: &str) -> BTreeSet<&'a Path> {
+    fn unlisted(&self, import: &str) -> BTreeSet<&'a Path> {
         let (top, last) = match import.split_once('.') {
             Some((top, rest)) => (top, rest.rsplit('.').next().unwrap_or(rest)),
             None => (import, import),
@@ -108,6 +124,29 @@ impl<'a> Holders<'a> {
             })
             .collect()
     }
+}
+
+/// The importer's own module that a bare `import` can mean although other files
+/// import it through its folder. Then `import redis` can also mean the library.
+fn bare_module<'a>(facts: &'a LangFactMap, package: &Package, import: &str) -> Option<&'a Path> {
+    let mut own = package.roots.iter().filter(|(dir, _)| *dir == package.dir);
+    let by_folder =
+        own.next().is_some_and(|(_, modules)| !modules) && own.all(|(_, modules)| !modules);
+    if !by_folder || is_known_standard_library(PYTHON_MINOR, import) {
+        return None;
+    }
+    let path = locate(facts, &package.dir, import)?;
+    is_module(import, path).then_some(path.as_path())
+}
+
+fn unproven(root: &Path, import: &str, module: &Path) -> String {
+    let folder = module.parent().and_then(Path::file_name);
+    let folder = folder.unwrap_or_default().to_string_lossy();
+    format!(
+        "`{import}` can be `{}` or a library, because other files import that folder as \
+         `{folder}`. So no edge was added. Write `{folder}.{import}` if you mean the file.",
+        relative_slash_path(root, module)
+    )
 }
 
 pub(super) fn ambiguous(root: &Path, import: &str, found: &BTreeSet<&PathBuf>) -> String {

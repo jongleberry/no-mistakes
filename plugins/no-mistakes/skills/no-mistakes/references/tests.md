@@ -724,10 +724,15 @@ belongs to the same `tests.python.packages` entry, not to tests of a nested entr
 `pytestmark`. Check `warnings` for `python-fixture-unanalyzable` and fix
 the indicated read or syntax error before relying on the selection.
 
-A `conftest.py` is never a planned command, and neither is a helper without tests.
-The exception is a helper below a folder whose pytest configuration mentions
-`python_functions` or `python_classes`: any function there can be a test. When
-nothing traced uses the file, the plan falls back to the tests of its package.
+A `conftest.py` is not a planned command, and neither is a helper without tests.
+There are two exceptions. Below a folder whose pytest configuration mentions
+`python_functions` or `python_classes`, a helper stays a test: any function there
+can be one. Where that configuration mentions `doctest`, such as `addopts =
+--doctest-modules`, a helper or `conftest.py` with `>>>` examples is a test too. A
+`--doctest-modules` given only on the command line is not seen: put it in
+`addopts`.
+
+When nothing traced uses the file, the plan falls back to the tests of its package.
 `include`, `exclude` and `--include-glob` choose the tests to run: a changed
 helper that they leave out still causes the fallback for the tests in scope. Name
 a helper that generates tests at run time `test_*.py`, so it is always planned.
@@ -748,7 +753,10 @@ To get a narrower plan, change what hides them:
 - a fixture imported into it, or an imported function whose decorator is not
   `pytest.fixture` itself, such as a re-exported `fixture`: define it there instead.
   The result of a call, such as `reset = make_reset()`, counts as one when any
-  module creates a fixture inside a function.
+  module creates a fixture inside a function. Exception: the call is missed in a
+  module outside the `tests` folders that never says `fixture`, because its factory
+  is in another file. Make that call in the `conftest.py` itself.
+- a module with a `pytest_*` hook, which every test may use: import less in it.
 - `usefixtures` in the pytest configuration, which concerns every `conftest.py`: put
   the mark on the tests.
 - a fixture name that is not a string literal, in `usefixtures`,
@@ -775,8 +783,15 @@ layout. In a monorepo, list each service and library folder, such as
 
 `python-import-unresolved` names an import that no edge represents. It either
 matches several files or lives in a folder that is not listed, next to the
-importer or anywhere else in the repository. Follow the message: list the folder it names. Every
-`tests plan`, with or without a framework, and `impacted-checks` have it in
+importer or anywhere else in the repository. Follow the message: list the folder it
+names.
+
+It also names `from config import settings` when the entry `backend` has a
+`config.py` and any file writes `backend.something`: the entry then counts as a
+package, and `config` can be a library. Write `from backend.config import settings`
+in every file.
+
+Every `tests plan`, with or without a framework, and `impacted-checks` have it in
 `warnings`, and print it on stderr for `--format paths` and `--format commands`:
 read stderr before you trust such a list. `tests why`, `dependents` and other
 commands always print it on stderr.

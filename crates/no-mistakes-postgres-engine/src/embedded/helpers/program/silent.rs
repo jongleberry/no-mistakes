@@ -54,7 +54,7 @@ pub(super) fn expr(value: &Expr) -> bool {
         }),
         Expr::Array(items) => items.iter().all(expr),
         Expr::Cond(test, then, otherwise) => expr(test) && expr(then) && expr(otherwise),
-        // The receiver of a join is not lowered, so it may append.
+        // A join can be SQL text itself.
         Expr::Sql(..)
         | Expr::RawSql(..)
         | Expr::Append(..)

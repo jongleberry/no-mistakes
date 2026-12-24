@@ -87,7 +87,9 @@ nested tagged template, a declared SQL fragment, or an identifier taken from a
 closed record still splices. A `$` written
 immediately before a numeric or unknown hole is a positional parameter, with
 the hole's own digits when it is a numeric literal and the hole index
-otherwise, and with no separator. A separator is inserted only between two
+otherwise, and with no separator. An untagged template can count its parameters
+at run time; see [counted parameters](finite-sql-alternatives.md#counted-parameters).
+A separator is inserted only between two
 adjacent value holes of a tagged template. An adjacent empty fragment, or one
 that starts with its own punctuation, is spliced unchanged. Scalar values in
 `SELECT` projections and `CASE` arms remain binds, including imported constants

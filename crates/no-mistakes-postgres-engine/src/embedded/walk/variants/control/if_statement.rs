@@ -87,6 +87,7 @@ fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &I
         }
     }
     visitor.variant_paths = paths;
+    let arms = (truth_arm, 1 - truth_arm);
     match taken {
         Some(true) => select(visitor, &left, &right),
         Some(false) => select(visitor, &right, &left),
@@ -98,7 +99,13 @@ fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &I
         {
             select(visitor, &left, &right);
         }
-        None => visitor.join_variants(&left, &right, id, (truth_arm, 1 - truth_arm)),
+        None if abrupt::leaves(&statement.consequent) => {
+            abrupt::resume(visitor, (&left, &right), false, id, arms);
+        }
+        None if statement.alternate.as_ref().is_some_and(abrupt::leaves) => {
+            abrupt::resume(visitor, (&left, &right), true, id, arms);
+        }
+        None => visitor.join_variants(&left, &right, id, arms),
     }
 }
 

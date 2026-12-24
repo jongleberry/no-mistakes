@@ -1,6 +1,6 @@
 use crate::codebase::lang_frontends::native_syntax_gaps::NativeSyntaxGap;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum RustVisibility {
     /// `pub` without a restriction.
     Public,
@@ -8,8 +8,10 @@ pub(crate) enum RustVisibility {
     Crate,
     /// `pub(super)`.
     Super,
-    /// `pub(in ...)` or another restricted form the resolver cannot decide.
-    Restricted,
+    /// `pub(in path)`, with the segments of the path.
+    In(Vec<String>),
+    /// A restricted form the parser cannot read.
+    Unreadable,
     /// No modifier or `pub(self)`.
     Private,
 }
@@ -122,7 +124,8 @@ pub(crate) struct RustFileInvocations {
     /// `use Enum::*` brings into scope.
     pub enums: Vec<(Vec<String>, String, Vec<String>)>,
     pub external_mods: Vec<RustExternalMod>,
-    pub inline_mods: Vec<(Vec<String>, String)>,
+    /// `(mod_path, name, block)`: the block holds the module's own `use` items.
+    pub inline_mods: Vec<(Vec<String>, String, usize)>,
     pub uses: Vec<RustUseBinding>,
     pub block_parents: Vec<Option<usize>>,
     pub locals: Vec<RustLocalBinding>,

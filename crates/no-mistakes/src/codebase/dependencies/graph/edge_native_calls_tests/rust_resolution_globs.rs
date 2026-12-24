@@ -172,6 +172,14 @@ fn rust_repository_globs_resolve_unique_unshadowed_matches() {
         &glob_api,
         "super_visible_helper"
     ));
+    // `pub(in crate::resolution_paths)` is visible in that module.
+    assert!(has_call_edge(
+        &graph,
+        &file,
+        "calls_path_restricted_glob",
+        &rel(&root, "crates/app/src/resolution_paths/restricted_target.rs"),
+        "path_restricted_helper"
+    ));
     assert!(has_call_edge(
         &graph,
         &file,

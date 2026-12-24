@@ -34,7 +34,9 @@ fn rust_repository_globs_leave_ambiguous_missing_and_shadowed_matches_unknown() 
         .into_iter()
         .find(|s| s.source_callee == "duplicate")
         .expect("duplicate call site");
-    assert_eq!(ambiguous.target, ResolvedCallTarget::Unknown);
+    // Two functions are possible, so the call names both and has no edge.
+    assert!(ambiguous.has_unknown_target());
+    assert_eq!(ambiguous.target_nodes().count(), 2);
     assert!(ambiguous.target_node.is_none());
     assert!(!has_call_edge(
         &graph,
@@ -105,7 +107,8 @@ fn rust_repository_globs_leave_ambiguous_missing_and_shadowed_matches_unknown() 
         .into_iter()
         .find(|s| s.source_callee == "helper")
         .expect("inner block glob call site");
-    assert_eq!(inner_block.target, ResolvedCallTarget::Unknown);
+    assert!(inner_block.has_unknown_target());
+    assert_eq!(inner_block.target_nodes().count(), 1);
     assert!(!has_call_edge(
         &graph,
         &file,
@@ -128,12 +131,4 @@ fn rust_repository_globs_leave_ambiguous_missing_and_shadowed_matches_unknown() 
         .find(|s| s.source_callee == "GlobClient::hidden_method")
         .expect("hidden method call site");
     assert_eq!(hidden_method.target, ResolvedCallTarget::Unknown);
-
-    // `pub(in path)` restricted visibility is not evaluated, so the candidate
-    // stays `Unknown` instead of resolving or counting as hidden.
-    let restricted = sites_in_caller(&graph, &file, "calls_path_restricted_glob")
-        .into_iter()
-        .find(|s| s.source_callee == "path_restricted_helper")
-        .expect("path-restricted call site");
-    assert_eq!(restricted.target, ResolvedCallTarget::Unknown);
 }

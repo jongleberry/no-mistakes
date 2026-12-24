@@ -34,9 +34,9 @@ fn rust_trait_impl_methods_resolve_through_globs() {
     assert!(has_call_edge(
         &graph,
         &file,
-        "calls_trait_default_static",
+        "calls_trait_default_method",
         &trait_api,
-        "Describe::blank"
+        "Describe::label"
     ));
 }
 

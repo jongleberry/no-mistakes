@@ -9,7 +9,7 @@ impl Default for TraitClient {
 pub trait Describe {
     fn describe(&self) -> u8;
 
-    fn blank() -> u8 {
+    fn label(&self) -> u8 {
         3
     }
 }

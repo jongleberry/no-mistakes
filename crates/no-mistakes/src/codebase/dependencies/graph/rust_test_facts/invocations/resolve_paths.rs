@@ -1,9 +1,14 @@
-use super::resolve::{RustCallIndex, TargetPair};
+use super::resolve::TargetPair;
 use super::resolve_helpers::{
-    decide_use_head, is_external_crate_head, lookup_use, UseHeadDecision,
+    decide_use_head, is_external_crate_head, lookup_use, match_decl, RustDeclLookup,
+    UseHeadDecision,
 };
+use super::resolve_index::RustCallIndex;
 use super::resolve_state::ResolveState;
-use super::types::ResolveScope;
+use super::resolve_target::{named_functions, same_target};
+use super::resolve_type_paths::TypeLookup;
+use super::resolve_visibility::ModuleLookupInput;
+use super::types::{ResolveScope, RustUseBinding};
 use crate::codebase::dependencies::graph::ResolvedCallTarget;
 use std::path::Path;
 
@@ -54,56 +59,17 @@ impl RustCallIndex<'_> {
                         }
                         UseHeadDecision::PreferLocal => {}
                         UseHeadDecision::Expand => {
-                            // `use x::x` of an external crate: expanding the
-                            // head again would invent an `x::x::item` path.
-                            // Unless the imported name is proven to be a
-                            // module, leave the head to the crate branches.
-                            let self_referential = binding.segments.first() == Some(head);
-                            let ambiguous_self_import =
-                                self_referential && binding.segments.len() > 1 && !rest.is_empty();
-                            let proven_module = ambiguous_self_import && {
-                                // A workspace crate can hold a module named
-                                // after it (`parser::parser`); the import is
-                                // that module only when the path resolves as
-                                // one. The use stays entered during the proof
-                                // so the binding cannot recurse into itself;
-                                // when the outer expansion already holds it,
-                                // the proof must not release that guard.
-                                let entered = state.enter_use(binding);
-                                let proof_scope = ResolveScope {
-                                    file: scope.file,
-                                    mod_path: &binding.mod_path,
-                                    block_id: binding.block_id,
-                                };
-                                let proof = self.resolve_module_path(
-                                    proof_scope,
-                                    &binding.segments,
-                                    binding.absolute,
-                                    depth - 1,
-                                    state,
-                                );
-                                if entered {
-                                    state.exit_use(binding);
-                                }
-                                proof.is_some()
-                            };
-                            if (!ambiguous_self_import || proven_module) && state.enter_use(binding)
+                            if self.expands_head(scope.file, binding, rest, depth, state)
+                                && state.enter_use(binding)
                             {
-                                let mut expanded = binding.segments.clone();
-                                expanded.extend_from_slice(rest);
-                                let next_scope = ResolveScope {
-                                    file: scope.file,
-                                    mod_path: &binding.mod_path,
-                                    block_id: 0,
-                                };
-                                let result = self.resolve_path_inner(
-                                    next_scope,
-                                    &expanded,
-                                    binding.absolute,
-                                    depth - 1,
-                                    state,
-                                );
+                                let result =
+                                    self.expand_use(scope.file, binding, rest, depth, state);
                                 state.exit_use(binding);
+                                if matches!(result.0, ResolvedCallTarget::Unknown) {
+                                    // `use models::Config;` and `impl Config`
+                                    // here: the methods are not in `models`.
+                                    return self.imported_type_method(scope, binding, segments);
+                                }
                                 return result;
                             }
                         }
@@ -111,39 +77,27 @@ impl RustCallIndex<'_> {
                 }
             }
             if matches!(head.as_str(), "self" | "super" | "crate") {
-                return self
-                    .resolve_anchor(scope.file, scope.mod_path, head, rest)
-                    .map_or(
-                        (ResolvedCallTarget::Unknown, None),
-                        |(m_file, m_path, suffix)| {
-                            self.resolve_in_module(
-                                scope.file,
-                                &m_file,
-                                &m_path,
-                                suffix,
-                                depth - 1,
-                                state,
-                            )
-                        },
-                    );
+                let (anchors, suffix) =
+                    self.resolve_anchors(scope.file, scope.mod_path, head, rest);
+                let results: Vec<TargetPair> = anchors
+                    .iter()
+                    .map(|(file, mod_path)| {
+                        self.resolve_in_module(scope, (file, mod_path), suffix, depth - 1, state)
+                    })
+                    .collect();
+                return self.agreed_target(scope.file, results);
             }
             if let Some(parsed) = self.files.get(scope.file) {
                 if self.has_local_item(scope.file, parsed, scope.mod_path, head) {
-                    return self.resolve_in_module(
-                        scope.file,
-                        scope.file,
-                        scope.mod_path,
-                        segments,
-                        depth - 1,
-                        state,
-                    );
+                    let here = (scope.file, scope.mod_path);
+                    return self.resolve_in_module(scope, here, segments, depth - 1, state);
                 }
             }
         }
         if let Some(entry) = self.crate_roots.get(head.as_str()) {
             return match entry {
                 Some(crate_root) => {
-                    self.resolve_in_module(scope.file, crate_root, &[], rest, depth - 1, state)
+                    self.resolve_in_module(scope, (crate_root, &[]), rest, depth - 1, state)
                 }
                 None => (ResolvedCallTarget::Unknown, None),
             };
@@ -166,5 +120,72 @@ impl RustCallIndex<'_> {
             return self.resolve_through_globs(scope, segments, depth - 1, state);
         }
         (ResolvedCallTarget::Unknown, None)
+    }
+    /// The method of an imported type, when this module has the `impl`.
+    fn imported_type_method(
+        &self,
+        scope: ResolveScope<'_>,
+        binding: &RustUseBinding,
+        segments: &[String],
+    ) -> TargetPair {
+        let here = ModuleLookupInput {
+            viewer: (scope.file, scope.mod_path),
+            file: scope.file,
+            mod_path: scope.mod_path,
+            gated: false,
+        };
+        let of_module = self
+            .module_use(here, &segments[0])
+            .is_some_and(|(found, _)| std::ptr::eq(found, binding));
+        let decl = self
+            .files
+            .get(scope.file)
+            .filter(|_| of_module && segments.len() == 2)
+            .map(|parsed| match_decl(parsed, scope.mod_path, segments));
+        match decl {
+            Some(RustDeclLookup::Found(decl)) => {
+                self.make_repo_target(scope.file, scope.file, &decl.canonical_scope)
+            }
+            _ => (ResolvedCallTarget::Unknown, None),
+        }
+    }
+
+    /// Whether the import of a path head leads to the rest of the path. After
+    /// `use x::x`, the head of `x::item` is the crate `x`, unless `x::x` is a
+    /// module or a type: only those have a path below them.
+    fn expands_head(
+        &self,
+        file: &Path,
+        binding: &RustUseBinding,
+        rest: &[String],
+        depth: usize,
+        state: &mut ResolveState,
+    ) -> bool {
+        let names_itself = binding.segments.len() > 1
+            && binding.segments.first() == Some(&binding.alias)
+            && !rest.is_empty();
+        if !names_itself {
+            return true;
+        }
+        // The import stays entered, so that its own path cannot start at it.
+        let entered = state.enter_use(binding);
+        let target = self.expand_type_use(file, binding, &[], depth, state);
+        if entered {
+            state.exit_use(binding);
+        }
+        matches!(target, TypeLookup::Found(_))
+    }
+
+    /// The answer that a path has from each module it can start at. When the
+    /// answers differ, each one is possible.
+    fn agreed_target(&self, origin: &Path, mut results: Vec<TargetPair>) -> TargetPair {
+        let agreed = results
+            .windows(2)
+            .all(|pair| same_target(&pair[0], &pair[1]));
+        if agreed {
+            return results.pop().unwrap_or((ResolvedCallTarget::Unknown, None));
+        }
+        let candidates = results.iter().flat_map(named_functions).collect();
+        self.undecided_target(origin, candidates)
     }
 }

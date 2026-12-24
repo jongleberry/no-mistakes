@@ -1,3 +1,4 @@
+use super::resolve_index::Module;
 use super::types::{
     RustCallableDecl, RustFileInvocations, RustLocalBinding, RustLocalKind, RustUseBinding,
 };
@@ -7,7 +8,7 @@ use std::path::PathBuf;
 
 pub(super) enum RustDeclLookup<'a> {
     Found(&'a RustCallableDecl),
-    Ambiguous,
+    Ambiguous(Vec<&'a RustCallableDecl>),
     NotFound,
 }
 
@@ -42,7 +43,7 @@ pub(super) fn match_decl<'a>(
     match matches.as_slice() {
         [] => RustDeclLookup::NotFound,
         [only] => RustDeclLookup::Found(only),
-        _ => RustDeclLookup::Ambiguous,
+        _ => RustDeclLookup::Ambiguous(matches),
     }
 }
 
@@ -86,9 +87,11 @@ pub(super) fn is_external_crate_head(
 }
 
 pub(super) type ChildModMap = FxHashMap<(PathBuf, Vec<String>, String), PathBuf>;
-/// Maps a child module file to `Some((parent_file, parent_mod_path))` if declared
-/// by a single parent, or `None` if ambiguously declared by multiple parents.
-pub(super) type ParentModMap = FxHashMap<PathBuf, Option<(PathBuf, Vec<String>)>>;
+/// Maps a module file to every module that declares it, in path order. `mod
+/// common;` in each test file gives `common` one parent per test crate.
+pub(super) type ParentModMap = FxHashMap<PathBuf, Vec<Module>>;
+/// Maps a file to the name and root file of every crate it is part of.
+pub(super) type FileCrateMap = FxHashMap<PathBuf, Vec<(String, PathBuf)>>;
 
 pub(super) fn build_mod_links(
     files: &FxHashMap<PathBuf, RustFileInvocations>,
@@ -132,17 +135,13 @@ pub(super) fn build_mod_links(
                     target.clone(),
                 );
                 let link = (file.clone(), ext.mod_path.clone());
-                match parents.get_mut(&target) {
-                    None => {
-                        parents.insert(target, Some(link));
-                    }
-                    Some(existing) if existing.as_ref() != Some(&link) => {
-                        *existing = None;
-                    }
-                    _ => {}
-                }
+                parents.entry(target).or_default().push(link);
             }
         }
+    }
+    for declaring in parents.values_mut() {
+        declaring.sort();
+        declaring.dedup();
     }
     (children, parents)
 }

@@ -1,7 +1,7 @@
 use config::config;
 use config::*;
 use serde_json::{self, Value};
-use hyper::hyper;
+use gizmo::gizmo;
 use serde_json::*;
 use self as this_module;
 use self::transitive_private_user::*;
@@ -96,11 +96,11 @@ pub fn calls_config_glob() {
 }
 
 pub fn calls_external_self_import() {
-    hyper::get();
+    gizmo::get();
 }
 
 pub fn calls_external_self_import_value() {
-    hyper();
+    gizmo();
 }
 
 pub fn parses_with_self_import(text: &str) -> Option<Value> {

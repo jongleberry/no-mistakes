@@ -1,3 +1,4 @@
+use super::types::RustVisibility;
 use tree_sitter::Node;
 
 pub(super) fn extract_path_segments(node: Node<'_>, source: &str) -> (Vec<String>, bool) {
@@ -56,8 +57,6 @@ pub(super) fn clean_ident(raw: &str) -> String {
     raw.trim().trim_start_matches("r#").to_string()
 }
 
-use super::types::RustVisibility;
-
 pub(super) fn parse_visibility_modifier(node: Node<'_>, source: &str) -> RustVisibility {
     let mut cursor = node.walk();
     let Some(modifier) = node
@@ -66,12 +65,27 @@ pub(super) fn parse_visibility_modifier(node: Node<'_>, source: &str) -> RustVis
     else {
         return RustVisibility::Private;
     };
-    let text = source[modifier.byte_range()].trim().replace(' ', "");
-    match text.as_str() {
-        "pub" => RustVisibility::Public,
-        "pub(crate)" => RustVisibility::Crate,
-        "pub(super)" => RustVisibility::Super,
-        "pub(self)" => RustVisibility::Private,
-        _ => RustVisibility::Restricted,
+    let text = source[modifier.byte_range()].trim();
+    if text == "pub" {
+        return RustVisibility::Public;
+    }
+    let Some(scope) = text
+        .strip_prefix("pub")
+        .and_then(|rest| rest.trim().strip_prefix('('))
+        .and_then(|rest| rest.strip_suffix(')'))
+    else {
+        return RustVisibility::Unreadable;
+    };
+    let scope = scope.trim();
+    let path = scope
+        .strip_prefix("in")
+        .filter(|rest| rest.starts_with(char::is_whitespace))
+        .map_or(scope, str::trim);
+    let segments: Vec<String> = path.split("::").map(clean_ident).collect();
+    match segments.as_slice() {
+        [only] if only == "crate" => RustVisibility::Crate,
+        [only] if only == "super" => RustVisibility::Super,
+        [only] if only == "self" => RustVisibility::Private,
+        _ => RustVisibility::In(segments),
     }
 }

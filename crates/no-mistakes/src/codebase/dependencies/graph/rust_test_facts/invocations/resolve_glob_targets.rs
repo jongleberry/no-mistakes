@@ -1,159 +1,136 @@
-use super::resolve::RustCallIndex;
-use super::resolve_helpers::{decide_use_head, lookup_use, UseHeadDecision};
+use super::resolve_globs::VisibleGlob;
+use super::resolve_index::RustCallIndex;
 use super::resolve_state::ResolveState;
-use super::types::ResolveScope;
-use std::path::{Path, PathBuf};
+use super::resolve_type_paths::{TypeLookup, TypeTarget};
+use super::resolve_visibility::{ModuleLookupInput, RustVisibilityCheck};
+use super::types::{ResolveScope, RustUseBinding};
+use crate::fx::{fx_map, FxHashMap};
+use std::path::Path;
+
+type PendingGlob<'a> = (&'a Path, &'a RustUseBinding);
 
 impl RustCallIndex<'_> {
-    pub(super) fn resolve_module_path(
+    /// Resolve what every glob import names. The path of a glob can start at a
+    /// name that another glob brings in, so this repeats until nothing new
+    /// resolves. Each round reads only the results of the rounds before it,
+    /// which makes the order of the files irrelevant.
+    pub(super) fn resolve_glob_targets(&mut self) {
+        let mut pending: Vec<PendingGlob<'_>> = self
+            .files
+            .iter()
+            .flat_map(|(file, parsed)| parsed.uses.iter().map(move |u| (file.as_path(), u)))
+            .filter(|(_, binding)| binding.is_glob)
+            .collect();
+        loop {
+            let before = pending.len();
+            for (glob, target) in self.targets_of(&pending, false) {
+                self.glob_targets.insert(glob, target);
+            }
+            pending.retain(|(_, b)| !self.glob_targets.contains_key(&std::ptr::from_ref(*b)));
+            if pending.len() == before {
+                self.resolve_waiting_globs(&pending);
+                pending.retain(|(_, b)| !self.glob_targets.contains_key(&std::ptr::from_ref(*b)));
+                if pending.len() == before {
+                    return;
+                }
+            }
+        }
+    }
+
+    /// Resolve globs that wait for each other. In `use Color::*; use Shape::*;`
+    /// each one could bring in the head of the other. Assume that they do not,
+    /// then keep only the targets that hold with all the others in place.
+    fn resolve_waiting_globs(&mut self, pending: &[PendingGlob<'_>]) {
+        let assumed = self.targets_of(pending, true);
+        self.glob_targets.extend(assumed);
+        let mut waiting: Vec<PendingGlob<'_>> = pending.to_vec();
+        loop {
+            waiting.retain(|(_, b)| self.glob_targets.contains_key(&std::ptr::from_ref(*b)));
+            let proven = self.targets_of(&waiting, false);
+            let refuted: Vec<*const RustUseBinding> = waiting
+                .iter()
+                .map(|(_, binding)| std::ptr::from_ref(*binding))
+                .filter(|glob| proven.get(glob) != self.glob_targets.get(glob))
+                .collect();
+            if refuted.is_empty() {
+                return;
+            }
+            for glob in refuted {
+                self.glob_targets.remove(&glob);
+            }
+        }
+    }
+
+    fn targets_of(
         &self,
-        scope: ResolveScope<'_>,
-        segments: &[String],
-        absolute: bool,
+        globs: &[PendingGlob<'_>],
+        assume_unrelated: bool,
+    ) -> FxHashMap<*const RustUseBinding, TypeTarget> {
+        let mut targets = fx_map();
+        for (file, binding) in globs {
+            let scope = ResolveScope {
+                file,
+                mod_path: &binding.mod_path,
+                block_id: binding.block_id,
+            };
+            let mut state = ResolveState::for_glob(binding, assume_unrelated);
+            let (segments, absolute) = (&binding.segments, binding.absolute);
+            if let TypeLookup::Found(target) =
+                self.resolve_type_path(scope, segments, absolute, 16, &mut state)
+            {
+                targets.insert(std::ptr::from_ref(*binding), target);
+            }
+        }
+        targets
+    }
+
+    /// Look a module or a type up in the globs of one level.
+    pub(super) fn type_in_globs(
+        &self,
+        input: ModuleLookupInput<'_>,
+        level: &[VisibleGlob<'_>],
+        name: &String,
         depth: usize,
         state: &mut ResolveState,
-    ) -> Option<(PathBuf, Vec<String>)> {
+    ) -> TypeLookup {
         if depth == 0 {
-            return None;
+            return TypeLookup::Undecided;
         }
-        let Some((head, rest)) = segments.split_first() else {
-            return Some((scope.file.to_path_buf(), scope.mod_path.to_vec()));
-        };
-        if !absolute {
-            if matches!(head.as_str(), "self" | "super" | "crate") {
-                let (anchor_file, anchor_mod, suffix) =
-                    self.resolve_anchor(scope.file, scope.mod_path, head, rest)?;
-                return self.resolve_module_tail(
-                    &anchor_file,
-                    &anchor_mod,
-                    suffix,
-                    depth - 1,
-                    state,
-                );
+        let mut found: Option<TypeTarget> = None;
+        let mut undecided = false;
+        for (binding, check) in level {
+            if state.is_active(binding) || !state.first_read(binding, name) {
+                continue;
             }
-            if let (Some(parsed), Some(uses_idx)) = (
-                self.files.get(scope.file),
-                self.uses_by_file.get(scope.file),
-            ) {
-                if let Some(binding) =
-                    lookup_use(parsed, uses_idx, scope.mod_path, scope.block_id, head)
-                {
-                    // Module resolution shares the item resolver's precedence
-                    // rules through `decide_use_head`; a local module always
-                    // shadows a self-referential binding (`mod config;
-                    // use config::config;`), so `rest` counts as non-empty.
-                    let has_local_module = self.has_child_module(scope.file, scope.mod_path, head);
-                    match decide_use_head(binding, head, true, has_local_module) {
-                        UseHeadDecision::Collision => return None,
-                        UseHeadDecision::PreferLocal => {}
-                        UseHeadDecision::Expand => {
-                            if state.enter_use(binding) {
-                                let mut expanded = binding.segments.clone();
-                                expanded.extend_from_slice(rest);
-                                let next_scope = ResolveScope {
-                                    file: scope.file,
-                                    mod_path: &binding.mod_path,
-                                    block_id: binding.block_id,
-                                };
-                                let result = self.resolve_module_path(
-                                    next_scope,
-                                    &expanded,
-                                    binding.absolute,
-                                    depth - 1,
-                                    state,
-                                );
-                                state.exit_use(binding);
-                                return result;
-                            }
-                        }
+            let outcome = match self.glob_targets.get(&std::ptr::from_ref(*binding)) {
+                Some(TypeTarget::Module((file, mod_path))) => {
+                    let target = ModuleLookupInput {
+                        file,
+                        mod_path,
+                        gated: true,
+                        ..input
+                    };
+                    self.type_in_module(target, std::slice::from_ref(name), depth - 1, state)
+                }
+                Some(TypeTarget::Enum(_)) => TypeLookup::Missing,
+                None if state.assume_unrelated => TypeLookup::Missing,
+                Some(TypeTarget::Item) | None => TypeLookup::Undecided,
+            };
+            match outcome {
+                TypeLookup::Found(target) if *check == RustVisibilityCheck::Visible => {
+                    if found.as_ref().is_some_and(|other| *other != target) {
+                        return TypeLookup::Undecided;
                     }
+                    found = Some(target);
                 }
-            }
-            if self.has_child_module(scope.file, scope.mod_path, head) {
-                return self.resolve_module_tail(
-                    scope.file,
-                    scope.mod_path,
-                    segments,
-                    depth - 1,
-                    state,
-                );
+                TypeLookup::Missing => {}
+                TypeLookup::Found(_) | TypeLookup::Undecided => undecided = true,
             }
         }
-        let Some(Some(crate_root)) = self.crate_roots.get(head.as_str()) else {
-            return None;
-        };
-        self.resolve_module_tail(crate_root, &[], rest, depth - 1, state)
-    }
-
-    fn resolve_module_tail(
-        &self,
-        file: &Path,
-        mod_path: &[String],
-        segments: &[String],
-        depth: usize,
-        state: &mut ResolveState,
-    ) -> Option<(PathBuf, Vec<String>)> {
-        if depth == 0 {
-            return None;
+        match found {
+            Some(target) => TypeLookup::Found(target),
+            None if undecided => TypeLookup::Undecided,
+            None => TypeLookup::Missing,
         }
-        let (mut cur_file, mut cur_mod) = (file.to_path_buf(), mod_path.to_vec());
-        for (idx, seg) in segments.iter().enumerate() {
-            if let Some(child_file) =
-                self.child_mod_files
-                    .get(&(cur_file.clone(), cur_mod.clone(), seg.clone()))
-            {
-                (cur_file, cur_mod) = (child_file.clone(), Vec::new());
-                continue;
-            }
-            let parsed = self.files.get(&cur_file)?;
-            if parsed
-                .inline_mods
-                .iter()
-                .any(|(m, n)| *m == cur_mod && n == seg)
-            {
-                cur_mod.push(seg.clone());
-                continue;
-            }
-            if let Some(binding) = self
-                .uses_by_file
-                .get(cur_file.as_path())
-                .and_then(|idx| lookup_use(parsed, idx, &cur_mod, 0, seg))
-            {
-                if !state.enter_use(binding) {
-                    return None;
-                }
-                let mut expanded = binding.segments.clone();
-                expanded.extend_from_slice(&segments[idx + 1..]);
-                let next_scope = ResolveScope {
-                    file: &cur_file,
-                    mod_path: &binding.mod_path,
-                    block_id: binding.block_id,
-                };
-                let result = self.resolve_module_path(
-                    next_scope,
-                    &expanded,
-                    binding.absolute,
-                    depth - 1,
-                    state,
-                );
-                state.exit_use(binding);
-                return result;
-            }
-            return None;
-        }
-        Some((cur_file, cur_mod))
-    }
-
-    fn has_child_module(&self, file: &Path, mod_path: &[String], segment: &str) -> bool {
-        self.child_mod_files.contains_key(&(
-            file.to_path_buf(),
-            mod_path.to_vec(),
-            segment.to_string(),
-        )) || self.files.get(file).is_some_and(|parsed| {
-            parsed
-                .inline_mods
-                .iter()
-                .any(|(m, n)| m == mod_path && n == segment)
-        })
     }
 }

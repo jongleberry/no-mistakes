@@ -1,5 +1,6 @@
-use super::resolve::{RustCallIndex, TargetPair};
+use super::resolve::TargetPair;
 use super::resolve_helpers::lookup_local;
+use super::resolve_index::RustCallIndex;
 use super::types::{RustLocalKind, RustTypeRef};
 use crate::codebase::dependencies::graph::ResolvedCallTarget;
 use std::path::{Path, PathBuf};

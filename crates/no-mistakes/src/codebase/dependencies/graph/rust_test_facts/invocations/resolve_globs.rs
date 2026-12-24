@@ -1,10 +1,12 @@
-use super::resolve::{RustCallIndex, TargetPair};
+use super::resolve::TargetPair;
+use super::resolve_index::RustCallIndex;
 use super::resolve_state::ResolveState;
-use super::resolve_visibility::{GlobGate, ModuleLookup, ModuleLookupInput};
+use super::resolve_target::{same_target, RepoTarget};
+use super::resolve_type_paths::TypeTarget;
+use super::resolve_visibility::{ModuleLookup, ModuleLookupInput, RustVisibilityCheck};
 use super::types::{ResolveScope, RustFileInvocations, RustUseBinding};
 use crate::codebase::dependencies::graph::ResolvedCallTarget;
 use crate::fx::{fx_map, FxHashMap};
-use std::path::PathBuf;
 
 pub(super) type GlobUseIndex<'a> = FxHashMap<usize, Vec<&'a RustUseBinding>>;
 
@@ -19,7 +21,62 @@ pub(super) fn build_glob_use_index(parsed: &RustFileInvocations) -> GlobUseIndex
     by_block
 }
 
-impl RustCallIndex<'_> {
+/// A glob import, and whether the viewer can see the names it brings in.
+pub(super) type VisibleGlob<'a> = (&'a RustUseBinding, RustVisibilityCheck);
+
+impl<'a> RustCallIndex<'a> {
+    /// The glob imports around a call, one list per block, innermost first.
+    pub(super) fn glob_levels(&self, scope: ResolveScope<'_>) -> Vec<Vec<VisibleGlob<'a>>> {
+        let (Some(parsed), Some(globs)) = (
+            self.files.get(scope.file),
+            self.glob_uses_by_file.get(scope.file),
+        ) else {
+            return Vec::new();
+        };
+        let mut levels = Vec::new();
+        let mut block = Some(scope.block_id);
+        while let Some(id) = block {
+            let level: Vec<VisibleGlob<'a>> = globs
+                .get(&id)
+                .into_iter()
+                .flatten()
+                .filter(|binding| binding.mod_path == scope.mod_path)
+                .map(|binding| (*binding, RustVisibilityCheck::Visible))
+                .collect();
+            if !level.is_empty() {
+                levels.push(level);
+            }
+            block = parsed.block_parents.get(id).copied().flatten();
+        }
+        levels
+    }
+
+    /// The glob imports of a module that the viewer can see through.
+    pub(super) fn module_globs(&self, input: ModuleLookupInput<'_>) -> Vec<VisibleGlob<'a>> {
+        let (Some(parsed), Some(globs)) = (
+            self.files.get(input.file),
+            self.glob_uses_by_file.get(input.file),
+        ) else {
+            return Vec::new();
+        };
+        self.module_blocks(parsed, input.mod_path)
+            .iter()
+            .filter_map(|block| globs.get(block))
+            .flatten()
+            .filter(|binding| binding.mod_path == input.mod_path)
+            .map(|binding| {
+                let owner = (input.file, input.mod_path);
+                let check = self.visible_from(input.viewer, owner, &binding.visibility);
+                (*binding, check)
+            })
+            .filter(|(_, check)| *check != RustVisibilityCheck::Hidden)
+            .collect()
+    }
+
+    /// Resolve a call through the globs around it. An inner glob shadows an
+    /// outer one, so the first level that provides the name answers. When a
+    /// level cannot be decided, no outer level is proven to answer: the outer
+    /// functions are then only possible targets.
     pub(super) fn resolve_through_globs(
         &self,
         scope: ResolveScope<'_>,
@@ -30,151 +87,97 @@ impl RustCallIndex<'_> {
         if depth == 0 || segments.is_empty() {
             return (ResolvedCallTarget::Unknown, None);
         }
-        let Some(parsed) = self.files.get(scope.file) else {
-            return (ResolvedCallTarget::Unknown, None);
+        let input = ModuleLookupInput {
+            viewer: (scope.file, scope.mod_path),
+            file: scope.file,
+            mod_path: scope.mod_path,
+            gated: true,
         };
-        let Some(globs) = self.glob_uses_by_file.get(scope.file) else {
-            return (ResolvedCallTarget::Unknown, None);
-        };
-        // Resolve one block level at a time, innermost first: in Rust an
-        // inner glob shadows outer ones, so once a level cannot be decided
-        // the call is `Unknown` no matter what an outer glob exports.
-        let mut block = Some(scope.block_id);
-        while let Some(id) = block {
-            let level: Vec<&RustUseBinding> = globs
-                .get(&id)
-                .map(|bucket| {
-                    bucket
-                        .iter()
-                        .copied()
-                        .filter(|binding| binding.mod_path == scope.mod_path)
-                        .collect()
-                })
-                .unwrap_or_default();
-            if !level.is_empty() {
-                match self.resolve_glob_level(scope, &level, segments, depth, state) {
-                    GlobLevelOutcome::Settled(pair) => return pair,
-                    GlobLevelOutcome::Undecided => {
-                        return (ResolvedCallTarget::Unknown, None);
+        state.glob_query(|state| {
+            let mut undecided = false;
+            let mut possible: Vec<RepoTarget> = Vec::new();
+            for level in self.glob_levels(scope) {
+                match self.lookup_in_globs(input, &level, segments, depth, state) {
+                    ModuleLookup::Found(pair) if !undecided => return pair,
+                    ModuleLookup::Found(pair) => {
+                        possible.extend(pair.1);
+                        break;
                     }
-                    GlobLevelOutcome::Empty => {}
+                    ModuleLookup::Undecided(candidates) => {
+                        undecided = true;
+                        possible.extend(candidates);
+                    }
+                    ModuleLookup::Empty => {}
                 }
             }
-            block = parsed.block_parents.get(id).copied().flatten();
-        }
-        (ResolvedCallTarget::Unknown, None)
+            self.undecided_target(scope.file, possible)
+        })
     }
 
-    fn resolve_glob_level(
+    /// Look a name up in the globs of one level.
+    pub(super) fn lookup_in_globs(
         &self,
-        scope: ResolveScope<'_>,
-        level: &[&RustUseBinding],
+        input: ModuleLookupInput<'_>,
+        level: &[VisibleGlob<'_>],
         segments: &[String],
         depth: usize,
         state: &mut ResolveState,
-    ) -> GlobLevelOutcome {
-        let mut matches: Vec<(PathBuf, String)> = Vec::new();
-        let mut selected: Option<TargetPair> = None;
+    ) -> ModuleLookup {
+        if depth == 0 {
+            return ModuleLookup::Undecided(Vec::new());
+        }
+        let mut found: Vec<TargetPair> = Vec::new();
         let mut undecided = false;
-        for binding in level {
-            if !state.enter_use(binding) {
-                undecided = true;
+        let mut possible: Vec<RepoTarget> = Vec::new();
+        for (binding, check) in level {
+            if !state.first_read(binding, &segments[0]) {
                 continue;
             }
-            let binding_scope = ResolveScope {
-                file: scope.file,
-                mod_path: &binding.mod_path,
-                block_id: binding.block_id,
-            };
-            let target_module = self.resolve_module_path(
-                binding_scope,
-                &binding.segments,
-                binding.absolute,
-                depth - 1,
-                state,
-            );
-            match target_module {
-                None => {
-                    // `use Enum::*` targets no module, but a proven enum glob
-                    // is still decidable: it brings in only the variants.
-                    match self.resolve_enum_variants(
-                        binding_scope,
-                        &binding.segments,
-                        binding.absolute,
-                        depth - 1,
-                        state,
-                    ) {
-                        Some(variants) => {
-                            if variants.iter().any(|variant| variant == &segments[0]) {
-                                // The glob supplies the called variant itself:
-                                // it shadows outer levels, but a variant has
-                                // no callable body to link.
-                                return GlobLevelOutcome::Settled((
-                                    ResolvedCallTarget::Unknown,
-                                    None,
-                                ));
-                            }
-                            // Proven empty for this name: the binding
-                            // contributes nothing and outer levels decide.
-                        }
-                        None => undecided = true,
-                    }
-                }
-                Some((target_file, target_mod)) => {
-                    let gate = GlobGate::UseSite {
-                        file: scope.file,
-                        mod_path: &binding.mod_path,
+            let outcome = match self.glob_targets.get(&std::ptr::from_ref(*binding)) {
+                Some(TypeTarget::Module((file, mod_path))) => {
+                    let target = ModuleLookupInput {
+                        file,
+                        mod_path,
+                        gated: true,
+                        ..input
                     };
-                    match self.lookup_in_module(
-                        ModuleLookupInput {
-                            origin: scope.file,
-                            file: &target_file,
-                            mod_path: &target_mod,
-                            gate,
-                        },
-                        segments,
-                        depth - 1,
-                        state,
-                    ) {
-                        ModuleLookup::Found(candidate) => {
-                            if let Some(repo) = candidate.1.clone() {
-                                if !matches.contains(&repo) {
-                                    matches.push(repo);
-                                    if selected.is_none() {
-                                        selected = Some(candidate);
-                                    }
-                                }
-                            } else {
-                                // A decided non-repository target (for example
-                                // a named re-export of an external item) still
-                                // shadows other candidates, but proves no edge.
-                                undecided = true;
-                            }
-                        }
-                        ModuleLookup::Undecided => undecided = true,
-                        ModuleLookup::Empty => {}
+                    self.lookup_in_module(target, segments, depth - 1, state)
+                }
+                // `use Enum::*` brings in the variants and nothing else. A
+                // variant shadows outer names, but it has no body to link.
+                Some(TypeTarget::Enum(variants)) if variants.contains(&segments[0]) => {
+                    ModuleLookup::Found((ResolvedCallTarget::Unknown, None))
+                }
+                Some(TypeTarget::Enum(_)) => ModuleLookup::Empty,
+                Some(TypeTarget::Item) | None => ModuleLookup::Undecided(Vec::new()),
+            };
+            let outcome = if *check == RustVisibilityCheck::Visible {
+                outcome
+            } else {
+                outcome.doubted()
+            };
+            match outcome {
+                ModuleLookup::Found(pair) => {
+                    if !found.iter().any(|other| same_target(other, &pair)) {
+                        found.push(pair);
                     }
                 }
+                ModuleLookup::Undecided(candidates) => {
+                    undecided = true;
+                    possible.extend(candidates);
+                }
+                ModuleLookup::Empty => {}
             }
-            state.exit_use(binding);
         }
-        // A single match at this level settles the name even when another
-        // same-level glob cannot be decided; the undecided glob only blocks
-        // resolution when nothing at this level provides the name.
-        if matches.len() == 1 {
-            return GlobLevelOutcome::Settled(
-                selected.unwrap_or((ResolvedCallTarget::Unknown, None)),
-            );
+        // Rust rejects two different imports of a name it uses, so one match
+        // settles the level, also beside a glob that cannot be decided.
+        if found.len() == 1 {
+            return ModuleLookup::Found(found.remove(0));
         }
-        if !matches.is_empty() || undecided {
-            return GlobLevelOutcome::Undecided;
+        if found.is_empty() && !undecided {
+            return ModuleLookup::Empty;
         }
-        GlobLevelOutcome::Empty
+        possible.extend(found.into_iter().filter_map(|pair| pair.1));
+        ModuleLookup::Undecided(possible)
     }
-}
-
-pub(super) enum GlobLevelOutcome {
-    Settled(TargetPair),
-    Undecided,
-    Empty,
 }

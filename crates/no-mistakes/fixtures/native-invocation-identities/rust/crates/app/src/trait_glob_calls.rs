@@ -9,6 +9,6 @@ pub fn calls_trait_impl_method() {
     client.describe();
 }
 
-pub fn calls_trait_default_static() {
-    Describe::blank();
+pub fn calls_trait_default_method() {
+    Describe::label(&TraitClient);
 }

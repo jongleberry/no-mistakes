@@ -14,6 +14,7 @@ mod rust_resolution_globs;
 mod rust_resolution_paths;
 mod rust_resolution_trait_enum_globs;
 mod rust_targets;
+mod rust_visibility;
 mod shadowing;
 mod signature_syntax_gaps;
 mod swift;

@@ -132,23 +132,23 @@ fn rust_self_paths_self_imports_and_self_as_aliases_resolve() {
         "config"
     ));
 
-    let hyper_site = sites_in_caller(&graph, &file, "calls_external_self_import")
+    let gizmo_site = sites_in_caller(&graph, &file, "calls_external_self_import")
         .into_iter()
-        .find(|s| s.source_callee == "hyper::get")
-        .expect("hyper::get call site");
+        .find(|s| s.source_callee == "gizmo::get")
+        .expect("gizmo::get call site");
     assert!(matches!(
-        &hyper_site.target,
+        &gizmo_site.target,
         ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: None, .. }
-            if specifier == "hyper" && export_path == "get"
+            if specifier == "gizmo" && export_path == "get"
     ));
-    let hyper_value_site = sites_in_caller(&graph, &file, "calls_external_self_import_value")
+    let gizmo_value_site = sites_in_caller(&graph, &file, "calls_external_self_import_value")
         .into_iter()
-        .find(|s| s.source_callee == "hyper")
-        .expect("hyper value call site");
+        .find(|s| s.source_callee == "gizmo")
+        .expect("gizmo value call site");
     assert!(matches!(
-        &hyper_value_site.target,
+        &gizmo_value_site.target,
         ResolvedCallTarget::ModuleExport { specifier, export_path, repository_target: None, .. }
-            if specifier == "hyper" && export_path == "hyper"
+            if specifier == "gizmo" && export_path == "gizmo"
     ));
 
     let serde_site = sites_in_caller(&graph, &file, "parses_with_self_import")

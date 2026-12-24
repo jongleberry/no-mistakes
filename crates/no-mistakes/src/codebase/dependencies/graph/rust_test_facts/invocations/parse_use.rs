@@ -23,7 +23,7 @@ pub(super) fn collect_use_declaration(
                 source,
                 mod_path,
                 block_id,
-                visibility,
+                visibility: visibility.clone(),
                 out,
             },
         );
@@ -83,7 +83,7 @@ fn collect_use_tree(node: Node<'_>, prefix: &[String], absolute: bool, ctx: &mut
     let source = ctx.source;
     let mod_path = ctx.mod_path;
     let block_id = ctx.block_id;
-    let visibility = ctx.visibility;
+    let visibility = ctx.visibility.clone();
     match node.kind() {
         "use_as_clause" => {
             let Some(path_node) = node.child_by_field_name("path") else {

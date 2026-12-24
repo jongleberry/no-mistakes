@@ -1,5 +1,7 @@
-use super::resolve::RustCallIndex;
-use super::types::RustVisibility;
+use super::resolve::TargetPair;
+use super::resolve_index::{Module, RustCallIndex};
+use super::resolve_target::{named_functions, RepoTarget};
+use super::types::{RustCallableDecl, RustFileInvocations, RustVisibility};
 use std::path::Path;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -9,188 +11,144 @@ pub(super) enum RustVisibilityCheck {
     Undecided,
 }
 
-/// Use-site for a glob import visibility check: the module that owns the
-/// glob `use` binding. `Ungated` opts out of visibility filtering, which is
-/// the behavior ordinary (non-glob) path resolution keeps.
-#[derive(Clone, Copy)]
-pub(super) enum GlobGate<'a> {
-    Ungated,
-    UseSite {
-        file: &'a Path,
-        mod_path: &'a [String],
-    },
-}
+pub(super) type ModuleRef<'a> = (&'a Path, &'a [String]);
 
-/// Inputs walking into one module: the resolution `origin`, the module
-/// (`file`, `mod_path`) the walk starts from, and the visibility `gate`.
+/// One lookup in the module (`file`, `mod_path`) for the module `viewer`.
 #[derive(Clone, Copy)]
 pub(super) struct ModuleLookupInput<'a> {
-    pub origin: &'a Path,
+    pub viewer: ModuleRef<'a>,
     pub file: &'a Path,
     pub mod_path: &'a [String],
-    pub gate: GlobGate<'a>,
+    /// True when a glob import reads the module: it brings in only what the
+    /// viewer can see. A written path names its item, so it is not filtered.
+    pub gated: bool,
 }
 
-/// Outcome of looking a candidate name up in one module. `Empty` means the
-/// module is proven not to provide the name to this use site; `Undecided`
-/// means the lookup cannot be settled either way.
+/// Outcome of looking a name up in one module.
 pub(super) enum ModuleLookup {
-    Found(super::resolve::TargetPair),
+    Found(TargetPair),
+    /// The module does not provide the name to the viewer.
     Empty,
-    Undecided,
+    /// The lookup cannot be settled. Holds the functions that can answer it.
+    Undecided(Vec<RepoTarget>),
 }
 
-impl RustCallIndex<'_> {
-    /// True when (`file`, `mod_path`) is the ancestor module or one of its
-    /// descendants, walking the same module-parent chain `super` resolution
-    /// uses. `None` when a module link is ambiguous.
-    pub(super) fn module_within(
-        &self,
-        file: &Path,
-        mod_path: &[String],
-        ancestor_file: &Path,
-        ancestor_mod: &[String],
-    ) -> Option<bool> {
-        let mut cur_file = file.to_path_buf();
-        let mut cur_mod = mod_path.to_vec();
-        let mut hops = 0usize;
-        loop {
-            if cur_file == ancestor_file && cur_mod == ancestor_mod {
-                return Some(true);
-            }
-            if cur_mod.pop().is_none() {
-                match self.parent_mod_files.get(&cur_file) {
-                    Some(Some((pf, pm))) => {
-                        cur_file = pf.clone();
-                        cur_mod = pm.clone();
-                    }
-                    Some(None) => return None,
-                    None => return Some(false),
-                }
-            }
-            hops += 1;
-            if hops > 64 {
-                return None;
-            }
-        }
-    }
-
-    /// Whether an item with `visibility` declared in (`def_file`, `def_mod`)
-    /// is visible from (`use_file`, `use_mod`).
-    pub(super) fn visible_from(
-        &self,
-        use_file: &Path,
-        use_mod: &[String],
-        def_file: &Path,
-        def_mod: &[String],
-        visibility: RustVisibility,
-    ) -> RustVisibilityCheck {
-        match visibility {
-            RustVisibility::Public => RustVisibilityCheck::Visible,
-            RustVisibility::Crate => {
-                let use_crate = self.file_crate.get(use_file).map(|(name, _)| name);
-                let def_crate = self.file_crate.get(def_file).map(|(name, _)| name);
-                match (use_crate, def_crate) {
-                    (Some(left), Some(right)) if left == right => RustVisibilityCheck::Visible,
-                    (Some(_), Some(_)) => RustVisibilityCheck::Hidden,
-                    _ => RustVisibilityCheck::Undecided,
-                }
-            }
-            RustVisibility::Private => {
-                match self.module_within(use_file, use_mod, def_file, def_mod) {
-                    Some(true) => RustVisibilityCheck::Visible,
-                    Some(false) => RustVisibilityCheck::Hidden,
-                    None => RustVisibilityCheck::Undecided,
-                }
-            }
-            RustVisibility::Super => {
-                let mut parent_file = def_file.to_path_buf();
-                let mut parent_mod = def_mod.to_vec();
-                if parent_mod.pop().is_none() {
-                    match self.parent_mod_files.get(&parent_file) {
-                        Some(Some((pf, pm))) => {
-                            parent_file = pf.clone();
-                            parent_mod = pm.clone();
-                        }
-                        _ => return RustVisibilityCheck::Undecided,
-                    }
-                }
-                match self.module_within(use_file, use_mod, &parent_file, &parent_mod) {
-                    Some(true) => RustVisibilityCheck::Visible,
-                    Some(false) => RustVisibilityCheck::Hidden,
-                    None => RustVisibilityCheck::Undecided,
-                }
-            }
-            RustVisibility::Restricted => RustVisibilityCheck::Undecided,
-        }
-    }
-
-    /// Visibility gate for one declaration candidate. Without a gate every
-    /// item counts as visible, which keeps ordinary path resolution unchanged.
-    pub(super) fn decl_gate_check(
-        &self,
-        gate: GlobGate<'_>,
-        parsed: &super::types::RustFileInvocations,
-        cur_file: &Path,
-        cur_mod: &[String],
-        decl: &super::types::RustCallableDecl,
-    ) -> RustVisibilityCheck {
-        let GlobGate::UseSite {
-            file: use_file,
-            mod_path: use_mod,
-        } = gate
-        else {
-            return RustVisibilityCheck::Visible;
-        };
-        // A function in a trait impl or trait body carries no visibility of
-        // its own (`pub` is not allowed there); the visibility of the type or
-        // trait decides instead.
-        let item = if decl.trait_member {
-            RustVisibilityCheck::Visible
-        } else {
-            self.visible_from(use_file, use_mod, cur_file, cur_mod, decl.visibility)
-        };
-        if item != RustVisibilityCheck::Visible {
-            return item;
-        }
-        let Some(owner) = decl.owner_type.as_deref() else {
-            return item;
-        };
-        let type_visibility = parsed
-            .types
-            .iter()
-            .find(|(m, n, _)| m == cur_mod && n == owner)
-            .map(|(_, _, vis)| *vis);
-        let Some(type_visibility) = type_visibility else {
-            // The owner type or trait is declared outside this file, so its
-            // visibility cannot be read here: undecided for a trait member,
-            // whose own visibility is never a signal.
-            return if decl.trait_member {
-                RustVisibilityCheck::Undecided
-            } else {
-                item
-            };
-        };
-        match self.visible_from(use_file, use_mod, cur_file, cur_mod, type_visibility) {
-            RustVisibilityCheck::Visible => item,
+impl ModuleLookup {
+    /// The same answer when it is not certain that the viewer can see it.
+    pub(super) fn doubted(self) -> Self {
+        match self {
+            Self::Found(pair) => Self::Undecided(named_functions(&pair)),
             other => other,
         }
     }
+}
 
-    pub(super) fn use_gate_check(
+impl RustCallIndex<'_> {
+    /// The module and every module above it, through every file that declares
+    /// it.
+    pub(super) fn module_ancestors(&self, (file, mod_path): ModuleRef<'_>) -> Vec<Module> {
+        let mut found: Vec<Module> = vec![(file.to_path_buf(), mod_path.to_vec())];
+        let mut next = 0;
+        while let Some((file, mod_path)) = found.get(next).cloned() {
+            for parent in self.parent_modules(&file, &mod_path) {
+                if !found.contains(&parent) {
+                    found.push(parent);
+                }
+            }
+            next += 1;
+        }
+        found
+    }
+
+    /// Whether `viewer` can see an item of the module `owner`.
+    pub(super) fn visible_from(
         &self,
-        gate: GlobGate<'_>,
-        cur_file: &Path,
-        binding_mod: &[String],
-        binding: &super::types::RustUseBinding,
+        viewer: ModuleRef<'_>,
+        owner: ModuleRef<'_>,
+        visibility: &RustVisibility,
     ) -> RustVisibilityCheck {
-        let GlobGate::UseSite {
-            file: use_file,
-            mod_path: use_mod,
-        } = gate
-        else {
+        if *visibility == RustVisibility::Public {
+            return RustVisibilityCheck::Visible;
+        }
+        let above_viewer = self.module_ancestors(viewer);
+        let contains_viewer = |(file, mod_path): &Module| {
+            above_viewer.iter().any(|(f, m)| f == file && m == mod_path)
+        };
+        // Every restricted form includes the declaring module and what is
+        // below it, also when the modules above it cannot be read.
+        if contains_viewer(&(owner.0.to_path_buf(), owner.1.to_vec())) {
+            return RustVisibilityCheck::Visible;
+        }
+        let visible = match visibility {
+            RustVisibility::Public => true,
+            RustVisibility::Private => false,
+            RustVisibility::Crate => {
+                // Two modules with a common file above them share a crate.
+                let above_owner = self.module_ancestors(owner);
+                above_owner
+                    .iter()
+                    .any(|(file, _)| above_viewer.iter().any(|(f, _)| f == file))
+            }
+            RustVisibility::Super => self
+                .parent_modules(owner.0, owner.1)
+                .iter()
+                .any(contains_viewer),
+            RustVisibility::In(path) => {
+                let scopes = self.visibility_scopes(owner, path);
+                if scopes.is_empty() {
+                    return RustVisibilityCheck::Undecided;
+                }
+                scopes.iter().any(contains_viewer)
+            }
+            RustVisibility::Unreadable => return RustVisibilityCheck::Undecided,
+        };
+        if visible {
+            RustVisibilityCheck::Visible
+        } else if self.file_crates.contains_key(viewer.0) && self.file_crates.contains_key(owner.0)
+        {
+            RustVisibilityCheck::Hidden
+        } else {
+            // A file that no crate root reaches can have parents that the
+            // repository does not show, such as a `mod` in a macro.
+            RustVisibilityCheck::Undecided
+        }
+    }
+
+    pub(super) fn decl_visibility(
+        &self,
+        input: ModuleLookupInput<'_>,
+        parsed: &RustFileInvocations,
+        decl: &RustCallableDecl,
+    ) -> RustVisibilityCheck {
+        if !input.gated {
+            return RustVisibilityCheck::Visible;
+        }
+        let owner = (input.file, input.mod_path);
+        // A trait does not allow `pub` on its functions: the visibility of the
+        // type or the trait decides.
+        if !decl.trait_member {
+            let item = self.visible_from(input.viewer, owner, &decl.visibility);
+            if item != RustVisibilityCheck::Visible {
+                return item;
+            }
+        }
+        let Some(owner_type) = decl.owner_type.as_deref() else {
             return RustVisibilityCheck::Visible;
         };
-        self.visible_from(use_file, use_mod, cur_file, binding_mod, binding.visibility)
+        let checks: Vec<RustVisibilityCheck> = parsed
+            .types
+            .iter()
+            .filter(|(m, n, _)| m == input.mod_path && n == owner_type)
+            .map(|(_, _, visibility)| self.visible_from(input.viewer, owner, visibility))
+            .collect();
+        // The type can be imported or come from a macro. The call names it, so
+        // it is visible there, and the `impl` has no visibility of its own.
+        if checks.is_empty() || checks.contains(&RustVisibilityCheck::Visible) {
+            RustVisibilityCheck::Visible
+        } else if checks.contains(&RustVisibilityCheck::Undecided) {
+            RustVisibilityCheck::Undecided
+        } else {
+            RustVisibilityCheck::Hidden
+        }
     }
 }

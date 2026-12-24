@@ -89,7 +89,7 @@ impl WalkCtx<'_> {
                 self.block_id,
                 &mut self.out.uses,
             ),
-            "struct_item" | "enum_item" | "type_item" => self.walk_type_item(node),
+            "struct_item" | "enum_item" | "union_item" | "type_item" => self.walk_type_item(node),
             "trait_item" => self.walk_trait_item(node),
             "mod_item" => self.walk_mod_item(node),
             "impl_item" => self.walk_impl_item(node),

@@ -90,6 +90,25 @@ impl ScopeVisitor<'_> {
             || matches!(value, Expression::StaticMemberExpression(member) if self.proven_executor(&member.object))
     }
 
+    /// The SQL a helper's summary reads at this call: the declared argument of
+    /// a library function, and the first one otherwise.
+    pub(in crate::embedded::walk) fn helper_query(
+        &self,
+        call: &CallExpression<'_>,
+    ) -> crate::embedded::EmbeddedSqlCall {
+        let position = match unwrap_ts_wrappers(&call.callee) {
+            Expression::Identifier(id) if self.binding(id.name.as_str()).is_none() => self
+                .inventory_helpers
+                .library_statements
+                .get(id.name.as_str())
+                .copied()
+                .flatten()
+                .unwrap_or(0),
+            _ => 0,
+        };
+        resolve::executor_call_at(self, call, String::new(), position)
+    }
+
     /// Where the transaction is proven: records the SQL as an executor call.
     pub(in crate::embedded::walk) fn record_library_sql(&mut self, call: &CallExpression<'_>) {
         let Expression::Identifier(id) = unwrap_ts_wrappers(&call.callee) else {

@@ -237,9 +237,6 @@ What is still not seen:
 - SQL given to a library function that is not declared, or through a namespace
   such as `db.cursorRows(...)`: the call keeps the advisory a helper would give
   it, and at the call that opens the transaction nothing is read.
-- A built object given to a library function whose callback is not read:
-  `transaction(next, runClaim)`, a callback with a destructured parameter, or a
-  `function` callback beside `{ ...next, label }`. The call raises nothing.
 - A lock run on what a map keyed by the transaction gives back, as in
   `clients.get(query)!.query(...)`.
 - SQL given to a library function with the client of a transaction held in

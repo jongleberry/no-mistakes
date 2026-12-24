@@ -384,6 +384,62 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/built-once.mts",
+          "line": 202,
+          "message": "src/built-once.mts:202: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await namedCallback({}, query) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 206,
+          "message": "src/built-once.mts:206: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await destructured({}, query) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 210,
+          "message": "src/built-once.mts:210: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await relabelled({}, query) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 214,
+          "message": "src/built-once.mts:214: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await alone({}, query) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 218,
+          "message": "src/built-once.mts:218: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await withThird({}, query) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 222,
+          "message": "src/built-once.mts:222: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await overridden({}, query) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 226,
+          "message": "src/built-once.mts:226: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await spreadFirst({}, query, []) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
           "line": 77,
           "message": "src/built-once.mts:77: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
@@ -760,6 +816,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/library-sql.mts",
+          "line": 184,
+          "message": "src/library-sql.mts:184: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await held({ query })",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-sql.mts",
+          "line": 188,
+          "message": "src/library-sql.mts:188: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await heldDynamic({ query }) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-sql.mts",
           "line": 41,
           "message": "src/library-sql.mts:41: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
@@ -1014,6 +1086,62 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/built-once.mts",
+          "line": 165,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await transaction(next, runClaim)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 169,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await transaction(next, async ({ run }) => {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 175,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await transaction({ ...next, label: 'claim' }, async function (inner) {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 181,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await transaction(next)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 185,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await transaction(next, runClaim, 1)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 190,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await transaction({ ...next, query: outside() }, async (inner) => {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 197,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await writeLeaf(...rest, next)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
           "line": 47,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
@@ -1075,6 +1203,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-inventory",
           "sourceLine": "await query('SELECT id FROM jobs WHERE id = $1 FOR UPDATE', [id])",
           "target": "for-update"
+        },
+        {
+          "file": "src/helper-arguments.mts",
+          "line": 39,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await one(bound, HELPER_SQL.lock)",
+          "target": "unanalyzable"
         },
         {
           "file": "src/helper-callers.mts",
@@ -1202,6 +1338,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "new PostgreSQL lock site (for-update, 1579f930d9034df8e4a6a1683e7b4813#2). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "await cursorRows(`SELECT id FROM jobs FOR UPDATE`, { client: query.client })",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-sql.mts",
+          "line": 180,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await namedRows('claim jobs', `SELECT id FROM jobs ${filter()}`, { query: options.query })",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-sql.mts",
+          "line": 184,
+          "message": "new PostgreSQL lock site (for-update, dbbda56d86be941724f29c267e93a7e1#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await held({ query })",
           "target": "for-update"
         },
         {
@@ -1599,6 +1751,62 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/built-once.mts",
+          "line": 165,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await transaction(next, runClaim)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 169,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await transaction(next, async ({ run }) => {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 175,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await transaction({ ...next, label: 'claim' }, async function (inner) {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 181,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await transaction(next)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 185,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await transaction(next, runClaim, 1)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 190,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await transaction({ ...next, query: outside() }, async (inner) => {",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 197,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await writeLeaf(...rest, next)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
           "line": 47,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
@@ -1660,6 +1868,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-inventory",
           "sourceLine": "await query('SELECT id FROM jobs WHERE id = $1 FOR UPDATE', [id])",
           "target": "for-update"
+        },
+        {
+          "file": "src/helper-arguments.mts",
+          "line": 39,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await one(bound, HELPER_SQL.lock)",
+          "target": "unanalyzable"
         },
         {
           "file": "src/helper-callers.mts",
@@ -1787,6 +2003,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "new PostgreSQL lock site (for-update, 1579f930d9034df8e4a6a1683e7b4813#2). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "await cursorRows(`SELECT id FROM jobs FOR UPDATE`, { client: query.client })",
+          "target": "for-update"
+        },
+        {
+          "file": "src/library-sql.mts",
+          "line": 180,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await namedRows('claim jobs', `SELECT id FROM jobs ${filter()}`, { query: options.query })",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-sql.mts",
+          "line": 184,
+          "message": "new PostgreSQL lock site (for-update, dbbda56d86be941724f29c267e93a7e1#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await held({ query })",
           "target": "for-update"
         },
         {
@@ -2427,6 +2659,62 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/built-once.mts",
+          "line": 202,
+          "message": "src/built-once.mts:202: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await namedCallback({}, query) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 206,
+          "message": "src/built-once.mts:206: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await destructured({}, query) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 210,
+          "message": "src/built-once.mts:210: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await relabelled({}, query) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 214,
+          "message": "src/built-once.mts:214: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await alone({}, query) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 218,
+          "message": "src/built-once.mts:218: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await withThird({}, query) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 222,
+          "message": "src/built-once.mts:222: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await overridden({}, query) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
+          "line": 226,
+          "message": "src/built-once.mts:226: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await spreadFirst({}, query, []) // reported",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/built-once.mts",
           "line": 77,
           "message": "src/built-once.mts:77: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
@@ -2800,6 +3088,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-reason",
           "sourceLine": "await namedRows('claim jobs', 'SELECT id FROM jobs FOR UPDATE', { query }) // reported",
           "target": "for-update"
+        },
+        {
+          "file": "src/library-sql.mts",
+          "line": 184,
+          "message": "src/library-sql.mts:184: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await held({ query })",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/library-sql.mts",
+          "line": 188,
+          "message": "src/library-sql.mts:188: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await heldDynamic({ query }) // reported",
+          "target": "unanalyzable"
         },
         {
           "file": "src/library-sql.mts",

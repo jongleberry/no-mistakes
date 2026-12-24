@@ -1,12 +1,11 @@
 //! A call into the configured library, inside a helper body.
 
-use super::body::{BodyWalker, ScopeBinding, TrackedBinding};
-use super::body_alias::resolve_tracked_expr;
-use super::model::{ExecutorOrigin, InventoryEffect};
+use super::body::{BodyWalker, ScopeBinding};
+use super::library_built::{built_executors, is_built, named_query, query_property};
+use super::model::InventoryEffect;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    Argument, ArrowFunctionBody, BindingPattern, CallExpression, Expression, ObjectExpression,
-    ObjectPropertyKind,
+    Argument, ArrowFunctionBody, BindingPattern, CallExpression, Expression, ObjectPropertyKind,
 };
 use oxc_ast_visit::Visit;
 
@@ -70,68 +69,15 @@ pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpre
     }
     for arg in &call.arguments {
         if let Some(expr) = arg.as_expression() {
+            // Nothing reads what the library does with an object built once.
+            for origin in built_executors(walker, expr) {
+                walker.mark_unresolved(origin, call.span);
+            }
             walker.visit_quiet(expr);
         } else {
             walker.visit_argument(arg);
         }
     }
-}
-
-/// The `query` of an options object, whatever stands beside it: its own, or
-/// that of an object built once that is spread into it. The later one wins.
-fn query_property<'a>(
-    walker: &BodyWalker<'a, '_>,
-    object: &ObjectExpression<'a>,
-) -> Option<TrackedBinding> {
-    object
-        .properties
-        .iter()
-        .rev()
-        .find_map(|property| match property {
-            ObjectPropertyKind::ObjectProperty(p) => {
-                let name = p.key.static_name().filter(|_| !p.key.is_computed())?;
-                (name.as_str() == Some("query"))
-                    .then(|| resolve_tracked_expr(walker, &p.value))
-                    .flatten()
-            }
-            ObjectPropertyKind::SpreadProperty(spread) if is_built(walker, &spread.argument) => {
-                named_query(walker, &spread.argument)
-            }
-            _ => None,
-        })
-}
-
-/// A name bound to an object built once that holds an executor.
-fn is_built(walker: &BodyWalker<'_, '_>, value: &Expression<'_>) -> bool {
-    matches!(
-        unwrap_ts_wrappers(value),
-        Expression::Identifier(id)
-            if matches!(walker.lookup_binding(id.name.as_str()), Some(ScopeBinding::Options(_)))
-    )
-}
-
-/// The `query` of options given by name: of an object built once, its own
-/// `query`, or else that of the object spread into it.
-fn named_query<'a>(walker: &BodyWalker<'a, '_>, arg: &Expression<'a>) -> Option<TrackedBinding> {
-    let held = match unwrap_ts_wrappers(arg) {
-        Expression::Identifier(id) => walker.lookup_binding(id.name.as_str()),
-        _ => None,
-    };
-    let Some(ScopeBinding::Options(fields)) = held else {
-        return resolve_tracked_expr(walker, arg).map(query_of);
-    };
-    let field = |name: Option<&str>| fields.iter().find(|(key, _)| key.as_deref() == name);
-    field(Some("query"))
-        .map(|(_, binding)| binding.clone())
-        .or_else(|| field(None).map(|(_, binding)| query_of(binding.clone())))
-}
-
-/// The `query` of an options parameter passed whole.
-fn query_of(mut binding: TrackedBinding) -> TrackedBinding {
-    if let ExecutorOrigin::Param(i) | ExecutorOrigin::Rest(i, _) = binding.origin {
-        binding.origin = ExecutorOrigin::ParamProp(i, "query".into());
-    }
-    binding
 }
 
 // The library runs the caller's SQL on this executor, and the rule does not.

@@ -63,6 +63,7 @@ pub(super) fn forward_held(
     walker: &mut BodyWalker<'_, '_>,
     name: &str,
     arg_index: usize,
+    saw_spread: bool,
     call: &CallExpression<'_>,
     callee: &Option<HelperCallee>,
 ) -> bool {
@@ -71,6 +72,11 @@ pub(super) fn forward_held(
         return false;
     };
     for (key, binding) in fields {
+        // The same two calls leave an inline object's executors unresolved.
+        if saw_spread || call.optional {
+            walker.mark_unresolved(binding.origin, call.span);
+            continue;
+        }
         let (target_slot, passthrough_options) = match key {
             Some(key) => (ExecutorSlot::OptionProperty(arg_index, key), false),
             None => (ExecutorSlot::Positional(arg_index), true),

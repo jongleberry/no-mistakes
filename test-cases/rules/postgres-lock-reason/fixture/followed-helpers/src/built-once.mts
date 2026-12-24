@@ -155,3 +155,73 @@ export async function classicCall() {
   await using query = await beginTransaction()
   await classic({}, query) // reported
 }
+
+// Nothing reads what the library does with the object: the caller is told.
+declare function runClaim(inner: TransactionQuery): Promise<void>
+declare function outside(): TransactionQuery
+
+async function namedCallback(options: Options, query: TransactionQuery) {
+  const next = { ...options, query }
+  await transaction(next, runClaim)
+}
+async function destructured(options: Options, query: TransactionQuery) {
+  const next = { ...options, query }
+  await transaction(next, async ({ run }) => {
+    await run('SELECT id FROM jobs')
+  })
+}
+async function relabelled(options: Options, query: TransactionQuery) {
+  const next = { ...options, query }
+  await transaction({ ...next, label: 'claim' }, async function (inner) {
+    await inner('SELECT id FROM jobs')
+  })
+}
+async function alone(options: Options, query: TransactionQuery) {
+  const next = { ...options, query }
+  await transaction(next)
+}
+async function withThird(options: Options, query: TransactionQuery) {
+  const next = { ...options, query }
+  await transaction(next, runClaim, 1)
+}
+// The later `query` wins, so the object's transaction is not the callback's.
+async function overridden(options: Options, query: TransactionQuery) {
+  const next = { ...options, query }
+  await transaction({ ...next, query: outside() }, async (inner) => {
+    await inner('SELECT id FROM jobs FOR UPDATE')
+  })
+}
+// A spread before the object hides which parameter receives it.
+async function spreadFirst(options: Options, query: TransactionQuery, rest: string[]) {
+  const next = { ...options, query }
+  await writeLeaf(...rest, next)
+}
+
+export async function namedCallbackCall() {
+  await using query = await beginTransaction()
+  await namedCallback({}, query) // reported
+}
+export async function destructuredCall() {
+  await using query = await beginTransaction()
+  await destructured({}, query) // reported
+}
+export async function relabelledCall() {
+  await using query = await beginTransaction()
+  await relabelled({}, query) // reported
+}
+export async function aloneCall() {
+  await using query = await beginTransaction()
+  await alone({}, query) // reported
+}
+export async function withThirdCall() {
+  await using query = await beginTransaction()
+  await withThird({}, query) // reported
+}
+export async function overriddenCall() {
+  await using query = await beginTransaction()
+  await overridden({}, query) // reported
+}
+export async function spreadFirstCall() {
+  await using query = await beginTransaction()
+  await spreadFirst({}, query, []) // reported
+}

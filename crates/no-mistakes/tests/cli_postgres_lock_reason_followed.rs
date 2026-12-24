@@ -79,29 +79,29 @@ fn postgres_lock_reason_followed_helpers_check_json_snapshot() {
             assert_eq!(lines("src/built-leaves.mts"), [10]);
             assert_eq!(
                 lines("src/built-once.mts"),
-                [77, 81, 85, 89, 125, 129, 133, 152, 156]
+                [77, 81, 85, 89, 125, 129, 133, 152, 156, 202, 206, 210, 214, 218, 222, 226]
             );
             // Nothing proves what receives the value, or keeps it as a value.
             assert_eq!(lines("src/value-only.mts"), [83, 87, 91, 95, 99, 103]);
             // 14, 54, 84, 163 and 171 are bare locks; the rest is SQL not read
-            // in full, SQL not written at the call (131, 133), or a function
-            // that is not declared (158).
+            // in full, SQL not written at the call (131, 133), a function that
+            // is not declared (158), or a helper whose transaction is proven
+            // only at its caller, as for an executor's own call (184, 188).
             assert_eq!(
                 lines("src/library-sql.mts"),
-                [14, 41, 45, 54, 63, 84, 131, 133, 158, 163, 171]
+                [14, 41, 45, 54, 63, 84, 131, 133, 158, 163, 171, 184, 188]
             );
-            // An option beside the transaction leaves no gap in the inventory.
-            let inventory = reports["inventory"].to_string();
-            assert!(!inventory.contains("library-sql.mts:70"), "{inventory}");
-            assert!(!inventory.contains("library-sql.mts:76"), "{inventory}");
-            // Nor does a label, a key, a loaded row, an object or a constant,
-            // whatever the text of a key begins with.
-            for line in [
-                93, 97, 98, 107, 111, 115, 118, 121, 125, 140, 141, 142, 143, 147, 153, 154, 158,
-            ] {
-                let site = format!("library-sql.mts:{line}");
-                assert!(!inventory.contains(&site), "{inventory}");
-            }
+            // Every inventory line of the file: the locks, and the SQL it could
+            // not read. No option, label, key, row, object or constant is here.
+            let mut inventory: Vec<u64> = reports["inventory"]["report"]["rules"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|finding| finding["file"] == "src/library-sql.mts")
+                .map(|finding| finding["line"].as_u64().unwrap())
+                .collect();
+            inventory.sort_unstable();
+            assert_eq!(inventory, [14, 18, 21, 54, 59, 84, 163, 171, 180, 184]);
         },
     );
 }

@@ -112,6 +112,11 @@ executor SQL, so its locks are listed. An undeclared function is not read, and
 passing it a value adds no gap. Queries in a visible transaction callback still
 count.
 
+Two forms are left out with no gap, so write the statement in the call: SQL that
+cannot be read at all at the call that opens the transaction, such as
+`cursorRows(buildClaimSql(), { query })`, and, inside a helper, SQL given by the
+name of a constant.
+
 ## What it catches
 
 The inventory reports physical lock sites in the configured scope and compares

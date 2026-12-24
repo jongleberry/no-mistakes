@@ -324,9 +324,6 @@ What is still not seen:
 - SQL given to a library function that is not listed in `libraryFunctions`, or
   through a namespace such as `db.cursorRows(...)`. A helper keeps its advisory;
   at the call that opens the transaction nothing is read.
-- A built object given to a library function whose callback is not read:
-  `transaction(next, runClaim)`, a callback with a destructured parameter, or a
-  `function` callback beside `{ ...next, label }`. The call raises nothing.
 - A lock run through `const run = options.query` with no caller that passes a
   transaction. Give the parameter a destructured `{ query }` to have it read.
 - A local helper that runs SQL it receives as a parameter keeps its advisory

@@ -28,6 +28,7 @@ mod body_unread;
 mod collect;
 mod invocation;
 mod invocation_callee;
+mod library_built;
 mod library_sql;
 mod library_statements;
 mod model;

@@ -88,7 +88,8 @@ pub(super) fn walk_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpressi
             ) {
                 continue;
             }
-            if super::body_options::forward_held(walker, id.name.as_str(), index, call, &callee) {
+            let name = id.name.as_str();
+            if super::body_options::forward_held(walker, name, index, saw_spread, call, &callee) {
                 continue;
             }
         }

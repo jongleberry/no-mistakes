@@ -88,7 +88,7 @@ export async function heldClient() {
   await scanHeldClient({ query, client: query.client })
 }
 
-// A label with spaces is not SQL: its first word cannot start a statement.
+// `advisoryLock` is declared without a statement, so its label is not read.
 async function named(query: TransactionQuery) {
   await advisoryLock('nightly billing', { query })
 }
@@ -120,7 +120,7 @@ async function inserted(row: { id: string }, query: TransactionQuery) {
 async function constant(query: TransactionQuery) {
   await cursorRows(JOBS, { query })
 }
-// Written SQL with a value, as the issue has it.
+// Written SQL with a value.
 async function tagged(ownerId: string, query: TransactionQuery) {
   await cursorRows(sql`SELECT id FROM items WHERE owner_id = ${ownerId}`, { client: query.client })
 }
@@ -169,4 +169,21 @@ export async function secondArgument() {
 export async function secondDirect() {
   await using query = await beginTransaction()
   await namedRows('claim jobs', 'SELECT id FROM jobs FOR UPDATE', { query }) // reported
+}
+
+// A transaction held in options is not proven where the SQL is written. The
+// declared argument is still the one that is judged.
+async function held(options: { query: TransactionQuery }) {
+  await namedRows('claim jobs', 'SELECT id FROM jobs FOR UPDATE', { query: options.query }) // reported
+}
+async function heldDynamic(options: { query: TransactionQuery }) {
+  await namedRows('claim jobs', `SELECT id FROM jobs ${filter()}`, { query: options.query })
+}
+export async function secondHeld() {
+  await using query = await beginTransaction()
+  await held({ query })
+}
+export async function secondHeldDynamic() {
+  await using query = await beginTransaction()
+  await heldDynamic({ query }) // reported
 }

@@ -834,8 +834,11 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
   about it. Without the option nothing given to a library function is read, and
   a key or a label is never read, whatever its text.
 
-  Both rules also report less: they follow an object built once that holds the
-  transaction, and `assert` from a package, a `Map` or `Set` key and a thrown
+  Both rules also follow an object built once that holds the transaction,
+  without `libraryFunctions` too. A lock reached through such an object can now
+  be reported, and a saved baseline can gain a lock site: add the reason, or
+  review the site and accept it with `--write-baseline --allow-growth`. They
+  report less where `assert` from a package, a `Map` or `Set` key and a thrown
   error no longer count as uses that can lock. Remove a disable comment that is
   now unused, and prune stale baseline allowances with `--write-baseline`.
 

@@ -19,17 +19,32 @@ pub(crate) struct UnreadInclude {
 }
 
 impl UnreadInclude {
+    /// A file that cannot be read can take any other one.
+    pub(crate) fn whole_file(file: &Path, package: &Path) -> Self {
+        Self {
+            file: file.to_path_buf(),
+            line: None,
+            package: Some(package.to_path_buf()),
+            package_name: None,
+            elsewhere: false,
+            hides_links: false,
+            ends_with: None,
+        }
+    }
+
     pub(crate) fn message(&self) -> String {
-        let Some(line) = self.line else {
-            let name = self.ends_with.as_deref().unwrap_or_default();
-            let name = name.trim_start_matches('/');
-            return format!("the file is not valid Rust, and it names `{name}`");
-        };
-        match &self.ends_with {
-            Some(ending) => format!(
+        match (self.line, &self.ends_with) {
+            (Some(line), Some(ending)) => format!(
                 "line {line}: may compile a file of another package whose path ends in `{ending}`"
             ),
-            None => format!("line {line}: the path of an included file cannot be read"),
+            (Some(line), None) => {
+                format!("line {line}: the path of an included file cannot be read")
+            }
+            (None, Some(name)) => {
+                let name = name.trim_start_matches('/');
+                format!("the file is not valid Rust, and it names `{name}`")
+            }
+            (None, None) => "the file cannot be read".to_string(),
         }
     }
 

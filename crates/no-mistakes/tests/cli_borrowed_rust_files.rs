@@ -96,6 +96,16 @@ fn a_plan_selects_the_tests_of_each_package_that_compiles_the_file() {
 }
 
 #[test]
+fn a_plan_selects_the_tests_of_a_package_with_an_unreadable_file() {
+    // `binary.rs` of `odd` is not text, so what it compiles is not known.
+    let root = fixture("borrowed-rust-files-unreadable");
+    let odd = "crates/odd/tests/flow.rs".to_string();
+    let found = planned(&root, "crates/kit/src/part.rs");
+    assert!(found.contains(&odd), "{found:?}");
+    assert!(!found.contains(&"crates/other/tests/flow.rs".to_string()));
+}
+
+#[test]
 fn an_export_that_only_a_borrowed_file_uses_is_not_dead() {
     let root = fixture("borrowed-rust-files");
     for package in ["dock", "host", "torn"] {

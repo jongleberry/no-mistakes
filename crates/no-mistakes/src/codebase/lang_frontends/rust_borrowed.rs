@@ -2,11 +2,11 @@
 //! what those packages can use too.
 use crate::codebase::dependencies::graph::rust_test_facts::{borrowed_files, Borrowed};
 use crate::codebase::dependencies::graph::rust_test_facts::{
-    ordinary_workspace, ExternalPaths, OrdinaryWorkspace,
+    ordinary_workspace, ExternalPaths, OrdinaryWorkspace, UnreadInclude,
 };
 use crate::codebase::lang_frontends::facts::{configured_roots, files_under, LangFactMap};
 use crate::codebase::ts_source::SourceStore;
-use rayon::prelude::*;
+use rayon::{iter::Either, prelude::*};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -24,23 +24,30 @@ pub(crate) fn collect_compiled_files(
     let roots = configured_roots(root, packages);
     let workspace = ordinary_workspace(root, all_files, &roots, packages, sources);
     let files = files_under(all_files, &roots, "rs");
-    let listed: Vec<_> = files
+    let (listed, unread_files): (Vec<_>, _) = files
         .into_par_iter()
         .filter(|path| !workspace.is_excluded_file(path))
-        .filter_map(|path| {
-            let source = sources.read_path(&path).ok()?;
+        .partition_map(|path| {
+            let Ok(source) = sources.read_path(&path) else {
+                return Either::Right(path);
+            };
             sources.record_rust_parse();
             let package = workspace.owner_dir(&path);
             let links = unlisted::links(&path, &source, package, sources);
-            Some((path, links))
-        })
-        .collect();
+            Either::Left((path, links))
+        });
+    let unread_files: Vec<PathBuf> = unread_files;
     let mut facts = LangFactMap::default();
     let files = (all_files, listed.as_slice());
     let unlisted = record_borrowed(root, &workspace, files, &mut facts, sources);
     for (path, links) in listed.into_iter().chain(unlisted) {
         sources.save_rust_projection(&path, links.into_projection());
     }
+    let unread = unread_files.iter().filter_map(|file| {
+        let package = workspace.owner_dir(file)?;
+        Some(UnreadInclude::whole_file(file, package))
+    });
+    facts.unread_includes.extend(unread);
     facts
 }
 

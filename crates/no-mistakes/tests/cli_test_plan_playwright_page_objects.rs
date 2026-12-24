@@ -202,12 +202,9 @@ fn navigations_are_read_only_when_a_spec_can_open_a_page() {
     assert_eq!(specs, ["e2e/settings.spec.ts"]);
     assert_eq!(read.as_deref(), Some("7"));
 
-    for config in ["no-specs.no-mistakes.yml", "no-pages.no-mistakes.yml"] {
-        let nothing = (Vec::new(), None);
-        assert_eq!(
-            specs_and_files_read(&["--config", config]),
-            nothing,
-            "{config}"
-        );
+    for case in ["no-specs", "no-included-specs", "no-pages"] {
+        let config = format!("{case}.no-mistakes.yml");
+        let read = specs_and_files_read(&["--config", &config]);
+        assert_eq!(read, (Vec::new(), None), "{case}");
     }
 }

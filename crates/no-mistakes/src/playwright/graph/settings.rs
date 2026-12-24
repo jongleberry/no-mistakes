@@ -1,5 +1,6 @@
 use crate::codebase::dependencies::graph::GraphBuildPlan;
 use crate::codebase::dependencies::graph::PlaywrightPreparationFailure;
+use rayon::prelude::*;
 use std::path::Path;
 
 pub(crate) fn prepare_playwright_settings(
@@ -85,24 +86,45 @@ pub(crate) fn may_open_pages(
     settings: &[crate::codebase::playwright_facts::Settings],
     visible: &crate::codebase::ts_source::VisiblePathSnapshot,
 ) -> bool {
+    settings.is_empty()
+        || settings.iter().any(|settings| {
+            may_have_pages(root, settings, visible)
+                && may_have_specs(root, settings, visible).unwrap_or(true)
+        })
+}
+
+fn may_have_pages(
+    root: &Path,
+    settings: &crate::codebase::playwright_facts::Settings,
+    visible: &crate::codebase::ts_source::VisiblePathSnapshot,
+) -> bool {
+    let app = no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
+    let has_page = |paths: &[std::path::PathBuf]| {
+        !no_mistakes_playwright::routes::collect_routes(&app, paths, |_| true).is_empty()
+    };
+    visible.paths_for(&app).par_chunks(64).any(has_page)
+}
+
+fn may_have_specs(
+    root: &Path,
+    settings: &crate::codebase::playwright_facts::Settings,
+    visible: &crate::codebase::ts_source::VisiblePathSnapshot,
+) -> anyhow::Result<bool> {
+    use crate::playwright::playwright_config::{load_selected, GraphProjects};
     let tsconfig = crate::codebase::ts_resolver::TsConfig {
         dir: root.to_path_buf(),
         paths_dir: root.to_path_buf(),
         ..Default::default()
     };
-    settings.is_empty()
-        || settings.iter().any(|settings| {
-            use crate::playwright::analysis::{pipeline_routes, pipeline_setup};
-            !pipeline_routes::shared_playwright_routes(root, settings, None, visible).is_empty()
-                && pipeline_setup::discover_graph_tests(
-                    root,
-                    settings,
-                    None,
-                    visible,
-                    Some((&tsconfig, None, None)),
-                )
-                .map_or(true, |(specs, _)| !specs.is_empty())
-        })
+    let projects = GraphProjects::new(&tsconfig, visible.source_store_for(root));
+    let config = load_selected(
+        root,
+        &settings.playwright_configs,
+        settings.project.as_deref(),
+        Some(&projects.sources),
+        Some(&projects),
+    )?;
+    crate::playwright::analysis::discover::may_have_test_files(root, settings, &config, visible)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

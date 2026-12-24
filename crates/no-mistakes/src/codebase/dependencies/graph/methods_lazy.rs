@@ -51,13 +51,13 @@ impl DepGraph {
         self.parse_errors.get(path).map(String::as_str)
     }
 
-    /// Every file whose facts could not be collected, with the reason. The
-    /// order is unspecified, so a caller that reports these must sort.
     /// Launches whose folder cannot be read, so they have no process edge.
     pub fn launch_gaps(&self) -> &[crate::codebase::ts_process_spawn::LaunchGap] {
         &self.launch_gaps
     }
 
+    /// Every file whose facts could not be collected, with the reason. The
+    /// order is unspecified, so a caller that reports these must sort.
     pub(crate) fn parse_errors(&self) -> impl Iterator<Item = (&Path, &str)> {
         self.parse_errors
             .iter()

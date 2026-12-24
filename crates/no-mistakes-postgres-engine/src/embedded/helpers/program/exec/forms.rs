@@ -80,7 +80,7 @@ impl Machine<'_> {
         for (path, value) in self.eval(left, path)? {
             match value {
                 Val::Null | Val::Undef => out.extend(self.eval(right, path)?),
-                // A bound scalar stays a bind. SQL on the right keeps both forks.
+                // A bound scalar stays a bind.
                 Val::Unknown => {
                     out.extend(nullish_unknown(self.eval(right, path.clone())?, path));
                 }
@@ -169,19 +169,20 @@ impl Machine<'_> {
     }
 }
 
-/// Unknown `??` right. SQL keeps the left fork and the right forks. Any other
-/// right, including a module const the body does not bind, collapses to one bind.
+/// Unknown `??` right. The left value may be the one that is used, so its path
+/// stays, also when the right side throws or changes a builder. A right side
+/// that leaves the path alone and is not SQL collapses with it to one bind.
 fn nullish_unknown(forks: Forks, path: Path) -> Forks {
-    if forks.iter().any(|(_, value)| matches!(value, Val::Sql(_))) {
-        let mut kept = Vec::with_capacity(forks.len() + 1);
+    let holds_sql = forks.iter().any(|(_, value)| matches!(value, Val::Sql(_)));
+    let mut kept = Vec::with_capacity(forks.len() + 1);
+    if holds_sql || forks.iter().all(|(right, _)| *right != path) {
         kept.push((path, Val::Unknown));
-        kept.extend(forks);
-        return kept;
     }
-    forks
-        .into_iter()
-        .map(|(path, _)| (path, Val::Unknown))
-        .collect()
+    kept.extend(forks.into_iter().map(|(right, value)| {
+        let value = if holds_sql { value } else { Val::Unknown };
+        (right, value)
+    }));
+    kept
 }
 
 /// A spread of unknown keys may override any earlier prop, so none of them

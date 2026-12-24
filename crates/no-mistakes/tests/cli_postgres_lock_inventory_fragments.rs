@@ -70,6 +70,7 @@ fn a_fragment_given_to_an_imported_helper_is_read() {
         "src/aliases.mts",
         "src/forms.mts",
         "src/forwarded.mts",
+        "src/kept.mts",
         "src/statements.mts",
         "src/unknown.mts",
     ]);

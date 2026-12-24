@@ -170,8 +170,9 @@ made inside a helper. It stays "executor SQL could not be resolved" when:
 - a `const` fragment is passed on its own at the executor's own call: write the
   template there, or pass it in an object;
 - a fragment is a parameter, a call result, or a `const` that is changed under a
-  condition, used in a loop, or declared in an outer function or the module:
-  write the template at the call;
+  condition, used in a loop, mentioned in a nested function (which may append to
+  it), or declared in an outer function or the module: write the template at the
+  call;
 - the object is a variable or has a spread at the executor's own call: list the properties;
 - the helper takes a rest element, a nested or array pattern, or a computed key:
   destructure one level, or take plain parameters;

@@ -37,7 +37,7 @@ pub(super) enum Val {
     Sql(usize),
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 pub(super) struct Heap {
     pub(super) text: RecoveredSql,
     /// The parameter that received this builder from the caller, if any.
@@ -50,7 +50,7 @@ pub(super) struct Heap {
 }
 
 /// One execution path: a finite alternative with its own mutable state.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 pub(super) struct Path {
     scopes: Vec<Vec<(String, Val)>>,
     pub(super) heap: Vec<Heap>,

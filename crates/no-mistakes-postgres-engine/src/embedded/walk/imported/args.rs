@@ -51,6 +51,9 @@ pub(super) fn classify<'a>(
             return None;
         }
     }
+    if args.iter().any(SiteArg::holds_fragment) && alias::any_captured(visitor, call) {
+        return None;
+    }
     let base = match (builder, literals.as_slice()) {
         (None, [literal]) => Some(*literal),
         (builder, _) => builder,

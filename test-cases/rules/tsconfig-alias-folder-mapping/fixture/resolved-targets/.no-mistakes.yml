@@ -113,3 +113,31 @@ rules:
       baseDir: web/src
       checkExists: true
       mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: emitted.json
+      baseDir: src
+      checkExists: true
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.config-dir-up.json
+      baseDir: src
+      checkExists: true
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: web/tsconfig.inherits-config-dir-up.json
+      baseDir: src
+      checkExists: true
+      mappings: *api
+  - rule: tsconfig-alias-folder-mapping
+    scope: repository
+    options:
+      tsconfig: bare-extensionless-folder.json
+      baseDir: src
+      checkExists: true
+      mappings: *api

@@ -25,7 +25,10 @@ pub(crate) struct Ref {
     pub(crate) origin: Option<crate::config::source_locations::ConfigPath>,
     pub(super) rule_index: Option<usize>,
     pub(crate) kind: Kind,
+    /// The path as the author wrote it, for messages.
     pub(crate) value: String,
+    /// What to match instead of `value`, when a project root in it needs escaping.
+    pub(crate) glob: Option<String>,
 }
 
 pub(crate) fn references(config: &NoMistakesConfig) -> Vec<Ref> {
@@ -56,7 +59,7 @@ fn missing(
     context: &Context<'_>,
 ) -> Option<RuleFinding> {
     let present = match item.kind {
-        Kind::Glob => glob_matches(&item.value, tracked),
+        Kind::Glob => glob_matches(item.glob.as_ref().unwrap_or(&item.value), tracked),
         Kind::RepositoryFileGlob => no_mistakes_rule_kernel::validate_options::repository_glob(&item.value)
             .map(|glob| {
                 let matcher = glob.compile_matcher();

@@ -7,12 +7,12 @@ use crate::codebase::rules::RuleFinding;
 use crate::codebase::ts_source::{line_number, unwrap_ts_wrappers};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use oxc_ast::ast::{Expression, ObjectProperty};
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectProperty, ObjectPropertyKind};
 use oxc_ast_visit::{walk, Visit};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-/// One finding for each Jest config that an entry reads, at its first matcher
-/// that is not a literal pattern or a list of literal patterns.
+/// One finding for each Jest config that an entry reads, at its first such
+/// matcher that is not a literal pattern or a list of literal patterns.
 pub(super) fn findings(
     root: &Path,
     config: &NoMistakesConfig,
@@ -22,23 +22,27 @@ pub(super) fn findings(
 ) -> Result<Vec<RuleFinding>> {
     let mut findings = Vec::new();
     for file in config_files.iter().filter(|file| file.runner == Runner::Jest) {
-        let Some((key, line)) =
-            no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path)
-                .and_then(|source| first_unreadable(&file.path, &source))
-        else {
-            continue;
-        };
-        let has_setups = || {
-            super::setup_files_from_configs_inner(
-                root,
-                vec![file.path.clone()],
-                Some(visible_files),
-                Some(sources),
-            )
-            .map(|files| !files.is_empty())
-        };
-        if let Some(lost) = readers::lost(root, config, &file.path, has_setups)? {
-            findings.push(finding(root, &file.path, (key, line), lost));
+        let matchers = no_mistakes_rule_kernel::source_access::read_language_source(
+            sources, &file.path,
+        )
+        .map(|source| unreadable(&file.path, &source))
+        .unwrap_or_default();
+        for matcher in matchers {
+            let has_setups = || {
+                super::setup_files_from_configs_inner(
+                    root,
+                    vec![file.path.clone()],
+                    Some(visible_files),
+                    Some(sources),
+                )
+                .map(|files| !files.is_empty())
+            };
+            let folder = matcher.folder(file.path.parent().unwrap_or(root));
+            if let Some(lost) = readers::lost(root, config, folder.as_deref(), has_setups)? {
+                let at = (matcher.key, matcher.line);
+                findings.push(finding(root, &file.path, at, lost));
+                break;
+            }
         }
     }
     Ok(findings)
@@ -46,32 +50,79 @@ pub(super) fn findings(
 
 /// A config that does not parse as a program, such as JSON, holds no computed
 /// values.
-fn first_unreadable(path: &Path, source: &str) -> Option<(&'static str, usize)> {
+fn unreadable(path: &Path, source: &str) -> Vec<Matcher> {
     crate::ast::with_program(path, source, |program, source| {
         let mut matchers = Matchers {
             source,
-            first: None,
+            root_dirs: Vec::new(),
+            found: Vec::new(),
         };
         matchers.visit_program(program);
-        matchers.first
+        matchers.found
     })
-    .ok()?
+    .unwrap_or_default()
+}
+
+#[derive(Debug, PartialEq)]
+struct Matcher {
+    key: &'static str,
+    line: usize,
+    /// The `rootDir` of each object around the matcher, the outermost first.
+    /// `None` when one of them cannot be read.
+    root_dirs: Option<Vec<String>>,
+}
+
+impl Matcher {
+    /// The folder that the matcher applies to, if it is known. Without a
+    /// `rootDir` that is the folder of the config.
+    fn folder(&self, config_folder: &Path) -> Option<PathBuf> {
+        let root_dirs = self.root_dirs.as_ref()?;
+        let folder = config_folder.to_path_buf();
+        Some(
+            root_dirs
+                .iter()
+                .fold(folder, |base, dir| super::resolve_setup_file(&base, dir)),
+        )
+    }
 }
 
 struct Matchers<'s> {
     source: &'s str,
-    first: Option<(&'static str, usize)>,
+    root_dirs: Vec<Option<String>>,
+    found: Vec<Matcher>,
 }
 
 impl<'a> Visit<'a> for Matchers<'_> {
+    fn visit_object_expression(&mut self, object: &ObjectExpression<'a>) {
+        let depth = self.root_dirs.len();
+        let written = object.properties.iter().filter_map(|property| match property {
+            ObjectPropertyKind::ObjectProperty(property) => Some(property),
+            ObjectPropertyKind::MethodProperty(_) | ObjectPropertyKind::SpreadProperty(_) => None,
+        });
+        let root_dir = written
+            .filter(|property| property.key.static_name().is_some_and(|key| key == "rootDir"))
+            .last();
+        if let Some(property) = root_dir {
+            self.root_dirs.push(match unwrap_ts_wrappers(&property.value) {
+                Expression::StringLiteral(literal) => literal.value.as_str().map(str::to_owned),
+                _ => None,
+            });
+        }
+        walk::walk_object_expression(self, object);
+        self.root_dirs.truncate(depth);
+    }
+
     fn visit_object_property(&mut self, property: &ObjectProperty<'a>) {
         let name = property.key.static_name();
         let key = ["testMatch", "testRegex"]
             .into_iter()
             .find(|key| name.as_ref().is_some_and(|name| name == key));
         if let Some(key) = key.filter(|key| !is_readable(key, &property.value)) {
-            self.first
-                .get_or_insert((key, line_number(self.source, property.span.start)));
+            self.found.push(Matcher {
+                key,
+                line: line_number(self.source, property.span.start),
+                root_dirs: self.root_dirs.iter().cloned().collect(),
+            });
         }
         walk::walk_object_property(self, property);
     }

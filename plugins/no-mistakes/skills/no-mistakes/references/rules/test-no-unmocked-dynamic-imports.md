@@ -269,8 +269,10 @@ below controls low-effort setup diagnostics and unreadable Jest matchers.
   `options.unanalyzable` at any effort, once for each config:
   `jest.config.js:3: Jest `testMatch` is unanalyzable`. Fix: write the patterns
   as a literal list. An entry with `tests:` does not read Jest matchers.
-- An entry with `projects` reads only the configs inside a project root, or in a
-  folder that contains one. An entry with `include` does not select by the
+- An entry with `projects` reads a config when its literal `rootDir`, or without
+  one its folder, is inside a project root or contains one. It also reads a
+  config whose `rootDir` cannot be read, such as
+  `path.resolve(__dirname, "..")`. An entry with `include` does not select by the
   matcher, so it reports only a config that names setup files: their mocks may
   not apply to the tests that config names.
 - A matcher that comes from a `preset`, a spread of an imported object, or the

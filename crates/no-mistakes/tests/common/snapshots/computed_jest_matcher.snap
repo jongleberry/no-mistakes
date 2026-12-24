@@ -31,6 +31,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "computed-root-dir": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "config/computed-root.config.js",
+          "line": 5,
+          "message": "config/computed-root.config.js:5: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "module.exports = { rootDir: path.resolve(__dirname, \"..\"), testMatch: patterns };",
+          "target": "testMatch"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "ignore": {
     "exitCode": 0,
     "report": {
@@ -315,6 +344,35 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "dynamic import dependency `external-lib` must be mocked",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "await import(\"external-lib\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "sibling-root-dir": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "config/jest.config.js",
+          "line": 3,
+          "message": "config/jest.config.js:3: Jest `testMatch` is unanalyzable, so tests that only it names may not be checked; write the patterns as a literal list",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "module.exports = { rootDir: \"..\", testMatch: patterns };",
+          "target": "testMatch"
         }
       ],
       "skills": [

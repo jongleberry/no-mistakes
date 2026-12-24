@@ -56,6 +56,8 @@ fn check_json_snapshot_computed_jest_matcher_follows_unanalyzable() {
             ),
             ("other-project", "other-project-matcher", ".no-mistakes.yml"),
             ("own-project", "other-project-matcher", "mobile.yml"),
+            ("sibling-root-dir", "sibling-matcher", ".no-mistakes.yml"),
+            ("computed-root-dir", "sibling-matcher", "computed-root.yml"),
             ("literal-list", "literal-matcher", ".no-mistakes.yml"),
             ("no-matcher", "no-matcher", ".no-mistakes.yml"),
         ],

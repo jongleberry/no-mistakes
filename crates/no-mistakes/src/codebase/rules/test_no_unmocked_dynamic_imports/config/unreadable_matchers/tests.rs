@@ -1,8 +1,15 @@
-use super::first_unreadable;
-use std::path::Path;
+use super::{unreadable, Matcher};
+use std::path::{Path, PathBuf};
 
-fn read(source: &str) -> Option<(&'static str, usize)> {
-    first_unreadable(Path::new("jest.config.ts"), source)
+fn matchers(source: &str) -> Vec<Matcher> {
+    unreadable(Path::new("jest.config.ts"), source)
+}
+
+fn read(source: &str) -> Vec<(&'static str, usize)> {
+    matchers(source)
+        .iter()
+        .map(|matcher| (matcher.key, matcher.line))
+        .collect()
 }
 
 #[test]
@@ -14,7 +21,7 @@ fn literal_patterns_are_readable() {
         r#"export default { testRegex: ["a", /b/] };"#,
         r#"export default { preset: "ts-jest", ...base };"#,
     ] {
-        assert_eq!(read(source), None, "{source}");
+        assert_eq!(read(source), [], "{source}");
     }
 }
 
@@ -27,18 +34,44 @@ fn other_matcher_values_are_unreadable() {
         (r#"export default { testMatch: ["a", b] };"#, "testMatch"),
         ("export default { testMatch: /a/ };", "testMatch"),
         ("export default { testRegex: suffix };", "testRegex"),
-        (
-            r#"export default { "testRegex": make() };"#,
-            "testRegex",
-        ),
+        (r#"export default { "testRegex": make() };"#, "testRegex"),
     ] {
-        assert_eq!(read(source), Some((key, 1)), "{source}");
+        assert_eq!(read(source), [(key, 1)], "{source}");
     }
 }
 
 #[test]
-fn only_the_first_unreadable_matcher_of_a_config_is_named() {
+fn every_unreadable_matcher_of_a_config_is_found_in_order() {
     let source = "export default { projects: [\n  { testMatch: a },\n  { testRegex: b },\n] };";
 
-    assert_eq!(read(source), Some(("testMatch", 2)));
+    assert_eq!(read(source), [("testMatch", 2), ("testRegex", 3)]);
+}
+
+#[test]
+fn a_matcher_applies_to_the_folder_that_the_root_dirs_name() {
+    for (source, folder) in [
+        ("export default { testMatch: a };", Some("/repo/config")),
+        (
+            r#"export default { rootDir: "..", testMatch: a };"#,
+            Some("/repo/config/.."),
+        ),
+        (
+            r#"export default { rootDir: "..", projects: [{ rootDir: "<rootDir>/web", testMatch: a }] };"#,
+            Some("/repo/config/../web"),
+        ),
+        (
+            r#"export default { globals: { rootDir: "x" }, testMatch: a };"#,
+            Some("/repo/config"),
+        ),
+        (
+            r#"export default { rootDir: path.resolve(__dirname, ".."), testMatch: a };"#,
+            None,
+        ),
+        ("export default { rootDir, testMatch: a };", None),
+    ] {
+        let found = matchers(source);
+        let actual = found[0].folder(Path::new("/repo/config"));
+
+        assert_eq!(actual, folder.map(PathBuf::from), "{source}");
+    }
 }

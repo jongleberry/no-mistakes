@@ -1,7 +1,8 @@
-use super::super::policy::{diagnostic_bytes_with_custom_message, evaluate_image, finding};
+use super::super::policy::{diagnostic_bytes_with_custom_message, finding};
 use super::super::suppressed_budget::SuppressedBudget;
-use super::super::{options::CompiledOptions, RULE_ID};
+use super::super::RULE_ID;
 
+use super::image::evaluate_workflow_image;
 use super::{
     ScanOptions, YAML_IMAGE_ADVISORY_BUDGET_MESSAGE, YAML_IMAGE_FINDING_BUDGET_MESSAGE,
     YAML_IMAGE_TRAVERSAL_BUDGET_MESSAGE,
@@ -38,7 +39,7 @@ pub(super) fn scan_document_with_custom_message(
     let mut retained_advisory_bytes: usize = 0;
     let mut suppressed_budget = SuppressedBudget::default();
     let mut dropped_advisories = FxHashSet::default();
-    let mut clean_ids: FxHashSet<usize> = FxHashSet::default();
+    let mut clean_ids: FxHashSet<(usize, usize)> = FxHashSet::default();
     let action = super::super::gha_kind(rel) == Some(true);
     let mut truncated = false;
     visit_images_from_root(
@@ -53,12 +54,12 @@ pub(super) fn scan_document_with_custom_message(
                     retained_advisory_bytes = 0;
                     dropped_advisories.clear();
                 }
-                let context = format!("`{}`", item.key);
+                let id = (item.resolved_id, item.part);
                 if item.aliased {
                     let directive = suppression_index
                         .and_then(|index| index.matching(RULE_ID, item.line.try_into().ok(), true));
-                    if clean_ids.contains(&item.resolved_id)
-                        || (directive.is_none() && dropped_advisories.contains(&item.resolved_id))
+                    if clean_ids.contains(&id)
+                        || (directive.is_none() && dropped_advisories.contains(&id))
                     {
                         return ImageVisit::Continue;
                     }
@@ -69,17 +70,9 @@ pub(super) fn scan_document_with_custom_message(
                         return ImageVisit::Continue;
                     }
                     let mut staged = AnalysisDiagnostics::default();
-                    evaluate_workflow_image(
-                        rel,
-                        item.line,
-                        &context,
-                        item.image,
-                        opts,
-                        &mut staged,
-                        audit,
-                    );
+                    evaluate_workflow_image(rel, &item, opts, &mut staged, audit);
                     if staged.findings.is_empty() && staged.advisories.is_empty() {
-                        clean_ids.insert(item.resolved_id);
+                        clean_ids.insert(id);
                         return ImageVisit::Continue;
                     }
                     if let Some(directive) = directive {
@@ -118,22 +111,14 @@ pub(super) fn scan_document_with_custom_message(
                             );
                         }
                         retained_advisory_bytes = next_advisory;
-                        dropped_advisories.insert(item.resolved_id);
+                        dropped_advisories.insert(id);
                         staged.advisories.clear();
                     } else {
                         retained_advisory_bytes = next_advisory;
                     }
                     diagnostics.append(staged);
                 } else {
-                    evaluate_workflow_image(
-                        rel,
-                        item.line,
-                        &context,
-                        item.image,
-                        opts,
-                        diagnostics,
-                        audit,
-                    );
+                    evaluate_workflow_image(rel, &item, opts, diagnostics, audit);
                 }
                 ImageVisit::Continue
             }
@@ -164,30 +149,6 @@ pub(super) fn scan_document_with_custom_message(
     );
     !truncated
 }
-fn evaluate_workflow_image(
-    rel: &str,
-    line: usize,
-    context: &str,
-    image: Option<&str>,
-    opts: &CompiledOptions,
-    diagnostics: &mut AnalysisDiagnostics,
-    audit: AuditContext<'_>,
-) {
-    if let Some(image) = image {
-        evaluate_image(rel, line, context, image, opts, diagnostics, audit);
-    } else {
-        diagnostics.unanalyzable(
-            audit.unanalyzable,
-            finding(
-                rel,
-                line,
-                "unanalyzable",
-                format!("{context} image has an unsupported YAML value; quote the image name so this check can verify it."),
-            ),
-        );
-    }
-}
-
 #[cfg(test)]
 mod tests;
 

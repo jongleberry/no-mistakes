@@ -38,7 +38,7 @@ pub fn extract(language: Lang, file: &str, source: &str) -> DynamoFileFacts {
     let Some(root) = tree
         .as_ref()
         .map(|t| t.root_node())
-        .filter(|n| !n.has_error())
+        .filter(|n| !no_mistakes_rule_kernel::syntax::has_syntax_error(*n))
     else {
         facts.parse_error = Some(format!("Could not parse {language:?} source"));
         return facts;

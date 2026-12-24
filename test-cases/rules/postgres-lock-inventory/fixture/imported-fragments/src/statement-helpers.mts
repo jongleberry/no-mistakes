@@ -51,3 +51,5 @@ declare const format: { print(details: unknown): void };
 export function printTail({ tail }: Tail) {
   format.print(tail);
 }
+
+export const BY_NAME = sql`name`;

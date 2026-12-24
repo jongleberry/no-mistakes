@@ -7,11 +7,15 @@ mod flag;
 mod folder;
 mod head;
 mod loose;
-use flag::{read_flag, Flag};
+#[cfg(test)]
+mod tests;
+mod words;
+use flag::{is_force, read_flag, Flag};
 pub(super) use folder::is_folder_flag;
 use folder::Folder;
 use head::{after_runner, head, runner_prefix, Head};
 use loose::loose_launch;
+pub(super) use words::ShellWords;
 
 /// One word of a command.
 pub(super) enum Element {
@@ -19,6 +23,8 @@ pub(super) enum Element {
     /// A value that cannot be read statically.
     Unknown,
     Spread,
+    /// Where one shell command ends; only command strings have one.
+    Operator,
 }
 
 /// What an array launch does when its command or a spread hides which word is
@@ -60,9 +66,12 @@ pub(super) fn argv_launch(
         Head::Script(script) => wrapped()
             .filter(|_| !is_file(script))
             .unwrap_or_else(|| Launch::script(Some(script.to_string()))),
-        Head::Unreadable(start) if unreadable == Unreadable::KeepLink => {
-            loose_launch(&elements[start..], Some(Runtime::Node), &is_file)
-        }
+        Head::Unreadable(start) if unreadable == Unreadable::KeepLink => loose_launch(
+            &elements[start..],
+            Some(Runtime::Node),
+            Folder::Same,
+            &is_file,
+        ),
         Head::Nothing => wrapped().unwrap_or_default(),
         Head::Unreadable(_) => Launch::default(),
     };
@@ -106,14 +115,9 @@ fn wrapped_launch(
 
 /// The files run by a shell command string. Any program may name the script,
 /// so only the flags of a package runner or a known runtime are interpreted.
-pub(super) fn shell_launch<'a>(
-    words: impl Iterator<Item = &'a str>,
-    is_file: &dyn Fn(&str) -> bool,
-) -> Launch {
-    let elements: Vec<_> = words.map(|word| Element::Word(word.to_string())).collect();
+pub(super) fn shell_launch(elements: Vec<Element>, is_file: &dyn Fn(&str) -> bool) -> Launch {
     let (start, folder) = runner_prefix(&elements, is_file);
-    let is_file = |token: &str| is_file(&folder.path(token));
-    folder.apply(loose_launch(&elements[start..], None, &is_file))
+    loose_launch(&elements[start..], None, folder, is_file)
 }
 
 fn runtime_launch(
@@ -126,6 +130,7 @@ fn runtime_launch(
     let mut launch = Launch::default();
     let mut required = runtime.required_subcommand();
     let (mut index, mut subcommand_open) = (0, true);
+    let mut installing = false;
     let (mut after_flag, mut flags_ended) = (false, false);
     while let Some(element) = elements.get(index) {
         index += 1;
@@ -139,13 +144,17 @@ fn runtime_launch(
                 after_flag = false;
                 continue;
             }
-            Element::Unknown | Element::Spread => break,
+            Element::Unknown | Element::Spread | Element::Operator => break,
         };
         if !flags_ended {
             if subcommand_open && runtime.is_subcommand(name, word) {
                 subcommand_open = false;
+                installing = word == "install";
                 required = required.filter(|required| *required != word);
                 after_flag = false;
+                continue;
+            }
+            if is_force(runtime, installing, word) {
                 continue;
             }
             if word == "--" {

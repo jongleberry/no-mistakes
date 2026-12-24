@@ -2,7 +2,8 @@
 //! so a flag's value is never taken for the script.
 
 /// Flags whose value names a module that a runtime loads and runs.
-/// Bun's `--preload` is added where Bun commands are read.
+/// Process launches also count Bun's `--preload`, for Node-like runtimes and
+/// test runners as well as Bun.
 pub const MODULE_FLAGS: &[&str] = &[
     "-r",
     "--require",

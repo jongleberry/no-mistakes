@@ -1,7 +1,7 @@
-/// What a step's interpreter command loads: the script and, for node, tsx and
-/// ts-node, the value of each module flag that is a path. The flags are the
-/// ones process launches read, so a flag's value is never the script.
-/// `is_file` looks in the step's working directory.
+/// What a step's interpreter command loads: the script and, for node, tsx,
+/// ts-node and deno, the value of each module flag that is a path. The flags
+/// are the ones process launches read, so a flag's value is not taken for the
+/// script (except Ruby's `-r`). `is_file` looks in the step's working directory.
 fn interpreter_targets<'a>(
     words: &'a [String],
     is_file: &dyn Fn(&str) -> bool,

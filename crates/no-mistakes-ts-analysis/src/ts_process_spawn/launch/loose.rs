@@ -2,39 +2,57 @@
 
 use super::super::resolve::looks_like_file_path;
 use super::super::runtime::{basename, runtime, Runtime};
-use super::flag::Flag;
-use super::folder::folder_flag;
+use super::flag::{is_env_file_value, is_force, Flag};
+use super::folder::{folder_flag, Folder};
 use super::{Element, Launch};
 
 /// The first word naming a file that a runtime would run, with only the flags
-/// of a known runtime interpreted.
+/// of a known runtime interpreted. A folder, `outer` or one a flag names, ends
+/// at the first shell operator: the next command starts where the launch did.
 pub(super) fn loose_launch(
     elements: &[Element],
     mut current: Option<Runtime>,
+    mut outer: Folder,
     is_file: &dyn Fn(&str) -> bool,
 ) -> Launch {
+    let mut done = Launch::default();
     let mut launch = Launch::default();
-    let (mut index, mut after_flag) = (0, false);
+    let (mut index, mut after_flag, mut installing) = (0, false, false);
     while let Some(element) = elements.get(index) {
         index += 1;
         let word = match element {
             Element::Word(word) => word.as_str(),
             Element::Spread => continue,
+            Element::Operator => {
+                done.add(std::mem::take(&mut launch).moved(&outer));
+                (outer, after_flag, installing) = (Folder::Same, false, false);
+                continue;
+            }
             Element::Unknown if after_flag => {
                 after_flag = false;
                 continue;
             }
             Element::Unknown => break,
         };
+        if current.is_some_and(|runtime| is_force(runtime, installing, word)) {
+            continue;
+        }
+        // `--rcfile x` and `-o pipefail`: the value is not the script.
+        let shell_value = current == Some(Runtime::Shell) && Runtime::Shell.takes_value(word);
+        if shell_value && matches!(elements.get(index), Some(Element::Word(_))) {
+            (index, after_flag) = (index + 1, false);
+            continue;
+        }
         if word.starts_with('-') {
             // A shell's flags never name a file that another word would hide.
             let flags_of = current.filter(|runtime| *runtime != Runtime::Shell);
-            let flag = loose_flag(flags_of, word, elements.get(index), &mut launch);
+            let next = elements.get(index);
+            let flag = loose_flag(flags_of, word, next, &mut launch);
             after_flag = flag == Flag::Unknown;
             match flag {
                 Flag::Stop => break,
-                Flag::SkipValue => index += 1,
-                Flag::Unknown | Flag::Read => {}
+                Flag::SkipValue if !matches!(next, Some(Element::Operator)) => index += 1,
+                Flag::SkipValue | Flag::Unknown | Flag::Read => {}
             }
             continue;
         }
@@ -43,14 +61,17 @@ pub(super) fn loose_launch(
         if word.contains('=') {
             continue;
         }
+        installing |= current == Some(Runtime::Deno) && word == "install";
         let found = runtime(basename(word));
-        if looks_like_file_path(word) && (found.is_none() || is_file(word)) {
+        let path = outer.path(&launch.folder.path(word));
+        if looks_like_file_path(word) && (found.is_none() || is_file(&path)) {
             launch.script = Some(word.to_string());
             break;
         }
         current = found.or(current);
     }
-    std::mem::take(&mut launch.folder).apply(launch)
+    done.add(launch.moved(&outer));
+    done
 }
 
 /// Reads one flag of a command string. Bun's folder flag is applied; a shell's
@@ -72,6 +93,9 @@ fn loose_flag(
         } else {
             Flag::SkipValue
         };
+    }
+    if is_env_file_value(runtime, word, next) {
+        return Flag::SkipValue;
     }
     let name = attached.map_or(word, |(flag, _)| flag);
     if runtime.is_some_and(|runtime| runtime.is_inline(name)) {

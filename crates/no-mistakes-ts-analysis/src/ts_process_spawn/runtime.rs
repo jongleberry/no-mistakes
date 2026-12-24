@@ -23,7 +23,7 @@ pub(super) enum Runtime {
     Perl,
 }
 
-const BUN_VAL_FLAGS: &[&str] = &[
+pub(super) const BUN_VAL_FLAGS: &[&str] = &[
     "--cwd",
     "--config",
     "-c",
@@ -37,8 +37,8 @@ const BUN_VAL_FLAGS: &[&str] = &[
     "--outdir",
     "--outfile",
 ];
-const TEST_VAL_FLAGS: &[&str] = &["-c", "--config", "-r", "--require"];
-const NODEMON_VAL_FLAGS: &[&str] = &[
+pub(super) const TEST_VAL_FLAGS: &[&str] = &["-c", "--config", "-r", "--require"];
+pub(super) const NODEMON_VAL_FLAGS: &[&str] = &[
     "-w", "--watch", "-e", "--ext", "-i", "--ignore", "--delay", "-d", "--signal", "-x", "--exec",
     "--config",
 ];
@@ -71,7 +71,7 @@ impl Runtime {
     pub(super) fn is_subcommand(self, name: &str, word: &str) -> bool {
         match self {
             // The ones that run or build a file, not the ones that only read it.
-            Self::Bun => matches!(word, "run" | "test" | "build" | "compile" | "exec"),
+            Self::Bun => matches!(word, "run" | "test" | "build" | "exec"),
             Self::Tsx => word == "watch",
             Self::Deno => matches!(
                 word,

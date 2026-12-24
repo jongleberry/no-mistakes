@@ -2,7 +2,7 @@
 
 use super::bun::{resolve_bun_callee, BunCallee};
 use super::context::SpawnContext;
-use super::launch::shell_launch;
+use super::launch::{shell_launch, ShellWords};
 use super::literals::{literal_string, string_or_template_arg, template_literal_text};
 use super::SpawnEdge;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -45,34 +45,22 @@ pub(super) fn bun_template(
     ctx: &SpawnContext<'_>,
     out: &mut Vec<SpawnEdge>,
 ) {
-    // Only whitespace authored in a quasi separates arguments.
-    let mut words = Vec::new();
-    let mut word = String::new();
+    // Only the text authored in a quasi holds separators and operators.
+    let mut words = ShellWords::default();
     for (index, quasi) in template.quasis.iter().enumerate() {
         if quasi.value.cooked.is_none() {
             return;
         }
-        for ch in no_mistakes_ts_facts::ast::template_quasi_text(quasi).chars() {
-            if ch.is_whitespace() {
-                if !word.is_empty() {
-                    words.push(std::mem::take(&mut word));
-                }
-            } else {
-                word.push(ch);
-            }
-        }
+        words.authored(&no_mistakes_ts_facts::ast::template_quasi_text(quasi));
         if let Some(expr) = template.expressions.get(index) {
             match unwrap_ts_wrappers(expr) {
                 Expression::TemplateLiteral(inner) if inner.expressions.is_empty() => {
-                    word.push_str(&template_literal_text(inner));
+                    words.value(&template_literal_text(inner));
                 }
-                _ => word.push_str(literal_string(expr).as_deref().unwrap_or("$__expr")),
+                _ => words.value(literal_string(expr).as_deref().unwrap_or("$__expr")),
             }
         }
     }
-    words.push(word);
-    let launch = shell_launch(words.iter().map(String::as_str), &|token| {
-        ctx.resolve(token, cwd).is_some()
-    });
+    let launch = shell_launch(words.finish(), &|token| ctx.resolve(token, cwd).is_some());
     ctx.push(launch, cwd, Some(offset), out);
 }

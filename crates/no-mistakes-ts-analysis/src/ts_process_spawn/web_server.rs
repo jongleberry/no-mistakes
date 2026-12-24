@@ -1,7 +1,7 @@
 //! Playwright's `webServer.command`.
 
 use super::context::SpawnContext;
-use super::launch::shell_launch;
+use super::launch::{shell_launch, ShellWords};
 use super::literals::{command_text, literal_string};
 use super::SpawnEdge;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -45,7 +45,7 @@ fn extract_web_server_entry(expr: &Expression, ctx: &SpawnContext<'_>, out: &mut
         }
     }
     if let Some(command) = command {
-        let launch = shell_launch(command.split_whitespace(), &|token| {
+        let launch = shell_launch(ShellWords::of(&command), &|token| {
             ctx.resolve(token, cwd.as_deref()).is_some()
         });
         ctx.push(launch, cwd.as_deref(), None, out);

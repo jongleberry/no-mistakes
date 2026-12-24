@@ -1,7 +1,9 @@
 //! Launches written as calls.
 
 use super::context::SpawnContext;
-use super::launch::{argv_launch, is_folder_flag, shell_launch, Element, Launch, Unreadable};
+use super::launch::{
+    argv_launch, is_folder_flag, shell_launch, Element, Launch, ShellWords, Unreadable,
+};
 use super::literals::{
     callee_name, command_text, marked_template, string_or_template_arg, string_or_template_literal,
 };
@@ -35,7 +37,7 @@ pub(super) fn named_call(
                 return;
             };
             let cwd = extract_cwd_from_opts(args, 1);
-            let launch = shell_launch(command.split_whitespace(), &|token| {
+            let launch = shell_launch(ShellWords::of(&command), &|token| {
                 is_file(token, cwd.as_deref())
             });
             (launch, cwd)

@@ -48,6 +48,21 @@ pub(super) fn folder_flag(program: &str, word: &str, next: Option<&Element>) -> 
     attached.map(Folder::read)
 }
 
+impl Launch {
+    /// Applies the folder a flag of this command named, then the runners'.
+    pub(super) fn moved(mut self, outer: &Folder) -> Self {
+        let own = std::mem::take(&mut self.folder);
+        outer.apply(own.apply(self))
+    }
+
+    /// Adds what a later command of the same string names.
+    pub(super) fn add(&mut self, later: Self) {
+        self.script = self.script.take().or(later.script);
+        self.loaded.extend(later.loaded);
+        self.unreadable.extend(later.unreadable);
+    }
+}
+
 impl Folder {
     fn read(value: &str) -> Self {
         let value = value.trim_matches(['"', '\'']);

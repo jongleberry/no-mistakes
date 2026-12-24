@@ -18,6 +18,21 @@ pub(super) enum Flag {
     Read,
 }
 
+/// Whether `next` is a dotenv file written as the value of `word`, for Deno.
+pub(super) fn is_env_file_value(
+    runtime: Option<Runtime>,
+    word: &str,
+    next: Option<&Element>,
+) -> bool {
+    let env_file = matches!(next, Some(Element::Word(value)) if is_deno_env_file(word, value));
+    runtime == Some(Runtime::Deno) && env_file
+}
+
+/// `deno install -f` forces, and takes no value.
+pub(super) fn is_force(runtime: Runtime, installing: bool, word: &str) -> bool {
+    installing && runtime == Runtime::Deno && word == "-f"
+}
+
 /// Reads the flag `word`, adding to `launch` what it makes the runtime load.
 pub(super) fn read_flag(
     runtime: Runtime,
@@ -37,8 +52,7 @@ pub(super) fn read_flag(
             Flag::SkipValue
         };
     }
-    let env_file = matches!(next, Some(Element::Word(value)) if is_deno_env_file(word, value));
-    if runtime == Runtime::Deno && env_file {
+    if is_env_file_value(Some(runtime), word, next) {
         return Flag::SkipValue;
     }
     if let Some((flag, value)) = word.split_once('=') {

@@ -122,3 +122,9 @@ fn a_folder_flag_moves_every_file_of_the_launch() {
 fn an_unreadable_folder_links_nothing() {
     assert_eq!(launched("folders-unreadable.mts"), Vec::<String>::new());
 }
+
+#[test]
+fn a_folder_ends_with_its_command_and_a_dotenv_file_is_no_script() {
+    assert_eq!(launched("operators.mts"), linked_names("operators.mts"));
+    assert_eq!(launched("operators.mts").len(), 7);
+}

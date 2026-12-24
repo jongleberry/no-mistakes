@@ -375,6 +375,22 @@ that are not read, see [Names that repeat](graph-edges.md#names-that-repeat).
 
 ## Checks that can start reporting
 
+- Rules that read Swift no longer refuse a valid file that uses `()` as a
+  value, such as `completion(.success(()))`, `promise.succeed(())` or
+  `return ()`. They used to call it a syntax error and check nothing in it, so
+  its real findings, for example from [`complexity`](rules/complexity.md),
+  [`test-no-skips`](rules/test-no-skips.md) or
+  [held PostgreSQL clients](rules/postgres-held-client-imported-calls.md), can
+  now appear. Disable directives in these files are found by the Swift grammar,
+  so one after a string such as `#"C:\"#` works. A `swift` test plan for such a test file now selects its test classes instead of
+  the whole target. The
+  [saved example](../test-cases/rules/swift-unit-value/unit/Sources/Demo/Saver.swift)
+  shows the forms.
+- When a rule still cannot parse a Swift file, most messages now say
+  `no-mistakes could not parse this Swift file` instead of naming a syntax
+  error, because the file may be valid. Update a baseline or script that matches
+  the old text. See
+  [what to do with such a file](../plugins/no-mistakes/skills/no-mistakes/references/limits-and-fallbacks.md#swift-files-that-cannot-be-parsed).
 - [`github-actions-docker-host-ports`](rules/github-actions-docker-host-ports.md)
   now judges a `-p` written after a redirect, such as
   `docker run -d 2>&1 -p 8081:80 nginx`. An unquoted `<name>` placeholder is read

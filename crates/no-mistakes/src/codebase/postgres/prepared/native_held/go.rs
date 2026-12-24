@@ -8,6 +8,7 @@ mod decls;
 mod defers;
 mod exprs;
 mod failed_checkouts;
+mod names;
 mod nil_checks;
 mod package;
 mod paths;
@@ -15,6 +16,7 @@ mod receivers;
 mod returns;
 mod scopes;
 mod stmts;
+mod structs;
 mod switches;
 mod types;
 pub(super) use package::extract_dir;
@@ -141,12 +143,7 @@ pub(super) fn extract_func_with_name(
                 param.child_by_field_name("type").map(|t| ctx.text(t)),
             ) {
                 shadowed_params.push(rname.to_owned());
-                if ctx.classify_type(rty) == BindingKind::NonPool {
-                    body.push(StmtIr::NonPool {
-                        binding: rname.to_owned(),
-                    });
-                }
-                decls::seed_struct_fields(rname, rty, ctx, &mut body);
+                decls::declare_param(rname, rty, ctx, &mut body);
             }
         }
     }
@@ -164,28 +161,17 @@ pub(super) fn extract_func_with_name(
             .map(|n| ctx.text(n).to_owned())
             .collect();
         for pname in names {
-            match kind {
-                BindingKind::Pool => pool_params.push((pname, Some(idx))),
-                BindingKind::NonPool => {
-                    shadowed_params.push(pname.clone());
-                    body.push(StmtIr::NonPool {
-                        binding: pname.clone(),
-                    });
-                    if let Some(ty) = ty {
-                        decls::seed_struct_fields(&pname, ty, ctx, &mut body);
-                    }
-                }
-                BindingKind::Unknown => {
-                    shadowed_params.push(pname.clone());
-                    if let Some(ty) = ty {
-                        decls::seed_struct_fields(&pname, ty, ctx, &mut body);
-                    }
-                }
+            if kind == BindingKind::Pool {
+                pool_params.push((pname, Some(idx)));
+            } else {
+                decls::declare_param(&pname, ty.unwrap_or_default(), ctx, &mut body);
+                shadowed_params.push(pname);
             }
             idx += 1;
         }
     }
     body.extend(stmts::extract_block(body_node, ctx));
+    names::resolve(&mut body);
     Some(FuncIr {
         name,
         pool_params,

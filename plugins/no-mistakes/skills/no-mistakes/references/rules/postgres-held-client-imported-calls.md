@@ -529,7 +529,7 @@ is therefore not checked. Declare the type to have it checked:
 `def load(pool: ConnectionPool)`. In Go, struct fields and package variables
 with a declared type are known in all files of the package, without an import.
 So are the fields of a variable that shows its struct type, such as
-`var app *App` or `s := &Store{pool: pool}`. `a.store.pool.Acquire(ctx)`,
+`var app *App`, `s := &Store{pool: pool}` or a receiver `r *Repo[T]`. `a.store.pool.Acquire(ctx)`,
 `db.Pool.Acquire(ctx)` from another package, `pool := getPool()` and
 `s := NewStore()` are not. Pass the pool as a parameter instead:
 `func Load(ctx context.Context, pool *pgxpool.Pool)`.
@@ -546,5 +546,5 @@ an inner `err :=` hides the one it reads; `defer tx.Rollback(ctx)` without a
 condition always runs. Put `defer courier.Send(ctx)` before the checkout, so
 that it runs after the deferred release. "Could not prove which pool" marks a
 checkout the rule cannot follow; give the receiver a declared pool type in the
-same file. When Go reports `getPool().Exec(ctx, sql)`, run the query on the held
+same file, or in Go in any file of the package. When Go reports `getPool().Exec(ctx, sql)`, run the query on the held
 connection, or release it first. A factory from another package is not followed.

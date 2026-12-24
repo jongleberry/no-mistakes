@@ -2,7 +2,7 @@
 use super::control::FlowState;
 use super::deferrals::{join_deferrals, Deferrals};
 use super::exits::join_handles;
-use super::pool_target::{join_pool, pools_overlap, PoolTarget};
+use super::pool_target::{join_pool, join_pools, pools_overlap, PoolTarget};
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -157,18 +157,7 @@ impl State {
                 })
                 .or_insert(target);
         }
-        let pool_keys: BTreeSet<_> = a.pools.keys().chain(b.pools.keys()).cloned().collect();
-        for key in pool_keys {
-            match (a.pools.get(&key).cloned(), b.pools.get(&key).cloned()) {
-                (Some(p1), Some(p2)) => {
-                    a.pools.insert(key, join_pool(&p1, &p2));
-                }
-                (Some(_), None) | (None, Some(_)) => {
-                    a.pools.insert(key, PoolTarget::Uncertain);
-                }
-                (None, None) => {}
-            }
-        }
+        a.pools = join_pools(a.pools, b.pools);
         for (k, v) in b.closed_conns {
             a.closed_conns.entry(k).or_insert(v);
         }

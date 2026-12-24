@@ -3,9 +3,14 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 
 mod binding;
+mod call;
 mod handler;
 pub(super) use binding::{push_binding_fallback, BindingKind};
+pub(crate) use call::CallIr;
 pub(crate) use handler::Handler;
+
+/// Separates the name of a variable from the place that declares it, where a scope hides names.
+pub(super) const SCOPED: char = '#';
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum NativeLang {
@@ -73,23 +78,6 @@ pub(crate) struct FuncIr {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct CallIr {
-    pub line: usize,
-    pub callee: String,
-    pub local_name: Option<String>,
-    pub external_modules: Vec<String>,
-    pub arg_names: Vec<Option<String>>,
-    pub kw_args: Vec<(String, Option<String>)>,
-}
-
-impl CallIr {
-    pub(super) fn passed_names(&self) -> impl Iterator<Item = &String> {
-        let kw_args = self.kw_args.iter().filter_map(|(_, value)| value.as_ref());
-        self.arg_names.iter().flatten().chain(kw_args)
-    }
-}
-
-#[derive(Clone, Debug)]
 pub(crate) enum StmtIr {
     NewPool {
         binding: String,
@@ -107,7 +95,13 @@ pub(crate) enum StmtIr {
     Clobber {
         binding: String,
     },
-    /// `binding` is a new Go variable: it has the fields of `source`, or none that are known.
+    /// `binding` is a new Go variable. Until its value is known, a file with a driver reads it like
+    /// `outer`, the name that it hides.
+    Hide {
+        binding: String,
+        outer: Option<String>,
+    },
+    /// The new variable `binding` is in scope from here, with the known fields of `source`.
     Declare {
         binding: String,
         source: Option<String>,

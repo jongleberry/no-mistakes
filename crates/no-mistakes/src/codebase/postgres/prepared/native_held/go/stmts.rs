@@ -4,8 +4,9 @@ use super::super::null_check::push_branch;
 use super::decls::extract_var_decl;
 use super::defers::extract_defer_stmt;
 use super::exprs::extract_expr_effects;
+use super::names::hide_all;
 use super::nil_checks::{mark_failed_checkout, null_check};
-use super::paths::{extract_assign_stmt, hide_fields};
+use super::paths::extract_assign_stmt;
 use super::returns::nil_on_return;
 use super::scopes::declared_names;
 use super::switches::{extract_select, extract_switch};
@@ -66,14 +67,10 @@ pub(super) fn extract_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr
             if let Some(rhs) = node.child_by_field_name("right") {
                 extract_expr_effects(rhs, ctx, out);
             }
-            hide_fields(declared_names(node, ctx), out);
+            hide_all(declared_names(node, ctx), node, out);
         }
         "statement_list" => out.extend(extract_block(node, ctx)),
-        "block" => out.push(StmtIr::Block {
-            body: extract_block(node, ctx),
-            runs_defers: false,
-            propagates_return: true,
-        }),
+        "block" => out.push(scope(extract_block(node, ctx))),
         "return_statement" => {
             let mut cur = node.walk();
             for child in node.named_children(&mut cur) {
@@ -92,6 +89,15 @@ pub(super) fn extract_stmt(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr
         | "const_declaration"
         | "type_declaration" => {}
         _ => extract_expr_effects(node, ctx, out),
+    }
+}
+
+/// A list of statements that ends the variables it declares.
+pub(super) fn scope(body: Vec<StmtIr>) -> StmtIr {
+    StmtIr::Block {
+        body,
+        runs_defers: false,
+        propagates_return: true,
     }
 }
 
@@ -126,27 +132,23 @@ fn extract_if(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
     }
     push_branch(null_check(node, ctx), arms, exhaustive, dest);
     if has_init {
-        out.push(StmtIr::Block {
-            body: scoped,
-            runs_defers: false,
-            propagates_return: true,
-        });
+        out.push(scope(scoped));
     }
 }
 
 fn extract_for(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
-    let mut scope = Vec::new();
+    let mut stmts = Vec::new();
     let mut cond_stmts = Vec::new();
     let mut update_stmts = Vec::new();
     let mut has_init = false;
-    let mut loop_names = Vec::new();
+    let mut range_names = Vec::new();
     let mut cur = node.walk();
     for child in node.named_children(&mut cur) {
         match child.kind() {
             "for_clause" => {
                 if let Some(init) = child.child_by_field_name("initializer") {
                     has_init = true;
-                    extract_stmt(init, ctx, &mut scope);
+                    extract_stmt(init, ctx, &mut stmts);
                 }
                 if let Some(cond) = child.child_by_field_name("condition") {
                     extract_expr_effects(cond, ctx, &mut cond_stmts);
@@ -157,29 +159,26 @@ fn extract_for(node: Node<'_>, ctx: &GoCtx<'_>, out: &mut Vec<StmtIr>) {
             }
             "range_clause" => {
                 if let Some(right) = child.child_by_field_name("right") {
-                    extract_expr_effects(right, ctx, &mut scope);
+                    extract_expr_effects(right, ctx, &mut stmts);
                 }
-                loop_names = declared_names(child, ctx);
+                hide_all(declared_names(child, ctx), child, &mut range_names);
             }
             "block" => {}
             _ => extract_expr_effects(child, ctx, &mut cond_stmts),
         }
     }
-    scope.extend(cond_stmts.clone());
+    stmts.extend(cond_stmts.clone());
     if let Some(body) = node.child_by_field_name("body") {
         let mut loop_body = cond_stmts;
-        hide_fields(loop_names, &mut loop_body);
-        loop_body.extend(extract_block(body, ctx));
+        loop_body.extend(range_names);
+        // The update of `for i := 0; i < n; i++` does not see what the body declares.
+        loop_body.push(scope(extract_block(body, ctx)));
         loop_body.extend(update_stmts);
-        scope.push(StmtIr::Loop { body: loop_body });
+        stmts.push(StmtIr::Loop { body: loop_body });
     }
     if has_init {
-        out.push(StmtIr::Block {
-            body: scope,
-            runs_defers: false,
-            propagates_return: true,
-        });
+        out.push(scope(stmts));
     } else {
-        out.extend(scope);
+        out.extend(stmts);
     }
 }

@@ -19,6 +19,11 @@ pub(super) fn declared_names(node: Node<'_>, ctx: &GoCtx<'_>) -> Vec<String> {
         .collect()
 }
 
+/// Whether a declaration is outside every function.
+pub(super) fn is_package_level(node: Node<'_>) -> bool {
+    !successors(node.parent(), Node::parent).any(is_func)
+}
+
 fn in_same_block(name: &str, node: Node<'_>, ctx: &GoCtx<'_>) -> bool {
     let Some(list) = node.parent().filter(|n| n.kind() == "statement_list") else {
         return false;

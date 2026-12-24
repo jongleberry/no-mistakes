@@ -1,6 +1,7 @@
 //! The Go files of one directory. Files with the same `package` clause share types and variables.
 use super::super::model::{BindingKind, ModuleIr, StmtIr};
-use super::decls::{self, StructDecl};
+use super::decls;
+use super::structs::{self, StructDecl};
 use super::{types, GoCtx};
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -69,7 +70,7 @@ impl<'a> GoFile<'a> {
             .find(|child| child.kind() == "package_clause")
             .and_then(|clause| clause.named_child(0))
             .map_or("", |name| ctx.text(name));
-        let structs = decls::collect_structs(root, &ctx);
+        let structs = structs::collect_structs(root, &ctx);
         Ok(Some(Self {
             root,
             ctx,
@@ -103,7 +104,7 @@ fn share_declarations(files: &mut [&mut GoFile<'_>]) -> BTreeMap<String, StmtIr>
     for file in files.iter_mut() {
         file.ctx.concrete_structs = Rc::clone(&concrete);
         // A field has the type that its own file imports.
-        file.ctx.structs = decls::classify_fields(&file.structs, &file.ctx);
+        file.ctx.structs = structs::classify_fields(&file.structs, &file.ctx);
         for (name, fields) in &file.ctx.structs {
             let known = merged.entry(name.clone()).or_default();
             for (field, kind) in fields {

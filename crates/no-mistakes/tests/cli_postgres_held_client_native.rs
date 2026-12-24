@@ -25,6 +25,7 @@ fn postgres_held_client_native_pools_json_matches_snapshot() {
             "native-driver-proof",
             "exclude.yml",
         ),
+        ("native_go_scopes", "native-go-scopes", ".no-mistakes.yml"),
     ]
     .map(|(label, dir, cfg)| {
         let root = rules_path(RULE, "fixture", dir);

@@ -453,9 +453,32 @@ Go files with the same `package` clause in one directory share their struct
 fields and package variables. When `store.go` declares `pool *pgxpool.Pool`,
 `s.pool.Acquire(ctx)` in `touch.go` is a known checkout. That holds when `s` is
 a receiver, a parameter or a variable that shows its struct type, such as
-`var s *Store` or `s := &Store{pool: pool}`. A new variable hides one of the
-package with the same name. A driver import in `store.go` does not make other
-receivers in `touch.go` possible pools.
+`var s *Store` or `s := &Store{pool: pool}`. Type parameters make no difference:
+`r *Repo[T]` has the fields of `Repo`. A driver import in `store.go` does not
+make other receivers in `touch.go` possible pools.
+
+A new variable hides an outer one with the same name until its block ends. After
+the `if`, `s` is the store again:
+
+```go
+func (s *Store) Find(ctx context.Context, name string) error {
+	if s := strings.TrimSpace(name); s == "" {
+		return nil
+	}
+	conn, err := s.pool.Acquire(ctx) // a known checkout
+	if err != nil {
+		return err
+	}
+	defer conn.Release()
+	_, err = s.pool.Exec(ctx, "SELECT 1") // reported: a second connection
+	return err
+}
+```
+
+The code does not always show the type of the new variable, as in
+`for _, pool := range pools`. A file that uses a driver then reads it like the
+one it hides, because a second checkout from it should not be missed. In other
+files its type is unknown.
 
 So a real pool stays quiet when a file without a driver reaches it in a way
 that shows no pool type:
@@ -464,8 +487,8 @@ that shows no pool type:
   struct that embeds the pool;
 - from another package or module, as in `db.Pool.Acquire(ctx)` in Go or
   `from .db import pool` in Python;
-- from a function, as in `pool := getPool()` or `s := NewStore()`, or from a
-  slice, a map or a channel;
+- from a function, as in `pool := getPool()` or `s := NewStore()`, from
+  `new(Store)` or a type assertion, or from a slice, a map or a channel;
 - through a package variable of another file whose declaration does not show the
   type, as in `var pool = mustOpen()`, or a variable of an unnamed struct type.
 

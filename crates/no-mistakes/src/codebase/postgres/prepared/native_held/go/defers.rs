@@ -1,6 +1,7 @@
 //! Go `defer` statement lowering.
 use super::super::model::{BindingKind, StmtIr};
 use super::exprs::{extract_expr_effects, lower_call};
+use super::names::hide;
 use super::paths::{call_arg_names, lower_arg_effects};
 use super::GoCtx;
 use tree_sitter::Node;
@@ -36,7 +37,7 @@ fn bind_literal_params(literal: Node<'_>, call: Node<'_>, ctx: &GoCtx<'_>, out: 
         names.extend(param.children_by_field_name("name", &mut name_cursor));
     }
     for (name, arg) in names.into_iter().zip(call_arg_names(call, ctx)) {
-        let binding = ctx.text(name).to_owned();
+        let binding = hide(ctx.text(name), literal, out);
         out.push(match arg.clone() {
             Some(source) => StmtIr::Copy {
                 binding: binding.clone(),

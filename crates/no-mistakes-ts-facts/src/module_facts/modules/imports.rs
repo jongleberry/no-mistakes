@@ -59,6 +59,7 @@ pub(super) fn collect(
         bindings,
         qualifier: None,
         picked: None,
+        is_type_reference: false,
     });
 }
 

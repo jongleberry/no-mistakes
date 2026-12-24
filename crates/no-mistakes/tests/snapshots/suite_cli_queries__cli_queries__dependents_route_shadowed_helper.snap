@@ -1,0 +1,26 @@
+---
+source: crates/no-mistakes/tests/cli_queries.rs
+expression: "serde_json::to_string_pretty(&json(&output)).unwrap()"
+---
+{
+  "roots": [
+    "app/admin/page.tsx"
+  ],
+  "files": [
+    {
+      "path": "src/helper.tsx",
+      "depth": 1,
+      "via": [
+        "route"
+      ]
+    }
+  ],
+  "diagnostics": [],
+  "tsconfig_provenance": [
+    {
+      "importer": "app/admin/page.tsx",
+      "config": null,
+      "forced": false
+    }
+  ]
+}

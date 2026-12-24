@@ -13,7 +13,7 @@ mod flow_control;
 mod flow_decls;
 mod handle_apply;
 mod handle_flow;
-mod handle_syntax;
+pub(crate) mod handle_syntax;
 mod handle_uses;
 mod handles;
 mod helpers;

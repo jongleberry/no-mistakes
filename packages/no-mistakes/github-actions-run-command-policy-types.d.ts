@@ -37,7 +37,10 @@ export interface GithubActionsRunCommandPolicy {
 export interface GithubActionsRunCommandRequireWrapper {
   /** Command every external command must run under, such as "timeout". */
   command: string;
-  /** Commands allowed to run without it, in the same token form as `commands[].command`. */
+  /**
+   * Commands allowed to run without it, in the same token form as `commands[].command`.
+   * The first token is a file name, which also matches under a variable folder: "$DIR/name.sh".
+   */
   except?: string[][];
 }
 

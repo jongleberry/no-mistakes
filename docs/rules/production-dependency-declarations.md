@@ -38,6 +38,12 @@ marked production-reachable and its findings go unseeded. List every root
 that participates in the import graph you care about, not just the packages
 you want findings for.
 
+`include` and `exclude`, on the rule entry or on its project, decide which files
+are reported, never which files are followed. Excluding a file hides only that
+file's own findings: the files and packages that it imports are still checked,
+because they still run in production. Each entry reports only the files that its
+own filters and `projects` select, whatever another entry of the rule selects.
+
 Checks prepare import facts before evaluating this rule, retaining recovered
 imports and the historical TypeScript/TSX interpretation of source extensions.
 Within each rule application, each distinct source/specifier pair is resolved

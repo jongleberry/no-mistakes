@@ -9,7 +9,7 @@ pub(super) fn collect(source: &str) -> Result<Vec<DeclarationSpan>, String> {
         .map_err(|_| "failed to configure Swift parser for declaration scopes".to_owned())?;
     let Some(tree) = parser
         .parse(source, None)
-        .filter(|tree| !tree.root_node().has_error())
+        .filter(|tree| !no_mistakes_rule_kernel::syntax::has_syntax_error(tree.root_node()))
     else {
         return Err("failed to parse Swift source for declaration scopes".to_owned());
     };

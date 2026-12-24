@@ -85,3 +85,18 @@ export function ifElseIf(flag: boolean, other: boolean) {
 export function withBuilderTypes(a: SQLStatement, b: Array<SQLStatement>, c: string) {
   a.append(sql`x`);
 }
+export function nestedParameter({ by: { id } }) {
+  return sql`SELECT ${id}`;
+}
+export function arrayParameter([id]) {
+  return sql`SELECT ${id}`;
+}
+export function restProperty({ id, ...others }) {
+  return sql`SELECT ${id}`;
+}
+export function computedProperty({ [name]: id }) {
+  return sql`SELECT ${id}`;
+}
+export function repeatedProperty({ a: id, b: id }) {
+  return sql`SELECT ${id}`;
+}

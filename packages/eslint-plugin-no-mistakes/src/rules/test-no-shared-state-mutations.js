@@ -1,5 +1,6 @@
 "use strict";
 
+const { unwrapExpression } = require("./async-ast");
 const { isModuleMutable, isResetAssignment } = require("./test-no-shared-state-analysis");
 const {
   collectPatternNames,
@@ -8,6 +9,7 @@ const {
   mutatingCallTarget,
   mutationPath,
   mutationRootName,
+  mutationSegments,
 } = require("./test-no-shared-state-helpers");
 
 function createMutationHandlers({
@@ -16,26 +18,15 @@ function createMutationHandlers({
   depths,
   mutableTopLevel,
   registryReports,
-  suppressed = () => false,
-  viMockTracker,
 }) {
-  function reportIfShared(node, name) {
-    if (
-      name &&
-      depths.test() > 0 &&
-      depths.setup() === 0 &&
-      !viMockTracker.isCaptured(name) &&
-      isModuleMutable({ context, mutableTopLevel, node, name }) &&
-      !suppressed(node)
-    ) {
-      context.report({ node, messageId: "shared" });
-    }
+  function rememberWrite(node, name, segments) {
+    registryReports.remember(node, name, null, depths.test(), depths.setup(), segments);
   }
 
-  function reportAssignment(node) {
-    for (const name of collectPatternNames(node.left)) reportIfShared(node, name);
-    if (node.left.type !== "MemberExpression") return;
-    reportIfShared(node, mutationRootName(node.left));
+  function reportWrite(node, target) {
+    if (target.type === "MemberExpression")
+      rememberWrite(node, mutationRootName(target), mutationSegments(target.object));
+    for (const name of collectPatternNames(target)) rememberWrite(node, name, null);
   }
 
   function rememberSetupCleanup(node, name, path) {
@@ -51,11 +42,11 @@ function createMutationHandlers({
   }
 
   function rememberCall(node) {
-    const { name, path } = mutatingCallTarget(node);
+    const { name, path, segments } = mutatingCallTarget(node);
     if (mutatingCallPropertyName(node) === "clear") {
       rememberSetupCleanup(node, name, path);
     }
-    registryReports.remember(node, name, path, depths.test(), depths.setup());
+    registryReports.remember(node, name, path, depths.test(), depths.setup(), segments);
   }
 
   function rememberAssignmentCleanup(node) {
@@ -68,6 +59,9 @@ function createMutationHandlers({
     rememberSetupCleanup(node, mutationRootName(node.left), mutationPath(node.left.object));
   }
 
+  const reportAssignment = (node) => reportWrite(node, node.left);
+  const reportUpdate = (node) => reportWrite(node, unwrapExpression(node.argument));
+
   return {
     mutationWalk: {
       context,
@@ -76,12 +70,12 @@ function createMutationHandlers({
         reportAssignment(assignment);
       },
       onCall: rememberCall,
-      onUpdate: (update) => reportIfShared(update, mutationRootName(update.argument)),
+      onUpdate: reportUpdate,
     },
     rememberAssignmentCleanup,
     rememberCall,
     reportAssignment,
-    reportIfShared,
+    reportUpdate,
   };
 }
 

@@ -1,0 +1,10 @@
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["src/**/*.test.ts"]
+rules:
+  - rule: vitest-project-mapping
+    scope: repository
+    options:
+      explicitProjectsOnly: true

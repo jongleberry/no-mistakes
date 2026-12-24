@@ -77,7 +77,12 @@ pub(super) fn traverse_options(
     request: &AnalyzeReportRequest,
     options: &AnalyzeProjectOptions,
 ) -> AnyhowResult<TraverseOptions> {
-    let value = merged_options(request, options, true, true, false)?;
+    let mut value = merged_options(request, options, true, true, false)?;
+    // `effective_scope` reads `config` from the request to choose the graph.
+    // The traversal of that graph has no such option.
+    if let Some(map) = value.as_object_mut() {
+        map.remove("config");
+    }
     Ok(serde_json::from_value(value)?)
 }
 

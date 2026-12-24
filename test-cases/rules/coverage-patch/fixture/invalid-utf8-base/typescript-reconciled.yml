@@ -1,0 +1,9 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: [src/page.mts]
+    options:
+      base: HEAD
+      lcovFiles: [.lcov/vitest.info, .lcov/native.info]
+      min: 95
+      unanalyzable: report

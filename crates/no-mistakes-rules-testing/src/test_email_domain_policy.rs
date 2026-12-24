@@ -48,6 +48,16 @@ pub struct CompiledOptions {
     pub(super) replacement: Option<String>,
 }
 
+impl Options {
+    pub fn validate(&self) -> Result<()> {
+        anyhow::ensure!(
+            self.banned_domains.is_some(),
+            "{RULE_ID}: bannedDomains is required; list the domains to ban, or `[]` for none"
+        );
+        compile_options(self).map(drop)
+    }
+}
+
 pub fn compile_options(opts: &Options) -> Result<CompiledOptions> {
     let extensions = if opts.extensions.is_empty() {
         DEFAULT_EXTENSIONS

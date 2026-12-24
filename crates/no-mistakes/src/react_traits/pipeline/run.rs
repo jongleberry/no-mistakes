@@ -88,6 +88,7 @@ pub(crate) fn run_analyze_inner_from_visible(
             crate::diagnostics::with_observer(observer.clone(), || {
                 analyze_file_from_visible(file, &root, &visible_files, sources)
                     .map(|analysis| (file.clone(), analysis.components))
+                    .map_err(|error| crate::codebase::syntax_errors::from_root(&root, error))
             })
         })
         .collect::<Result<Vec<_>>>()?;

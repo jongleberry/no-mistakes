@@ -80,7 +80,7 @@ pub fn exactly_one<T>(
     let mut set = selectors.into_iter().flatten();
     match (set.next(), set.count()) {
         (Some(selector), 0) => Ok(selector),
-        (None, _) => Err(format!("no selector is set; {accepts}")),
+        (None, _) => Err(format!("one key is missing; {accepts}")),
         (Some(_), more) => Err(format!("{} selectors are set; {accepts}", more + 1)),
     }
 }

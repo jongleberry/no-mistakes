@@ -7,6 +7,8 @@ fn case(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/check-output")
         .join(name)
+        .canonicalize()
+        .unwrap()
 }
 
 fn run(case_name: &str, args: &[&str]) -> (Option<i32>, String, String) {
@@ -80,6 +82,7 @@ fn json_messages_keep_their_location() {
 fn a_config_error_names_the_field_and_the_accepted_shapes() {
     let mut errors = String::new();
     for name in [
+        "argument-without-condition",
         "depth-as-text",
         "project-as-text",
         "queue-factory-typo",
@@ -97,6 +100,8 @@ fn a_config_error_names_the_field_and_the_accepted_shapes() {
         }
         errors.push_str(&stderr);
     }
+    let root = case("option-errors");
+    let errors = errors.replace(root.to_str().unwrap(), "<root>");
     assert_snapshot("readable_option_errors", &errors);
 }
 

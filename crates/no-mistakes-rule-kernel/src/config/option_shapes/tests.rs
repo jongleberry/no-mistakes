@@ -82,7 +82,7 @@ fn one_selector_must_be_set() {
     assert_eq!(exactly_one([None, Some(1)], accepts), Ok(1));
     assert_eq!(
         exactly_one::<u8>([None, None], accepts),
-        Err("no selector is set; set `file` or `glob`".into())
+        Err("one key is missing; set `file` or `glob`".into())
     );
     assert_eq!(
         exactly_one([Some(1), Some(2)], accepts),

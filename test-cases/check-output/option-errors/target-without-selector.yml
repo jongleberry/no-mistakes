@@ -3,4 +3,8 @@ rules:
     scope: repository
     options:
       roots: [{ glob: "src/**" }]
-      targets: [{ message: "use the client" }]
+      targets:
+        - whenArguments:
+            all:
+              - position: 0
+                equals: "/api"

@@ -33,7 +33,7 @@ pub(super) fn run(
     for file in files {
         if let Some(error) = parse_errors.get(&file) {
             anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(
-                relative_string(&root, &file),
+                crate::codebase::ts_source::relative_slash_path(&root, &file),
                 error
             ));
         }

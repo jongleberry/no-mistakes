@@ -165,7 +165,7 @@ pub(super) fn finalize(
     })?;
     let mut failures = inputs.session.check_failures();
     for failure in &mut failures {
-        no_mistakes::codebase::syntax_errors::shorten(inputs.root, failure);
+        no_mistakes::codebase::syntax_errors::shorten(root, failure);
         if failure.consumer == no_mistakes::codebase::rules::finite_set_consistency::RULE_ID
             || failure.message == no_mistakes::codebase::dependencies::extract::VALUE_FLOW_EXCLUDED
             || failure

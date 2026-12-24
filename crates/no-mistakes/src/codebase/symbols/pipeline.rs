@@ -47,7 +47,7 @@ pub fn collect_entries_with_prepared_facts(
                 .or(file.parse_error.as_ref())
             {
                 Some(error) => no_mistakes_ts_facts::syntax_error::located(
-                    relative_slash_path(root, path),
+                    crate::codebase::ts_source::relative_slash_path(root, path),
                     error,
                 ),
                 None => "shared analyzeProject facts are missing symbols".to_string(),

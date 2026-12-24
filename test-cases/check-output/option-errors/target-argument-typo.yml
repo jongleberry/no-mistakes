@@ -6,5 +6,6 @@ rules:
       targets:
         - global: fetch
           whenArguments:
-            - position: 0
-              equal: "/api"
+            all:
+              - position: 0
+                equal: "/api"
